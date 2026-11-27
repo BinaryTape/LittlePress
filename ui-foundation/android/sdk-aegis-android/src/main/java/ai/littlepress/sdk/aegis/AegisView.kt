@@ -332,7 +332,7 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
         val result = CompletableFuture<Unit>()
         retryFuture = result
         settleAdoption()
-        stopCurrent()
+        stopCurrent(recyclePage = false)
         val run = ++epoch
         cancellation = AegisCancellation()
         // A released program keeps its place while it restarts, so a list does not jump. A new
@@ -606,7 +606,7 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
         notifyStatus("disposed")
     }
 
-    private fun stopCurrent() {
+    private fun stopCurrent(recyclePage: Boolean = true) {
         deferredContentHeight = null
         pendingFirstFrameHeight = null
         val oldEpoch = epoch
@@ -644,7 +644,8 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
         admitted = null
         actionInvocations.retire()
         // The page goes back to the pool with a new origin, or is destroyed when the pool is full.
-        page?.let(AegisPrewarm::recycle)
+        // A retry starts on a new page, as on iOS: the old one may be why it is retried.
+        page?.let { if (recyclePage) AegisPrewarm.recycle(it) else it.destroy() }
         page = null
         view = null
         runtime = null

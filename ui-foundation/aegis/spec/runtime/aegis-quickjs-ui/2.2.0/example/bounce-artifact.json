@@ -6,7 +6,7 @@
   "runtime": {
     "id": "aegis-quickjs-ui",
     "version": "2.2.0",
-    "manifest_sha256": "8dd6fbf932b6c1030e140b3bd82b4c426b0267024c69c1c08781230d1a3e1871"
+    "manifest_sha256": "4789ef30def7d18c8ca409d3bc9826ba57e7504571ca36906e6dfdc841db9905"
   },
   "source": {
     "asset_key": "bounce.js",

@@ -104,7 +104,7 @@ final class AegisCanvasGesturesTests: XCTestCase {
         let (view, bridge) = try await load(html: html)
         // 1. Non-orbit Scene3D (even with pointer listeners) and loading orbit Scene3D must not register.
         try await Task.sleep(nanoseconds: 150_000_000)
-        XCTAssertTrue(bridge.gestures.regions.isEmpty, "Non-orbit and loading 3D scenes should not register gesture regions")
+        XCTAssertTrue(bridge.gestures.regions.isEmpty && bridge.gestures.sceneRegions.isEmpty, "Non-orbit and loading 3D scenes should not register gesture regions")
 
         // 2. Module load failure (unavailable note, no canvas) must not register.
         _ = try await view.evaluateJavaScript("""
@@ -117,7 +117,7 @@ final class AegisCanvasGesturesTests: XCTestCase {
             })();
         """)
         try await Task.sleep(nanoseconds: 150_000_000)
-        XCTAssertTrue(bridge.gestures.regions.isEmpty, "Failed 3D scene should not register a gesture region")
+        XCTAssertTrue(bridge.gestures.regions.isEmpty && bridge.gestures.sceneRegions.isEmpty, "Failed 3D scene should not register a gesture region")
 
         // 3. Mounted interactive orbit 3D canvas registers exactly one region (still ignoring no-orbit).
         _ = try await view.evaluateJavaScript("""
@@ -130,8 +130,8 @@ final class AegisCanvasGesturesTests: XCTestCase {
               s.append(canvas);
             })();
         """)
-        try await waitUntil { bridge.gestures.regions.count == 1 }
-        XCTAssertEqual(bridge.gestures.regions.count, 1, "Mounted interactive orbit 3D canvas should register 1 region")
+        try await waitUntil { bridge.gestures.sceneRegions.count == 1 }
+        XCTAssertEqual(bridge.gestures.sceneRegions.count, 1, "Mounted interactive orbit 3D canvas should register 1 region")
 
         // 4. WebGL context lost adds `.lp-scene-note` over the canvas and clears the region.
         _ = try await view.evaluateJavaScript("""
@@ -143,15 +143,15 @@ final class AegisCanvasGesturesTests: XCTestCase {
               s.append(note);
             })();
         """)
-        try await waitUntil { bridge.gestures.regions.isEmpty }
-        XCTAssertTrue(bridge.gestures.regions.isEmpty, "WebGL-lost 3D scene should clear its gesture region")
+        try await waitUntil { bridge.gestures.sceneRegions.isEmpty }
+        XCTAssertTrue(bridge.gestures.regions.isEmpty && bridge.gestures.sceneRegions.isEmpty, "WebGL-lost 3D scene should clear its gesture region")
 
         // 5. WebGL context restored removes `.lp-scene-note` and restores the region.
         _ = try await view.evaluateJavaScript("""
             document.querySelector('#s .lp-scene-note')?.remove();
         """)
-        try await waitUntil { bridge.gestures.regions.count == 1 }
-        XCTAssertEqual(bridge.gestures.regions.count, 1, "Recovered 3D canvas should re-register its gesture region")
+        try await waitUntil { bridge.gestures.sceneRegions.count == 1 }
+        XCTAssertEqual(bridge.gestures.sceneRegions.count, 1, "Recovered 3D canvas should re-register its gesture region")
     }
 
     func testPriorityPreservesSixteenCanvasesAheadOfRootSvgAndScene3d() async throws {
@@ -221,12 +221,14 @@ final class AegisCanvasGesturesTests: XCTestCase {
             })();
         """)
         try await waitUntil {
-            bridge.gestures.regions.count == 16 && abs(Double(bridge.gestures.regions[14].minY) - (40.0 / 390.0)) < 0.01
+            bridge.gestures.regions.count == 15 && bridge.gestures.sceneRegions.count == 1
+                && abs(Double(bridge.gestures.sceneRegions[0].minY) - (40.0 / 390.0)) < 0.01
         }
-        XCTAssertEqual(bridge.gestures.regions.count, 16)
-        // Slot 14 is the Scene3D (y = 40px); slot 15 is the first root SVG (y = 0px).
-        XCTAssertEqual(Double(bridge.gestures.regions[14].minY), 40.0 / 390.0, accuracy: 0.01)
-        XCTAssertEqual(Double(bridge.gestures.regions[15].minY), 0.0, accuracy: 0.01)
+        // Sixteen rows in all: 14 canvases and the first root SVG (y = 0px) keep the touch from the
+        // start; the Scene3D (y = 40px) is a scene region, decided by how the touch moves.
+        XCTAssertEqual(bridge.gestures.regions.count + bridge.gestures.sceneRegions.count, 16)
+        XCTAssertEqual(Double(bridge.gestures.sceneRegions[0].minY), 40.0 / 390.0, accuracy: 0.01)
+        XCTAssertEqual(Double(bridge.gestures.regions[14].minY), 0.0, accuracy: 0.01)
     }
 
     func testNonHittableRootSvgAndSvgChildShapesAndClickOnlyCanvasAreExcluded() async throws {
@@ -295,5 +297,15 @@ final class AegisCanvasGesturesTests: XCTestCase {
             try await waitUntil { bridge.gestures.regions.count == 2 }
             XCTAssertEqual(bridge.gestures.regions.count, 2, "Removing SVG attribute \(attr) should restore region")
         }
+    }
+
+    /// A fifth value of 1 marks a 3D scene: its touches are decided by how they move.
+    func testSceneRowsAreDecodedApartFromRegionsThatKeepTheTouch() {
+        let gestures = AegisCanvasGestures()
+        gestures.update(from: "[[0,0,1,0.5],[0,0.5,1,1,1]]")
+        XCTAssertEqual(gestures.regions, [CGRect(x: 0, y: 0, width: 1, height: 0.5)])
+        XCTAssertEqual(gestures.sceneRegions, [CGRect(x: 0, y: 0.5, width: 1, height: 0.5)])
+        gestures.update(from: "[[0,0,1,0.5,2]]")
+        XCTAssertTrue(gestures.regions.isEmpty && gestures.sceneRegions.isEmpty, "only 1 marks a scene")
     }
 }

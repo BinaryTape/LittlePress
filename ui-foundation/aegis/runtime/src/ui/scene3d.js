@@ -278,7 +278,9 @@ function mount(element, options = {}) {
     const background = element.getAttribute('background');
     scene.background = background ? colour(background, '#000000') : null;
     canvas.setAttribute('aria-label', element.getAttribute('label') ?? '3D scene');
-    canvas.style.touchAction = element.hasAttribute('orbit') ? 'none' : '';
+    // Vertical touch pans stay with the page (or the Host's list); sideways drags and pinches
+    // turn and zoom the scene. A mouse drag still turns it every way.
+    canvas.style.touchAction = element.hasAttribute('orbit') ? 'pan-y' : '';
     // Cinematic scene (2.2.0): sky, reflections, bloom and impacts go through the fixed passes.
     const nextTier = pickTier(element.getAttribute('quality'), deviceTier);
     if (nextTier !== tier && TIER_ORDER.indexOf(nextTier.name) < TIER_ORDER.indexOf(tier.name)) { tier = nextTier; width = 0; }

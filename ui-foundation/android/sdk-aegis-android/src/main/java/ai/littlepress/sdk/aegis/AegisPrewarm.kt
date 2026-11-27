@@ -249,6 +249,7 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
         web.isFocusable = true
         web.isFocusableInTouchMode = true
         web.canvasGestureRegions = emptyList()
+        web.sceneGestureRegions = emptyList()
         web.internalScrollEnabled = true
         web.settings.textZoom = 100
         web.setBackgroundColor(Color.TRANSPARENT)
@@ -340,7 +341,7 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
             if (source !== web || !isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != host || sourceOrigin.port != -1) return@addWebMessageListener
             val text = message.data ?: return@addWebMessageListener
             main.post {
-                if (!destroyed && !broken) web.canvasGestureRegions = AegisCanvasGestures.decode(text)
+                if (!destroyed && !broken) { web.canvasGestureRegions = AegisCanvasGestures.decode(text); web.sceneGestureRegions = AegisCanvasGestures.decodeScenes(text) }
             }
         }
     }
@@ -384,19 +385,47 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
  */
 internal class AegisProgramWebView(context: Context) : WebView(context) {
     var canvasGestureRegions: List<RectF> = emptyList()
+    var sceneGestureRegions: List<RectF> = emptyList()
     private var ownsCanvasGesture = false
+    // A touch that started on a 3D scene and has not moved enough to say what it is yet.
+    private var undecidedScene = false
+    private var downX = 0f
+    private var downY = 0f
+    private val touchSlop = android.view.ViewConfiguration.get(context).scaledTouchSlop
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            val scale = width.toFloat()
-            ownsCanvasGesture = scale > 0 && canvasGestureRegions.any { it.contains(event.x / scale, event.y / scale) }
-            if (ownsCanvasGesture) parent?.requestDisallowInterceptTouchEvent(true)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val scale = width.toFloat()
+                val x = event.x / scale
+                val y = event.y / scale
+                ownsCanvasGesture = scale > 0 && canvasGestureRegions.any { it.contains(x, y) }
+                undecidedScene = !ownsCanvasGesture && scale > 0 && sceneGestureRegions.any { it.contains(x, y) }
+                downX = event.x
+                downY = event.y
+                if (ownsCanvasGesture) parent?.requestDisallowInterceptTouchEvent(true)
+            }
+            // A second finger is a pinch: the scene's.
+            MotionEvent.ACTION_POINTER_DOWN -> if (undecidedScene) claimCanvasGesture()
+            MotionEvent.ACTION_MOVE -> if (undecidedScene) {
+                val dx = kotlin.math.abs(event.x - downX)
+                val dy = kotlin.math.abs(event.y - downY)
+                // Sideways turns the scene; vertical is left to the list, which takes it over.
+                if (dx > touchSlop && dx > dy) claimCanvasGesture() else if (dy > touchSlop) undecidedScene = false
+            }
         }
         val handled = super.dispatchTouchEvent(event)
         if (!handled || event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            undecidedScene = false
             releaseCanvasGesture()
         }
         return handled
+    }
+
+    private fun claimCanvasGesture() {
+        undecidedScene = false
+        ownsCanvasGesture = true
+        parent?.requestDisallowInterceptTouchEvent(true)
     }
 
     override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
@@ -404,6 +433,7 @@ internal class AegisProgramWebView(context: Context) : WebView(context) {
     }
 
     override fun onDetachedFromWindow() {
+        undecidedScene = false
         releaseCanvasGesture()
         super.onDetachedFromWindow()
     }
