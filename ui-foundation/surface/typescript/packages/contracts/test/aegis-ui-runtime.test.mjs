@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { parseAegisRuntimeManifest } from "../dist/aegis-runtime/index.js";
 import {
-  AEGIS_UI_HOST_LIMITS, AEGIS_UI_RUNTIME, AegisRuntimeError, parseAegisUiEnvelope, parseAegisUiEnvironment, parseAegisUiRuntimeManifest,
+  AEGIS_UI_HOST_LIMITS, AEGIS_UI_RUNTIME, AEGIS_UI_SCENE_RUNTIME, AegisRuntimeError, parseAegisUiEnvelope, parseAegisUiEnvironment, parseAegisUiRuntimeManifest,
 } from "../dist/aegis-ui-runtime/index.js";
 
 const registered = name => JSON.parse(readFileSync(new URL(`../../../../../aegis/spec/runtime/${name}/manifest.json`, import.meta.url), "utf8"));
@@ -27,6 +27,13 @@ test("the registered manifest of the second runtime is accepted, and only by its
   const svg210 = structuredClone(registered("aegis-quickjs-ui/2.1.0"));
   svg210.image_limits.media_types = ["image/png", "image/svg+xml"];
   rejects(() => parseAegisUiRuntimeManifest(svg210));
+  // 2.2.0 keeps the 2.1.0 image contract; its registered manifest lands with the runtime.
+  const manifest220 = parseAegisUiRuntimeManifest({ ...registered("aegis-quickjs-ui/2.1.0"), runtime_version: "2.2.0" });
+  assert.deepEqual({ id: manifest220.runtime_id, version: manifest220.runtime_version }, AEGIS_UI_SCENE_RUNTIME);
+  assert.deepEqual(manifest220.image_limits, manifest210.image_limits);
+  const missing220 = { ...structuredClone(registered("aegis-quickjs-ui/2.1.0")), runtime_version: "2.2.0" };
+  delete missing220.image_limits;
+  rejects(() => parseAegisUiRuntimeManifest(missing220), "image_limits");
 });
 
 test("an on-demand module needs its own script name and counts toward the runtime size", () => {

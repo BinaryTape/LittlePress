@@ -36,6 +36,8 @@ UI_RUNTIME_SCHEMA_ID = "https://littlepress.ai/schemas/aegis-ui-runtime-v1.json"
 UI_RUNTIME_ID = "aegis-quickjs-ui"
 UI_RUNTIME_VERSION = "2.0.0"
 UI_RUNTIME_IMAGE_VERSION = "2.1.0"
+# 2.2.0 keeps the 2.1.0 image contract and adds the scene effects of its 3D module.
+UI_RUNTIME_SCENE_VERSION = "2.2.0"
 UI_RUNTIME_VERSIONS = (UI_RUNTIME_VERSION, UI_RUNTIME_IMAGE_VERSION)
 # Default Host-authorized raster image limits carried inside the 2.1.0 runtime manifest.
 AEGIS_UI_IMAGE_LIMITS = {
@@ -105,7 +107,7 @@ class AegisUiRuntimeManifest(_WireModel):
 
     schema_version: Literal["1.0"]
     runtime_id: Literal["aegis-quickjs-ui"]
-    runtime_version: Literal["2.0.0", "2.1.0"]
+    runtime_version: Literal["2.0.0", "2.1.0", "2.2.0"]
     bridge_version: Literal[1]
     assets: RuntimeAssets
     modules: list[RuntimeAsset] = Field(max_length=AEGIS_UI_HOST_LIMITS["modules"])
@@ -144,8 +146,8 @@ class AegisUiRuntimeManifest(_WireModel):
             raise ValueError("runtime asset bytes exceed 8 MiB")
         if self.runtime_version == "2.0.0" and self.image_limits is not None:
             raise ValueError("2.0.0 manifest cannot declare image_limits")
-        if self.runtime_version == "2.1.0" and self.image_limits is None:
-            raise ValueError("2.1.0 manifest requires image_limits")
+        if self.runtime_version in ("2.1.0", "2.2.0") and self.image_limits is None:
+            raise ValueError(f"{self.runtime_version} manifest requires image_limits")
         return self
 
     _bridge_integer = field_validator("bridge_version", mode="before")(_json_integer)
