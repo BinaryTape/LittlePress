@@ -107,4 +107,35 @@ final class AegisPrewarmTests: XCTestCase {
         XCTAssertEqual(host.controller.phase, .ready)
         XCTAssertFalse(host.controller.webView === first, "Retry never reuses the previous page")
     }
+
+    private func evaluate(_ webView: WKWebView, _ script: String) async throws -> Any? {
+        try await withCheckedThrowingContinuation { continuation in
+            webView.__callAsyncJavaScript(script, arguments: [:], inFrame: nil, in: .page) { value, error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume(returning: value) }
+            }
+        }
+    }
+
+    /// A disposed program's page goes back to the pool and serves the next program, like a reused
+    /// RecyclerView holder, but under a new origin and with nothing of the first program.
+    func testADisposedProgramsWebViewServesTheNextOneUnderANewOrigin() async throws {
+        // No prepared spare: the only pooled page after the dispose is the first program's.
+        AegisPrewarm.release()
+        let first = try mount()
+        try await waitUntilStarted(first)
+        XCTAssertEqual(first.controller.phase, .ready)
+        let firstWeb = try XCTUnwrap(first.controller.webView)
+        let firstHost = try XCTUnwrap(firstWeb.url?.host)
+        _ = try await evaluate(firstWeb, "globalThis.__lpLeftBehind = 'first program'; return 1")
+        first.controller.dispose()
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        let second = try mount()
+        try await waitUntilStarted(second)
+        XCTAssertEqual(second.controller.phase, .ready)
+        let secondWeb = try XCTUnwrap(second.controller.webView)
+        XCTAssertTrue(secondWeb === firstWeb, "the second program reuses the first one's WebView")
+        XCTAssertNotEqual(secondWeb.url?.host, firstHost, "a new origin")
+        let leftBehind = try await evaluate(secondWeb, "return typeof globalThis.__lpLeftBehind")
+        XCTAssertEqual(leftBehind as? String, "undefined", "nothing of the first program is left")
+    }
 }
