@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "budget",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-ui",
+    "version": "2.2.0",
+    "manifest_sha256": "b25adf2af7457103e34b400b576a9b62cc15c2e1d75ef472bc4aeaf537dd720c"
+  },
+  "source": {
+    "asset_key": "budget.js",
+    "media_type": "text/javascript",
+    "size_bytes": 2640,
+    "sha256": "450a7c69053fd87935d7eeef04ba15dba036b22d538b4f89691487e6a05297a0"
+  },
+  "dependencies": [],
+  "inputs": {
+    "total": {
+      "type": "number",
+      "nullable": false
+    },
+    "allocation": {
+      "type": "json",
+      "nullable": true
+    }
+  },
+  "outputs": {
+    "allocation": {
+      "type": "json",
+      "nullable": true
+    }
+  },
+  "required_actions": [
+    "budget.apply"
+  ],
+  "client_effects": [],
+  "fallback": {
+    "text": "The budget tool is unavailable. Your saved split is unchanged. / 预算工具暂不可用，已保存的分配不受影响。"
+  }
+}

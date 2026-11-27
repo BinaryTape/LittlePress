@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "bounce",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-ui",
+    "version": "2.2.0",
+    "manifest_sha256": "b25adf2af7457103e34b400b576a9b62cc15c2e1d75ef472bc4aeaf537dd720c"
+  },
+  "source": {
+    "asset_key": "bounce.js",
+    "media_type": "text/javascript",
+    "size_bytes": 3615,
+    "sha256": "8d2c2bda2dfebf93c634462dd567e6ece0332ee7da9bb6a9fa3e479d2799ce3d"
+  },
+  "dependencies": [],
+  "inputs": {},
+  "outputs": {},
+  "required_actions": [],
+  "client_effects": [],
+  "fallback": {
+    "text": "The bouncing balls demo is unavailable. / 弹球演示暂不可用。"
+  }
+}
