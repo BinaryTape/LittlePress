@@ -15,14 +15,14 @@ final class AegisUiExampleHostTests: XCTestCase {
         var moduleFailures: [String] = []
     }
 
-    private func root() throws -> URL {
-        try XCTUnwrap(Bundle.main.resourceURL).appendingPathComponent("2.0.0", isDirectory: true)
+    private func root(_ runtime: String = "2.0.0") throws -> URL {
+        try XCTUnwrap(Bundle.main.resourceURL).appendingPathComponent(runtime, isDirectory: true)
     }
 
-    private func controller(_ name: String, seen: Seen, autoHeight: Bool = true,
+    private func controller(_ name: String, seen: Seen, runtime: String = "2.0.0", autoHeight: Bool = true,
                             maxContentHeight: CGFloat = AegisConfiguration.defaultMaxContentHeight,
                             appearance: AegisAppearance? = nil) throws -> AegisController {
-        let root = try root()
+        let root = try root(runtime)
         let example = root.appendingPathComponent("example", isDirectory: true)
         let artifactBytes = try Data(contentsOf: example.appendingPathComponent("\(name)-artifact.json"))
         let artifact = try AegisArtifactDecoder.decode(artifactBytes)
@@ -419,9 +419,12 @@ final class AegisUiExampleHostTests: XCTestCase {
         guard #available(iOS 18.0, *) else { throw XCTSkip("AegisController needs iOS 18") }
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let previousKey = scene.windows.first(where: \.isKeyWindow)
-        for name in ["surface", "bounce", "budget", "projectile", "orbits"] {
+        // The cinematic 3D examples run on 2.2.0, the others on the frozen 2.0.0.
+        let examples = ["surface", "bounce", "budget", "projectile", "orbits"].map { ($0, "2.0.0") }
+            + ["world-obeys", "galaxy-forge", "shape-shifter", "sunset-flock", "data-city", "glass-nave"].map { ($0, "2.2.0") }
+        for (name, runtime) in examples {
             let seen = Seen()
-            let controller = try controller(name, seen: seen)
+            let controller = try controller(name, seen: seen, runtime: runtime)
             let window = UIWindow(windowScene: scene)
             window.rootViewController = UIHostingController(rootView: ScrollView { AegisSurface(controller: controller) })
             window.makeKeyAndVisible()
