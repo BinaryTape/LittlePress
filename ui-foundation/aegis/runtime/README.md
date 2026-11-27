@@ -27,19 +27,19 @@ The 2D examples in `assets/example/` include Kyoto City Walk, which uses Host
 state and a registered planning action, plus the animated Neon Breaker and Snake
 Garden games. Each program ships with an artifact, source, and initial state.
 
-The UI runtime ships `2.0.0` (frozen default) and `2.1.0` (Host-authorized raster images and user-initiated canvas PNG export) under `assets/aegis-quickjs-ui/2.0.0/` and `assets/aegis-quickjs-ui/2.1.0/`. Its examples include
+The UI runtime ships `2.0.0` (frozen default), `2.1.0` (frozen, Host-authorized raster images and user-initiated canvas PNG export) and `2.2.0` (built from `src/`; the `2.1.0` contract plus the cinematic 3D scene effects) under `assets/aegis-quickjs-ui/<version>/`. The build copies the frozen versions verbatim from `ui-foundation/aegis/spec/runtime/aegis-quickjs-ui/` and fails if the registered `2.2.0` files are stale; regenerate them with `corepack pnpm --dir ui-foundation/surface/typescript --filter @littlepress/aegis run generate:assets`. Its examples include
 `projectile` (controls and SVG), `bounce` (canvas and pointer events),
 `budget` (Host state and confirmation), the 3D scenes `orbits` and `surface`, and `host-image` (`2.1.0`).
 
 In `2.1.0`, the display gets the contract parsers from the bootstrap instead of bundling its own copy (the display is about 57 KB instead of about 413 KB). An idle program gets no turns. The Web Host still sends the display and worker text in `lp-launch`. Android and iOS serve `display.js` and `worker.js` beside the bootstrap and leave them out of the launch, the bootstrap checks `display.js` against a Subresource Integrity hash built into `bootstrap.js`, and `worker.js` is served with the page's `Content-Security-Policy` header, because a Worker loaded from a URL takes its policy from its own response. `node test/browser-native-launch.mjs <new evidence dir>` checks that path in Chromium.
 
-After building, open one locally with:
+`2.2.0` adds the cinematic scene examples `world-obeys`, `data-city`, `galaxy-forge`, `sunset-flock`, `glass-nave` and `shape-shifter`. After building, open one locally with:
 
 ```sh
 node scripts/serve-ui.mjs --program assets/aegis-quickjs-ui/example/projectile.js
 ```
 
-The script prints the address. Pass `--static-out <dir>` to write the page and
+For a `2.2.0` example, add `--runtime-version 2.2.0` and point `--program` at `assets/aegis-quickjs-ui/2.2.0/example/<name>.js`. The script prints the address. Pass `--static-out <dir>` to write the page and
 runtime files to a directory for static hosting.
 
 ## Run a trial

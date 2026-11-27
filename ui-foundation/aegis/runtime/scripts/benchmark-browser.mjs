@@ -98,7 +98,8 @@ const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => ({'&': '&am
 
 /** Export run.html and runtime/ once into <run>/site. */
 function exportSite(site) {
-  const done = spawnSync(process.execPath, [serveUi, '--static-out', site], {encoding: 'utf8'});
+  // The newest runtime: it also runs programs written for 2.0.0 and 2.1.0.
+  const done = spawnSync(process.execPath, [serveUi, '--static-out', site, '--runtime-version', '2.2.0'], {encoding: 'utf8'});
   if (done.status !== 0) throw new Error(`serve-ui --static-out failed: ${(done.stderr || done.stdout).slice(-800)}`);
   if (!fs.existsSync(path.join(site, 'run.html'))) throw new Error(`serve-ui --static-out wrote no run.html in ${site}`);
 }

@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "sunset-flock",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-ui",
+    "version": "2.2.0",
+    "manifest_sha256": "8dd6fbf932b6c1030e140b3bd82b4c426b0267024c69c1c08781230d1a3e1871"
+  },
+  "source": {
+    "asset_key": "sunset-flock.js",
+    "media_type": "text/javascript",
+    "size_bytes": 2186,
+    "sha256": "44d11513acc55e421c3d0e587a683121630c83515a54f6ff740e1d754dc3d70a"
+  },
+  "dependencies": [],
+  "inputs": {},
+  "outputs": {},
+  "required_actions": [],
+  "client_effects": [],
+  "fallback": {
+    "text": "The sunset-flock demo is unavailable. / 演示暂不可用。"
+  }
+}

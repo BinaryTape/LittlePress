@@ -50,6 +50,10 @@ export const UI_LIMITS = Object.freeze({
   // Room for a 128 × 128 surface or a 4096-point line written with four decimals.
   scene_list_bytes: 196608,
   scene_pixel_ratio: 2,
+  // Particles have budgets of their own (2.2.0): points of every `lp-points3d`, birds of every
+  // `lp-flock3d`. The display draws fewer on slower devices (see scene/tier.js).
+  scene_points: 131072,
+  scene_birds: 4096,
 });
 
 export const HTML_NS = 'http://www.w3.org/1999/xhtml';
@@ -110,18 +114,36 @@ const SVG_ATTRIBUTES = [
 // 3D scenes. A program describes nodes; the display's scene module draws them with a pinned
 // three.js. Value kinds: `n` number, `v2`/`v3` numbers separated by spaces, `nums` a list
 // of numbers, `color`, `bool`, `text`, or a list of allowed words.
-const SCENE_NODE = { position: 'v3', rotation: 'v3', scale: 'v3', hidden: 'bool', name: 'text' };
+const EASINGS = ['linear', 'ease', 'ease-in', 'ease-out', 'spring'];
+// `transition` (seconds) makes the display animate placement changes itself (2.2.0).
+const SCENE_NODE = { position: 'v3', rotation: 'v3', scale: 'v3', hidden: 'bool', name: 'text', transition: 'n', easing: EASINGS };
 export const SCENE_NODES = Object.freeze({
-  'lp-scene3d': { height: 'n', background: 'color', 'camera-position': 'v3', 'camera-target': 'v3', fov: 'n', orbit: 'bool', 'auto-rotate': 'n', label: 'text' },
+  'lp-scene3d': {
+    height: 'n', background: 'color', 'camera-position': 'v3', 'camera-target': 'v3', fov: 'n', orbit: 'bool', 'auto-rotate': 'n', label: 'text',
+    // 2.2.0 cinematic scene: sky, reflections, bloom and impacts, all drawn by the fixed display.
+    'sky-top': 'color', 'sky-horizon': 'color', sun: 'n', 'sun-direction': 'v3', stars: 'n', mirror: 'bool', bloom: 'n', exposure: 'n',
+    quality: ['auto', 'low', 'medium', 'high'], pulse: 'n', 'camera-transition': 'n', 'camera-follow': 'text',
+  },
   'lp-group3d': { ...SCENE_NODE },
   'lp-mesh': { ...SCENE_NODE, geometry: ['box', 'sphere', 'cylinder', 'cone', 'torus', 'plane', 'circle', 'ring', 'tetrahedron', 'octahedron', 'icosahedron', 'grid'], args: 'nums', color: 'color', opacity: 'n', wireframe: 'bool', material: ['standard', 'basic', 'flat'], metalness: 'n', roughness: 'n', emissive: 'color', 'double-sided': 'bool' },
   'lp-light': { kind: ['ambient', 'directional', 'point', 'hemisphere'], color: 'color', 'ground-color': 'color', intensity: 'n', position: 'v3' },
   'lp-line3d': { ...SCENE_NODE, points: 'nums', color: 'color', opacity: 'n', dashed: 'bool', closed: 'bool', arrow: 'bool' },
   'lp-label3d': { ...SCENE_NODE, text: 'text', color: 'color', size: 'n', background: 'color' },
   'lp-surface3d': { ...SCENE_NODE, rows: 'n', cols: 'n', values: 'nums', 'x-range': 'v2', 'z-range': 'v2', 'color-low': 'color', 'color-high': 'color', wireframe: 'bool', opacity: 'n' },
+  // 2.2.0: a field of points that morphs on the GPU whenever its layout or values change.
+  'lp-points3d': {
+    ...SCENE_NODE, count: 'n', layout: ['point', 'plane', 'sphere', 'spiral', 'box', 'arcade', 'bars', 'scatter'], extent: 'v3', rows: 'n', cols: 'n',
+    values: 'nums', positions: 'nums', colors: 'colors', 'point-size': 'n', motion: ['none', 'wave', 'glimmer', 'rise', 'spin'], 'motion-speed': 'n',
+    wind: 'n', gravity: 'n', seed: 'n', opacity: 'n', interactive: 'bool',
+  },
+  'lp-ocean3d': { ...SCENE_NODE, wind: 'n', color: 'color', opacity: 'n' },
+  'lp-flock3d': { ...SCENE_NODE, count: 'n', colors: 'colors', from: 'v3', center: 'v3', spread: 'v3', state: ['shards', 'fly', 'dive'], 'dive-to': 'v3', 'bird-size': 'n', glow: 'n' },
+  'lp-shaft3d': { from: 'v3', to: 'v3', radius: 'v2', color: 'color', intensity: 'n', hidden: 'bool', name: 'text' },
 });
+/** Scene nodes the display keeps and updates in place, so a change animates instead of rebuilding. */
+export const SCENE_LIVE = new Set(['lp-points3d', 'lp-ocean3d', 'lp-flock3d']);
 /** Attributes that only move or label a scene node: changing one does not rebuild its geometry. */
-export const SCENE_PLACEMENT = new Set(['position', 'rotation', 'scale', 'hidden', 'name', 'text', 'size', 'background']);
+export const SCENE_PLACEMENT = new Set(['position', 'rotation', 'scale', 'hidden', 'name', 'text', 'size', 'background', 'transition', 'easing']);
 const whole = (value, low, high, fallback) => Math.min(high, Math.max(low, Math.round(Number.isFinite(value) ? value : fallback)));
 /**
  * How many vertices the scene module builds for one scene node. `shape` holds what decides
@@ -132,7 +154,7 @@ const whole = (value, low, high, fallback) => Math.min(high, Math.max(low, Math.
 export function sceneVertices(tag, shape, limits = UI_LIMITS) {
   if (tag === 'lp-surface3d') return whole(Number(shape.rows), 2, limits.scene_surface_side, 2) * whole(Number(shape.cols), 2, limits.scene_surface_side, 2);
   if (tag === 'lp-line3d') return Math.min(Math.floor((shape.points ?? 0) / 3), limits.scene_line_points) + (shape.arrow ? 64 : 0);
-  if (tag !== 'lp-mesh') return 0;
+  if (tag !== 'lp-mesh') return 0; // points, birds and the ocean have budgets of their own
   const a = shape.args ?? [], round = (index, low, high, fallback) => whole(a[index], low, high, fallback);
   switch (shape.geometry ?? 'box') {
     case 'sphere': return (round(1, 3, 64, 32) + 1) * (round(2, 2, 48, 16) + 1);
@@ -147,6 +169,12 @@ export function sceneVertices(tag, shape, limits = UI_LIMITS) {
     case 'grid': return 4 * (round(1, 1, 100, 10) + 1);
     default: return 24;
   }
+}
+/** Points and birds one node asks for, each held to its own program-wide budget. */
+export function sceneParticles(tag, shape, limits = UI_LIMITS) {
+  if (tag === 'lp-points3d') return { points: whole(Number(shape.count ?? 20000), 1, limits.scene_points, 20000), birds: 0 };
+  if (tag === 'lp-flock3d') return { points: 0, birds: whole(Number(shape.count ?? 1500), 1, limits.scene_birds, 1500) };
+  return { points: 0, birds: 0 };
 }
 export const SCENE_EVENTS = new Set(['click', 'dblclick', 'pointerdown', 'pointermove', 'pointerup', 'pointerenter', 'pointerleave', 'mousedown', 'mousemove', 'mouseup', 'mouseenter', 'mouseleave']);
 /** The on-demand module that draws scenes; listed in the runtime manifest. */

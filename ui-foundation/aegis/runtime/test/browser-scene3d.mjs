@@ -20,7 +20,8 @@ fs.mkdirSync(out, { recursive: true });
 
 // ---- Three copies of the run page and runtime ------------------------------------------
 const site = path.join(out, 'site');
-execFileSync(process.execPath, [path.join(root, 'scripts/serve-ui.mjs'), '--static-out', path.join(site, 'intact')], { cwd: root });
+// 2.2.0 is the runtime built from src/; it runs the older programs too.
+execFileSync(process.execPath, [path.join(root, 'scripts/serve-ui.mjs'), '--static-out', path.join(site, 'intact'), '--runtime-version', '2.2.0'], { cwd: root });
 fs.cpSync(path.join(site, 'intact'), path.join(site, 'altered'), { recursive: true });
 fs.cpSync(path.join(site, 'intact'), path.join(site, 'missing'), { recursive: true });
 const altered = path.join(site, 'altered/runtime/scene3d.js'), bytes = fs.readFileSync(altered);
@@ -30,7 +31,13 @@ fs.rmSync(path.join(site, 'missing/runtime/scene3d.js'));
 
 const mount = body => `${body}\n;globalThis.__lpMount(typeof App === "undefined" ? undefined : App);\n`;
 const programs = {
-  'orbits.js': fs.readFileSync(path.join(root, 'assets/aegis-quickjs-ui/example/orbits.js'), 'utf8'),
+  'orbits.js': fs.readFileSync(path.join(root, 'assets/aegis-quickjs-ui/2.2.0/example/orbits.js'), 'utf8'),
+  // Points at the origin under a sky with bloom: the case where an undefined GLSL operation
+  // (pow of a negative number) once made every point NaN and the scene came out black.
+  'cinematic.js': mount(`function App() {
+  return React.createElement(Scene3D, { height: 320, sky: { top: '#000010', horizon: '#201040' }, bloom: 0.8, camera: { position: [0, 30, 40], target: [0, 0, 0] } },
+    React.createElement(Points3D, { count: 65536, layout: 'spiral' }));
+}`),
   // The scene goes away after 3 s, so its module disposes it.
   'unmount.js': mount(`function App() {
   const [shown, setShown] = useState(true);
@@ -190,13 +197,39 @@ try {
     await page.close();
     return state;
   });
+  await check('a cinematic scene draws points placed at the origin', async () => {
+    const { page, frame, errors } = await open(withWebgl, 'intact', 'cinematic.js');
+    await until(() => sceneState(frame), value => value.canvases === 1);
+    // A WebGL canvas cannot be read back after it is shown, so measure a screenshot of it.
+    const brightness = async () => {
+      const png = (await frame.locator('canvas.lp-scene-canvas').first().screenshot()).toString('base64');
+      return page.evaluate(async data => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const copy = document.createElement('canvas'), context = copy.getContext('2d');
+        copy.width = 64; copy.height = 40;
+        context.drawImage(image, 0, 0, 64, 40);
+        const pixels = context.getImageData(0, 0, 64, 40).data;
+        let sum = 0;
+        for (let index = 0; index < pixels.length; index += 4) sum += pixels[index] + pixels[index + 1] + pixels[index + 2];
+        return sum / (pixels.length / 4) / 3;
+      }, png);
+    };
+    const mean = await until(brightness, value => value > 6, 8000);
+    assert.ok(mean > 6, `the galaxy is drawn (mean brightness ${mean.toFixed(1)}; a black scene is about 2)`);
+    assert.deepEqual(errors, []);
+    await shot(page, 'cinematic');
+    await page.close();
+    return { mean };
+  });
 } finally {
   await withWebgl.close();
   await withoutWebgl.close();
   server.close();
 }
 
-result.valid = result.checks.length === 7 && result.checks.every(entry => entry.pass);
+result.valid = result.checks.length === 8 && result.checks.every(entry => entry.pass);
 fs.writeFileSync(path.join(out, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
 for (const entry of result.checks) console.log(`${entry.pass ? 'pass' : 'FAIL'}  ${entry.name}${entry.pass ? '' : `\n${entry.error}`}`);
 console.log(`${result.checks.filter(entry => entry.pass).length}/${result.checks.length} checks passed; evidence in ${out}`);

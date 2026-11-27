@@ -3,7 +3,10 @@ import { performance } from "node:perf_hooks";
 import { parseAegisUiRuntimeManifest, type AegisUiImageLimits } from "@littlepress/contracts/aegis-ui-runtime";
 import { largeTextEnvironment, trialRun } from "@littlepress/aegis/trial";
 import { compileUiProgram } from "./compile.js";
-import { AEGIS_UI_IMAGE_TARGET, AEGIS_UI_TARGET, type UiCheckRequest, type UiCheckResult, type UiDiagnostic } from "./types.js";
+import { AEGIS_UI_IMAGE_TARGET, AEGIS_UI_SCENE_TARGET, AEGIS_UI_TARGET, type UiCheckRequest, type UiCheckResult, type UiDiagnostic } from "./types.js";
+
+const SCENE_TAGS = ["lp-points3d", "lp-ocean3d", "lp-flock3d", "lp-shaft3d"];
+const SCENE_SOURCE = /<(Points3D|Ocean3D|Flock3D|Shaft3D)\b|\b(sky|bloom|mirror|pulse|transition|easing)=\{|<Scene3D\b[^>]*\bmirror\b/;
 
 let cachedImageLimits: AegisUiImageLimits | null | undefined;
 function manifestImageLimits(): AegisUiImageLimits | null {
@@ -21,11 +24,11 @@ function manifestImageLimits(): AegisUiImageLimits | null {
 const FAILURES: Readonly<Record<string, [string, string]>> = {
   cpu_limit: ["CPU_LIMIT", "The program ran too long in one step. Look for a loop that never ends, or do less work per frame."],
   job_limit: ["CPU_LIMIT", "Too many promise callbacks ran in one step."],
-  turn_too_large: ["OUTPUT_LIMIT", "The program changed too much in one step. Render fewer elements, or draw many objects on one <canvas>."],
+  turn_too_large: ["OUTPUT_LIMIT", "The program changed too much in one step. Render fewer elements, draw many objects on one <canvas>, or use a built-in Points3D layout instead of very long positions or Line3D points."],
   node_limit: ["NODE_LIMIT", "The program rendered more than 4000 elements. Draw many objects on one <canvas> instead."],
   depth_limit: ["NODE_LIMIT", "Elements are nested more than 64 levels deep."],
   text_too_large: ["OUTPUT_LIMIT", "One text node is longer than 4096 bytes."],
-  attribute_too_large: ["OUTPUT_LIMIT", "One attribute value is too long."],
+  attribute_too_large: ["OUTPUT_LIMIT", "One attribute value is too long. For Points3D use a built-in layout, or fewer positions (the rest of count gathers around them)."],
   canvas_limit: ["NODE_LIMIT", "The program uses more than 16 canvases."],
   canvas_command_limit: ["OUTPUT_LIMIT", "More than 20000 drawing commands went to one canvas in one step."],
   listener_limit: ["NODE_LIMIT", "The program registered more than 2000 event listeners."],
@@ -116,6 +119,10 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
       result.imageKeys = [...new Set([...(trial.imageKeys ?? []), ...(largeText?.imageKeys ?? [])])].sort();
     }
   }
+  // The cinematic scene needs 2.2.0: its nodes seen in a trial run, or its props in the source
+  // (a transition or sky only set later is still found). 2.2.0 keeps the 2.1.0 image contract.
+  const usesScene = SCENE_TAGS.some(tag => (trial.stats.tags[tag] ?? 0) > 0 || (largeText?.stats.tags[tag] ?? 0) > 0) || SCENE_SOURCE.test(source);
+  if (usesScene) result.target = AEGIS_UI_SCENE_TARGET;
   result.smoke = {
     bootMs: trial.bootMs, firstRenderMs: trial.firstRenderMs, maxTurnMs: trial.maxTurnMs, nodes: trial.nodes, frames: trial.frames,
     wantsFrame: trial.wantsFrame, interacted: trial.interacted !== undefined, reports: trial.reports, requests: trial.requests, logs: trial.logs,

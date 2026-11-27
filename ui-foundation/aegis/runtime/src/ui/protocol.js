@@ -4,7 +4,7 @@
 import {
   UI_LIMITS, HTML_TAGS, SVG_TAGS, INERT_TAGS, SILENT_TAGS, HTML_ATTRIBUTE_SET, SVG_ATTRIBUTE_SET,
   LONG_ATTRIBUTES, INPUT_TYPES, STYLE_PROPERTIES, EVENTS, GLOBAL_EVENTS, CANVAS_METHODS,
-  CANVAS_PROPERTIES, SCENE_NODES, SCENE_EVENTS, SCENE_PLACEMENT, sceneVertices, safeCss,
+  CANVAS_PROPERTIES, SCENE_NODES, SCENE_EVENTS, SCENE_PLACEMENT, sceneVertices, sceneParticles, safeCss,
   HOST_IMAGE_TAG, HOST_IMAGE_KEY, HOST_IMAGE_FIT_SET, HOST_IMAGE_ATTRIBUTE_SET,
   CANVAS_EXPORT_TAG, CANVAS_EXPORT_VARIANT_SET, CANVAS_EXPORT_ATTRIBUTE_SET, CANVAS_EXPORT_MAX_NODES,
 } from './catalog.js';
@@ -26,6 +26,7 @@ const GRADIENT_ARGUMENTS = { linear: 4, radial: 6, conic: 3 };
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const NUMBER_LIST = /^-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?: -?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)*$/i;
 
+const HEX_COLOUR = /^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?$/;
 /** Returns the checked text of a scene attribute, or undefined when the value is not allowed. */
 function sceneValue(kind, value, limits) {
   if (Array.isArray(kind)) return kind.includes(value) ? value : undefined;
@@ -33,6 +34,8 @@ function sceneValue(kind, value, limits) {
   if (kind === 'n') { const number = typeof value === 'string' && value.trim() !== '' ? Number(value) : value; return finite(number) ? String(number) : undefined; }
   if (kind === 'text') return typeof value === 'string' || finite(value) ? String(value).slice(0, 200) : undefined;
   if (kind === 'color') return typeof value === 'string' && value.length <= 64 && safeCss(value) ? value : undefined;
+  // A palette: one to eight hex colours separated by spaces.
+  if (kind === 'colors') { const list = typeof value === 'string' ? value.trim().split(/\s+/) : []; return list.length >= 1 && list.length <= 8 && list.every(item => HEX_COLOUR.test(item)) ? list.join(' ') : undefined; }
   if (typeof value === 'number') value = String(value);
   if (typeof value !== 'string') return undefined;
   const text = value.trim().replace(/[\s,]+/g, ' ');
@@ -92,7 +95,7 @@ export function createProtocol(sink, limits = UI_LIMITS, imageLimits = null) {
   let listeners = 0, canvases = 0, scenes = 0, sceneNodes = 0, sceneMoved = false, hostImages = 0, canvasExports = 0;
   // Totals the page's own thread and memory pay for: see `tree_steps`, `content_chars` and
   // `scene_vertices` in the limits.
-  let steps = 0, content = 0, vertices = 0;
+  let steps = 0, content = 0, vertices = 0, points = 0, birds = 0;
   const sceneIds = new Set(), sceneBuilt = new Set(), imageKeys = new Set();
   const note = (kind, name) => { const key = `${kind}:${name}`.slice(0, 80); if (unsupported.size < 64 || unsupported.has(key)) unsupported.set(key, (unsupported.get(key) ?? 0) + 1); };
   const get = id => (isId(id) ? model.get(id) : undefined) ?? bad('unknown_node');
@@ -119,7 +122,7 @@ export function createProtocol(sink, limits = UI_LIMITS, imageLimits = null) {
       if (node.tag === 'canvas') canvases--;
       if (node.hostImage) hostImages--;
       if (node.canvasExport) canvasExports--;
-      if (node.scene) { sceneNodes--; vertices -= node.vertices ?? 0; if (node.tag === 'lp-scene3d') { scenes--; sceneIds.delete(current); } }
+      if (node.scene) { sceneNodes--; vertices -= node.vertices ?? 0; points -= node.points ?? 0; birds -= node.birds ?? 0; if (node.tag === 'lp-scene3d') { scenes--; sceneIds.delete(current); } }
       if (node.sizes) for (const size of node.sizes.values()) content -= size;
       if (node.listeners) listeners -= node.listeners.size;
       if (node.children) for (const child of node.children) pending.push(child);
@@ -285,6 +288,7 @@ export function createProtocol(sink, limits = UI_LIMITS, imageLimits = null) {
     const kept = node.shape ??= {};
     if (name === 'rows' || name === 'cols') kept[name] = checked === null ? undefined : Number(checked);
     else if (name === 'geometry') kept.geometry = checked ?? undefined;
+    else if (name === 'count') kept.count = checked === null ? undefined : Number(checked);
     else if (name === 'arrow') kept.arrow = checked !== null;
     else if (name === 'args') kept.args = checked === null ? undefined : checked.split(' ', 8).map(Number);
     else if (name === 'points' || name === 'values') { let count = 0; if (checked) { count = 1; for (let index = 0; index < checked.length; index++) if (checked.charCodeAt(index) === 32) count++; } kept[name] = count; }
@@ -446,9 +450,13 @@ export function createProtocol(sink, limits = UI_LIMITS, imageLimits = null) {
       node.vertices = now;
       built += now;
       if (node.tag === 'lp-surface3d' && kept.values !== undefined && kept.values !== now) note('surface', 'values is not rows × cols numbers');
+      const particles = sceneParticles(node.tag, kept, limits);
+      points += particles.points - (node.points ?? 0); birds += particles.birds - (node.birds ?? 0);
+      node.points = particles.points; node.birds = particles.birds;
+      if (kept.count !== undefined && kept.count > (node.tag === 'lp-flock3d' ? limits.scene_birds : limits.scene_points)) note('scene', `${node.tag} count above the limit is drawn at the limit`);
     }
     sceneBuilt.clear();
-    if (vertices > limits.scene_vertices || built > limits.scene_turn_vertices) bad('scene_limit');
+    if (vertices > limits.scene_vertices || built > limits.scene_turn_vertices || points > limits.scene_points || birds > limits.scene_birds) bad('scene_limit');
   }
 
   return {

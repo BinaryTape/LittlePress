@@ -191,6 +191,52 @@ function App() {
 - Animate by changing props from state, as above. For a surface `z = f(x, y)`, compute `values` with `useMemo` so it is rebuilt only when its inputs change.
 - There are no textures, models, custom shaders or shadows.
 
+### Cinematic 3D
+
+For a scene that should look spectacular, use these instead of many meshes. The app draws and animates them, so they stay smooth with 100,000 points: change a prop and the change animates by itself. Do not animate them with `useFrame`.
+
+```jsx
+function App() {
+  const [shape, setShape] = useState("sphere");
+  const [pulse, setPulse] = useState(0);
+  const pick = next => { setShape(next); setPulse(value => value + 1); };
+  return (
+    <Column gap={10}>
+      <Scene3D height={360} sky={{ top: "#04050d", horizon: "#3a1830", sun: 0.6, stars: 0.6 }} bloom={1} mirror pulse={pulse}
+        camera={{ position: [0, 8, 34], target: [0, 5, 0], transition: 2 }}>
+        <Ocean3D wind={6} opacity={0.6} />
+        <Points3D layout={shape} count={60000} position={[0, 7, 0]} extent={shape === "spiral" ? [28, 1.5, 28] : 12}
+          motion={shape === "spiral" ? "spin" : "glimmer"} interactive transition={2.5} />
+      </Scene3D>
+      <Row gap={8}>
+        <Button onClick={() => pick("sphere")}>Sphere</Button>
+        <Button onClick={() => pick("spiral")}>Galaxy</Button>
+        <Button onClick={() => pick("box")}>Cloud</Button>
+      </Row>
+    </Column>
+  );
+}
+```
+
+| Component | Props |
+| --- | --- |
+| `Scene3D` (more) | `sky` (`{ top, horizon, sun, sunDirection, stars }`, colours `#rrggbb`; replaces `background`), `bloom` (0–3, glow of bright parts), `mirror` (reflects the scene in the plane y = 0), `exposure`, `pulse` (any value: each change gives one impact, a shake and a flash), `quality` (`low`, `medium`, `high`: an upper limit), `camera.transition` (seconds to fly to a new `camera`), `camera.follow` (the `name` of a `Flock3D` to keep in view) |
+| `Points3D` | `layout`: `sphere`, `box`, `spiral` (a galaxy), `plane`, `point`, `arcade` (a nave of arches and stained glass), `bars` (`values[row][col]`: a night city or a 3D bar chart; the tallest bar is `extent[1]` high), `scatter` (`positions`, `[[x, y, z], …]`: only for a shape no layout makes, such as a heart or a letter; up to 6000 are used and the rest of `count` gathers around them). Also `count` (up to 131,072 for all `Points3D` together), `extent` (`[x, y, z]` or one number), `colors` (up to 8 `#rrggbb`), `pointSize` (a multiple of the default size, 1; 1.5 is bigger), `motion` (`none`, `wave`, `glimmer`, `rise`, `spin`), `speed` (for `spin`), `wind` (for `wave`), `gravity` (for `rise`; positive floats up), `seed`, `transition` (seconds, default 2.4), `opacity`, `interactive` (the pointer pushes points aside; a tap sends a ring through them) |
+| `Ocean3D` | `wind` (0–60), `color` (the deep water), `opacity` (lower it to see `mirror` reflections). It lies at y = 0 and reflects the `sky` |
+| `Flock3D` | `count` (up to 4096 for all flocks), `colors`, `state` (`shards`: glass pieces hanging at `from`; `fly`: birds circling `center` within `spread`; `dive`: down to `diveTo`), `birdSize`, `glow`, `name` |
+| `Shaft3D` | `from`, `to`, `radius` (one number, or `[top, bottom]`), `color`, `intensity`: a beam of light |
+| Any 3D component | `transition` (seconds) and `easing` (`linear`, `ease`, `ease-in`, `ease-out`, `spring`): a new `position`, `rotation` or `scale` animates there |
+
+- A spectacular scene has a `sky` with a bright `horizon`, `bloom` near 1, one big `Points3D` or `Flock3D` as its subject, `Ocean3D` or `mirror` for depth, and `pulse` plus a `camera` change with `transition` on every user action.
+- Light the scene for its story: `sun` only for a sunset or daylight (it puts a bright disc in the sky at `sunDirection`); space and night scenes use `sun: 0` with `stars`.
+- Frame the subject: put the camera about 2 to 3 times the subject's size away from it, so it fills most of the view. Keep a moving `Flock3D` in view with `camera.follow`.
+- Use a built-in layout for spheres, cubes, galaxies, seas and cities: it costs nothing to send. Compute `positions` only for a custom shape, with a few thousand points.
+- Morph, do not swap: keep one `Points3D` (same place in the tree, same `key`) and change its `layout`, `values`, `positions` or `colors`. A new element appears without the animation.
+- Solid bars for `layout="bars"`: a bar fills 62% of its cell, so put a `Box` with `size={[cellX * 0.6, h, cellZ * 0.6]}` at the cell centre, where `cellX = extent[0] / cols`, `cellZ = extent[2] / rows` and `h = value / largest * extent[1]`. Give the boxes `transition` so they grow with the windows.
+- When buttons switch between shapes or states, show the current one: give its `Button` `variant="primary"` and the others `variant="secondary"`, or use `Tabs`.
+- `Points3D`, `Ocean3D`, `Flock3D` and `Shaft3D` cannot be tapped. Use buttons, `onClick` on a `Mesh`, or `interactive` points.
+- The app draws fewer points and birds on slower phones by itself; ask for what looks best.
+
 ## Talking to the app
 
 - `lp.report(name, data)` tells the app that something worth knowing happened: `lp.report("won", { score: 12 })`, `lp.report("answered", { question: 3, correct: true })`. Use a short name made of letters, digits, `_`, `.` or `-`, and small data. Report results and milestones, not every frame.
