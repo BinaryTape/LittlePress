@@ -1,5 +1,7 @@
 package ai.littlepress.demo
 
+import org.junit.Assert.assertNotEquals
+import android.net.Uri
 import ai.littlepress.sdk.aegis.AegisAction
 import ai.littlepress.sdk.aegis.AegisActionOutcome
 import ai.littlepress.sdk.aegis.AegisConsequence
@@ -150,4 +152,45 @@ class AegisPrewarmTest {
     }
 
     private fun ViewGroup.children() = (0 until childCount).map(::getChildAt)
+
+    /**
+     * A disposed program's WebView goes back to the pool and serves the next program, like a
+     * RecyclerView holder, but under a new single-use origin and with nothing of the first program.
+     */
+    @Test fun aDisposedProgramsWebViewServesTheNextOneUnderANewOrigin() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val column = column(scenario)
+            val (first, firstStatuses) = mount(scenario, column)
+            assertEquals("ready", firstStatuses.last())
+            lateinit var firstWeb: WebView
+            var firstOrigin = ""
+            val marked = CountDownLatch(1)
+            scenario.onActivity {
+                firstWeb = web(first)!!
+                firstOrigin = Uri.parse(firstWeb.url).host.orEmpty()
+                firstWeb.evaluateJavascript("window.__lpLeftBehind = 'first program'; 1") { marked.countDown() }
+            }
+            assertTrue(marked.await(3, TimeUnit.SECONDS))
+            scenario.onActivity { first.controller.dispose(); column.removeView(first) }
+            SystemClock.sleep(1500)
+            val (second, statuses) = mount(scenario, column)
+            assertEquals("ready", statuses.last())
+            var reused = false
+            var secondOrigin = ""
+            var leftBehind = ""
+            val read = CountDownLatch(1)
+            scenario.onActivity {
+                val secondWeb = web(second)!!
+                reused = secondWeb === firstWeb
+                secondOrigin = Uri.parse(secondWeb.url).host.orEmpty()
+                secondWeb.evaluateJavascript("typeof window.__lpLeftBehind") { leftBehind = it; read.countDown() }
+            }
+            assertTrue(read.await(3, TimeUnit.SECONDS))
+            assertTrue("the second program reuses the first one's WebView", reused)
+            assertNotEquals("a new origin", firstOrigin, secondOrigin)
+            assertTrue(secondOrigin, secondOrigin.startsWith("lp-") && secondOrigin.endsWith(".invalid"))
+            assertEquals("nothing of the first program is left", "\"undefined\"", leftBehind)
+            scenario.onActivity { second.controller.dispose() }
+        }
+    }
 }

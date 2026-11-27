@@ -643,7 +643,8 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
         statusView = null
         admitted = null
         actionInvocations.retire()
-        page?.destroy()
+        // The page goes back to the pool with a new origin, or is destroyed when the pool is full.
+        page?.let(AegisPrewarm::recycle)
         page = null
         view = null
         runtime = null
