@@ -69,6 +69,17 @@ const programs = {
       React.createElement(Flock3D, { count: 9, state, from: [0, 3, -4], center: [0, 4, -8] }),
       React.createElement(Box, {})));
 }`),
+  // What moves by itself, and a box behind the camera that changes every 300 ms: a change the
+  // picture does not show, so the frames it causes are told apart only by what moved meanwhile.
+  'drift.js': mount(`function App() {
+  const [step, setStep] = useState(0);
+  useEffect(() => { const timer = setInterval(() => setStep(value => value + 1), 300); return () => clearInterval(timer); }, []);
+  return React.createElement(Scene3D, { height: 240, orbit: false, tone: 'neutral', sky: { top: '#02030c', horizon: '#1a2450', stars: 0.8, clouds: 0.6 }, camera: { position: [0, 3, 12], target: [0, 1, 0] } },
+    React.createElement(Ocean3D, { wind: 4 }),
+    React.createElement(Flock3D, { count: 12, state: 'fly', center: [0, 5, -4], spread: [5, 1.5, 2], birdSize: 3 }),
+    React.createElement(Points3D, { count: 4000, layout: 'sphere', extent: 3, motion: 'spin', speed: 1.5 }),
+    React.createElement(Box, { position: [0, 3, 40], color: step % 2 ? '#aa3344' : '#3344aa' }));
+}`),
   // Flat ground seen from 10 units away, which says where it was clicked.
   'ground.js': mount(`function App() {
   const [point, setPoint] = useState(null);
@@ -140,6 +151,22 @@ async function brightness(page, frame) {
     return sum / (pixels.length / 4) / 3;
   }, png);
 }
+/** How many pixels of two PNG pictures of one size differ by more than 4 of 255 in a channel. */
+const differing = (page, first, second) => page.evaluate(async pictures => {
+  const [one, two] = await Promise.all(pictures.map(async data => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const copy = document.createElement('canvas'), context = copy.getContext('2d');
+    copy.width = image.width; copy.height = image.height;
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, image.width, image.height).data;
+  }));
+  if (one.length !== two.length) return one.length;
+  let count = 0;
+  for (let index = 0; index < one.length; index += 4) if (Math.abs(one[index] - two[index]) > 4 || Math.abs(one[index + 1] - two[index + 1]) > 4 || Math.abs(one[index + 2] - two[index + 2]) > 4) count++;
+  return count;
+}, [first, second]);
 /** Counts the frame's calls to the named WebGL methods from now on, in `globalThis.__gl`. */
 const countGl = (frame, names) => frame.evaluate(list => {
   const count = globalThis.__gl = {}, gl = WebGL2RenderingContext.prototype;
@@ -312,6 +339,35 @@ try {
     return { unfolding, settled, ambient };
   });
 
+  await check('with reduced motion the picture holds its place from one change to the next', async () => {
+    // Two pictures 700 ms apart, and the draw calls between them.
+    const pair = async ({ page, frame }) => {
+      const canvas = frame.locator('canvas.lp-scene-canvas').first(), draws = () => frame.evaluate(() => globalThis.__gl.draws);
+      const from = await draws(), first = (await canvas.screenshot()).toString('base64');
+      await page.waitForTimeout(700);
+      const second = (await canvas.screenshot()).toString('base64');
+      return { draws: (await draws()) - from, differing: await differing(page, first, second) };
+    };
+    const still = await open(withWebgl, 'intact', 'drift.js', { reducedMotion: 'reduce' });
+    await until(() => sceneState(still.frame), value => value.canvases === 1);
+    await countGl(still.frame, DRAWS);
+    const tries = [];
+    const held = await until(async () => { tries.push(await pair(still)); return tries.at(-1); }, value => value.draws > 0 && value.differing === 0, 12_000);
+    await shot(still.page, 'reduced-motion-held');
+    const moving = await open(withWebgl, 'intact', 'drift.js');
+    await until(() => sceneState(moving.frame), value => value.canvases === 1);
+    await countGl(moving.frame, DRAWS);
+    await moving.page.waitForTimeout(1500);
+    const moved = await pair(moving);
+    assert.ok(held.draws > 0, 'the unseen change draws frames between the two pictures');
+    assert.equal(held.differing, 0, 'waves, birds, points and sky are where they were');
+    assert.ok(moved.differing > 0, 'the same scene moves without the setting');
+    assert.deepEqual([...still.errors, ...moving.errors], []);
+    await still.page.close();
+    await moving.page.close();
+    return { held, moved, tries };
+  });
+
   await check('a click on a mesh tells the program where in the scene it landed', async () => {
     const { page, frame, errors } = await open(withWebgl, 'intact', 'ground.js');
     await until(() => sceneState(frame), value => value.canvases === 1);
@@ -365,7 +421,7 @@ try {
   server.close();
 }
 
-result.valid = result.checks.length === 12 && result.checks.every(entry => entry.pass);
+result.valid = result.checks.length === 13 && result.checks.every(entry => entry.pass);
 fs.writeFileSync(path.join(out, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
 for (const entry of result.checks) console.log(`${entry.pass ? 'pass' : 'FAIL'}  ${entry.name}${entry.pass ? '' : `\n${entry.error}`}`);
 console.log(`${result.checks.filter(entry => entry.pass).length}/${result.checks.length} checks passed; evidence in ${out}`);
