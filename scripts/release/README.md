@@ -77,3 +77,34 @@ verified SHA. Pushing the tag makes SwiftPM installations available. Run stage
 Swift package and builds the iOS 15 decoder and iOS 18 renderer before drafting
 the GitHub Release with the reviewed files. Publish the draft once its notes
 and assets are ready.
+
+### Resume an interrupted draft upload
+
+If `finalize` fails during asset upload, set `VERSION` to the release version
+and look up the release as a repository maintainer.
+
+```bash
+gh release view "$VERSION" --repo BinaryTape/LittlePress \
+  --json isDraft,tagName,assets
+```
+
+If the release is absent, rerun `finalize` with the same rehearsal artifact ID.
+To resume an existing release, confirm `isDraft` is true and the release tag
+resolves to the commit in `REVISION`. Download the same rehearsal artifact and
+run `shasum -a 256 -c SHA256SUMS` from the extracted directory.
+
+A complete draft contains `REVISION`, `SHA256SUMS`, `maven.zip`, four npm
+tarballs, and the wheel and source archive for each Python distribution.
+Compare each uploaded asset's SHA-256 digest with the corresponding file.
+Get the checksum file's own digest with `shasum -a 256 SHA256SUMS`.
+Keep matching assets and upload only missing files. For example, if the
+verified Maven archive is missing, run:
+
+```bash
+gh release upload "$VERSION" maven.zip --repo BinaryTape/LittlePress
+```
+
+If GitHub reports an empty asset in the `starter` state, remove that entry before
+uploading the file again. List the assets again and investigate any digest
+mismatch before publishing.
+[GitHub release asset documentation](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset)
