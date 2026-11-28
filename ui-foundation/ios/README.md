@@ -4,7 +4,7 @@
 
 In Xcode, add `https://github.com/BinaryTape/LittlePress.git` as a package
 dependency. Select a version in [LittlePress Releases](https://github.com/BinaryTape/LittlePress/releases).
-Choose `LittlePressSurfaceSpec` for decoding, `LittlePressSwiftUI` for native
+Choose `LittlePressContracts` for decoding, `LittlePressSwiftUI` for native
 rendering, or `LittlePressAegis` for Aegis support.
 
 In a Swift package manifest, use `.package(url: "https://github.com/BinaryTape/LittlePress.git", exact: "1.0.0")`
@@ -16,12 +16,12 @@ Foundation owns the iOS decoding layer and native SwiftUI renderer (iOS 18+, see
 
 ## Package Structure and Public API
 
-- `LittlePressSurfaceSpec`: Foundation-only decoding and state layer (iOS 15 / macOS 14). Provides `StaticSurfaceDecoder.decode(Data)`, A2UI state folding, local calculations (`CalculationSession`), `WidgetAction`, and `AegisArtifactDecoder` / `AegisRuntimeDecoder`.
+- `LittlePressContracts`: Foundation-only decoding and state layer (iOS 15 / macOS 14). Provides `StaticSurfaceDecoder.decode(Data)`, A2UI state folding, local calculations (`CalculationSession`), `WidgetAction`, and `AegisArtifactDecoder` / `AegisRuntimeDecoder`.
 - `LittlePressSwiftUI`: Native SwiftUI renderer (iOS 18+ where `canImport(UIKit)`). Ships all 41 Foundation primitives and all 29 Atlas compositions built in (70 built-in canonical names, covering all 67 Atlas catalog definitions across Web, Compose, and SwiftUI; see [native chart contract](../../docs/architecture/renderer-visual-contract.md#native-charts)).
   - `StaticSurfaceView(surface:extensions:images:)` and `diagnostics(surface:extensions:images:)` cover Foundation primitives and built-in Atlas compositions by default (diagnostics capped at 40 entries). `LittlePressWidgetSurface` rejects host extensions colliding with any built-in name; `StaticSurfaceView` ignores colliding extensions and renders the built-in component.
   - `StaticRenderContext.render(_:)` lets host-registered extensions recursively compose Foundation primitives. `StaticRenderContext.colors` and `StaticRenderContext.appearance` expose the active palette (host appearance when set, otherwise the neutral preview palette). Dark surfaces use light tone foregrounds for status icons, destructive buttons, field errors, and required markers, while chips keep light backgrounds with dark text (see [renderer visual contract](../../docs/architecture/renderer-visual-contract.md)).
 - `LittlePressWidgetSurface(bundleJson:...)`: Interactive widget entrypoint. Draft inputs stay in surface state, form submissions validate locally before dispatching to `actionHandler`, and invalid submissions move focus (including VoiceOver) to the first failing field (switching hidden tabs if needed) and scroll the enclosing `UIScrollView` clear of keyboards and bottom bars. Inputs select matching keyboards (email, URL, phone, numeric, date/time) and advance focus on Return (`Next` / `Done`).
-  - `WidgetAction` (`LittlePressSurfaceSpec`) separates `payload` (only fields bound by `payload_bindings`, ready for closed `payload_schema` validation), `metadata` (`handler`, `risk`, `loadingBehavior`, `invokesModel`), and `itemId` (list row identifier). LittlePress never injects tool call IDs into `payload`; declare business IDs in `payload_schema` or correlate via `request_id`.
+  - `WidgetAction` (`LittlePressContracts`) separates `payload` (only fields bound by `payload_bindings`, ready for closed `payload_schema` validation), `metadata` (`handler`, `risk`, `loadingBehavior`, `invokesModel`), and `itemId` (list row identifier). LittlePress never injects tool call IDs into `payload`; declare business IDs in `payload_schema` or correlate via `request_id`.
 - `LittlePressWidgetSurface(stream:)`: Whole-answer streaming entrypoint backed by `LittlePressSurfaceStream` (`ObservableObject`). Feed the initial compiled `SurfaceArtifact` to `snapshot(_:)` and subsequent `SurfaceUpdate` payloads to `update(_:)`. Both return `.applied`, `.ignored`, or `.needsSnapshot(reason:)`. See the [Answer integration guide](../../playground/web/content/docs/en/answer/index.mdx).
 - `LittlePressReportPage`: Full scrollable report page combining title, question, verification issues, section table of contents, and body (rendered by `LittlePressWidgetSurface`).
 - `LittlePressAegis`: Optional SwiftPM product for Aegis artifact admission (`AegisAdmission`, iOS 15+ / macOS 14+) and sandboxed `WKWebView` execution (`AegisController` and `AegisSurface`, iOS 18+). Standard `LittlePressSwiftUI` does not depend on `LittlePressAegis`.
@@ -39,12 +39,12 @@ The SwiftPM package declares iOS 15 / macOS 14 (`swift-tools-version: 5.10`) so 
 
 The repository root exposes the three core products through Swift Package
 Manager. The demo and Kingfisher image adapter use the nested
-`LittlePressSDK` package for local development. When integrating the core
+`LittlePress` package from `LittlePressSDK/` for local development. When integrating the core
 SDK, choose one package location so SwiftPM sees a single copy of its modules.
 
 ### UIKit Embedding and Deployment Targets
 
-UIKit hosts can wrap `LittlePressWidgetSurface` in `UIHostingController` (see `DemoApp`'s `SceneDelegate.swift`). Hosts supporting iOS 15–17 can use `LittlePressSurfaceSpec` for decoding, while SwiftUI rendering requires iOS 18+.
+UIKit hosts can wrap `LittlePressWidgetSurface` in `UIHostingController` (see `DemoApp`'s `SceneDelegate.swift`). Hosts supporting iOS 15–17 can use `LittlePressContracts` for decoding, while SwiftUI rendering requires iOS 18+.
 
 ## Host Appearance
 
@@ -222,7 +222,7 @@ swift test --package-path ui-foundation/ios/LittlePressSDK --scratch-path ui-fou
 ./ui-foundation/ios/scripts/verify-ios-demo.sh
 ```
 
-`build-preview-sdk.sh` outputs `libLittlePressSurfaceSpec.a`, `libLittlePressSwiftUI.a` (including built-in Atlas compositions), `.swiftmodule` files, `module.json`, and `SHA256SUMS` under `ui-foundation/ios/build/preview-sdk` for `arm64-apple-ios18.0-macabi`.
+`build-preview-sdk.sh` outputs `libLittlePressContracts.a`, `libLittlePressSwiftUI.a` (including built-in Atlas compositions), `.swiftmodule` files, `module.json`, and `SHA256SUMS` under `ui-foundation/ios/build/preview-sdk` for `arm64-apple-ios18.0-macabi`.
 
 Run DemoApp simulator tests after generating the Xcode project:
 

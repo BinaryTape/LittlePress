@@ -1,4 +1,4 @@
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// Web `renderer.css` "Section headings": a section boundary separates more strongly than
 /// anything inside a section.

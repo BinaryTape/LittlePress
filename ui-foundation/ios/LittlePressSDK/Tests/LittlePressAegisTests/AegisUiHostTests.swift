@@ -1,6 +1,6 @@
 #if os(iOS)
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressAegis
 import XCTest
 

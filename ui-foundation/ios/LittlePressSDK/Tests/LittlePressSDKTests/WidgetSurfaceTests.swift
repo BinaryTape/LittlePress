@@ -1,5 +1,5 @@
 import XCTest
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 
 /// The interactive decode path. A preview may silently drop what it cannot honour; a Widget
 /// must not, because a Host acts on what it hands back.

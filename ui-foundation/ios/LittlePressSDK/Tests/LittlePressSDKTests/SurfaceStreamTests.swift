@@ -2,7 +2,7 @@ import XCTest
 #if canImport(UIKit)
 import SwiftUI
 #endif
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// A surface kept current with one snapshot and then updates draws what the whole bundles draw,

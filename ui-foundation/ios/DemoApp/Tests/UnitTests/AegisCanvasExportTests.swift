@@ -3,7 +3,7 @@ import SwiftUI
 import WebKit
 import XCTest
 @testable import LittlePressAegis
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// Real `WKWebView` regression tests for `<CanvasExport>` under `aegis-quickjs-ui` 2.1.0:
 /// - Hidden automatically when the Host does not supply `imageSaveAccess`.

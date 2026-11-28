@@ -19,7 +19,7 @@ xcrun swiftc -target arm64-apple-ios18.0-macabi -sdk "$SDK" -D DEBUG -O -parse-a
   -I "$FOUNDATION_PREVIEW_SDK" -L "$FOUNDATION_PREVIEW_SDK" \
   "$ROOT/Sources/PreviewRequest/PreviewRequest.swift" "$ROOT/Sources/CatalystHost/HTTPServer.swift" \
   "$ROOT/Sources/CatalystHost/CatalystMain.swift" \
-  -lLittlePressSwiftUI -lLittlePressSurfaceSpec \
+  -lLittlePressSwiftUI -lLittlePressContracts \
   -o "$APP/Contents/MacOS/LittlePressSwiftUIPreview"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

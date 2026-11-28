@@ -1,6 +1,6 @@
 import Foundation
 import Combine
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// Local execution tokens belong to one mounted bundle, never to business invocation IDs.
 @MainActor final class WidgetActionSession: ObservableObject {

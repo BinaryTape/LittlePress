@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 import XCTest
 @testable import LittlePressDemo
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 
 /// Shared generation-stream conformance tests for iOS `StudioReportClient`, reading the recorded
 /// server responses from `server/contracts/fixtures/generation-stream-conformance.json`.

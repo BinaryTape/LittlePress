@@ -2,7 +2,7 @@
 import Foundation
 import SwiftUI
 import UIKit
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /*
  The bar and line charts (S42, S43), for one series or several.

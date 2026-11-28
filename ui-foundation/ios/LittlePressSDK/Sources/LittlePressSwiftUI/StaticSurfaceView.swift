@@ -4,7 +4,7 @@
 #if canImport(UIKit)
 import SwiftUI
 import UIKit
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 @available(iOS 18.0, *)
 public typealias StaticComponentBuilder = @MainActor (StaticNode, StaticRenderContext) -> AnyView

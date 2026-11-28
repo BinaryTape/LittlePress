@@ -1,5 +1,5 @@
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// Layout of composed list rows: rows repeated from a template that is not `lp.list-row`
 /// (Widget LPML `ui-list`), plus everything statically inside such a row. The decoder marks

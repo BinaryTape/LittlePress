@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 import LittlePressAegis
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import SwiftUI
 import UIKit
 

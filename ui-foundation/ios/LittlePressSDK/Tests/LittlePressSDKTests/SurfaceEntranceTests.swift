@@ -1,5 +1,5 @@
 import XCTest
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 final class SurfaceEntranceTests: XCTestCase {

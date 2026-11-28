@@ -2,7 +2,7 @@
 import XCTest
 import SwiftUI
 import UIKit
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 @available(iOS 18.0, *)

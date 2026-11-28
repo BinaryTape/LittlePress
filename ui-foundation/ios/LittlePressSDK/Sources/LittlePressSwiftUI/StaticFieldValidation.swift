@@ -1,5 +1,5 @@
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// Local checks on one form control, the same rules the Web renderer runs as the user types
 /// (`renderer-web/src/controls/fieldValidation.ts`) and the Compose renderer runs on submit. This

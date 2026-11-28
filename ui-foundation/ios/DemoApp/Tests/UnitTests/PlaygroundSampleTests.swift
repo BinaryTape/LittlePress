@@ -1,5 +1,5 @@
 import XCTest
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import LittlePressSwiftUI
 @testable import LittlePressDemo
 

@@ -94,7 +94,7 @@ The returned `CompletionStage` yields `AegisPreparationResult.Ready`, `Fallback`
 
 ## iOS admission [#ios]
 
-Select the optional `LittlePressAegis` Swift package product. It depends on the Foundation-only `LittlePressSurfaceSpec` decoder and the system CryptoKit framework; it does not add WebKit to the decoder or a program dependency to `LittlePressSwiftUI`. Admission keeps the package's iOS 15 minimum; the `AegisSurface` container requires iOS 18 or later.
+Select the optional `LittlePressAegis` Swift package product. It depends on the Foundation-only `LittlePressContracts` decoder and the system CryptoKit framework; it does not add WebKit to the decoder or a program dependency to `LittlePressSwiftUI`. Admission keeps the package's iOS 15 minimum; the `AegisSurface` container requires iOS 18 or later.
 
 The example uses raw `receivedJSONBytes`, a trusted `AegisHostPolicy` named `aegisPolicy`, and your authenticated `hostAssets` reader. The reader returns `Data` and must enforce `context.maxBytes` while reading.
 
@@ -115,7 +115,7 @@ let preparation = Task {
 let result = await preparation.value
 ```
 
-`AegisAdmissionResult` has `.ready`, `.fallback` and `.failed` cases. Task cancellation and the read timeout stop the SDK's wait and cancel the reader task; a reader can also inspect `context.isCancelled`. A reader that ignores cancellation may continue its transfer, and its late return is discarded. Decode-only clients can import `LittlePressSurfaceSpec` and use `AegisArtifactDecoder.decode` without the program product.
+`AegisAdmissionResult` has `.ready`, `.fallback` and `.failed` cases. Task cancellation and the read timeout stop the SDK's wait and cancel the reader task; a reader can also inspect `context.isCancelled`. A reader that ignores cancellation may continue its transfer, and its late return is discarded. Decode-only clients can import `LittlePressContracts` and use `AegisArtifactDecoder.decode` without the program product.
 
 Both native admission entries consume raw JSON bytes and validate them again for each call; constructing a typed `AegisArtifact` does not bypass admission. They apply the same version, runtime, capability and source rules described below.
 

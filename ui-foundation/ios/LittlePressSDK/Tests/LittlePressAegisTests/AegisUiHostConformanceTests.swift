@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 @testable import LittlePressAegis
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 import XCTest
 
 /// The shared `aegis-quickjs-ui` Host conformance set, `aegis-ui-host-conformance.json`, copied into

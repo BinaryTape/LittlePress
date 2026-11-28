@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 import LittlePressAegis
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import SwiftUI
 
 /// Events the running Aegis program produces for the text agent (`report`, `output`, `action`).

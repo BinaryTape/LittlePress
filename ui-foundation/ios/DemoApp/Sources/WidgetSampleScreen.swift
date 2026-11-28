@@ -1,4 +1,4 @@
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import LittlePressSwiftUI
 import LittlePressKingfisher
 import SwiftUI

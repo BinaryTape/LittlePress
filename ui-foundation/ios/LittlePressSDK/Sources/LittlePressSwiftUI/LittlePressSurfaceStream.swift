@@ -1,6 +1,6 @@
 import Foundation
 import Combine
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// One surface the Host keeps current with a snapshot and then only updates, for
 /// `LittlePressWidgetSurface(stream:)`. A whole answer is streamed this way: the first compile

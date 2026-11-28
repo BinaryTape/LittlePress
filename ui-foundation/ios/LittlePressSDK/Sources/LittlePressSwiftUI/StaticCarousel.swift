@@ -1,7 +1,7 @@
 #if canImport(UIKit)
 import SwiftUI
 import UIKit
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// `lp.pager` as a carousel, with the numbers and words Web (`Carousel.tsx`) and Compose use
 /// (`ui-foundation/surface/contracts/fixtures/renderer/carousel.json` `expect`).

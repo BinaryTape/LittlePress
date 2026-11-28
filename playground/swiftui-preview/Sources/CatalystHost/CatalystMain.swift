@@ -1,6 +1,6 @@
 import UIKit
 import SwiftUI
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import LittlePressSwiftUI
 
 @main @MainActor final class PreviewApplication: UIResponder, UIApplicationDelegate {

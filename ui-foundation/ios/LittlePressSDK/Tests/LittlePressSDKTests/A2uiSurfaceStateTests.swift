@@ -1,5 +1,5 @@
 import XCTest
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 
 /// The SwiftUI-side decoder folds Foundation's public contract fixture.
 final class A2uiSurfaceStateTests: XCTestCase {

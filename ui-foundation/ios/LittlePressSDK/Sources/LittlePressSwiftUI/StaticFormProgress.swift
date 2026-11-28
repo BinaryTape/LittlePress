@@ -1,5 +1,5 @@
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// One form's validation over its current values, the Web renderer's `validateForm`
 /// (`renderer-web/src/controls/formProgress.ts`) and Compose's `staticValidateForm`: the progress

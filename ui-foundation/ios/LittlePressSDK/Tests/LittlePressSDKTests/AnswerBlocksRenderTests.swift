@@ -2,7 +2,7 @@
 import XCTest
 import SwiftUI
 import UIKit
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 @MainActor private final class LinkHost: WidgetActionHandler {

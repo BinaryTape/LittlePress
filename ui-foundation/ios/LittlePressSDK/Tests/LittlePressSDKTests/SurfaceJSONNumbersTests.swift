@@ -1,5 +1,5 @@
 import XCTest
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// A snapshot written by JavaScript's `JSON.stringify` carries a double as its shortest decimal,

@@ -1,6 +1,6 @@
 import XCTest
 import SwiftUI
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// Typeset formulas (`AnswerMath.swift`): the geometry is checked as strictly as Web's `math.tsx`,

@@ -2,7 +2,7 @@ import XCTest
 import SwiftUI
 import WebKit
 @testable import LittlePressAegis
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressDemo
 
 /// The packaged `aegis-quickjs-ui` runtime running its own example programs in a real WKWebView:

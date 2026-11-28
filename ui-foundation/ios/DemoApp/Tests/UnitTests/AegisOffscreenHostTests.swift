@@ -2,7 +2,7 @@ import XCTest
 import SwiftUI
 import WebKit
 @testable import LittlePressAegis
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressDemo
 
 /// Real-WKWebView lifecycle tests for `AegisOffscreen` and `AegisViewStore`, mirroring Android's

@@ -1,6 +1,6 @@
 import XCTest
 @testable import LittlePressDemo
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// The packaged `interactive-quote` preset through the same decoder `LittlePressWidgetSurface` uses:

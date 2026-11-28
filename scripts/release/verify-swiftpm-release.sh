@@ -25,7 +25,7 @@ let package = Package(
     dependencies: [.package(url: "$REPOSITORY", exact: "$VERSION")],
     targets: [
         .target(name: "DecoderProbe", dependencies: [
-            .product(name: "LittlePressSurfaceSpec", package: "$IDENTITY"),
+            .product(name: "LittlePressContracts", package: "$IDENTITY"),
             .product(name: "LittlePressAegis", package: "$IDENTITY")
         ]),
         .target(name: "RendererProbe", dependencies: [
@@ -37,7 +37,7 @@ SWIFT
 
 cat > "$CONSUMER/Sources/DecoderProbe/Probe.swift" <<'SWIFT'
 import LittlePressAegis
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 public let decoder = StaticSurfaceDecoder.self
 public let admission = AegisAdmission.self

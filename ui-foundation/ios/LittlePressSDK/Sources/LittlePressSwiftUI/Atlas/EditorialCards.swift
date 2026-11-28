@@ -1,5 +1,5 @@
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 private func display(_ props: Record, _ key: String) -> String? {
     atlasText(props, key).flatMap { $0.isEmpty ? nil : $0 }

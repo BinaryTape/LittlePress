@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// The Atlas compositions' diagnostics, table and step helpers, and catalog names. Everything here

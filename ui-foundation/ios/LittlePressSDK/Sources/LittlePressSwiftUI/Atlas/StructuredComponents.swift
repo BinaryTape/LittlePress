@@ -2,7 +2,7 @@
 import Foundation
 import SwiftUI
 import UIKit
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// Cells one row of the metric strip holds before it wraps; a narrow card halves it. A marketing
 /// daily carries six to ten KPIs, and twelve tracks on one line would be unreadable at any width.

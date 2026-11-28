@@ -1,5 +1,5 @@
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 #if canImport(UIKit)
 import SwiftUI
 import UIKit

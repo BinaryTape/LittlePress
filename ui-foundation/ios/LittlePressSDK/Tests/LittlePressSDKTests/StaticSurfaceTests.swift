@@ -1,5 +1,5 @@
 import XCTest
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 
 final class StaticSurfaceTests: XCTestCase {
     private func artifact(components: [[String: Any]], model: Any = [:], updates: [[String: Any]] = []) throws -> Data {

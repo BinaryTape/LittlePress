@@ -1,5 +1,5 @@
 import XCTest
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// The shared action payload cases from `ui-foundation/surface/contracts/fixtures/renderer/`, copied
 /// into this bundle by `ui-foundation/surface/scripts/sync-mobile-test-fixtures.py`. The Web renderer

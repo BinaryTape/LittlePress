@@ -2,7 +2,7 @@
 import XCTest
 import SwiftUI
 import UIKit
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// The image viewer actually closing, which UIKit completes only in a window of a connected scene:

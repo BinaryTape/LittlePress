@@ -1,7 +1,7 @@
 #if canImport(UIKit)
 import SwiftUI
 import UIKit
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// What `LPDownload_Default` says after a save, in English or Chinese (the surface's language).
 /// It never includes data values; the file name is fine.

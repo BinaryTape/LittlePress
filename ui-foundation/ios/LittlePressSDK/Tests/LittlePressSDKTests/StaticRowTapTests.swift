@@ -1,5 +1,5 @@
 import XCTest
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// A flights list (stack rows), a hotel list (card rows), a list-row list, a composed text list,

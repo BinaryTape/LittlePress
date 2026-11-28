@@ -1,5 +1,5 @@
 import XCTest
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// The shared form-progress cases from `ui-foundation/surface/contracts/fixtures/renderer/form-progress.json`,

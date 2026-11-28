@@ -2,7 +2,7 @@
 import XCTest
 import SwiftUI
 import UIKit
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// Records every invocation; each one finishes only when the test says so.
@@ -103,7 +103,7 @@ private struct Pixels: Equatable {
 }
 
 /// R7 drawn with the real SwiftUI renderer on the iOS Simulator
-/// (`xcodebuild test -scheme LittlePressSDK-Package`). The decisions are in `StaticRowTapTests`.
+/// (`xcodebuild test -scheme LittlePress-Package`). The decisions are in `StaticRowTapTests`.
 @available(iOS 18.0, *)
 @MainActor final class StaticRowTapRenderTests: XCTestCase {
     private let firstFlight = "07:40 → 10:15, Nonstop · 2h 35m, $1,295, per person"

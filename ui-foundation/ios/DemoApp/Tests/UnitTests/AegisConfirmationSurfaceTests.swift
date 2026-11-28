@@ -1,7 +1,7 @@
 import XCTest
 import SwiftUI
 import WebKit
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressAegis
 @testable import LittlePressDemo
 

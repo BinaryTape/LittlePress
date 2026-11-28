@@ -40,9 +40,9 @@ targets:
         buildPhase: resources
     dependencies:
       # One renderer product: Foundation components plus the built-in Atlas compositions.
-      - package: LittlePressSDK
+      - package: LittlePress
         product: LittlePressSwiftUI
-      - package: LittlePressSDK
+      - package: LittlePress
         product: LittlePressAegis
       - package: LittlePressKingfisher
         product: LittlePressKingfisher
@@ -78,7 +78,7 @@ targets:
       PRODUCT_BUNDLE_IDENTIFIER: ai.littlepress.demo.tests
       GENERATE_INFOPLIST_FILE: YES
 packages:
-  LittlePressSDK:
+  LittlePress:
     path: ../LittlePressSDK
   LittlePressKingfisher:
     path: ../LittlePressKingfisher

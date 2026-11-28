@@ -1,5 +1,5 @@
 #if canImport(UIKit)
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import SwiftUI
 import UIKit
 import XCTest

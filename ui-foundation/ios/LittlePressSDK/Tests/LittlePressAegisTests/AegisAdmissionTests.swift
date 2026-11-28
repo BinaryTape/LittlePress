@@ -1,7 +1,7 @@
 import Foundation
 import CryptoKit
 import XCTest
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import LittlePressAegis
 
 final class AegisAdmissionTests: XCTestCase {

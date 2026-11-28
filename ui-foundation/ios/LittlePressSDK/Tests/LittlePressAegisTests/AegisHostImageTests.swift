@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import XCTest
 @testable import LittlePressAegis
 

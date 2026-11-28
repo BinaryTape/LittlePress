@@ -2,11 +2,11 @@
 import XCTest
 import SwiftUI
 import UIKit
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// Draws composed rows with the real SwiftUI renderer and measures them (iOS Simulator only:
-/// `xcodebuild test -scheme LittlePressSDK-Package`). The decisions themselves are covered on
+/// `xcodebuild test -scheme LittlePress-Package`). The decisions themselves are covered on
 /// macOS by `StaticComposedRowsTests`.
 @available(iOS 18.0, *)
 @MainActor final class StaticComposedRowsLayoutTests: XCTestCase {

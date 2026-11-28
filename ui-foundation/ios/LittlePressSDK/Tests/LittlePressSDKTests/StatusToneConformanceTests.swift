@@ -1,5 +1,5 @@
 import XCTest
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// The shared chip and icon tone table from `ui-foundation/surface/contracts/fixtures/renderer/`,

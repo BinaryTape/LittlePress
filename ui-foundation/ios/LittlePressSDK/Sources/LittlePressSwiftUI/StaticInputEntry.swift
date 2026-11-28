@@ -1,5 +1,5 @@
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// What a user types into an `lp.input-field`, which decides the keyboard it offers.
 ///

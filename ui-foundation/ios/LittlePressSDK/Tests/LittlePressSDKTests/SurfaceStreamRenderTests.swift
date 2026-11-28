@@ -2,7 +2,7 @@
 import XCTest
 import SwiftUI
 import UIKit
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// `LittlePressWidgetSurface(stream:)` in a window: nothing before the first snapshot, then each

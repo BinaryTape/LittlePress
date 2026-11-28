@@ -2,7 +2,7 @@
 import XCTest
 import SwiftUI
 import UIKit
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// What VoiceOver reaches in a table with sections and row spans, and in a password field, on the

@@ -1,5 +1,5 @@
 import XCTest
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// The shared local-calculation cases from `ui-foundation/surface/contracts/fixtures/renderer/local-calculation.json`,

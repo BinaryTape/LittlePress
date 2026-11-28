@@ -2,7 +2,7 @@
 import XCTest
 import SwiftUI
 import UIKit
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// A Host `saveFile` that records each file and finishes only when the test says so.
@@ -26,7 +26,7 @@ import UIKit
 private struct SaveFailed: Error {}
 
 /// `LPDownload_Default` drawn by the real renderer on the iOS Simulator
-/// (`xcodebuild test -scheme LittlePressSDK-Package`); the bytes are checked in `DownloadExportTests`.
+/// (`xcodebuild test -scheme LittlePress-Package`); the bytes are checked in `DownloadExportTests`.
 @available(iOS 18.0, *)
 @MainActor final class StaticDownloadRenderTests: XCTestCase {
     private let label = "Download CSV"

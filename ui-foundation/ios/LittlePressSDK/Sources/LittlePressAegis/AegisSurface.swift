@@ -1,7 +1,7 @@
 #if os(iOS)
 import Combine
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import SwiftUI
 import UIKit
 import WebKit

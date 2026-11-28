@@ -1,6 +1,6 @@
 #if os(iOS)
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import SwiftUI
 
 /// Creates the optional inline Answer hook. Keep the store and source reader scoped to this

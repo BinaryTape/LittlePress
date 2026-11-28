@@ -1,5 +1,5 @@
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import LittlePressSwiftUI
 
 /// The Playground service emits one JSON data line per event. Only a completed event carries

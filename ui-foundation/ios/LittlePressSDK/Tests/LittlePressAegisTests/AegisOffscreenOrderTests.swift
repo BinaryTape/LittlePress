@@ -67,7 +67,7 @@ final class AegisOffscreenOrderTests: XCTestCase {
 }
 
 #if os(iOS)
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import UIKit
 
 @MainActor

@@ -1,6 +1,6 @@
 import XCTest
 import SwiftUI
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 @MainActor private final class PendingLinkHost: WidgetActionHandler {

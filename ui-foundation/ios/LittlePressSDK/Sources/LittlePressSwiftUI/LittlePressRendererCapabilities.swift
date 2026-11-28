@@ -1,4 +1,4 @@
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// What this SwiftUI renderer can draw beyond the catalog, for `render_target.capabilities` in
 /// the generation request your backend sends. Pass these as they are: the service offers a

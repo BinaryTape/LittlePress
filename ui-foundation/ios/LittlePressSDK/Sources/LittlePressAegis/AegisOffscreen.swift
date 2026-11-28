@@ -1,6 +1,6 @@
 #if os(iOS)
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import UIKit
 
 /// `aegis-quickjs-ui` programs off the screen, counted across the whole app to bound WebKit memory.

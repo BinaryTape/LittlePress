@@ -1,6 +1,6 @@
 import Foundation
 import CryptoKit
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 public struct AegisHostPolicy: Sendable, Equatable {
     public let enabled: Bool

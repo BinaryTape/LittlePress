@@ -1,5 +1,5 @@
 import SwiftUI
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// The blocks of a whole answer (`LPRichText_Default`, `LPList_Default`, `LPListItem_Default`,
 /// `LPBlockquote_Default`), drawn from the structured spans the compiler sends, the same way

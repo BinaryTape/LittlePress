@@ -2,7 +2,7 @@
 # CI job "apple" (runs on macOS -- see vars.MAC_RUNS_ON in the workflow): only the checks that
 # truly need a Mac -- the Kotlin/Native iOS compile gate (see docs/architecture/surface-pipeline.md;
 # Kotlin's cross-compilation of Apple klibs from Linux is still trial-only, so this stays on macOS
-# instead), the SwiftUI preview, the LittlePressSDK Swift package tests, and the iOS demo app build.
+# instead), the SwiftUI preview, the LittlePress Swift package tests, and the iOS demo app build.
 #
 # Both sections are individually skippable with env vars the "changes" job sets from
 # dorny/paths-filter output (see .github/ci-paths.yml). Both default to "true", so running this
@@ -51,16 +51,16 @@ ids = [d["udid"] for runtime, items in sorted(devices.items(), reverse=True)
 print(ids[0] if ids else "")
 ')"
   if [ -z "$SIMULATOR_ID" ]; then
-    echo "No available iPhone simulator for the LittlePressSDK package tests." >&2
+    echo "No available iPhone simulator for the LittlePress package tests." >&2
     exit 1
   fi
   (
     cd "$REPO_ROOT/ui-foundation/ios/LittlePressSDK"
-    xcodebuild test -scheme LittlePressSDK-Package -destination "id=$SIMULATOR_ID" -quiet
+    xcodebuild test -scheme LittlePress-Package -destination "id=$SIMULATOR_ID" -quiet
   )
   "$REPO_ROOT/ui-foundation/ios/scripts/verify-ios-demo.sh"
   # Run the demo app's non-UI StudioReportClient unit & shared-fixture conformance tests on the
-  # same Simulator that just ran LittlePressSDK-Package.
+  # same Simulator that just ran LittlePress-Package.
   xcodebuild test \
     -project "$REPO_ROOT/ui-foundation/ios/DemoApp/LittlePressDemo.xcodeproj" \
     -scheme LittlePressDemo \

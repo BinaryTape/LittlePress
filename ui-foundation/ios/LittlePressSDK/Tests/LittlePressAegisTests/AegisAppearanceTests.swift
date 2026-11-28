@@ -1,6 +1,6 @@
 import Foundation
 @testable import LittlePressAegis
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import XCTest
 
 /// The Host's look for `aegis-quickjs-ui` programs: its wire form and the contract's ranges.

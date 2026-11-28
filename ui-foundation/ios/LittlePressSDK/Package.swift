@@ -3,25 +3,25 @@
 import PackageDescription
 
 let package = Package(
-    name: "LittlePressSDK",
+    name: "LittlePress",
     platforms: [.iOS(.v15), .macOS(.v14)],
     products: [
-        .library(name: "LittlePressSurfaceSpec", targets: ["LittlePressSurfaceSpec"]),
+        .library(name: "LittlePressContracts", targets: ["LittlePressContracts"]),
         .library(name: "LittlePressAegis", targets: ["LittlePressAegis"]),
         .library(name: "LittlePressSwiftUI", targets: ["LittlePressSwiftUI"])
     ],
     targets: [
-        .target(name: "LittlePressSurfaceSpec"),
-        .target(name: "LittlePressAegis", dependencies: ["LittlePressSurfaceSpec"], linkerSettings: [.linkedFramework("WebKit", .when(platforms: [.iOS]))]),
-        .target(name: "LittlePressSwiftUI", dependencies: ["LittlePressSurfaceSpec"]),
+        .target(name: "LittlePressContracts", path: "Sources/LittlePressSurfaceSpec"),
+        .target(name: "LittlePressAegis", dependencies: ["LittlePressContracts"], linkerSettings: [.linkedFramework("WebKit", .when(platforms: [.iOS]))]),
+        .target(name: "LittlePressSwiftUI", dependencies: ["LittlePressContracts"]),
         .testTarget(
             name: "LittlePressAegisTests",
-            dependencies: ["LittlePressAegis", "LittlePressSurfaceSpec"],
+            dependencies: ["LittlePressAegis", "LittlePressContracts"],
             resources: [.copy("Fixtures")]
         ),
         .testTarget(
             name: "LittlePressSDKTests",
-            dependencies: ["LittlePressSurfaceSpec", "LittlePressSwiftUI"],
+            dependencies: ["LittlePressContracts", "LittlePressSwiftUI"],
             resources: [.copy("Fixtures")]
         )
     ]

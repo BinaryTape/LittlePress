@@ -1,6 +1,6 @@
 import Foundation
 import LittlePressAegis
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import SwiftUI
 
 /// The five example programs packaged with the `aegis-quickjs-ui` runtime: programs that draw real

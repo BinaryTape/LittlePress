@@ -2,7 +2,7 @@
 import Foundation
 import SwiftUI
 import UIKit
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /*
  The area, share, ring, radar and scatter charts (S44, S45, S46, S16 and S17's scatter form).

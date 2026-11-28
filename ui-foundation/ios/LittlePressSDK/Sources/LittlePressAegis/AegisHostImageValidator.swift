@@ -1,5 +1,5 @@
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// Reads one answer-authorized raster image by opaque key (never a URL or path).
 public typealias AegisImageReader = @Sendable (String, Int) async throws -> Data?

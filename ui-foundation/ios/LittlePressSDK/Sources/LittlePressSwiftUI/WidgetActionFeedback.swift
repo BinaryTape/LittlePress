@@ -1,6 +1,6 @@
 #if canImport(UIKit)
 import SwiftUI
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 @available(iOS 18.0, *)
 private func feedbackText(_ en: String, _ zh: String) -> String { Locale.current.language.languageCode?.identifier == "zh" ? zh : en }

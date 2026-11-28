@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 import Network
 import LittlePressKingfisher
-@testable import LittlePressSurfaceSpec
+@testable import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 @available(iOS 18.0, *)

@@ -26,6 +26,7 @@ VERSION_FIELDS = {
     "ui-foundation/android/sdk-runtime/src/commonMain/kotlin/ai/littlepress/sdk/runtime/StaticSurface.kt": (
         r'(const val RENDERER_VERSION = ")[^"]+(")'
     ),
+    # LittlePressContracts keeps the existing source directory so generated-owner paths stay stable.
     "ui-foundation/ios/LittlePressSDK/Sources/LittlePressSurfaceSpec/Public/StaticSurface.swift": (
         r'(static let rendererVersion = ")[^"]+(")'
     ),

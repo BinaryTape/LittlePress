@@ -190,7 +190,7 @@ Always run Python tests with `--directory <module>` rather than `--project` so r
 ```bash
 ./scripts/ci/core.sh     # Boundaries, doc paths, dependency age, Python/TS module gates, M3 integration, package isolation
 ./scripts/ci/android.sh  # Android sample, SDK tests, Compose preview
-./scripts/ci/apple.sh    # SwiftUI preview, LittlePressSDK swift test, iOS demo build, Kotlin/Native iOS check
+./scripts/ci/apple.sh    # SwiftUI preview, LittlePress Swift package tests, iOS demo build, Kotlin/Native iOS check
 ```
 
 Key integration and container checks:

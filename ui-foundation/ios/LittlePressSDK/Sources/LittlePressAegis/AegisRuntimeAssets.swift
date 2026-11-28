@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// Bytes verified against the installed Foundation runtime artifact before WebKit exists.
 public struct VerifiedAegisAssets: Sendable {

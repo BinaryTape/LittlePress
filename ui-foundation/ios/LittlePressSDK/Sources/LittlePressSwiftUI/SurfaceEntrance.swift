@@ -1,4 +1,4 @@
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// Reveal content groups together, without separately animating their descendants.
 func surfaceEntranceDelays(_ root: StaticNode) -> [String: Int] {

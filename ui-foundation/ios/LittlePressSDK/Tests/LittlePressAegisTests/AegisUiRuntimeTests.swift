@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 @testable import LittlePressAegis
-import LittlePressSurfaceSpec
+import LittlePressContracts
 import XCTest
 
 /// The `aegis-quickjs-ui` runtime: its manifest, and modules read only when asked for and checked

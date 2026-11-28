@@ -2,7 +2,7 @@
 import XCTest
 import SwiftUI
 import UIKit
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 @MainActor private final class AppearanceSwitch: ObservableObject {

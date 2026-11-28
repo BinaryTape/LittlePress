@@ -1,6 +1,6 @@
 import XCTest
 import SwiftUI
-import LittlePressSurfaceSpec
+import LittlePressContracts
 @testable import LittlePressSwiftUI
 
 /// The shared streaming steps from `ui-foundation/surface/contracts/fixtures/renderer/answer-streaming.json`,

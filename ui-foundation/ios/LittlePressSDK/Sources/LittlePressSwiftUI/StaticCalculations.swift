@@ -1,5 +1,5 @@
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// What a person sees of a local calculation (`local-calculation-v1`), with Web's text
 /// (`renderer-web/src/controls/calculations.ts`, `fieldMessages.ts`) and Compose's (`StaticCalculations.kt`):

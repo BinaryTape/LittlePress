@@ -1,5 +1,5 @@
 import Foundation
-import LittlePressSurfaceSpec
+import LittlePressContracts
 
 /// `aegis-quickjs-ui` only. How the program area looks: the Host's colours, text sizes, corners,
 /// gaps and control sizes, as values the runtime uses directly. Sizes are CSS px (1 CSS px is
