@@ -19,7 +19,9 @@ const defined = props => { const out = {}; for (const key in props) if (props[ke
 // Event props (`onClick`, `onPointerDown`, …) and `key`/`ref` pass through unchanged.
 const passthrough = props => { const out = {}; for (const key in props) if (/^on[A-Z]/.test(key) || key === 'ref') out[key] = props[key]; return out; };
 // `transition` (seconds) makes the display animate a change of position, rotation or scale itself.
-const placed = ({ position, rotation, scale, visible, name, transition, easing }) => ({ position: list(position), rotation: list(rotation), scale: list(scale), hidden: visible === false ? true : undefined, name, transition, easing });
+// `hidden` is always true or false, never left out: a property that goes back to undefined is
+// written as an empty string, which would keep a node hidden after `visible` turns true again.
+const placed = ({ position, rotation, scale, visible, name, transition, easing }) => ({ position: list(position), rotation: list(rotation), scale: list(scale), hidden: visible === false, name, transition, easing });
 const palette = colors => (Array.isArray(colors) ? colors.join(' ') : colors);
 
 /**
@@ -27,23 +29,34 @@ const palette = colors => (Array.isArray(colors) ? colors.join(' ') : colors);
  * drag to look around and pinch or scroll to zoom. `autoRotate` turns the view by that many
  * radians per second.
  */
-export function Scene3D({ height = 300, background, camera = {}, orbit = true, autoRotate, label, style, sky, mirror, bloom, exposure, quality, pulse, children, ...rest }) {
+export function Scene3D({ height = 300, background, camera = {}, orbit = true, autoRotate, label, style, sky, mirror, bloom, exposure, quality, pulse, fog, tone, shadows, dof, ink, inkColor, children, ...rest }) {
   return h('lp-scene3d', defined({
     ...passthrough(rest), height, background, 'camera-position': list(camera.position ?? [4, 3, 6]), 'camera-target': list(camera.target ?? [0, 0, 0]),
     fov: camera.fov ?? 50, orbit: orbit ? true : undefined, 'auto-rotate': autoRotate || undefined, label, style,
     // Cinematic (2.2.0). `sky`: { top, horizon, sun, sunDirection, stars }. `camera.transition`
-    // flies to a new view in that many seconds; `camera.follow` keeps a named Flock3D in view.
-    'sky-top': sky?.top, 'sky-horizon': sky?.horizon, sun: sky?.sun, 'sun-direction': list(sky?.sunDirection), stars: sky?.stars,
+    // flies to a new view in that many seconds; `camera.follow` keeps the node with that `name`
+    // in view. `fog`: { color, near, far } fades distant meshes into the haze. `tone`: 'neutral'
+    // shows colours as written instead of the filmic curve.
+    'sky-top': sky?.top, 'sky-horizon': sky?.horizon, sun: sky?.sun, 'sun-direction': list(sky?.sunDirection), stars: sky?.stars, clouds: sky?.clouds,
     mirror: mirror ? true : undefined, bloom, exposure, quality, pulse, 'camera-transition': camera.transition, 'camera-follow': camera.follow,
+    'fog-color': fog?.color, 'fog-near': fog?.near, 'fog-far': fog?.far, tone,
+    // `shadows`: shapes cast shadows from the first DirectionalLight. `dof` (0 to 1) blurs what is
+    // nearer or farther than the camera's target. `ink` (0 to 1) draws lines where one thing ends
+    // against another, in `inkColor`.
+    shadows: shadows ? true : undefined, dof, ink, 'ink-color': inkColor,
   }), children);
 }
 export const Group3D = ({ children, ...props }) => h('lp-group3d', defined({ ...passthrough(props), ...placed(props) }), children);
 
 /** `geometry`: box, sphere, cylinder, cone, torus, plane, circle, ring, tetrahedron, octahedron, icosahedron. */
-export function Mesh({ geometry = 'box', args, color, opacity, wireframe, material, metalness, roughness, emissive, doubleSided, children, ...props }) {
+export function Mesh({ geometry = 'box', args, color, opacity, wireframe, material, metalness, roughness, emissive, doubleSided, outline, outlineColor, brush, brushSize, children, ...props }) {
   return h('lp-mesh', defined({
     ...passthrough(props), ...placed(props), geometry, args: list(args), color, opacity, wireframe: wireframe ? true : undefined, material,
     metalness, roughness, emissive, 'double-sided': doubleSided ? true : undefined,
+    // `outline` (scene units) draws an ink line around the shape, as on a drawn character.
+    outline, 'outline-color': outlineColor,
+    // `brush` (0 to 1) breaks the colour into painted patches, `brushSize` scene units across.
+    brush, 'brush-size': brushSize,
   }), children);
 }
 export const Box = ({ size = [1, 1, 1], ...props }) => h(Mesh, { ...props, geometry: 'box', args: typeof size === 'number' ? [size, size, size] : size });
@@ -80,11 +93,11 @@ function heights(values) {
  * A height field. `values[row][column]` is the height at x = xRange[0] + column step and
  * z = zRange[0] + row step. Colours run from `colors[0]` (lowest) to `colors[1]` (highest).
  */
-export function Surface3D({ values = [], xRange = [-1, 1], zRange = [-1, 1], colors = ['#2f6fde', '#e8590c'], wireframe, opacity, ...props }) {
+export function Surface3D({ values = [], xRange = [-1, 1], zRange = [-1, 1], colors = ['#2f6fde', '#e8590c'], wireframe, opacity, material, brush, brushSize, ...props }) {
   const rows = values.length, cols = rows ? values[0].length : 0;
   return h('lp-surface3d', defined({
     ...passthrough(props), ...placed(props), rows, cols, values: heights(values),
-    'x-range': list(xRange), 'z-range': list(zRange), 'color-low': colors[0], 'color-high': colors[1], wireframe: wireframe ? true : undefined, opacity,
+    'x-range': list(xRange), 'z-range': list(zRange), 'color-low': colors[0], 'color-high': colors[1], wireframe: wireframe ? true : undefined, opacity, material, brush, 'brush-size': brushSize,
   }));
 }
 /** Three axis arrows with labels, `size` long. */
@@ -127,8 +140,11 @@ export function Points3D({ layout = 'sphere', count, extent, rows, cols, values,
     colors: palette(colors), 'point-size': pointSize, motion, 'motion-speed': speed, wind, gravity, transition, seed, opacity, interactive: interactive ? true : undefined,
   }));
 }
-/** A shaded sea at y = 0 that reflects the scene's sky (2.2.0). `wind` sets the waves. */
-export const Ocean3D = ({ wind, color, opacity, ...props }) => h('lp-ocean3d', defined({ ...placed(props), wind, color, opacity }));
+/**
+ * A shaded sea at y = 0 that reflects the scene's sky (2.2.0). `wind` sets the waves. `drawn`
+ * paints it instead: flat bands of `color` that deepen with distance, white lines on the swell.
+ */
+export const Ocean3D = ({ wind, color, opacity, drawn, ...props }) => h('lp-ocean3d', defined({ ...placed(props), wind, color, opacity, drawn: drawn ? true : undefined }));
 /**
  * A flock of birds (2.2.0). `state`: 'shards' (glass pieces hanging at `from`), 'fly' (circling
  * `center` within `spread`), 'dive' (down to `diveTo`). Give it a `name` to follow it with the camera.
@@ -139,5 +155,5 @@ export const Flock3D = ({ count, colors, from, center, spread, state, diveTo, bi
 }));
 /** A beam of light from `from` to `to` (2.2.0). `radius`: one number or [top, bottom]. */
 export const Shaft3D = ({ from, to, radius, color, intensity, visible, name }) => h('lp-shaft3d', defined({
-  from: list(from), to: list(to), radius: typeof radius === 'number' ? list([radius * 0.3, radius]) : list(radius), color, intensity, hidden: visible === false ? true : undefined, name,
+  from: list(from), to: list(to), radius: typeof radius === 'number' ? list([radius * 0.3, radius]) : list(radius), color, intensity, hidden: visible === false, name,
 }));

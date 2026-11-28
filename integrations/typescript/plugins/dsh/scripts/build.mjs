@@ -42,7 +42,7 @@ try {
 } catch (error) {
   if (error.code !== "ENOENT") throw error;
 }
-const AEGIS_UI_VERSIONS = ["2.0.0", "2.1.0"];
+const AEGIS_UI_VERSIONS = ["2.0.0", "2.1.0", "2.2.0"];
 // One Host entry per bundle component: the core (`.`), DSH model (`./local`) and the LittlePress
 // server (`./server`). They share chunks so the core's service class exists once per Host.
 const HOST_ENTRIES = ["tool", "local", "server"];

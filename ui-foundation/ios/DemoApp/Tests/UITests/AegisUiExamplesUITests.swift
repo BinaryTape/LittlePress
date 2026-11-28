@@ -53,4 +53,23 @@ final class AegisUiExamplesUITests: XCTestCase {
         sleep(3)
         keep(app.screenshot(), named: "ios-screen-orbits")
     }
+
+    func testSeedHillDrawsAndRespondsToATapOnTheGrass() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Interface programs")).firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        entry.tap()
+        XCTAssertTrue(app.webViews.staticTexts["Monthly budget"].waitForExistence(timeout: 25))
+        app.buttons["aegis-ui-example-picker"].tap()
+        app.buttons["Seed hill"].tap()
+        XCTAssertFalse(app.webViews.staticTexts["Monthly budget"].waitForExistence(timeout: 3))
+        sleep(4)
+        keep(app.screenshot(), named: "ios-screen-seed-hill")
+        let web = app.webViews.firstMatch
+        web.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.75)).tap()
+        sleep(2)
+        keep(app.screenshot(), named: "ios-screen-seed-hill-after-tap")
+    }
 }

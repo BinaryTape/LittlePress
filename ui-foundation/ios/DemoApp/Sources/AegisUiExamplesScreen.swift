@@ -25,7 +25,8 @@ struct AegisUiExamplesScreen: View {
         Example(id: "shape-shifter", title: cityWalkText("Shape shifter", "变形雕塑"), runtime: "2.2.0"),
         Example(id: "sunset-flock", title: cityWalkText("Sunset murmuration", "日落鸟群"), runtime: "2.2.0"),
         Example(id: "data-city", title: cityWalkText("Sales city", "数据之城"), runtime: "2.2.0"),
-        Example(id: "glass-nave", title: cityWalkText("Nave of light", "光之长廊"), runtime: "2.2.0")
+        Example(id: "glass-nave", title: cityWalkText("Nave of light", "光之长廊"), runtime: "2.2.0"),
+        Example(id: "seed-hill", title: cityWalkText("Seed hill", "种子山坡"), runtime: "2.2.0")
     ]
 
     @State private var selected = AegisUiExamplesScreen.examples[0]

@@ -7,6 +7,11 @@ import { AEGIS_UI_IMAGE_TARGET, AEGIS_UI_SCENE_TARGET, AEGIS_UI_TARGET, type UiC
 
 const SCENE_TAGS = ["lp-points3d", "lp-ocean3d", "lp-flock3d", "lp-shaft3d"];
 const SCENE_SOURCE = /<(Points3D|Ocean3D|Flock3D|Shaft3D)\b|\b(sky|bloom|mirror|pulse|transition|easing)=\{|<Scene3D\b[^>]*\bmirror\b/;
+// The drawn look is drawn by 2.2.0 as well: toon shading, ink lines, brushwork, fog, a neutral
+// tone, a followed node, the point a pointer meets. Missing one would hand the program to a
+// runtime that ignores it. These names also occur outside 3D (`Badge` has a `tone`, any object
+// may have a `point`), so they count only in a program that has a scene.
+const DRAWN_SOURCE = /\b(fog|outline|brush|dof|ink)=\{|\b(outlineColor|brushSize|inkColor)=|<Scene3D\b[^>]*\b(tone=|shadows\b)|\bmaterial=\{?["'`]toon|\bfollow:|\.point\b/;
 
 let cachedImageLimits: AegisUiImageLimits | null | undefined;
 function manifestImageLimits(): AegisUiImageLimits | null {
@@ -121,7 +126,8 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
   }
   // The cinematic scene needs 2.2.0: its nodes seen in a trial run, or its props in the source
   // (a transition or sky only set later is still found). 2.2.0 keeps the 2.1.0 image contract.
-  const usesScene = SCENE_TAGS.some(tag => (trial.stats.tags[tag] ?? 0) > 0 || (largeText?.stats.tags[tag] ?? 0) > 0) || SCENE_SOURCE.test(source);
+  const usesScene = SCENE_TAGS.some(tag => (trial.stats.tags[tag] ?? 0) > 0 || (largeText?.stats.tags[tag] ?? 0) > 0) || SCENE_SOURCE.test(source)
+    || (/<Scene3D\b/.test(source) && DRAWN_SOURCE.test(source));
   if (usesScene) result.target = AEGIS_UI_SCENE_TARGET;
   result.smoke = {
     bootMs: trial.bootMs, firstRenderMs: trial.firstRenderMs, maxTurnMs: trial.maxTurnMs, nodes: trial.nodes, frames: trial.frames,

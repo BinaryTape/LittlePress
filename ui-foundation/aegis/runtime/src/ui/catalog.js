@@ -121,22 +121,30 @@ export const SCENE_NODES = Object.freeze({
   'lp-scene3d': {
     height: 'n', background: 'color', 'camera-position': 'v3', 'camera-target': 'v3', fov: 'n', orbit: 'bool', 'auto-rotate': 'n', label: 'text',
     // 2.2.0 cinematic scene: sky, reflections, bloom and impacts, all drawn by the fixed display.
-    'sky-top': 'color', 'sky-horizon': 'color', sun: 'n', 'sun-direction': 'v3', stars: 'n', mirror: 'bool', bloom: 'n', exposure: 'n',
+    'sky-top': 'color', 'sky-horizon': 'color', sun: 'n', 'sun-direction': 'v3', stars: 'n', clouds: 'n', mirror: 'bool', bloom: 'n', exposure: 'n',
     quality: ['auto', 'low', 'medium', 'high'], pulse: 'n', 'camera-transition': 'n', 'camera-follow': 'text',
+    // Distance haze: meshes, lines and surfaces fade to `fog-color` between `fog-near` and `fog-far`.
+    'fog-color': 'color', 'fog-near': 'n', 'fog-far': 'n',
+    // `neutral` shows colours as written, with no vignette, grain or fringe (for flat, drawn looks);
+    // `filmic` is the cinematic default.
+    tone: ['filmic', 'neutral'],
+    // Cast shadows from the first directional light; a depth of field that keeps the camera's
+    // target sharp; ink lines where one thing ends against another.
+    shadows: 'bool', dof: 'n', ink: 'n', 'ink-color': 'color',
   },
   'lp-group3d': { ...SCENE_NODE },
-  'lp-mesh': { ...SCENE_NODE, geometry: ['box', 'sphere', 'cylinder', 'cone', 'torus', 'plane', 'circle', 'ring', 'tetrahedron', 'octahedron', 'icosahedron', 'grid'], args: 'nums', color: 'color', opacity: 'n', wireframe: 'bool', material: ['standard', 'basic', 'flat'], metalness: 'n', roughness: 'n', emissive: 'color', 'double-sided': 'bool' },
+  'lp-mesh': { ...SCENE_NODE, geometry: ['box', 'sphere', 'cylinder', 'cone', 'torus', 'plane', 'circle', 'ring', 'tetrahedron', 'octahedron', 'icosahedron', 'grid'], args: 'nums', color: 'color', opacity: 'n', wireframe: 'bool', material: ['standard', 'basic', 'flat', 'toon'], metalness: 'n', roughness: 'n', emissive: 'color', 'double-sided': 'bool', outline: 'n', 'outline-color': 'color', brush: 'n', 'brush-size': 'n' },
   'lp-light': { kind: ['ambient', 'directional', 'point', 'hemisphere'], color: 'color', 'ground-color': 'color', intensity: 'n', position: 'v3' },
   'lp-line3d': { ...SCENE_NODE, points: 'nums', color: 'color', opacity: 'n', dashed: 'bool', closed: 'bool', arrow: 'bool' },
   'lp-label3d': { ...SCENE_NODE, text: 'text', color: 'color', size: 'n', background: 'color' },
-  'lp-surface3d': { ...SCENE_NODE, rows: 'n', cols: 'n', values: 'nums', 'x-range': 'v2', 'z-range': 'v2', 'color-low': 'color', 'color-high': 'color', wireframe: 'bool', opacity: 'n' },
+  'lp-surface3d': { ...SCENE_NODE, rows: 'n', cols: 'n', values: 'nums', 'x-range': 'v2', 'z-range': 'v2', 'color-low': 'color', 'color-high': 'color', wireframe: 'bool', opacity: 'n', material: ['standard', 'basic', 'flat', 'toon'], brush: 'n', 'brush-size': 'n' },
   // 2.2.0: a field of points that morphs on the GPU whenever its layout or values change.
   'lp-points3d': {
     ...SCENE_NODE, count: 'n', layout: ['point', 'plane', 'sphere', 'spiral', 'box', 'arcade', 'bars', 'scatter'], extent: 'v3', rows: 'n', cols: 'n',
     values: 'nums', positions: 'nums', colors: 'colors', 'point-size': 'n', motion: ['none', 'wave', 'glimmer', 'rise', 'spin'], 'motion-speed': 'n',
     wind: 'n', gravity: 'n', seed: 'n', opacity: 'n', interactive: 'bool',
   },
-  'lp-ocean3d': { ...SCENE_NODE, wind: 'n', color: 'color', opacity: 'n' },
+  'lp-ocean3d': { ...SCENE_NODE, wind: 'n', color: 'color', opacity: 'n', drawn: 'bool' },
   'lp-flock3d': { ...SCENE_NODE, count: 'n', colors: 'colors', from: 'v3', center: 'v3', spread: 'v3', state: ['shards', 'fly', 'dive'], 'dive-to': 'v3', 'bird-size': 'n', glow: 'n' },
   'lp-shaft3d': { from: 'v3', to: 'v3', radius: 'v2', color: 'color', intensity: 'n', hidden: 'bool', name: 'text' },
 });

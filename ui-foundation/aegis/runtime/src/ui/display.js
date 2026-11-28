@@ -633,6 +633,9 @@ function start(launch, transport) {
     }
     if (type === 'wheel') return { ...data, ...point(event, target, targetId), deltaX: event.deltaX, deltaY: event.deltaY, deltaMode: event.deltaMode };
     if (type.startsWith('pointer') || type.startsWith('mouse') || type === 'click' || type === 'dblclick') {
+      // The scene module adds where the pointer's ray met a picked 3D object, in scene units.
+      const at = event.lpPoint;
+      if (Array.isArray(at) && at.length === 3 && at.every(Number.isFinite)) data.point = at.map(Number);
       return { ...data, ...point(event, target, targetId), button: event.button ?? 0, buttons: event.buttons ?? 0, detail: event.detail ?? 0, movementX: event.movementX ?? 0, movementY: event.movementY ?? 0, pointerId: event.pointerId ?? 1, pointerType: event.pointerType ?? 'mouse', isPrimary: event.isPrimary ?? true, pressure: event.pressure ?? 0 };
     }
     return data;

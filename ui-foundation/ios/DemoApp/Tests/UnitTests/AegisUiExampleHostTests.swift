@@ -421,7 +421,7 @@ final class AegisUiExampleHostTests: XCTestCase {
         let previousKey = scene.windows.first(where: \.isKeyWindow)
         // The cinematic 3D examples run on 2.2.0, the others on the frozen 2.0.0.
         let examples = ["surface", "bounce", "budget", "projectile", "orbits"].map { ($0, "2.0.0") }
-            + ["world-obeys", "galaxy-forge", "shape-shifter", "sunset-flock", "data-city", "glass-nave"].map { ($0, "2.2.0") }
+            + ["world-obeys", "galaxy-forge", "shape-shifter", "sunset-flock", "data-city", "glass-nave", "seed-hill"].map { ($0, "2.2.0") }
         for (name, runtime) in examples {
             let seen = Seen()
             let controller = try controller(name, seen: seen, runtime: runtime)

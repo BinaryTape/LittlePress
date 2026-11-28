@@ -152,13 +152,13 @@ test("production bundles exclude LPML authoring and compiler modules and include
       );
     }
     const manifestHashes = new Map<string, string>();
-    for (const version of ["2.0.0", "2.1.0"]) {
+    for (const version of ["2.0.0", "2.1.0", "2.2.0"]) {
       const manifestBytes = await readFile(join(output, "assets/aegis-quickjs-ui", version, "manifest.json"));
       const manifest = JSON.parse(manifestBytes.toString("utf8"));
       assert.equal(manifest.runtime_id, "aegis-quickjs-ui");
       assert.equal(manifest.runtime_version, version);
-      if (version === "2.1.0") {
-        assert.ok(manifest.image_limits, "2.1.0 manifest must declare image_limits");
+      if (version !== "2.0.0") {
+        assert.ok(manifest.image_limits, "2.1.0+ manifest must declare image_limits");
       } else {
         assert.equal(manifest.image_limits, undefined, "2.0.0 frozen manifest must not declare image_limits");
       }
@@ -169,6 +169,9 @@ test("production bundles exclude LPML authoring and compiler modules and include
       }
     }
     assert.notEqual(manifestHashes.get("2.0.0"), manifestHashes.get("2.1.0"), "2.0.0 and 2.1.0 manifests must be distinct");
+    assert.equal(new Set(manifestHashes.values()).size, 3, "every bundled manifest must be distinct");
+    const manifest220 = JSON.parse(Buffer.from(manifestHashes.get("2.2.0")!, "base64").toString("utf8"));
+    assert.deepEqual(manifest220.modules.map((m: { asset_key: string }) => m.asset_key), ["scene3d.js"]);
     // The answer compiler is bundled; native oxc bindings are never required at load time.
     const host = (await Promise.all(hostFiles.map((file) => readFile(join(output, "dist", file), "utf8")))).join("\n");
     assert.ok(host.includes("compileAnswerArtifact"));

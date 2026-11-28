@@ -65,7 +65,7 @@ internal class UiProgram(val name: String, val source: ByteArray, val meta: Json
  */
 internal fun loadUiPrograms(context: Context): List<UiProgram> {
     val examples = listOf("projectile", "bounce", "budget", "orbits", "surface").map { it to UI_RUNTIME_DIR } +
-        listOf("world-obeys", "galaxy-forge", "shape-shifter", "sunset-flock", "data-city", "glass-nave").map { it to UI_SCENE_RUNTIME_DIR }
+        listOf("world-obeys", "galaxy-forge", "shape-shifter", "sunset-flock", "data-city", "glass-nave", "seed-hill").map { it to UI_SCENE_RUNTIME_DIR }
     val packaged = examples.mapNotNull { (name, runtimeDir) ->
         runCatching {
             val artifact = Json.parseToJsonElement(readPackaged(context, "$runtimeDir/example/$name-artifact.json", 65536).decodeToString()).jsonObject

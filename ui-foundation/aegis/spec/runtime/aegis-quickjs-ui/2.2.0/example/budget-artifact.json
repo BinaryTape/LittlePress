@@ -6,7 +6,7 @@
   "runtime": {
     "id": "aegis-quickjs-ui",
     "version": "2.2.0",
-    "manifest_sha256": "4789ef30def7d18c8ca409d3bc9826ba57e7504571ca36906e6dfdc841db9905"
+    "manifest_sha256": "bf28d0d10f45b44df3e5db4c3ef3ec4adcf77858fbf48685a22ffb66aabf9712"
   },
   "source": {
     "asset_key": "budget.js",

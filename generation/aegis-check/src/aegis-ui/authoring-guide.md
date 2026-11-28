@@ -149,7 +149,7 @@ Canvas coordinates are CSS pixels of the `width` and `height` you set; do not mu
 - SVG gradients, `clipPath`, `mask`, `marker` (arrow heads), `pattern` and blur or glow `filter`s work when they refer to an `id` in the same `svg`.
 - Numbers: `value.toLocaleString()` and `Intl.NumberFormat` give `1,234.5`, `12%` or `$1,234.50` in one fixed format for every language.
 - `measureText` returns an estimate. Leave some room around text you centre or wrap.
-- Tapped targets should be at least 40 pixels in size. Offer buttons as well as keys for a game, because phones have no keyboard.
+- Tapped targets should be at least 40 pixels in size. Offer buttons as well as keys for a game, because phones have no keyboard; a game played by tapping the scene itself needs neither.
 
 ## 3D
 
@@ -178,8 +178,8 @@ function App() {
 | --- | --- |
 | `Scene3D` | `height`, `background`, `camera` (`{ position, target, fov }`), `orbit` (default true), `autoRotate` (radians per second), `label` |
 | `Group3D` | `position`, `rotation`, `scale`, `visible`. Children move with it |
-| `Mesh` | `geometry` (`box`, `sphere`, `cylinder`, `cone`, `torus`, `plane`, `circle`, `ring`, `tetrahedron`, `octahedron`, `icosahedron`), `args`, plus the shape props below |
-| `Box`, `Sphere`, `Cylinder`, `Cone`, `Torus`, `Plane` | `size` for `Box` and `Plane`; `radius`; `height` for `Cylinder` and `Cone`; `tube` for `Torus`. Shape props: `position`, `rotation`, `scale`, `visible`, `color`, `opacity`, `wireframe`, `material` (`standard`, `basic`, `flat`), `metalness`, `roughness`, `emissive`, and events `onClick`, `onPointerDown`, `onPointerMove`, `onPointerUp`, `onPointerEnter`, `onPointerLeave` |
+| `Mesh` | `geometry` (`box`, `sphere`, `cylinder`, `cone`, `torus`, `plane`, `circle`, `ring`, `tetrahedron`, `octahedron`, `icosahedron`), `args` (the sizes: `[radius, segments]` for `circle`, `[inner, outer, segments]` for `ring`, `[radius]` for the three solids), plus the shape props below |
+| `Box`, `Sphere`, `Cylinder`, `Cone`, `Torus`, `Plane` | `size` for `Box` and `Plane`; `radius`; `height` for `Cylinder` and `Cone`; `tube` for `Torus`. Shape props: `position`, `rotation`, `scale`, `visible`, `color`, `opacity`, `wireframe`, `material` (`standard`, `basic`, `flat`, `toon`), `metalness`, `roughness`, `emissive`, and events `onClick`, `onPointerDown`, `onPointerMove`, `onPointerUp`, `onPointerEnter`, `onPointerLeave` |
 | `AmbientLight`, `DirectionalLight`, `PointLight`, `HemisphereLight` | `color`, `intensity`, `position`. Without any light, a default light is used |
 | `Line3D` | `points` (`[[x, y, z], …]`), `color`, `opacity`, `dashed`, `closed`, `arrow` |
 | `Arrow3D` | `from`, `to`, `color` |
@@ -188,8 +188,9 @@ function App() {
 | `Grid3D`, `Axes3D` | `Grid3D`: `size`, `divisions`, `position`. `Axes3D`: `size`, `labels` |
 
 - A scene may hold up to 500 objects, a line up to 4096 points and a surface up to 128 × 128 values. Use at most 4 scenes.
+- `position` is the centre of a shape. A `Cylinder` and a `Cone` stand along y, the cone's tip up; a `Plane`, a `circle` and a `ring` face +z, so lay one on the ground with `rotation={[-Math.PI / 2, 0, 0]}`. `fov` is the vertical angle, in degrees.
 - Animate by changing props from state, as above. For a surface `z = f(x, y)`, compute `values` with `useMemo` so it is rebuilt only when its inputs change.
-- There are no textures, models, custom shaders or shadows.
+- There are no textures, models or custom shaders. For shadows, give the scene `shadows` (see Drawn 3D).
 
 ### Cinematic 3D
 
@@ -220,7 +221,7 @@ function App() {
 
 | Component | Props |
 | --- | --- |
-| `Scene3D` (more) | `sky` (`{ top, horizon, sun, sunDirection, stars }`, colours `#rrggbb`; replaces `background`), `bloom` (0–3, glow of bright parts), `mirror` (reflects the scene in the plane y = 0), `exposure`, `pulse` (any value: each change gives one impact, a shake and a flash), `quality` (`low`, `medium`, `high`: an upper limit), `camera.transition` (seconds to fly to a new `camera`), `camera.follow` (the `name` of a `Flock3D` to keep in view) |
+| `Scene3D` (more) | `sky` (`{ top, horizon, sun, sunDirection, stars }`, colours `#rrggbb`; replaces `background`), `bloom` (0–3, glow of bright parts), `mirror` (reflects the scene in the plane y = 0), `exposure`, `pulse` (any value: each change gives one impact, a shake and a flash), `quality` (`low`, `medium`, `high`: an upper limit), `camera.transition` (seconds to fly to a new `camera`), `camera.follow` (the `name` of a `Flock3D`, or of any 3D node, to keep in view) |
 | `Points3D` | `layout`: `sphere`, `box`, `spiral` (a galaxy), `plane`, `point`, `arcade` (a nave of arches and stained glass), `bars` (`values[row][col]`: a night city or a 3D bar chart; the tallest bar is `extent[1]` high), `scatter` (`positions`, `[[x, y, z], …]`: only for a shape no layout makes, such as a heart or a letter; up to 6000 are used and the rest of `count` gathers around them). Also `count` (up to 131,072 for all `Points3D` together), `extent` (`[x, y, z]` or one number), `colors` (up to 8 `#rrggbb`), `pointSize` (a multiple of the default size, 1; 1.5 is bigger), `motion` (`none`, `wave`, `glimmer`, `rise`, `spin`), `speed` (for `spin`), `wind` (for `wave`), `gravity` (for `rise`; positive floats up), `seed`, `transition` (seconds, default 2.4), `opacity`, `interactive` (the pointer pushes points aside; a tap sends a ring through them) |
 | `Ocean3D` | `wind` (0–60), `color` (the deep water), `opacity` (lower it to see `mirror` reflections). It lies at y = 0 and reflects the `sky` |
 | `Flock3D` | `count` (up to 4096 for all flocks), `colors`, `state` (`shards`: glass pieces hanging at `from`; `fly`: birds circling `center` within `spread`; `dive`: down to `diveTo`), `birdSize`, `glow`, `name` |
@@ -236,6 +237,50 @@ function App() {
 - When buttons switch between shapes or states, show the current one: give its `Button` `variant="primary"` and the others `variant="secondary"`, or use `Tabs`.
 - `Points3D`, `Ocean3D`, `Flock3D` and `Shaft3D` cannot be tapped. Use buttons, `onClick` on a `Mesh`, or `interactive` points.
 - The app draws fewer points and birds on slower phones by itself; ask for what looks best.
+
+### Drawn 3D
+
+For a scene that should look hand-drawn, like an animated film: figures in two flat tones with an ink line, and painted land, sea and sky behind them.
+
+```jsx
+function App() {
+  const [at, setAt] = useState([0, 0.6, 0]);
+  return (
+    <Scene3D height={360} orbit={false} tone="neutral" bloom={0.1} fog={{ near: 30, far: 300 }} shadows dof={0.5}
+      sky={{ top: "#0f55d0", horizon: "#a8d6ff", sun: 0.5, sunDirection: [0.1, 0.25, -1], clouds: 0.9 }}
+      camera={{ position: [0, 4.6, 11], target: [0, 1.6, 0], follow: "hero" }}>
+      <HemisphereLight color="#fff7e8" groundColor="#7f98e0" intensity={1.25} />
+      <DirectionalLight color="#ffe9c2" intensity={2.4} position={[-6, 10, 6]} />
+      <Ocean3D drawn wind={4} color="#1479c9" />
+      <Cylinder radius={9} height={1} position={[0, 0.1, 0]} color="#7cc24c" material="toon" brush={0.8} brushSize={3}
+        onClick={event => event.point && setAt([event.point[0], 0.6, event.point[2]])} />
+      <Group3D name="hero" position={at} transition={0.8} easing="ease-out">
+        <Sphere radius={0.45} position={[0, 0.45, 0]} color="#fff3da" material="toon" outline={0.03} outlineColor="#6b4a35" />
+      </Group3D>
+    </Scene3D>
+  );
+}
+```
+
+| Component | Props |
+| --- | --- |
+| Shapes (more) | `material="toon"` (two flat tones of light with a hard edge between them), `outline` (the width of an ink line in scene units: about 0.03 for a figure one unit tall) with `outlineColor`, `brush` (0–1: breaks the colour into painted patches, warmer where lighter and cooler where darker) with `brushSize` (how wide a patch is, in scene units). A pointer event on a shape carries `event.point`: `[x, y, z]`, where the pointer meets it |
+| `Surface3D` (more) | `material`, `brush`, `brushSize` |
+| `Scene3D` (more) | `tone="neutral"` (colours appear as written, with no film look), `fog` (`{ color, near, far }`: shapes fade into the horizon colour with distance), `sky.clouds` (0–1: drawn cumulus on the horizon and small clouds above), `camera.follow` (the `name` of any 3D node: the view keeps it in the middle), `shadows` (shapes cast soft shadows from the first `DirectionalLight`, onto each other and the ground), `dof` (0–1: blurs what is nearer or farther than the camera's target, as in a photo of a model; the target stays sharp by itself), `ink` (0–1: lines wherever one thing ends against another, also around boxes and far things) with `inkColor` |
+| `Ocean3D` (more) | `drawn`: flat bands of `color`, white lines on the swell and hard glints, instead of reflections |
+
+- A drawn scene has `tone="neutral"`, a blue `sky` with `clouds`, `bloom` at most 0.1 (daylight washes out above that), a warm `DirectionalLight` (intensity about 2.4), a `HemisphereLight` with a blue `groundColor` (intensity about 1.2), `fog` that ends about 10 times the scene's size away, `shadows`, and `dof` about 0.5 to make it look like a small model.
+- Draw lines around what the eye should follow: the character, trees, things to collect. Leave land, sea and far things without lines and give them `brush`.
+- Lines suit round shapes. On a `Box` or an `icosahedron` the line breaks at the edges, and a see-through shape gets none.
+- Build a figure from a few shapes in one `Group3D` and move the group, with its face on the +z side. To turn it the way it moves by `(dx, dz)`, give the group `rotation={[0, Math.atan2(dx, dz), 0]}`. Let the app move it when you can: set `position` with `transition`. Use `useFrame` for a path that must follow the ground, for a held key, or for things that fall and collide; setting state every frame is fine for a few dozen shapes.
+- `camera.follow` moves the whole view: the camera keeps the offset it has between `position` and `target`. Keep the horizon in the picture, or the sky and its clouds are never seen: a camera about 4 above the ground and 10 behind the figure, aimed 2 above it, leaves the top third to the sky.
+- `visible` switches at once. To make a thing appear or vanish softly, change its `scale` between `[0.001, 0.001, 0.001]` and `[1, 1, 1]` with `transition` and `easing="spring"`.
+- To walk on a `Surface3D`, compute the height under the figure with the same function that made `values`.
+- Tap to move: `onClick={event => …event.point…}` on the ground works with a mouse and a finger, so such a game needs no direction buttons. Add arrow keys with `window.addEventListener("keydown", …)`.
+- Text or buttons over a scene: wrap the scene in a `div` with `position: "relative"` and place them with `position: "absolute"`. Give what is only shown `pointerEvents: "none"`, so taps reach the scene. Text over a scene needs a ground of its own to stay readable: a pill with `background: "rgba(255, 253, 244, 0.88)"`, dark text and `borderRadius: 999`. These colours are yours to choose; they belong to the drawing.
+- `mirror` turns whatever lies below y = 0 up above the water. Do not use it in a scene whose land goes under the sea.
+- `Points3D` adds light, so it does not show against a bright daytime sky. Use it at dusk or at night.
+- `Flock3D` birds are small: `birdSize` 1 to 1.5 reads as birds far away, above 3 they turn into shards.
 
 ## Talking to the app
 

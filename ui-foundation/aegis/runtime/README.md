@@ -33,7 +33,7 @@ The UI runtime ships `2.0.0` (frozen default), `2.1.0` (frozen, Host-authorized 
 
 In `2.1.0`, the display gets the contract parsers from the bootstrap instead of bundling its own copy (the display is about 57 KB instead of about 413 KB). An idle program gets no turns. The Web Host still sends the display and worker text in `lp-launch`. Android and iOS serve `display.js` and `worker.js` beside the bootstrap and leave them out of the launch, the bootstrap checks `display.js` against a Subresource Integrity hash built into `bootstrap.js`, and `worker.js` is served with the page's `Content-Security-Policy` header, because a Worker loaded from a URL takes its policy from its own response. `node test/browser-native-launch.mjs <new evidence dir>` checks that path in Chromium.
 
-`2.2.0` adds the cinematic scene examples `world-obeys`, `data-city`, `galaxy-forge`, `sunset-flock`, `glass-nave` and `shape-shifter`. After building, open one locally with:
+`2.2.0` adds the cinematic scene examples `world-obeys`, `data-city`, `galaxy-forge`, `sunset-flock`, `glass-nave` and `shape-shifter`, and `seed-hill`, a small game in the drawn 3D look (`material="toon"`, `outline`, `brush`, `fog`, `tone="neutral"`, `sky.clouds`, `Ocean3D drawn`). After building, open one locally with:
 
 ```sh
 node scripts/serve-ui.mjs --program assets/aegis-quickjs-ui/example/projectile.js

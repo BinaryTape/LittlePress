@@ -153,6 +153,33 @@ function App() {
   assert.equal(tooManyNodes.diagnostics[0].code, 'NODE_LIMIT');
 });
 
+test('the drawn 3D look is accepted and targets 2.2.0, whichever of its props a program uses', async () => {
+  const drawn = await checkUiProgram({ source: `function App() {
+  return <Scene3D tone="neutral" fog={{ near: 10, far: 100 }} sky={{ top: '#0f55d0', horizon: '#a8d6ff', clouds: 0.9 }} camera={{ follow: 'hero' }}>
+    <Ocean3D drawn />
+    <Surface3D values={[[0, 0], [0, 0]]} material="toon" brush={0.8} brushSize={3} />
+    <Group3D name="hero"><Sphere material="toon" outline={0.03} outlineColor="#6b4a35" brush={0.5} onClick={event => lp.report('at', { point: event.point })} /></Group3D>
+  </Scene3D>;
+}` });
+  assert.equal(drawn.status, 'ok', JSON.stringify(drawn.diagnostics));
+  assert.equal(drawn.unsupported.length, 0, JSON.stringify(drawn.unsupported));
+  assert.equal(drawn.target.runtimeVersion, '2.2.0');
+  const alone = ['<Scene3D><Sphere material="toon" /></Scene3D>', '<Scene3D><Sphere outline={0.03} /></Scene3D>', '<Scene3D><Sphere brush={0.5} /></Scene3D>',
+    '<Scene3D fog={{ near: 1, far: 9 }}><Box /></Scene3D>', '<Scene3D tone="neutral"><Box /></Scene3D>', "<Scene3D camera={{ follow: 'hero' }}><Box name=\"hero\" /></Scene3D>",
+    '<Scene3D><Box onClick={event => lp.report("at", { point: event.point })} /></Scene3D>'];
+  for (const body of alone) {
+    const one = await checkUiProgram({ source: `function App() { return ${body}; }` });
+    assert.equal(one.status, 'ok', `${body}: ${JSON.stringify(one.diagnostics)}`);
+    assert.equal(one.target.runtimeVersion, '2.2.0', body);
+  }
+  // The same names outside a scene mean something else and leave the program on 2.0.0.
+  for (const body of ['<Badge tone="accent">new</Badge>', '<Text>{[{ point: 3 }].map(item => item.point).join()}</Text>', '<Scene3D><Box /><Label3D text="a" /></Scene3D>']) {
+    const one = await checkUiProgram({ source: `function App() { return <Column>${body}</Column>; }` });
+    assert.equal(one.status, 'ok', `${body}: ${JSON.stringify(one.diagnostics)}`);
+    assert.equal(one.target.runtimeVersion, '2.0.0', body);
+  }
+});
+
 test('the cinematic scene targets 2.2.0, its budgets hold, and over-budget counts are noted', async () => {
   const scene = body => `function App() { return <Scene3D sky={{ top: '#000010', horizon: '#201040' }} bloom={1}>${body}</Scene3D>; }`;
   const points = await checkUiProgram({ source: scene('<Points3D layout="spiral" count={50000} motion="spin" interactive />') });
@@ -233,7 +260,7 @@ test('the authoring guide is generated from the runtime catalog and its examples
   execFileSync(process.execPath, ['scripts/ui-guide.mjs', '--check'], { cwd: root });
   const guide = fs.readFileSync(new URL('src/aegis-ui/authoring-guide.md', root), 'utf8');
   const blocks = [...guide.matchAll(/```jsx\n([\s\S]*?)```/g)].map(match => match[1]);
-  assert.equal(blocks.length, 5);
+  assert.equal(blocks.length, 6);
   for (const block of blocks) {
     const source = /function App\b/.test(block) ? block
       : /function Game\b/.test(block) ? `${block}\nfunction App() { return <Game />; }`
