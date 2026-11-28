@@ -526,6 +526,7 @@ def create_aegis_live_router(
                 return Response(status_code=204)
             first = not session.pending_sets
             session.pending_sets[(body.job_id, body.name)] = body.data
+            session.set_value(body.job_id, body.name, body.data)
             if first:
                 background(record_sets(session))
             return Response(status_code=204)

@@ -45,6 +45,38 @@ token, never browser headers, and answers `Cache-Control: no-store`. `404`,
 endpoint, key included, from it. See
 [local key management](../server/README.md#local-key-management).
 
+## Aegis assistant: changing a screen
+
+When a program is on screen and the request changes it ("add a 6-hour
+forecast", "make it blue"), the text agent calls `revise_ui` instead of
+`generate_ui` (`service/src/littlepress_playground/aegis_live/brain.py`). The
+generator sends the model the program's JSON description and source with the
+change and `EDIT_RULES`: the model answers with the new description and
+`SEARCH`/`REPLACE` edits, which `apply_edits` applies in order (each must match
+one place, exactly or line by line with surrounding spaces ignored). When an
+edit does not fit, the model writes the program whole under `REVISE_RULES`.
+Either way the new version goes through the same check and repairs as a new
+program (`aegis_live/generation.py`). Inputs of the same name
+and type keep the values set on the old version (`keep_values`). One answer
+may use `MAX_TOKENS` (32000) tokens, thinking included, and `MAX_TOKENS_REVISION`
+(32000) for a new version; an answer cut off at that limit fails with that
+reason instead of being checked.
+
+Each `ui` event on `/api/aegis/live/events` reports a build:
+
+- `started`: for a new version, also `base` (the program changed) and `version`.
+- `progress`: `step` (`write`, `revise`, `rewrite_whole`, `rewrite`, `check`,
+  `fix`, `polish`),
+  `ms` since the job started and `output_tokens` so far.
+- `ready`: `version` and `output_tokens`; for a new version, `base` and up to
+  four `changes` lines written by the model.
+
+The Web page shows each build as a card in the conversation
+(`web/src/playground/aegis/live/BuildCard.tsx`) and the version beside the
+stage title. The Android and iOS demo apps ignore `progress` and mount a new
+version like any new program. The service keeps the last 20 programs per
+session; asking to change a forgotten one fails with a message to make a new one.
+
 ## Native previews
 
 `./scripts/dev.sh` starts supported preview workers as part of Playground.

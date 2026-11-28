@@ -31,8 +31,14 @@ export interface UiInput {
 export type LiveEvent =
   | { type: "say"; text: string; job_id?: string }
   | { type: "transcript"; role: string; text: string; follow_up?: boolean }
-  | { type: "ui"; job_id: string; status: "started"; title?: string }
-  | { type: "ui"; job_id: string; status: "ready"; title?: string; usage?: string[]; inputs?: UiInput[] }
+  // `base` and `version`: a new version of program `base`, changed instead of written anew.
+  | { type: "ui"; job_id: string; status: "started"; title?: string; request?: string; base?: string; version?: number }
+  // What the job is doing now (`write`, `revise`, `check`, `fix`, ...), since when, and the tokens written so far.
+  | { type: "ui"; job_id: string; status: "progress"; step: string; ms: number; output_tokens?: number }
+  | {
+    type: "ui"; job_id: string; status: "ready"; title?: string; usage?: string[]; inputs?: UiInput[];
+    version?: number; base?: string; changes?: string[]; output_tokens?: number; timing?: { step: string; ms: number }[];
+  }
   | { type: "ui"; job_id: string; status: "failed"; reason?: string };
 
 /**

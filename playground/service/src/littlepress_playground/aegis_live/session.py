@@ -34,6 +34,12 @@ class Artifact:
     program: str
     sha256: str
     host_meta: dict[str, Any] | None
+    # What the model wrote (its description and source), kept so a later request can change this
+    # program instead of writing a new one; and which program it changed, as the how-many-th version.
+    spec: dict[str, Any] = field(default_factory=dict)
+    source: str = ""
+    base: str | None = None
+    version: int = 1
 
 
 @dataclass
@@ -96,6 +102,16 @@ class Session:
         for store in (self.artifacts, self.inputs):
             while len(store) > MAX_PROGRAMS:
                 del store[next(iter(store))]
+
+    def latest_program(self) -> Artifact | None:
+        """The program made last: the one on screen unless a newer one failed to run there."""
+        return next(reversed(self.artifacts.values()), None)
+
+    def set_value(self, job_id: str, name: str, value: Any) -> None:
+        """Record a value the page or the voice model set, so a changed program starts from it."""
+        for item in self.inputs.get(job_id, ()):
+            if item.get("name") == name and isinstance(value, (str, int, float, bool)):
+                item["value"] = value
 
     def input_names(self, job_id: str) -> set[str]:
         return {str(item.get("name")) for item in self.inputs.get(job_id, ()) if isinstance(item, dict)}
@@ -231,7 +247,8 @@ class Sessions:
                 self._forget(key)
 
 
-StartUi = Callable[["TurnContext", str, str], Awaitable[str]]
+# (context, request, data for it, the program to change or None for a new one) -> job id
+StartUi = Callable[..., Awaitable[str]]
 
 
 @dataclass
@@ -296,6 +313,9 @@ class TurnContext:
             event["follow_up"] = True
         await self.session.emit(event)
 
-    async def start_ui(self, request: str, context: str = "") -> str:
-        """Start generating an interface; returns the job id at once. Generation emits ui events."""
-        return await self._start_ui(self, request, context)
+    async def start_ui(self, request: str, context: str = "", *, base: str | None = None) -> str:
+        """Start generating an interface, or a new version of program `base`; returns the job id
+        at once. Generation emits ui events."""
+        if base is None:
+            return await self._start_ui(self, request, context)
+        return await self._start_ui(self, request, context, base=base)

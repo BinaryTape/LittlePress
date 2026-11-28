@@ -10,8 +10,9 @@ import { MenuSelect } from "../../MenuSelect";
 import { OptionsPanel, useOptionsPanel } from "../../flow/options/OptionsPanel";
 import {
   LiveError, artifactUrl, listProfiles, openEvents, readKnowledge, saveKnowledge, sendTurn, sendUiEvent, setSources,
-  startSession, voiceToken, type LiveEvent, type LiveProfile, type UiInput,
+  startSession, voiceToken, type LiveEvent, type LiveProfile, type UiInput
 } from "./liveApi";
+import { type Build, BuildCard } from "./BuildCard";
 import { createSurface, type Surface, type SurfaceEvent } from "./surface";
 import { VoiceBar } from "./VoiceBar";
 import { providerNames, providers } from "./voice";
@@ -19,7 +20,8 @@ import type { ToolCall, VoiceProvider, VoiceSession, VoiceState } from "./voice/
 
 declare const __LP_UI_PROGRAM_MANIFEST_SHA256__: string;
 
-type Line = { id: number; role: "user" | "assistant" | "agent" | "error" | "note"; text: string; open: boolean };
+// A "build" line shows the build of program `job` (see BuildCard) instead of text.
+type Line = { id: number; role: "user" | "assistant" | "agent" | "error" | "note" | "build"; text: string; open: boolean; job?: string };
 type Sources = { local: boolean; web: boolean };
 type Reply = (result: Record<string, unknown>) => void;
 
@@ -117,6 +119,9 @@ export function AegisLive() {
   // so at once (the agent may first think or look something up for a few seconds).
   const [handedOff, setHandedOff] = useState(false);
   const [hasProgram, setHasProgram] = useState(false);
+  // Every interface written or changed in this conversation, and the one on the stage.
+  const [builds, setBuilds] = useState<Record<string, Build>>({});
+  const [onStage, setOnStage] = useState<{ title: string; version: number } | null>(null);
   const [sources, setSourceState] = useState<Sources>({ local: false, web: true });
   const [knowledge, setKnowledge] = useState("");
   const [knowledgeNote, setKnowledgeNote] = useState("");
@@ -285,10 +290,32 @@ export function AegisLive() {
     } else if (event.status === "started") {
       placeOf(event.job_id);
       setHandedOff(false);
-      setBanner({ text: event.title ? t(`Building: ${event.title}…`, `正在做：${event.title}……`) : t("Building the interface…", "正在做界面……"), bad: false });
+      const revising = Boolean(event.base), title = event.title || event.request?.slice(0, 40) || t("Interface", "界面"), jobId = event.job_id;
+      setBuilds((before) => ({ ...before, [jobId]: { title, version: event.version ?? 1, revising, steps: [], startedAt: performance.now(), status: "working" } }));
+      hasActivity.current = true;
+      setLines((before) => [...before, { id: live.current.nextLine++, role: "build", text: "", open: false, job: jobId }]);
+      setBanner({
+        text: revising ? t(`Changing: ${title} → v${event.version}…`, `正在修改：${title} → v${event.version}……`)
+          : event.title ? t(`Building: ${event.title}…`, `正在做：${event.title}……`) : t("Building the interface…", "正在做界面……"),
+        bad: false,
+      });
+    } else if (event.status === "progress") {
+      const jobId = event.job_id;
+      setBuilds((before) => {
+        const build = before[jobId];
+        if (!build || build.status !== "working") return before;
+        return { ...before, [jobId]: { ...build, steps: [...build.steps, { step: event.step, ms: event.ms }], tokens: event.output_tokens } };
+      });
     } else if (event.status === "ready") {
       setHandedOff(false);
       const jobId = event.job_id, next = event.inputs ?? [], mine = conversation.current, at = placeOf(jobId);
+      const finished = event.timing?.[event.timing.length - 1]?.ms, version = event.version ?? 1, title = event.title ?? "";
+      setBuilds((before) => {
+        const build = before[jobId];
+        if (!build) return before;
+        // A change keeps the name of the program it changed ("Changing <that> to v2").
+        return { ...before, [jobId]: { ...build, status: "ready", title: build.revising ? build.title : title || build.title, version, ms: finished, tokens: event.output_tokens ?? build.tokens, changes: event.changes } };
+      });
       if (at < order.current.shown) {
         // Asked for before the program on screen and finished after it: it is not shown, and the
         // notice that follows it is not spoken.
@@ -307,6 +334,7 @@ export function AegisLive() {
         if (mine !== conversation.current || surface.current?.jobId !== jobId) return;
         live.current.inputs = next;
         setHasProgram(true);
+        setOnStage({ title, version });
         setBanner(null);
       }, (error: unknown) => {
         settle("failed");
@@ -315,6 +343,12 @@ export function AegisLive() {
       });
     } else if (event.status === "failed") {
       setHandedOff(false);
+      const jobId = event.job_id;
+      setBuilds((before) => {
+        const build = before[jobId];
+        if (!build) return before;
+        return { ...before, [jobId]: { ...build, status: "failed", ms: performance.now() - build.startedAt, reason: event.reason } };
+      });
       // A newer program is already on screen: the failure of an older one changes nothing there.
       if (placeOf(event.job_id) < order.current.shown) return;
       setBanner({ text: event.reason ? t(`This interface was not built: ${event.reason}`, `这个界面没做出来：${event.reason}`) : t("This interface was not built.", "这个界面没做出来。"), bad: true });
@@ -338,7 +372,7 @@ export function AegisLive() {
     knowledgeTouched.current = false;
     hasActivity.current = false;
     setIsRenewing(false);
-    setSession(""); setLines([]); setBanner(null); setHandedOff(false); setHasProgram(false); setWaiting(0); setProblem(null); setKnowledge(""); setKnowledgeNote("");
+    setSession(""); setLines([]); setBuilds({}); setOnStage(null); setBanner(null); setHandedOff(false); setHasProgram(false); setWaiting(0); setProblem(null); setKnowledge(""); setKnowledgeNote("");
     try {
       // The switches as the page shows them now (a ref: this function is made once).
       const now = shown.current.sources;
@@ -851,7 +885,9 @@ export function AegisLive() {
                 </ul>
               </div>
             ) : null}
-            {lines.map((line) => (
+            {lines.map((line) => line.role === "build" ? (
+              line.job && builds[line.job] ? <BuildCard key={line.id} build={builds[line.job]} t={t} /> : null
+            ) : (
               <p key={line.id} className="mb-3 grid grid-cols-[4.5em_minmax(0,1fr)] gap-2 text-sm leading-relaxed">
                 <b className={cn("font-medium", line.role === "user" ? "text-foreground" : line.role === "error" ? "text-error" : "text-muted-foreground")}>{roleName(line.role)}</b>
                 <span className={cn("[overflow-wrap:anywhere]", line.role === "error" && "text-error")}>{line.text}</span>
@@ -953,6 +989,12 @@ export function AegisLive() {
         <section className="min-h-0 min-w-0 overflow-y-auto bg-page px-5 py-5" aria-label={t("The interface the assistant made", "助手做出来的界面")}>
           {stageBanner ? (
             <p className={cn("mb-3 rounded-lg border px-3 py-2 text-sm", stageBanner.bad ? "border-error-border bg-error-surface text-error" : "border-border bg-background text-foreground")} role="status">{stageBanner.text}</p>
+          ) : null}
+          {hasProgram && onStage ? (
+            <div className="mb-2 flex items-center gap-2">
+              <h2 className="min-w-0 truncate text-sm font-medium">{onStage.title}</h2>
+              <span className="flex-none rounded-full border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground tabular-nums">v{onStage.version}</span>
+            </div>
           ) : null}
           <div ref={stage} className={cn("overflow-hidden rounded-xl bg-background", hasProgram && "border border-border")} />
           {!hasProgram && !stageBanner ? (

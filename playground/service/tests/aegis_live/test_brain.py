@@ -502,3 +502,36 @@ async def test_turn_attaches_raw_speech_transcript_without_duplicating_user_mess
     human_msgs2 = [m for m in fake.seen_messages[1] if m.type == "human"]
     assert len(human_msgs2) == 1
     assert str(human_msgs2[0].content) == "Show a pendulum demo"
+
+
+async def test_a_change_to_the_screen_on_display_revises_it() -> None:
+    from littlepress_playground.aegis_live.session import Artifact
+
+    fake = ScriptedChatModel(
+        responses=[
+            AIMessage(content="", tool_calls=[{"name": "revise_ui", "args": {"request": "Add a 6-hour forecast line"}, "id": "r1"}]),
+            AIMessage(content="Adding it now."),
+        ],
+        seen_messages=[],
+    )
+    brain = Brain(PRIMARY, None, model_factory=lambda _cfg: fake)
+    session = Session(id="s1")
+    session.keep_program(Artifact(job_id="weather", program="p", sha256="x", host_meta=None, source="function App(){}"), [])
+    revised: list[tuple[str, str | None]] = []
+
+    async def start_ui(_ctx: TurnContext, request: str, context: str, *, base: str | None = None) -> str:
+        revised.append((request, base))
+        return "job-2"
+
+    await brain.turn(TurnContext(session=session, _start_ui=start_ui), "Add a 6-hour forecast")
+
+    assert "revise_ui" in fake.bound_tool_names
+    assert revised == [("Add a 6-hour forecast line", "weather")]
+
+
+async def test_revise_ui_is_offered_only_with_a_screen_on_display() -> None:
+    fake = ScriptedChatModel(responses=[AIMessage(content="Hi.")], seen_messages=[])
+    ctx, _ = _make_ctx()
+    await Brain(PRIMARY, None, model_factory=lambda _cfg: fake).turn(ctx, "Hello")
+    assert "revise_ui" not in fake.bound_tool_names
+
