@@ -281,6 +281,7 @@ function App() {
 - `mirror` turns whatever lies below y = 0 up above the water. Do not use it in a scene whose land goes under the sea.
 - `Points3D` adds light, so it does not show against a bright daytime sky. Use it at dusk or at night.
 - `Flock3D` birds are small: `birdSize` 1 to 1.5 reads as birds far away, above 3 they turn into shards.
+- For a reader who asked for reduced motion, what moves by itself (clouds, stars, waves, circling birds, drifting points) holds still and a `transition` cuts. What the program changes still shows, so never let the meaning of a scene rest on that motion.
 
 ## Talking to the app
 

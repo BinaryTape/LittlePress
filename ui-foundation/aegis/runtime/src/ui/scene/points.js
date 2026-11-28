@@ -321,7 +321,8 @@ export function createPoints(element, shared, budget) {
   }
   object.userData.update = update;
   object.userData.tick = (t, dt) => {
-    U.uTimeTo.value = t - worldStart; U.uTimeFrom.value = t - previousStart;
+    // Reduced motion: wind, spin and fall hold at their first moment; a change of layout still plays.
+    U.uTimeTo.value = shared.reducedMotion ? 0 : t - worldStart; U.uTimeFrom.value = shared.reducedMotion ? 0 : t - previousStart;
     U.uProgress.value = duration > 0 ? clamp((t - start) / duration, 0, 1) : 1;
     U.uWind.value += (target.wind - U.uWind.value) * Math.min(1, dt * 2);
     U.uGrav.value = target.grav; U.uSpin.value += (target.spin - U.uSpin.value) * Math.min(1, dt * 1.5);

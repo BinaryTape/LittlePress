@@ -445,7 +445,9 @@ function mount(element, options = {}) {
     if (autoRotate && !dragging) { spherical.theta += autoRotate * delta; dirty = true; }
     // 2.2.0: live nodes, transitions, camera moves and impacts animate here, frame by frame.
     const t = now / 1000;
-    shared.uTime.value = t;
+    // Reduced motion: what moves by itself holds still. Its clock stops here, and below a scene
+    // with nothing else to show draws no frames. Changes the program makes still play.
+    shared.uTime.value = shared.reducedMotion ? 0 : t;
     shared.uBurstT.value += delta;
     // 2: something is changing now (full rate); 1: ambient motion only (paced); 0: still.
     let need = sky.mesh.visible && (shared.sky.uStars.value > 0 || shared.sky.uClouds.value > 0) ? 1 : 0;
@@ -471,15 +473,17 @@ function mount(element, options = {}) {
       for (const entry of entries.values()) {
         if (entry.object.userData.node?.getAttribute('name') !== follow) continue;
         // A flock says where its birds are; any other named node is followed at its own place,
-        // and only while the view still has to catch up, so a still scene stays still.
+        // and only while the view still has to catch up, so a still scene stays still. Birds
+        // that reduced motion holds in place are followed the same way.
         const live = entry.object.userData.focus;
         if (live) live(focus); else entry.object.getWorldPosition(focus);
         focus.sub(target);
-        if (live || focus.lengthSq() > 1e-8) { target.add(focus.multiplyScalar(Math.min(1, delta * (live ? 1.2 : 3)))); animating = true; }
+        if ((live && !shared.reducedMotion) || focus.lengthSq() > 1e-8) { target.add(focus.multiplyScalar(Math.min(1, delta * (live ? 1.2 : 3)))); animating = true; }
         break;
       }
     }
     if (kick > 0.002) { kick *= Math.exp(-delta * 3.2); animating = true; } else kick = 0;
+    if (need === 1 && shared.reducedMotion) need = 0;
     if (animating || autoRotate || dragging || dirty) need = 2;
     if (!need) return;
     // Ambient motion alone is drawn at the tier's pace (30 fps on phones) whatever the screen's own

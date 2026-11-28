@@ -121,14 +121,17 @@ export function createFlock(element, shared, budget) {
     glow = clamp(Number(node.getAttribute('glow') ?? 0) || 0, 0, 3);
   };
   mesh.userData.tick = (t, dt) => {
-    uniforms.uT.value += dt;
+    const flyTarget = state === 'shards' ? 0 : 1, diveTarget = state === 'dive' ? 1 : 0;
+    // Unfolding, diving and a new glow are changes; hanging and circling are ambient motion.
+    const changing = () => uniforms.uFly.value !== flyTarget || uniforms.uDive.value !== diveTarget || Math.abs(glow - uniforms.uGlow.value) > 0.01;
+    // Reduced motion: the birds move through a change, then hold where they are.
+    if (!shared.reducedMotion || changing()) uniforms.uT.value += dt;
     // Shards hang for a moment before they unfold; `fly` and `dive` ease in.
-    const flyTarget = state === 'shards' ? 0 : 1, ready = state === 'shards' || uniforms.uT.value > 0.9;
+    const ready = state === 'shards' || uniforms.uT.value > 0.9;
     if (ready) uniforms.uFly.value = clamp(uniforms.uFly.value + Math.sign(flyTarget - uniforms.uFly.value) * dt / 2.5, 0, 1);
     uniforms.uDive.value = clamp(uniforms.uDive.value + (state === 'dive' ? dt : -dt) / 2.6, 0, 1);
     uniforms.uGlow.value += (glow - uniforms.uGlow.value) * Math.min(1, dt);
-    // Unfolding and diving are changes; circling is ambient motion.
-    return (uniforms.uFly.value > 0 && uniforms.uFly.value < 1) || (uniforms.uDive.value > 0 && uniforms.uDive.value < 1) ? 2 : 1;
+    return changing() ? 2 : 1;
   };
   /** The flock's current centre, for `camera-follow`. */
   mesh.userData.focus = out => (state === 'dive' ? out.copy(uniforms.uDiveTo.value) : flockCenter(uniforms.uT.value, uniforms.uCenter.value, uniforms.uSpread.value, out));

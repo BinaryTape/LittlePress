@@ -59,6 +59,16 @@ const programs = {
       React.createElement(Plane, { size: [12, 12], rotation: [-Math.PI / 2, 0, 0], color: '#88aa66' }),
       React.createElement(Box, { position: [0, 0.5, 0], color: '#cc5544' })));
 }`),
+  // Everything that moves by itself: clouds, stars, waves and birds, which unfold after 1 s.
+  'ambient.js': mount(`function App() {
+  const [state, setState] = useState('shards');
+  useEffect(() => { const timer = setTimeout(() => setState('fly'), 1000); return () => clearTimeout(timer); }, []);
+  return React.createElement('div', null, React.createElement('p', null, state),
+    React.createElement(Scene3D, { height: 240, orbit: false, sky: { top: '#0f55d0', horizon: '#a8d6ff', clouds: 0.9, stars: 0.5 }, camera: { position: [4, 3, 6], target: [0, 0, 0] } },
+      React.createElement(Ocean3D, { wind: 4 }),
+      React.createElement(Flock3D, { count: 9, state, from: [0, 3, -4], center: [0, 4, -8] }),
+      React.createElement(Box, {})));
+}`),
   // Flat ground seen from 10 units away, which says where it was clicked.
   'ground.js': mount(`function App() {
   const [point, setPoint] = useState(null);
@@ -278,6 +288,30 @@ try {
     return { lit, after };
   });
 
+  await check('with reduced motion a change still plays, and ambient motion alone draws no frames', async () => {
+    const still = await open(withWebgl, 'intact', 'ambient.js', { reducedMotion: 'reduce' });
+    assert.equal(await still.frame.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), true, 'the program frame sees the setting');
+    await until(() => sceneState(still.frame), value => value.canvases === 1);
+    await countGl(still.frame, DRAWS);
+    await until(() => said(still.frame), value => value === 'fly');
+    const unfolding = await drawsIn(still.frame, 600);
+    const settled = await until(() => drawsIn(still.frame, 1000), value => value === 0, 12_000);
+    await shot(still.page, 'reduced-motion');
+    const moving = await open(withWebgl, 'intact', 'ambient.js');
+    await until(() => sceneState(moving.frame), value => value.canvases === 1);
+    await countGl(moving.frame, DRAWS);
+    await until(() => said(moving.frame), value => value === 'fly');
+    await moving.page.waitForTimeout(5000);
+    const ambient = await drawsIn(moving.frame, 1000);
+    assert.ok(unfolding > 0, 'the birds unfold under reduced motion');
+    assert.equal(settled, 0, 'a settled scene draws nothing under reduced motion');
+    assert.ok(ambient > 0, 'the same scene keeps moving without the setting');
+    assert.deepEqual([...still.errors, ...moving.errors], []);
+    await still.page.close();
+    await moving.page.close();
+    return { unfolding, settled, ambient };
+  });
+
   await check('a click on a mesh tells the program where in the scene it landed', async () => {
     const { page, frame, errors } = await open(withWebgl, 'intact', 'ground.js');
     await until(() => sceneState(frame), value => value.canvases === 1);
@@ -331,7 +365,7 @@ try {
   server.close();
 }
 
-result.valid = result.checks.length === 11 && result.checks.every(entry => entry.pass);
+result.valid = result.checks.length === 12 && result.checks.every(entry => entry.pass);
 fs.writeFileSync(path.join(out, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
 for (const entry of result.checks) console.log(`${entry.pass ? 'pass' : 'FAIL'}  ${entry.name}${entry.pass ? '' : `\n${entry.error}`}`);
 console.log(`${result.checks.filter(entry => entry.pass).length}/${result.checks.length} checks passed; evidence in ${out}`);
