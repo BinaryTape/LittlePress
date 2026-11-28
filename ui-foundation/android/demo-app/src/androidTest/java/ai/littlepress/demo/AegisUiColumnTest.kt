@@ -62,6 +62,36 @@ class AegisUiColumnTest {
         return done()
     }
 
+    /** Layouts of the program views in the window over [ms], or -1 when there is none. */
+    private fun layoutsWhileIdle(scenario: ActivityScenario<MainActivity>, ms: Long): Int {
+        val count = java.util.concurrent.atomic.AtomicInteger()
+        val listener = android.view.View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> count.incrementAndGet() }
+        val views = ArrayList<android.view.View>()
+        fun find(view: android.view.View) {
+            if (view is ai.littlepress.sdk.aegis.AegisView) views.add(view)
+            else if (view is android.view.ViewGroup) for (index in 0 until view.childCount) find(view.getChildAt(index))
+        }
+        scenario.onActivity { activity -> find(activity.window.decorView); views.forEach { it.addOnLayoutChangeListener(listener) } }
+        SystemClock.sleep(ms)
+        scenario.onActivity { views.forEach { it.removeOnLayoutChangeListener(listener) } }
+        return if (views.isEmpty()) -1 else count.get()
+    }
+
+    @Test fun settledProgramsAskForNoLayout() {
+        // A program view and Compose's holder that kept asking each other for layout would show
+        // nothing on screen and cost a pass per frame: about 120 for each card in two seconds.
+        AegisUiStats.clear()
+        val intent = Intent(instrumentation.targetContext, MainActivity::class.java).putExtra("aegisUiCards", 12)
+        ActivityScenario.launch<MainActivity>(intent).use {
+            waitReady(2, 20_000)
+            settle(8_000)
+            SystemClock.sleep(2_000)
+            val layouts = layoutsWhileIdle(it, 2_000)
+            org.junit.Assert.assertTrue("program views are in the window", layouts >= 0)
+            org.junit.Assert.assertTrue("settled program views are laid out again and again: $layouts times in 2 s", layouts < 20)
+        }
+    }
+
     @Test fun aColumnOfProgramsScrollsThroughWithoutLosingTheRenderer() {
         AegisUiStats.clear()
         val intent = Intent(instrumentation.targetContext, MainActivity::class.java).putExtra("aegisUiCards", 14)

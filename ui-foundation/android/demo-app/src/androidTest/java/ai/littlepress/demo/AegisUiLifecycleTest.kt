@@ -222,20 +222,24 @@ class AegisUiLifecycleTest {
         private var asked = false
         private var widthSpec = 0
         private var heightSpec = 0
+        // Its size at its last measure, which is where it lays its child out, as Compose's holder does.
+        private var ownWidth = 0
+        private var ownHeight = 0
         override fun isLayoutRequested() = !placed || super.isLayoutRequested()
         override fun requestLayout() { if (!placed && measuredOnce) asked = true else super.requestLayout() }
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
             widthSpec = widthMeasureSpec; heightSpec = heightMeasureSpec; measuredOnce = childCount > 0
+            ownWidth = measuredWidth; ownHeight = measuredHeight
         }
         override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
             if (placed) super.onLayout(changed, left, top, right, bottom)
         }
-        /** The item scrolls into view: measured again if that was asked for, then laid out as measured. */
+        /** The item scrolls into view: measured again if that was asked for, then laid out at the size of its last measure. */
         fun place() {
             placed = true
             if (asked) { forceLayout(); measure(widthSpec, heightSpec) }
-            getChildAt(0).let { it.layout(0, 0, it.measuredWidth, it.measuredHeight) }
+            getChildAt(0).layout(0, 0, ownWidth, ownHeight)
         }
     }
 
@@ -260,9 +264,10 @@ class AegisUiLifecycleTest {
         assertEquals("the view itself is not laid out yet", 0, main { view.height })
 
         // Laid out, the view has its content height at once: no starting height first, no empty area.
-        val placed = main { holder.place(); intArrayOf(view.width, view.height, web.width, web.height) }
-        assertEquals("the view is laid out at its content height: ${placed.toList()}", wanted, placed[1])
-        assertTrue("the page fills it: ${placed.toList()}", placed[2] == placed[0] && placed[3] == wanted && placed[0] > 0)
+        // The height wanted is read in the same turn as the layout: a report may arrive between two.
+        val placed = main { val now = web.layoutParams.height; holder.place(); intArrayOf(view.width, view.height, web.width, web.height, now) }
+        assertEquals("the view is laid out at its content height: ${placed.toList()}", placed[4], placed[1])
+        assertTrue("the page fills it: ${placed.toList()}", placed[2] == placed[0] && placed[3] == placed[4] && placed[0] > 0)
     }
 
     @Test fun aProgramLaidOutWithoutANewMeasureAsksAgain() {

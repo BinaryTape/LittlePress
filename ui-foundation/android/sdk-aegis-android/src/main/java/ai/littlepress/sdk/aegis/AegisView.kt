@@ -223,22 +223,24 @@ data class AegisEnvironment(
 class AegisView internal constructor(context: Context, options: AegisViewOptions, startHeight: Int) : FrameLayout(context) {
     constructor(context: Context, options: AegisViewOptions) : this(context, options, 0)
 
-    val controller = AegisController(this, options, startHeight)
-
-    init { controller.retry() }
-
     // The container (a list item, Compose's AndroidView holder) may measure this view long before
-    // it lays it out: a lazy list composes the next item ahead, and the program starts then. Until
-    // it is laid out, Compose's holder counts as having a layout requested, so View.requestLayout
-    // from here stops at it, and Compose measures an item it has not placed only when it places
-    // it. Left alone, the program's page has no size all that time, lays itself out at no width,
-    // and the item scrolls into view at its starting height before jumping to the real one.
+    // it lays it out: a lazy list composes the next item ahead, and the program starts then.
+    // Compose's holder (AndroidViewHolder) is an ordinary view that is laid out only when its item
+    // is placed. Until then it has a layout requested, so View.requestLayout from here stops at
+    // it. A request made on the holder itself reaches AndroidViewsHandler.requestLayout, which
+    // asks Compose to measure the item again, and Compose does that when it places the item (seen
+    // with Compose UI 1.11.2). Left alone, the program's page has no size all that time, lays
+    // itself out at no width, and the item scrolls into view at its starting height before
+    // jumping to the real one.
+    // All this is declared before the controller, whose start below already asks for layout.
 
     // Whether the container has laid this view out since it was attached to a window.
     private var placed = false
     // Whether the container has measured this view since its content last asked for layout.
     private var known = true
-    // The container's last measure of this view.
+    // Whether the container was asked again since it last measured this view.
+    private var askedAgain = false
+    // The container's last measure of this view while it has been attached.
     private var widthSpec = 0
     private var heightSpec = 0
     private var measured = false
@@ -247,7 +249,14 @@ class AegisView internal constructor(context: Context, options: AegisViewOptions
     private var sizingItself = false
     private var sizeItselfPosted = false
 
-    /** What this view's size depends on: its children and the sizes they ask for. */
+    val controller = AegisController(this, options, startHeight)
+
+    init { controller.retry() }
+
+    /**
+     * Changes when the content does: which children there are, the sizes they ask for and whether
+     * they show. Margins and what is inside a child are not part of it.
+     */
     private fun contentKey(): Int {
         var key = childCount
         for (index in 0 until childCount) {
@@ -283,7 +292,7 @@ class AegisView internal constructor(context: Context, options: AegisViewOptions
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        if (!sizingItself) { known = true; widthSpec = widthMeasureSpec; heightSpec = heightMeasureSpec; measured = true }
+        if (!sizingItself) { known = true; askedAgain = false; widthSpec = widthMeasureSpec; heightSpec = heightMeasureSpec; measured = true }
         measuredContent = contentKey()
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         // The children's place inside this view is known as soon as it is measured.
@@ -297,7 +306,9 @@ class AegisView internal constructor(context: Context, options: AegisViewOptions
         val unanswered = !known
         super.onLayout(changed, left, top, right, bottom)
         placed = true
-        if (unanswered) post { if (!known) requestLayout() }
+        // Once for each measure by the container: one that drops requests while it moves this view
+        // about would otherwise be asked again on every frame.
+        if (unanswered && !askedAgain) { askedAgain = true; post { if (!known) requestLayout() } }
     }
 
     override fun onAttachedToWindow() {
@@ -308,6 +319,8 @@ class AegisView internal constructor(context: Context, options: AegisViewOptions
     override fun onDetachedFromWindow() {
         controller.detached()
         placed = false
+        // The next container measures anew: its width need not be this one's.
+        measured = false
         super.onDetachedFromWindow()
     }
 
