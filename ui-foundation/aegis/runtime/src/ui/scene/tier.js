@@ -24,18 +24,21 @@ export const reducedMotion = () => typeof matchMedia === 'function' && matchMedi
  * Judges whether a scene keeps up. Call the result once per drawn frame with the time, the gap
  * since the frame before and whether only ambient motion was drawn; it answers true when the
  * last two counted seconds were both slow and the scene should step down. A second counts when
- * drawing never paused in it: a scene that waits for the next change is not slow, nor is one that
- * draws ambient motion at the tier's own slower pace.
+ * drawing never paused in it, and a pause ends the run: a scene that waits for the next change is
+ * not slow. Frames drawn for a change are held to 40 a second and frames of ambient motion alone
+ * to the tier's own slower pace, each over the time its kind takes up in the second.
  */
 export function createPaceWatch(tier) {
-  let frames = 0, since = null, ambient = false, slow = 0;
+  let since = null, busy = 0, busyFrames = 0, idle = 0, idleFrames = 0, slow = 0;
+  const begin = now => { since = now; busy = busyFrames = idle = idleFrames = 0; };
+  // A kind of frame is judged when it fills enough of the second to tell.
+  const under = (time, frames, floor) => time >= 300 && (frames * 1000) / time < floor;
   return (now, gap, ambientOnly) => {
-    if (since === null || gap > 250) { frames = 0; since = now; ambient = false; return false; }
-    frames++;
-    if (ambientOnly) ambient = true;
+    if (since === null || gap > 250) { begin(now); slow = 0; return false; }
+    if (ambientOnly) { idle += gap; idleFrames++; } else { busy += gap; busyFrames++; }
     if (now - since < 1000) return false;
-    const fps = (frames * 1000) / (now - since), floor = ambient ? Math.min(40, tier().ambientFps * 0.66) : 40;
-    frames = 0; since = now; ambient = false; slow = fps < floor ? slow + 1 : 0;
+    slow = under(busy, busyFrames, 40) || under(idle, idleFrames, Math.min(40, tier().ambientFps * 0.66)) ? slow + 1 : 0;
+    begin(now);
     if (slow < 2) return false;
     slow = 0;
     return true;

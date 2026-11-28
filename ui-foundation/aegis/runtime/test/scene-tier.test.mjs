@@ -45,3 +45,17 @@ test('one slow second is forgiven by a good one', () => {
 test('a drawn scene is given at least the pixel ratio of a filmed one, within the scene limit', () => {
   for (const tier of Object.values(TIERS)) assert.ok(tier.drawn >= tier.ratio && tier.drawn <= 2, tier.name);
 });
+
+test('slow seconds on either side of a pause are not two in a row', () => {
+  const watch = createPaceWatch(() => TIERS.low), step = 1000 / 30;
+  let asked = false;
+  for (const from of [1000, 61_000]) for (let frame = 0; frame * step < 1200; frame++) asked = watch(from + frame * step, frame ? step : 60_000, false) || asked;
+  assert.equal(asked, false);
+});
+
+test('a slow animation is judged by its own frames, whatever ambient frames fall between them', () => {
+  const watch = createPaceWatch(() => TIERS.low), step = 1000 / 24;
+  let asked = false;
+  for (let frame = 0; frame * step < 8000; frame++) asked = watch(1000 + frame * step, step, frame % 24 === 12) || asked;
+  assert.equal(asked, true);
+});

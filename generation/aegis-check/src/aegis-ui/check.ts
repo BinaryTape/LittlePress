@@ -11,7 +11,10 @@ const SCENE_SOURCE = /<(Points3D|Ocean3D|Flock3D|Shaft3D)\b|\b(sky|bloom|mirror|
 // tone, a followed node, the point a pointer meets. Missing one would hand the program to a
 // runtime that ignores it. These names also occur outside 3D (`Badge` has a `tone`, any object
 // may have a `point`), so they count only in a program that has a scene.
-const DRAWN_SOURCE = /\b(fog|outline|brush|dof|ink)=\{|\b(outlineColor|brushSize|inkColor)=|<Scene3D\b[^>]*\b(tone=|shadows\b)|\bmaterial=\{?["'`]toon|\bfollow:|\.point\b/;
+// A prop reaches a shape in many ways (spread from an object, chosen by a condition, read in a
+// handler that destructures its event), so a name counts wherever it stands. A wrong yes costs
+// little: the program runs on a newer runtime than it needed.
+const DRAWN_SOURCE = /\b(fog|outline|outlineColor|brush|brushSize|dof|ink|inkColor|shadows|follow|point)\b|["'`](toon|neutral)["'`]/;
 
 let cachedImageLimits: AegisUiImageLimits | null | undefined;
 function manifestImageLimits(): AegisUiImageLimits | null {

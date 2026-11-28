@@ -166,7 +166,10 @@ test('the drawn 3D look is accepted and targets 2.2.0, whichever of its props a 
   assert.equal(drawn.target.runtimeVersion, '2.2.0');
   const alone = ['<Scene3D><Sphere material="toon" /></Scene3D>', '<Scene3D><Sphere outline={0.03} /></Scene3D>', '<Scene3D><Sphere brush={0.5} /></Scene3D>',
     '<Scene3D fog={{ near: 1, far: 9 }}><Box /></Scene3D>', '<Scene3D tone="neutral"><Box /></Scene3D>', "<Scene3D camera={{ follow: 'hero' }}><Box name=\"hero\" /></Scene3D>",
-    '<Scene3D><Box onClick={event => lp.report("at", { point: event.point })} /></Scene3D>'];
+    '<Scene3D><Box onClick={event => lp.report("at", { point: event.point })} /></Scene3D>',
+    // Written the ways programs write them: after a `>` inside the tag, on a later line, chosen by a condition, destructured.
+    '<Scene3D height={2 > 1 ? 300 : 200} shadows><Box /></Scene3D>', '<Scene3D height={2 > 1 ? 300 : 200}\n  tone="neutral"><Box /></Scene3D>',
+    '<Scene3D><Sphere material={2 > 1 ? "toon" : "standard"} /></Scene3D>', '<Scene3D><Box onClick={({ point }) => point && lp.report("at", { at: point })} /></Scene3D>'];
   for (const body of alone) {
     const one = await checkUiProgram({ source: `function App() { return ${body}; }` });
     assert.equal(one.status, 'ok', `${body}: ${JSON.stringify(one.diagnostics)}`);

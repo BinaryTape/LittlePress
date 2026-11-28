@@ -94,14 +94,20 @@ function brushed(material, strength, size, seed) {
   return material;
 }
 
+// A flat shape has no rim to show: its hull is the same sheet, moved along its one normal.
+const FLAT = new Set(['plane', 'circle', 'ring']);
 /**
  * An ink line around a mesh: the same shape drawn inside out, a little larger and in one colour,
  * so only its rim shows behind the mesh. `width` is in scene units.
  */
 function inked(geometry, width, color) {
   const material = new MeshBasicMaterial({ color, side: BackSide });
-  material.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n\ttransformed += normalize(normal) * ${width.toFixed(4)};`); };
-  material.customProgramCacheKey = () => `lp-ink-${width.toFixed(4)}`;
+  // One program serves every width: it is a uniform, so a new or changing width compiles nothing.
+  material.onBeforeCompile = shader => {
+    shader.uniforms.uInk = { value: width };
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uInk;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed += normalize(normal) * uInk;');
+  };
+  material.customProgramCacheKey = () => 'lp-ink';
   const hull = new Mesh(geometry, material);
   hull.raycast = () => {};
   return hull;
@@ -136,7 +142,7 @@ function build(element, ctx) {
     const common = { color: colour(get('color'), '#8aa4c8'), wireframe: element.hasAttribute('wireframe'), transparent: opacity < 1, opacity, side: element.hasAttribute('double-sided') ? DoubleSide : FrontSide };
     const mesh = new Mesh((Object.hasOwn(geometries, kind) ? geometries[kind] : geometries.box)(args), shaded(get, common, ctx));
     const outline = clamp(number(get('outline'), 0), 0, 0.5);
-    if (outline > 0 && opacity >= 1 && !common.wireframe) mesh.add(inked(mesh.geometry, outline, colour(get('outline-color'), '#2a2433')));
+    if (outline > 0 && opacity >= 1 && !common.wireframe && !FLAT.has(kind)) mesh.add(inked(mesh.geometry, outline, colour(get('outline-color'), '#2a2433')));
     // Used when the scene asks for `shadows`: solid shapes cast them, lit ones receive them.
     mesh.castShadow = opacity >= 1 && !common.wireframe;
     mesh.receiveShadow = true;
@@ -229,7 +235,7 @@ function mount(element, options = {}) {
   // What the 2.2.0 effects share: time, pixel ratio, the pointer's ray and the last tap.
   const shared = { uTime: { value: 0 }, uPixelRatio: { value: 1 }, uRayO: { value: new Vector3() }, uRayD: { value: new Vector3(0, 0, -1) }, uBurstC: { value: new Vector3() }, uBurstT: { value: 99 }, rayOn: 0, area: 640 * 400, sky: skyUniforms(), reducedMotion: reducedMotion() };
   const TIER_ORDER = ['low', 'medium', 'high'], deviceTier = autoTier();
-  let tier = pickTier(element.getAttribute('quality'), deviceTier), ratioCap = Infinity, bloomOn = true, drawn = false, held = false;
+  let tier = pickTier(element.getAttribute('quality'), deviceTier), ratioCap = Infinity, bloomOn = true, drawn = false;
   const keepsUp = createPaceWatch(() => tier);
   // The two light steps of `toon` materials: one small texture per scene, made when first asked for.
   let rampTexture = null;
@@ -386,11 +392,13 @@ function mount(element, options = {}) {
     const hasSky = sky.update(element);
     if (hasSky) scene.background = null;
     cinematic = hasSky || element.hasAttribute('bloom') || element.hasAttribute('mirror') || element.hasAttribute('pulse') || element.hasAttribute('dof') || element.hasAttribute('ink');
-    if ((element.getAttribute('tone') === 'neutral') !== drawn) { drawn = !drawn; width = 0; }
-    if (cinematic && !post) { post = createPost(renderer, scene, camera, content, () => [sky.mesh, ...[...entries.values()].filter(entry => entry.object.userData.isOcean).map(entry => entry.object)], tier, element.getAttribute('tone') === 'neutral' ? 4 : 0); width = 0; }
+    // A drawn picture has its edges smoothed in the buffer the scene is drawn into, so its passes are made anew.
+    if ((element.getAttribute('tone') === 'neutral') !== drawn) { drawn = !drawn; width = 0; post?.dispose(); post = null; }
+    if (cinematic && !post) { post = createPost(renderer, scene, camera, content, () => [sky.mesh, ...[...entries.values()].filter(entry => entry.object.userData.isOcean).map(entry => entry.object)], tier, drawn ? 4 : 0); width = 0; }
     // `tone="neutral"` leaves colours below the highlights as written: flat, painted looks need that.
     renderer.toneMapping = !cinematic ? NoToneMapping : element.getAttribute('tone') === 'neutral' ? NeutralToneMapping : ACESFilmicToneMapping;
-    post?.set({ mirror: element.hasAttribute('mirror'), bloomStrength: bloomOn ? clamp(number(element.getAttribute('bloom'), hasSky ? 0.8 : 0), 0, 3) : 0, exposure: clamp(number(element.getAttribute('exposure'), 1), 0.1, 4), lens: element.getAttribute('tone') === 'neutral' ? 0 : 1,
+    // A filmed sky glows unless told otherwise. A drawn one washes out under bloom, so it glows only when asked.
+    post?.set({ mirror: element.hasAttribute('mirror'), bloomStrength: bloomOn ? clamp(number(element.getAttribute('bloom'), hasSky && !drawn ? 0.8 : 0), 0, 3) : 0, exposure: clamp(number(element.getAttribute('exposure'), 1), 0.1, 4), lens: element.getAttribute('tone') === 'neutral' ? 0 : 1,
       dof: clamp(number(element.getAttribute('dof'), 0), 0, 1), ink: clamp(number(element.getAttribute('ink'), 0), 0, 1), inkColor: colour(element.getAttribute('ink-color'), '#22304a') });
     const nextPulse = element.getAttribute('pulse');
     if (nextPulse !== null && pulse !== undefined && nextPulse !== pulse && !shared.reducedMotion) kick = 1;
@@ -465,13 +473,11 @@ function mount(element, options = {}) {
     }
     if (kick > 0.002) { kick *= Math.exp(-delta * 3.2); animating = true; } else kick = 0;
     if (animating || autoRotate || dragging || dirty) need = 2;
-    if (need) dirty = true;
-    if (!dirty) return;
-    // Ambient motion alone is drawn at the tier's pace (30 fps on phones), leaving the GPU to the list.
-    if (need === 1 && cinematic && now - lastDrawn < 1000 / tier.ambientFps - 2) { held = true; schedule(); return; }
-    // A frame held back above is drawn on a later turn, where the pending redraw reads as a change.
-    const gap = now - lastDrawn, ambientOnly = need === 1 || held;
-    held = false;
+    if (!need) return;
+    // Ambient motion alone is drawn at the tier's pace (30 fps on phones) whatever the screen's own
+    // rate, leaving the GPU to the list: the frame waits until that much time has passed.
+    if (need === 1 && cinematic && now - lastDrawn < 1000 / tier.ambientFps - 2) { schedule(); return; }
+    const gap = now - lastDrawn, ambientOnly = need === 1;
     lastDrawn = now;
     dirty = false;
     resize();

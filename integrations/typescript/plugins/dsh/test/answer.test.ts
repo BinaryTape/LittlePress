@@ -1358,7 +1358,7 @@ test("ClientAnswerStore isolates 2.0.0 and 2.1.0 runtime asset caches and downlo
   assert.equal(declaredAegisUiVersion({ runtime: { id: "aegis-quickjs-ui", version: "2.2.0" } }), "2.2.0");
   assert.equal(declaredAegisUiVersion({ runtime: { id: "aegis-quickjs-ui", version: "2.3.0" } }), null);
   // A real 2.2.0 program artifact pins the bundled manifest.
-  const seedHill = JSON.parse(readFileSync(fileURLToPath(new URL("../../../../../ui-foundation/aegis/runtime/assets/aegis-quickjs-ui/2.2.0/example/seed-hill-artifact.json", import.meta.url)), "utf8"));
+  const seedHill = JSON.parse(readFileSync(fileURLToPath(new URL("../../../../../ui-foundation/aegis/spec/runtime/aegis-quickjs-ui/2.2.0/example/seed-hill-artifact.json", import.meta.url)), "utf8"));
   assert.equal(declaredAegisUiVersion(seedHill), "2.2.0");
   assert.equal(
     seedHill.runtime.manifest_sha256,

@@ -87,14 +87,20 @@ const lookShader = samples => ({
 export function createPost(renderer, scene, camera, content, skip, tier, samples = 0) {
   renderer.toneMapping = ACESFilmicToneMapping;
   // Half-float targets keep the bright parts for bloom; the low tier uses 8-bit ones, half the memory.
-  const composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type: tier.name === 'low' ? UnsignedByteType : HalfFloatType, samples, depthTexture: new DepthTexture(1, 1) }));
+  const type = tier.name === 'low' ? UnsignedByteType : HalfFloatType;
+  // The scene is drawn into one buffer, which has the depth the look pass reads and, for a drawn
+  // picture, smoothed edges. The look pass writes the other, which needs neither.
+  const composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type, depthBuffer: false }));
+  composer.renderTarget2.dispose();
+  const drawnInto = composer.renderTarget2 = composer.readBuffer = new WebGLRenderTarget(1, 1, { type, samples, depthTexture: new DepthTexture(1, 1) });
   const base = new MirrorRenderPass(scene, camera, content, skip);
   const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.85, 0.5, 0.6);
   const look = new ShaderPass(lookShader(tier.blur));
   // The look pass reads the depth of the picture it is handed.
   const drawLook = look.render.bind(look);
   look.render = (target, writeBuffer, readBuffer, ...rest) => { look.uniforms.tDepth.value = readBuffer.depthTexture; drawLook(target, writeBuffer, readBuffer, ...rest); };
-  composer.addPass(base); composer.addPass(bloom); composer.addPass(look); composer.addPass(new OutputPass());
+  const output = new OutputPass();
+  composer.addPass(base); composer.addPass(bloom); composer.addPass(look); composer.addPass(output);
   return {
     // `lens`: 1 keeps the vignette, grain and fringe of a filmed picture, 0 leaves a clean drawn one.
     set({ mirror, bloomStrength, exposure, lens = 1, dof = 0, ink = 0, inkColor }) { look.uniforms.uLens.value = lens; look.uniforms.uDof.value = dof; look.uniforms.uInk.value = ink; if (inkColor) look.uniforms.uInkColor.value.copy(inkColor); base.mirror = mirror && tier.mirror; bloom.strength = bloomStrength; bloom.enabled = bloomStrength > 0; renderer.toneMappingExposure = exposure; },
@@ -106,7 +112,9 @@ export function createPost(renderer, scene, camera, content, skip, tier, samples
       // The low tier blurs at a quarter of the resolution: bloom is soft anyway.
       if (tier.bloomScale < 1) bloom.setSize(Math.max(1, Math.round(width * ratio * tier.bloomScale)), Math.max(1, Math.round(height * ratio * tier.bloomScale)));
     },
-    render(dt) { composer.render(dt); },
-    dispose() { composer.dispose(); bloom.dispose(); },
+    // The look and output passes each swap the buffers, so a frame ends as it began. Should that
+    // ever not hold, the scene still goes into the buffer made for it.
+    render(dt) { if (composer.readBuffer !== drawnInto) composer.swapBuffers(); composer.render(dt); },
+    dispose() { composer.dispose(); bloom.dispose(); look.dispose(); output.dispose(); },
   };
 }
