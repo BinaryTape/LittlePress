@@ -105,11 +105,20 @@ jobs:
           java-version: "21"
       - name: Prepare toolchains
         run: |
+          corepack enable
+          corepack prepare pnpm@11.22.0 --activate
           uv python install
           source ui-foundation/android/scripts/require-sdk.sh
-          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36'
+          packages=()
+          [[ -f "$ANDROID_HOME/platforms/android-36/android.jar" ]] || packages+=('platforms;android-36')
+          [[ -x "$ANDROID_HOME/build-tools/36.0.0/aapt2" ]] || packages+=('build-tools;36.0.0')
+          if (( ${#packages[@]} )); then
+            sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+            (set +o pipefail; yes | "$sdkmanager" --licenses)
+            "$sdkmanager" "${packages[@]}" < /dev/null
           fi
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt2"
       - name: Build and sign the local Maven repository
         working-directory: ui-foundation/android
         env:

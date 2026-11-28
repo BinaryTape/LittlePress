@@ -31,7 +31,7 @@ NPM_PACKAGES = (
     "harness-integrations",
 )
 PYPI_PACKAGES = ("littlepress-ui-foundation", "littlepress-harness-integrations")
-MAVEN_FILES = {".aar", ".jar", ".klib", ".module", ".pom"}
+MAVEN_SIDECARS = {".asc", ".md5", ".sha1", ".sha256", ".sha512"}
 MAVEN_GROUP = Path("ai/littlepress/foundation")
 
 
@@ -51,29 +51,39 @@ def require(condition: bool, message: str) -> None:
 
 
 def bundle_maven(repository: Path, output: Path, version: str) -> None:
+    repository = repository.resolve()
+    artifacts = set()
+    sidecars = set()
+    referenced = set()
+    for coordinate in sorted(COORDINATES):
+        directory = repository / MAVEN_GROUP / coordinate / version
+        stem = f"{coordinate}-{version}"
+        for suffix in (".pom", ".module", "-sources.jar", "-javadoc.jar"):
+            require((directory / f"{stem}{suffix}").is_file(), f"Missing {stem}{suffix}")
+        main_files = list(directory.glob(f"{stem}.*"))
+        require(any(file.suffix in {".aar", ".jar", ".klib"} for file in main_files),
+                f"Missing Maven binary for {coordinate}")
+        metadata = json.loads((directory / f"{stem}.module").read_text())
+        for variant in metadata["variants"]:
+            if target := variant.get("available-at"):
+                referenced.add((directory / target["url"]).resolve())
+            for file in variant.get("files", []):
+                referenced.add((directory / file["url"]).resolve())
+        for artifact in directory.iterdir():
+            if not artifact.is_file() or artifact.suffix in MAVEN_SIDECARS:
+                continue
+            artifacts.add(artifact)
+            for suffix in (".asc", ".md5", ".sha1"):
+                sidecar = artifact.with_name(artifact.name + suffix)
+                require(sidecar.is_file() and sidecar.stat().st_size > 0, f"Missing {sidecar.name}")
+                sidecars.add(sidecar)
+
+    missing = referenced - artifacts
+    require(not missing, "Maven metadata references files outside the bundle: "
+            + ", ".join(path.name for path in sorted(missing)))
     with ZipFile(output, "x", compression=ZIP_DEFLATED) as bundle:
-        for coordinate in sorted(COORDINATES):
-            directory = repository / MAVEN_GROUP / coordinate / version
-            stem = f"{coordinate}-{version}"
-            for suffix in (".pom", ".module", "-sources.jar", "-javadoc.jar"):
-                require((directory / f"{stem}{suffix}").is_file(), f"Missing {stem}{suffix}")
-            main_files = list(directory.glob(f"{stem}.*"))
-            require(any(file.suffix in {".aar", ".jar", ".klib"} for file in main_files),
-                    f"Missing Maven binary for {coordinate}")
-            metadata = json.loads((directory / f"{stem}.module").read_text())
-            for variant in metadata["variants"]:
-                if target := variant.get("available-at"):
-                    require((directory / target["url"]).is_file(), f"Missing variant {target['url']}")
-                for file in variant.get("files", []):
-                    require((directory / file["url"]).is_file(), f"Missing variant file {file['url']}")
-            for artifact in sorted(directory.iterdir()):
-                if artifact.suffix not in MAVEN_FILES:
-                    continue
-                bundle.write(artifact, artifact.relative_to(repository))
-                for suffix in (".asc", ".md5", ".sha1"):
-                    sidecar = artifact.with_name(artifact.name + suffix)
-                    require(sidecar.is_file() and sidecar.stat().st_size > 0, f"Missing {sidecar.name}")
-                    bundle.write(sidecar, sidecar.relative_to(repository))
+        for file in sorted(artifacts | sidecars):
+            bundle.write(file, file.relative_to(repository))
 
 
 def check_maven(bundle: ZipFile) -> set[str]:
@@ -81,7 +91,7 @@ def check_maven(bundle: ZipFile) -> set[str]:
     found = set()
     for name in bundle.namelist():
         path = Path(name)
-        if path.suffix not in MAVEN_FILES:
+        if name.endswith("/") or path.suffix in MAVEN_SIDECARS:
             continue
         url = f"https://repo.maven.apache.org/maven2/{name}"
         if (published := remote(url)) is None:
