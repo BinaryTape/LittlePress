@@ -100,6 +100,26 @@ test('SVG glow filters, arrow markers and patterns are kept; vendor-prefixed sty
   assert.deepEqual(result.unsupported.map(entry => entry.what).sort(), ['attribute:href', 'tag:feImage']);
 });
 
+test('the drawn look of a 3D scene passes the operation checks', async () => {
+  const result = await run(`function App() {
+    const [at, setAt] = useState([0, 0.8, 0]);
+    return <Scene3D tone="neutral" shadows dof={0.5} ink={0.6} inkColor="#22304a" fog={{ color: '#a8d6ff', near: 10, far: 60 }}
+      sky={{ top: '#0f55d0', horizon: '#a8d6ff', sun: 0.5, clouds: 0.9 }} camera={{ position: [4, 3, 7], target: [0, 0.5, 0], follow: 'ball' }}>
+      <DirectionalLight color="#ffe9c2" intensity={2.2} position={[-6, 10, 6]} />
+      <Plane size={[30, 30]} rotation={[-Math.PI / 2, 0, 0]} material="toon" brush={0.8} brushSize={3} onClick={event => { lp.report('ground', { point: event.point ?? null }); setAt([1, 0.8, 1]); }} />
+      <Sphere name="ball" radius={0.8} position={at} material="toon" outline={0.04} outlineColor="#3a1410" />
+      <Ocean3D drawn wind={4} />
+    </Scene3D>;
+  }`);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.deepEqual(result.unsupported, []);
+  assert.equal(result.stats.tags['lp-scene3d'], 1);
+  assert.equal(result.stats.tags['lp-ocean3d'], 1);
+  // A trial click has no place in the scene: programs read `event.point` only when it is there.
+  assert.equal(result.interacted, 'click');
+  assert.deepEqual(result.reports, [{ name: 'ground', data: { point: null } }]);
+});
+
 test('a 3D scene is described with checked nodes and needs no WebGL to be tried', async () => {
   const result = await run(`function App() {
     const [spin, setSpin] = useState(0);
