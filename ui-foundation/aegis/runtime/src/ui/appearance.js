@@ -2,7 +2,7 @@
 // for the Host's light or dark theme. A Host appearance is checked again here, also when the Host
 // already checked it: a field out of range or text that is hard to read sends the whole
 // appearance back to the built-in look, so a program is never drawn half in one and half in the other.
-import { parseAegisUiEnvironment } from '@littlepress/ui-foundation-contracts/aegis-ui-runtime';
+import { parseAegisUiEnvironment } from '@littlepress/contracts/aegis-ui-runtime';
 
 export const PALETTES = Object.freeze({
   light: Object.freeze({ bg: '#ffffff', surface: '#f5f6f8', border: '#d9dde3', text: '#17212b', muted: '#5b6877', accent: '#1f5fd0', accentText: '#ffffff', positive: '#17723b', danger: '#b42318', warning: '#9a5b00', track: '#e3e6eb' }),

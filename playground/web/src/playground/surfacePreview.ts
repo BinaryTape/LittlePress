@@ -1,4 +1,4 @@
-import rendererCss from "@littlepress/renderer-web/styles.css?inline";
+import rendererCss from "@littlepress/web/styles.css?inline";
 import { previewSheets } from "../shared/preview/previewStyles";
 
 /**

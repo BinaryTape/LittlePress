@@ -13,7 +13,7 @@ export async function bundleGuest() {
   return result.outputFiles[0].text;
 }
 
-const CONTRACTS = '@littlepress/ui-foundation-contracts/aegis-ui-runtime';
+const CONTRACTS = '@littlepress/contracts/aegis-ui-runtime';
 
 /**
  * The display runs in the same page as the bootstrap, which already carries the contract
@@ -25,7 +25,7 @@ async function sharedContracts() {
   return {
     name: 'lp-shared-contracts',
     setup(builder) {
-      builder.onResolve({ filter: /^@littlepress\/ui-foundation-contracts\/aegis-ui-runtime$/ }, args => ({ path: args.path, namespace: 'lp-shared-contracts' }));
+      builder.onResolve({ filter: /^@littlepress\/contracts\/aegis-ui-runtime$/ }, args => ({ path: args.path, namespace: 'lp-shared-contracts' }));
       builder.onLoad({ filter: /.*/, namespace: 'lp-shared-contracts' }, () => ({
         loader: 'js',
         contents: [

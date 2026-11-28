@@ -1,4 +1,4 @@
-import { readA2uiSurfaceState, type A2uiSurfaceState } from "@littlepress/renderer-web";
+import { readA2uiSurfaceState, type A2uiSurfaceState } from "@littlepress/web";
 import type { ProviderEntry } from "@littlepress/playground-contracts/contracts";
 import type { ReportDocument } from "@littlepress/playground-contracts/report-document";
 import { useCallback, useEffect, useRef, useState } from "react";

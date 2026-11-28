@@ -71,12 +71,12 @@ if [[ -z "$client_manifest" ]]; then
   # before the frozen Playground install.
   "$SCRIPT_DIR/release/pack-renderer-web.sh" >/dev/null
   corepack pnpm --dir "$REPO_ROOT/ui-foundation/surface/typescript" \
-    --filter @littlepress/ui-foundation-contracts build
+    --filter @littlepress/contracts build
   corepack pnpm --dir "$REPO_ROOT/ui-foundation/surface/typescript" \
-    --filter @littlepress/ui-foundation-contracts pack \
+    --filter @littlepress/contracts pack \
     --pack-destination "$REPO_ROOT/build/packages" >/dev/null
   "$tools_python" "$SCRIPT_DIR/release/normalize-npm-archive.py" \
-    "$REPO_ROOT/build/packages/littlepress-ui-foundation-contracts-1.0.0.tgz"
+    "$REPO_ROOT/build/packages/littlepress-contracts-1.0.0.tgz"
   "$SCRIPT_DIR/release/pack-aegis-runtime.sh" >/dev/null
   "$tools_python" "$SCRIPT_DIR/ci/verify-playground-install.py"
   CI=true corepack pnpm --dir "$REPO_ROOT/playground/web" install --frozen-lockfile --force
@@ -133,8 +133,8 @@ else
     mv "$temporary" "$target"
   }
 
-  contracts_tgz="$package_stage/littlepress-ui-foundation-contracts-1.0.0.tgz"
-  renderer_tgz="$package_stage/littlepress-renderer-web-1.0.0.tgz"
+  contracts_tgz="$package_stage/littlepress-contracts-1.0.0.tgz"
+  renderer_tgz="$package_stage/littlepress-web-1.0.0.tgz"
   foundation_file=$(printf '%s\n' "$validation_json" | jq -er '.artifacts["foundation-wheel"].file')
   sdk_file=$(printf '%s\n' "$validation_json" | jq -er '.artifacts["python-sdk-wheel"].file')
   foundation_wheel="$wheel_stage/$(basename -- "$foundation_file")"

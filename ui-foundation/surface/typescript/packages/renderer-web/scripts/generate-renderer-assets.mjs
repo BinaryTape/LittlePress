@@ -136,7 +136,7 @@ export function buildCatalogIndexTs(catalogExtension) {
   return `// GENERATED FILE — do not edit by hand.
 // Source: ui-foundation/surface/contracts/catalog/generated/component-definitions.json
 // Generator: ${generatorName}
-// Regenerate: corepack pnpm --filter @littlepress/renderer-web generate:assets
+// Regenerate: corepack pnpm --filter @littlepress/web generate:assets
 
 /** Layout intent buckets Atlas assigns to every catalog entry. */
 export type RendererArchetype = ${archetypes.map(quote).join(" | ")};
@@ -201,7 +201,7 @@ export function buildIconsTs(icons) {
   return `// GENERATED FILE - do not edit by hand.
 // Source: ui-foundation/surface/contracts/catalog/generated/icon-assets.json
 // Generator: ${generatorName}
-// Regenerate: corepack pnpm --filter @littlepress/renderer-web generate:assets
+// Regenerate: corepack pnpm --filter @littlepress/web generate:assets
 
 export const rendererIconNames = ${JSON.stringify(names)} as const;
 export type RendererIconName = (typeof rendererIconNames)[number];
@@ -273,7 +273,7 @@ export function buildPackTokensCss(styleTokens) {
   return `/* GENERATED FILE — do not edit by hand.
    Source: ui-foundation/surface/contracts/catalog/generated/style-tokens.json
    Generator: ${generatorName}
-   Regenerate: corepack pnpm --filter @littlepress/renderer-web generate:assets
+   Regenerate: corepack pnpm --filter @littlepress/web generate:assets
 
    ${packIds.length} packs x light/dark, mirroring ui-foundation/surface/contracts/catalog/styles/.
    \`system\` mode follows prefers-color-scheme; \`light\`/\`dark\` are explicit. */
@@ -293,7 +293,7 @@ export async function buildFlattenedStyles(packTokens) {
     const source = path === packTokensOutputPath ? packTokens : await readFile(path, "utf8");
     return `/* ---- ${name} ---- */\n${source.trim()}\n`;
   }));
-  return `/* GENERATED FILE — do not edit by hand.\n   Generator: ${generatorName}\n   Regenerate: corepack pnpm --filter @littlepress/renderer-web generate:assets\n   Order: base runtime styles, style-pack tokens, semantic component styles. */\n\n${sections.join("\n")}`;
+  return `/* GENERATED FILE — do not edit by hand.\n   Generator: ${generatorName}\n   Regenerate: corepack pnpm --filter @littlepress/web generate:assets\n   Order: base runtime styles, style-pack tokens, semantic component styles. */\n\n${sections.join("\n")}`;
 }
 
 async function main() {

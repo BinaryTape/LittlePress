@@ -8,7 +8,7 @@ const base = process.argv[2] ?? 'http://127.0.0.1:48511/';
 const consumer = path.resolve(process.argv[3] ?? 'build/program-runtime-r1/consumer');
 const output = path.resolve(process.argv[4] ?? 'build/program-runtime-r1/multiple-instances/result.json');
 if (fs.existsSync(output)) throw new Error(`Use a new evidence path: ${output}`);
-const installed = JSON.parse(fs.readFileSync(path.join(consumer,'node_modules/@littlepress/ui-foundation-aegis/assets/example/artifact.json')));
+const installed = JSON.parse(fs.readFileSync(path.join(consumer,'node_modules/@littlepress/aegis/assets/example/artifact.json')));
 const readServerPin = async () => (await (await fetch(new URL('artifact.json',base),{signal:AbortSignal.timeout(4000)})).json()).runtime.manifest_sha256;
 const startPin = await readServerPin();
 if (installed.runtime.manifest_sha256 !== startPin) {

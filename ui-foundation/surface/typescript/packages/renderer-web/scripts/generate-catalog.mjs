@@ -43,7 +43,7 @@ for (const [target, content] of [[outputPath, source], [calculationOutputPath, c
     const existing = await readFile(target, "utf8").catch(() => "");
     if (existing !== content) {
       throw new Error(
-        "Generated renderer catalog metadata is stale; run `corepack pnpm --filter @littlepress/renderer-web generate:catalog`.",
+        "Generated renderer catalog metadata is stale; run `corepack pnpm --filter @littlepress/web generate:catalog`.",
       );
     }
   } else {

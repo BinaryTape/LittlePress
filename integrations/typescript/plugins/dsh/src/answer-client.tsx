@@ -10,27 +10,27 @@ import {
 import type { ConversationNodeDefinition } from "@deepseek-ai/dsh-client-ui-conversation/client";
 import type { PropsLocale, PropsRenderFactories } from "@deepseek-ai/dsh-client-ui-slots";
 import type { ChatNodeViewProps } from "@deepseek-ai/dsh-client-ui-chat/client";
-import { mountAegis, type AegisHandle, type AegisSavedImage } from "@littlepress/ui-foundation-aegis";
+import { mountAegis, type AegisHandle, type AegisSavedImage } from "@littlepress/aegis";
 import {
   createSurfaceStream,
   rendererStylePacks,
   themePresets,
   type SurfaceStream,
   type SurfaceStreamResult,
-} from "@littlepress/renderer-web";
+} from "@littlepress/web";
 import {
   LittlePressAppearance,
   type A2uiActionHandler,
   type ActionOutcome,
   type AegisBlockRenderProps,
-} from "@littlepress/renderer-web/react";
+} from "@littlepress/web/react";
 import {
   rendererPrintMetadata,
   rendererRegistry,
   Surface,
-} from "@littlepress/renderer-web/internal/dsh";
-import rendererCss from "@littlepress/renderer-web/styles.css";
-import type { ScriptAsset } from "@littlepress/ui-foundation-contracts";
+} from "@littlepress/web/internal/dsh";
+import rendererCss from "@littlepress/web/styles.css";
+import type { ScriptAsset } from "@littlepress/contracts";
 import {
   memo,
   useCallback,

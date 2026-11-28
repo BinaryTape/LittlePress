@@ -20,7 +20,7 @@ def test_synchronize_updates_release_and_own_dependency_versions() -> None:
   "name": "littlepress-example",
   "version": "1.0.0",
   "dependencies": {
-    "@littlepress/renderer-web": "workspace:1.0.0",
+    "@littlepress/web": "workspace:1.0.0",
     "react": "18.3.1"
   }
 }
@@ -30,9 +30,31 @@ def test_synchronize_updates_release_and_own_dependency_versions() -> None:
 
     assert result["version"] == "1.0.1"
     assert result["dependencies"] == {
-        "@littlepress/renderer-web": "workspace:1.0.1",
+        "@littlepress/web": "workspace:1.0.1",
         "react": "18.3.1",
     }
+
+
+def test_synchronize_updates_public_npm_and_existing_python_archive_versions() -> None:
+    source = "\n".join([
+        "littlepress-contracts-1.0.0.tgz",
+        "littlepress-aegis-1.0.0.tgz",
+        "littlepress-web-1.0.0.tgz",
+        "littlepress-integrations-1.0.0.tgz",
+        "littlepress-harness-integrations-1.0.0-py3-none-any.whl",
+    ])
+    readme = tool.ROOT / "README.md"
+
+    result = tool.synchronize(readme, source, "1.0.1")
+
+    assert "1.0.0" not in result
+    assert result.splitlines() == [
+        "littlepress-contracts-1.0.1.tgz",
+        "littlepress-aegis-1.0.1.tgz",
+        "littlepress-web-1.0.1.tgz",
+        "littlepress-integrations-1.0.1.tgz",
+        "littlepress-harness-integrations-1.0.1-py3-none-any.whl",
+    ]
 
 
 def test_android_sdk_versions_are_supplied_by_gradle() -> None:

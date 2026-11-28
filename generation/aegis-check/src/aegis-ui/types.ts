@@ -1,4 +1,4 @@
-import type { UiTrialEnvironment } from "@littlepress/ui-foundation-aegis/trial";
+import type { UiTrialEnvironment } from "@littlepress/aegis/trial";
 
 export type UiCheckPhase = "source" | "parse" | "policy" | "run";
 

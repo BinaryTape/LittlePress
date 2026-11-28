@@ -1,7 +1,7 @@
 /* GENERATED FILE — do not edit by hand.
    Source: ui-foundation/surface/contracts/catalog/generated/style-tokens.json
    Generator: ui-foundation/surface/typescript/packages/renderer-web/scripts/generate-renderer-assets.mjs
-   Regenerate: corepack pnpm --filter @littlepress/renderer-web generate:assets
+   Regenerate: corepack pnpm --filter @littlepress/web generate:assets
 
    5 packs x light/dark, mirroring ui-foundation/surface/contracts/catalog/styles/.
    `system` mode follows prefers-color-scheme; `light`/`dark` are explicit. */

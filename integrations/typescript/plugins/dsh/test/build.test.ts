@@ -294,13 +294,13 @@ test("build accepts a new dedicated output under a directory alias and preserves
   }
 });
 
-test("documented DSH build and integration check scripts build @littlepress/ui-foundation-aegis before generation/aegis-check", async () => {
+test("documented DSH build and integration check scripts build @littlepress/aegis before generation/aegis-check", async () => {
   const repoRoot = resolve(owner, "../../../..");
   for (const rel of ["integrations/scripts/build-dsh-plugin.sh", "integrations/scripts/check.sh"]) {
     const text = await readFile(join(repoRoot, rel), "utf8");
-    const aegisRuntimeBuild = text.indexOf("--filter @littlepress/ui-foundation-aegis");
+    const aegisRuntimeBuild = text.indexOf("--filter @littlepress/aegis");
     const aegisCheckBuild = text.indexOf('generation/aegis-check" run build');
-    assert.ok(aegisRuntimeBuild >= 0, `${rel} must build @littlepress/ui-foundation-aegis`);
-    assert.ok(aegisCheckBuild > aegisRuntimeBuild, `${rel} must build @littlepress/ui-foundation-aegis before generation/aegis-check`);
+    assert.ok(aegisRuntimeBuild >= 0, `${rel} must build @littlepress/aegis`);
+    assert.ok(aegisCheckBuild > aegisRuntimeBuild, `${rel} must build @littlepress/aegis before generation/aegis-check`);
   }
 });

@@ -103,7 +103,7 @@ function langchainSample(language, languageTag) {
 
 function compilePage(language) {
   const code = langchainSample(language, "tsx");
-  const imports = code.includes("import ") ? "" : 'import { A2uiSurface } from "@littlepress/renderer-web/react";\nimport { readA2uiSurfaceState } from "@littlepress/renderer-web";\n';
+  const imports = code.includes("import ") ? "" : 'import { A2uiSurface } from "@littlepress/web/react";\nimport { readA2uiSurfaceState } from "@littlepress/web";\n';
   const source = `${imports}${code.replace("<A2uiSurface", "const page = <A2uiSurface")};`;
   const file = fileURLToPath(new URL(`./langchain-doc-${language}.tsx`, import.meta.url));
   const configFile = fileURLToPath(new URL("../tsconfig.json", import.meta.url));
@@ -121,8 +121,8 @@ function compilePage(language) {
   }));
   const output = ts.transpileModule(source, { compilerOptions: { ...options, noEmit: false, module: ts.ModuleKind.CommonJS } }).outputText;
   return Function("require", "exports", "card", `${output}\nreturn page.props.actionHandler;`)((name) => {
-    if (name === "@littlepress/renderer-web/react") return { A2uiSurface: () => null };
-    if (name === "@littlepress/renderer-web") return { readA2uiSurfaceState: () => null };
+    if (name === "@littlepress/web/react") return { A2uiSurface: () => null };
+    if (name === "@littlepress/web") return { readA2uiSurfaceState: () => null };
     return require(name);
   }, {}, { artifact: {} });
 }

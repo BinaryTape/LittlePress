@@ -14,10 +14,10 @@ importers:
       '@jitl/quickjs-singlefile-browser-release-sync':
         specifier: 0.32.0
         version: 0.32.0
-      '@littlepress/ui-foundation-aegis':
+      '@littlepress/aegis':
         specifier: link:../../ui-foundation/aegis/runtime
         version: link:../../ui-foundation/aegis/runtime
-      '@littlepress/ui-foundation-contracts':
+      '@littlepress/contracts':
         specifier: link:../../ui-foundation/surface/typescript/packages/contracts
         version: link:../../ui-foundation/surface/typescript/packages/contracts
       oxc-parser:

@@ -10,7 +10,7 @@ import {
   type SurfaceArtifact,
   type SurfaceState,
   validateContract,
-} from "@littlepress/ui-foundation-contracts";
+} from "@littlepress/contracts";
 
 import { type ActionInvocation, HostBridge } from "./host.js";
 

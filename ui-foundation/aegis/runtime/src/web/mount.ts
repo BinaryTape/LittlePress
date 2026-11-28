@@ -1,9 +1,9 @@
-import { prepareAegisArtifact, type AegisArtifact } from "@littlepress/ui-foundation-contracts/aegis";
+import { prepareAegisArtifact, type AegisArtifact } from "@littlepress/contracts/aegis";
 import {
   PROGRAM_RUNTIME_LIMITS, parseAegisActionOutcome, parseAegisEnvelope, parseAegisState,
   type AegisActionOutcome, type AegisState,
-} from "@littlepress/ui-foundation-contracts/aegis-runtime";
-import { AEGIS_UI_RUNTIME, parseAegisUiEnvelope, parseAegisUiEnvironment } from "@littlepress/ui-foundation-contracts/aegis-ui-runtime";
+} from "@littlepress/contracts/aegis-runtime";
+import { AEGIS_UI_RUNTIME, parseAegisUiEnvelope, parseAegisUiEnvironment } from "@littlepress/contracts/aegis-ui-runtime";
 import { HostFailure, loadRuntime, readRuntimeModule, type RuntimeAssets } from "./assets.js";
 import { HOST_IMAGE_KEY_RE, inspectExportPng, readHostImageBounded, sanitizeExportPngFilename } from "./images.js";
 import type {

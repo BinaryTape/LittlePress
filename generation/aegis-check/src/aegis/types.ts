@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { AegisArtifact } from "@littlepress/ui-foundation-contracts/aegis";
+import type { AegisArtifact } from "@littlepress/contracts/aegis";
 
 export type AegisCheckPhase = "source" | "parse" | "policy" | "contract" | "engine";
 export interface AegisCheckDiagnostic {

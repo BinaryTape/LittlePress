@@ -1,5 +1,5 @@
 import { chromium, expect } from "@playwright/test";
-import { validateContract } from "@littlepress/ui-foundation-contracts/validation";
+import { validateContract } from "@littlepress/contracts/validation";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";

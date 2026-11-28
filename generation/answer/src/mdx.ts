@@ -5,7 +5,7 @@
 // (tag and value limits, columns in diagnostics, truncated labels) measures code points here too.
 import type Token from 'markdown-it/lib/token.mjs';
 import { isDeepStrictEqual } from 'node:util';
-import { baseCatalogManifest, validateHostActionPayload, type HostAction } from '@littlepress/ui-foundation-contracts';
+import { baseCatalogManifest, validateHostActionPayload, type HostAction } from '@littlepress/contracts';
 
 import {
   BLOCKQUOTE, Builder, CODE_BLOCK, Compiled, DIVIDER, IMAGE, LIST, LIST_ITEM, MAX_CELL_SPANS, MAX_SPANS, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS,

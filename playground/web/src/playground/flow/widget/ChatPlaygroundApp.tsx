@@ -1,5 +1,5 @@
-import { readA2uiSurfaceState } from "@littlepress/renderer-web";
-import { A2uiSurface, type A2uiActionHandler } from "@littlepress/renderer-web/react";
+import { readA2uiSurfaceState } from "@littlepress/web";
+import { A2uiSurface, type A2uiActionHandler } from "@littlepress/web/react";
 import {
   LayoutGrid,
   Monitor,

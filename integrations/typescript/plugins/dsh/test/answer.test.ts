@@ -13,13 +13,13 @@ import type { Agent } from "@deepseek-ai/dsh-agent";
 import { createAssistantMessage, createUserMessage } from "@deepseek-ai/dsh-llm";
 import { Session, SessionId, type SessionEvent } from "@deepseek-ai/dsh-session";
 import SystemPrompt, { renderPrompt } from "@deepseek-ai/dsh-system-prompt";
-import { answerSystemPrompt } from "@littlepress/harness-integrations";
+import { answerSystemPrompt } from "@littlepress/integrations";
 import {
   CONTRACT_VERSION,
   type AnswerCompileRequest,
   type SurfaceArtifact,
-} from "@littlepress/ui-foundation-contracts";
-import { rendererCatalogId, rendererCatalogVersion } from "@littlepress/renderer-web";
+} from "@littlepress/contracts";
+import { rendererCatalogId, rendererCatalogVersion } from "@littlepress/web";
 import { androidAnswerTransport } from "../src/answer-android.js";
 import {
   CONFIRM_ACTION_NAME,
@@ -1408,8 +1408,8 @@ test("answer action handler leaves HTTPS citations to renderer default links whi
     stdin: {
       contents: [
         'export { answerMessages, ClientAnswerStore, createAnswerActionHandler } from "./src/answer-client.tsx";',
-        'export { createSurfaceStream, rendererStylePacks } from "@littlepress/renderer-web";',
-        'export { rendererPrintMetadata, rendererRegistry, Surface } from "@littlepress/renderer-web/internal/dsh";',
+        'export { createSurfaceStream, rendererStylePacks } from "@littlepress/web";',
+        'export { rendererPrintMetadata, rendererRegistry, Surface } from "@littlepress/web/internal/dsh";',
       ].join("\n"),
       resolveDir: fileURLToPath(new URL("..", import.meta.url)),
       loader: "ts",

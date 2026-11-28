@@ -6,17 +6,17 @@ description: "Check program permissions and source bytes before handing them to 
 Aegis is how LittlePress carries generated Web content that the component library does not cover: the content runs in an iframe on the Web, a WebView on Android and a WKWebView on iOS, and is checked before it loads. Use admission to check the artifact and mount it with the installed runtime.
 
 <Callout title="Current scope">
-The TypeScript contracts entry validates program descriptions and source bytes. The optional `@littlepress/ui-foundation-aegis` package mounts a Web execution container with fixed drawing assets. An admission `ready` result means only that loading checks passed; the mounted program reports its first frame separately. Android and iOS Aegis modules are built from source in this repository and are not included in the default server bundle.
+The TypeScript contracts entry validates program descriptions and source bytes. The optional `@littlepress/aegis` package mounts a Web execution container with fixed drawing assets. An admission `ready` result means only that loading checks passed; the mounted program reports its first frame separately. Android and iOS Aegis modules are built from source in this repository and are not included in the default server bundle.
 </Callout>
 
 ## Supply Host policy [#host-policy]
 
 The Host is your application. It owns the program switch, the list of installed runtimes, Surface authorization, registered actions and authenticated asset storage. Keep these settings separate from the received `AegisArtifact`. In particular, never build a runtime allowlist from the artifact's own runtime declaration.
 
-Import `prepareAegisArtifact` from `@littlepress/ui-foundation-contracts/aegis`. The following example uses `receivedArtifact`, `installedRuntimes`, `surfaceActionNames`, `registeredActionNames`, `allowedClientEffects` and `hostAssets` supplied by your application.
+Import `prepareAegisArtifact` from `@littlepress/contracts/aegis`. The following example uses `receivedArtifact`, `installedRuntimes`, `surfaceActionNames`, `registeredActionNames`, `allowedClientEffects` and `hostAssets` supplied by your application.
 
 ```ts
-import { prepareAegisArtifact } from "@littlepress/ui-foundation-contracts/aegis";
+import { prepareAegisArtifact } from "@littlepress/contracts/aegis";
 
 const controller = new AbortController();
 const result = await prepareAegisArtifact({
@@ -130,14 +130,14 @@ In TypeScript, SHA-256 uses Web Crypto, available on HTTPS and trusted local bro
 ## Mount the optional Web program [#web-runtime]
 
 For a published SDK version, install the optional Aegis runtime with
-`npm install @littlepress/ui-foundation-aegis@1.0.0`. Import `mountAegis`
+`npm install @littlepress/aegis@1.0.0`. Import `mountAegis`
 from its package root. Load the runtime files and their `manifest.json` through
 the installed package's `assets/*` export. The Host supplies `programElement`,
 `receivedArtifact`, `installedRuntimes`, the permission lists, `hostAssets`,
 `installedRuntimeAssets`, `stateBinding`, and `actions`.
 
 ```ts
-import { mountAegis } from "@littlepress/ui-foundation-aegis";
+import { mountAegis } from "@littlepress/aegis";
 
 const handle = mountAegis(programElement, {
   artifact: receivedArtifact,

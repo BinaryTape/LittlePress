@@ -77,7 +77,7 @@ elif wants "$RUN_ATLAS" || wants "$RUN_GENERATION" || wants "$RUN_HARNESS" || wa
 elif wants "$RUN_ANDROID" || wants "$RUN_APPLE"; then
   # The recorded LP-MDX program needs only the installed checker and these linked packages.
   (cd "$REPO_ROOT/ui-foundation/surface/typescript" && CI=true corepack pnpm install --frozen-lockfile &&
-    corepack pnpm --filter '@littlepress/ui-foundation-aegis...' build)
+    corepack pnpm --filter '@littlepress/aegis...' build)
 fi
 
 # The demo apps' Answer recordings and Report documents. The recordings are the Playground's

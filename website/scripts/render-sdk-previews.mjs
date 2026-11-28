@@ -10,13 +10,13 @@ import { fileURLToPath } from "node:url";
 
 const { createElement } = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
-const { readA2uiSurfaceState } = await import("@littlepress/renderer-web");
-const { A2uiSurface } = await import("@littlepress/renderer-web/react");
+const { readA2uiSurfaceState } = await import("@littlepress/web");
+const { A2uiSurface } = await import("@littlepress/web/react");
 const { homeCopy } = await import("../components/home/copy.ts");
 const { bookshopSurface, packs } = await import("../components/home/surface.ts");
 
 const out = new URL("../public/sdk-previews/", import.meta.url);
-const styles = readFileSync(fileURLToPath(import.meta.resolve("@littlepress/renderer-web/styles.css")), "utf8");
+const styles = readFileSync(fileURLToPath(import.meta.resolve("@littlepress/web/styles.css")), "utf8");
 mkdirSync(out, { recursive: true });
 for (const lang of ["en", "zh-Hans"]) {
   const { language, copy } = homeCopy(lang);

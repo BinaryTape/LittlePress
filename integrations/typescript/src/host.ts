@@ -7,7 +7,7 @@ import {
   type SurfaceArtifact,
   validateActionEvent,
   validateContract,
-} from "@littlepress/ui-foundation-contracts";
+} from "@littlepress/contracts";
 
 export type PartnerActionHandler = (event: ActionEvent) => unknown | Promise<unknown>;
 

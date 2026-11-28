@@ -4,7 +4,7 @@ description: "The three ways to get a result, how to show a report section by se
 ---
 
 <Callout title="Three execution modes & web rendering">
-The Report API supports synchronous, streaming (`partial_ui=true`), and asynchronous execution modes. Its `report.body` payload is a standard A2UI message stream that renders on the web using the `@littlepress/renderer-web` package included in the deployment bundle.
+The Report API supports synchronous, streaming (`partial_ui=true`), and asynchronous execution modes. Its `report.body` payload is a standard A2UI message stream that renders on the web using the `@littlepress/web` package included in the deployment bundle.
 </Callout>
 
 ## Three modes [#modes]
@@ -137,9 +137,9 @@ Live intermediate events for an active run are held in process memory (up to 128
 
 ```tsx title="React"
 import { useRef } from "react";
-import { A2uiSurface, type A2uiSurfaceHandle } from "@littlepress/renderer-web/react";
-import { readA2uiSurfaceState } from "@littlepress/renderer-web";
-import "@littlepress/renderer-web/styles.css";
+import { A2uiSurface, type A2uiSurfaceHandle } from "@littlepress/web/react";
+import { readA2uiSurfaceState } from "@littlepress/web";
+import "@littlepress/web/styles.css";
 
 export function Report({ report }) {
   const surface = useRef<A2uiSurfaceHandle>(null);
@@ -179,7 +179,7 @@ export function Report({ report }) {
 - `report.sources` is the list of data sources you passed in the request (when supplied); render it in your host chrome or footer, since `report.body` does not duplicate it automatically.
 - Drafts and finished reports use the same component. Just swap in the new `report`.
 
-Install `@littlepress/renderer-web`, React, and React DOM using the
+Install `@littlepress/web`, React, and React DOM using the
 [client package instructions](../self-hosted-setup.mdx#client-packages). The
 renderer package includes the complete runtime, React renderer, and stylesheet.
 

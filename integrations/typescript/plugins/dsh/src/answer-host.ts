@@ -13,8 +13,8 @@ import {
   AnswerStream,
   answerSystemPrompt,
   type CloudAnswerCompiler,
-} from "@littlepress/harness-integrations";
-import type { ActionOutcome, AnswerSource, JsonObject, ScriptAsset, SurfaceArtifact } from "@littlepress/ui-foundation-contracts";
+} from "@littlepress/integrations";
+import type { ActionOutcome, AnswerSource, JsonObject, ScriptAsset, SurfaceArtifact } from "@littlepress/contracts";
 import {
   executeHostAnswerAction,
   FOLLOW_UP_EVENT,
@@ -132,7 +132,7 @@ function resolveDefaultRuntimeAssetsDir(runtimeVersion: SupportedAegisUiVersion)
     return bundled;
   }
   const packageManifest = fileURLToPath(
-    import.meta.resolve(`@littlepress/ui-foundation-aegis/assets/aegis-quickjs-ui/${runtimeVersion}/manifest.json`),
+    import.meta.resolve(`@littlepress/aegis/assets/aegis-quickjs-ui/${runtimeVersion}/manifest.json`),
   );
   return dirname(packageManifest);
 }

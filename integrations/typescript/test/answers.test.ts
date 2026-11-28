@@ -3,10 +3,10 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import type { AnswerCompileRequest, ActionEvent, JsonObject, SurfaceArtifact, SurfaceUpdate } from "@littlepress/ui-foundation-contracts";
+import type { AnswerCompileRequest, ActionEvent, JsonObject, SurfaceArtifact, SurfaceUpdate } from "@littlepress/contracts";
 
 import { AnswerStream, answerHostSection, answerSystemPrompt, diffArtifacts, type AnswerPromptOptions } from "../src/answers.js";
-import { validateContract } from "@littlepress/ui-foundation-contracts";
+import { validateContract } from "@littlepress/contracts";
 import { CloudAnswerCompiler, CloudHttpError, CloudProtocolError } from "../src/cloud.js";
 import * as sdk from "../src/index.js";
 import { HostActionError, HostBridge } from "../src/host.js";
@@ -334,7 +334,7 @@ test("the package exports the stream, not the diff behind it or the HTTP error h
 });
 
 test("a Widget refreshed after the answer reaches the app as an update it takes, and its actions follow", async () => {
-  const { createSurfaceStream } = await import("@littlepress/renderer-web");
+  const { createSurfaceStream } = await import("@littlepress/web");
   const widget = widgetArtifact();
   const moved = (widget.messages[0].createSurface as unknown as { components: JsonObject[] }).components.map((component) => {
     const copy = JSON.parse(JSON.stringify(component)) as Record<string, unknown>;
@@ -386,7 +386,7 @@ test("a Widget refreshed after the answer reaches the app as an update it takes,
 });
 
 test("a refresh folds the Widget's data by the renderer's pointer rules, and only a newer one of the same Widget counts", async () => {
-  const { createSurfaceStream } = await import("@littlepress/renderer-web");
+  const { createSurfaceStream } = await import("@littlepress/web");
   const widget = widgetArtifact();
   (createOf(widget).dataModel as Record<string, unknown>).data = { rows: [{ title: "Old" }] };
   const final = answer(1, "Start with these options.", "done");
@@ -438,7 +438,7 @@ test("a Widget whose data becomes null keeps a null, not a missing key", async (
 });
 
 test("a Widget refresh changes only the Widget's keys and keeps an LP-MDX answer's own data", async () => {
-  const { createSurfaceStream } = await import("@littlepress/renderer-web");
+  const { createSurfaceStream } = await import("@littlepress/web");
   const widget = widgetArtifact();
   const final = answer(1, "Agree first.", "done");
   (createOf(final).dataModel as Record<string, unknown>).data = { agree: false, title: "Available" };

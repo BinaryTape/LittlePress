@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import "@littlepress/renderer-web/styles.css";
+import "@littlepress/web/styles.css";
 import { App } from "./App";
 import "./styles.css";
 

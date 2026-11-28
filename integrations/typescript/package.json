@@ -1,5 +1,5 @@
 {
-  "name": "@littlepress/harness-integrations",
+  "name": "@littlepress/integrations",
   "version": "1.0.0",
   "repository": {
     "type": "git",
@@ -43,10 +43,10 @@
     "check": "pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "dependencies": {
-    "@littlepress/ui-foundation-contracts": "1.0.0"
+    "@littlepress/contracts": "1.0.0"
   },
   "devDependencies": {
-    "@littlepress/renderer-web": "1.0.0",
+    "@littlepress/web": "1.0.0",
     "@types/node": "24.3.0",
     "esbuild": "0.25.12",
     "playwright": "1.62.0",

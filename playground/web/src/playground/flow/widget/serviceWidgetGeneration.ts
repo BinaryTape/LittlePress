@@ -4,8 +4,8 @@ import {
   type GenerationEvent,
   type HostAction,
   type SurfaceArtifact,
-} from "@littlepress/ui-foundation-contracts/contracts";
-import { rendererCatalogId, rendererCatalogVersion, rendererCapabilities, rendererProtocolVersion } from "@littlepress/renderer-web";
+} from "@littlepress/contracts/contracts";
+import { rendererCatalogId, rendererCatalogVersion, rendererCapabilities, rendererProtocolVersion } from "@littlepress/web";
 import type { WidgetActionCapability, WidgetPresentationRequest } from "./chatPlaygroundTypes.ts";
 import { readApiError } from "../../playgroundApi.ts";
 import {

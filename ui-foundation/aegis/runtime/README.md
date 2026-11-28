@@ -1,6 +1,6 @@
 # LittlePress Aegis Runtime for Web
 
-`@littlepress/ui-foundation-aegis` mounts admitted Aegis programs in a sandboxed
+`@littlepress/aegis` mounts admitted Aegis programs in a sandboxed
 iframe. It loads verified runtime files and runs program source in QuickJS. The
 Host supplies input state and decides which actions the program can use.
 
@@ -44,7 +44,7 @@ runtime files to a directory for static hosting.
 
 ## Run a trial
 
-`@littlepress/ui-foundation-aegis/trial` exports `trialRun(source, options)` for
+`@littlepress/aegis/trial` exports `trialRun(source, options)` for
 running a compiled program in QuickJS without a browser. The
 `largeTextEnvironment(environment)` helper doubles text sizes for a second
 trial. See the [service-side checker](../../../generation/README.md#aegis-program-checker) for how it uses these

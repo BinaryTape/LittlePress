@@ -19,9 +19,9 @@ import zipfile
 EXPECTED_PACKAGES = {
     "foundation-wheel": "littlepress-ui-foundation",
     "python-sdk-wheel": "littlepress-harness-integrations",
-    "typescript-contracts": "@littlepress/ui-foundation-contracts",
-    "typescript-sdk": "@littlepress/harness-integrations",
-    "renderer-web": "@littlepress/renderer-web",
+    "typescript-contracts": "@littlepress/contracts",
+    "typescript-sdk": "@littlepress/integrations",
+    "renderer-web": "@littlepress/web",
 }
 WHEEL_ROLES = frozenset({"foundation-wheel", "python-sdk-wheel"})
 # Committed source of each package's legal files. npm packages copy theirs in `prepack`

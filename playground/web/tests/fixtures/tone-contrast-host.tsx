@@ -2,9 +2,9 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 
 // Both samples use the installed complete renderer. The basic sample omits the table.
-import { A2uiSurface } from "@littlepress/renderer-web/react";
-import { readA2uiSurfaceStateFromMessages } from "@littlepress/renderer-web";
-import "@littlepress/renderer-web/styles.css";
+import { A2uiSurface } from "@littlepress/web/react";
+import { readA2uiSurfaceStateFromMessages } from "@littlepress/web";
+import "@littlepress/web/styles.css";
 const complete = new URLSearchParams(location.search).get("styles") !== "foundation";
 
 const tones = [["info", "info", "Scheduled", "Submitted"], ["positive", "circle-check", "On time", "Received"],

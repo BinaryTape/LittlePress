@@ -1,5 +1,5 @@
-import type { SurfaceArtifact } from "@littlepress/ui-foundation-contracts/contracts";
-import { validateContract } from "@littlepress/ui-foundation-contracts/validation";
+import type { SurfaceArtifact } from "@littlepress/contracts/contracts";
+import { validateContract } from "@littlepress/contracts/validation";
 
 import { apiBaseUrl, readApiError } from "./playgroundApi.ts";
 

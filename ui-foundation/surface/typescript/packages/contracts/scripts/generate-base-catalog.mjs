@@ -28,7 +28,7 @@ for (const output of outputs) {
     const existing = await readFile(output.outputPath, "utf8").catch(() => "");
     if (existing !== source) {
       throw new Error(
-        "Generated contract copies are stale; run `corepack pnpm --filter @littlepress/ui-foundation-contracts generate:catalog`.",
+        "Generated contract copies are stale; run `corepack pnpm --filter @littlepress/contracts generate:catalog`.",
       );
     }
   } else {

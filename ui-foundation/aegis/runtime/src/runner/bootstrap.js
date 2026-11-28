@@ -1,4 +1,4 @@
-import { PROGRAM_RUNTIME_LIMITS as limits, parseAegisEnvelope, parseAegisState } from '@littlepress/ui-foundation-contracts/aegis-runtime';
+import { PROGRAM_RUNTIME_LIMITS as limits, parseAegisEnvelope, parseAegisState } from '@littlepress/contracts/aegis-runtime';
 
 // The installed bootstrap is trusted application code. Its only dynamic script
 // is the manifest-verified fixed display payload supplied by the Host SDK.

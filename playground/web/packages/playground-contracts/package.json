@@ -20,7 +20,7 @@
     "build": "corepack pnpm run typecheck"
   },
   "dependencies": {
-    "@littlepress/ui-foundation-contracts": "1.0.0"
+    "@littlepress/contracts": "1.0.0"
   },
   "devDependencies": {
     "typescript": "5.8.3"

@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
-  printf 'Usage: %s /absolute/path/littlepress-renderer-web-VERSION.tgz\n' "$0" >&2
+  printf 'Usage: %s /absolute/path/littlepress-web-VERSION.tgz\n' "$0" >&2
   exit 2
 fi
 
@@ -37,9 +37,9 @@ for react_version in 18.3.1 19.3.0; do
         ./node_modules/.bin/playwright install chromium
       fi
     fi
-    test ! -L node_modules/@littlepress/renderer-web
+    test ! -L node_modules/@littlepress/web
     EXPECTED_RENDERER_VERSION="$EXPECTED_RENDERER_VERSION" node --input-type=module -e \
-      'const fs = await import("node:fs/promises"); const p = JSON.parse(await fs.readFile("node_modules/@littlepress/renderer-web/package.json", "utf8")); if (p.name !== "@littlepress/renderer-web" || p.version !== process.env.EXPECTED_RENDERER_VERSION) throw new Error("wrong installed renderer"); const renderer = await import("@littlepress/renderer-web"); if (renderer.rendererVersion !== p.version || renderer.rendererProtocolVersion !== "1.0" || renderer.rendererSpecVersion !== "v1.0") throw new Error("wrong installed renderer version or protocol exports");'
+      'const fs = await import("node:fs/promises"); const p = JSON.parse(await fs.readFile("node_modules/@littlepress/web/package.json", "utf8")); if (p.name !== "@littlepress/web" || p.version !== process.env.EXPECTED_RENDERER_VERSION) throw new Error("wrong installed renderer"); const renderer = await import("@littlepress/web"); if (renderer.rendererVersion !== p.version || renderer.rendererProtocolVersion !== "1.0" || renderer.rendererSpecVersion !== "v1.0") throw new Error("wrong installed renderer version or protocol exports");'
     ./node_modules/.bin/esbuild host.jsx --bundle --format=esm --outfile=app.js --metafile=meta.json >/dev/null
     if grep -Fq '/ui-foundation/surface/typescript/packages/renderer-web/src/' meta.json; then
       echo "package host bundled repository source instead of the installed tarball" >&2

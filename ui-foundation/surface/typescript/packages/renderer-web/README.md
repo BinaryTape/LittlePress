@@ -1,6 +1,6 @@
 # LittlePress Web Renderer
 
-`@littlepress/renderer-web` turns a validated `SurfaceArtifact` or a sequence of
+`@littlepress/web` turns a validated `SurfaceArtifact` or a sequence of
 A2UI messages into React components. Its normal entries include every component
 the LittlePress v1 catalog can return: base controls and layouts, charts, metric
 strips, comparison tables, step flows, fixed-page containers, five style packs,
@@ -12,15 +12,15 @@ handler to receive supported events and map your Host's result to an outcome.
 
 ## Public Entries
 
-- `@littlepress/renderer-web`: complete DOM-free runtime helpers plus the stable
+- `@littlepress/web`: complete DOM-free runtime helpers plus the stable
   `rendererProtocolVersion`, `rendererCatalogId`, and `rendererCatalogVersion`
   a Host sends in `render_target`.
-- `@littlepress/renderer-web/react`: `A2uiSurface` and the Host action, input,
+- `@littlepress/web/react`: `A2uiSurface` and the Host action, input,
   layout, and locate types. The package does not expose its complete registry for extension;
   custom partner components are outside the v1 contract.
-- `@littlepress/renderer-web/styles.css`: self-contained, flattened styles for
+- `@littlepress/web/styles.css`: self-contained, flattened styles for
   the complete renderer. It contains no CSS `@import` chain.
-- `@littlepress/renderer-web/licenses/LUCIDE-LICENSE.txt`: license for the
+- `@littlepress/web/licenses/LUCIDE-LICENSE.txt`: license for the
   controlled icon dependency.
 
 The `./internal/*` entries serve LittlePress's own applications and
@@ -40,10 +40,10 @@ versioned Foundation catalog. Refresh and verify the catalog, icon, style-token,
 flattened-style and theme-preset outputs with:
 
 ```bash
-corepack pnpm --filter @littlepress/renderer-web generate:catalog
-corepack pnpm --filter @littlepress/renderer-web check:catalog
-corepack pnpm --filter @littlepress/renderer-web generate:assets
-corepack pnpm --filter @littlepress/renderer-web check:assets
+corepack pnpm --filter @littlepress/web generate:catalog
+corepack pnpm --filter @littlepress/web check:catalog
+corepack pnpm --filter @littlepress/web generate:assets
+corepack pnpm --filter @littlepress/web check:assets
 ```
 
 ## Appearance
@@ -52,8 +52,8 @@ A Host decides how its cards look; nothing about appearance travels in A2UI mess
 message's `stylePack` is ignored. Wrap the page (or part of it) in `LittlePressAppearance`:
 
 ```tsx
-import { themePresets } from "@littlepress/renderer-web";
-import { A2uiSurface, LittlePressAppearance, useLittlePressAppearance } from "@littlepress/renderer-web/react";
+import { themePresets } from "@littlepress/web";
+import { A2uiSurface, LittlePressAppearance, useLittlePressAppearance } from "@littlepress/web/react";
 
 <LittlePressAppearance theme={themePresets.companion} textScale={1.5} colorMode="system" onProblems={report}>
   <A2uiSurface state={state} />
@@ -210,13 +210,13 @@ Host on either version.
 
 ```bash
 cd ui-foundation/surface/typescript
-corepack pnpm --filter @littlepress/renderer-web test
+corepack pnpm --filter @littlepress/web test
 ```
 
 From the repository root, `./scripts/release/pack-renderer-web.sh` first builds its workspace
 dependencies, including contracts, then builds this package from a clean `dist/`,
 packs the same source twice, checks that both tarballs are byte-identical, and
-writes `build/packages/littlepress-renderer-web-1.0.0.tgz`. The clean fixture in
+writes `build/packages/littlepress-web-1.0.0.tgz`. The clean fixture in
 `test/package-host/` installs only that tarball plus React and browser test tools;
 it renders a Widget and Report and clicks a real action under React 18 and 19.
 The tarball declares `license: "Apache-2.0"` and includes this module's `LICENSE`,

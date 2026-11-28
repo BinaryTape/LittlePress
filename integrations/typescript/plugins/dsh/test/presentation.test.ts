@@ -11,8 +11,8 @@ import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import Tools, { defineTool } from "@deepseek-ai/dsh-tools";
 import { createWidgetTool } from "../src/tool.js";
 import { configuredGenerator } from "../src/server.js";
-import type { Generator, GenerateRequest } from "@littlepress/ui-foundation-contracts";
-import { CloudGenerator } from "@littlepress/harness-integrations/cloud";
+import type { Generator, GenerateRequest } from "@littlepress/contracts";
+import { CloudGenerator } from "@littlepress/integrations/cloud";
 import { eventFor } from "./widget.fixtures.js";
 
 const generator: Generator = { async *generate(request) { yield eventFor(request, "completed"); } };

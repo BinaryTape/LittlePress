@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION } from "@littlepress/ui-foundation-contracts/contracts";
+import { CONTRACT_VERSION } from "@littlepress/contracts/contracts";
 import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";

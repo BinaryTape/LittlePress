@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { ActionEvent } from "@littlepress/ui-foundation-contracts";
+import type { ActionEvent } from "@littlepress/contracts";
 
 import { HostActionError, HostBridge, IdempotencyConflictError } from "../src/host.js";
 import { artifact, request } from "./helpers.js";

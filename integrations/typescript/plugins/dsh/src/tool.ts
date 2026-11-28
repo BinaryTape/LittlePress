@@ -2,7 +2,7 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type {} from "@deepseek-ai/dsh-settings";
 import { defineTool, type ToolDefinition } from "@deepseek-ai/dsh-tools";
-import type { Generator } from "@littlepress/ui-foundation-contracts";
+import type { Generator } from "@littlepress/contracts";
 import { Config } from "./config.js";
 import { LittlePressService, SERVICE_NAME, useCustomSettingsPage } from "./service.js";
 import { executeWidget, type WidgetToolValue } from "./widget.js";

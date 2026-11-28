@@ -44,7 +44,7 @@ def test_every_archived_file_must_match_including_internal_same_version_files(
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
     package_document = {
-        "name": "@littlepress/renderer-web",
+        "name": "@littlepress/web",
         "version": "0.1.0",
         "exports": {
             ".": "./index.js",
@@ -92,7 +92,7 @@ def test_archive_rejects_non_regular_members(tmp_path: Path, member_type: bytes)
     with pytest.raises(recorder.InstallationRecordingError, match="not a regular file"):
         recorder.verify_installed_package(
             package_directory=installed,
-            package_document={"name": "@littlepress/renderer-web"},
+            package_document={"name": "@littlepress/web"},
             archive=archive,
         )
 
@@ -109,7 +109,7 @@ def test_archive_rejects_parent_traversal(tmp_path: Path) -> None:
     with pytest.raises(recorder.InstallationRecordingError, match="outside package"):
         recorder.verify_installed_package(
             package_directory=installed,
-            package_document={"name": "@littlepress/renderer-web"},
+            package_document={"name": "@littlepress/web"},
             archive=archive,
         )
 
@@ -117,11 +117,11 @@ def test_archive_rejects_parent_traversal(tmp_path: Path) -> None:
 def test_local_package_record_reads_the_supported_inline_resolution() -> None:
     lock_text = """
 packages:
-  '@littlepress/renderer-web@file:../renderer.tgz':
+  '@littlepress/web@file:../renderer.tgz':
     resolution: {integrity: sha512-cGFkZGVkLWhhc2g=, tarball: file:../renderer.tgz}
     version: 0.1.0
 """
-    assert recorder._local_package_record(lock_text, "@littlepress/renderer-web") == {
+    assert recorder._local_package_record(lock_text, "@littlepress/web") == {
         "integrity": "sha512-cGFkZGVkLWhhc2g=",
         "tarball": "file:../renderer.tgz",
     }

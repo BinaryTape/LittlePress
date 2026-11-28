@@ -16,7 +16,7 @@ Foundation is the shared contract and renderer layer:
 - **contract types and validation** for requests, events, artifacts,
   `AuthoringDocument`, and `SurfaceIR`; this package validates those wire types
   but does not parse or compile LPML;
-- a **complete Web renderer** (`@littlepress/renderer-web`, React) for all 68
+- a **complete Web renderer** (`@littlepress/web`, React) for all 68
   public components, Host appearance and style packs, and Host action callbacks.
   The v1 contract does not support registering custom components.
 
@@ -37,9 +37,9 @@ The Host receives a validated `SurfaceArtifact` from the LittlePress service.
 Use the public renderer entries to read and render it:
 
 ```ts
-import { readA2uiSurfaceState } from "@littlepress/renderer-web";
-import { A2uiSurface } from "@littlepress/renderer-web/react";
-import "@littlepress/renderer-web/styles.css";
+import { readA2uiSurfaceState } from "@littlepress/web";
+import { A2uiSurface } from "@littlepress/web/react";
+import "@littlepress/web/styles.css";
 
 // The Host implements authorization, execution and explicit result mapping.
 <A2uiSurface state={readA2uiSurfaceState(artifact)} actionHandler={hostActions} />
@@ -80,9 +80,9 @@ All packages use the release version in [VERSION](../../VERSION).
 
 | Package | What it gives you |
 |---|---|
-| `@littlepress/ui-foundation-contracts` | Contract types, JSON Schema validation, `Generator` interface, base catalog manifest, and pinned protocol descriptor. `AuthoringDocument` and `SurfaceIR` remain data types; there is no LPML parser, compiler, or projection implementation. |
-| `@littlepress/renderer-web` | Complete DOM-free A2UI runtime (main entry), complete React `A2uiSurface` + primitives (`/react`), flattened five-pack CSS (`/styles.css`), base and semantic icon data. |
-| `@littlepress/ui-foundation-aegis` (optional, private) | Web `mountAegis` entry and fixed runtime assets for an explicitly configured Host. It is installed separately from the ordinary renderer. |
+| `@littlepress/contracts` | Contract types, JSON Schema validation, `Generator` interface, base catalog manifest, and pinned protocol descriptor. `AuthoringDocument` and `SurfaceIR` remain data types; there is no LPML parser, compiler, or projection implementation. |
+| `@littlepress/web` | Complete DOM-free A2UI runtime (main entry), complete React `A2uiSurface` + primitives (`/react`), flattened five-pack CSS (`/styles.css`), base and semantic icon data. |
+| `@littlepress/aegis` (optional) | Web `mountAegis` entry and fixed runtime assets for an explicitly configured Host. It is installed separately from the ordinary renderer. |
 | `littlepress-ui-foundation` | Python contract models, pinned A2UI schema and catalog/icon/style data; no compiler or generator |
 
 Import from the package entries listed above, not from private source files or
@@ -104,8 +104,8 @@ The Python contract owner also exports `contracts/schema/aegis-runtime.json`,
 the shared runtime fixtures, fixed TypeScript validators, and generated Kotlin and
 Swift runtime declarations. Import the six public `parseAegis*` functions,
 runtime types, and `PROGRAM_RUNTIME_LIMITS` from
-`@littlepress/ui-foundation-contracts/aegis-runtime` (and UI runtime helpers from
-`@littlepress/ui-foundation-contracts/aegis-ui-runtime`); see the
+`@littlepress/contracts/aegis-runtime` (and UI runtime helpers from
+`@littlepress/contracts/aegis-ui-runtime`); see the
 [runtime contract](../../docs/architecture/surface-pipeline.md#admission-and-isolation). To refresh the owner
 outputs, run `uv run --directory ui-foundation/surface/python python ../scripts/export-contracts.py`,
 then `uv run --directory ui-foundation/surface/python python ../scripts/sync-mobile-test-fixtures.py`

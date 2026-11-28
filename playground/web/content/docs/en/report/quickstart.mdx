@@ -227,16 +227,16 @@ Here's roughly what the user sees:
 For a published SDK version, install the renderer from npm:
 
 ```bash
-npm install @littlepress/renderer-web@1.0.0 react react-dom
+npm install @littlepress/web@1.0.0 react react-dom
 ```
 
 For an offline deployment or a source checkout, see the
 [client package instructions](../self-hosted-setup.mdx#client-packages).
 
 ```tsx title="React"
-import { A2uiSurface } from "@littlepress/renderer-web/react";
-import { readA2uiSurfaceState } from "@littlepress/renderer-web";
-import "@littlepress/renderer-web/styles.css";
+import { A2uiSurface } from "@littlepress/web/react";
+import { readA2uiSurfaceState } from "@littlepress/web";
+import "@littlepress/web/styles.css";
 
 export function WeeklyReport({ report }) {
   const state = readA2uiSurfaceState(report.body);

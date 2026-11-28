@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { readA2uiSurfaceState, type A2uiMessage } from "@littlepress/renderer-web";
-import type { A2uiInputChange, ActionOutcome, ActionInvocation, A2uiActionHandler } from "@littlepress/renderer-web/react";
-import type { GenerateRequest, SurfaceArtifact } from "@littlepress/ui-foundation-contracts/contracts";
-import { validateHostActionPayload } from "@littlepress/ui-foundation-contracts/validation";
+import { readA2uiSurfaceState, type A2uiMessage } from "@littlepress/web";
+import type { A2uiInputChange, ActionOutcome, ActionInvocation, A2uiActionHandler } from "@littlepress/web/react";
+import type { GenerateRequest, SurfaceArtifact } from "@littlepress/contracts/contracts";
+import { validateHostActionPayload } from "@littlepress/contracts/validation";
 import { useUiText } from "../../../shared/useInterfaceLanguage";
 import { artifactData, followUpInstructions, followUpPick, withFollowUpAction, type FollowUpTurn } from "./followUp.ts";
 import { useRunHistory } from "../history/useRunHistory";

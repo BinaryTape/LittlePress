@@ -12,7 +12,7 @@
     "test": "corepack pnpm typecheck && node --test ./tests/home-surface.test.mjs ./tests/site-seo.test.mjs ./tests/site-address.test.mjs"
   },
   "dependencies": {
-    "@littlepress/renderer-web": "1.0.0",
+    "@littlepress/web": "1.0.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

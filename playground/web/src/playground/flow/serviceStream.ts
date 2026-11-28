@@ -1,4 +1,4 @@
-import type { GenerationError } from "@littlepress/ui-foundation-contracts/contracts";
+import type { GenerationError } from "@littlepress/contracts/contracts";
 
 export type ServiceStreamFailure =
   | { kind: "unreachable" }

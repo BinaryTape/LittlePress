@@ -1,7 +1,7 @@
 // GENERATED FILE — do not edit by hand.
 // Source: ui-foundation/surface/contracts/catalog/generated/component-definitions.json
 // Generator: ui-foundation/surface/typescript/packages/renderer-web/scripts/generate-renderer-assets.mjs
-// Regenerate: corepack pnpm --filter @littlepress/renderer-web generate:assets
+// Regenerate: corepack pnpm --filter @littlepress/web generate:assets
 
 /** Layout intent buckets Atlas assigns to every catalog entry. */
 export type RendererArchetype = "action" | "card_group" | "data_viz" | "hero" | "layout" | "list" | "media" | "text_section";

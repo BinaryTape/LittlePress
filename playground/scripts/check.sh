@@ -7,12 +7,12 @@ TOOLS_PYTHON="$(uv python find "$(cat "$REPO_ROOT/.python-version")")"
 
 "$REPO_ROOT/scripts/release/pack-renderer-web.sh" >/dev/null
 corepack pnpm --dir "$REPO_ROOT/ui-foundation/surface/typescript" \
-  --filter @littlepress/ui-foundation-contracts build
+  --filter @littlepress/contracts build
 corepack pnpm --dir "$REPO_ROOT/ui-foundation/surface/typescript" \
-  --filter @littlepress/ui-foundation-contracts pack \
+  --filter @littlepress/contracts pack \
   --pack-destination "$REPO_ROOT/build/packages" >/dev/null
 "$TOOLS_PYTHON" "$REPO_ROOT/scripts/release/normalize-npm-archive.py" \
-  "$REPO_ROOT/build/packages/littlepress-ui-foundation-contracts-1.0.0.tgz"
+  "$REPO_ROOT/build/packages/littlepress-contracts-1.0.0.tgz"
 "$REPO_ROOT/scripts/release/pack-aegis-runtime.sh" >/dev/null
 "$TOOLS_PYTHON" "$REPO_ROOT/scripts/ci/verify-playground-install.py"
 CI=true corepack pnpm --dir "$MODULE_ROOT/web" install --frozen-lockfile

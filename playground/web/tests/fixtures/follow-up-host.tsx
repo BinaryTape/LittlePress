@@ -1,8 +1,8 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { readA2uiSurfaceStateFromMessages } from "@littlepress/renderer-web";
-import { A2uiSurface } from "@littlepress/renderer-web/react";
-import "@littlepress/renderer-web/styles.css";
+import { readA2uiSurfaceStateFromMessages } from "@littlepress/web";
+import { A2uiSurface } from "@littlepress/web/react";
+import "@littlepress/web/styles.css";
 import fixture from "../../../../ui-foundation/surface/contracts/fixtures/renderer/follow-up.json";
 
 const mode = new URLSearchParams(location.search).get("mode");

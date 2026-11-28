@@ -13,7 +13,7 @@ import SessionProjections from "@deepseek-ai/dsh-session-projection";
 import { redactSecrets } from "@deepseek-ai/dsh-settings";
 import SystemPrompt from "@deepseek-ai/dsh-system-prompt";
 import Tools from "@deepseek-ai/dsh-tools";
-import type { GenerateRequest } from "@littlepress/ui-foundation-contracts";
+import type { GenerateRequest } from "@littlepress/contracts";
 import { apiBaseUrl, Config, ServerConfig } from "../src/config.js";
 import * as plugin from "../src/server.js";
 import { eventFor } from "./widget.fixtures.js";

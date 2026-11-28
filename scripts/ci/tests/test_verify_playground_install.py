@@ -34,8 +34,8 @@ def package_fixture(tmp_path: Path) -> dict[str, Any]:
     packages_directory = root / "build/packages"
     web.mkdir(parents=True)
     packages_directory.mkdir(parents=True)
-    renderer = packages_directory / "littlepress-renderer-web-0.2.4.tgz"
-    contracts = packages_directory / "littlepress-ui-foundation-contracts-0.0.4.tgz"
+    renderer = packages_directory / "littlepress-web-0.2.4.tgz"
+    contracts = packages_directory / "littlepress-contracts-0.0.4.tgz"
     renderer.write_bytes(b"renderer-v1")
     contracts.write_bytes(b"contracts-v1")
     lock = web / "pnpm-lock.yaml"
@@ -44,15 +44,15 @@ def package_fixture(tmp_path: Path) -> dict[str, Any]:
             [
                 "packages:",
                 "",
-                "  '@littlepress/renderer-web@file:../../build/packages/"
-                "littlepress-renderer-web-0.2.4.tgz':",
+                "  '@littlepress/web@file:../../build/packages/"
+                "littlepress-web-0.2.4.tgz':",
                 f"    resolution: {{integrity: {integrity(b'renderer-v1')}, tarball: "
-                "file:../../build/packages/littlepress-renderer-web-0.2.4.tgz}",
+                "file:../../build/packages/littlepress-web-0.2.4.tgz}",
                 "",
-                "  '@littlepress/ui-foundation-contracts@file:../../build/packages/"
-                "littlepress-ui-foundation-contracts-0.0.4.tgz':",
+                "  '@littlepress/contracts@file:../../build/packages/"
+                "littlepress-contracts-0.0.4.tgz':",
                 f"    resolution: {{integrity: {integrity(b'contracts-v1')}, tarball: "
-                "file:../../build/packages/littlepress-ui-foundation-contracts-0.0.4.tgz}",
+                "file:../../build/packages/littlepress-contracts-0.0.4.tgz}",
                 "",
             ]
         ),
@@ -61,8 +61,8 @@ def package_fixture(tmp_path: Path) -> dict[str, Any]:
     return {
         "lock_path": lock,
         "packages": [
-            ("@littlepress/renderer-web", renderer),
-            ("@littlepress/ui-foundation-contracts", contracts),
+            ("@littlepress/web", renderer),
+            ("@littlepress/contracts", contracts),
         ],
         "renderer": renderer,
     }

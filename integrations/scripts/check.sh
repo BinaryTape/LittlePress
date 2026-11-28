@@ -7,7 +7,7 @@ trap 'rm -rf "$DIST_DIR"' EXIT
 
 # The in-process LP-MDX compiler (generation-core) and its typesetter assets must be built first.
 CI=true corepack pnpm --dir "$MODULE_ROOT/../ui-foundation/surface/typescript" install --frozen-lockfile
-corepack pnpm --dir "$MODULE_ROOT/../ui-foundation/surface/typescript" --filter @littlepress/ui-foundation-contracts --filter @littlepress/ui-foundation-aegis --filter @littlepress/renderer-web build
+corepack pnpm --dir "$MODULE_ROOT/../ui-foundation/surface/typescript" --filter @littlepress/contracts --filter @littlepress/aegis --filter @littlepress/web build
 for dir in generation/aegis-check generation/typeset generation/answer; do
   corepack pnpm --dir "$MODULE_ROOT/../$dir" install --frozen-lockfile
 done

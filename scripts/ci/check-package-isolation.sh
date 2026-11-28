@@ -75,8 +75,8 @@ mkdir -p "$FOUNDATION_PACKS" "$HARNESS_PACKS" "$INSTALL_DIR"
 (
   cd "$REPO_ROOT/ui-foundation/surface/typescript"
   corepack pnpm build
-  corepack pnpm --filter @littlepress/ui-foundation-contracts pack --pack-destination "$FOUNDATION_PACKS" >/dev/null
-  corepack pnpm --filter @littlepress/renderer-web pack --pack-destination "$FOUNDATION_PACKS" >/dev/null
+  corepack pnpm --filter @littlepress/contracts pack --pack-destination "$FOUNDATION_PACKS" >/dev/null
+  corepack pnpm --filter @littlepress/web pack --pack-destination "$FOUNDATION_PACKS" >/dev/null
 )
 (
   cd "$REPO_ROOT/integrations/typescript"
@@ -91,9 +91,9 @@ for package_file in "$FOUNDATION_PACKS"/*.tgz "$HARNESS_PACKS"/*.tgz; do
   fi
 done
 
-CONTRACTS_PACK="$FOUNDATION_PACKS/littlepress-ui-foundation-contracts-1.0.0.tgz"
-RENDERER_PACK="$FOUNDATION_PACKS/littlepress-renderer-web-1.0.0.tgz"
-TYPESCRIPT_SDK_PACK="$HARNESS_PACKS/littlepress-harness-integrations-1.0.0.tgz"
+CONTRACTS_PACK="$FOUNDATION_PACKS/littlepress-contracts-1.0.0.tgz"
+RENDERER_PACK="$FOUNDATION_PACKS/littlepress-web-1.0.0.tgz"
+TYPESCRIPT_SDK_PACK="$HARNESS_PACKS/littlepress-integrations-1.0.0.tgz"
 
 # Existing checkout builds must not ship retired implementation files left in dist.
 for package_file in "$CONTRACTS_PACK" "$TYPESCRIPT_SDK_PACK"; do
@@ -112,8 +112,8 @@ done
     "$CONTRACTS_PACK" "$TYPESCRIPT_SDK_PACK" >/dev/null
   node --input-type=module <<'NODE'
 import assert from "node:assert/strict";
-import { CloudGenerator } from "@littlepress/harness-integrations/cloud";
-import { validateContract } from "@littlepress/ui-foundation-contracts";
+import { CloudGenerator } from "@littlepress/integrations/cloud";
+import { validateContract } from "@littlepress/contracts";
 
 const request = {
   contract_version: "1.0",
@@ -220,7 +220,7 @@ controller.abort(reason);
 await assert.rejects(cancelling, (error) => error === reason);
 assert.equal(cancelled, true);
 NODE
-  test ! -e node_modules/@littlepress/renderer-web
+  test ! -e node_modules/@littlepress/web
 )
 
 # A Web Host receives only the renderer tarball and React. Test both supported React majors and
@@ -232,17 +232,17 @@ for react_version in 18.3.1 19.3.0; do
     npm install --ignore-scripts --no-audit --no-fund --no-package-lock \
       "$RENDERER_PACK" "react@$react_version" >/dev/null
     REACT_VERSION="$react_version" node --input-type=module -e \
-      'const { version } = await import("react"); if (version !== process.env.REACT_VERSION) throw new Error(`installed react ${version}`); await import("@littlepress/renderer-web"); await import("@littlepress/renderer-web/react")'
-    test ! -e node_modules/@littlepress/ui-foundation-contracts
-    test ! -e node_modules/@littlepress/harness-integrations
-    test -f node_modules/@littlepress/renderer-web/dist/styles/renderer.css
-    test -f node_modules/@littlepress/renderer-web/LICENSE
-    test -f node_modules/@littlepress/renderer-web/NOTICE
-    test -f node_modules/@littlepress/renderer-web/licenses/LUCIDE-LICENSE.txt
+      'const { version } = await import("react"); if (version !== process.env.REACT_VERSION) throw new Error(`installed react ${version}`); await import("@littlepress/web"); await import("@littlepress/web/react"); await import("@littlepress/web/internal/dsh"); await import("@littlepress/web/internal/relationship-graph")'
+    test ! -e node_modules/@littlepress/contracts
+    test ! -e node_modules/@littlepress/integrations
+    test -f node_modules/@littlepress/web/dist/styles/renderer.css
+    test -f node_modules/@littlepress/web/LICENSE
+    test -f node_modules/@littlepress/web/NOTICE
+    test -f node_modules/@littlepress/web/licenses/LUCIDE-LICENSE.txt
   )
 done
 
 "$REPO_ROOT/ui-foundation/surface/typescript/packages/renderer-web/test/package-host/run.sh" \
-  "$FOUNDATION_PACKS/littlepress-renderer-web-1.0.0.tgz"
+  "$FOUNDATION_PACKS/littlepress-web-1.0.0.tgz"
 
 echo "Package isolation: Python wheel/sdist and TypeScript tarball checks passed."

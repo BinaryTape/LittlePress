@@ -1,4 +1,4 @@
-import * as contractModule from '@littlepress/ui-foundation-contracts/aegis-ui-runtime';
+import * as contractModule from '@littlepress/contracts/aegis-ui-runtime';
 
 /* global __LP_DISPLAY_INTEGRITY__ */
 const { AEGIS_UI_HOST_LIMITS: limits, parseAegisUiEnvelope: parseEnvelope, parseAegisState } = contractModule;

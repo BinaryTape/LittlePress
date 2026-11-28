@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { trialRun } from '@littlepress/ui-foundation-aegis/trial';
+import { trialRun } from '@littlepress/aegis/trial';
 import { compileExample } from '../scripts/build-ui.mjs';
 
 const run = async (jsx, options) => trialRun(await compileExample(jsx), options);

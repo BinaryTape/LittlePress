@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { A2uiSurface, type A2uiActionHandler } from "@littlepress/renderer-web/react";
-import { readA2uiSurfaceStateFromMessages } from "@littlepress/renderer-web";
-import "@littlepress/renderer-web/styles.css";
+import { A2uiSurface, type A2uiActionHandler } from "@littlepress/web/react";
+import { readA2uiSurfaceStateFromMessages } from "@littlepress/web";
+import "@littlepress/web/styles.css";
 
 type Option = { value: string; label: string; disabled?: boolean };
 

@@ -1,9 +1,9 @@
-import type { AegisArtifact } from "@littlepress/ui-foundation-contracts/aegis";
-import { PROGRAM_RUNTIME_LIMITS, parseAegisRuntimeManifest } from "@littlepress/ui-foundation-contracts/aegis-runtime";
+import type { AegisArtifact } from "@littlepress/contracts/aegis";
+import { PROGRAM_RUNTIME_LIMITS, parseAegisRuntimeManifest } from "@littlepress/contracts/aegis-runtime";
 import {
   AEGIS_UI_HOST_LIMITS, AEGIS_UI_RUNTIME, parseAegisUiRuntimeManifest,
   type AegisUiImageLimits,
-} from "@littlepress/ui-foundation-contracts/aegis-ui-runtime";
+} from "@littlepress/contracts/aegis-ui-runtime";
 import type { MountAegisOptions, PrewarmAegisRuntimeOptions, PrewarmAegisRuntimeResult } from "./types.js";
 
 const MAX_MANIFEST = PROGRAM_RUNTIME_LIMITS.manifest_bytes;

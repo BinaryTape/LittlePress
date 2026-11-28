@@ -22,9 +22,9 @@ An exact `uv sync` removes packages outside this example's public-dependency loc
 including the separately installed wheels. If you run it again, repeat
 the wheel-install command before starting the BFF.
 
-The frontend installs the renderer from the same release as the server. Its `pnpm-workspace.yaml` maps that dependency to `../../../client/files/littlepress-renderer-web-1.0.0.tgz` from its own directory, which is the same delivery file named by the client manifest. React and the other public frontend dependencies come from your configured npm source.
+The frontend installs the renderer from the same release as the server. Its `pnpm-workspace.yaml` maps that dependency to `../../../client/files/littlepress-web-1.0.0.tgz` from its own directory, which is the same delivery file named by the client manifest. React and the other public frontend dependencies come from your configured npm source.
 
-When moving this dependency into your own pnpm project, keep the workspace override and adjust its local archive path. A version-only dependency on `@littlepress/renderer-web` makes the package manager look for it on the public registry. For npm or Yarn, use the manager's syntax for a local `.tgz` dependency.
+When moving this dependency into your own pnpm project, keep the workspace override and adjust its local archive path. A version-only dependency on `@littlepress/web` makes the package manager look for it on the public registry. For npm or Yarn, use the manager's syntax for a local `.tgz` dependency.
 
 Set the BFF configuration in its process environment. `LITTLEPRESS_EXAMPLES_DIR` is the delivery package's top-level `examples` directory, which contains `widget.json` and `report.json`.
 
@@ -67,7 +67,7 @@ The script uses `engine="offline"`, so it makes no paid model call. It is one no
 
 ## What the compatibility check proves
 
-The browser reads `rendererProtocolVersion`, `rendererCatalogId`, and `rendererCatalogVersion` from the installed `@littlepress/renderer-web` package. Before every generation, the BFF calls the authenticated `GET /v1/catalogs` through `CloudGenerator.list_catalogs()` and requires an exact match for `protocol`, `protocol_version`, catalog ID, and catalog version. It never selects the first catalog, rewrites a version, or falls back silently.
+The browser reads `rendererProtocolVersion`, `rendererCatalogId`, and `rendererCatalogVersion` from the installed `@littlepress/web` package. Before every generation, the BFF calls the authenticated `GET /v1/catalogs` through `CloudGenerator.list_catalogs()` and requires an exact match for `protocol`, `protocol_version`, catalog ID, and catalog version. It never selects the first catalog, rewrites a version, or falls back silently.
 
 Use `rendererProtocolVersion` (`"1.0"`) for `render_target.protocol_version`; catalog responses use the same value. The existing `rendererSpecVersion` and the artifact envelope use `"v1.0"`, the corresponding A2UI schema version. The BFF compares the complete artifact protocol descriptor with Foundation's `pinned_protocol_descriptor()` without changing either version string.
 

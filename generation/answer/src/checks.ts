@@ -2,11 +2,11 @@
 // Ported from generation/src/littlepress_generation/answer/checks.py.
 //
 // The catalog pass (the pinned A2UI envelope with the LittlePress catalog installed) is the
-// precompiled validator `validateCatalogMessages` of `@littlepress/ui-foundation-contracts`. It
+// precompiled validator `validateCatalogMessages` of `@littlepress/contracts`. It
 // accepts and rejects the same inputs as Python's `validate_catalog_messages`; message wording
 // differs from jsonschema's. `setCatalogMessageValidator` swaps it, for tests.
 
-import { validateCatalogMessages } from '@littlepress/ui-foundation-contracts/catalog-validation';
+import { validateCatalogMessages } from '@littlepress/contracts/catalog-validation';
 
 /** One schema failure: a JSON path under `/a2ui/messages` and the validator's message. */
 export interface CatalogIssue {

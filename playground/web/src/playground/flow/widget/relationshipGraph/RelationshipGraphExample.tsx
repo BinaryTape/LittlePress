@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { RelationshipGraph, type RelationshipGraphData } from "@littlepress/renderer-web/internal/relationship-graph";
+import { RelationshipGraph, type RelationshipGraphData } from "@littlepress/web/internal/relationship-graph";
 import { WorkspaceRail } from "../../../../shared/WorkspaceChrome";
 import { useInterfaceLanguage, useUiText } from "../../../../shared/useInterfaceLanguage";
 import { PlaygroundNavigation } from "../../../PlaygroundNavigation";

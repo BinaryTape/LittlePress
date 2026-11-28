@@ -42,7 +42,7 @@ update = response.json()
 ```
 
 ```ts tab="TypeScript"
-// With @littlepress/harness-integrations, you can also call:
+// With @littlepress/integrations, you can also call:
 // const updatedArtifact = await generator.updateData(request, runId, updatedData);
 const response = await fetch(`${baseUrl}/v1/widget-generations/${runId}/data-updates`, {
   method: "POST",
@@ -111,7 +111,7 @@ Refreshing data replaces only the bound values in `/data`; it does not re-run th
 
 ## 3. Applying updates on the frontend while preserving user form drafts [#drafts]
 
-When your frontend receives `DataUpdateResponse`, pass `update.messages` to `applyMessages` from `@littlepress/renderer-web` (or on your backend call `await generator.update_data(request, run_id, updated_data)` in Python / `await generator.updateData(request, runId, updatedData)` in TypeScript, which posts to `data-updates` and then fetches the updated `SurfaceArtifact` via `GET /v1/widget-generations/{run_id}`), following these rules:
+When your frontend receives `DataUpdateResponse`, pass `update.messages` to `applyMessages` from `@littlepress/web` (or on your backend call `await generator.update_data(request, run_id, updated_data)` in Python / `await generator.updateData(request, runId, updatedData)` in TypeScript, which posts to `data-updates` and then fetches the updated `SurfaceArtifact` via `GET /v1/widget-generations/{run_id}`), following these rules:
 
 1. **Keep the same `surface_id` and apply revisions in order**: Track the highest applied `revision` in your frontend state and ignore out-of-order responses with a lower or equal `revision`.
 2. **Unedited fields update; user-edited fields keep their local draft**: `<A2uiSurface />` tracks dirty form controls by `fieldId + itemId`. Inputs, metrics, and table cells the user has not touched update immediately to the new values; inputs the user has edited locally keep their in-progress draft so background polling never wipes out what the user is typing.
@@ -119,8 +119,8 @@ When your frontend receives `DataUpdateResponse`, pass `update.messages` to `app
 4. **Re-attach `HostBridge` on your backend with the refreshed `SurfaceArtifact`**: Calling `bridge.attach(request, updated_artifact)` binds a new surface host that reads `updated_artifact.revision` and stamps that `revision` onto dispatched `ActionEvent` objects. All `attach()` calls on the same `HostBridge` instance share the same in-memory `invocation_id` deduplication cache (re-attaching does not clear the cache; only `bridge.dispose()` clears it).
 
 ```tsx title="React: applying incremental messages"
-import { A2uiSurface } from "@littlepress/renderer-web/react";
-import { applyMessages, readA2uiSurfaceState, type A2uiMessage } from "@littlepress/renderer-web";
+import { A2uiSurface } from "@littlepress/web/react";
+import { applyMessages, readA2uiSurfaceState, type A2uiMessage } from "@littlepress/web";
 import { useEffect, useState } from "react";
 
 export interface DataUpdatePayload {

@@ -12,12 +12,12 @@ printf '[bootstrap] Packing current-source Web contracts and renderer...\n'
 "$SCRIPT_DIR/release/pack-renderer-web.sh" >/dev/null
 (
   cd "$REPO_ROOT/ui-foundation/surface/typescript"
-  corepack pnpm --filter @littlepress/ui-foundation-contracts build
-  corepack pnpm --filter @littlepress/ui-foundation-contracts pack \
+  corepack pnpm --filter @littlepress/contracts build
+  corepack pnpm --filter @littlepress/contracts pack \
     --pack-destination "$REPO_ROOT/build/packages" >/dev/null
 )
 "$PYTHON_BIN" "$SCRIPT_DIR/release/normalize-npm-archive.py" \
-  "$REPO_ROOT/build/packages/littlepress-ui-foundation-contracts-1.0.0.tgz"
+  "$REPO_ROOT/build/packages/littlepress-contracts-1.0.0.tgz"
 "$SCRIPT_DIR/release/pack-aegis-runtime.sh" >/dev/null
 "$PYTHON_BIN" "$SCRIPT_DIR/ci/verify-playground-install.py"
 

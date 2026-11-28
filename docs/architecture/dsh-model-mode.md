@@ -68,7 +68,7 @@ The core `Config` still accepts `generationMode`, `baseUrl`, and `apiToken` (hid
 
 ## Bundling
 
-`integrations/scripts/build-dsh-plugin.sh` builds `@littlepress/ui-foundation-aegis`, `generation/aegis-check`, then `generation/answer`, then the plugin. `integrations/typescript/plugins/dsh/scripts/build.mjs` in the plugin:
+`integrations/scripts/build-dsh-plugin.sh` builds `@littlepress/aegis`, `generation/aegis-check`, then `generation/answer`, then the plugin. `integrations/typescript/plugins/dsh/scripts/build.mjs` in the plugin:
 
 - bundles `@littlepress/generation-answer`, markdown-it, markdown-it-dollarmath, highlight.js, entities, and the generated catalog validator (with its `ajv` runtime helpers) into the Host entries `dist/tool.js`, `dist/local.js` and `dist/server.js`, which share `dist/chunk-*.js` (ESM code splitting, so the `littlepress` service class exists once);
 - marks `@littlepress/generation-aegis-check` external in `dist/tool.js`. Its dynamic import is never reached, because the plugin passes its own script checker (`bundledScriptChecker()`);

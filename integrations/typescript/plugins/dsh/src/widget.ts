@@ -1,12 +1,12 @@
-import { CloudHttpError } from "@littlepress/harness-integrations/cloud";
+import { CloudHttpError } from "@littlepress/integrations/cloud";
 import {
   CONTRACT_VERSION,
   validateContract,
   type GenerateRequest,
   type Generator,
   type SurfaceArtifact,
-} from "@littlepress/ui-foundation-contracts";
-import { rendererCatalogId, rendererCatalogVersion } from "@littlepress/renderer-web";
+} from "@littlepress/contracts";
+import { rendererCatalogId, rendererCatalogVersion } from "@littlepress/web";
 import { assertWidgetResultSize, readWidgetArtifact } from "./artifact.js";
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };

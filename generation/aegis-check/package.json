@@ -18,8 +18,8 @@
     "benchmark": "node scripts/benchmark.mjs"
   },
   "dependencies": {
-    "@littlepress/ui-foundation-aegis": "link:../../ui-foundation/aegis/runtime",
-    "@littlepress/ui-foundation-contracts": "link:../../ui-foundation/surface/typescript/packages/contracts",
+    "@littlepress/aegis": "link:../../ui-foundation/aegis/runtime",
+    "@littlepress/contracts": "link:../../ui-foundation/surface/typescript/packages/contracts",
     "@jitl/quickjs-singlefile-browser-release-sync": "0.32.0",
     "oxc-parser": "0.154.0",
     "oxc-transform": "0.154.0",

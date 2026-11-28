@@ -1,8 +1,8 @@
 // In-process LP-MDX answer compilation for Hosts without a LittlePress service.
 // Lives in the DSH plugin: the SDK package never imports the compiler.
 import { authoringGuide, AnswerRequestRejected, compileAnswerArtifact, type CompileAnswerArtifactOptions } from "@littlepress/generation-answer";
-import type { AnswerCompileRequest, GenerationError, SurfaceArtifact } from "@littlepress/ui-foundation-contracts";
-import { CloudHttpError, CloudProtocolError } from "@littlepress/harness-integrations";
+import type { AnswerCompileRequest, GenerationError, SurfaceArtifact } from "@littlepress/contracts";
+import { CloudHttpError, CloudProtocolError } from "@littlepress/integrations";
 
 export type LocalAnswerCompilerOptions = CompileAnswerArtifactOptions;
 

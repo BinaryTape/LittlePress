@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { authoringGuide, authoringGuideSha256, type Typesetter } from "@littlepress/generation-answer";
-import type { AnswerCompileRequest } from "@littlepress/ui-foundation-contracts";
-import { CloudAnswerCompiler, CloudHttpError, CloudProtocolError } from "@littlepress/harness-integrations";
+import type { AnswerCompileRequest } from "@littlepress/contracts";
+import { CloudAnswerCompiler, CloudHttpError, CloudProtocolError } from "@littlepress/integrations";
 import { LocalAnswerCompiler } from "../src/local-compiler.js";
 
 const noMath = { typeset: async () => ({ status: "unavailable" as const, code: "test" }) } as unknown as Typesetter;

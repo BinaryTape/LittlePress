@@ -22,7 +22,7 @@ import {
   CloudGenerator,
   DshAdapter,
   HostBridge,
-} from "@littlepress/harness-integrations";
+} from "@littlepress/integrations";
 
 // 1. Your business handlers. The bridge re-checks the allowlist and payload schema
 //    before calling them. Use a stable invocation ID for retryable business actions.
@@ -220,7 +220,7 @@ The example writes a Report, a Widget and a drawn answer under `integrations/pyt
 ## Public entries
 
 TypeScript exports the root, `/cloud`, `/host`, and `/dsh` from
-`@littlepress/harness-integrations`. Python exposes `cloud`, `report`, and
+`@littlepress/integrations`. Python exposes `cloud`, `report`, and
 `host` from `littlepress_integrations`. Install the `langchain` extra for the
 LangChain adapter.
 

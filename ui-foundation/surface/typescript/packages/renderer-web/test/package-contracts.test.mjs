@@ -20,7 +20,7 @@ async function filesUnder(directory) {
 
 test("package exports only the complete renderer without private sibling access", async () => {
   const packageJson = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
-  assert.equal(packageJson.name, "@littlepress/renderer-web");
+  assert.equal(packageJson.name, "@littlepress/web");
   assert.equal(packageJson.version, releaseVersion);
   assert.deepEqual(Object.keys(packageJson.exports).sort(), [
     ".",

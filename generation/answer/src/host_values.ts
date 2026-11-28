@@ -2,7 +2,7 @@
 // Ported from generation/src/littlepress_generation/answer/host_values.py.
 //
 // Python re-exports the foundation validators (`littlepress_foundation.contracts.host_values`);
-// here they come from `@littlepress/ui-foundation-contracts`, whose `hostValues` module passes the
+// here they come from `@littlepress/contracts`, whose `hostValues` module passes the
 // same cross-platform conformance cases (ui-foundation/surface/contracts/fixtures/renderer/host-values.json).
 // One difference is filled in here: Python's `https_url` returns the URL with its host
 // normalized (lowercase ASCII or punycode), while `validHttpsUrl` returns the input unchanged.
@@ -17,7 +17,7 @@ import {
   validImageReference,
   validLinkReference,
   validStableId,
-} from '@littlepress/ui-foundation-contracts';
+} from '@littlepress/contracts';
 
 export { MAX_HTTPS_URL_LENGTH, MAX_STABLE_ID_LENGTH, hasDuplicateNfcIds, nfcKey };
 

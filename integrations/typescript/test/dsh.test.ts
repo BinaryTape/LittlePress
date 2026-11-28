@@ -6,7 +6,7 @@ import type {
   GenerationEvent,
   Generator,
   SurfaceArtifact,
-} from "@littlepress/ui-foundation-contracts";
+} from "@littlepress/contracts";
 
 import { DshAdapter, type DshPresentationInput, type DshRendererWiring } from "../src/dsh.js";
 import { HostBridge } from "../src/host.js";

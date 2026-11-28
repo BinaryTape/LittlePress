@@ -61,7 +61,7 @@ COPY generation/aegis-check generation/aegis-check
 
 RUN cd /build/ui-foundation/surface/typescript \
     && CI=true pnpm install --frozen-lockfile \
-    && pnpm --filter @littlepress/ui-foundation-aegis... build \
+    && pnpm --filter @littlepress/aegis... build \
     && CI=true pnpm install --frozen-lockfile --prod
 
 RUN cd /build/generation/aegis-check \

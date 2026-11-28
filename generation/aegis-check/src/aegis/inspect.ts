@@ -7,7 +7,7 @@ import { endianness } from "node:os";
 import { scanSourceAdmission } from "./source-budget.js";
 import { AEGIS_TARGET, AEGIS_CHECK_SOURCE_BYTES, sourceIdentity, type AegisCheckPhase, type AegisCheckOptions, type AegisCheckResult, type AegisCheckDiagnostic } from "./types.js";
 export { AEGIS_CHECK_SOURCE_BYTES } from "./types.js";
-import { AegisRuntimeError, parseAegisEnvelope, parseAegisFrame, PROGRAM_RUNTIME_LIMITS } from "@littlepress/ui-foundation-contracts/aegis-runtime";
+import { AegisRuntimeError, parseAegisEnvelope, parseAegisFrame, PROGRAM_RUNTIME_LIMITS } from "@littlepress/contracts/aegis-runtime";
 
 let engineModule: ReturnType<typeof newQuickJSWASMModuleFromVariant> | undefined;
 // Internal opt-in observations; no additional public result fields or program configuration.

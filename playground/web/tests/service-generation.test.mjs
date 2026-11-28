@@ -1,6 +1,6 @@
-import { rendererCatalogId, rendererCatalogVersion } from "@littlepress/renderer-web";
+import { rendererCatalogId, rendererCatalogVersion } from "@littlepress/web";
 import test from "node:test";
-import { CONTRACT_VERSION } from "@littlepress/ui-foundation-contracts/contracts";
+import { CONTRACT_VERSION } from "@littlepress/contracts/contracts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { invokeServiceWidgetAction, streamServiceWidget, toServiceWidgetRequest } from "../src/playground/flow/widget/serviceWidgetGeneration.ts";

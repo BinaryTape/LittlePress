@@ -1,4 +1,4 @@
-import { mountAegis, type AegisHandle } from "@littlepress/ui-foundation-aegis";
+import { mountAegis, type AegisHandle } from "@littlepress/aegis";
 import { CityWalkState, type Place, type Period } from "./cityWalkState";
 import { Check, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";

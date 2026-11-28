@@ -4,7 +4,7 @@ import path from 'node:path';
 import {performance} from 'node:perf_hooks';
 import test, {after} from 'node:test';
 import {AegisChecker,AEGIS_TARGET} from '@littlepress/generation-aegis-check';
-import {parseAegisEnvelope} from '@littlepress/ui-foundation-contracts/aegis-runtime';
+import {parseAegisEnvelope} from '@littlepress/contracts/aegis-runtime';
 import {manualDeadlines} from './fixtures/manual-deadlines.mjs';
 // Verdicts here must not depend on machine speed: no check in this file can reach its deadline.
 manualDeadlines();

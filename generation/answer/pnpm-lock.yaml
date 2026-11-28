@@ -18,7 +18,7 @@ importers:
       '@littlepress/generation-math-typeset':
         specifier: link:../typeset
         version: link:../typeset
-      '@littlepress/ui-foundation-contracts':
+      '@littlepress/contracts':
         specifier: link:../../ui-foundation/surface/typescript/packages/contracts
         version: link:../../ui-foundation/surface/typescript/packages/contracts
       entities:

@@ -1,8 +1,8 @@
-import { createAnswerAegisRenderer } from "@littlepress/ui-foundation-aegis/react";
+import { createAnswerAegisRenderer } from "@littlepress/aegis/react";
 import type {
   A2uiActionHandler,
   ActionOutcome,
-} from "@littlepress/renderer-web/react";
+} from "@littlepress/web/react";
 
 declare const __LP_UI_PROGRAM_MANIFEST_SHA256__: string;
 declare const __LP_UI_PROGRAM_MANIFEST_210_SHA256__: string;

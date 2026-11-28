@@ -178,7 +178,7 @@ if (run.status !== "completed") {
 console.log(run.artifact.surface_id);
 ```
 
-If you installed the [client SDK packages](../self-hosted-setup.mdx#client-packages) (`littlepress-harness-integrations` for Python or `@littlepress/harness-integrations` for TypeScript), you can also call `CloudGenerator.generate(request)`, which sends `Prefer: respond-async` and `Idempotency-Key`, streams SSE events from `event_url`, and yields `GenerationEvent` items (ending with `completed` carrying `event.artifact`).
+If you installed the [client SDK packages](../self-hosted-setup.mdx#client-packages) (`littlepress-harness-integrations` for Python or `@littlepress/integrations` for TypeScript), you can also call `CloudGenerator.generate(request)`, which sends `Prefer: respond-async` and `Idempotency-Key`, streams SSE events from `event_url`, and yields `GenerationEvent` items (ending with `completed` carrying `event.artifact`).
 
 ## 4. Render the card and verify button clicks [#display]
 
@@ -233,15 +233,15 @@ When the generation completes, `run.artifact` contains the `SurfaceArtifact` rea
 }
 ```
 
-Install `@littlepress/renderer-web` using the
+Install `@littlepress/web` using the
 [client package instructions](../self-hosted-setup.mdx#client-packages).
 Pass `artifact` to `readA2uiSurfaceState` and handle button clicks through
 `actionHandler`. Browse the built-in Atlas components at `/atlas`.
 
 ```tsx title="React"
-import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/renderer-web/react";
-import { readA2uiSurfaceState } from "@littlepress/renderer-web";
-import "@littlepress/renderer-web/styles.css";
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/web/react";
+import { readA2uiSurfaceState } from "@littlepress/web";
+import "@littlepress/web/styles.css";
 
 export function CaseEscalationCard({ artifact }: { artifact: unknown }) {
   const state = readA2uiSurfaceState(artifact);

@@ -78,7 +78,7 @@ function programAssets(): Plugin {
     "aegis-quickjs-ui/manifest.json", "aegis-quickjs-ui/bootstrap.html", "aegis-quickjs-ui/bootstrap.js", "aegis-quickjs-ui/display.js", "aegis-quickjs-ui/worker.js", "aegis-quickjs-ui/scene3d.js",
     "aegis-quickjs-ui/2.0.0/manifest.json", "aegis-quickjs-ui/2.0.0/bootstrap.html", "aegis-quickjs-ui/2.0.0/bootstrap.js", "aegis-quickjs-ui/2.0.0/display.js", "aegis-quickjs-ui/2.0.0/worker.js", "aegis-quickjs-ui/2.0.0/scene3d.js",
     "aegis-quickjs-ui/2.1.0/manifest.json", "aegis-quickjs-ui/2.1.0/bootstrap.html", "aegis-quickjs-ui/2.1.0/bootstrap.js", "aegis-quickjs-ui/2.1.0/display.js", "aegis-quickjs-ui/2.1.0/worker.js", "aegis-quickjs-ui/2.1.0/scene3d.js"];
-  const files = new Map(names.map(name => [name, require.resolve(`@littlepress/ui-foundation-aegis/assets/${name}`)]));
+  const files = new Map(names.map(name => [name, require.resolve(`@littlepress/aegis/assets/${name}`)]));
   const serve = (server: { middlewares: { use: (handler: (request: { url?: string }, response: { setHeader: (name: string, value: string) => void; statusCode: number; end: (body?: Buffer) => void }, next: () => void) => void) => void } }) => {
     server.middlewares.use((request, response, next) => {
       const name = request.url?.split("?")[0].replace(/^\/program-assets\//, "");
@@ -101,11 +101,11 @@ function programAssets(): Plugin {
   };
 }
 
-const installedAegisManifest = createRequire(import.meta.url).resolve("@littlepress/ui-foundation-aegis/assets/manifest.json");
+const installedAegisManifest = createRequire(import.meta.url).resolve("@littlepress/aegis/assets/manifest.json");
 const programManifestSha256 = createHash("sha256").update(readFileSync(installedAegisManifest)).digest("hex");
-const installedUiManifest = createRequire(import.meta.url).resolve("@littlepress/ui-foundation-aegis/assets/aegis-quickjs-ui/2.0.0/manifest.json");
+const installedUiManifest = createRequire(import.meta.url).resolve("@littlepress/aegis/assets/aegis-quickjs-ui/2.0.0/manifest.json");
 const uiProgramManifestSha256 = createHash("sha256").update(readFileSync(installedUiManifest)).digest("hex");
-const installedUiManifest210 = createRequire(import.meta.url).resolve("@littlepress/ui-foundation-aegis/assets/aegis-quickjs-ui/2.1.0/manifest.json");
+const installedUiManifest210 = createRequire(import.meta.url).resolve("@littlepress/aegis/assets/aegis-quickjs-ui/2.1.0/manifest.json");
 const uiProgramManifest210Sha256 = createHash("sha256").update(readFileSync(installedUiManifest210)).digest("hex");
 
 export default defineConfig({

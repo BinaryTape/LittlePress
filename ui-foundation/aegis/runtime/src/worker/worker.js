@@ -3,7 +3,7 @@ import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten';
 import {
   PROGRAM_RUNTIME_LIMITS as limits,
   parseAegisEnvelope, parseAegisFrame, parseAegisInput, parseAegisState,
-} from '@littlepress/ui-foundation-contracts/aegis-runtime';
+} from '@littlepress/contracts/aegis-runtime';
 
 // Only this fixed module has Worker APIs. All delivered source executes in QuickJS.
 let runtime, vm, receiver, identity, source, state, initialized = false;

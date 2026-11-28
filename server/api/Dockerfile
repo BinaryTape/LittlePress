@@ -66,16 +66,16 @@ COPY generation/aegis-check generation/aegis-check
 RUN corepack enable \
  && cd ui-foundation/surface/typescript \
  && corepack pnpm install --frozen-lockfile \
-      --filter @littlepress/ui-foundation-contracts... --filter @littlepress/ui-foundation-aegis... \
- && corepack pnpm --filter @littlepress/ui-foundation-contracts run build \
- && corepack pnpm --filter @littlepress/ui-foundation-aegis run build \
+      --filter @littlepress/contracts... --filter @littlepress/aegis... \
+ && corepack pnpm --filter @littlepress/contracts run build \
+ && corepack pnpm --filter @littlepress/aegis run build \
  && cd /build/generation/aegis-check && corepack pnpm install --frozen-lockfile --prod=false \
  && corepack pnpm run build \
  && node scripts/ui-check.mjs /build/ui-foundation/aegis/runtime/examples/ui/budget.jsx --out /tmp/budget.js >/dev/null \
  && rm -rf node_modules && corepack pnpm install --frozen-lockfile --prod \
  && cd /build/ui-foundation/surface/typescript && rm -rf node_modules packages/*/node_modules /build/ui-foundation/aegis/runtime/node_modules \
  && corepack pnpm install --frozen-lockfile --prod \
-      --filter @littlepress/ui-foundation-contracts... --filter @littlepress/ui-foundation-aegis... \
+      --filter @littlepress/contracts... --filter @littlepress/aegis... \
  && cd /build/generation/aegis-check && node scripts/ui-check.mjs /build/ui-foundation/aegis/runtime/examples/ui/budget.jsx --out /tmp/budget.js >/dev/null
 
 

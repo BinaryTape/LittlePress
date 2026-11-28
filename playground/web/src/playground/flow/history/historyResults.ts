@@ -1,5 +1,5 @@
-import { readA2uiSurfaceState } from "@littlepress/renderer-web";
-import type { GenerateRequest, SurfaceArtifact } from "@littlepress/ui-foundation-contracts/contracts";
+import { readA2uiSurfaceState } from "@littlepress/web";
+import type { GenerateRequest, SurfaceArtifact } from "@littlepress/contracts/contracts";
 import { acceptReportDocument } from "../report/reportLoader";
 import { jsonObjectMembers } from "../report/reportServiceGeneration";
 import type { GeneratedReport } from "../report/useReportGeneration";

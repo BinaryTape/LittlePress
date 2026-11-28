@@ -1,6 +1,6 @@
 import type { z as ZodNS } from "zod";
 import { createTypertRemoteInfo } from "@deepseek-ai/dsh-typert-protocol";
-import type { ActionOutcome, SurfaceArtifact, SurfaceUpdate } from "@littlepress/ui-foundation-contracts";
+import type { ActionOutcome, SurfaceArtifact, SurfaceUpdate } from "@littlepress/contracts";
 
 export const PLUGIN_PKG = "@littlepress/dsh" as const;
 export const REMOTE_NS = "littlepressAnswer" as const;

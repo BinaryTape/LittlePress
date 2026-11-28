@@ -5,10 +5,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { PROGRAM_RUNTIME_LIMITS } from "@littlepress/ui-foundation-contracts/aegis-runtime";
+import { PROGRAM_RUNTIME_LIMITS } from "@littlepress/contracts/aegis-runtime";
 import {
   AEGIS_UI_HOST_LIMITS, parseAegisUiEnvelope, parseAegisUiRuntimeManifest,
-} from "@littlepress/ui-foundation-contracts/aegis-ui-runtime";
+} from "@littlepress/contracts/aegis-ui-runtime";
 import { bytes, hash, pause, eventually, launched, options, withClock, uiFixture } from "./support/fake-host.mjs";
 
 const PLATFORM = "web";

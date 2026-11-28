@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createSurfaceStream, type SurfaceStream } from "@littlepress/renderer-web";
-import { A2uiSurface } from "@littlepress/renderer-web/react";
+import { createSurfaceStream, type SurfaceStream } from "@littlepress/web";
+import { A2uiSurface } from "@littlepress/web/react";
 import { BookOpen, Check, Copy, Play, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";

@@ -55,11 +55,11 @@ Packages are grouped by consumer rather than 1-to-1 with internal modules:
 | Consumer | Deliverable |
 | --- | --- |
 | Self-hosted operator | Container image (`server/api/Dockerfile`) or offline `linux/amd64` bundle (`./scripts/release/build-onprem-package.sh`) |
-| Application backend | Python SDK (`littlepress-harness-integrations`) or TypeScript SDK (`@littlepress/harness-integrations`), or direct HTTP against `server/contracts/openapi.json` |
-| Web frontend | `@littlepress/renderer-web` (full component renderer + styles) and optional `@littlepress/ui-foundation-aegis` |
+| Application backend | Python SDK (`littlepress-harness-integrations`) or TypeScript SDK (`@littlepress/integrations`), or direct HTTP against `server/contracts/openapi.json` |
+| Web frontend | `@littlepress/web` (full component renderer + styles) and optional `@littlepress/aegis` |
 | Mobile frontend | Android Compose SDK (`ui-foundation/android`) and iOS SwiftUI SDK (`ui-foundation/ios`), with optional Aegis and image-loader modules |
 
-Packages are built from source via `./scripts/release/build-client-artifacts.sh` and verified in isolated install checks without workspace path dependencies. Public registry publishing (npm, PyPI, Maven Central) is deferred until a dedicated release process is established.
+Packages are built from source via `./scripts/release/build-client-artifacts.sh` and verified in isolated install checks without workspace path dependencies. The [SDK release workflow](../../scripts/release/README.md) verifies packages for npm, PyPI, and Maven Central.
 
 New cross-platform capabilities ship and verify on Web first, then roll out to Compose and SwiftUI. Web renderers require no login, send no telemetry, and work offline against any valid artifact.
 
@@ -71,15 +71,15 @@ Dependencies not listed below (and in `module-boundaries.toml`) are forbidden. T
 | --- | --- | --- | --- |
 | `atlas` | `ui-foundation` | Package / versioned contract | `foundation.surface-contract`, `foundation.catalog-contract` |
 | `generation` | `ui-foundation` | Package / versioned contract | `foundation.generator-contract`, `foundation.surface-contract`, `foundation.catalog-contract`, `foundation.host-action-contract` |
-| `generation/aegis-check` | `ui-foundation` | Built contracts `/aegis`, `/aegis-runtime`, `/aegis-ui-runtime` and `@littlepress/ui-foundation-aegis/trial` | `foundation.aegis-contract`, `foundation.aegis-runtime`, `foundation.aegis-ui-runtime` (types, deterministic validation, headless trial only) |
+| `generation/aegis-check` | `ui-foundation` | Built contracts `/aegis`, `/aegis-runtime`, `/aegis-ui-runtime` and `@littlepress/aegis/trial` | `foundation.aegis-contract`, `foundation.aegis-runtime`, `foundation.aegis-ui-runtime` (types, deterministic validation, headless trial only) |
 | `generation` | `atlas` | Package / versioned artifact | `atlas.catalog-provider`, `atlas.context-provider` |
 | `integrations` | `ui-foundation` | Built package | Python: `foundation.generator-contract`, `foundation.surface-contract`, `foundation.host-action-contract`; TS: contract types, validation, and renderer |
 | `integrations` | `server` | HTTP / SSE only (no server imports) | `cloud.generation-api` |
-| `integrations` (DSH plugin) | `ui-foundation` | Package internal entry | `foundation.renderer-web` (`@littlepress/renderer-web/internal/dsh`) |
+| `integrations` (DSH plugin) | `ui-foundation` | Package internal entry | `foundation.renderer-web` (`@littlepress/web/internal/dsh`) |
 | `server` | `ui-foundation` | Package / versioned contract | `foundation.generator-contract`, `foundation.surface-contract`, `foundation.host-action-contract` |
 | `server` | `generation` | Python top-level package exports only | `generation.surface-generator`, `generation.capabilities`, `generation.data-update`, `generation.report-generator`, `generation.answer-compiler`, `generation.inference-settings`, `generation.internal-diagnostics` |
 | `playground/scripts/export-demo-samples.py` | `generation`, `integrations`, `playground` | Installed packages + read-only sample files | `compile_answer_artifact`, `AnswerStream`, `playground.answer-samples`, `playground.report-presets` |
-| `website` | `ui-foundation` | Packed npm tarball (`scripts/release/pack-renderer-web.sh`) | `@littlepress/renderer-web` (`A2uiSurface`, `readA2uiSurfaceState`, `styles.css`) |
+| `website` | `ui-foundation` | Packed npm tarball (`scripts/release/pack-renderer-web.sh`) | `@littlepress/web` (`A2uiSurface`, `readA2uiSurfaceState`, `styles.css`) |
 | `playground` | `ui-foundation`, `atlas`, `integrations`, `server` | Public package entries, built Kotlin/Swift artifacts, Atlas HTTP read API, Python SDK over `/v1`, optional `/internal/diagnostics` HTTP | Foundation contracts/renderer/native previews, `foundation.relationship-graph-web`, `atlas.lab-data`, `integrations.cloud-client`, `cloud.internal-diagnostics` (never imports `generation` directly) |
 
 Additional boundary rules:
@@ -102,10 +102,10 @@ Additional boundary rules:
 | `foundation.aegis-contract` | `ui-foundation` | External | `AegisArtifact` v1 schema + Python/TS/Kotlin/Swift validators | Web/Android/iOS Aegis hosts, `generation/aegis-check` | Pre-load runtime allowlist, action/intent admission, byte-length/UTF-8/SHA-256 verification without touching `SurfaceArtifact` |
 | `foundation.aegis-android` | `ui-foundation` | Module | Optional Android module `sdk-aegis-android` | Android Host | Admission + `AegisView` (`WebView` + `WebMessageListener`) supporting `aegis-quickjs-2d` and `aegis-quickjs-ui` |
 | `foundation.aegis-ios` | `ui-foundation` | Module | Optional SwiftPM product `LittlePressAegis` | iOS Host | Admission (iOS 15+) + `AegisSurface` (`WKWebView`, iOS 18+) supporting `aegis-quickjs-2d` and `aegis-quickjs-ui` |
-| `foundation.aegis-runtime` | `ui-foundation` | External | `@littlepress/ui-foundation-aegis` + `ui-foundation/aegis/spec/runtime/aegis-quickjs-2d/1.0.0/` | Web/Android/iOS Aegis hosts, `playground` | Sandboxed QuickJS Worker with bounded 2D drawing, state snapshots, optional host ticks, and Host actions |
-| `foundation.aegis-ui-runtime` | `ui-foundation` | External | `@littlepress/ui-foundation-aegis` (`/trial`) + `ui-foundation/aegis/spec/runtime/aegis-quickjs-ui/2.0.0/` | Web/Android/iOS Aegis hosts, `generation/aegis-check` | Declarative React/Preact-to-DOM/SVG/Canvas/3D sandboxed runtime with live `environment` appearance updates and `report`/`content_size` envelopes |
-| `foundation.renderer-web` | `ui-foundation` | External | `@littlepress/renderer-web` + CSS | Web Hosts, `website`, `playground`, DSH plugin | Full component renderer, `readA2uiSurfaceState`, `createSurfaceStream()`, `LittlePressAppearance`, `locateComponent()` |
-| `foundation.relationship-graph-web` | `ui-foundation` | Module | `@littlepress/renderer-web/internal/relationship-graph` | `playground` | QuickJS-hosted semantic relationship graph with Host-owned node data |
+| `foundation.aegis-runtime` | `ui-foundation` | External | `@littlepress/aegis` + `ui-foundation/aegis/spec/runtime/aegis-quickjs-2d/1.0.0/` | Web/Android/iOS Aegis hosts, `playground` | Sandboxed QuickJS Worker with bounded 2D drawing, state snapshots, optional host ticks, and Host actions |
+| `foundation.aegis-ui-runtime` | `ui-foundation` | External | `@littlepress/aegis` (`/trial`) + `ui-foundation/aegis/spec/runtime/aegis-quickjs-ui/2.0.0/` | Web/Android/iOS Aegis hosts, `generation/aegis-check` | Declarative React/Preact-to-DOM/SVG/Canvas/3D sandboxed runtime with live `environment` appearance updates and `report`/`content_size` envelopes |
+| `foundation.renderer-web` | `ui-foundation` | External | `@littlepress/web` + CSS | Web Hosts, `website`, `playground`, DSH plugin | Full component renderer, `readA2uiSurfaceState`, `createSurfaceStream()`, `LittlePressAppearance`, `locateComponent()` |
+| `foundation.relationship-graph-web` | `ui-foundation` | Module | `@littlepress/web/internal/relationship-graph` | `playground` | QuickJS-hosted semantic relationship graph with Host-owned node data |
 | `foundation.renderer-compose` | `ui-foundation` | Module | `ui-foundation/android` Kotlin/KMP SDK | Android Host, `playground/compose-preview` | Native Compose renderer covering full component catalog, `LittlePressAppearance`, `LittlePressSurfaceStream`, local calculations, and Host actions |
 | `foundation.renderer-swiftui` | `ui-foundation` | Module | `ui-foundation/ios/LittlePressSDK` SwiftPM package | iOS Host, `playground/swiftui-preview` | Native SwiftUI renderer (iOS 18+, decoding iOS 15+) covering full component catalog, `LittlePressAppearance`, `LittlePressSurfaceStream`, local calculations, and Host actions |
 | `atlas.catalog-provider` | `atlas` | Module | `atlas/retrieval` Python API + generated knowledge JSON | `generation`, `playground` | Authoring guidance, recipes, fallback policies, and data-shape rules keyed by component ID |

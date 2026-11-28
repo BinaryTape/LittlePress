@@ -1,6 +1,6 @@
 import variant from '@jitl/quickjs-singlefile-browser-release-sync';
 import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten';
-import { parseAegisUiEnvelope as parseEnvelope, parseAegisState, parseAegisUiEnvironment } from '@littlepress/ui-foundation-contracts/aegis-ui-runtime';
+import { parseAegisUiEnvelope as parseEnvelope, parseAegisState, parseAegisUiEnvironment } from '@littlepress/contracts/aegis-ui-runtime';
 import { UI_LIMITS as limits } from './catalog.js';
 import { createUiSession } from './session.js';
 

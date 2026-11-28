@@ -1,4 +1,4 @@
-import type { ActionOutcome, AnswerAction } from "@littlepress/ui-foundation-contracts";
+import type { ActionOutcome, AnswerAction } from "@littlepress/contracts";
 
 export const CONFIRM_ACTION_NAME = "littlepress.confirm" as const;
 

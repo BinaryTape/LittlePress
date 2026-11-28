@@ -1,4 +1,4 @@
-import type { AegisUiImageLimits } from "@littlepress/ui-foundation-contracts/aegis-ui-runtime";
+import type { AegisUiImageLimits } from "@littlepress/contracts/aegis-ui-runtime";
 
 export const HOST_IMAGE_KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 export const HOST_IMAGE_READ_TIMEOUT_MS = 10_000;

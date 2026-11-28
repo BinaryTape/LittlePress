@@ -10,7 +10,7 @@ import { ANSWER_COMPONENTS } from '../dist/markdown.js';
 import { CONTROL_COMPONENTS, FORM, LPMDX_COMPONENTS } from '../dist/mdx.js';
 import { compilePartial, AnswerStream } from '../dist/streaming.js';
 import { compileAnswerArtifact } from '../dist/artifact.js';
-import { validateContract } from '@littlepress/ui-foundation-contracts';
+import { validateContract } from '@littlepress/contracts';
 import { CATALOG, CONTROLS, CONTROL_ACTIONS, CONTROL_DATA, fold, noMath, noScripts, subtree, words } from './helpers.mjs';
 
 const INERT = new Set([...CONTROL_COMPONENTS, FORM]);

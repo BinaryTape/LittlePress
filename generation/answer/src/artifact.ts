@@ -11,11 +11,11 @@ import { createHash } from 'node:crypto';
 import {
   A2UI_PROTOCOL_DESCRIPTOR, CONTRACT_VERSION, validateContract,
   type AnswerCompileRequest, type SurfaceArtifact,
-} from '@littlepress/ui-foundation-contracts';
+} from '@littlepress/contracts';
 import {
   LITTLEPRESS_CATALOG_ID, LITTLEPRESS_CATALOG_VERSION, validateCatalogComponent, validateCatalogMessages,
   type CatalogComponentIssue,
-} from '@littlepress/ui-foundation-contracts/catalog-validation';
+} from '@littlepress/contracts/catalog-validation';
 
 import { AnswerCompileError } from './checks.js';
 import { compileAnswer } from './compiler.js';

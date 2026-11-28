@@ -1,7 +1,7 @@
 import {
   PROGRAM_RUNTIME_LIMITS as limits,
   parseAegisEnvelope, parseAegisFrame, parseAegisInput, parseAegisState,
-} from '@littlepress/ui-foundation-contracts/aegis-runtime';
+} from '@littlepress/contracts/aegis-runtime';
 
 const palettes = {
   light: {background:'#ffffff', foreground:'#17212b', muted:'#53657a', accent:'#155eaf', positive:'#176b3b', danger:'#b42318'},

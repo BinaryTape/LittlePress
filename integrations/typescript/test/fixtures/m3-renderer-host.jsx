@@ -1,8 +1,8 @@
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { readA2uiSurfaceState } from "@littlepress/renderer-web";
-import { A2uiSurface } from "@littlepress/renderer-web/react";
-import "@littlepress/renderer-web/styles.css";
+import { readA2uiSurfaceState } from "@littlepress/web";
+import { A2uiSurface } from "@littlepress/web/react";
+import "@littlepress/web/styles.css";
 
 const root = createRoot(document.getElementById("root"));
 window.m3Actions = [];

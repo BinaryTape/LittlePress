@@ -33,11 +33,11 @@ PYTHON_PACKAGES = (
 
 WEB_PACKAGES = {
     "renderer-web": {
-        "package_name": "@littlepress/renderer-web",
+        "package_name": "@littlepress/web",
         "export_name": ".",
     },
     "typescript-contracts": {
-        "package_name": "@littlepress/ui-foundation-contracts",
+        "package_name": "@littlepress/contracts",
         "export_name": "./contracts",
     },
 }

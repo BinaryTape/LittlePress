@@ -206,25 +206,25 @@ if (process.argv.includes("--check")) {
   const existing = await readFile(outputPath, "utf8").catch(() => "");
   if (existing !== source) {
     throw new Error(
-      "Generated icon geometry is stale; run `corepack pnpm --filter @littlepress/renderer-web generate:icons`.",
+      "Generated icon geometry is stale; run `corepack pnpm --filter @littlepress/web generate:icons`.",
     );
   }
   const existingSwift = await readFile(swiftPath, "utf8").catch(() => "");
   if (existingSwift !== swiftSource) {
     throw new Error(
-      "Generated SwiftUI icon geometry is stale; run `corepack pnpm --filter @littlepress/renderer-web generate:icons`.",
+      "Generated SwiftUI icon geometry is stale; run `corepack pnpm --filter @littlepress/web generate:icons`.",
     );
   }
   const existingKotlin = await readFile(kotlinPath, "utf8").catch(() => "");
   if (existingKotlin !== kotlinSource) {
     throw new Error(
-      "Generated Compose icon geometry is stale; run `corepack pnpm --filter @littlepress/renderer-web generate:icons`.",
+      "Generated Compose icon geometry is stale; run `corepack pnpm --filter @littlepress/web generate:icons`.",
     );
   }
   const existingCatalog = await readFile(catalogPath, "utf8").catch(() => "");
   if (existingCatalog !== catalogSource) {
     throw new Error(
-      "The base catalog lp.icon enum is stale; run `corepack pnpm --filter @littlepress/renderer-web generate:icons`.",
+      "The base catalog lp.icon enum is stale; run `corepack pnpm --filter @littlepress/web generate:icons`.",
     );
   }
   console.log(`Icon geometry is up to date (${names.length} icons, ${Object.keys(sortedAliases).length} aliases, ${drawableNames.length} names).`);

@@ -32,7 +32,7 @@ VERSION_FIELDS = {
     "ui-foundation/ios/DemoApp/Sources/Info.plist": r'(<key>CFBundleShortVersionString</key>\s*<string>)[^<]+(</string>)',
 }
 PACKAGE_NAME = (
-    r"littlepress-(?:renderer-web|ui-foundation-(?:aegis|contracts)|harness-integrations)"
+    r"littlepress-(?:web|aegis|contracts|integrations|ui-foundation|harness-integrations)"
     r"|littlepress_(?:ui_foundation|harness_integrations)"
 )
 ARCHIVE_VERSION = re.compile(
@@ -122,11 +122,11 @@ def refresh_locks(paths: list[Path], version: str) -> None:
     run(ROOT / "scripts/release/pack-renderer-web.sh")
     run(
         "corepack", "pnpm", "--dir", ROOT / "ui-foundation/surface/typescript",
-        "--filter", "@littlepress/ui-foundation-contracts", "pack", "--pack-destination", packages,
+        "--filter", "@littlepress/contracts", "pack", "--pack-destination", packages,
     )
     run(
         sys.executable, ROOT / "scripts/release/normalize-npm-archive.py",
-        packages / f"littlepress-ui-foundation-contracts-{version}.tgz",
+        packages / f"littlepress-contracts-{version}.tgz",
     )
     run(ROOT / "scripts/release/pack-aegis-runtime.sh")
     lock_web(PLAYGROUND)
@@ -141,7 +141,7 @@ def refresh_locks(paths: list[Path], version: str) -> None:
         artifacts.mkdir(parents=True)
         for name in ("package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml"):
             shutil.copy2(EXAMPLE / name, frontend)
-        shutil.copy2(packages / f"littlepress-renderer-web-{version}.tgz", artifacts)
+        shutil.copy2(packages / f"littlepress-web-{version}.tgz", artifacts)
         lock_web(frontend)
         shutil.copy2(frontend / "pnpm-lock.yaml", EXAMPLE)
 

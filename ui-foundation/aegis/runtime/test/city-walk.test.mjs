@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
-import {parseAegisFrame} from '@littlepress/ui-foundation-contracts/aegis-runtime';
+import {parseAegisFrame} from '@littlepress/contracts/aegis-runtime';
 
 // A below-minimum text size retired the real runtime before its first frame.
 // Validate actual guest output across locale, resize and Host-confirmed state.

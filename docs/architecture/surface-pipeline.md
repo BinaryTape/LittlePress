@@ -69,7 +69,7 @@ LittlePress only emits downstream UI updates on complete, validated semantic blo
 
 ## 8. Native renderers and Web-first verification
 
-Web (`@littlepress/renderer-web`) is the reference renderer. Android uses Jetpack Compose (with Kotlin Multiplatform `commonMain` sharing), and iOS uses SwiftUI (rendering target iOS 18+, Foundation-only decoding target iOS 15+). Core component rendering never uses a WebView.
+Web (`@littlepress/web`) is the reference renderer. Android uses Jetpack Compose (with Kotlin Multiplatform `commonMain` sharing), and iOS uses SwiftUI (rendering target iOS 18+, Foundation-only decoding target iOS 15+). Core component rendering never uses a WebView.
 
 Each platform maintains its own contract, fallback, visual, and accessibility checks. Web verification does not substitute for native verification.
 

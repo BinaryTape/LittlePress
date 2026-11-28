@@ -62,9 +62,9 @@ uv build --directory "$LP_CHECKOUT/integrations/python" --wheel \
 
 CI=true corepack pnpm --dir "$LP_CHECKOUT/ui-foundation/surface/typescript" install --frozen-lockfile
 corepack pnpm --dir "$LP_CHECKOUT/ui-foundation/surface/typescript" \
-  --filter @littlepress/ui-foundation-contracts build
+  --filter @littlepress/contracts build
 corepack pnpm --dir "$LP_CHECKOUT/ui-foundation/surface/typescript" \
-  --filter @littlepress/ui-foundation-contracts pack \
+  --filter @littlepress/contracts pack \
   --pack-destination "$LP_BUILD/contracts" >/dev/null
 
 # The customer SDK only imports the already-built contracts package. Link that owner package and
@@ -80,7 +80,7 @@ LP_HARNESS_TYPESCRIPT_VERSION="$(jq -er '.devDependencies.typescript' \
 }
 mkdir -p "$LP_CHECKOUT/integrations/typescript/node_modules/@littlepress"
 ln -s "$LP_CHECKOUT/ui-foundation/surface/typescript/packages/contracts" \
-  "$LP_CHECKOUT/integrations/typescript/node_modules/@littlepress/ui-foundation-contracts"
+  "$LP_CHECKOUT/integrations/typescript/node_modules/@littlepress/contracts"
 (
   cd "$LP_CHECKOUT/integrations/typescript"
   node "$LP_CHECKOUT/ui-foundation/surface/typescript/node_modules/typescript/bin/tsc" -p tsconfig.json
@@ -158,11 +158,11 @@ lp_add_wheel foundation-wheel "$LP_WORK/files/$(basename "$LP_FOUNDATION_WHEEL")
 lp_add_wheel python-sdk-wheel "$LP_WORK/files/$(basename "$LP_PYTHON_SDK_WHEEL")" \
   littlepress-harness-integrations
 lp_add_npm typescript-contracts "$LP_WORK/files/$(basename "$LP_CONTRACTS_TGZ")" \
-  @littlepress/ui-foundation-contracts
+  @littlepress/contracts
 lp_add_npm typescript-sdk "$LP_WORK/files/$(basename "$LP_TYPESCRIPT_SDK_TGZ")" \
-  @littlepress/harness-integrations
+  @littlepress/integrations
 lp_add_npm renderer-web "$LP_WORK/files/$(basename "$LP_RENDERER_PATH")" \
-  @littlepress/renderer-web
+  @littlepress/web
 
 jq -s --arg source "$LP_COMMIT" \
   '{schema_version:1,source_commit:$source,source_clean:true,artifacts:.}' \

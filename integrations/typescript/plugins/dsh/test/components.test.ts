@@ -10,10 +10,10 @@ import SystemPrompt, { renderPrompt } from "@deepseek-ai/dsh-system-prompt";
 import Tools from "@deepseek-ai/dsh-tools";
 import { NativeToolExecutor } from "@deepseek-ai/dsh-tool-executor-native";
 import { authoringGuide } from "@littlepress/generation-answer";
-import type { AnswerCompileRequest } from "@littlepress/ui-foundation-contracts";
+import type { AnswerCompileRequest } from "@littlepress/contracts";
 import { Config, ServerConfig } from "../src/config.js";
 import { createLocalAnswerCompiler } from "../src/local-answers.js";
-import { createSurfaceStream } from "@littlepress/renderer-web";
+import { createSurfaceStream } from "@littlepress/web";
 import { PLUGIN_RECORD_TYPE, type PersistedAnswerRecord } from "../src/answer-remote-spec.js";
 import { installComponents, settle, stepTools } from "./dsh.fixtures.js";
 

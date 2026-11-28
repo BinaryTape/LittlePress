@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { Ajv2020 } from "ajv/dist/2020.js";
-import { prepareAegisArtifact } from "@littlepress/ui-foundation-contracts/aegis";
+import { prepareAegisArtifact } from "@littlepress/contracts/aegis";
 
 const corpus = JSON.parse(await readFile(new URL("../../../../contracts/fixtures/aegis-conformance.json", import.meta.url), "utf8"));
 const schema = JSON.parse(await readFile(new URL("../../../../contracts/schema/aegis-contracts.json", import.meta.url), "utf8"));
@@ -64,7 +64,7 @@ test("public entry verifies the requested bytes without executing them", async (
 
 test("program admission works when string code generation is disabled", () => {
   const code = `
-    import { prepareAegisArtifact } from '@littlepress/ui-foundation-contracts/aegis';
+    import { prepareAegisArtifact } from '@littlepress/contracts/aegis';
     const corpus = ${JSON.stringify(corpus)};
     const result = await prepareAegisArtifact({
       artifact: corpus.artifact,

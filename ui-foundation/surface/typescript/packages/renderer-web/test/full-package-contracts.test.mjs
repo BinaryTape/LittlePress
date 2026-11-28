@@ -19,7 +19,7 @@ async function filesUnder(directory) {
 
 test("complete renderer code stays inside the Foundation package", async () => {
   const packageJson = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
-  assert.equal(packageJson.name, "@littlepress/renderer-web");
+  assert.equal(packageJson.name, "@littlepress/web");
   assert.equal(packageJson.dependencies, undefined);
 
   const sources = (await filesUnder(resolve(root, "src"))).filter((file) => [".ts", ".tsx"].includes(extname(file)));

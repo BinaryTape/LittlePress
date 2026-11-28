@@ -87,11 +87,11 @@ pip install littlepress-harness-integrations==1.0.0
 ```
 
 ```bash tab="TypeScript"
-npm install @littlepress/harness-integrations@1.0.0
+npm install @littlepress/integrations@1.0.0
 ```
 
 ```bash tab="React"
-npm install @littlepress/renderer-web@1.0.0 react react-dom
+npm install @littlepress/web@1.0.0 react react-dom
 ```
 
 ### Install from a deployment bundle
@@ -102,9 +102,9 @@ The client manifest lists five version-matched packages under `client/files/`:
 | --- | --- | --- |
 | `foundation-wheel` | `littlepress-ui-foundation` | Python contract and validation foundation package (required by the Python SDK) |
 | `python-sdk-wheel` | `littlepress-harness-integrations` | Python backend SDK (import name `littlepress_integrations`, with `CloudGenerator`, `CloudReportClient`, `HostBridge`, and optional `[langchain]` extra) |
-| `typescript-contracts` | `@littlepress/ui-foundation-contracts` | TypeScript contracts and type definitions |
-| `typescript-sdk` | `@littlepress/harness-integrations` | Node.js / TypeScript backend SDK (includes clients and `HostBridge`) |
-| `renderer-web` | `@littlepress/renderer-web` | React browser renderer package (provides `readA2uiSurfaceState` and `<A2uiSurface>` from `@littlepress/renderer-web/react`) |
+| `typescript-contracts` | `@littlepress/contracts` | TypeScript contracts and type definitions |
+| `typescript-sdk` | `@littlepress/integrations` | Node.js / TypeScript backend SDK (includes clients and `HostBridge`) |
+| `renderer-web` | `@littlepress/web` | React browser renderer package (provides `readA2uiSurfaceState` and `<A2uiSurface>` from `@littlepress/web/react`) |
 
 Install these archives directly from local file paths in your Python backend and React frontend projects:
 
@@ -120,9 +120,9 @@ pip install \
 BUNDLE_DIR=/path/to/littlepress-server-<version>-linux-amd64
 
 npm install \
-  "$BUNDLE_DIR"/client/files/littlepress-ui-foundation-contracts-*.tgz \
-  "$BUNDLE_DIR"/client/files/littlepress-harness-integrations-*.tgz \
-  "$BUNDLE_DIR"/client/files/littlepress-renderer-web-*.tgz
+  "$BUNDLE_DIR"/client/files/littlepress-contracts-*.tgz \
+  "$BUNDLE_DIR"/client/files/littlepress-integrations-*.tgz \
+  "$BUNDLE_DIR"/client/files/littlepress-web-*.tgz
 ```
 
 <Callout title="Public transitive dependencies">

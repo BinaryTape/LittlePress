@@ -3,7 +3,7 @@
  * `createSurface` carrying the initial components and data model; later
  * `updateDataModel` messages address partial updates by JSON Pointer.
  *
- * Parsing and folding these messages belongs to `@littlepress/renderer-web`;
+ * Parsing and folding these messages belongs to `@littlepress/web`;
  * this package only reads the envelope so saved Playground views stay dependency-free.
  */
 export type A2uiBundlePayload = {

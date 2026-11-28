@@ -15,7 +15,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { prepareAegisArtifact } from '@littlepress/ui-foundation-contracts/aegis';
+import { prepareAegisArtifact } from '@littlepress/contracts/aegis';
 
 /** Most script blocks one answer runs (`MAX_ANSWER_SCRIPTS` in the Foundation contracts). */
 export const MAX_SCRIPT_BLOCKS = 3;
@@ -72,8 +72,8 @@ const packageSource: AegisCheckerSource = {
     const resolve = createRequire(import.meta.resolve('@littlepress/generation-aegis-check/ui')).resolve;
     // As `scripts/ui-check.mjs`: the versioned folder first, and for 2.0.0 the unversioned legacy path.
     const candidates = [
-      `@littlepress/ui-foundation-aegis/assets/${RUNTIME_ID}/${version}/manifest.json`,
-      ...(version === RUNTIME_VERSION ? [`@littlepress/ui-foundation-aegis/assets/${RUNTIME_ID}/manifest.json`] : []),
+      `@littlepress/aegis/assets/${RUNTIME_ID}/${version}/manifest.json`,
+      ...(version === RUNTIME_VERSION ? [`@littlepress/aegis/assets/${RUNTIME_ID}/manifest.json`] : []),
     ];
     let failure: unknown;
     for (const specifier of candidates) {

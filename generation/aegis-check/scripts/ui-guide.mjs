@@ -1,7 +1,7 @@
 // Regenerates the part of the authoring guide that lists what a program may use, from the
 // catalog of the built `aegis-quickjs-ui` runtime. `--check` fails when the guide is stale.
 import fs from 'node:fs';
-import { UI_CATALOG } from '@littlepress/ui-foundation-aegis/trial';
+import { UI_CATALOG } from '@littlepress/aegis/trial';
 
 const file = new URL('../src/aegis-ui/authoring-guide.md', import.meta.url);
 const code = names => names.map(name => `\`${name}\``).join(', ');

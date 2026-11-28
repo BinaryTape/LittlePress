@@ -34,11 +34,10 @@ manifest against it before uploading the rehearsal artifact.
   Add `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, and
   `SIGNING_KEY_PASSWORD` to the `release` environment secrets. Use a Central Portal
   user token and an armored OpenPGP signing key. [Central Portal documentation](https://central.sonatype.org/publish/generate-portal-token/)
-- Create the `littlepress` npm organization. Configure a trusted publisher for
-  each package before its first OIDC release. Select `BinaryTape/LittlePress`,
-  `release.yml`, and the `release` environment, and allow `npm publish`.
-  Publish through OIDC within two days of configuring the publisher.
-  [npm documentation](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry)
+- Create the `littlepress` npm organization. For the first release, the
+  organization maintainer needs npm CLI 11.15.0 or later, Node.js 22.14.0 or
+  later, package publish access, and 2FA so the reviewed archives can use
+  [staged publishing](https://docs.npmjs.com/staged-publishing/).
 - For the first PyPI release, create a pending trusted publisher for
   `littlepress-contracts`. Select `BinaryTape/LittlePress`, `release.yml`,
   and the `release` environment. PyPI allows one pending project for this
@@ -60,19 +59,29 @@ manifest against it before uploading the rehearsal artifact.
 ## Publish the prepared files
 
 For the first npm release, download the rehearsal artifact and verify its files,
-then publish the reviewed tarballs as an npm organization maintainer.
+then stage all four reviewed tarballs as an npm organization maintainer. Staging
+does not make version `1.0.0` public until a maintainer approves it with 2FA.
 
 ```bash
 shasum -a 256 -c SHA256SUMS
-npm publish npm/littlepress-contracts-1.0.0.tgz --access public
-npm publish npm/littlepress-aegis-1.0.0.tgz --access public
-npm publish npm/littlepress-web-1.0.0.tgz --access public
-npm publish npm/littlepress-integrations-1.0.0.tgz --access public
+npm stage publish npm/littlepress-contracts-1.0.0.tgz --access public
+npm stage publish npm/littlepress-aegis-1.0.0.tgz --access public
+npm stage publish npm/littlepress-web-1.0.0.tgz --access public
+npm stage publish npm/littlepress-integrations-1.0.0.tgz --access public
 ```
 
-Leave `npm_bootstrap` enabled for the first workflow run so it compares the
-registered package bytes.
-For later releases, clear it to let the npm job publish through OIDC.
+In the Staged Packages tab on npmjs.com, the npm organization owner checks
+the four package names and versions, adds them to one batch, and approves it
+with 2FA. Once the four versions are public, leave `npm_bootstrap=true` when
+the GitHub `publish` stage includes npm. The npm job compares the public
+tarballs with the reviewed rehearsal.
+
+Configure trusted publishers just before the next automated npm release.
+Trusted publishing requires an existing package. For each of the four
+packages, select `BinaryTape/LittlePress`, `release.yml`, and the
+`release` environment, and allow `npm publish`. Set `npm_bootstrap=false`
+and complete the first successful OIDC publish within two days of setup.
+[npm trust prerequisites](https://docs.npmjs.com/cli/commands/npm-trust/#prerequisites) · [Configuration expiry](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry)
 
 Run stage `publish` for the registries ready to upload, using the reviewed
 artifact ID, and approve the registry jobs.

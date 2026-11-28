@@ -4,9 +4,9 @@ import {
   readA2uiSurfaceStateFromMessages,
   rendererCatalogId,
   rendererCatalogVersion,
-} from "@littlepress/renderer-web";
-import { A2uiSurface } from "@littlepress/renderer-web/react";
-import "@littlepress/renderer-web/styles.css";
+} from "@littlepress/web";
+import { A2uiSurface } from "@littlepress/web/react";
+import "@littlepress/web/styles.css";
 
 window.hostActions = [];
 

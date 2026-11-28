@@ -1,4 +1,4 @@
-import { validateContract, type AnswerSource } from "@littlepress/ui-foundation-contracts";
+import { validateContract, type AnswerSource } from "@littlepress/contracts";
 
 /** One finished tool result from the current turn (`PresentationState["sources"]`). */
 export interface ToolSourceText {

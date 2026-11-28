@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
-import {parseAegisFrame, parseAegisInput} from '@littlepress/ui-foundation-contracts/aegis-runtime';
+import {parseAegisFrame, parseAegisInput} from '@littlepress/contracts/aegis-runtime';
 
 // Execute delivered sources and validate their actual wire output, including long gameplay.
 for (const id of ['neon-breaker', 'snake']) test(`${id}: delivery frames, movement, pause and localized inputs share the runtime contract`, async () => {

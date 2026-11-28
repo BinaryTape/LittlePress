@@ -14,7 +14,7 @@ export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const RECORD = path.join(root, 'dist/.build-record.json');
 const ENTRY = path.join(root, 'dist/aegis-ui/index.js');
 // Workspace packages linked into node_modules whose type declarations tsc compiles against.
-const LINKED = ['@littlepress/ui-foundation-contracts', '@littlepress/ui-foundation-aegis'];
+const LINKED = ['@littlepress/contracts', '@littlepress/aegis'];
 
 function files(directory, keep) {
   if (!fs.existsSync(directory)) return [];

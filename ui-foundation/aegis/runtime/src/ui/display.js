@@ -1,4 +1,4 @@
-import { parseAegisUiEnvelope as parseEnvelope, parseAegisState, AEGIS_UI_HOST_LIMITS as hostLimits } from '@littlepress/ui-foundation-contracts/aegis-ui-runtime';
+import { parseAegisUiEnvelope as parseEnvelope, parseAegisState, AEGIS_UI_HOST_LIMITS as hostLimits } from '@littlepress/contracts/aegis-ui-runtime';
 import { UI_LIMITS as limits, HTML_NS, SVG_NS, SCENE_MODULE, HOST_IMAGE_TAG, CANVAS_EXPORT_TAG } from './catalog.js';
 import { createProtocol, ProtocolError } from './protocol.js';
 import { stylesheet } from './styles.js';

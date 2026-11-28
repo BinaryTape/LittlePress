@@ -35,4 +35,4 @@ node ../scripts/catalog-themes.mjs --check
 corepack pnpm test
 # Both package test commands build their outputs; the renderer also checks both
 # React type versions. Only the contracts package needs a separate type check.
-corepack pnpm --filter @littlepress/ui-foundation-contracts typecheck
+corepack pnpm --filter @littlepress/contracts typecheck

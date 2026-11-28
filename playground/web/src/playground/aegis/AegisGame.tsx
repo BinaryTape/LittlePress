@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { mountAegis, type AegisHandle } from "@littlepress/ui-foundation-aegis";
-import { parseAegisState } from "@littlepress/ui-foundation-contracts/aegis-runtime";
+import { mountAegis, type AegisHandle } from "@littlepress/aegis";
+import { parseAegisState } from "@littlepress/contracts/aegis-runtime";
 import { useInterfaceLanguage, useUiText } from "../../shared/useInterfaceLanguage";
 import { runtime, allowedRuntimeKeys, bootstrapUrl, readAsset } from "./aegisDelivery";
 import { Button } from "@/components/ui/button";

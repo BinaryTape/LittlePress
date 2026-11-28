@@ -13,12 +13,12 @@ The example isolates the browser frontend from the LittlePress server container 
 | --- | --- |
 | `app.py` | Example FastAPI BFF that holds `LITTLEPRESS_API_TOKEN`, calls LittlePress via `CloudGenerator` (Widget) and `CloudReportClient` (Report), and forwards SSE events to the browser |
 | `store.py` | Local JSON result store (`JsonResultStore`) that persists a result only after receiving a `completed` terminal event and passing protocol and catalog checks |
-| `frontend/src/App.tsx` | React + Vite frontend that reads the installed renderer constants from `@littlepress/renderer-web`, renders artifacts with `<A2uiSurface>`, and posts button actions back to the BFF |
+| `frontend/src/App.tsx` | React + Vite frontend that reads the installed renderer constants from `@littlepress/web`, renders artifacts with `<A2uiSurface>`, and posts button actions back to the BFF |
 | `langchain_fixed_material.py` | Standalone single-file script demonstrating `report_node` with fixed input material and no extra service |
 
 Before starting the servers, note how the four core flows work across the frontend, BFF, and LittlePress server:
 
-1. **Render target negotiation (`render_target`)**: The frontend imports `rendererProtocolVersion`, `rendererCatalogId`, and `rendererCatalogVersion` from `@littlepress/renderer-web` and sends them to the BFF. After verifying the target against `generator.list_catalogs()`, the BFF attaches `render_target` (with `protocol: "a2ui"`, `protocol_version`, `catalog: {id, version}`, and `capabilities: []`) to **Widget** requests (`POST /v1/widget-generations`). Note that **Report** requests (`POST /v1/report-generations`) do not accept `render_target` (passing it returns `422`).
+1. **Render target negotiation (`render_target`)**: The frontend imports `rendererProtocolVersion`, `rendererCatalogId`, and `rendererCatalogVersion` from `@littlepress/web` and sends them to the BFF. After verifying the target against `generator.list_catalogs()`, the BFF attaches `render_target` (with `protocol: "a2ui"`, `protocol_version`, `catalog: {id, version}`, and `capabilities: []`) to **Widget** requests (`POST /v1/widget-generations`). Note that **Report** requests (`POST /v1/report-generations`) do not accept `render_target` (passing it returns `422`).
 2. **Stream forwarding & terminal persistence**: The BFF forwards SSE events to the browser. Intermediate `progress` and `surface` events are treated as drafts; the BFF writes to `saved-results/` only when `event: "completed"` arrives and passes `_checked_artifact`, ensuring failed or cancelled drafts never overwrite a previous completed result.
 3. **Automatic cancellation on browser disconnect**: When a user clicks cancel or closes the browser tab, `http_request.is_disconnected()` triggers `await stream.aclose()` in the BFF. Closing an unfinished SDK stream automatically sends `POST /v1/.../{run_id}/cancel` to the LittlePress server.
 4. **Button action callbacks & idempotency (`HostBridge`)**: Clicking an action button on a saved Widget (such as `ticket.escalate`) triggers `<A2uiSurface actionHandler={...}>`, which POSTs the action `name`, `payload`, `itemId`, and `invocationId` to `/api/saved/{saved_id}/actions` on the BFF. The BFF calls `HostBridge.attach(request, artifact).dispatch(...)` to verify the declared action, data bindings, and `invocation_id` idempotency before running your handler.
@@ -53,7 +53,7 @@ export LITTLEPRESS_GENERATION_ENGINE="offline"
 uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
-`uv sync --frozen --no-dev` installs the locked third-party Python dependencies from `uv.lock`, and `uv pip install` installs the two bundled LittlePress wheels into the same `.venv`. Pass `--no-sync` to `uv run` so `uv` does not re-sync `.venv` against `pyproject.toml` and remove the wheels. On the frontend, `frontend/pnpm-workspace.yaml` maps `@littlepress/renderer-web` to `../../../client/files/littlepress-renderer-web-1.0.0.tgz`.
+`uv sync --frozen --no-dev` installs the locked third-party Python dependencies from `uv.lock`, and `uv pip install` installs the two bundled LittlePress wheels into the same `.venv`. Pass `--no-sync` to `uv run` so `uv` does not re-sync `.venv` against `pyproject.toml` and remove the wheels. On the frontend, `frontend/pnpm-workspace.yaml` maps `@littlepress/web` to `../../../client/files/littlepress-web-1.0.0.tgz`.
 
 In a second terminal, start the Vite dev server (`frontend/vite.config.ts` proxies `/api` to `http://127.0.0.1:8000`):
 
@@ -114,8 +114,8 @@ import {
   rendererCatalogId,
   rendererCatalogVersion,
   rendererProtocolVersion,
-} from "@littlepress/renderer-web";
-import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/renderer-web/react";
+} from "@littlepress/web";
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/web/react";
 
 // 1. Read protocol and catalog constants from the installed browser renderer
 const renderer = {
@@ -166,7 +166,7 @@ The BFF response supplies an explicit `outcome` from its saved business receipt.
 
 Open `http://127.0.0.1:5173` and verify each behavior in order:
 
-1. **Catalog version match**: The header displays `Renderer and service catalog match.`, confirming that the frontend's `@littlepress/renderer-web` catalog version is listed in `GET /v1/catalogs` on the server.
+1. **Catalog version match**: The header displays `Renderer and service catalog match.`, confirming that the frontend's `@littlepress/web` catalog version is listed in `GET /v1/catalogs` on the server.
 2. **Generate and reopen Widget & Report results**: Click **Generate Widget** and **Generate Report**. Completed runs appear under **Saved results** on the left; refreshing the page or clicking a saved entry reopens the artifact without re-running generation.
 3. **Formal failure preserves the previous result**: Click **Show formal failure** (which sends a Report request with both `answer` and `data` omitted). The banner shows the `422` validation message while keeping the previously opened successful result intact.
 4. **Stream cancellation**: Click **Cancel current stream** (or close the browser tab) while a run is `waiting` or `partial`. The frontend aborts the request and the BFF cancels the upstream run.

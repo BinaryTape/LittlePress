@@ -1,6 +1,6 @@
 import type { Context } from "@deepseek-ai/cordis";
-import { CloudAnswerCompiler, CloudGenerator } from "@littlepress/harness-integrations/cloud";
-import type { Generator } from "@littlepress/ui-foundation-contracts";
+import { CloudAnswerCompiler, CloudGenerator } from "@littlepress/integrations/cloud";
+import type { Generator } from "@littlepress/contracts";
 import { apiBaseUrl, ServerConfig, type ApiConfig } from "./config.js";
 import { SERVICE_NAME, useCustomSettingsPage } from "./service.js";
 

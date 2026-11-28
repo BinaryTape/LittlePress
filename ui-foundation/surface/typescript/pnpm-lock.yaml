@@ -17,7 +17,7 @@ importers:
 
   ../../aegis/runtime:
     dependencies:
-      '@littlepress/ui-foundation-contracts':
+      '@littlepress/contracts':
         specifier: workspace:1.0.0
         version: link:../../surface/typescript/packages/contracts
     devDependencies:
@@ -64,7 +64,7 @@ importers:
       '@jitl/quickjs-singlefile-browser-release-sync':
         specifier: 0.32.0
         version: 0.32.0
-      '@littlepress/ui-foundation-contracts':
+      '@littlepress/contracts':
         specifier: workspace:1.0.0
         version: link:../contracts
       '@types/react':

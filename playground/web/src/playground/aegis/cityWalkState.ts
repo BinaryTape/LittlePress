@@ -1,4 +1,4 @@
-import type { AegisState } from "@littlepress/ui-foundation-contracts/aegis-runtime";
+import type { AegisState } from "@littlepress/contracts/aegis-runtime";
 
 export type Period = "morning" | "afternoon";
 export type Place = {

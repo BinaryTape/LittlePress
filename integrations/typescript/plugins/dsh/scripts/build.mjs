@@ -329,7 +329,7 @@ if (existingThirdPartyDir?.isDirectory()) {
   }
 }
 await mkdir(thirdPartyLicenseOut, { recursive: true });
-await copyFile(fileURLToPath(import.meta.resolve("@littlepress/renderer-web/licenses/LUCIDE-LICENSE.txt")), resolve(output, "licenses/LUCIDE-LICENSE.txt"));
+await copyFile(fileURLToPath(import.meta.resolve("@littlepress/web/licenses/LUCIDE-LICENSE.txt")), resolve(output, "licenses/LUCIDE-LICENSE.txt"));
 await copyFile(resolve(repositoryRoot, "ui-foundation/surface/licenses/APACHE-2.0.txt"), resolve(thirdPartyLicenseOut, "A2UI-APACHE-2.0.txt"));
 
 const generatedNoticeLines = [];
@@ -354,7 +354,7 @@ for (const version of AEGIS_UI_VERSIONS) {
   await mkdir(aegisAssetOut, { recursive: true });
   for (const file of AEGIS_UI_ASSETS) {
     await copyFile(
-      fileURLToPath(import.meta.resolve(`@littlepress/ui-foundation-aegis/assets/aegis-quickjs-ui/${version}/${file}`)),
+      fileURLToPath(import.meta.resolve(`@littlepress/aegis/assets/aegis-quickjs-ui/${version}/${file}`)),
       resolve(aegisAssetOut, file),
     );
   }

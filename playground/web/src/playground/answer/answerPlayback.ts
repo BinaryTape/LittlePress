@@ -1,4 +1,4 @@
-import type { SurfaceStream, SurfaceStreamResult } from "@littlepress/renderer-web";
+import type { SurfaceStream, SurfaceStreamResult } from "@littlepress/web";
 import { apiBaseUrl } from "../playgroundApi.ts";
 import { isRecord, readHttpFailure, serviceFailureText, sseBlocks, sseData } from "../flow/serviceStream.ts";
 import type { AnswerAction, AnswerFormat } from "./answerSamples.ts";

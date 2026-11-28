@@ -1,13 +1,13 @@
-import { CloudHttpError } from "@littlepress/harness-integrations/cloud";
+import { CloudHttpError } from "@littlepress/integrations/cloud";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { build } from "esbuild";
-import { rendererCatalogId, rendererCatalogVersion } from "@littlepress/renderer-web";
-import { baseCatalogManifest, calculationFunctionCatalog, validateContract, type GenerateRequest, type GenerationEvent, type Generator } from "@littlepress/ui-foundation-contracts";
-import type { A2uiComponent, A2uiSurfaceState } from "@littlepress/renderer-web";
+import { rendererCatalogId, rendererCatalogVersion } from "@littlepress/web";
+import { baseCatalogManifest, calculationFunctionCatalog, validateContract, type GenerateRequest, type GenerationEvent, type Generator } from "@littlepress/contracts";
+import type { A2uiComponent, A2uiSurfaceState } from "@littlepress/web";
 
 import { executeWidget, type WidgetMaterials } from "../src/widget.js";
 import { readWidgetArtifact } from "../src/artifact.js";
@@ -19,7 +19,7 @@ const renderer = await build({
   stdin: {
     contents: `import { createElement } from "react";
       import { renderToStaticMarkup } from "react-dom/server";
-      import { Surface, rendererRegistry } from "@littlepress/renderer-web/internal/dsh";
+      import { Surface, rendererRegistry } from "@littlepress/web/internal/dsh";
       export function render(state) {
         return renderToStaticMarkup(createElement(Surface, { state, registry: rendererRegistry, layout: "flow", frame: "card" }));
       }`,

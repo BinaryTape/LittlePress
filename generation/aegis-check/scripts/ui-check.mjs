@@ -10,8 +10,8 @@ import { checkUiProgram } from '@littlepress/generation-aegis-check/ui';
 
 async function runtimePin(target) {
   const candidates = [
-    `@littlepress/ui-foundation-aegis/assets/${target.runtimeId}/${target.runtimeVersion}/manifest.json`,
-    ...(target.runtimeVersion === '2.0.0' ? [`@littlepress/ui-foundation-aegis/assets/${target.runtimeId}/manifest.json`] : []),
+    `@littlepress/aegis/assets/${target.runtimeId}/${target.runtimeVersion}/manifest.json`,
+    ...(target.runtimeVersion === '2.0.0' ? [`@littlepress/aegis/assets/${target.runtimeId}/manifest.json`] : []),
   ];
   for (const specifier of candidates) {
     try {

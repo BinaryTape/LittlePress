@@ -9,14 +9,14 @@ question + answer / JSON data + instructions
   -> official Widget or Report generation contract
   -> Playground service relay
   -> public SurfaceArtifact or locally checked Report display document
-  -> isolated Web preview (@littlepress/renderer-web)
+  -> isolated Web preview (@littlepress/web)
 ```
 
 ## Capabilities and Boundaries
 
 - **Live and offline generation**: Widget and Report submit user materials to the official generation service `/v1` API via `playground/service` (`engine=offline` uses the same SDK path).
 - **Presets and browser-local history**: Opening saved presets never calls models. Completed Widget and Report runs persist in browser `localStorage` so they can be reopened from History after a refresh.
-- **Official renderer only**: Widget renders public `SurfaceArtifact` payloads and Report validates its display document with `reportLoader.ts`; both render through `@littlepress/renderer-web` inside Shadow DOM rather than bespoke Playground UI.
+- **Official renderer only**: Widget renders public `SurfaceArtifact` payloads and Report validates its display document with `reportLoader.ts`; both render through `@littlepress/web` inside Shadow DOM rather than bespoke Playground UI.
 - **Optional read-only diagnostics**: Disabled by default. When enabled on `playground/service`, runs with a `run_id` display a "View diagnostics" dialog querying `GET /api/internal/diagnostics/runs/{run_id}` with the Playground token.
 
 ## Workspace Routes
@@ -31,7 +31,7 @@ question + answer / JSON data + instructions
 
 ### Aegis Runtime Asset Setup
 
-`scripts/release/pack-aegis-runtime.sh` builds `@littlepress/ui-foundation-aegis` into `build/packages/littlepress-ui-foundation-aegis-1.0.0.tgz`, installed via `pnpm-workspace.yaml`. Vite serves `/program-assets/` from the installed package's `assets/*`. By default (`VITE_LITTLEPRESS_PROGRAM_BOOTSTRAP_URL` unset), Web verifies same-origin fixed assets fetched with `credentials: "same-origin"` (programs never receive cookies) and constructs an embedded sandbox; hosts with strict CSP can follow [Partner Aegis Docs](content/docs/en/foundation/aegis.mdx#web-runtime). Setting `VITE_LITTLEPRESS_PROGRAM_BOOTSTRAP_URL` uses an isolated HTTPS origin with anonymous CORS and SRI.
+`scripts/release/pack-aegis-runtime.sh` builds `@littlepress/aegis` into `build/packages/littlepress-aegis-1.0.0.tgz`, installed via `pnpm-workspace.yaml`. Vite serves `/program-assets/` from the installed package's `assets/*`. By default (`VITE_LITTLEPRESS_PROGRAM_BOOTSTRAP_URL` unset), Web verifies same-origin fixed assets fetched with `credentials: "same-origin"` (programs never receive cookies) and constructs an embedded sandbox; hosts with strict CSP can follow [Partner Aegis Docs](content/docs/en/foundation/aegis.mdx#web-runtime). Setting `VITE_LITTLEPRESS_PROGRAM_BOOTSTRAP_URL` uses an isolated HTTPS origin with anonymous CORS and SRI.
 
 ## Service Proxying
 

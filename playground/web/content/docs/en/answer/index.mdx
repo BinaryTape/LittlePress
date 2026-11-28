@@ -23,7 +23,7 @@ What it draws: headings; paragraphs with bold, italic, strikethrough, inline cod
 ## Compile in your backend [#host]
 
 ```ts tab="TypeScript" tab-group="language"
-import { AnswerStream, CloudAnswerCompiler } from "@littlepress/harness-integrations";
+import { AnswerStream, CloudAnswerCompiler } from "@littlepress/integrations";
 
 const compiler = new CloudAnswerCompiler({ baseUrl: process.env.LITTLEPRESS_BASE_URL!, apiToken: process.env.LITTLEPRESS_API_KEY });
 const stream = new AnswerStream({ compiler, surfaceId: "answer_8f2c", locale: "en-US" });
@@ -56,8 +56,8 @@ Each call is stateless: no run is stored, and a retry is the same request again.
 ## Draw it in the app [#app]
 
 ```tsx tab="Web" tab-group="platform"
-import { createSurfaceStream } from "@littlepress/renderer-web";
-import { A2uiSurface } from "@littlepress/renderer-web/react";
+import { createSurfaceStream } from "@littlepress/web";
+import { A2uiSurface } from "@littlepress/web/react";
 
 const stream = createSurfaceStream();
 // For each message from your backend:
@@ -95,7 +95,7 @@ Each call returns `applied` with the revision now drawn, `ignored` for a late or
 ### Links and Host image loading [#app-links-images]
 
 - **Links and explicit Host rejection**: When `actionHandler.canHandle` returns `false` for `openUrl` (or no `actionHandler` is passed), the renderer opens `http:`, `https:`, `mailto:`, and `tel:` through the platform default opener (on Web, `http(s)` anchors open with `target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"`). To **reject** or intercept a link in your app, return `true` from `canHandle` for `openUrl` and return a failure outcome (or handle it) inside `execute`. On Web, Host-handled links render as `<button type="button">` with no native `<a href>`, so right-click and middle-click cannot bypass Host rejection, and links stay pending without `<a href>` while the surface is streaming. Non-executable custom schemes (such as `myapp://…`) and raster `data:image/*` links (`png`, `jpeg`, `gif`, `webp`, `avif`, `bmp`) are forwarded to `actionHandler` when `canHandle` returns `true` and stay inert when declined (never opened by the default opener). Executable or scriptable schemes (`javascript:`, `vbscript:`, `data:text/html`, `data:image/svg+xml`) are always rendered inert and never reach `actionHandler` or the default opener.
-- **Images (`images` / `imageLoader`)**: Every image surface (`lp.image`, `lp.media-frame`, `lp.avatar`, editorial/gallery media, `ImagePreview`, and citation/entity badges) uses the same Host image entry point. Valid `http://`, `https://`, and `data:image/*` URLs are allowed while executable schemes (`javascript:`, `vbscript:`, `data:text/html`) are blocked. On Web, omitting `imageLoader` uses `images[url]` when supplied or renders `<img referrerPolicy="no-referrer">` directly; passing `imageLoader` (`SurfaceImageLoader` from `@littlepress/renderer-web/react`) routes every image through it (taking precedence over `images`), and returning `null` keeps the placeholder and blocks full-screen preview without falling back to `images` or the raw URL. On Android and iOS, `imageLoader` remains active in read-only surfaces, and `CoilWidgetImageLoader` / `KingfisherWidgetImageLoader` allow `http` and `https` by default (configurable via `allowedSchemes`) while re-checking `allowsUrl` / `allowsURL` on every redirect hop.
+- **Images (`images` / `imageLoader`)**: Every image surface (`lp.image`, `lp.media-frame`, `lp.avatar`, editorial/gallery media, `ImagePreview`, and citation/entity badges) uses the same Host image entry point. Valid `http://`, `https://`, and `data:image/*` URLs are allowed while executable schemes (`javascript:`, `vbscript:`, `data:text/html`) are blocked. On Web, omitting `imageLoader` uses `images[url]` when supplied or renders `<img referrerPolicy="no-referrer">` directly; passing `imageLoader` (`SurfaceImageLoader` from `@littlepress/web/react`) routes every image through it (taking precedence over `images`), and returning `null` keeps the placeholder and blocks full-screen preview without falling back to `images` or the raw URL. On Android and iOS, `imageLoader` remains active in read-only surfaces, and `CoilWidgetImageLoader` / `KingfisherWidgetImageLoader` allow `http` and `https` by default (configurable via `allowedSchemes`) while re-checking `allowsUrl` / `allowsURL` on every redirect hop.
 
 ### Saving downloads in the app [#app-downloads]
 
@@ -178,7 +178,7 @@ Your model writes LP-MDX only when its system prompt says how. `GET /v1/answers/
 The guide names no action and no data key. Add your own section after it: your instructions for this answer, the actions it may name, and the keys of `data` it may read. The SDKs write that section for you, and both write the same text:
 
 ```ts tab="TypeScript" tab-group="language"
-import { CloudAnswerCompiler, answerSystemPrompt } from "@littlepress/harness-integrations";
+import { CloudAnswerCompiler, answerSystemPrompt } from "@littlepress/integrations";
 
 const compiler = new CloudAnswerCompiler({ baseUrl: process.env.LITTLEPRESS_BASE_URL!, apiToken: process.env.LITTLEPRESS_API_KEY });
 const guide = await compiler.getAuthoringGuide();                 // once, then keep it
@@ -423,7 +423,7 @@ function App() {
 - Everything between `<script-block …>` and the first `</script-block>` is the program, taken verbatim: no Markdown and no tags are read inside it. The one exception is a code fence around the whole program, as models often write it: when the program is a single ```` ``` ````, ```` ```jsx ```` or ```` ```tsx ```` fence with nothing but blank lines outside it, the fence lines are removed. Start the tag on its own line and always close it. `fallback` is a one-sentence readable alternative (up to 4,096 characters); it is required.
 - The server checks each finished program with the Aegis UI checker in a child process, never in its own: it compiles the JSX and tries one run in the same QuickJS runtime the app uses. A program that passes becomes an `LPAegisBlock_Default` whose `artifact` is an [`AegisArtifact`](../foundation/aegis.mdx#artifact) for runtime `aegis-quickjs-ui` 2.0.0 with the checked runtime's `manifest_sha256`, no `inputs`, `outputs`, `required_actions` or `client_effects`, and `fallback` set to the block's text. The compiled program itself is not in the surface: it comes back in the artifact's [`scripts`](#lp-mdx-script-assets).
 - The optional `title` gives the program a plain-text heading. Use `chrome="none"` for an open block. The heading and fallback stay readable when the app has no runtime or program bytes.
-- The optional Aegis SDKs provide an adapter for each renderer hook. Call `createAnswerAegisRenderer` from `@littlepress/ui-foundation-aegis/react` on Web or `ai.littlepress.sdk.aegis` on Android. On iOS, call `createAnswerAegisBuilder` from `LittlePressAegis`. Provide a reader scoped to this answer and match the installed runtime by ID, version and manifest hash. Clear the iOS store when leaving or replacing the answer.
+- The optional Aegis SDKs provide an adapter for each renderer hook. Call `createAnswerAegisRenderer` from `@littlepress/aegis/react` on Web or `ai.littlepress.sdk.aegis` on Android. On iOS, call `createAnswerAegisBuilder` from `LittlePressAegis`. Provide a reader scoped to this answer and match the installed runtime by ID, version and manifest hash. Clear the iOS store when leaving or replacing the answer.
 - A program is self-contained. It cannot read your `data`, write outputs, or call your actions (`lp.invoke` and `lp.setOutput` are refused); use buttons and controls in the answer for that.
 - An `svg` is drawn by a program the server writes for it. It ends at the `</svg>` that closes it: one inside a comment, a CDATA section or a quoted attribute value does not count. When an attribute is missing its closing quote, so the quotes never balance, the drawing ends at the first `</svg>` after the broken quote instead; this is decided once the answer is done, and until then nothing of the drawing shows. A drawing with either problem is not well-formed XML and shows only its fallback text; the text after it is unaffected. The markup is parsed as XML (one `svg` root; comments are dropped and CDATA sections are text; a DTD, entity declaration or processing instruction is refused) and handed to the program as data, never as code; `desc` and `metadata` are not drawn. `use` is replaced by a copy of what it names, a `symbol` by a nested `svg` with the symbol's `viewBox`; event attributes (`on…`), `class`, `href` and attributes from other namespaces are dropped; a `style` string becomes a style object. Its fallback text is its `aria-label`, else its first `title`, else `Image`, and it gets `role="img"` with that label unless it has an `aria-label` or `aria-hidden="true"`. Tags and attributes the Aegis display does not draw are left out by the display.
 - At most 3 blocks are drawn per answer, counted in document order as the renderers count them: each drawn block counts, hidden by `visible` or not, so a block in each of four list items draws three. A block that falls back does not count.
@@ -439,7 +439,7 @@ An artifact whose answer draws script blocks carries `scripts`: one entry per di
 `AnswerStream` makes that possible: a compile that brings a program the Host has not been handed yet is always delivered as a snapshot whose `scripts` hold it, never as an update, whether the block appears while the answer streams or in the final compile. Updates only ever need programs already handed out in an earlier snapshot. Your listeners are called in order but not awaited, so put the frames in one queue and work through it: store a snapshot's `scripts`, then forward the frame.
 
 ```ts tab="TypeScript" tab-group="language"
-import { AnswerStream, CloudAnswerCompiler } from "@littlepress/harness-integrations";
+import { AnswerStream, CloudAnswerCompiler } from "@littlepress/integrations";
 
 const compiler = new CloudAnswerCompiler({ baseUrl: process.env.LITTLEPRESS_BASE_URL!, apiToken: process.env.LITTLEPRESS_API_KEY });
 const stream = new AnswerStream({ compiler, surfaceId: messageId, locale: "en-US", format: "lp-mdx", actions, data });

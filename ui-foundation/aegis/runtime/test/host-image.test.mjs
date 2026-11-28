@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { parseAegisUiRuntimeManifest } from "@littlepress/ui-foundation-contracts/aegis-ui-runtime";
+import { parseAegisUiRuntimeManifest } from "@littlepress/contracts/aegis-ui-runtime";
 import {
   inspectHostImage, inspectExportPng, sanitizeExportPngFilename, prewarmAegisRuntime, releasePrewarmedAegisRuntime,
 } from "../dist/index.js";

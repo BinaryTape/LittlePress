@@ -6,7 +6,7 @@ import type {
   GenerateRequest,
   SurfaceState,
   SurfaceArtifact,
-} from "@littlepress/ui-foundation-contracts/contracts";
+} from "@littlepress/contracts/contracts";
 import type { ServiceStreamFailure } from "../serviceStream.ts";
 import type { ServiceRunIdentity } from "../serviceModels.ts";
 import type { HistoryUsage } from "../history/historyUsage.ts";

@@ -5,15 +5,15 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@littlepress/renderer-web': file:../../../client/files/littlepress-renderer-web-1.0.0.tgz
+  '@littlepress/web': file:../../../client/files/littlepress-web-1.0.0.tgz
 
 importers:
 
   .:
     dependencies:
-      '@littlepress/renderer-web':
-        specifier: file:../../../client/files/littlepress-renderer-web-1.0.0.tgz
-        version: file:../../../client/files/littlepress-renderer-web-1.0.0.tgz(react@18.3.1)
+      '@littlepress/web':
+        specifier: file:../../../client/files/littlepress-web-1.0.0.tgz
+        version: file:../../../client/files/littlepress-web-1.0.0.tgz(react@18.3.1)
       '@vitejs/plugin-react':
         specifier: 4.3.3
         version: 4.3.3(vite@5.4.10)
@@ -276,8 +276,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@littlepress/renderer-web@file:../../../client/files/littlepress-renderer-web-1.0.0.tgz':
-    resolution: {integrity: sha512-PZQps2feK84Xy3HMeiHAJEfTnZSkP+vozWVYUTwwKav0SSwQ0G63sE8sU0mzpFqqPOAY0bAWcWKH4XquI6HoMw==, tarball: file:../../../client/files/littlepress-renderer-web-1.0.0.tgz}
+  '@littlepress/web@file:../../../client/files/littlepress-web-1.0.0.tgz':
+    resolution: {integrity: sha512-GF6q65VVfNjT5AZ6I8lJLb/nfBrKwWBXpc8kYqTeaY46BjYuh5L9KvqltmvG/L2bMVSTtvEcOJqWY7QGevoWhw==, tarball: file:../../../client/files/littlepress-web-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^18.3.1 || ^19.0.0
@@ -821,7 +821,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@littlepress/renderer-web@file:../../../client/files/littlepress-renderer-web-1.0.0.tgz(react@18.3.1)':
+  '@littlepress/web@file:../../../client/files/littlepress-web-1.0.0.tgz(react@18.3.1)':
     dependencies:
       react: 18.3.1
 

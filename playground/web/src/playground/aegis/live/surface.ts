@@ -2,7 +2,7 @@
 // Mounting goes through the same SDK entry a customer App uses (admission, sandboxed frame,
 // QuickJS Worker); this file only supplies the Host side: state, actions and events.
 
-import { mountAegis } from '@littlepress/ui-foundation-aegis';
+import { mountAegis } from '@littlepress/aegis';
 
 export interface HostMeta {
   inputs?: Record<string, { type: string; nullable?: boolean }>;

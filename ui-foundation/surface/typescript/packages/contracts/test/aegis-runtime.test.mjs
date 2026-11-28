@@ -6,7 +6,7 @@ import {
   PROGRAM_RUNTIME_LIMITS, AegisRuntimeError,
   parseAegisRuntimeManifest, parseAegisEnvelope, parseAegisFrame,
   parseAegisState, parseAegisInput, parseAegisActionOutcome,
-} from "@littlepress/ui-foundation-contracts/aegis-runtime";
+} from "@littlepress/contracts/aegis-runtime";
 
 const corpus = JSON.parse(await readFile(new URL("../../../../contracts/fixtures/aegis-runtime-conformance.json", import.meta.url), "utf8"));
 const parsers = {
@@ -142,7 +142,7 @@ test("no getters, toJSON, cycles, nonfinite values or excessive depth enter pars
 
 test("public parser works with string code generation disabled", () => {
   const code = `
-    import { parseAegisEnvelope } from '@littlepress/ui-foundation-contracts/aegis-runtime';
+    import { parseAegisEnvelope } from '@littlepress/contracts/aegis-runtime';
     const value = ${JSON.stringify(corpus.envelope)};
     if (parseAegisEnvelope(value).kind !== 'state') throw new Error('invalid');
     console.log('ready');

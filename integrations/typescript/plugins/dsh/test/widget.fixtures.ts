@@ -1,6 +1,6 @@
-import { rendererCatalogId, rendererCatalogVersion } from "@littlepress/renderer-web";
-import type { A2uiComponent } from "@littlepress/renderer-web";
-import { CONTRACT_VERSION, type GenerateRequest, type GenerationEvent, type SurfaceArtifact } from "@littlepress/ui-foundation-contracts";
+import { rendererCatalogId, rendererCatalogVersion } from "@littlepress/web";
+import type { A2uiComponent } from "@littlepress/web";
+import { CONTRACT_VERSION, type GenerateRequest, type GenerationEvent, type SurfaceArtifact } from "@littlepress/contracts";
 
 /** Canonical API fixtures, with no authoring or compiler dependency. */
 export function artifactFor(

@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION } from "@littlepress/ui-foundation-contracts/contracts";
+import { CONTRACT_VERSION } from "@littlepress/contracts/contracts";
 import { mkdir, readFile } from "node:fs/promises";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { chooseOption, modelOption } from "./menuSelect";

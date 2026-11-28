@@ -1,8 +1,8 @@
 import React, { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { A2uiSurface } from "@littlepress/renderer-web/react";
-import { readA2uiSurfaceState, readA2uiSurfaceStateFromMessages, readPointer, type A2uiMessage } from "@littlepress/renderer-web";
-import "@littlepress/renderer-web/styles.css";
+import { A2uiSurface } from "@littlepress/web/react";
+import { readA2uiSurfaceState, readA2uiSurfaceStateFromMessages, readPointer, type A2uiMessage } from "@littlepress/web";
+import "@littlepress/web/styles.css";
 import artifact from "../../../../ui-foundation/surface/contracts/fixtures/renderer/interactive-quote.json";
 
 const initial = readA2uiSurfaceState(artifact)!;

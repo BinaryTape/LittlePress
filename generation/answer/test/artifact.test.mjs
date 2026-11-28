@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-import { validateContract } from '@littlepress/ui-foundation-contracts';
+import { validateContract } from '@littlepress/contracts';
 
 import { ANSWER_AUTHORING, ANSWER_SOURCE, AnswerRequestRejected, LPMDX_AUTHORING, compileAnswerArtifact } from '../dist/artifact.js';
 import * as api from '../dist/index.js';

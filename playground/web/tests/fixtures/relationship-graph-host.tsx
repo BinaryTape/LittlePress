@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { RelationshipGraph, type RelationshipGraphProgram } from "@littlepress/renderer-web/internal/relationship-graph";
+import { RelationshipGraph, type RelationshipGraphProgram } from "@littlepress/web/internal/relationship-graph";
 import { exampleGraphProgram } from "../../src/playground/flow/widget/relationshipGraph/program";
-import type { AegisArtifact } from "@littlepress/ui-foundation-contracts/aegis";
+import type { AegisArtifact } from "@littlepress/contracts/aegis";
 
 const query = new URLSearchParams(window.location.search);
 const dense = query.has("dense");

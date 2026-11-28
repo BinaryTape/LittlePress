@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import type { GenerateRequest } from "@littlepress/ui-foundation-contracts";
+import type { GenerateRequest } from "@littlepress/contracts";
 
 import {
   CloudGenerator,

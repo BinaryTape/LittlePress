@@ -1,4 +1,4 @@
-import { relationshipGraphRuntime, type RelationshipGraphProgram } from "@littlepress/renderer-web/internal/relationship-graph";
+import { relationshipGraphRuntime, type RelationshipGraphProgram } from "@littlepress/web/internal/relationship-graph";
 
 /** Local hand-authored acceptance asset, not a service generation or authenticated Cloud delivery. */
 export function exampleGraphProgram(locale: "en" | "zh" = "en"): RelationshipGraphProgram {

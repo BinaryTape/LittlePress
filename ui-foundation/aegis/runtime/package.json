@@ -1,5 +1,5 @@
 {
-  "name": "@littlepress/ui-foundation-aegis",
+  "name": "@littlepress/aegis",
   "version": "1.0.0",
   "repository": {
     "type": "git",
@@ -25,7 +25,7 @@
     "test": "corepack pnpm run build && node --test test/*.test.mjs",
     "prepack": "node scripts/licenses.mjs"
   },
-  "dependencies": {"@littlepress/ui-foundation-contracts": "workspace:1.0.0"},
+  "dependencies": {"@littlepress/contracts": "workspace:1.0.0"},
   "peerDependencies": {"react": "^18.3.1 || ^19.0.0"},
   "peerDependenciesMeta": {"react": {"optional": true}},
   "devDependencies": {

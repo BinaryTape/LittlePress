@@ -1,6 +1,6 @@
-import type { AegisArtifact } from "@littlepress/ui-foundation-contracts/aegis";
-import type { AegisActionOutcome, AegisState } from "@littlepress/ui-foundation-contracts/aegis-runtime";
-import type { AegisUiAppearance } from "@littlepress/ui-foundation-contracts/aegis-ui-runtime";
+import type { AegisArtifact } from "@littlepress/contracts/aegis";
+import type { AegisActionOutcome, AegisState } from "@littlepress/contracts/aegis-runtime";
+import type { AegisUiAppearance } from "@littlepress/contracts/aegis-ui-runtime";
 
 export type { AegisUiAppearance };
 

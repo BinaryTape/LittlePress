@@ -18,4 +18,4 @@ export { MathTypesetter, defaultTypesetter, type Typesetter, type MathTypesetter
 export {
   AegisScriptChecker, aegisRunner, defaultScriptChecker, type AegisCheckerSource, type ScriptCheck, type ScriptChecker, type ScriptStatus,
 } from './scripts.js';
-export { LITTLEPRESS_CATALOG_ID, LITTLEPRESS_CATALOG_VERSION } from '@littlepress/ui-foundation-contracts/catalog-validation';
+export { LITTLEPRESS_CATALOG_ID, LITTLEPRESS_CATALOG_VERSION } from '@littlepress/contracts/catalog-validation';

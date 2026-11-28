@@ -28,10 +28,10 @@
   "dependencies": {
     "@base-ui/react": "1.8.0",
     "@littlepress/atlas-lab": "1.0.0",
-    "@littlepress/renderer-web": "1.0.0",
-    "@littlepress/ui-foundation-aegis": "1.0.0",
+    "@littlepress/web": "1.0.0",
+    "@littlepress/aegis": "1.0.0",
     "@littlepress/playground-contracts": "workspace:1.0.0",
-    "@littlepress/ui-foundation-contracts": "1.0.0",
+    "@littlepress/contracts": "1.0.0",
     "class-variance-authority": "0.7.1",
     "cn": "0.4.0",
     "fumadocs-core": "16.15.15",

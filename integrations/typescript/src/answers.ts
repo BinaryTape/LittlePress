@@ -8,7 +8,7 @@ import {
   type JsonObject,
   type SurfaceArtifact,
   type SurfaceUpdate,
-} from "@littlepress/ui-foundation-contracts";
+} from "@littlepress/contracts";
 import { CloudProtocolError, type CloudAnswerCompiler } from "./cloud.js";
 
 /*

@@ -4,8 +4,8 @@ import {
   rendererCatalogId,
   rendererCatalogVersion,
   rendererProtocolVersion,
-} from "@littlepress/renderer-web";
-import { A2uiSurface, type ActionOutcome, type A2uiActionHandler } from "@littlepress/renderer-web/react";
+} from "@littlepress/web";
+import { A2uiSurface, type ActionOutcome, type A2uiActionHandler } from "@littlepress/web/react";
 
 type RendererDeclaration = {
   id: string;

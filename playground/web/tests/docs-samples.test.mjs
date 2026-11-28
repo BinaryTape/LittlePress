@@ -414,13 +414,13 @@ print("contracts-ok")
       language === "en" ? "React: applying incremental messages" : "React：应用增量消息",
     );
     const handlingHostBridgeTs = sample(language, "handling-actions", "TypeScript", "widget");
-    // Verify that every symbol imported from @littlepress/harness-integrations or @littlepress/ui-foundation-contracts
+    // Verify that every symbol imported from @littlepress/integrations or @littlepress/contracts
     // in the handling-actions TS snippet is actually exported by those packages' source files, and that updateData has the 3-arg signature.
     const harnessSource = readFileSync(join(repoRoot, "integrations/typescript/src/host.ts"), "utf8");
     const cloudSource = readFileSync(join(repoRoot, "integrations/typescript/src/cloud.ts"), "utf8");
     const contractsSource = readFileSync(join(repoRoot, "ui-foundation/surface/typescript/packages/contracts/src/contracts.ts"), "utf8");
     for (const symbol of ["HostActionError", "HostBridge", "IdempotencyConflictError"]) {
-      assert.match(harnessSource, new RegExp(`\\b${symbol}\\b`), `harness-integrations exports ${symbol}`);
+      assert.match(harnessSource, new RegExp(`\\b${symbol}\\b`), `@littlepress/integrations exports ${symbol}`);
     }
     assert.match(
       cloudSource,
@@ -428,7 +428,7 @@ print("contracts-ok")
       "CloudGenerator.updateData takes (request, runId, data, signal?) and returns Promise<SurfaceArtifact>",
     );
     for (const symbol of ["ActionEvent", "GenerateRequest", "SurfaceArtifact"]) {
-      assert.match(contractsSource, new RegExp(`\\b${symbol}\\b`), `ui-foundation-contracts exports ${symbol}`);
+      assert.match(contractsSource, new RegExp(`\\b${symbol}\\b`), `@littlepress/contracts exports ${symbol}`);
     }
     const localCheckDir = mkdtempSync(join(webRoot, "node_modules/.cache-docs-tsx-"));
     try {
@@ -448,7 +448,7 @@ print("contracts-ok")
       );
       writeFileSync(
         dtsPath,
-        `declare module "@littlepress/ui-foundation-contracts" {\n  export interface ActionEvent {\n    action_name: string;\n    payload: Record<string, unknown>;\n    item_id: string | null;\n    surface_id: string;\n    revision: number;\n  }\n  export interface GenerateRequest { request_id: string; }\n  export interface SurfaceArtifact { surface_id: string; revision: number; }\n}\ndeclare module "@littlepress/harness-integrations" {\n  import type { ActionEvent, GenerateRequest, SurfaceArtifact } from "@littlepress/ui-foundation-contracts";\n  export class HostActionError extends Error {}\n  export class IdempotencyConflictError extends HostActionError {}\n  export interface ActionInvocation {\n    actionName: string;\n    payload?: Record<string, unknown>;\n    itemId?: string | null;\n    invocationId?: string | null;\n  }\n  export interface AttachedSurfaceHost {\n    dispatch(invocation: ActionInvocation): Promise<unknown>;\n  }\n  export class HostBridge {\n    register(actionName: string, handler: (event: ActionEvent) => unknown | Promise<unknown>): void;\n    attach(request: GenerateRequest, artifact: SurfaceArtifact): AttachedSurfaceHost;\n  }\n}\n`,
+        `declare module "@littlepress/contracts" {\n  export interface ActionEvent {\n    action_name: string;\n    payload: Record<string, unknown>;\n    item_id: string | null;\n    surface_id: string;\n    revision: number;\n  }\n  export interface GenerateRequest { request_id: string; }\n  export interface SurfaceArtifact { surface_id: string; revision: number; }\n}\ndeclare module "@littlepress/integrations" {\n  import type { ActionEvent, GenerateRequest, SurfaceArtifact } from "@littlepress/contracts";\n  export class HostActionError extends Error {}\n  export class IdempotencyConflictError extends HostActionError {}\n  export interface ActionInvocation {\n    actionName: string;\n    payload?: Record<string, unknown>;\n    itemId?: string | null;\n    invocationId?: string | null;\n  }\n  export interface AttachedSurfaceHost {\n    dispatch(invocation: ActionInvocation): Promise<unknown>;\n  }\n  export class HostBridge {\n    register(actionName: string, handler: (event: ActionEvent) => unknown | Promise<unknown>): void;\n    attach(request: GenerateRequest, artifact: SurfaceArtifact): AttachedSurfaceHost;\n  }\n}\n`,
       );
       const rTestPath = join(localCheckDir, `r-test-${language}.tsx`);
       const outDir = join(localCheckDir, "dist");
@@ -543,7 +543,7 @@ export const validWithArtifact = <RefreshableCard initialArtifact={initialArtifa
       // revision 0 -> revision 1 updates customer to "Northwind refreshed" and stale revision 1 is ignored.
       const compiledR = readFileSync(join(outDir, `r-${language}.js`), "utf8")
         .replace(/from\s+["']react["']/g, 'from "./mock-react.mjs"')
-        .replace(/from\s+["']@littlepress\/renderer-web\/react["']/g, 'from "./mock-renderer-react.mjs"');
+        .replace(/from\s+["']@littlepress\/web\/react["']/g, 'from "./mock-renderer-react.mjs"');
       writeFileSync(join(outDir, `r-run-${language}.mjs`), compiledR);
       writeFileSync(
         join(outDir, "mock-renderer-react.mjs"),

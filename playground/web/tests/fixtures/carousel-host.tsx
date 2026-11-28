@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { A2uiSurface } from "@littlepress/renderer-web/react";
-import { readA2uiSurfaceStateFromMessages, type A2uiMessage } from "@littlepress/renderer-web";
-import "@littlepress/renderer-web/styles.css";
+import { A2uiSurface } from "@littlepress/web/react";
+import { readA2uiSurfaceStateFromMessages, type A2uiMessage } from "@littlepress/web";
+import "@littlepress/web/styles.css";
 import fixture from "../../../../ui-foundation/surface/contracts/fixtures/renderer/carousel.json";
 
 // The answer every Foundation renderer draws for LP-MDX carousels and tappable images.

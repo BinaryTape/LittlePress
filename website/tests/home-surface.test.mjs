@@ -4,7 +4,7 @@
 // fails here before it shows up as a broken home page.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readA2uiSurfaceState } from "@littlepress/renderer-web";
+import { readA2uiSurfaceState } from "@littlepress/web";
 import { homeCopy } from "../components/home/copy.ts";
 import { bookshopSurface } from "../components/home/surface.ts";
 

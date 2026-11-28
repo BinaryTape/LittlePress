@@ -41,10 +41,10 @@
   },
   "dependencies": {
     "@littlepress/generation-answer": "1.0.0",
-    "@littlepress/harness-integrations": "1.0.0",
-    "@littlepress/renderer-web": "1.0.0",
-    "@littlepress/ui-foundation-aegis": "1.0.0",
-    "@littlepress/ui-foundation-contracts": "1.0.0"
+    "@littlepress/integrations": "1.0.0",
+    "@littlepress/web": "1.0.0",
+    "@littlepress/aegis": "1.0.0",
+    "@littlepress/contracts": "1.0.0"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-agent": "0.2.2-rc.3 || 0.2.2-rc.5",

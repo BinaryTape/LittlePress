@@ -1,4 +1,4 @@
-import {mountAegis} from '@littlepress/ui-foundation-aegis';
+import {mountAegis} from '@littlepress/aegis';
 
 const inline = new URLSearchParams(location.search).has('inline');
 const runtimeOrigin = inline ? `${location.origin}/runtime` : __RUNTIME_ORIGIN__;

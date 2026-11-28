@@ -17,9 +17,9 @@ VALIDATOR = REPO_ROOT / "scripts/release/validate-client-artifacts.py"
 PACKAGES = {
     "foundation-wheel": "littlepress-ui-foundation",
     "python-sdk-wheel": "littlepress-harness-integrations",
-    "typescript-contracts": "@littlepress/ui-foundation-contracts",
-    "typescript-sdk": "@littlepress/harness-integrations",
-    "renderer-web": "@littlepress/renderer-web",
+    "typescript-contracts": "@littlepress/contracts",
+    "typescript-sdk": "@littlepress/integrations",
+    "renderer-web": "@littlepress/web",
 }
 # Committed legal sources, mirroring the validator: npm packages copy theirs in prepack.
 LEGAL_SOURCE_DIRS = {
@@ -88,14 +88,14 @@ def _npm(path: Path, name: str, version: str) -> None:
         archive.addfile(info, io.BytesIO(payload))
         notice = (
             FOUNDATION_NOTICE_TEXT
-            if name == "@littlepress/ui-foundation-contracts"
+            if name == "@littlepress/contracts"
             else NOTICE_TEXT
         )
         for legal_name, text in (("LICENSE", LICENSE_TEXT), ("NOTICE", notice)):
             legal = tarfile.TarInfo(f"package/{legal_name}")
             legal.size = len(text)
             archive.addfile(legal, io.BytesIO(text))
-        if name == "@littlepress/ui-foundation-contracts":
+        if name == "@littlepress/contracts":
             apache = tarfile.TarInfo("package/licenses/APACHE-2.0.txt")
             apache.size = len(APACHE_TEXT)
             archive.addfile(apache, io.BytesIO(APACHE_TEXT))

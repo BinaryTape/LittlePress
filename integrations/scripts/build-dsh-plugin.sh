@@ -8,7 +8,7 @@ REPO_ROOT="$(cd "$MODULE_ROOT/.." && pwd)"
 (
   cd "$REPO_ROOT/ui-foundation/surface/typescript"
   corepack pnpm install --frozen-lockfile
-  corepack pnpm --filter @littlepress/ui-foundation-contracts --filter @littlepress/ui-foundation-aegis --filter @littlepress/renderer-web build
+  corepack pnpm --filter @littlepress/contracts --filter @littlepress/aegis --filter @littlepress/web build
 )
 # The in-process LP-MDX compiler (generation-core) and its typesetter assets must be built first.
 for dir in generation/aegis-check generation/typeset generation/answer; do

@@ -4,7 +4,7 @@ import {
   type GenerationEvent,
   type Generator,
   type SurfaceArtifact,
-} from "@littlepress/ui-foundation-contracts";
+} from "@littlepress/contracts";
 
 import { DshAdapter, HostBridge } from "../src/index.js";
 

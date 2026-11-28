@@ -14,7 +14,7 @@ All commands below assume the Git repository root as the working directory.
 - `bootstrap.sh` builds local packages, installs locked dependencies for the Web workspace, Foundation, and Python services, and builds the Aegis program checker (`generation/aegis-check`).
 - `dev.sh` starts all local Playground services for the current worktree (`Ctrl-C` stops the instance cleanly).
 
-Both `bootstrap.sh` and `dev.sh` build TypeScript contracts, the Web renderer, and the optional `@littlepress/ui-foundation-aegis` package, then verify tarball integrity against `playground/web/pnpm-lock.yaml`. `./scripts/release/pack-renderer-web.sh` builds renderer workspace dependencies automatically. To repackage only the optional Aegis runtime for Playground, run `./scripts/release/pack-aegis-runtime.sh` and update `playground/web/pnpm-lock.yaml` if the archive bytes change.
+Both `bootstrap.sh` and `dev.sh` build TypeScript contracts, the Web renderer, and the optional `@littlepress/aegis` package, then verify tarball integrity against `playground/web/pnpm-lock.yaml`. `./scripts/release/pack-renderer-web.sh` builds renderer workspace dependencies automatically. To repackage only the optional Aegis runtime for Playground, run `./scripts/release/pack-aegis-runtime.sh` and update `playground/web/pnpm-lock.yaml` if the archive bytes change.
 
 Both scripts also prepare the Aegis program checker through `generation/aegis-check/scripts/build.sh`: `bootstrap.sh` always rebuilds it, and `dev.sh` reinstalls or rebuilds it only when its lockfile or `package.json` changed or `generation/aegis-check/scripts/build-state.mjs` reports the build as not fresh. If the checker fails to build, `bootstrap.sh` still finishes every other step and then exits with an error. The Playground Aegis assistant checks every generated program with it. Before calling a model for a screen, the service runs `build-state.mjs --probe`, which also loads the built checker; if the checker is not built, its last build failed, or a module it needs is missing, the screen fails without a model call and the page banner says which (for example `This interface was not built: the checker is not built; run ./scripts/bootstrap.sh`). `dev.sh --client-manifest` does not build the checker, so run `bootstrap.sh` once first; the service logs a warning when the build is older than its inputs.
 
@@ -239,7 +239,7 @@ Files explicitly consumed by tests or builds (tracked in `.github/ci-paths.yml`)
 | `playground/web/README.md` | Tests verify documented workspace capabilities and local debug boundaries. |
 | `playground/web/content/docs/en/**` | English-only `/docs` pages compiled by the Web build; tests validate internal links and execute embedded code examples. |
 | `generation/src/littlepress_generation/widget/README.md` | Tests extract and compile Widget and Action examples. |
-| `ui-foundation/surface/typescript/packages/renderer-web/README.md` | Packed into the `@littlepress/renderer-web` tarball, affecting frozen tarball integrity in `website`. |
+| `ui-foundation/surface/typescript/packages/renderer-web/README.md` | Packed into the `@littlepress/web` tarball, affecting frozen tarball integrity in `website`. |
 | `atlas/catalog/assets/fonts/OFL-1.1.txt`, `atlas/catalog/README.md`, `atlas/catalog/README.md`, `docs/brand/README.md` | Referenced by the Atlas asset manifest validator (checked on add/delete/rename). |
 
 ### Self-Hosted CI Runners
@@ -261,7 +261,7 @@ publish the reviewed packages, and prepare its GitHub Release.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `mise ERROR No version is set for shim: corepack` | Active Node is 25+ (Corepack removed) | Switch to Node 24 (`mise.toml`); verify with `./scripts/doctor.sh` |
-| `ERR_PNPM_TARBALL_INTEGRITY` on `littlepress-renderer-web-*.tgz` | Renderer source or styles changed without updating frozen lockfile hashes | Re-run `./scripts/release/pack-renderer-web.sh` and update lockfiles in `playground/web`, `website`, and `integrations/examples/web-python-service/frontend` |
+| `ERR_PNPM_TARBALL_INTEGRITY` on `littlepress-web-*.tgz` | Renderer source or styles changed without updating frozen lockfile hashes | Re-run `./scripts/release/pack-renderer-web.sh` and update lockfiles in `playground/web`, `website`, and `integrations/examples/web-python-service/frontend` |
 | Browser tests report `naturalWidth === 0` on device frames | Atlas data service (`8123`) is not running | `test:render` starts Atlas automatically unless `LITTLEPRESS_PLAYGROUND_TEST_BASE_URL` is set; start Atlas manually when using an external URL |
 | Preview reports origin not allowed | Cross-origin preview POST from an unlisted origin | Open via the Playground URL printed by `dev.sh`, or set `LITTLEPRESS_PLAYGROUND_ORIGINS=<origin>` when starting manually |
 | `Compose preview worker is offline` | Playground service (`8200`) or Compose worker (`8210`) is not running | Run `./scripts/dev.sh` or `./playground/compose-preview/scripts/dev-compose-preview.sh` |

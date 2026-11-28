@@ -2,7 +2,7 @@ import {
   calculationFunctionCatalog,
   validateContract,
   type SurfaceArtifact,
-} from "@littlepress/ui-foundation-contracts";
+} from "@littlepress/contracts";
 import {
   isAction,
   isRecord,
@@ -14,7 +14,7 @@ import {
   rendererCatalogVersion,
   readA2uiSurfaceState,
   type A2uiSurfaceState,
-} from "@littlepress/renderer-web";
+} from "@littlepress/web";
 
 // Pure functions this read-only view may evaluate. Calculations only read the delivered
 // data and format a value; they never reach the network or the Host.

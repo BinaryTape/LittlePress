@@ -1,4 +1,4 @@
-import type { SurfaceArtifact } from "@littlepress/ui-foundation-contracts/contracts";
+import type { SurfaceArtifact } from "@littlepress/contracts/contracts";
 
 /**
  * The Report fields the Playground displays after `reportLoader.ts` validates them.

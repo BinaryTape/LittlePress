@@ -21,8 +21,8 @@ When a user clicks a button or submits a form on a Widget card, `<A2uiSurface />
 Use synchronous `canHandle` to select the registered action, then forward the renderer-provided invocation `id` in `execute`. Keep this ID when querying the original operation; do not dispatch again after a timeout:
 
 ```tsx title="React"
-import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/renderer-web/react";
-import { readA2uiSurfaceState } from "@littlepress/renderer-web";
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/web/react";
+import { readA2uiSurfaceState } from "@littlepress/web";
 
 export function InteractiveWidget({ artifact }: { artifact: unknown }) {
   const state = readA2uiSurfaceState(artifact);
@@ -74,7 +74,7 @@ When a card includes form controls (text inputs, selects, checkboxes, or sliders
 
 ## 4. Backend verification and deduplication (`HostBridge`) [#host-bridge]
 
-Never trust raw action payloads from the browser without verification. Use `HostBridge` from `littlepress-harness-integrations` (Python) or `@littlepress/harness-integrations` (TypeScript) on your server to perform four checks and construct a verified `ActionEvent`:
+Never trust raw action payloads from the browser without verification. Use `HostBridge` from `littlepress-harness-integrations` (Python) or `@littlepress/integrations` (TypeScript) on your server to perform four checks and construct a verified `ActionEvent`:
 
 1. **Allowlist & handler check**: Confirms `action_name` is declared in `request.actions.allowed` and has a registered handler (otherwise raises `HostActionError`).
 2. **Row identity and `/id` binding check**: For actions with `"source": "item"` bindings, verifies that `item_id` is non-empty and matches any parameter bound to `{"source": "item", "path": "/id"}` (otherwise raises `HostActionError`).
@@ -132,12 +132,12 @@ import type {
   ActionEvent,
   GenerateRequest,
   SurfaceArtifact,
-} from "@littlepress/ui-foundation-contracts";
+} from "@littlepress/contracts";
 import {
   HostActionError,
   HostBridge,
   IdempotencyConflictError,
-} from "@littlepress/harness-integrations";
+} from "@littlepress/integrations";
 
 const bridge = new HostBridge();
 

@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION, type GenerationError } from "@littlepress/ui-foundation-contracts/contracts";
+import { CONTRACT_VERSION, type GenerationError } from "@littlepress/contracts/contracts";
 import type { ReportDocument } from "@littlepress/playground-contracts/report-document";
 import { acceptReportDocument, type ReadBody } from "./reportLoader.ts";
 import {

@@ -130,7 +130,7 @@ function App() {
   assert.equal(withImage.target.runtimeVersion, '2.1.0');
   assert.deepEqual(withImage.imageKeys, ['coffee']);
 
-  const manifest210 = fs.readFileSync(new URL(import.meta.resolve('@littlepress/ui-foundation-aegis/assets/aegis-quickjs-ui/2.1.0/manifest.json')));
+  const manifest210 = fs.readFileSync(new URL(import.meta.resolve('@littlepress/aegis/assets/aegis-quickjs-ui/2.1.0/manifest.json')));
   const pin210 = { id: 'aegis-quickjs-ui', version: '2.1.0', manifest_sha256: createHash('sha256').update(manifest210).digest('hex') };
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aegis-host-image-check-'));
   try {
@@ -238,7 +238,7 @@ test('the command line prints the result, writes the compiled program and sets t
     assert.equal(printed.compiled, undefined);
     assert.match(fs.readFileSync(path.join(directory, 'good.js'), 'utf8'), /__lpMount\(App\)/);
     // The runtime it was checked against, pinned as an AegisArtifact names it.
-    const manifest = fs.readFileSync(new URL(import.meta.resolve('@littlepress/ui-foundation-aegis/assets/aegis-quickjs-ui/manifest.json')));
+    const manifest = fs.readFileSync(new URL(import.meta.resolve('@littlepress/aegis/assets/aegis-quickjs-ui/manifest.json')));
     assert.deepEqual(printed.runtime, {
       id: 'aegis-quickjs-ui', version: '2.0.0',
       manifest_sha256: createHash('sha256').update(manifest).digest('hex'),
@@ -339,7 +339,7 @@ registerHooks({ resolve(specifier, context, next) {
     assert.equal(fs.existsSync(path.join(directory, 'crash.js')), false);
 
     const noTrial = run([path.join(directory, 'good.jsx'), '--out', path.join(directory, 'no-trial.js')],
-      stub('@littlepress/ui-foundation-aegis/trial', 'export async function trialRun() { throw new Error("engine missing"); } export const largeTextEnvironment = environment => environment;'));
+      stub('@littlepress/aegis/trial', 'export async function trialRun() { throw new Error("engine missing"); } export const largeTextEnvironment = environment => environment;'));
     assert.equal(noTrial.status, 2, noTrial.stderr);
     const trialResult = JSON.parse(noTrial.stdout);
     assert.equal(trialResult.status, 'incomplete');

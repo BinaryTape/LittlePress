@@ -6,7 +6,7 @@ import { runInNewContext } from "node:vm";
 import { build } from "esbuild";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { baseCatalogManifest } from "@littlepress/ui-foundation-contracts";
+import { baseCatalogManifest } from "@littlepress/contracts";
 import { createWidgetTool } from "../src/tool.js";
 import { executeWidget } from "../src/widget.js";
 import { artifactFor, eventFor } from "./widget.fixtures.js";

@@ -5,9 +5,9 @@ overrides:
   zod: 4.6.6
   "@littlepress/generation-answer": "link:../../generation/answer"
   "@littlepress/generation-aegis-check": "link:../../generation/aegis-check"
-  "@littlepress/harness-integrations": "link:."
-  "@littlepress/renderer-web": "link:../../ui-foundation/surface/typescript/packages/renderer-web"
-  "@littlepress/ui-foundation-aegis": "link:../../ui-foundation/aegis/runtime"
-  "@littlepress/ui-foundation-contracts": "link:../../ui-foundation/surface/typescript/packages/contracts"
+  "@littlepress/integrations": "link:."
+  "@littlepress/web": "link:../../ui-foundation/surface/typescript/packages/renderer-web"
+  "@littlepress/aegis": "link:../../ui-foundation/aegis/runtime"
+  "@littlepress/contracts": "link:../../ui-foundation/surface/typescript/packages/contracts"
 allowBuilds:
   esbuild: true

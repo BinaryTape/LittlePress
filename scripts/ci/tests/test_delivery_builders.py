@@ -19,9 +19,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 PACKAGES = {
     "foundation-wheel": "littlepress-ui-foundation",
     "python-sdk-wheel": "littlepress-harness-integrations",
-    "typescript-contracts": "@littlepress/ui-foundation-contracts",
-    "typescript-sdk": "@littlepress/harness-integrations",
-    "renderer-web": "@littlepress/renderer-web",
+    "typescript-contracts": "@littlepress/contracts",
+    "typescript-sdk": "@littlepress/integrations",
+    "renderer-web": "@littlepress/web",
 }
 # Committed legal sources read by the validator; npm packages copy theirs in prepack.
 LEGAL_SOURCES = {
@@ -170,13 +170,13 @@ def test_renderer_pack_builds_workspace_dependencies_from_a_clean_checkout(tmp_p
     )
     (workspace / "pnpm-workspace.yaml").write_text("packages:\n  - packages/*\n", encoding="utf-8")
     for name, package in (
-        ("contracts", {"name": "@littlepress/ui-foundation-contracts", "version": "0.0.4"}),
+        ("contracts", {"name": "@littlepress/contracts", "version": "0.0.4"}),
         (
             "renderer-web",
             {
-                "name": "@littlepress/renderer-web",
+                "name": "@littlepress/web",
                 "version": "0.2.4",
-                "devDependencies": {"@littlepress/ui-foundation-contracts": "workspace:0.0.4"},
+                "devDependencies": {"@littlepress/contracts": "workspace:0.0.4"},
             },
         ),
     ):
@@ -207,7 +207,7 @@ def test_renderer_pack_builds_workspace_dependencies_from_a_clean_checkout(tmp_p
 
     _run(scripts / "pack-renderer-web.sh", cwd=repo)
 
-    archive = repo / "build/packages/littlepress-renderer-web-0.2.4.tgz"
+    archive = repo / "build/packages/littlepress-web-0.2.4.tgz"
     with tarfile.open(archive) as package:
         assert package.extractfile("package/dist/index.js").read() == b"export const ready = true;"
     assert (workspace / "packages/contracts/dist/index.js").is_file()
@@ -220,7 +220,7 @@ def test_client_builder_reserves_the_write_once_output_before_building(tmp_path:
     renderer = repo / "ui-foundation/surface/typescript/packages/renderer-web"
     renderer.mkdir()
     (renderer / "package.json").write_text(
-        json.dumps({"name": "@littlepress/renderer-web", "version": "0.2.4"}),
+        json.dumps({"name": "@littlepress/web", "version": "0.2.4"}),
         encoding="utf-8",
     )
     (repo / "integrations/typescript").mkdir(parents=True)
@@ -238,9 +238,9 @@ def test_client_builder_reserves_the_write_once_output_before_building(tmp_path:
     (repo / "integrations/typescript/package.json").write_text(
         json.dumps(
             {
-                "name": "@littlepress/harness-integrations",
+                "name": "@littlepress/integrations",
                 "version": "0.0.2",
-                "dependencies": {"@littlepress/ui-foundation-contracts": "0.0.4"},
+                "dependencies": {"@littlepress/contracts": "0.0.4"},
                 "devDependencies": {"typescript": "5.8.3"},
             }
         ),
@@ -312,18 +312,18 @@ if "install" in args:
     tsc.parent.mkdir(parents=True, exist_ok=True)
     tsc.write_text("require('fs').mkdirSync('dist', {recursive: true});\\n")
 elif "list" in args:
-    print(json.dumps([{"name": "@littlepress/harness-integrations", "dependencies": {
-        "@littlepress/ui-foundation-contracts": {"from": "@littlepress/ui-foundation-contracts"}
+    print(json.dumps([{"name": "@littlepress/integrations", "dependencies": {
+        "@littlepress/contracts": {"from": "@littlepress/contracts"}
     }}]))
 elif "pack" in args:
     destination = Path(args[args.index("--pack-destination") + 1])
     destination.mkdir(parents=True, exist_ok=True)
-    if "@littlepress/ui-foundation-contracts" in args:
-        name, version, filename = "@littlepress/ui-foundation-contracts", "0.0.4", "contracts-0.0.4.tgz"
-    elif "@littlepress/renderer-web" in args:
-        name, version, filename = "@littlepress/renderer-web", "0.2.4", "littlepress-renderer-web-0.2.4.tgz"
+    if "@littlepress/contracts" in args:
+        name, version, filename = "@littlepress/contracts", "0.0.4", "contracts-0.0.4.tgz"
+    elif "@littlepress/web" in args:
+        name, version, filename = "@littlepress/web", "0.2.4", "littlepress-web-0.2.4.tgz"
     else:
-        name, version, filename = "@littlepress/harness-integrations", "0.0.2", "harness-0.0.2.tgz"
+        name, version, filename = "@littlepress/integrations", "0.0.2", "harness-0.0.2.tgz"
     payload = json.dumps({"name": name, "version": version}, sort_keys=True).encode()
     output = io.BytesIO()
     with gzip.GzipFile(fileobj=output, mode="wb", mtime=0) as compressed:

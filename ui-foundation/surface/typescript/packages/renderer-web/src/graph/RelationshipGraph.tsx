@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { prepareAegisArtifact } from "@littlepress/ui-foundation-contracts/aegis";
+import { prepareAegisArtifact } from "@littlepress/contracts/aegis";
 import { runtimeDocument, relationshipGraphRuntime } from "./program/assets.js";
 import { isGraphMessage, sameGraphInstance, type GraphIdentity } from "./program/bridge.ts";
 import { validateGraph, type RelationshipGraphData } from "./model.ts";

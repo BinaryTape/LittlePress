@@ -1,5 +1,5 @@
-import type { A2uiSurfaceState } from "@littlepress/renderer-web";
-import { A2uiSurface, type A2uiSurfaceHandle } from "@littlepress/renderer-web/react";
+import type { A2uiSurfaceState } from "@littlepress/web";
+import { A2uiSurface, type A2uiSurfaceHandle } from "@littlepress/web/react";
 import { IsolatedPreview } from "../../../shared/preview/IsolatedPreview";
 import { reportSurfaceSheets } from "../../surfacePreview";
 import { SegmentedControl } from "../../../shared/SegmentedControl";

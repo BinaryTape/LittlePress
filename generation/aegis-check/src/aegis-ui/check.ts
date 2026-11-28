@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { performance } from "node:perf_hooks";
-import { parseAegisUiRuntimeManifest, type AegisUiImageLimits } from "@littlepress/ui-foundation-contracts/aegis-ui-runtime";
-import { largeTextEnvironment, trialRun } from "@littlepress/ui-foundation-aegis/trial";
+import { parseAegisUiRuntimeManifest, type AegisUiImageLimits } from "@littlepress/contracts/aegis-ui-runtime";
+import { largeTextEnvironment, trialRun } from "@littlepress/aegis/trial";
 import { compileUiProgram } from "./compile.js";
 import { AEGIS_UI_IMAGE_TARGET, AEGIS_UI_TARGET, type UiCheckRequest, type UiCheckResult, type UiDiagnostic } from "./types.js";
 
@@ -9,7 +9,7 @@ let cachedImageLimits: AegisUiImageLimits | null | undefined;
 function manifestImageLimits(): AegisUiImageLimits | null {
   if (cachedImageLimits !== undefined) return cachedImageLimits;
   try {
-    const url = import.meta.resolve("@littlepress/ui-foundation-aegis/assets/aegis-quickjs-ui/2.1.0/manifest.json");
+    const url = import.meta.resolve("@littlepress/aegis/assets/aegis-quickjs-ui/2.1.0/manifest.json");
     const manifest = parseAegisUiRuntimeManifest(fs.readFileSync(new URL(url), "utf8"));
     cachedImageLimits = manifest.image_limits ?? null;
   } catch {

@@ -10,7 +10,7 @@
     "typecheck": "tsc -b --pretty false"
   },
   "dependencies": {
-    "@littlepress/renderer-web": "1.0.0",
+    "@littlepress/web": "1.0.0",
     "@vitejs/plugin-react": "4.3.3",
     "vite": "5.4.10",
     "typescript": "5.8.3",

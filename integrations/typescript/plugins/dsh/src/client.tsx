@@ -2,13 +2,13 @@ import type { Context } from "@deepseek-ai/cordis";
 import type { ToolCallViewProps } from "@deepseek-ai/dsh-client-ui-tool/client";
 import { Component, useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { rendererStylePacks } from "@littlepress/renderer-web";
+import { rendererStylePacks } from "@littlepress/web";
 import {
   rendererPrintMetadata,
   rendererRegistry,
   Surface,
-} from "@littlepress/renderer-web/internal/dsh";
-import rendererCss from "@littlepress/renderer-web/styles.css";
+} from "@littlepress/web/internal/dsh";
+import rendererCss from "@littlepress/web/styles.css";
 import { readWidgetArtifact } from "./artifact.js";
 import type { PropsLocale, PropsRuntime } from "@deepseek-ai/dsh-client-ui-slots";
 import type { ConversationNodeDefinition } from "@deepseek-ai/dsh-client-ui-conversation/client";

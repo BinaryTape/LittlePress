@@ -7,7 +7,7 @@ import {
   type Generator,
   type SurfaceArtifact,
   validateContract,
-} from "@littlepress/ui-foundation-contracts";
+} from "@littlepress/contracts";
 
 export const CLOUD_API_VERSION = "v1" as const;
 export const DEFAULT_GENERATION_PATH = "/v1/widget-generations" as const;

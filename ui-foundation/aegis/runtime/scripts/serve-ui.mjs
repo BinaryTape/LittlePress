@@ -20,7 +20,7 @@ if (!fs.existsSync(path.join(runtime, 'manifest.json')) || !fs.existsSync(path.j
 const page = (await build({
   stdin: { contents: fs.readFileSync(path.join(root, 'scripts/ui-run/run.mjs'), 'utf8'), resolveDir: root, sourcefile: 'run.mjs' },
   bundle: true, platform: 'browser', format: 'esm', target: 'es2022', write: false, minify: true,
-  alias: { '@littlepress/ui-foundation-aegis': path.join(root, 'dist/index.js') },
+  alias: { '@littlepress/aegis': path.join(root, 'dist/index.js') },
 })).outputFiles[0].contents;
 const html = fs.readFileSync(path.join(root, 'scripts/ui-run/run.html'));
 const runtimeFiles = () => fs.readdirSync(runtime).filter(name => fs.statSync(path.join(runtime, name)).isFile());

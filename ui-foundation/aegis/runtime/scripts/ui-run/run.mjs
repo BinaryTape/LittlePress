@@ -2,7 +2,7 @@
 // App does: admission, sandboxed frame, QuickJS Worker. Used for local viewing and by the
 // evaluation tool. Query: program=<url> [meta=<url>] [theme=dark] [locale=zh] [width=390]
 // [appearance=<url of an appearance JSON>]. `__lpSetEnvironment(environment)` sends a new environment.
-import { mountAegis } from '@littlepress/ui-foundation-aegis';
+import { mountAegis } from '@littlepress/aegis';
 
 const query = new URLSearchParams(location.search);
 const programUrl = query.get('program');

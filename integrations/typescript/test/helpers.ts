@@ -2,7 +2,7 @@ import type {
   GenerateRequest,
   GenerationEvent,
   SurfaceArtifact,
-} from "@littlepress/ui-foundation-contracts";
+} from "@littlepress/contracts";
 
 export function request(): GenerateRequest {
   return {

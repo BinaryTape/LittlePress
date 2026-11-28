@@ -1,10 +1,10 @@
-import { rendererStylePacks } from "@littlepress/renderer-web";
+import { rendererStylePacks } from "@littlepress/web";
 import type { HomeCopy, HomeLanguage } from "./copy";
 
 /*
  * The bookshop widget as a real A2UI surface: the same messages a LittlePress widget hands a host,
  * built from the page's copy so both languages match the rest of the page. It is drawn by the
- * complete Web renderer (`@littlepress/renderer-web`), so each style pack shows its own metric
+ * complete Web renderer (`@littlepress/web`), so each style pack shows its own metric
  * strip, bar chart, note and button rather than a recoloured copy.
  *
  * The values are the example week's; the bar chart reads the numbers, never text.

@@ -8,20 +8,20 @@ overrides:
   zod: 4.6.6
   '@littlepress/generation-answer': link:../../generation/answer
   '@littlepress/generation-aegis-check': link:../../generation/aegis-check
-  '@littlepress/harness-integrations': link:.
-  '@littlepress/renderer-web': link:../../ui-foundation/surface/typescript/packages/renderer-web
-  '@littlepress/ui-foundation-aegis': link:../../ui-foundation/aegis/runtime
-  '@littlepress/ui-foundation-contracts': link:../../ui-foundation/surface/typescript/packages/contracts
+  '@littlepress/integrations': link:.
+  '@littlepress/web': link:../../ui-foundation/surface/typescript/packages/renderer-web
+  '@littlepress/aegis': link:../../ui-foundation/aegis/runtime
+  '@littlepress/contracts': link:../../ui-foundation/surface/typescript/packages/contracts
 
 importers:
 
   .:
     dependencies:
-      '@littlepress/ui-foundation-contracts':
+      '@littlepress/contracts':
         specifier: link:../../ui-foundation/surface/typescript/packages/contracts
         version: link:../../ui-foundation/surface/typescript/packages/contracts
     devDependencies:
-      '@littlepress/renderer-web':
+      '@littlepress/web':
         specifier: link:../../ui-foundation/surface/typescript/packages/renderer-web
         version: link:../../ui-foundation/surface/typescript/packages/renderer-web
       '@types/node':
@@ -51,16 +51,16 @@ importers:
       '@littlepress/generation-answer':
         specifier: link:../../../../generation/answer
         version: link:../../../../generation/answer
-      '@littlepress/harness-integrations':
+      '@littlepress/integrations':
         specifier: link:../..
         version: link:../..
-      '@littlepress/renderer-web':
+      '@littlepress/web':
         specifier: link:../../../../ui-foundation/surface/typescript/packages/renderer-web
         version: link:../../../../ui-foundation/surface/typescript/packages/renderer-web
-      '@littlepress/ui-foundation-aegis':
+      '@littlepress/aegis':
         specifier: link:../../../../ui-foundation/aegis/runtime
         version: link:../../../../ui-foundation/aegis/runtime
-      '@littlepress/ui-foundation-contracts':
+      '@littlepress/contracts':
         specifier: link:../../../../ui-foundation/surface/typescript/packages/contracts
         version: link:../../../../ui-foundation/surface/typescript/packages/contracts
     devDependencies:

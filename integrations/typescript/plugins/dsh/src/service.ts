@@ -1,7 +1,7 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-settings";
-import type { CloudAnswerCompiler } from "@littlepress/harness-integrations/cloud";
-import type { Generator } from "@littlepress/ui-foundation-contracts";
+import type { CloudAnswerCompiler } from "@littlepress/integrations/cloud";
+import type { Generator } from "@littlepress/contracts";
 
 /** What the answer Host needs from a compiler: compilation and the LP-MDX authoring guide. */
 export type AnswerCompiler = Pick<CloudAnswerCompiler, "compile" | "getAuthoringGuide">;

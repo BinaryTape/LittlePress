@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createSurfaceStream } from "@littlepress/renderer-web";
+import { createSurfaceStream } from "@littlepress/web";
 import {
   answerGuidePath,
   answerStreamPath,

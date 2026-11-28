@@ -22,7 +22,7 @@
   "dependencies": {
     "@littlepress/generation-aegis-check": "link:../aegis-check",
     "@littlepress/generation-math-typeset": "link:../typeset",
-    "@littlepress/ui-foundation-contracts": "link:../../ui-foundation/surface/typescript/packages/contracts",
+    "@littlepress/contracts": "link:../../ui-foundation/surface/typescript/packages/contracts",
     "entities": "4.5.0",
     "highlight.js": "11.12.0",
     "markdown-it": "14.1.0",

@@ -216,8 +216,8 @@ Because the card holds no material, the graph state, its streams (`values`, `upd
 The browser renders `card["artifact"]` with the LittlePress web renderer. A tap gives your page the action's `name`, its `payload`, the card's `surfaceId` and, on a list row, the row's `itemId`. Send them to your server:
 
 ```tsx title="Your page"
-import { readA2uiSurfaceState } from "@littlepress/renderer-web";
-import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/renderer-web/react";
+import { readA2uiSurfaceState } from "@littlepress/web";
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/web/react";
 
 const actionHandler: A2uiActionHandler = {
   canHandle(action) {
