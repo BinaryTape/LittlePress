@@ -29,7 +29,7 @@ import re
 import xml.etree.ElementTree as ET
 from typing import Any
 
-from littlepress_foundation.contracts import AuthoringNode
+from littlepress_contracts.contracts import AuthoringNode
 
 from .pointers import MISSING, read_source
 from .surface import FoundationCompileError

@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from littlepress_foundation.contracts import ActionEvent
+from littlepress_contracts.contracts import ActionEvent
 from littlepress_integrations.host import (
     ActionInvocation,
     HostActionError,

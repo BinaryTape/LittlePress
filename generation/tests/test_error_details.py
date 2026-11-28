@@ -16,7 +16,7 @@ import asyncio
 from collections.abc import AsyncIterator
 
 from littlepress_generation.lpml import FoundationCompileError
-from littlepress_foundation.contracts import GenerateRequest, GenerationEvent
+from littlepress_contracts.contracts import GenerateRequest, GenerationEvent
 
 from littlepress_generation import (
     CommercialSurfaceGenerator,

@@ -16,7 +16,7 @@ import httpx
 import pytest
 from starlette.types import Message
 
-from littlepress_foundation.contracts import GenerateRequest
+from littlepress_contracts.contracts import GenerateRequest
 from littlepress_api.api.errors import INTERNAL_ERROR_MESSAGE, UnexpectedErrorBoundary
 from littlepress_api.runs import routes as runs
 from littlepress_api.core.config import Settings

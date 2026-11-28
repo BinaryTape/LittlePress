@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from littlepress_foundation.contracts import ArtifactSource, GenerateRequest
+from littlepress_contracts.contracts import ArtifactSource, GenerateRequest
 from littlepress_generation import DataUpdateRejected, compile_data_update
 
 

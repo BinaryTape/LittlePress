@@ -32,8 +32,8 @@ import tempfile
 import threading
 from typing import Any, Literal
 
-from littlepress_foundation.contracts import AegisArtifactError, parse_aegis_artifact
-from littlepress_foundation.contracts.generation import MAX_ANSWER_SCRIPTS, MAX_SCRIPT_BYTES
+from littlepress_contracts.contracts import AegisArtifactError, parse_aegis_artifact
+from littlepress_contracts.contracts.generation import MAX_ANSWER_SCRIPTS, MAX_SCRIPT_BYTES
 
 _log = logging.getLogger(__name__)
 

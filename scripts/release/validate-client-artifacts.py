@@ -17,8 +17,8 @@ import zipfile
 
 
 EXPECTED_PACKAGES = {
-    "foundation-wheel": "littlepress-ui-foundation",
-    "python-sdk-wheel": "littlepress-harness-integrations",
+    "foundation-wheel": "littlepress-contracts",
+    "python-sdk-wheel": "littlepress-integrations",
     "typescript-contracts": "@littlepress/contracts",
     "typescript-sdk": "@littlepress/integrations",
     "renderer-web": "@littlepress/web",
@@ -34,7 +34,7 @@ LEGAL_SOURCES: dict[str, tuple[dict[str, str], str | None]] = {
             "NOTICE": "ui-foundation/surface/python/NOTICE",
             "licenses/APACHE-2.0.txt": "ui-foundation/surface/python/licenses/APACHE-2.0.txt",
         },
-        "littlepress_foundation",
+        "littlepress_contracts",
     ),
     "python-sdk-wheel": (
         {

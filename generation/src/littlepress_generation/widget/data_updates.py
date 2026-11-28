@@ -24,7 +24,7 @@ from littlepress_generation.lpml import (
     read_source,
     refresh_widget_data,
 )
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     ArtifactSource,
     AuthoringDocument,

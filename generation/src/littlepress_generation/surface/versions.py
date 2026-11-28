@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from littlepress_foundation.catalog import LITTLEPRESS_CATALOG_VERSION
+from littlepress_contracts.catalog import LITTLEPRESS_CATALOG_VERSION
 
 # The product version (docs/architecture/version-scheme.md); Foundation owns the one copy.
 CATALOG_VERSION = LITTLEPRESS_CATALOG_VERSION

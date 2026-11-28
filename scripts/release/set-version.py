@@ -21,7 +21,7 @@ JSON_VERSION = re.compile(r'^(  "version": ")[^"]+(")', re.MULTILINE)
 TOML_VERSION = re.compile(r'^(version = ")[^"]+(")', re.MULTILINE)
 GRADLE_VERSION = re.compile(r'^(version = "| +versionName = ")[^"]+(")', re.MULTILINE)
 VERSION_FIELDS = {
-    "ui-foundation/surface/python/src/littlepress_foundation/__init__.py": r'(__version__ = ")[^"]+(")',
+    "ui-foundation/surface/python/src/littlepress_contracts/__init__.py": r'(__version__ = ")[^"]+(")',
     "ui-foundation/surface/typescript/packages/renderer-web/src/core/foundation.ts": r'(export const rendererVersion = ")[^"]+(")',
     "ui-foundation/android/sdk-runtime/src/commonMain/kotlin/ai/littlepress/sdk/runtime/StaticSurface.kt": (
         r'(const val RENDERER_VERSION = ")[^"]+(")'
@@ -32,12 +32,12 @@ VERSION_FIELDS = {
     "ui-foundation/ios/DemoApp/Sources/Info.plist": r'(<key>CFBundleShortVersionString</key>\s*<string>)[^<]+(</string>)',
 }
 PACKAGE_NAME = (
-    r"littlepress-(?:web|aegis|contracts|integrations|ui-foundation|harness-integrations)"
-    r"|littlepress_(?:ui_foundation|harness_integrations)"
+    r"littlepress-(?:web|aegis|contracts|integrations)"
+    r"|littlepress_(?:contracts|integrations)"
 )
 ARCHIVE_VERSION = re.compile(
     rf"(?P<prefix>(?:{PACKAGE_NAME})-){VERSION}"
-    r"(?=\.tgz|-[\w.-]+\.whl|\.dist-info/)"
+    r"(?=\.tgz|\.tar\.gz|-[\w.-]+\.whl|\.dist-info/)"
 )
 NPM_DEPENDENCY = re.compile(rf'("@littlepress/[^"]+": "(?:workspace:)?){VERSION}(")')
 PYTHON_DEPENDENCY = re.compile(rf'("littlepress-[\w-]+==){VERSION}(")')

@@ -1,7 +1,7 @@
 """Atlas generation knowledge keyed by Foundation-owned catalog definitions.
 
 The public wire catalog, component metadata, runtime icon manifest and style packs live in
-``littlepress_foundation.catalog``. Atlas keeps generation scopes and authoring metadata in
+``littlepress_contracts.catalog``. Atlas keeps generation scopes and authoring metadata in
 ``catalog-extension.json``. Compatibility exports below delegate public catalog reads to
 Foundation; Atlas never rebuilds the wire catalog.
 """
@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from littlepress_foundation.catalog import (
+from littlepress_contracts.catalog import (
     A2UI_CATALOG_ALIAS_URI,
     A2UI_SPEC_BASE,
     COMMON_TYPES_URI,

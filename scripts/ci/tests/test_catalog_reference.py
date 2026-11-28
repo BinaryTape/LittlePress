@@ -75,7 +75,7 @@ def test_the_exported_reference_is_littlepress_ai_and_semver() -> None:
             r'"a2uiCatalogVersion": "([^"]+)"',
         ),
         (
-            "ui-foundation/surface/python/src/littlepress_foundation/catalog/a2ui_catalog.py",
+            "ui-foundation/surface/python/src/littlepress_contracts/catalog/a2ui_catalog.py",
             r'^LITTLEPRESS_CATALOG_VERSION = "([^"]+)"',
         ),
         (
@@ -100,7 +100,7 @@ def test_every_copy_of_the_version_matches_the_export(relative: str, pattern: st
     ("relative", "pattern"),
     [
         (
-            "ui-foundation/surface/python/src/littlepress_foundation/catalog/a2ui_catalog.py",
+            "ui-foundation/surface/python/src/littlepress_contracts/catalog/a2ui_catalog.py",
             r'^LITTLEPRESS_CATALOG_ID = "([^"]+)"',
         ),
         (

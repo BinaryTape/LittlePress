@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from littlepress_atlas import atlas_export, build_catalog_schema
-from littlepress_foundation.catalog import catalog_schema
+from littlepress_contracts.catalog import catalog_schema
 
 
 def test_atlas_knowledge_copy_keeps_the_29_foundation_owned_semantic_contracts() -> None:

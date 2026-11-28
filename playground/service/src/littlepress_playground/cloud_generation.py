@@ -18,7 +18,7 @@ import httpx
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.types import Receive, Scope, Send
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     GenerateRequest,
     GenerationEvent,
 )

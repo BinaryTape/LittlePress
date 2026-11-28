@@ -1,7 +1,7 @@
 // Shared validation helpers for Host-supplied URLs, display text and stable IDs.
 // Ported from generation/src/littlepress_generation/answer/host_values.py.
 //
-// Python re-exports the foundation validators (`littlepress_foundation.contracts.host_values`);
+// Python re-exports the foundation validators (`littlepress_contracts.contracts.host_values`);
 // here they come from `@littlepress/contracts`, whose `hostValues` module passes the
 // same cross-platform conformance cases (ui-foundation/surface/contracts/fixtures/renderer/host-values.json).
 // One difference is filled in here: Python's `https_url` returns the URL with its host

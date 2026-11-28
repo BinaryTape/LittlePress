@@ -7,7 +7,7 @@ import pytest
 from pydantic import SecretStr
 
 from littlepress_generation.lpml import resolve_json_pointer
-from littlepress_foundation.contracts import ArtifactSource, GenerateRequest
+from littlepress_contracts.contracts import ArtifactSource, GenerateRequest
 from littlepress_generation import DataUpdateRejected, compile_data_update, validate_component_limits
 from littlepress_generation.config import InferenceSettings
 from littlepress_generation.widget.foundation_adapter import create_widget_artifact_result

@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from littlepress_foundation.contracts import AnswerCompileRequest, SurfaceArtifact, parse_aegis_artifact
+from littlepress_contracts.contracts import AnswerCompileRequest, SurfaceArtifact, parse_aegis_artifact
 from littlepress_generation import compile_answer_artifact
 from littlepress_generation.answer import scripts as scripts_module
 from littlepress_generation.answer.compiler import compile_answer
@@ -261,7 +261,7 @@ def test_a_block_inside_a_tag_that_falls_back_gives_its_place_back() -> None:
     # text, as the whole form is, and the three after it are drawn.
     form = f'<form action="book">\n{block(PROGRAM + " // in form", "In the form.")}\n</form>'
     rest = "\n\n".join(block(f"{PROGRAM} // {n}", f"After {n}.") for n in range(3))
-    from littlepress_foundation.contracts import AnswerAction
+    from littlepress_contracts.contracts import AnswerAction
 
     action = AnswerAction.model_validate({"name": "book", "risk": "low", "loading_behavior": "none", "invokes_model": False,
                                           "payload_schema": {"type": "object", "additionalProperties": False, "properties": {}}})

@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 
-from littlepress_foundation.catalog import (
+from littlepress_contracts.catalog import (
     BASE_CATALOG_ID,
     base_catalog_manifest,
 )
@@ -13,7 +13,7 @@ FOUNDATION_ROOT = Path(__file__).resolve().parents[2]
 CANONICAL_CATALOG = FOUNDATION_ROOT / "contracts/catalog/base-catalog.json"
 PACKAGED_CATALOG = (
     FOUNDATION_ROOT
-    / "python/src/littlepress_foundation/catalog/base-catalog.json"
+    / "python/src/littlepress_contracts/catalog/base-catalog.json"
 )
 
 
@@ -43,7 +43,7 @@ def test_packaged_base_catalog_matches_the_canonical_manifest() -> None:
 
 def test_surface_ir_rejects_standalone_container_tap_action_and_allows_repeated_row_root() -> None:
     import pytest
-    from littlepress_foundation.contracts.surface import SurfaceIR
+    from littlepress_contracts.contracts.surface import SurfaceIR
 
     tap = {"functionCall": {"call": "toggleLocalFlag", "args": {"path": "/data/open"}}}
     base = {

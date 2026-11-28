@@ -1,6 +1,6 @@
 """Emit a non-sensitive Report request using the version installed in the delivery image."""
 from littlepress_generation import ReportGenerationRequest
-from littlepress_foundation.contracts import CONTRACT_VERSION
+from littlepress_contracts.contracts import CONTRACT_VERSION
 
 request = ReportGenerationRequest.model_validate({
     "contract_version": CONTRACT_VERSION,

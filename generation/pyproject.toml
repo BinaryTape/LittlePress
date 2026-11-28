@@ -10,7 +10,7 @@ requires-python = ">=3.13"
 license = "Apache-2.0"
 dependencies = [
   "jsonschema==4.23.0",
-  "littlepress-ui-foundation==1.0.0",
+  "littlepress-contracts==1.0.0",
   "littlepress-atlas==1.0.0",
   "markdown-it-py==4.2.0",
   "mdit-py-plugins==0.6.1",
@@ -21,7 +21,7 @@ dependencies = [
 
 [tool.uv.sources]
 littlepress-atlas = { path = "../atlas/retrieval", editable = true }
-littlepress-ui-foundation = { path = "../ui-foundation/surface/python", editable = true }
+littlepress-contracts = { path = "../ui-foundation/surface/python", editable = true }
 
 [dependency-groups]
 dev = [

@@ -28,7 +28,7 @@ from langgraph.graph.message import add_messages
 from langgraph.types import RetryPolicy
 from pydantic import Field
 
-from littlepress_foundation.contracts import AnswerCompileRequest, SurfaceArtifact
+from littlepress_contracts.contracts import AnswerCompileRequest, SurfaceArtifact
 from littlepress_integrations.langchain import (
     ANSWER_FRAME,
     MAX_ANSWER_PREFIX_LENGTH,

@@ -7,7 +7,7 @@ import logging
 from typing import Any, Callable, Literal, Protocol, TypeVar, cast, runtime_checkable
 from uuid import uuid4
 
-from littlepress_foundation.contracts import GenerateRequest, GenerationEvent
+from littlepress_contracts.contracts import GenerateRequest, GenerationEvent
 from littlepress_generation import (
     CancellationSignal,
     DiagnosticSink,

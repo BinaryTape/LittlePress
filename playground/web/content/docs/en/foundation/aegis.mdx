@@ -64,7 +64,7 @@ There can be at most 64 inputs and 64 outputs. A port name starts with an ASCII 
 }
 ```
 
-Python validates the same description using `from littlepress_foundation.contracts import parse_aegis_artifact, AegisArtifactError` followed by `parse_aegis_artifact(payload)`, where `payload` is a parsed JSON object. Limit transport size before parsing. Invalid input raises `AegisArtifactError`; its default `errors()` contains only field paths and rules, without the input values. The lower-level `AegisArtifact` model is available for schema tooling, but its Pydantic diagnostic errors can retain input and should not be forwarded to users.
+Python validates the same description using `from littlepress_contracts.contracts import parse_aegis_artifact, AegisArtifactError` followed by `parse_aegis_artifact(payload)`, where `payload` is a parsed JSON object. Limit transport size before parsing. Invalid input raises `AegisArtifactError`; its default `errors()` contains only field paths and rules, without the input values. The lower-level `AegisArtifact` model is available for schema tooling, but its Pydantic diagnostic errors can retain input and should not be forwarded to users.
 
 ## Android admission [#android]
 

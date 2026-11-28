@@ -15,7 +15,7 @@ import time
 from typing import Any
 
 from fastapi.testclient import TestClient
-from littlepress_foundation.contracts import GenerateRequest, GenerationEvent
+from littlepress_contracts.contracts import GenerateRequest, GenerationEvent
 from littlepress_generation import CancellationSignal
 
 from littlepress_api.core.config import Settings

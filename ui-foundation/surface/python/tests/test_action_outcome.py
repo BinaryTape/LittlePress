@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from littlepress_foundation.contracts import ActionOutcome, validate_contract
+from littlepress_contracts.contracts import ActionOutcome, validate_contract
 
 
 @pytest.mark.parametrize(

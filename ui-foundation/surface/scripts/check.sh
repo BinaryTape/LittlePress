@@ -20,12 +20,12 @@ uv build --out-dir "$DIST_DIR"
 WHEEL_PATH=$(find "$DIST_DIR" -maxdepth 1 -name '*.whl' -print -quit)
 test -n "$WHEEL_PATH"
 uv run --isolated --no-project python -c \
-  'import sys, zipfile; names = zipfile.ZipFile(sys.argv[1]).namelist(); required = {"littlepress_foundation/catalog/base-catalog.json", "littlepress_foundation/catalog/calculation-functions.json", "littlepress_foundation/catalog/littlepress-atlas-catalog.json", "littlepress_foundation/catalog/icon-runtime-manifest.json", "littlepress_foundation/catalog/style-tokens.json"}; assert required.issubset(names), sorted(required - set(names))' \
+  'import sys, zipfile; names = zipfile.ZipFile(sys.argv[1]).namelist(); required = {"littlepress_contracts/catalog/base-catalog.json", "littlepress_contracts/catalog/calculation-functions.json", "littlepress_contracts/catalog/littlepress-atlas-catalog.json", "littlepress_contracts/catalog/icon-runtime-manifest.json", "littlepress_contracts/catalog/style-tokens.json"}; assert required.issubset(names), sorted(required - set(names))' \
   "$WHEEL_PATH"
 uv run --isolated --no-project --with "$WHEEL_PATH" python -c \
-  'from littlepress_foundation.contracts import contract_schema; from littlepress_foundation.contracts.a2ui import a2ui_schema_integrity_errors; assert a2ui_schema_integrity_errors() == []; assert contract_schema("GenerateRequest")["$ref"].endswith("/GenerateRequest")'
+  'from littlepress_contracts.contracts import contract_schema; from littlepress_contracts.contracts.a2ui import a2ui_schema_integrity_errors; assert a2ui_schema_integrity_errors() == []; assert contract_schema("GenerateRequest")["$ref"].endswith("/GenerateRequest")'
 uv run --isolated --no-project --python 3.11 --with "$WHEEL_PATH" python -c \
-  'from littlepress_foundation.contracts import contract_schema; assert contract_schema("SurfaceArtifact")["$ref"].endswith("/SurfaceArtifact")'
+  'from littlepress_contracts.contracts import contract_schema; assert contract_schema("SurfaceArtifact")["$ref"].endswith("/SurfaceArtifact")'
 
 cd "$TYPESCRIPT_DIR"
 CI=true corepack pnpm install --frozen-lockfile

@@ -10,7 +10,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
-from littlepress_foundation.catalog import icon_runtime_manifest
+from littlepress_contracts.catalog import icon_runtime_manifest
 from littlepress_atlas.icon_matching import IconMatchRequest, match_icons
 from littlepress_atlas.icon_matching.catalog import (
     catalog_gen_dir,

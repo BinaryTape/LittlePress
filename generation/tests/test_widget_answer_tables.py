@@ -9,7 +9,7 @@ import pytest
 from pydantic import SecretStr
 
 from littlepress_generation.lpml import WidgetLpmlFrontend, resolve_json_pointer
-from littlepress_foundation.contracts import CONTRACT_VERSION, GenerateRequest, HostActions
+from littlepress_contracts.contracts import CONTRACT_VERSION, GenerateRequest, HostActions
 from littlepress_generation import DataUpdateRejected, compile_data_update
 from littlepress_generation.config import InferenceSettings
 from littlepress_generation.surface.validation import validate_a2ui

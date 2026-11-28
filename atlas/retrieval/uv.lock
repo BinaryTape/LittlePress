@@ -358,7 +358,7 @@ version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastembed" },
-    { name = "littlepress-ui-foundation" },
+    { name = "littlepress-contracts" },
     { name = "numpy" },
     { name = "pydantic" },
 ]
@@ -373,7 +373,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastembed", specifier = "==0.8.0" },
-    { name = "littlepress-ui-foundation", editable = "../../ui-foundation/surface/python" },
+    { name = "littlepress-contracts", editable = "../../ui-foundation/surface/python" },
     { name = "numpy", specifier = "==2.5.2" },
     { name = "pydantic", specifier = "==2.9.0" },
 ]
@@ -386,7 +386,7 @@ dev = [
 ]
 
 [[package]]
-name = "littlepress-ui-foundation"
+name = "littlepress-contracts"
 version = "1.0.0"
 source = { editable = "../../ui-foundation/surface/python" }
 dependencies = [

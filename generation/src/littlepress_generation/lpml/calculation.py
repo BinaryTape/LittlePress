@@ -9,11 +9,11 @@ import math
 import re
 from typing import Any, Collection, NamedTuple
 
-from littlepress_foundation.catalog import (
+from littlepress_contracts.catalog import (
     LOCAL_CALCULATION_CAPABILITY,
     calculation_functions_spec,
 )
-from littlepress_foundation.contracts import AuthoringNode
+from littlepress_contracts.contracts import AuthoringNode
 
 from .pointers import MISSING, read_source
 from .surface import FoundationCompileError

@@ -35,13 +35,15 @@ def test_synchronize_updates_release_and_own_dependency_versions() -> None:
     }
 
 
-def test_synchronize_updates_public_npm_and_existing_python_archive_versions() -> None:
+def test_synchronize_updates_public_npm_and_python_archive_versions() -> None:
     source = "\n".join([
         "littlepress-contracts-1.0.0.tgz",
         "littlepress-aegis-1.0.0.tgz",
         "littlepress-web-1.0.0.tgz",
         "littlepress-integrations-1.0.0.tgz",
-        "littlepress-harness-integrations-1.0.0-py3-none-any.whl",
+        "littlepress_contracts-1.0.0-py3-none-any.whl",
+        "littlepress_integrations-1.0.0-py3-none-any.whl",
+        "littlepress_contracts-1.0.0.tar.gz",
     ])
     readme = tool.ROOT / "README.md"
 
@@ -53,7 +55,9 @@ def test_synchronize_updates_public_npm_and_existing_python_archive_versions() -
         "littlepress-aegis-1.0.1.tgz",
         "littlepress-web-1.0.1.tgz",
         "littlepress-integrations-1.0.1.tgz",
-        "littlepress-harness-integrations-1.0.1-py3-none-any.whl",
+        "littlepress_contracts-1.0.1-py3-none-any.whl",
+        "littlepress_integrations-1.0.1-py3-none-any.whl",
+        "littlepress_contracts-1.0.1.tar.gz",
     ]
 
 

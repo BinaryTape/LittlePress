@@ -79,7 +79,7 @@ wheels = [
 ]
 
 [[package]]
-name = "littlepress-ui-foundation"
+name = "littlepress-contracts"
 version = "1.0.0"
 source = { editable = "." }
 dependencies = [

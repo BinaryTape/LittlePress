@@ -14,7 +14,7 @@ from typing import Any, get_args
 
 import pytest
 
-from littlepress_foundation.contracts import CONTRACT_VERSION
+from littlepress_contracts.contracts import CONTRACT_VERSION
 from littlepress_generation import (
     CancellationSignal,
     GenerationUsage,

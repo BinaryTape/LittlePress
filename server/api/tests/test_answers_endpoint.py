@@ -21,7 +21,7 @@ import pytest
 from littlepress_api.answer import routes as route
 from littlepress_api.core.config import Settings
 from littlepress_api.main import create_app
-from littlepress_foundation.contracts import AnswerCompileRequest
+from littlepress_contracts.contracts import AnswerCompileRequest
 from littlepress_generation import authoring_guide, compile_answer_artifact
 
 TOKEN = "lp_test_answers_token_0001"

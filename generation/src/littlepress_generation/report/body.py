@@ -7,7 +7,7 @@ already-validated ``SurfaceArtifact`` instead of a second body format.
 
 from __future__ import annotations
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     ArtifactSource,
     AuthoringFormat,
@@ -16,7 +16,7 @@ from littlepress_foundation.contracts import (
     pinned_protocol_descriptor,
 )
 
-from littlepress_foundation.catalog import LITTLEPRESS_CATALOG_ID
+from littlepress_contracts.catalog import LITTLEPRESS_CATALOG_ID
 from littlepress_generation.surface.models import ValidationIssue
 from littlepress_generation.surface.versions import CATALOG_VERSION
 from littlepress_generation.widget.models import WidgetSurfaceOutput

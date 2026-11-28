@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from littlepress_foundation.contracts import AnswerCompileRequest
+from littlepress_contracts.contracts import AnswerCompileRequest
 from littlepress_generation.json_pointer import resolve_pointer
 from littlepress_generation import compile_answer_artifact
 

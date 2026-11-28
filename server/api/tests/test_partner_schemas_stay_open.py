@@ -21,7 +21,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from helpers import event_validator
-from littlepress_foundation.contracts import GenerationEvent
+from littlepress_contracts.contracts import GenerationEvent
 from littlepress_generation import ReportDocument
 from littlepress_api.core.config import Settings
 

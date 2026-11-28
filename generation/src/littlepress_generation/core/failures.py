@@ -15,7 +15,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from littlepress_foundation.contracts import GenerationError
+from littlepress_contracts.contracts import GenerationError
 from littlepress_generation.providers.errors import (
     ProviderCallFailed,
     ProviderConfigurationError,

@@ -12,7 +12,7 @@ import sys
 
 import pytest
 
-from littlepress_foundation.contracts import AnswerAction
+from littlepress_contracts.contracts import AnswerAction
 import littlepress_generation
 from littlepress_generation.answer import guide as guide_module
 from littlepress_generation.answer import scripts as scripts_module

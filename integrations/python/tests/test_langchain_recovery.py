@@ -14,7 +14,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.errors import NodeCancelledError
 from pydantic import ValidationError
-from littlepress_foundation.contracts import GenerateRequest
+from littlepress_contracts.contracts import GenerateRequest
 
 from littlepress_integrations import HostActionError, HostBridge
 from littlepress_integrations.langchain import (

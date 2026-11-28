@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from littlepress_foundation.contracts import GenerateRequest
+from littlepress_contracts.contracts import GenerateRequest
 
 from littlepress_api.core.config import Settings
 from littlepress_api.main import create_app

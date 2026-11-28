@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from littlepress_foundation.contracts import GenerateRequest as ContractGenerateRequest
+from littlepress_contracts.contracts import GenerateRequest as ContractGenerateRequest
 
 
 class GenerateRequest(ContractGenerateRequest):

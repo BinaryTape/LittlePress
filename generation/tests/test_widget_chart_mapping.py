@@ -29,7 +29,7 @@ from littlepress_generation.widget.models import WidgetSurfaceRequest
 from littlepress_generation.widget.streaming import compile_partial_widget
 from littlepress_generation.widget.workflow import create_widget_surface
 from littlepress_generation.lpml import WIDGET_LPML_FORMAT, WidgetLpmlFrontend
-from littlepress_foundation.contracts import AuthoringDocument
+from littlepress_contracts.contracts import AuthoringDocument
 
 
 TRAFFIC = [

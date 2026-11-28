@@ -14,12 +14,12 @@ from dataclasses import dataclass
 from typing import Any
 
 from littlepress_atlas import IconMatchRequest
-from littlepress_foundation.catalog import LITTLEPRESS_CATALOG_ID
+from littlepress_contracts.catalog import LITTLEPRESS_CATALOG_ID
 from littlepress_generation.surface.versions import CATALOG_VERSION
 from littlepress_generation.lpml import WIDGET_LPML_FORMAT, WidgetLpmlFrontend
 from littlepress_generation.lpml import compile_surface_ir, project_widget_data
 from littlepress_generation.lpml.streaming import LpmlSectionStream, strip_pending_actions
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     ArtifactSource,
     AuthoringDocument,

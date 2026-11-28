@@ -16,8 +16,8 @@ dependencies = [
   "langchain-core==1.7.7",
   "langchain-openai==1.7.4",
   "langgraph==1.2.20",
-  "littlepress-harness-integrations==1.0.0",
-  "littlepress-ui-foundation==1.0.0",
+  "littlepress-integrations==1.0.0",
+  "littlepress-contracts==1.0.0",
   "uvicorn[standard]==0.30.0",
   "websockets==16.0"
 ]
@@ -31,8 +31,8 @@ dev = [
 ]
 
 [tool.uv.sources]
-littlepress-harness-integrations = { path = "../../integrations/python", editable = true }
-littlepress-ui-foundation = { path = "../../ui-foundation/surface/python", editable = true }
+littlepress-integrations = { path = "../../integrations/python", editable = true }
+littlepress-contracts = { path = "../../ui-foundation/surface/python", editable = true }
 
 [tool.ruff]
 line-length = 100

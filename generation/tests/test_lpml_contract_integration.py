@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     ActionEvent,
     ArtifactSource,
     GenerateRequest,
@@ -86,7 +86,7 @@ def test_an_unresolvable_schema_that_skipped_validation_is_refused_at_every_use(
         project_widget_data,
         refresh_widget_data,
     )
-    from littlepress_foundation.contracts import HostActions
+    from littlepress_contracts.contracts import HostActions
 
     payload = _load(FIXTURE_ROOT / "valid/generate-request-prepared-data.json")
     open_action = {
@@ -159,8 +159,8 @@ def test_a_loop_that_slips_past_validation_is_a_typed_refusal_at_every_use(
         WidgetLpmlFrontend,
         project_widget_data,
     )
-    from littlepress_foundation.contracts import HostActions
-    from littlepress_foundation.contracts import generation
+    from littlepress_contracts.contracts import HostActions
+    from littlepress_contracts.contracts import generation
 
     looped = next(case for case in _SCHEMA_CASES if case["label"] == "cycle through allOf")
     payload = _load(FIXTURE_ROOT / "valid/generate-request-prepared-data.json")

@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 from pydantic import SecretStr
 
-from littlepress_foundation.contracts import GenerateRequest
+from littlepress_contracts.contracts import GenerateRequest
 from littlepress_generation import CommercialSurfaceGenerator
 from littlepress_generation.widget import generator as generator_module
 from littlepress_generation.config import InferenceSettings

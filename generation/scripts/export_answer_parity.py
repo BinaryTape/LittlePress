@@ -43,7 +43,7 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
-from littlepress_foundation.contracts.generation import (
+from littlepress_contracts.contracts.generation import (
     AnswerAction,
     AnswerCompileRequest,
     AnswerEntity,

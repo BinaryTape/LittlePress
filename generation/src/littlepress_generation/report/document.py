@@ -24,7 +24,7 @@ from collections.abc import Iterator, Mapping
 from copy import deepcopy
 from typing import Any, Literal
 
-from littlepress_foundation.contracts import SurfaceArtifact
+from littlepress_contracts.contracts import SurfaceArtifact
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
 

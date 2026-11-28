@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from littlepress_foundation.contracts import AnswerCompileRequest
+from littlepress_contracts.contracts import AnswerCompileRequest
 from littlepress_generation.answer.artifact import compile_answer_artifact
 from littlepress_generation.answer.host_values import (
     MAX_HTTPS_URL_LENGTH,

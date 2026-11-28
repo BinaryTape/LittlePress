@@ -7,7 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 from urllib.request import ProxyHandler, Request, build_opener
 
-from littlepress_foundation.contracts import SurfaceArtifact, pinned_protocol_descriptor
+from littlepress_contracts.contracts import SurfaceArtifact, pinned_protocol_descriptor
 from littlepress_playground.preview.native import COMPOSE, _worker_url
 
 

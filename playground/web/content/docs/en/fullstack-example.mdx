@@ -38,8 +38,8 @@ cd "$BUNDLE_DIR/examples/web-python-service"
 # 1. Install third-party dependencies, bundled Python wheels, and frontend packages
 uv sync --frozen --no-dev
 uv pip install --python .venv/bin/python \
-  ../../client/files/littlepress_ui_foundation-*.whl \
-  ../../client/files/littlepress_harness_integrations-*.whl
+  ../../client/files/littlepress_contracts-*.whl \
+  ../../client/files/littlepress_integrations-*.whl
 
 corepack pnpm --dir frontend install --frozen-lockfile
 
@@ -69,7 +69,7 @@ corepack pnpm --dir frontend dev
 The excerpts below show how the frontend declares its installed renderer version and how the Python BFF starts a stream and dispatches `HostBridge` button actions:
 
 ```python tab="Python" tab-group="language" title="app.py (excerpt)"
-from littlepress_foundation.contracts import ActionEvent, GenerateRequest, SurfaceArtifact
+from littlepress_contracts.contracts import ActionEvent, GenerateRequest, SurfaceArtifact
 from littlepress_integrations import ActionInvocation, CloudGenerator, CloudReportClient, HostBridge
 
 # 1. Initialize SDK clients pointing at the self-hosted server (credential stays on the backend)

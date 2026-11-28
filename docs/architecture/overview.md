@@ -55,7 +55,7 @@ Packages are grouped by consumer rather than 1-to-1 with internal modules:
 | Consumer | Deliverable |
 | --- | --- |
 | Self-hosted operator | Container image (`server/api/Dockerfile`) or offline `linux/amd64` bundle (`./scripts/release/build-onprem-package.sh`) |
-| Application backend | Python SDK (`littlepress-harness-integrations`) or TypeScript SDK (`@littlepress/integrations`), or direct HTTP against `server/contracts/openapi.json` |
+| Application backend | Python SDK (`littlepress-integrations`) or TypeScript SDK (`@littlepress/integrations`), or direct HTTP against `server/contracts/openapi.json` |
 | Web frontend | `@littlepress/web` (full component renderer + styles) and optional `@littlepress/aegis` |
 | Mobile frontend | Android Compose SDK (`ui-foundation/android`) and iOS SwiftUI SDK (`ui-foundation/ios`), with optional Aegis and image-loader modules |
 

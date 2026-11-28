@@ -40,7 +40,7 @@ import xml.etree.ElementTree as ET
 
 from pydantic import ValidationError
 
-from littlepress_foundation.catalog import catalog_core_icon_names
+from littlepress_contracts.catalog import catalog_core_icon_names
 from littlepress_generation.config import InferenceSettings
 from littlepress_generation.diagnostics import DiagnosticEmitter
 from littlepress_generation.harness.models import UsageRecord, sum_reasoning_tokens

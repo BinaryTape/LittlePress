@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 
 from littlepress_generation.lpml import FoundationCompileError, project_widget_data, refresh_widget_data
-from littlepress_foundation.contracts import HostActions
+from littlepress_contracts.contracts import HostActions
 
 LIST: list[dict[str, Any]] = [
     {"id": "root", "component": "lp.stack", "children": {"componentId": "row", "path": "/data/items"}},

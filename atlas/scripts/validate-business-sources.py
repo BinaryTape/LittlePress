@@ -15,8 +15,8 @@ from littlepress_atlas import (
     COMMON_TYPES_URI,
     atlas_icon_names,
 )
-from littlepress_foundation.catalog import base_catalog_manifest
-from littlepress_foundation.contracts.a2ui import load_a2ui_schemas
+from littlepress_contracts.catalog import base_catalog_manifest
+from littlepress_contracts.contracts.a2ui import load_a2ui_schemas
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 

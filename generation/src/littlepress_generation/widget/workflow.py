@@ -11,9 +11,9 @@ from xml.sax.saxutils import escape
 
 from pydantic import ValidationError
 
-from littlepress_foundation.contracts import SurfaceArtifact
+from littlepress_contracts.contracts import SurfaceArtifact
 from littlepress_generation.a2ui.contract import release_manifest_of
-from littlepress_foundation.catalog import (
+from littlepress_contracts.catalog import (
     catalog_core_icon_names,
     catalog_icon_manifest_hash,
     catalog_icon_version,
@@ -47,7 +47,7 @@ from littlepress_generation.surface.policy import evaluate_publish_policy
 from littlepress_generation.surface.qa import qa_report_for_a2ui
 from littlepress_generation.surface.validation import validate_a2ui
 
-from littlepress_foundation.catalog import LOCAL_CALCULATION_CAPABILITY
+from littlepress_contracts.catalog import LOCAL_CALCULATION_CAPABILITY
 from littlepress_generation.lpml import AuthoringCompileError
 
 from .compiler import WIDGET_COMPILE_LIMITS, WidgetCompileLimits, _compile_components, parse_widget_lpml, compile_widget, numeric_fields_in_every_row

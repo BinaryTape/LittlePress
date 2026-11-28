@@ -10,7 +10,7 @@ from typing import Any, cast
 
 import pytest
 
-from littlepress_foundation.contracts import GenerateRequest
+from littlepress_contracts.contracts import GenerateRequest
 from littlepress_generation import (
     CancellationSignal,
     CommercialSurfaceGenerator,

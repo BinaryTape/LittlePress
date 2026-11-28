@@ -189,7 +189,7 @@ def test_secondary_owned_root_maps_to_foundation(boundaries: ModuleType) -> None
 @pytest.mark.parametrize(
     ("path", "content"),
     [
-        ("python/src/littlepress_foundation/leak.py", "from littlepress_inference import private\n"),
+        ("python/src/littlepress_contracts/leak.py", "from littlepress_inference import private\n"),
         (
             "typescript/packages/contracts/src/bindings.ts",
             "// The Python twin is generation/src/littlepress_generation/lpml/catalog_bindings.py.\n",

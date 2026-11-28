@@ -178,7 +178,7 @@ if (run.status !== "completed") {
 console.log(run.artifact.surface_id);
 ```
 
-If you installed the [client SDK packages](../self-hosted-setup.mdx#client-packages) (`littlepress-harness-integrations` for Python or `@littlepress/integrations` for TypeScript), you can also call `CloudGenerator.generate(request)`, which sends `Prefer: respond-async` and `Idempotency-Key`, streams SSE events from `event_url`, and yields `GenerationEvent` items (ending with `completed` carrying `event.artifact`).
+If you installed the [client SDK packages](../self-hosted-setup.mdx#client-packages) (`littlepress-integrations` for Python or `@littlepress/integrations` for TypeScript), you can also call `CloudGenerator.generate(request)`, which sends `Prefer: respond-async` and `Idempotency-Key`, streams SSE events from `event_url`, and yields `GenerationEvent` items (ending with `completed` carrying `event.artifact`).
 
 ## 4. Render the card and verify button clicks [#display]
 
@@ -274,10 +274,10 @@ export function CaseEscalationCard({ artifact }: { artifact: unknown }) {
 
 Your application’s `/api/widget-actions` route must map the actual business receipt to `{ outcome: ActionOutcome }`. HTTP 200 or the return value of `HostBridge.dispatch` alone does not confirm business success. A missing receipt or transport failure remains `unknown`; this excerpt does not implement an original-result query. See [Host actions](./handling-actions.mdx#outcomes-and-recovery).
 
-On your backend endpoint, use `HostBridge` from `littlepress-harness-integrations` to bind the original `GenerateRequest` and `SurfaceArtifact`, verifying the action name, payload schema, and `invocation_id` before running your handler:
+On your backend endpoint, use `HostBridge` from `littlepress-integrations` to bind the original `GenerateRequest` and `SurfaceArtifact`, verifying the action name, payload schema, and `invocation_id` before running your handler:
 
 ```python title="Backend (Python)"
-from littlepress_foundation.contracts import ActionEvent, GenerateRequest, SurfaceArtifact
+from littlepress_contracts.contracts import ActionEvent, GenerateRequest, SurfaceArtifact
 from littlepress_integrations import ActionInvocation, HostBridge
 
 bridge = HostBridge()

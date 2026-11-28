@@ -20,7 +20,7 @@ from typing import Any, Literal, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     GenerationError,
     GenerationEvent,

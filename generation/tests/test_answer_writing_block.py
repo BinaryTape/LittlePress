@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from littlepress_foundation.catalog import LITTLEPRESS_CATALOG_ID
+from littlepress_contracts.catalog import LITTLEPRESS_CATALOG_ID
 from littlepress_generation.answer.compiler import compile_answer
 
 

@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from littlepress_foundation.contracts import AnswerCompileRequest
-from littlepress_foundation.contracts.host_values import (
+from littlepress_contracts.contracts import AnswerCompileRequest
+from littlepress_contracts.contracts.host_values import (
     MAX_HTTPS_URL_LENGTH,
     MAX_STABLE_ID_LENGTH,
     ascii_https_url,

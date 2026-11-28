@@ -49,8 +49,8 @@ import re
 import textwrap
 from typing import Any, TypeGuard
 
-from littlepress_foundation.catalog import base_catalog_manifest, catalog_data_shapes
-from littlepress_foundation.contracts import (
+from littlepress_contracts.catalog import base_catalog_manifest, catalog_data_shapes
+from littlepress_contracts.contracts import (
     AegisArtifactError,
     AnswerAction,
     AnswerEntity,

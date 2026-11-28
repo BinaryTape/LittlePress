@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from littlepress_foundation.contracts import has_text
+from littlepress_contracts.contracts import has_text
 
 from .surface import FoundationCompileError
 

@@ -18,8 +18,8 @@ cp "$AEGIS_ARCHIVE" "$OUT/npm/"
 PACKAGE_NAMES="$ROOT/scripts/release/package-names.json"
 CONTRACTS_PROJECT="$(jq -er '.pypi.contracts.name' "$PACKAGE_NAMES")"
 INTEGRATIONS_PROJECT="$(jq -er '.pypi.integrations.name' "$PACKAGE_NAMES")"
-uv build --directory "$ROOT/ui-foundation/surface/python" --out-dir "$OUT/pypi/$CONTRACTS_PROJECT"
-uv build --directory "$ROOT/integrations/python" --out-dir "$OUT/pypi/$INTEGRATIONS_PROJECT"
+uv build --no-create-gitignore --directory "$ROOT/ui-foundation/surface/python" --out-dir "$OUT/pypi/$CONTRACTS_PROJECT"
+uv build --no-create-gitignore --directory "$ROOT/integrations/python" --out-dir "$OUT/pypi/$INTEGRATIONS_PROJECT"
 
 "$TOOLS_PYTHON" "$ROOT/scripts/release/package-registry.py" bundle-maven \
   "$ROOT/ui-foundation/android/build/preview-maven" "$VERSION" --output "$OUT/maven.zip"

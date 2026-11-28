@@ -20,7 +20,7 @@ import re
 import time
 from typing import Any
 
-from littlepress_foundation.contracts import AnswerAction, AnswerEntity, AnswerSource
+from littlepress_contracts.contracts import AnswerAction, AnswerEntity, AnswerSource
 
 from .checks import check_messages
 from .markdown import _MD, _MDX, CODE_BLOCK, RICH_TEXT, STACK, TABLE, Compiled, compile_markdown, top_level_ranges

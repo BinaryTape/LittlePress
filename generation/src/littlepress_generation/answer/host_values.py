@@ -6,7 +6,7 @@ implementation with `AnswerCompileRequest` contracts.
 
 from __future__ import annotations
 
-from littlepress_foundation.contracts.host_values import (
+from littlepress_contracts.contracts.host_values import (
     MAX_HTTPS_URL_LENGTH,
     MAX_STABLE_ID_LENGTH,
     ascii_https_url,

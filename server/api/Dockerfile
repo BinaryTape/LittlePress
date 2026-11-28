@@ -41,7 +41,7 @@ WORKDIR /build/server/api
 # from older source, and the image then starts with code nobody wrote. This was not
 # hypothetical: an unpinned run on the host installed a five-day-old Foundation and died on
 # `ImportError: cannot import name 'AuthoringLimits'`. Third-party wheels stay cached.
-RUN uv sync --frozen --no-dev --no-editable       --reinstall-package littlepress-ui-foundation       --reinstall-package littlepress-atlas       --reinstall-package littlepress-generation-core       --reinstall-package littlepress-cloud-platform
+RUN uv sync --frozen --no-dev --no-editable       --reinstall-package littlepress-contracts       --reinstall-package littlepress-atlas       --reinstall-package littlepress-generation-core       --reinstall-package littlepress-cloud-platform
 
 
 # The Aegis UI checker (generation/aegis-check) compiles and checks script blocks in answers before
@@ -58,7 +58,7 @@ COPY ui-foundation/surface/LICENSE ui-foundation/surface/NOTICE ui-foundation/su
 COPY ui-foundation/surface/licenses ui-foundation/surface/licenses
 COPY ui-foundation/surface/contracts ui-foundation/surface/contracts
 # The catalog validator generator reads the pinned A2UI schemas the Python contracts ship.
-COPY ui-foundation/surface/python/src/littlepress_foundation/contracts/a2ui ui-foundation/surface/python/src/littlepress_foundation/contracts/a2ui
+COPY ui-foundation/surface/python/src/littlepress_contracts/contracts/a2ui ui-foundation/surface/python/src/littlepress_contracts/contracts/a2ui
 COPY ui-foundation/surface/typescript ui-foundation/surface/typescript
 COPY ui-foundation/aegis ui-foundation/aegis
 COPY generation/aegis-check generation/aegis-check

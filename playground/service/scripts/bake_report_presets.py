@@ -21,7 +21,7 @@ import time
 from typing import Any
 from uuid import uuid4
 
-from littlepress_foundation.contracts import SurfaceArtifact
+from littlepress_contracts.contracts import SurfaceArtifact
 from littlepress_integrations import (
     CloudReportClient,
     ReportFailed,

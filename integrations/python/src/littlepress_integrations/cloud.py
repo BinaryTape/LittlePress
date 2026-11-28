@@ -14,7 +14,7 @@ import anyio
 import httpx
 from pydantic import BaseModel, ConfigDict
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     GenerateRequest,
     GenerationError,

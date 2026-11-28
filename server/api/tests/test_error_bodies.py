@@ -16,7 +16,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 import pytest
 
-from littlepress_foundation.contracts import GenerateRequest, GenerationEvent
+from littlepress_contracts.contracts import GenerateRequest, GenerationEvent
 from littlepress_generation import CancellationSignal
 
 from littlepress_api.api.errors import install_error_handlers, json_pointer

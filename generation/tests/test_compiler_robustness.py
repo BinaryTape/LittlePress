@@ -16,7 +16,7 @@ import pytest
 from littlepress_generation.lpml import AuthoringParseError, WidgetLpmlFrontend
 from littlepress_generation.lpml import AuthoringCompileError
 from littlepress_generation.lpml.pointers import MISSING, resolve_json_pointer
-from littlepress_foundation.contracts import GenerateRequest
+from littlepress_contracts.contracts import GenerateRequest
 from lpml_test_helpers import compile_authoring_document
 
 

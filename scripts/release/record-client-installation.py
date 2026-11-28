@@ -21,12 +21,12 @@ from urllib.parse import unquote, urlparse
 PYTHON_PACKAGES = (
     {
         "role": "foundation-wheel",
-        "distribution": "littlepress-ui-foundation",
-        "module": "littlepress_foundation",
+        "distribution": "littlepress-contracts",
+        "module": "littlepress_contracts",
     },
     {
         "role": "python-sdk-wheel",
-        "distribution": "littlepress-harness-integrations",
+        "distribution": "littlepress-integrations",
         "module": "littlepress_integrations",
     },
 )

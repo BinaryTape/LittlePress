@@ -7,7 +7,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     ArtifactSource,
     CatalogManifest,
@@ -15,7 +15,7 @@ from littlepress_foundation.contracts import (
     SurfaceIR,
     pinned_protocol_descriptor,
 )
-from littlepress_foundation.contracts.a2ui import A2UI_PROTOCOL_VERSION
+from littlepress_contracts.contracts.a2ui import A2UI_PROTOCOL_VERSION
 from .catalog_validation import CatalogValidationError, validate_surface_ir_catalog
 
 

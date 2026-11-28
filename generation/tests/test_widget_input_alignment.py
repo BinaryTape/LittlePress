@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from pydantic import SecretStr
 
-from littlepress_foundation.contracts import GenerateRequest
+from littlepress_contracts.contracts import GenerateRequest
 from littlepress_generation import offline_surface_generator
 from littlepress_generation.config import InferenceSettings
 from littlepress_generation.harness.models import UsageRecord

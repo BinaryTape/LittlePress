@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from littlepress_foundation.catalog import icon_runtime_manifest
+from littlepress_contracts.catalog import icon_runtime_manifest
 
 from .models import IconCatalogEntry, IconCatalogSnapshot, IconModelFile
 

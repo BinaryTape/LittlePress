@@ -18,7 +18,7 @@ from littlepress_generation.lpml import (
     read_source,
     refresh_widget_data,
 )
-from littlepress_foundation.contracts import AuthoringNode, GenerateRequest, HostActions
+from littlepress_contracts.contracts import AuthoringNode, GenerateRequest, HostActions
 from lpml_test_helpers import compile_authoring_document
 
 

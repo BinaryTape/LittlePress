@@ -11,7 +11,7 @@ from collections.abc import Sequence
 import copy
 from typing import Any
 
-from littlepress_foundation.contracts import AnswerAction, AnswerEntity, AnswerSource
+from littlepress_contracts.contracts import AnswerAction, AnswerEntity, AnswerSource
 
 from .checks import AnswerCompileError, check_messages
 from .scripts import ScriptChecker

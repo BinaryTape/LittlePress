@@ -14,7 +14,7 @@ import pytest
 import uvicorn
 from starlette.responses import StreamingResponse
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     GenerateRequest,
     GenerationEvent,

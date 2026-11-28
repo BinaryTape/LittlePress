@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 
 from littlepress_generation.lpml import WIDGET_LPML_FORMAT, WidgetLpmlFrontend
-from littlepress_foundation.contracts import AuthoringDocument
+from littlepress_contracts.contracts import AuthoringDocument
 from littlepress_generation.lpml import AuthoringCompileError
 
 from littlepress_generation.surface.models import QaReport

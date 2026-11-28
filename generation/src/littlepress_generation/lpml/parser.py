@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import xml.etree.ElementTree as ET
 
-from littlepress_foundation.contracts import AuthoringDocument, AuthoringFormat, AuthoringNode
+from littlepress_contracts.contracts import AuthoringDocument, AuthoringFormat, AuthoringNode
 
 from .frontend import AuthoringLimits, AuthoringParseError
 from .slips import (

@@ -5,7 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-from littlepress_foundation.contracts.a2ui import (
+from littlepress_contracts.contracts.a2ui import (
     A2UI_MEDIA_TYPE,
     A2UI_PROTOCOL_SEMVER,
     A2UI_PROTOCOL_VERSION,

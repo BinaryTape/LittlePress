@@ -6,7 +6,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from littlepress_foundation.contracts import CatalogManifest, SurfaceIR
+from littlepress_contracts.contracts import CatalogManifest, SurfaceIR
 
 from .catalog_bindings import binding_issues
 from .catalog_controls import control_errors

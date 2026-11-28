@@ -61,7 +61,7 @@ jq -n --arg version "$LP_VERSION" --arg source "$LP_COMMIT" --argjson dirty "$LP
   '{schema_version:2,version:$version,source_commit:$source,source_dirty:$dirty,build_kind:"rehearsal",platform:"linux/amd64",images:{api:{tag:$api_tag,id:$api_id}}}' > "$LP_PACKAGE/manifest.json"
 cp "$LP_REPO/server/api/tests/fixtures/widget-request.json" "$LP_PACKAGE/examples/widget.json"
 docker run --rm --interactive --platform linux/amd64 --entrypoint python "$LP_API_TAG" - < "$LP_REPO/scripts/release/onprem/package_examples.py" > "$LP_PACKAGE/examples/report.json"
-docker run --rm --platform linux/amd64 --volume "$LP_PACKAGE/examples:/examples:ro" --entrypoint python "$LP_API_TAG" -c 'from pathlib import Path; from littlepress_foundation.contracts import GenerateRequest; from littlepress_generation import ReportGenerationRequest; GenerateRequest.model_validate_json(Path("/examples/widget.json").read_text()); ReportGenerationRequest.model_validate_json(Path("/examples/report.json").read_text()); print("[package] Both examples match the installed request contracts")'
+docker run --rm --platform linux/amd64 --volume "$LP_PACKAGE/examples:/examples:ro" --entrypoint python "$LP_API_TAG" -c 'from pathlib import Path; from littlepress_contracts.contracts import GenerateRequest; from littlepress_generation import ReportGenerationRequest; GenerateRequest.model_validate_json(Path("/examples/widget.json").read_text()); ReportGenerationRequest.model_validate_json(Path("/examples/report.json").read_text()); print("[package] Both examples match the installed request contracts")'
 if [ -n "$LP_CLIENT_ROOT" ]; then
   lp_require_unchanged_client_batch
   mkdir -p "$LP_PACKAGE/client/files" "$LP_PACKAGE/examples/web-python-service"

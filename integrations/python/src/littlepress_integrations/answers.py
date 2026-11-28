@@ -22,7 +22,7 @@ import re
 import time
 from typing import Any, Literal, Protocol
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     AnswerAction,
     AnswerCompileRequest,

@@ -1,7 +1,7 @@
 """`UsageSummary` is the run usage every partner API response carries. It lives in the
 public contracts so a client SDK can type it without depending on the Cloud API."""
 
-from littlepress_foundation.contracts import UsageSummary
+from littlepress_contracts.contracts import UsageSummary
 
 
 def test_usage_summary_keeps_the_wire_fields_and_defaults() -> None:

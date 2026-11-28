@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
-from littlepress_foundation.contracts import AuthoringDocument, AuthoringFormat
+from littlepress_contracts.contracts import AuthoringDocument, AuthoringFormat
 
 
 @dataclass(frozen=True, slots=True)

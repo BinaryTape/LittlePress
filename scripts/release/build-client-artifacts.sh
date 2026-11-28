@@ -154,9 +154,9 @@ lp_add_npm() {
 }
 
 lp_add_wheel foundation-wheel "$LP_WORK/files/$(basename "$LP_FOUNDATION_WHEEL")" \
-  littlepress-ui-foundation
+  littlepress-contracts
 lp_add_wheel python-sdk-wheel "$LP_WORK/files/$(basename "$LP_PYTHON_SDK_WHEEL")" \
-  littlepress-harness-integrations
+  littlepress-integrations
 lp_add_npm typescript-contracts "$LP_WORK/files/$(basename "$LP_CONTRACTS_TGZ")" \
   @littlepress/contracts
 lp_add_npm typescript-sdk "$LP_WORK/files/$(basename "$LP_TYPESCRIPT_SDK_TGZ")" \

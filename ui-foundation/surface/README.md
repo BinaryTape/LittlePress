@@ -83,7 +83,7 @@ All packages use the release version in [VERSION](../../VERSION).
 | `@littlepress/contracts` | Contract types, JSON Schema validation, `Generator` interface, base catalog manifest, and pinned protocol descriptor. `AuthoringDocument` and `SurfaceIR` remain data types; there is no LPML parser, compiler, or projection implementation. |
 | `@littlepress/web` | Complete DOM-free A2UI runtime (main entry), complete React `A2uiSurface` + primitives (`/react`), flattened five-pack CSS (`/styles.css`), base and semantic icon data. |
 | `@littlepress/aegis` (optional) | Web `mountAegis` entry and fixed runtime assets for an explicitly configured Host. It is installed separately from the ordinary renderer. |
-| `littlepress-ui-foundation` | Python contract models, pinned A2UI schema and catalog/icon/style data; no compiler or generator |
+| `littlepress-contracts` | Python contract models, pinned A2UI schema and catalog/icon/style data; no compiler or generator |
 
 Import from the package entries listed above, not from private source files or
 paths into this repository. The TypeScript contracts package declares
@@ -122,7 +122,7 @@ Node 22–24 with the pinned pnpm and React 18.3 or 19 for the Web renderer. The
 libraries do not load configuration files, `.env`, or sibling source files. They
 make no model or service request.
 
-The files under `python/src/littlepress_foundation/contracts/a2ui/v1_0/` are one
+The files under `python/src/littlepress_contracts/contracts/a2ui/v1_0/` are one
 atomic upstream pin (`PIN.json`), vendored byte-for-byte.
 
 ## Verify

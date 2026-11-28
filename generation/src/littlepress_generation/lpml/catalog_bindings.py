@@ -24,7 +24,7 @@ from typing import Any, Iterator, TypeGuard
 
 from jsonschema import Draft202012Validator
 
-from littlepress_foundation.contracts import CatalogManifest, SurfaceIR
+from littlepress_contracts.contracts import CatalogManifest, SurfaceIR
 
 
 #: Component keys that are never component properties, so never binding carriers.

@@ -47,7 +47,7 @@ WIRE_CATALOG_PATH = CATALOG_ROOT / "generated/littlepress-atlas-catalog.json"
 BASE_CATALOG_PATH = CATALOG_ROOT / "base-catalog.json"
 ICON_RUNTIME_MANIFEST_PATH = CATALOG_ROOT / "generated/icon-runtime-manifest.json"
 STYLE_TOKENS_PATH = CATALOG_ROOT / "generated/style-tokens.json"
-PACKAGE_CATALOG_ROOT = FOUNDATION_ROOT / "python/src/littlepress_foundation/catalog"
+PACKAGE_CATALOG_ROOT = FOUNDATION_ROOT / "python/src/littlepress_contracts/catalog"
 PACKAGE_WIRE_CATALOG_PATH = PACKAGE_CATALOG_ROOT / "littlepress-atlas-catalog.json"
 PACKAGE_BASE_CATALOG_PATH = PACKAGE_CATALOG_ROOT / "base-catalog.json"
 CALCULATION_FUNCTIONS_PATH = CATALOG_ROOT / "calculation-functions.json"
@@ -704,7 +704,7 @@ def _foundation_component_schema(
         {
             "contractOwner": "ui-foundation",
             "foundationName": foundation_name,
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "rendererFallback": component.get("fallback"),
         }
     )

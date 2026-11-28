@@ -199,7 +199,7 @@ def test_report_workflow_carries_reasoning_tokens_across_a_repair() -> None:
 
 
 def _generate_request() -> Any:
-    from littlepress_foundation.contracts import GenerateRequest
+    from littlepress_contracts.contracts import GenerateRequest
 
     return GenerateRequest.model_validate(
         {

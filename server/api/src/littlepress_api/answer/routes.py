@@ -23,7 +23,7 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 
-from littlepress_foundation.contracts import AnswerCompileRequest, SurfaceArtifact
+from littlepress_contracts.contracts import AnswerCompileRequest, SurfaceArtifact
 from littlepress_generation import (
     AnswerRequestRejected,
     authoring_guide,

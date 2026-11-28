@@ -7,7 +7,7 @@ import httpx
 import pytest
 from starlette.responses import StreamingResponse
 
-from littlepress_foundation.contracts import GenerationEvent, UsageSummary
+from littlepress_contracts.contracts import GenerationEvent, UsageSummary
 import littlepress_integrations.cloud as cloud_module
 from littlepress_integrations import CatalogTarget, ModelCatalog, ModelDefaults, ModelSummary
 from littlepress_integrations.cloud import (

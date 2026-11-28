@@ -9,15 +9,15 @@ from zipfile import ZipFile
 
 
 FORBIDDEN_FOUNDATION_PATHS = (
-    "littlepress_foundation/compiler/",
-    "littlepress_foundation/authoring.py",
-    "littlepress_foundation/generator.py",
+    "littlepress_contracts/compiler/",
+    "littlepress_contracts/authoring.py",
+    "littlepress_contracts/generator.py",
 )
 FORBIDDEN_INTEGRATIONS_PATHS = ("littlepress_integrations/mode.py",)
 FORBIDDEN_TEXT = (
-    "littlepress_foundation.compiler",
-    "littlepress_foundation.authoring",
-    "littlepress_foundation.generator",
+    "littlepress_contracts.compiler",
+    "littlepress_contracts.authoring",
+    "littlepress_contracts.generator",
     "compile_authoring_document",
     "WidgetLpmlFrontend",
     "<ui-surface",

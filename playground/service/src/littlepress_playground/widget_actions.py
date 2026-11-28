@@ -12,7 +12,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     GenerateRequest,
     GenerationEvent,
     pinned_protocol_descriptor,

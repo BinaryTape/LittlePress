@@ -9,8 +9,8 @@ from littlepress_generation.lpml import (
     WidgetLpmlFrontend,
     compile_widget_components,
 )
-from littlepress_foundation.catalog import base_catalog_manifest
-from littlepress_foundation.contracts import GenerateRequest, HostActions
+from littlepress_contracts.catalog import base_catalog_manifest
+from littlepress_contracts.contracts import GenerateRequest, HostActions
 from lpml_test_helpers import compile_authoring_document
 from littlepress_generation.widget.compiler import compile_widget
 from littlepress_generation.widget.models import WidgetSurfaceRequest

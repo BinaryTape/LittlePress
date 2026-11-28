@@ -2,7 +2,7 @@
  * Shared validation helpers for pre-compile Host-supplied URLs, display text, and stable IDs.
  *
  * Pre-compile contract entry (`AnswerCompileRequest`): accepts valid ASCII or Unicode domain
- * hostnames matching `littlepress_foundation.contracts.host_values.https_url` (which normalizes
+ * hostnames matching `littlepress_contracts.contracts.host_values.https_url` (which normalizes
  * Unicode hostnames to ASCII punycode in compiled artifacts). Cross-platform conformance cases
  * live in `ui-foundation/surface/contracts/fixtures/renderer/host-values.json`.
  */

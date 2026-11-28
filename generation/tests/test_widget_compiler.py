@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     AuthoringNode,
     GenerateRequest,
     HostAction,

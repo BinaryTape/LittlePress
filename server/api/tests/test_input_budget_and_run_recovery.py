@@ -28,7 +28,7 @@ from littlepress_api.api.auth import STUDIO_PRINCIPAL
 from littlepress_api.runs.repository import InMemoryGenerationRepository, RunSnapshot
 from littlepress_api.runs.store import GenerationStore, Principal
 from littlepress_api.main import create_app
-from littlepress_foundation.contracts import GenerateRequest, GenerationEvent
+from littlepress_contracts.contracts import GenerateRequest, GenerationEvent
 from littlepress_generation import ReportGenerationRequest
 
 from test_widget_input_alignment import _headers, _request, _settings

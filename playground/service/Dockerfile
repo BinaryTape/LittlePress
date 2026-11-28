@@ -37,8 +37,8 @@ WORKDIR /build/playground/service
 # server/api/Dockerfile: their versions never change, so a warm uv cache would
 # otherwise serve a wheel built from older source.
 RUN uv sync --frozen --no-dev --no-editable \
-      --reinstall-package littlepress-ui-foundation \
-      --reinstall-package littlepress-harness-integrations \
+      --reinstall-package littlepress-contracts \
+      --reinstall-package littlepress-integrations \
       --reinstall-package littlepress-playground
 
 
@@ -53,7 +53,7 @@ WORKDIR /build
 COPY ui-foundation/surface/LICENSE ui-foundation/surface/LICENSE
 COPY ui-foundation/surface/contracts ui-foundation/surface/contracts
 # The contracts build regenerates-and-checks its catalog validator from the pinned A2UI schemas.
-COPY ui-foundation/surface/python/src/littlepress_foundation/contracts/a2ui ui-foundation/surface/python/src/littlepress_foundation/contracts/a2ui
+COPY ui-foundation/surface/python/src/littlepress_contracts/contracts/a2ui ui-foundation/surface/python/src/littlepress_contracts/contracts/a2ui
 COPY ui-foundation/surface/typescript ui-foundation/surface/typescript
 COPY ui-foundation/aegis/spec ui-foundation/aegis/spec
 COPY ui-foundation/aegis/runtime ui-foundation/aegis/runtime

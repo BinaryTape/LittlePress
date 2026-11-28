@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import ValidationError
 
-from littlepress_foundation.contracts import GenerateRequest as ContractGenerateRequest
+from littlepress_contracts.contracts import GenerateRequest as ContractGenerateRequest
 
 from littlepress_api.widget.request import GenerateRequest
 

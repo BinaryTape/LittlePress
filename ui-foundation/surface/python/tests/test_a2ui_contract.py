@@ -3,11 +3,11 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
-import littlepress_foundation.contracts.a2ui as a2ui_contract
-import littlepress_foundation.contracts.a2ui.validation as envelope
+import littlepress_contracts.contracts.a2ui as a2ui_contract
+import littlepress_contracts.contracts.a2ui.validation as envelope
 from pytest import MonkeyPatch
 
-from littlepress_foundation.contracts.a2ui import (
+from littlepress_contracts.contracts.a2ui import (
     A2UI_MEDIA_TYPE,
     A2UI_PROTOCOL_SEMVER,
     A2UI_PROTOCOL_VERSION,

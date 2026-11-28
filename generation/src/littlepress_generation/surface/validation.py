@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, Literal
 
-from littlepress_foundation.catalog import scrollable_component_names
+from littlepress_contracts.catalog import scrollable_component_names
 
 from littlepress_generation.a2ui.messages import (
     components_of,

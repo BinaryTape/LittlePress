@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from littlepress_foundation.contracts import GenerationError, UsageSummary
+from littlepress_contracts.contracts import GenerationError, UsageSummary
 from littlepress_generation import ReportDocument
 from littlepress_api.runs.models import OperationStatus
 

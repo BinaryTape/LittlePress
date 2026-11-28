@@ -40,7 +40,7 @@ import subprocess
 import sys
 from typing import Any, Literal
 
-from littlepress_foundation.contracts import AnswerCompileRequest, SurfaceArtifact
+from littlepress_contracts.contracts import AnswerCompileRequest, SurfaceArtifact
 from littlepress_generation import compile_answer_artifact
 from littlepress_integrations import AnswerStream
 

@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 import httpx
 import pytest
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     GenerateRequest,
     GenerationError,
     GenerationErrorDetail,

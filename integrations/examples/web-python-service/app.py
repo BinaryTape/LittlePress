@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 import httpx
 from pydantic import BaseModel, ConfigDict
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     ActionEvent,
     GenerateRequest,
     GenerationError,

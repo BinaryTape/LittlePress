@@ -12,7 +12,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from littlepress_foundation.contracts import pinned_protocol_descriptor
+from littlepress_contracts.contracts import pinned_protocol_descriptor
 from littlepress_playground.preview import native as preview
 from littlepress_playground.preview.compose import create_compose_preview_router
 

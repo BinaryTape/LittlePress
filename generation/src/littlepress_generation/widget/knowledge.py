@@ -25,7 +25,7 @@ import json
 from time import perf_counter
 from typing import Any
 
-from littlepress_foundation.contracts import GenerateRequest
+from littlepress_contracts.contracts import GenerateRequest
 from littlepress_generation.diagnostics import DiagnosticEmitter
 from littlepress_generation.providers.errors import TRUNCATION_REMEDIATION, ProviderOutputTruncated
 from littlepress_generation.providers.model_client import TextGenerationClient

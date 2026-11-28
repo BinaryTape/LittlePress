@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from fastapi.routing import APIRoute
-from littlepress_foundation.contracts import GenerateRequest, GenerationEvent
+from littlepress_contracts.contracts import GenerateRequest, GenerationEvent
 
 from littlepress_api.api.auth import STUDIO_PRINCIPAL, require_principal
 from littlepress_api.core.config import Settings

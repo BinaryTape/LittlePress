@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from starlette.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from littlepress_foundation.contracts import SurfaceArtifact
+from littlepress_contracts.contracts import SurfaceArtifact
 
 MAX_REQUEST_BYTES = 2 * 1024 * 1024
 MAX_REQUEST_READ_SECONDS = 10.0

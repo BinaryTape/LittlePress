@@ -11,7 +11,7 @@ The validation gate runs two passes over every compiled message sequence:
 
 Both passes are needed: a message can be envelope-legal and catalog-illegal
 (unknown component, stray property), and separating them keeps the diagnostics
-readable. ``littlepress-ui-foundation`` owns and packages the exact vendored
+readable. ``littlepress-contracts`` owns and packages the exact vendored
 schema suite, so this service does not locate contract files through repo paths.
 
 Each pass first asks a cheaper question that has the same answer: does every
@@ -35,11 +35,11 @@ from typing import Any, NamedTuple
 from urllib.parse import urljoin
 
 from jsonschema import Draft202012Validator
-from littlepress_foundation.contracts.a2ui import load_a2ui_schemas
+from littlepress_contracts.contracts.a2ui import load_a2ui_schemas
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
-from littlepress_foundation.catalog import (
+from littlepress_contracts.catalog import (
     A2UI_CATALOG_ALIAS_URI,
     A2UI_SPEC_BASE,
     catalog_schema,

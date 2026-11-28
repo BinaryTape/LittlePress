@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from littlepress_foundation.contracts import GenerationEvent, SurfaceArtifact
+from littlepress_contracts.contracts import GenerationEvent, SurfaceArtifact
 
 
 SCRIPTS = Path(__file__).parents[1] / "scripts"

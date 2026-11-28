@@ -7491,7 +7491,7 @@
             "archetype": "text_section",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -7651,7 +7651,7 @@
             "archetype": "text_section",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -7783,7 +7783,7 @@
             "archetype": "text_section",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -9698,7 +9698,7 @@
             "archetype": "media",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -10136,7 +10136,7 @@
             "archetype": "text_section",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -12087,7 +12087,7 @@
             "archetype": "action",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -16091,7 +16091,7 @@
             "archetype": "text_section",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -18047,7 +18047,7 @@
             "archetype": "card_group",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -18522,7 +18522,7 @@
             "archetype": "text_section",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -19057,7 +19057,7 @@
             "archetype": "card_group",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -19286,7 +19286,7 @@
             "archetype": "card_group",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -19498,7 +19498,7 @@
             "archetype": "card_group",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -21604,7 +21604,7 @@
             "archetype": "text_section",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -21717,7 +21717,7 @@
             "archetype": "data_viz",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -21889,7 +21889,7 @@
             "archetype": "action",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -22067,7 +22067,7 @@
             "archetype": "card_group",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -22208,7 +22208,7 @@
             "archetype": "media",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -22428,7 +22428,7 @@
             "archetype": "action",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -22626,7 +22626,7 @@
             "archetype": "card_group",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -22840,7 +22840,7 @@
             "archetype": "data_viz",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -22973,7 +22973,7 @@
             "archetype": "action",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -23130,7 +23130,7 @@
             "archetype": "action",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -25187,7 +25187,7 @@
             "archetype": "action",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -25364,7 +25364,7 @@
             "archetype": "action",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -25510,7 +25510,7 @@
             "archetype": "action",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -25677,7 +25677,7 @@
             "archetype": "action",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -25849,7 +25849,7 @@
             "archetype": "action",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -26175,7 +26175,7 @@
             "archetype": "layout",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -26388,7 +26388,7 @@
             },
             "contractOwner": "ui-foundation",
             "foundationName": "lp.layout-page",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "rendererFallback": "fail_surface",
             "budget": "excluded_from_semantic_component_budget"
           }
@@ -26682,7 +26682,7 @@
             },
             "contractOwner": "ui-foundation",
             "foundationName": "lp.layout-grid",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "rendererFallback": "fail_surface",
             "budget": "excluded_from_semantic_component_budget"
           }
@@ -26900,7 +26900,7 @@
             },
             "contractOwner": "ui-foundation",
             "foundationName": "lp.layout-slot",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "rendererFallback": "fail_surface",
             "budget": "excluded_from_semantic_component_budget"
           }
@@ -27197,7 +27197,7 @@
             "archetype": "text_section",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -27525,7 +27525,7 @@
             "archetype": "text_section",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -27721,7 +27721,7 @@
             "archetype": "text_section",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -27911,7 +27911,7 @@
             "archetype": "data_viz",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -28500,7 +28500,7 @@
             "archetype": "text_section",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -28649,7 +28649,7 @@
             "archetype": "text_section",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -28836,7 +28836,7 @@
             "archetype": "text_section",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -28991,7 +28991,7 @@
             "archetype": "action",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -29311,7 +29311,7 @@
             "archetype": "action",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -29461,7 +29461,7 @@
             "archetype": "layout",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -29689,7 +29689,7 @@
             "archetype": "card_group",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",
@@ -29913,7 +29913,7 @@
             "archetype": "list",
             "roleKey": "foundation",
             "contractOwner": "ui-foundation",
-            "source": "littlepress_foundation.catalog",
+            "source": "littlepress_contracts.catalog",
             "telemetry": {
               "channel": "littlepress_sdk",
               "note": "Passive exposure telemetry has no A2UI Action equivalent; renderers report these through the LittlePress SDK analytics channel, never through the protocol envelope.",

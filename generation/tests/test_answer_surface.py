@@ -7,8 +7,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from littlepress_foundation.contracts import AnswerAction
-from littlepress_foundation.contracts.a2ui.validation import validate_a2ui_envelope_messages
+from littlepress_contracts.contracts import AnswerAction
+from littlepress_contracts.contracts.a2ui.validation import validate_a2ui_envelope_messages
 
 from littlepress_generation.answer.checks import AnswerCompileError, check_messages
 from littlepress_generation.answer.compiler import append_widget, compile_answer

@@ -21,7 +21,7 @@ from typing import Any, ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
-from littlepress_foundation.catalog import catalog_data_shapes
+from littlepress_contracts.catalog import catalog_data_shapes
 from littlepress_generation.harness.models import UsageRecord
 from littlepress_generation.providers.run_calls import CallKind
 from littlepress_generation.report.document import ReportDocument, ReportIssue

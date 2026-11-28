@@ -23,7 +23,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
-from littlepress_foundation.contracts.generation import (
+from littlepress_contracts.contracts.generation import (
     MAX_ANSWER_ACTIONS,
     MAX_ANSWER_BYTES,
     MAX_ANSWER_REQUEST_BYTES,

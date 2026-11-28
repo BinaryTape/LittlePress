@@ -2,7 +2,7 @@ from collections.abc import AsyncIterator, Iterable, Mapping
 
 import httpx
 
-from littlepress_foundation.contracts import GenerateRequest, GenerationEvent, SurfaceArtifact
+from littlepress_contracts.contracts import GenerateRequest, GenerationEvent, SurfaceArtifact
 from littlepress_integrations.cloud import HttpRequest
 
 

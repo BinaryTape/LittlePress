@@ -21,8 +21,8 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from littlepress_foundation.contracts import GenerateRequest, GenerationEvent
-from littlepress_foundation.catalog import LITTLEPRESS_CATALOG_ID, LITTLEPRESS_CATALOG_VERSION
+from littlepress_contracts.contracts import GenerateRequest, GenerationEvent
+from littlepress_contracts.catalog import LITTLEPRESS_CATALOG_ID, LITTLEPRESS_CATALOG_VERSION
 from littlepress_generation import (
     CancellationSignal,
     CommercialSurfaceGenerator,

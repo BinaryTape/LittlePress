@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from littlepress_foundation.catalog import base_catalog_manifest, calculation_functions_spec
-from littlepress_foundation.contracts.a2ui import (
+from littlepress_contracts.catalog import base_catalog_manifest, calculation_functions_spec
+from littlepress_contracts.contracts.a2ui import (
     a2ui_schema_integrity_errors,
     load_a2ui_schemas,
 )
@@ -117,7 +117,7 @@ def test_layout_containers_are_tagged_and_excluded_from_the_semantic_budget() ->
     for name in layout_container_names():
         definition = catalog["components"][name]
         assert _metadata(definition)["role"] == "layout_container"
-        assert _metadata(definition)["source"] == "littlepress_foundation.catalog"
+        assert _metadata(definition)["source"] == "littlepress_contracts.catalog"
         assert name not in semantic_component_names()
 
 
@@ -486,7 +486,7 @@ def test_the_quick_checks_apply_to_the_pinned_schemas_and_catalog() -> None:
     """The shape the quick checks' reasoning relies on. A Foundation pin or an Atlas catalog
     of another shape fails here, and CI runs this whenever either changes."""
     from littlepress_atlas import A2UI_CATALOG_ALIAS_URI, catalog_schema
-    from littlepress_foundation.contracts.a2ui import load_a2ui_schemas
+    from littlepress_contracts.contracts.a2ui import load_a2ui_schemas
 
     schemas = load_a2ui_schemas()
     envelope = schemas["agent_to_renderer.json"]

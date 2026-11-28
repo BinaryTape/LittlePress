@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from littlepress_foundation.contracts import GenerateRequest, GenerationEvent
+from littlepress_contracts.contracts import GenerateRequest, GenerationEvent
 from littlepress_generation import CancellationSignal, CommercialSurfaceGenerator, GenerationUsage
 from littlepress_generation.widget import generator as generator_module
 from littlepress_generation.config import InferenceSettings

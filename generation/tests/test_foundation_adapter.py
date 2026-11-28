@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from littlepress_foundation.catalog import LOCAL_CALCULATION_CAPABILITY
+from littlepress_contracts.catalog import LOCAL_CALCULATION_CAPABILITY
 from littlepress_generation.lpml import FoundationCompileError
-from littlepress_foundation.contracts import GenerateRequest
+from littlepress_contracts.contracts import GenerateRequest
 from littlepress_generation.config import InferenceSettings
 from littlepress_generation.harness.models import UsageRecord
 from littlepress_generation.providers.model_client import ProviderRunResult, ProviderTextResult

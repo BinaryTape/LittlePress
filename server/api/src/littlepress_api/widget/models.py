@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from littlepress_foundation.contracts import GenerationError, SurfaceArtifact, UsageSummary
+from littlepress_contracts.contracts import GenerationError, SurfaceArtifact, UsageSummary
 from littlepress_api.runs.models import OperationStatus
 
 

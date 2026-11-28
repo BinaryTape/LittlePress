@@ -35,7 +35,7 @@ from littlepress_api.runs.diagnostics import (
     InMemoryDiagnosticRepository,
 )
 from littlepress_api.runs.service import ReportGenerator as ReportGeneratorPort
-from littlepress_foundation.contracts import CONTRACT_VERSION
+from littlepress_contracts.contracts import CONTRACT_VERSION
 from littlepress_generation import (
     CommercialSurfaceGenerator,
     InferenceSettings,

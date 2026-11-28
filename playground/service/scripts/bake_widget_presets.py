@@ -19,8 +19,8 @@ import time
 from typing import Any
 from uuid import uuid4
 
-from littlepress_foundation.catalog import LITTLEPRESS_CATALOG_ID, LITTLEPRESS_CATALOG_VERSION
-from littlepress_foundation.contracts import GenerateRequest, GenerationEvent, SurfaceArtifact
+from littlepress_contracts.catalog import LITTLEPRESS_CATALOG_ID, LITTLEPRESS_CATALOG_VERSION
+from littlepress_contracts.contracts import GenerateRequest, GenerationEvent, SurfaceArtifact
 from littlepress_integrations import CloudGenerator
 
 

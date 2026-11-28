@@ -304,7 +304,7 @@ asyncio.run(main())
 import asyncio, json, sys
 sys.path.insert(0, ${JSON.stringify(join(repoRoot, "integrations/python/src"))})
 from littlepress_api.widget.models import DataUpdateResponse
-from littlepress_foundation.contracts import GenerateRequest, HostActions, SurfaceArtifact
+from littlepress_contracts.contracts import GenerateRequest, HostActions, SurfaceArtifact
 from littlepress_generation import ReportGenerationRequest, offline_surface_generator
 
 widget_req = GenerateRequest.model_validate_json(${JSON.stringify(widgetReq)})
@@ -371,7 +371,7 @@ asyncio.run(_run_quickstart_bridge())
 asyncio.run(_run_handling_bridge())
 
 # The LP-MDX example on the Answer page compiles with every tag drawn: no fallback diagnostics.
-from littlepress_foundation.contracts import AnswerCompileRequest
+from littlepress_contracts.contracts import AnswerCompileRequest
 from littlepress_generation import compile_answer_artifact
 lpmdx = compile_answer_artifact(AnswerCompileRequest.model_validate({
     "contract_version": "1.0", "request_id": "docs", "surface_id": "docs", "revision": 1, "done": True,

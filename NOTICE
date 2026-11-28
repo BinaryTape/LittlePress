@@ -91,7 +91,7 @@ python-lucide icon descriptions (mmacpherson/python-lucide, commit c7e338fd): MI
 
 A2UI v1.0 JSON schemas (a2ui-project/a2ui, formerly google/A2UI, commit 05437cb7, unmodified): Apache License, Version 2.0
   Copyright Google LLC.
-  In ui-foundation/surface/python/src/littlepress_foundation/contracts/a2ui/v1_0/,
+  In ui-foundation/surface/python/src/littlepress_contracts/contracts/a2ui/v1_0/,
   with an embedded copy in ui-foundation/surface/typescript/packages/contracts/src/generated/.
   Licence: ui-foundation/surface/licenses/APACHE-2.0.txt
 

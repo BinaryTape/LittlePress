@@ -15,7 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-from littlepress_foundation.contracts import ActionEvent, GenerateRequest, SurfaceArtifact
+from littlepress_contracts.contracts import ActionEvent, GenerateRequest, SurfaceArtifact
 from littlepress_integrations.host import ActionInvocation, HostBridge
 from littlepress_integrations import CloudGenerator
 

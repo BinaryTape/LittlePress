@@ -29,7 +29,7 @@ curl "$LITTLEPRESS_BASE_URL/v1/widget-generations/$RUN_ID/data-updates" \
 ```
 
 ```python tab="Python"
-# With littlepress-harness-integrations, you can also call:
+# With littlepress-integrations, you can also call:
 # updated_artifact = await generator.update_data(request, run_id, updated_data)
 response = httpx.post(
     f"{base_url}/v1/widget-generations/{run_id}/data-updates",

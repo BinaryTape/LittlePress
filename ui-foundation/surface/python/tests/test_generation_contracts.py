@@ -8,7 +8,7 @@ from typing import Any, get_args
 import pytest
 from pydantic import ValidationError
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     CatalogManifest,
     SurfaceArtifact,
@@ -25,8 +25,8 @@ from littlepress_foundation.contracts import (
     validate_action_event,
     validate_payload_instance,
 )
-from littlepress_foundation.contracts.a2ui import protocol_descriptor
-from littlepress_foundation.contracts.schema import (
+from littlepress_contracts.contracts.a2ui import protocol_descriptor
+from littlepress_contracts.contracts.schema import (
     build_contract_schema_bundle,
     load_contract_schema_bundle,
 )
@@ -187,7 +187,7 @@ def test_exported_schema_locks_requests_and_opens_responses() -> None:
 
 
 def test_action_schema_failure_never_repeats_the_value() -> None:
-    from littlepress_foundation.contracts.generation import _validate_instance
+    from littlepress_contracts.contracts.generation import _validate_instance
 
     schema = {
         "type": "object",
@@ -286,7 +286,7 @@ def test_public_payload_validation_keeps_schema_failures_offline_and_typed(
 def test_public_payload_validation_turns_evaluator_recursion_into_a_typed_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from littlepress_foundation.contracts import generation
+    from littlepress_contracts.contracts import generation
 
     schema = {
         "$defs": {"loop": {"allOf": [{"$ref": "#/$defs/loop"}]}},
@@ -539,7 +539,7 @@ def test_an_unexpected_error_while_checking_a_payload_schema_is_a_refusal_not_a_
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Request validation answers 422 for a schema it cannot check, never 500."""
-    from littlepress_foundation.contracts import generation
+    from littlepress_contracts.contracts import generation
 
     def broken(schema: Any) -> str | None:
         raise AttributeError("an unforeseen schema shape")
@@ -554,7 +554,7 @@ def test_an_unexpected_error_while_checking_a_payload_schema_is_a_refusal_not_a_
 def test_an_unexpected_meta_schema_error_is_not_reported_as_invalid_schema(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from littlepress_foundation.contracts import generation
+    from littlepress_contracts.contracts import generation
 
     def broken(*args: Any, **kwargs: Any) -> Any:
         raise RuntimeError("unexpected checker failure")

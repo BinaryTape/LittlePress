@@ -8,8 +8,8 @@ import json
 import math
 from typing import Any
 
-from littlepress_foundation.contracts import AuthoringNode, HostActions, validate_input_json
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import AuthoringNode, HostActions, validate_input_json
+from littlepress_contracts.contracts import (
     UnusablePayloadSchema,
     has_text,
     json_byte_size,

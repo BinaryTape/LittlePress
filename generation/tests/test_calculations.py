@@ -7,12 +7,12 @@ from typing import Any
 
 import pytest
 
-from littlepress_foundation.catalog import (
+from littlepress_contracts.catalog import (
     LOCAL_CALCULATION_CAPABILITY,
     base_catalog_manifest,
     calculation_functions_spec,
 )
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     ArtifactSource,
     AuthoringDocument,
     GenerateRequest,
@@ -526,7 +526,7 @@ def _imported_ir(
 ) -> Any:
     """A SurfaceIR that did not come from this compiler's authoring path."""
 
-    from littlepress_foundation.contracts import SurfaceIR as SurfaceIrModel
+    from littlepress_contracts.contracts import SurfaceIR as SurfaceIrModel
 
     return SurfaceIrModel.model_validate(
         {
@@ -715,7 +715,7 @@ def test_quote_refresh_rejects_oversized_numbers_with_the_original_field_path(
 ) -> None:
     from copy import deepcopy
 
-    from littlepress_foundation.catalog import LITTLEPRESS_CATALOG_ID, LITTLEPRESS_CATALOG_VERSION
+    from littlepress_contracts.catalog import LITTLEPRESS_CATALOG_ID, LITTLEPRESS_CATALOG_VERSION
     from littlepress_generation import compile_data_update
     from littlepress_generation.widget.data_updates import DataUpdateRejected
     from littlepress_generation.widget.compiler import compile_widget

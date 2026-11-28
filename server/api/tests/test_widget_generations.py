@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from littlepress_generation.lpml import compile_surface_ir
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     ArtifactSource,
     GenerateRequest,
     GenerationEvent,

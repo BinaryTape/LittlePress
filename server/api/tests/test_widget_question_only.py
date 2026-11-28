@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from littlepress_api import main
 from littlepress_api.report.routes import MATERIAL_FALLBACK_HEADER
 from littlepress_api.runs.repository import InMemoryGenerationRepository
-from littlepress_foundation.contracts import GenerateRequest
+from littlepress_contracts.contracts import GenerateRequest
 from littlepress_generation import CommercialSurfaceGenerator
 from littlepress_generation.widget import generator as generator_module
 from littlepress_generation import InferenceSettings

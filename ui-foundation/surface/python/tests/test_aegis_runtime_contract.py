@@ -10,7 +10,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 import pytest
 
-from littlepress_foundation.contracts.aegis_runtime import (
+from littlepress_contracts.contracts.aegis_runtime import (
     PROGRAM_RUNTIME_LIMITS,
     AegisRuntimeError,
     build_aegis_runtime_schemas,
@@ -21,7 +21,7 @@ from littlepress_foundation.contracts.aegis_runtime import (
     parse_aegis_runtime_manifest,
     parse_aegis_state,
 )
-from littlepress_foundation.contracts.aegis import build_aegis_schema
+from littlepress_contracts.contracts.aegis import build_aegis_schema
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = json.loads((ROOT / "contracts/fixtures/aegis-runtime-conformance.json").read_text())
@@ -62,7 +62,7 @@ def test_schemas_are_generated_packaged_and_valid() -> None:
     schemas = build_aegis_runtime_schemas()
     assert schemas == json.loads((ROOT / "contracts/schema/aegis-runtime.json").read_text())
     assert schemas == json.loads(
-        files("littlepress_foundation.contracts.spec.aegis")
+        files("littlepress_contracts.contracts.spec.aegis")
         .joinpath("aegis-runtime.json")
         .read_text()
     )

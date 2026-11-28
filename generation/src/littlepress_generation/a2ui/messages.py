@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
-from littlepress_foundation.catalog import (
+from littlepress_contracts.catalog import (
     LITTLEPRESS_CATALOG_ID,
     catalog_data_shapes,
     catalog_schema,

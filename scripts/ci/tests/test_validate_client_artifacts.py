@@ -15,8 +15,8 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 VALIDATOR = REPO_ROOT / "scripts/release/validate-client-artifacts.py"
 PACKAGES = {
-    "foundation-wheel": "littlepress-ui-foundation",
-    "python-sdk-wheel": "littlepress-harness-integrations",
+    "foundation-wheel": "littlepress-contracts",
+    "python-sdk-wheel": "littlepress-integrations",
     "typescript-contracts": "@littlepress/contracts",
     "typescript-sdk": "@littlepress/integrations",
     "renderer-web": "@littlepress/web",
@@ -40,7 +40,7 @@ APACHE_SOURCES = (
     "ui-foundation/surface/licenses/APACHE-2.0.txt",
 )
 WHEEL_MODULES = {
-    "foundation-wheel": "littlepress_foundation",
+    "foundation-wheel": "littlepress_contracts",
     "python-sdk-wheel": "littlepress_integrations",
 }
 LICENSE_TEXT = b"Test fixture licence.\n"

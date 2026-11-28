@@ -53,7 +53,7 @@ def _remove_non_json_schema_keywords(value: Any) -> None:
 @lru_cache(maxsize=1)
 def _schema_bundle() -> dict[str, Any]:
     payload = json.loads(
-        files("littlepress_foundation.contracts.spec.foundation")
+        files("littlepress_contracts.contracts.spec.foundation")
         .joinpath("foundation-contracts.json")
         .read_text(encoding="utf-8")
     )

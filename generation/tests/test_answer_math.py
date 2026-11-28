@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from littlepress_foundation.contracts import AnswerCompileRequest, SurfaceArtifact
+from littlepress_contracts.contracts import AnswerCompileRequest, SurfaceArtifact
 from littlepress_generation import compile_answer_artifact
 from littlepress_generation.answer import typeset as typeset_module
 from littlepress_generation.answer.compiler import compile_answer

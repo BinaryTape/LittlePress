@@ -1,6 +1,6 @@
 """LittlePress for LangChain and LangGraph applications.
 
-Install with the ``langchain`` extra (``littlepress-harness-integrations[langchain]``). This module
+Install with the ``langchain`` extra (``littlepress-integrations[langchain]``). This module
 is a thin layer over the Cloud clients and the HostBridge; it adds no generation logic:
 
 - ``tool_results`` turns the tool calls in a conversation into Report ``data``.
@@ -62,7 +62,7 @@ from langgraph.pregel import Pregel
 from langgraph.types import Command, RetryPolicy, interrupt
 from pydantic import ValidationError
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     ActionEvent,
     AnswerAction,

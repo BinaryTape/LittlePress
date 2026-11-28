@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from littlepress_foundation.catalog import BASE_CATALOG_ID, base_catalog_manifest
-from littlepress_foundation.contracts import SurfaceIR
+from littlepress_contracts.catalog import BASE_CATALOG_ID, base_catalog_manifest
+from littlepress_contracts.contracts import SurfaceIR
 from littlepress_generation.lpml.catalog_validation import (
     CatalogValidationError,
     validate_surface_ir_catalog,

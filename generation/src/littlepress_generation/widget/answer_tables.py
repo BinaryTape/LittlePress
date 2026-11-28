@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import re
 from typing import Any
 
-from littlepress_foundation.contracts import validate_input_json
+from littlepress_contracts.contracts import validate_input_json
 from littlepress_generation.lpml.pointers import resolve_json_pointer
 
 from .models import WidgetSurfaceRequest

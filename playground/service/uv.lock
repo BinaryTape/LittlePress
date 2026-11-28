@@ -772,13 +772,13 @@ wheels = [
 ]
 
 [[package]]
-name = "littlepress-harness-integrations"
+name = "littlepress-integrations"
 version = "1.0.0"
 source = { editable = "../../integrations/python" }
 dependencies = [
     { name = "anyio" },
     { name = "httpx" },
-    { name = "littlepress-ui-foundation" },
+    { name = "littlepress-contracts" },
     { name = "pydantic" },
 ]
 
@@ -788,7 +788,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.27.2,<0.29" },
     { name = "langchain-core", marker = "extra == 'langchain'", specifier = ">=1.6.6,<2" },
     { name = "langgraph", marker = "extra == 'langchain'", specifier = ">=1.2.12,<2" },
-    { name = "littlepress-ui-foundation", editable = "../../ui-foundation/surface/python" },
+    { name = "littlepress-contracts", editable = "../../ui-foundation/surface/python" },
     { name = "pydantic", specifier = ">=2.9.0,<3" },
 ]
 provides-extras = ["langchain"]
@@ -814,8 +814,8 @@ dependencies = [
     { name = "langchain-core" },
     { name = "langchain-openai" },
     { name = "langgraph" },
-    { name = "littlepress-harness-integrations" },
-    { name = "littlepress-ui-foundation" },
+    { name = "littlepress-integrations" },
+    { name = "littlepress-contracts" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "websockets" },
 ]
@@ -837,8 +837,8 @@ requires-dist = [
     { name = "langchain-core", specifier = "==1.7.7" },
     { name = "langchain-openai", specifier = "==1.7.4" },
     { name = "langgraph", specifier = "==1.2.20" },
-    { name = "littlepress-harness-integrations", editable = "../../integrations/python" },
-    { name = "littlepress-ui-foundation", editable = "../../ui-foundation/surface/python" },
+    { name = "littlepress-integrations", editable = "../../integrations/python" },
+    { name = "littlepress-contracts", editable = "../../ui-foundation/surface/python" },
     { name = "uvicorn", extras = ["standard"], specifier = "==0.30.0" },
     { name = "websockets", specifier = "==16.0" },
 ]
@@ -852,7 +852,7 @@ dev = [
 ]
 
 [[package]]
-name = "littlepress-ui-foundation"
+name = "littlepress-contracts"
 version = "1.0.0"
 source = { editable = "../../ui-foundation/surface/python" }
 dependencies = [

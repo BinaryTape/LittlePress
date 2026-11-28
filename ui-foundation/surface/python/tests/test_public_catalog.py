@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from littlepress_foundation.catalog import (
+from littlepress_contracts.catalog import (
     LITTLEPRESS_CATALOG_ID,
     LITTLEPRESS_CATALOG_VERSION,
     catalog_component_names,
@@ -25,7 +25,7 @@ from littlepress_foundation.catalog import (
 
 FOUNDATION_ROOT = Path(__file__).resolve().parents[2]
 CANONICAL = FOUNDATION_ROOT / "contracts/catalog/generated/littlepress-atlas-catalog.json"
-PACKAGED = FOUNDATION_ROOT / "python/src/littlepress_foundation/catalog/littlepress-atlas-catalog.json"
+PACKAGED = FOUNDATION_ROOT / "python/src/littlepress_contracts/catalog/littlepress-atlas-catalog.json"
 
 
 @pytest.fixture(scope="module")

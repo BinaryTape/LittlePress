@@ -47,7 +47,7 @@ import xml.etree.ElementTree as ET
 
 from pydantic import ValidationError
 
-from littlepress_foundation.catalog import catalog_core_icon_names
+from littlepress_contracts.catalog import catalog_core_icon_names
 from littlepress_generation.lpml.streaming import LpmlSectionStream
 from littlepress_generation.a2ui.schema import validate_catalog_messages, validate_envelope_messages
 from littlepress_generation.config import InferenceSettings

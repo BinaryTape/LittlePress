@@ -3,12 +3,12 @@ import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import standaloneCode from "ajv/dist/standalone/index.js";
 
-// Mirrors ui-foundation/surface/python littlepress_foundation + generation a2ui/schema.py: the pinned A2UI
+// Mirrors ui-foundation/surface/python littlepress_contracts + generation a2ui/schema.py: the pinned A2UI
 // schema suite with the LittlePress catalog installed under the `catalog.json` slot.
 const SPEC_BASE = "https://a2ui.org/specification/v1_0/";
 const ALIAS = `${SPEC_BASE}catalog.json`;
 const LIST = `${SPEC_BASE}json/agent_to_renderer_list.json`;
-const specDir = new URL("../../../../python/src/littlepress_foundation/contracts/a2ui/v1_0/", import.meta.url);
+const specDir = new URL("../../../../python/src/littlepress_contracts/contracts/a2ui/v1_0/", import.meta.url);
 const catalog = JSON.parse(await readFile(new URL("../../../../contracts/catalog/generated/littlepress-atlas-catalog.json", import.meta.url), "utf8"));
 const catalogConfig = JSON.parse(await readFile(new URL("../../../../contracts/catalog/catalog.json", import.meta.url), "utf8"));
 

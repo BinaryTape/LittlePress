@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from littlepress_foundation.catalog import base_catalog_manifest
-from littlepress_foundation.contracts import (
+from littlepress_contracts.catalog import base_catalog_manifest
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     AuthoringDocument,
     AuthoringNode,

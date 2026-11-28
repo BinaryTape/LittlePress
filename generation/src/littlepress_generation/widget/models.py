@@ -6,7 +6,7 @@ from typing import Any, Literal
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
-from littlepress_foundation.contracts import SurfaceArtifact
+from littlepress_contracts.contracts import SurfaceArtifact
 from littlepress_generation.harness.models import RunTrace
 from littlepress_generation.surface.models import PublishPolicyResult, QaReport, ValidationReport
 
@@ -166,7 +166,7 @@ class WidgetSurfaceRequest(BaseModel):
         if self._report_projection:
             return self  # Already-validated Report runtime views are not new Widget inputs.
         # Reuse the public contract's input checks; do not infer a schema from facts.
-        from littlepress_foundation.contracts import CONTRACT_VERSION, GenerateRequest
+        from littlepress_contracts.contracts import CONTRACT_VERSION, GenerateRequest
 
         GenerateRequest.model_validate(
             {

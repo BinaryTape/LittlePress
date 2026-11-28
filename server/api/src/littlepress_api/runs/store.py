@@ -11,7 +11,7 @@ from weakref import WeakValueDictionary
 from collections.abc import Coroutine
 from typing import Any, Callable, Literal, ParamSpec, TypeAlias, TypeVar
 
-from littlepress_foundation.contracts import CONTRACT_VERSION, GenerateRequest, GenerationEvent, SurfaceArtifact
+from littlepress_contracts.contracts import CONTRACT_VERSION, GenerateRequest, GenerationEvent, SurfaceArtifact
 from littlepress_generation import (
     CancellationSignal,
     GenerationUsage,

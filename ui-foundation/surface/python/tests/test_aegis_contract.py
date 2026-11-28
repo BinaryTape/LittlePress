@@ -10,12 +10,12 @@ from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 import pytest
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     AegisArtifact,
     AegisArtifactError,
     parse_aegis_artifact,
 )
-from littlepress_foundation.contracts.aegis import build_aegis_schema
+from littlepress_contracts.contracts.aegis import build_aegis_schema
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS: dict[str, Any] = json.loads(
@@ -27,7 +27,7 @@ def test_aegis_schema_is_generated_and_packaged() -> None:
     schema = build_aegis_schema()
     assert schema == json.loads((ROOT / "contracts/schema/aegis-contracts.json").read_text())
     assert schema == json.loads(
-        files("littlepress_foundation.contracts.spec.aegis")
+        files("littlepress_contracts.contracts.spec.aegis")
         .joinpath("aegis-contracts.json")
         .read_text()
     )

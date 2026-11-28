@@ -272,7 +272,7 @@ def worker() -> int:
     """Replace only the API boundary; run the real graph, saver, HostBridge and resume helper."""
     from collections.abc import AsyncIterator
 
-    from littlepress_foundation.contracts import GenerateRequest, GenerationEvent
+    from littlepress_contracts.contracts import GenerateRequest, GenerationEvent
     from _helpers import artifact
     from test_langchain import RENDER_TARGET
 

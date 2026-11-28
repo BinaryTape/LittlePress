@@ -8,7 +8,7 @@ from typing import Any, Iterator
 
 import pytest
 
-from littlepress_foundation.catalog import catalog_component_names
+from littlepress_contracts.catalog import catalog_component_names
 
 
 PRESETS = Path(__file__).resolve().parents[2] / "web/public/presets"

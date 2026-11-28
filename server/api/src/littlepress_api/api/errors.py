@@ -26,7 +26,7 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from littlepress_foundation.contracts import GenerationError
+from littlepress_contracts.contracts import GenerationError
 from littlepress_generation import failure_trace
 
 _log = logging.getLogger(__name__)
@@ -272,7 +272,7 @@ def _detail_message(error_type: str, error: Mapping[str, Any]) -> str:
 
     Pydantic's own sentences can quote the value, so they are replaced by fixed ones. Two
     kinds are ours and are kept: the sentences our contract validators raise (they name
-    fields and rules, see `littlepress_foundation.contracts`), and the allowed values of
+    fields and rules, see `littlepress_contracts.contracts`), and the allowed values of
     a choice, which come from the contract rather than from the caller.
     """
     ctx = error.get("ctx") or {}

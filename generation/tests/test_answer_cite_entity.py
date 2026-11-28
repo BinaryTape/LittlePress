@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from littlepress_foundation.catalog import LITTLEPRESS_CATALOG_ID
-from littlepress_foundation.contracts import (
+from littlepress_contracts.catalog import LITTLEPRESS_CATALOG_ID
+from littlepress_contracts.contracts import (
     AnswerCompileRequest,
     AnswerEntity,
     AnswerEntityField,

@@ -85,7 +85,7 @@ for resolution in lowest-direct highest; do
   )
 done
 uv export --directory "$MODULE_ROOT/python" --frozen --no-dev --no-emit-project \
-  --no-emit-package littlepress-ui-foundation --no-hashes \
+  --no-emit-package littlepress-contracts --no-hashes \
   --output-file "$DIST_DIR/sdk-runtime-constraints.txt" >/dev/null
 uv sync --directory "$EXAMPLE_ROOT" --frozen
 uv pip install --python "$EXAMPLE_ROOT/.venv/bin/python" \

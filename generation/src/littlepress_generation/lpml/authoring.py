@@ -8,7 +8,7 @@ import re
 from math import isfinite
 from typing import Any
 from .parser import WIDGET_LPML_FORMAT
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     AuthoringDocument,
     AuthoringNode,
     HostAction,
@@ -17,7 +17,7 @@ from littlepress_foundation.contracts import (
     has_text,
     validate_payload_instance,
 )
-from littlepress_foundation.contracts.host_values import image_reference
+from littlepress_contracts.contracts.host_values import image_reference
 from .calculation import (
     MAX_CALCULATION_CALLS,
     CalculationRuntimeError,

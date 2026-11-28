@@ -8,13 +8,13 @@ from typing import Any
 from jsonschema import Draft202012Validator
 import pytest
 
-from littlepress_foundation.contracts.aegis_runtime import (
+from littlepress_contracts.contracts.aegis_runtime import (
     PROGRAM_RUNTIME_LIMITS,
     AegisRuntimeError,
     build_aegis_runtime_schemas,
     parse_aegis_runtime_manifest,
 )
-from littlepress_foundation.contracts.aegis_ui_runtime import (
+from littlepress_contracts.contracts.aegis_ui_runtime import (
     AEGIS_UI_HOST_LIMITS,
     build_aegis_ui_runtime_schemas,
     parse_aegis_ui_environment,

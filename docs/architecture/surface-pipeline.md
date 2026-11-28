@@ -31,7 +31,7 @@ LPML is an internal authoring frontend, not a permanent external standard. Upstr
 
 - A2UI messages are the renderer contract. They do not carry authoring prompts, provider details, or business execution logic.
 - Package versions, protocol versions, and authoring format versions are independent and cannot substitute for one another.
-- The repository pins an exact upstream A2UI v1.0 schema revision and checksum in [`ui-foundation/surface/python/src/littlepress_foundation/contracts/a2ui/v1_0/PIN.json`](../../ui-foundation/surface/python/src/littlepress_foundation/contracts/a2ui/v1_0/PIN.json).
+- The repository pins an exact upstream A2UI v1.0 schema revision and checksum in [`ui-foundation/surface/python/src/littlepress_contracts/contracts/a2ui/v1_0/PIN.json`](../../ui-foundation/surface/python/src/littlepress_contracts/contracts/a2ui/v1_0/PIN.json).
 - Runtime adapters isolate upstream layout changes so renderers never depend on the upstream repository tree.
 
 ## 4. Component catalog and bounded calculations

@@ -14,7 +14,7 @@ Third-party material in this module keeps its own licence:
   typescript/packages/renderer-web/licenses/LUCIDE-LICENSE.txt.
 
 - A2UI (Agent-to-UI) protocol schema. The pinned v1.0 candidate schema and
-  protocol metadata under python/src/littlepress_foundation/contracts/a2ui/
+  protocol metadata under python/src/littlepress_contracts/contracts/a2ui/
   (commit 05437cb7) are Copyright Google LLC, licensed under the Apache License,
   Version 2.0; see licenses/APACHE-2.0.txt.
 

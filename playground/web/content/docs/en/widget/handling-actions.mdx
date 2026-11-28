@@ -74,7 +74,7 @@ When a card includes form controls (text inputs, selects, checkboxes, or sliders
 
 ## 4. Backend verification and deduplication (`HostBridge`) [#host-bridge]
 
-Never trust raw action payloads from the browser without verification. Use `HostBridge` from `littlepress-harness-integrations` (Python) or `@littlepress/integrations` (TypeScript) on your server to perform four checks and construct a verified `ActionEvent`:
+Never trust raw action payloads from the browser without verification. Use `HostBridge` from `littlepress-integrations` (Python) or `@littlepress/integrations` (TypeScript) on your server to perform four checks and construct a verified `ActionEvent`:
 
 1. **Allowlist & handler check**: Confirms `action_name` is declared in `request.actions.allowed` and has a registered handler (otherwise raises `HostActionError`).
 2. **Row identity and `/id` binding check**: For actions with `"source": "item"` bindings, verifies that `item_id` is non-empty and matches any parameter bound to `{"source": "item", "path": "/id"}` (otherwise raises `HostActionError`).
@@ -84,7 +84,7 @@ Never trust raw action payloads from the browser without verification. Use `Host
    - Reusing the same `invocation_id` with a different `action_name`, `payload`, `item_id`, or `artifact.revision` raises `IdempotencyConflictError` (a subclass of `HostActionError`).
 
 ```python tab="Python" tab-group="host-bridge"
-from littlepress_foundation.contracts import ActionEvent, GenerateRequest, SurfaceArtifact
+from littlepress_contracts.contracts import ActionEvent, GenerateRequest, SurfaceArtifact
 from littlepress_integrations import (
     ActionInvocation,
     HostActionError,

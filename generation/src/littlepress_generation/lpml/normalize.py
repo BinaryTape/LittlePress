@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from littlepress_foundation.contracts import AuthoringDocument, AuthoringNode
+from littlepress_contracts.contracts import AuthoringDocument, AuthoringNode
 
 _FOOTER_CONTAINERS = frozenset({"ui-surface", "ui-column", "ui-card"})
 _REMOVABLE_WHEN_EMPTY = frozenset({"ui-row", "ui-column", "ui-card"})

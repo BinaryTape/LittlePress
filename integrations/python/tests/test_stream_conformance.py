@@ -11,7 +11,7 @@ from typing import Any
 import httpx
 import pytest
 
-from littlepress_foundation.contracts import GenerateRequest
+from littlepress_contracts.contracts import GenerateRequest
 from littlepress_integrations.cloud import (
     CloudGenerator,
     CloudHttpError,

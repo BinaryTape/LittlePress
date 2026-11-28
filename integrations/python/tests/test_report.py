@@ -5,7 +5,7 @@ from typing import Any, get_args
 
 import pytest
 
-from littlepress_foundation.contracts import CONTRACT_VERSION, UsageSummary
+from littlepress_contracts.contracts import CONTRACT_VERSION, UsageSummary
 from littlepress_integrations import (
     CloudHttpError,
     CloudProtocolError,

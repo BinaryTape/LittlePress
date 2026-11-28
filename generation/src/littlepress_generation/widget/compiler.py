@@ -9,7 +9,7 @@ from functools import wraps
 from math import isclose, isfinite
 from typing import Any, ParamSpec
 
-from littlepress_foundation.catalog import LOCAL_CALCULATION_CAPABILITY
+from littlepress_contracts.catalog import LOCAL_CALCULATION_CAPABILITY
 from littlepress_generation.lpml import (
     AuthoringCompileError,
     AuthoringLimits,
@@ -28,7 +28,7 @@ from littlepress_generation.lpml import (
     compile_widget_components,
     read_bare_pointers,
 )
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     ArtifactSource,
     AuthoringDocument,
@@ -39,7 +39,7 @@ from littlepress_foundation.contracts import (
     SurfaceIR,
 )
 
-from littlepress_foundation.catalog import (
+from littlepress_contracts.catalog import (
     LITTLEPRESS_CATALOG_ID,
     catalog_data_shapes,
     catalog_icon_names,

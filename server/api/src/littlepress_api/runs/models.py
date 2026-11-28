@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from littlepress_foundation.contracts import UsageSummary
+from littlepress_contracts.contracts import UsageSummary
 
 
 OperationStatus = Literal["accepted", "running", "completed", "failed", "cancelled"]

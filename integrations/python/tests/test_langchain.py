@@ -25,7 +25,7 @@ from langgraph.prebuilt import ToolNode
 from langgraph.types import RetryPolicy
 from langchain_core.tools import tool
 
-from littlepress_foundation.contracts import GenerateRequest, GenerationEvent
+from littlepress_contracts.contracts import GenerateRequest, GenerationEvent
 from littlepress_integrations import (
     CloudHttpError,
     CloudProtocolError,
@@ -213,7 +213,7 @@ def test_the_report_node_sends_the_tool_results_and_stores_the_report() -> None:
 
 
 def test_a_failure_to_fix_is_stored_and_routed_not_retried() -> None:
-    from littlepress_foundation.contracts import GenerationError
+    from littlepress_contracts.contracts import GenerationError
 
     failure = ReportFailed(
         request_id="r",
@@ -230,7 +230,7 @@ def test_a_failure_to_fix_is_stored_and_routed_not_retried() -> None:
 
 
 def test_a_retryable_failure_is_retried_with_a_new_request_id() -> None:
-    from littlepress_foundation.contracts import GenerationError
+    from littlepress_contracts.contracts import GenerationError
 
     failure = ReportFailed(
         request_id="r",
@@ -250,7 +250,7 @@ def test_a_retryable_failure_is_retried_with_a_new_request_id() -> None:
 
 def test_retry_rule_follows_what_littlepress_says() -> None:
     def http_error(status: int, retryable: bool | None) -> CloudHttpError:
-        from littlepress_foundation.contracts import GenerationError
+        from littlepress_contracts.contracts import GenerationError
 
         error = (
             None
@@ -595,7 +595,7 @@ def test_the_report_tool_waits_for_data_tools_called_in_the_same_step() -> None:
 
 
 def test_the_report_tool_answers_the_model_instead_of_crashing_the_graph() -> None:
-    from littlepress_foundation.contracts import GenerationError
+    from littlepress_contracts.contracts import GenerationError
 
     refusal = CloudHttpError(
         422,

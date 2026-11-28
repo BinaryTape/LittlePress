@@ -17,8 +17,8 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PACKAGES = {
-    "foundation-wheel": "littlepress-ui-foundation",
-    "python-sdk-wheel": "littlepress-harness-integrations",
+    "foundation-wheel": "littlepress-contracts",
+    "python-sdk-wheel": "littlepress-integrations",
     "typescript-contracts": "@littlepress/contracts",
     "typescript-sdk": "@littlepress/integrations",
     "renderer-web": "@littlepress/web",
@@ -38,7 +38,7 @@ LEGAL_SOURCES = {
     ),
 }
 WHEEL_MODULES = {
-    "foundation-wheel": "littlepress_foundation",
+    "foundation-wheel": "littlepress_contracts",
     "python-sdk-wheel": "littlepress_integrations",
 }
 
@@ -279,12 +279,12 @@ if not marker.exists():
         time.sleep(0.01)
 if os.environ.get("LP_TEST_FAIL") == "1":
     raise SystemExit(23)
-name = "littlepress-ui-foundation" if "ui-foundation/surface/python" in directory else "littlepress-harness-integrations"
+name = "littlepress-contracts" if "ui-foundation/surface/python" in directory else "littlepress-integrations"
 filename = name.replace("-", "_") + "-0.0.1-py3-none-any.whl"
 out.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(out / filename, "w") as archive:
     distribution = name.replace("-", "_")
-    module = "littlepress_foundation" if name == "littlepress-ui-foundation" else "littlepress_integrations"
+    module = "littlepress_contracts" if name == "littlepress-contracts" else "littlepress_integrations"
     archive.writestr(f"{module}/LICENSE", "Fixture licence.")
     archive.writestr(f"{module}/NOTICE", "Fixture notice.")
     archive.writestr(f"{distribution}-0.0.1.dist-info/licenses/LICENSE", "Fixture licence.")

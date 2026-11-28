@@ -22,7 +22,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from littlepress_foundation.contracts import CONTRACT_VERSION, GenerationError, GenerationEvent
+from littlepress_contracts.contracts import CONTRACT_VERSION, GenerationError, GenerationEvent
 from littlepress_generation.config import (
     InferenceSettings,
     configured_max_output_tokens,

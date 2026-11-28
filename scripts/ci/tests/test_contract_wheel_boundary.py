@@ -21,9 +21,9 @@ def boundary() -> ModuleType:
 @pytest.mark.parametrize(
     "entry",
     [
-        "littlepress_foundation/contracts/specs/guide.json",
-        "littlepress_foundation/README.md",
-        "littlepress_ui_foundation-0.0.4.dist-info/METADATA",
+        "littlepress_contracts/contracts/specs/guide.json",
+        "littlepress_contracts/README.md",
+        "littlepress_contracts-0.0.4.dist-info/METADATA",
     ],
 )
 def test_private_lpml_guidance_cannot_hide_in_package_text(
@@ -42,7 +42,7 @@ def test_public_intermediate_types_remain_allowed(
     wheel = tmp_path / "public-types.whl"
     with ZipFile(wheel, "w") as archive:
         archive.writestr(
-            "littlepress_foundation/contracts/specs/schema.json",
+            "littlepress_contracts/contracts/specs/schema.json",
             '{"types":["AuthoringDocument","SurfaceIR"],"component":"lp.text"}',
         )
     boundary.check(wheel, boundary.FORBIDDEN_FOUNDATION_PATHS)

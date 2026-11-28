@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-from littlepress_foundation.catalog import (
+from littlepress_contracts.catalog import (
     LITTLEPRESS_CATALOG_ID,
     catalog_component_names,
     style_pack_choices,

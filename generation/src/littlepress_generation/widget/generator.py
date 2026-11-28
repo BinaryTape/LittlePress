@@ -11,7 +11,7 @@ from threading import Event
 from typing import Any, TypeVar, cast
 from uuid import uuid4
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     GenerateRequest,
     GenerationError,

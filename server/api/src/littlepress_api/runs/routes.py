@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 from pydantic.json_schema import models_json_schema
 
-from littlepress_foundation.contracts import GenerationEvent
+from littlepress_contracts.contracts import GenerationEvent
 from littlepress_generation import ReportGenerationEvent
 
 from littlepress_api.api.errors import refusal

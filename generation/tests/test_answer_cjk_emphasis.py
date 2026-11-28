@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from littlepress_foundation.contracts.generation import AnswerFormat
+from littlepress_contracts.contracts.generation import AnswerFormat
 from littlepress_generation.answer.streaming import compile_partial
 
 CASES = json.loads(

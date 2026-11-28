@@ -49,7 +49,7 @@ javascript_roots = [
   "ui-foundation/aegis/spec/runtime",
 ]
 python_roots = ["ui-foundation/surface/python"]
-python_api_packages = ["littlepress_foundation"]
+python_api_packages = ["littlepress_contracts"]
 python_private_packages = []
 
 [modules.atlas]

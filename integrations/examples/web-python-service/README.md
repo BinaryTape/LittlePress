@@ -11,8 +11,8 @@ Run these commands from this directory. They install public Python dependencies 
 ```bash
 uv sync --frozen --no-dev
 uv pip install --python .venv/bin/python \
-  ../../client/files/littlepress_ui_foundation-1.0.0-py3-none-any.whl \
-  ../../client/files/littlepress_harness_integrations-1.0.0-py3-none-any.whl
+  ../../client/files/littlepress_contracts-1.0.0-py3-none-any.whl \
+  ../../client/files/littlepress_integrations-1.0.0-py3-none-any.whl
 
 corepack pnpm --dir frontend install --frozen-lockfile
 ```
@@ -59,7 +59,7 @@ The core BFF does not require LangChain. To run the small fixed-material Report 
 
 ```bash
 uv pip install --python .venv/bin/python \
-  '../../client/files/littlepress_harness_integrations-1.0.0-py3-none-any.whl[langchain]'
+  '../../client/files/littlepress_integrations-1.0.0-py3-none-any.whl[langchain]'
 uv run --no-sync python langchain_fixed_material.py
 ```
 

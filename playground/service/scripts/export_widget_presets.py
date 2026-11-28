@@ -9,8 +9,8 @@ from pathlib import Path
 import re
 from typing import Any
 
-from littlepress_foundation.catalog import LOCAL_CALCULATION_CAPABILITY
-from littlepress_foundation.contracts import SurfaceArtifact
+from littlepress_contracts.catalog import LOCAL_CALCULATION_CAPABILITY
+from littlepress_contracts.contracts import SurfaceArtifact
 
 ROOT = Path(__file__).resolve().parents[3]
 CATALOG = ROOT / "playground/web/public/presets/chat-widget/catalog.json"

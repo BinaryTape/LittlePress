@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     AnswerAction,
     AnswerCompileRequest,
     SurfaceArtifact,

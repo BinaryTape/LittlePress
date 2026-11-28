@@ -65,7 +65,7 @@ import unicodedata
 import xml.etree.ElementTree as ET
 from typing import Any
 
-from littlepress_foundation.catalog import catalog_data_shapes
+from littlepress_contracts.catalog import catalog_data_shapes
 from littlepress_generation.json_pointer import MISSING, resolve_pointer
 from littlepress_generation.widget.compiler import CHART_COMPONENTS
 

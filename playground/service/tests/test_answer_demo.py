@@ -10,7 +10,7 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from littlepress_foundation.contracts import (
+from littlepress_contracts.contracts import (
     AnswerCompileRequest,
     SurfaceUpdate,
     pinned_protocol_descriptor,

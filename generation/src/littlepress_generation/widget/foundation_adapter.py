@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import uuid4
 
-from littlepress_foundation.catalog import LOCAL_CALCULATION_CAPABILITY
-from littlepress_foundation.contracts import (
+from littlepress_contracts.catalog import LOCAL_CALCULATION_CAPABILITY
+from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     ArtifactSource,
     AuthoringFormat,
@@ -19,7 +19,7 @@ from littlepress_foundation.contracts import (
     pinned_protocol_descriptor,
 )
 
-from littlepress_foundation.catalog import LITTLEPRESS_CATALOG_ID
+from littlepress_contracts.catalog import LITTLEPRESS_CATALOG_ID
 from littlepress_generation.config import InferenceSettings
 from littlepress_generation.diagnostics import DiagnosticEmitter
 from littlepress_generation.providers.errors import carry_billed_usage

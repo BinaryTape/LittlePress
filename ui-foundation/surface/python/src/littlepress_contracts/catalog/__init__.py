@@ -8,7 +8,7 @@ from importlib.resources import files
 import json
 from typing import Any
 
-from littlepress_foundation.contracts import CatalogManifest
+from littlepress_contracts.contracts import CatalogManifest
 
 from .a2ui_catalog import (
     A2UI_CATALOG_ALIAS_URI,

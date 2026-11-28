@@ -83,7 +83,7 @@ For a version listed in [LittlePress Releases](https://github.com/BinaryTape/Lit
 install the SDK for your backend and the renderer for your frontend.
 
 ```bash tab="Python" tab-group="language"
-pip install littlepress-harness-integrations==1.0.0
+pip install littlepress-integrations==1.0.0
 ```
 
 ```bash tab="TypeScript"
@@ -100,8 +100,8 @@ The client manifest lists five version-matched packages under `client/files/`:
 
 | Manifest `role` | Package name | Purpose |
 | --- | --- | --- |
-| `foundation-wheel` | `littlepress-ui-foundation` | Python contract and validation foundation package (required by the Python SDK) |
-| `python-sdk-wheel` | `littlepress-harness-integrations` | Python backend SDK (import name `littlepress_integrations`, with `CloudGenerator`, `CloudReportClient`, `HostBridge`, and optional `[langchain]` extra) |
+| `foundation-wheel` | `littlepress-contracts` | Python contract and validation foundation package (required by the Python SDK) |
+| `python-sdk-wheel` | `littlepress-integrations` | Python backend SDK (import name `littlepress_integrations`, with `CloudGenerator`, `CloudReportClient`, `HostBridge`, and optional `[langchain]` extra) |
 | `typescript-contracts` | `@littlepress/contracts` | TypeScript contracts and type definitions |
 | `typescript-sdk` | `@littlepress/integrations` | Node.js / TypeScript backend SDK (includes clients and `HostBridge`) |
 | `renderer-web` | `@littlepress/web` | React browser renderer package (provides `readA2uiSurfaceState` and `<A2uiSurface>` from `@littlepress/web/react`) |
@@ -112,8 +112,8 @@ Install these archives directly from local file paths in your Python backend and
 BUNDLE_DIR=/path/to/littlepress-server-<version>-linux-amd64
 
 pip install \
-  "$BUNDLE_DIR"/client/files/littlepress_ui_foundation-*.whl \
-  "$BUNDLE_DIR"/client/files/littlepress_harness_integrations-*.whl
+  "$BUNDLE_DIR"/client/files/littlepress_contracts-*.whl \
+  "$BUNDLE_DIR"/client/files/littlepress_integrations-*.whl
 ```
 
 ```bash tab="TypeScript"

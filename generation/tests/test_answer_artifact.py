@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from littlepress_foundation.contracts import AnswerCompileRequest, SurfaceArtifact
+from littlepress_contracts.contracts import AnswerCompileRequest, SurfaceArtifact
 from littlepress_generation import AnswerRequestRejected, compile_answer_artifact
 
 ROOT = Path(__file__).resolve().parents[2]

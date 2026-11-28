@@ -12,7 +12,7 @@ from littlepress_generation.lpml.streaming import (
     iter_snapshots,
     strip_pending_actions,
 )
-from littlepress_foundation.contracts import GenerateRequest
+from littlepress_contracts.contracts import GenerateRequest
 from lpml_test_helpers import compile_authoring_document
 
 DOCUMENT = """<ui-surface recipe="result.list" state="success">

@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from littlepress_foundation.contracts import AuthoringDocument, AuthoringNode
+from littlepress_contracts.contracts import AuthoringDocument, AuthoringNode
 
 _ROOT_TAG = "ui-surface"
 _SECTION_CONTAINERS = frozenset({"ui-column", "ui-card"})
