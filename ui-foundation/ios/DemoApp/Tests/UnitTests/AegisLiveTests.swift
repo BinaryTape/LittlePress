@@ -631,6 +631,57 @@ final class AegisLiveTests: XCTestCase {
         XCTAssertEqual(fakeVoice.toolResponses["tc-2"]?.arr("available")?.count, 1)
     }
 
+    func testValuesSetInWordsReachOnlyTheProgramOnScreen() async throws {
+        let server = try makeServer { req in
+            switch req.path {
+            case let p where p.hasPrefix("/api/aegis/live/profiles"):
+                return .init(status: 200, contentType: "application/json", body: #"{"default":"p1","profiles":[{"id":"p1","name":"Lab","has_local":false,"starters":[]}]}"#)
+            case "/api/aegis/live/session":
+                return .init(status: 200, contentType: "application/json", body: #"{"session":"sess-1","profile":"p1"}"#)
+            case "/api/aegis/live/session/knowledge":
+                return .init(status: 200, contentType: "application/json", body: #"{"text":""}"#)
+            case let p where p.hasPrefix("/api/aegis/live/events"):
+                return .init(status: 200, contentType: "text/event-stream", body: ": ping\n\n", keepOpen: true)
+            case let p where p.hasPrefix("/api/aegis/live/artifacts/"):
+                return .init(status: 200, contentType: "application/json", body: #"{"program":"export default {}","sha256":""}"#)
+            default:
+                return .init(status: 200, contentType: "application/json", body: "{}")
+            }
+        }
+        let fakeSurface = FakeProgramSurface()
+        let controller = AegisLiveController(
+            initialOrigin: server.origin,
+            isChinese: { false },
+            voiceFactories: [:],
+            savedToken: { _ in "" },
+            onTokenSaved: { _, _ in }
+        )
+        controllers.append(controller)
+        controller.attachSurface(fakeSurface)
+        controller.start()
+        try await waitUntil { controller.ui.session == "sess-1" }
+
+        controller.handleServerEvent([
+            "type": .string("ui"),
+            "job_id": .string("job-1"),
+            "status": .string("ready"),
+            "inputs": .array([.object([
+                "name": .string("length_m"), "type": .string("number"),
+                "min": .number(0.5), "max": .number(5.0), "value": .number(1),
+            ])]),
+        ])
+        try await waitUntil { fakeSurface.jobId == "job-1" }
+
+        func set(_ job: String, _ value: Double) {
+            controller.handleServerEvent(["type": .string("set"), "job_id": .string(job), "name": .string("length_m"), "value": .number(value)])
+        }
+        set("job-2", 3)  // another program: not this one's value
+        set("job-1", 9)  // out of range
+        XCTAssertTrue(fakeSurface.appliedInputs.isEmpty)
+        set("job-1", 2)
+        XCTAssertEqual(fakeSurface.appliedInputs["length_m"]?.doubleValue ?? -1, 2, accuracy: 1e-9)
+    }
+
     // ---- GeminiVoice protocol state machine ----------------------------------------------
 
     func testGeminiVoiceProtocolSetupNoticesToolCallsAndInterruption() async throws {

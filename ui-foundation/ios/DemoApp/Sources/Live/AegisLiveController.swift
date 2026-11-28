@@ -846,6 +846,15 @@ final class AegisLiveController: ObservableObject {
                 }
             }
 
+        case "set":
+            // The agent set an adjustable input in words: checked and applied like a value the
+            // voice model set, and only on the program it was meant for.
+            guard let jobId = event.str("job_id"), surface?.jobId == jobId else { return }
+            var args: [String: LiveJSON] = [:]
+            args["name"] = event["name"]
+            args["value"] = event["value"]
+            _ = applySetUiValue(args)
+
         case "transcript":
             let followUp = event.bool("follow_up") == true
             if !followUp {

@@ -1,5 +1,8 @@
 package ai.littlepress.demo.live
 
+import kotlinx.serialization.json.jsonObject
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.runBlocking
 import ai.littlepress.sdk.aegis.AegisStateSnapshot
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -310,5 +313,43 @@ class AegisLiveLogicTest {
         assertTrue(banner!!.bad)
         assertFalse("runtime_digest_mismatch" in banner.text)
         assertEquals(listOf("program job-1: failed:runtime_digest_mismatch"), logged)
+    }
+
+    @Test
+    fun aValueSetInWordsReachesOnlyTheProgramOnScreen() = runBlocking {
+        val service = LiveClientTest.Server(200, """{"program": "x", "sha256": ""}""")
+        val applied = mutableMapOf<String, kotlinx.serialization.json.JsonElement>()
+        val surface = object : LiveProgramSurface {
+            override var jobId: String? = null
+            override fun show(artifact: LiveArtifact) { jobId = artifact.jobId }
+            override fun setInput(name: String, value: kotlinx.serialization.json.JsonElement): Boolean { applied[name] = value; return true }
+            override fun clear() { jobId = null }
+        }
+        val controller = AegisLiveController(
+            initialOrigin = service.origin,
+            isChinese = { false },
+            voiceFactories = emptyMap(),
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+        )
+        try {
+            controller.attachSurface(surface)
+            controller.handleServerEvent(kotlinx.serialization.json.Json.parseToJsonElement(
+                """{"type": "ui", "job_id": "job-1", "status": "ready",
+                   "inputs": [{"name": "length_m", "type": "number", "min": 0.5, "max": 5, "value": 1}]}""",
+            ).jsonObject)
+            withTimeout(5_000) { while (surface.jobId != "job-1") kotlinx.coroutines.delay(20) }
+
+            fun set(job: String, value: Double) = controller.handleServerEvent(kotlinx.serialization.json.Json.parseToJsonElement(
+                """{"type": "set", "job_id": "$job", "name": "length_m", "value": $value}""",
+            ).jsonObject)
+            set("job-2", 3.0)  // another program: not this one's value
+            set("job-1", 9.0)  // out of range
+            assertTrue(applied.isEmpty())
+            set("job-1", 2.0)
+            assertEquals(2.0, applied["length_m"]?.jsonPrimitive?.double ?: -1.0, 1e-9)
+        } finally {
+            controller.dispose()
+            service.close()
+        }
     }
 }

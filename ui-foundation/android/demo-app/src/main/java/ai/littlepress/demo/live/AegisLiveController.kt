@@ -764,6 +764,17 @@ class AegisLiveController(
                 }
             }
 
+            "set" -> {
+                // The agent set an adjustable input in words: checked and applied like a value the
+                // voice model set, and only on the program it was meant for.
+                val jobId = event.str("job_id") ?: return
+                if (surface?.jobId != jobId) return
+                applySetUiValue(buildJsonObject {
+                    event["name"]?.let { put("name", it) }
+                    event["value"]?.let { put("value", it) }
+                })
+            }
+
             "transcript" -> {
                 // A follow-up to something done on a screen is not the answer to a request in flight.
                 val followUp = (event["follow_up"] as? JsonPrimitive)?.booleanOrNull == true

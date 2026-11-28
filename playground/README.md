@@ -83,6 +83,13 @@ Each `ui` event on `/api/aegis/live/events` reports a build:
 - `ready`: `version` and `output_tokens`; for a new version, `base` and up to
   four `changes` lines written by the model.
 
+A request to set one of the adjustable inputs of the screen on display ("make
+the length 2 m") makes the text agent call `set_ui_value`: the service checks
+the value against the declared input (`coerce_input_value`), records it, and
+sends `{"type": "set", "job_id", "name", "value"}`. The Web page and both demo
+apps push it into the running program through the same check as a value the
+voice model sets, and only when `job_id` is the program on screen.
+
 The Web page shows each build as a card in the conversation
 (`web/src/playground/aegis/live/BuildCard.tsx`) and the version beside the
 stage title. The Android and iOS demo apps ignore `progress` and mount a new

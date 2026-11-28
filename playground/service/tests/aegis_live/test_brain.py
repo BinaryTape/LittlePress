@@ -535,3 +535,41 @@ async def test_revise_ui_is_offered_only_with_a_screen_on_display() -> None:
     await Brain(PRIMARY, None, model_factory=lambda _cfg: fake).turn(ctx, "Hello")
     assert "revise_ui" not in fake.bound_tool_names
 
+
+async def test_setting_a_value_changes_the_running_screen_without_a_new_version() -> None:
+    from littlepress_playground.aegis_live.session import Artifact
+
+    fake = ScriptedChatModel(
+        responses=[
+            AIMessage(content="", tool_calls=[
+                {"name": "set_ui_value", "args": {"name": "length_m", "value": "2"}, "id": "s1"},
+                {"name": "set_ui_value", "args": {"name": "length_m", "value": 9}, "id": "s2"},
+                {"name": "set_ui_value", "args": {"name": "speed", "value": 1}, "id": "s3"},
+            ]),
+            AIMessage(content="摆长已经调到 2 米。"),
+        ],
+        seen_messages=[],
+    )
+    session = Session(id="s1")
+    session.keep_program(Artifact(job_id="pendulum", program="p", sha256="x", host_meta=None, source="function App(){}"),
+                         [{"name": "length_m", "type": "number", "value": 1, "min": 0.5, "max": 3}])
+    ctx, started = _make_ctx(session)
+
+    await Brain(PRIMARY, None, model_factory=lambda _cfg: fake).turn(ctx, "把摆长调到 2 米")
+
+    assert "set_ui_value" in fake.bound_tool_names and started == []
+    sets = [event for event in session._backlog if event["type"] == "set"]
+    assert sets == [{"type": "set", "job_id": "pendulum", "name": "length_m", "value": 2}]  # 9 is out of range, speed unknown
+    assert session.inputs["pendulum"][0]["value"] == 2
+    answers = [m.content for m in fake.seen_messages[1] if m.type == "tool"]
+    assert '"status": "ok"' in answers[0] and "out of range" in answers[1] and "no adjustable value" in answers[2]
+
+
+def test_values_are_read_as_the_declared_type() -> None:
+    from littlepress_playground.aegis_live.brain import coerce_input_value
+
+    assert coerce_input_value({"type": "number", "min": 0, "max": 10}, "2.5") == (True, 2.5)
+    assert coerce_input_value({"type": "number"}, "two")[0] is False
+    assert coerce_input_value({"type": "boolean"}, "开") == (True, True)
+    assert coerce_input_value({"type": "enum", "options": ["C", "F"]}, "F") == (True, "F")
+    assert coerce_input_value({"type": "enum", "options": ["C", "F"]}, "K")[0] is False

@@ -43,7 +43,7 @@ Rules:
    - Put clear interaction goals, visual details, and which quantities should be adjustable (described in plain words) in `request`.
    - Put key starting numbers or fetched/computed data in `context`. Do NOT invent or prescribe input variable names (especially never non-ASCII/Chinese variable names) — the UI generator chooses English identifiers itself.
    - IMPORTANT FOR LATENCY: if the user asks for BOTH a lookup/calculation (`lookup_weather` or `calculate_mortgage`) AND an interactive UI, emit `generate_ui` IN PARALLEL in the very first tool-calling turn alongside the calculation/lookup tool (the host runs local tools first and attaches their exact outputs to `generate_ui.context`).
-   - When a screen is shown and the user wants something on it changed, added, removed or restyled ("add a 6-hour forecast", "make it blue", "also show the total"), call `revise_ui` instead: it changes that screen and keeps the rest. Setting one of its adjustable inputs needs neither. Call `generate_ui` only for a different subject.
+   - When a screen is shown and the user wants something on it changed, added, removed or restyled ("add a 6-hour forecast", "make it blue", "also show the total"), call `revise_ui` instead: it changes that screen and keeps the rest. To set one of its adjustable inputs ("make the length 2 m", "switch to °F"), call `set_ui_value` with the input's name: it changes the running screen at once, with no new version. Call `generate_ui` only for a different subject.
    - Call `generate_ui` or `revise_ui` at most once per turn. Never describe specific UI controls, sliders, or adjustable parameters in your own reply — the `[UI]` announcement will describe them once the screen is actually mounted.
 4. A screen started by `generate_ui` or `revise_ui` is still being built when you reply: speak of it as in progress ("正在做…", "I'm adding…"), never as done ("已加上", "已经放到屏幕上", "is on screen"). Its own announcement says when it is shown.
 5. Use `lookup_weather` for demo city weather and `calculate_mortgage` for exact equal-payment mortgage math."""
@@ -134,6 +134,35 @@ class _GenerateUiInput(BaseModel):
 class _ReviseUiInput(BaseModel):
     request: str = Field(description="The change to make to the screen on display, in the user's language, specific about what to add, remove or restyle.")
     context: str = Field(default="", description="Fetched or computed data the change needs (do not specify input variable names).")
+
+
+class _SetUiValueInput(BaseModel):
+    name: str = Field(description="The adjustable input's name, as listed for the screen on display.")
+    value: str | float | bool = Field(description="The new value, in the input's type and range.")
+
+
+def coerce_input_value(item: dict[str, Any], raw: Any) -> tuple[bool, Any]:
+    """`raw` as a value of declared input `item`: (True, value), or (False, why not)."""
+    kind = item.get("type")
+    if kind == "number":
+        try:
+            number = float(raw) if not isinstance(raw, bool) else None
+        except (TypeError, ValueError):
+            number = None
+        if number is None or number != number:
+            return False, "expected a number"
+        if "min" in item and number < item["min"] or "max" in item and number > item["max"]:
+            return False, f"out of range ({item.get('min')} to {item.get('max')})"
+        return True, int(number) if number.is_integer() else number
+    if kind == "boolean":
+        word = str(raw).strip().lower()
+        if word not in ("true", "false", "on", "off", "开", "关", "1", "0"):
+            return False, "expected true or false"
+        return True, word in ("true", "on", "开", "1")
+    if kind == "enum":
+        match = next((option for option in item.get("options", []) if str(option) == str(raw)), None)
+        return (True, match) if match is not None else (False, f"not one of {item.get('options')}")
+    return True, str(raw)
 
 
 class _LookupWeatherInput(BaseModel):
@@ -538,7 +567,17 @@ class Brain:
                 args_schema=_CalculateMortgageInput,
             ),
         ]
-        if ctx.session.latest_program() is not None:
+        shown_program = ctx.session.latest_program()
+        if shown_program is not None and ctx.session.inputs.get(shown_program.job_id):
+            tools.append(
+                StructuredTool.from_function(
+                    func=lambda name, value: "",
+                    name="set_ui_value",
+                    description="Set one adjustable input of the screen on display; it changes at once, without a new version.",
+                    args_schema=_SetUiValueInput,
+                )
+            )
+        if shown_program is not None:
             tools.append(
                 StructuredTool.from_function(
                     func=lambda request, context="": "",
@@ -578,6 +617,20 @@ class Brain:
 
         async def execute_tool(name: str, args: dict[str, Any]) -> Any:
             nonlocal business_tools_used, lookups
+            if name == "set_ui_value":
+                parsed_set = _SetUiValueInput.model_validate(args)
+                program = ctx.session.latest_program()
+                inputs = ctx.session.inputs.get(program.job_id, []) if program else []
+                item = next((entry for entry in inputs if entry.get("name") == parsed_set.name), None)
+                if program is None or item is None:
+                    return {"status": "rejected", "reason": "no adjustable value with that name", "available": [entry.get("name") for entry in inputs]}
+                ok, value = coerce_input_value(item, parsed_set.value)
+                if not ok:
+                    return {"status": "rejected", "reason": value}
+                # The page pushes it into the running program, which reports the value back as set.
+                ctx.session.set_value(program.job_id, item["name"], value)
+                await ctx.session.emit({"type": "set", "job_id": program.job_id, "name": item["name"], "value": value})
+                return {"status": "ok", "name": item["name"], "value": value, "note": "The screen shows the new value now; say so in one short sentence."}
             if name in ("generate_ui", "revise_ui"):
                 parsed_ui: _GenerateUiInput | _ReviseUiInput = _GenerateUiInput.model_validate(args) if name == "generate_ui" else _ReviseUiInput.model_validate(args)
                 shown = ctx.session.latest_program() if name == "revise_ui" else None

@@ -290,6 +290,9 @@ export function AegisLive() {
         if (how === "mounted" && surface.current?.jobId === jobId) tell(event.text);
         else if (how === "failed") tell(words.current.notShown);
       });
+    } else if (event.type === "set") {
+      // Checked again as a value the voice model set; the program reports it back as set.
+      if (surface.current?.jobId === event.job_id) setValue.current({ id: "", name: "set_ui_value", args: { name: event.name, value: event.value } }, () => {});
     } else if (event.type === "transcript") {
       // A follow-up to something done on a screen is not the answer to a request in flight.
       if (!event.follow_up) {
@@ -366,6 +369,8 @@ export function AegisLive() {
       setBanner({ text: event.reason ? t(`This interface was not built: ${event.reason}`, `这个界面没做出来：${event.reason}`) : t("This interface was not built.", "这个界面没做出来。"), bad: true });
     }
   }, [explain, say, t]);
+  // Assigned below, where the fast path is defined.
+  const setValue = useRef<(call: ToolCall, reply: Reply) => void>(() => {});
   const onEventRef = useRef(onEvent);
   onEventRef.current = onEvent;
 
@@ -738,6 +743,8 @@ export function AegisLive() {
     reply({ status: "ok", name: input.name, value });
     forward(jobId, { kind: "set", name: input.name, data: value });
   };
+
+  setValue.current = setUiValue;
 
   const voiceLive = voiceState === "connecting" || voiceState === "listening" || voiceState === "speaking";
   const startVoice = () => {
