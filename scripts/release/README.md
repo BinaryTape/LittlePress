@@ -18,8 +18,10 @@ its own image and deployment bundle.
   trusted publisher after the first upload. Select `BinaryTape/LittlePress`,
   `release.yml`, and the `release` environment, and allow `npm publish`.
   [npm documentation](https://docs.npmjs.com/trusted-publishers/)
-- Create a pending PyPI trusted publisher for each Python distribution.
-  Select `BinaryTape/LittlePress`, `release.yml`, and the `release` environment.
+- For the first PyPI release, create a pending trusted publisher for
+  `littlepress-ui-foundation`. Select `BinaryTape/LittlePress`, `release.yml`,
+  and the `release` environment. PyPI allows one pending project for this
+  configuration at a time.
   [PyPI documentation](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
 
 ## Rehearse on the release commit
@@ -51,14 +53,30 @@ Bind each package's trusted publisher after the upload. Leave `npm_bootstrap`
 enabled for the first workflow run so it compares the registered package bytes.
 For later releases, clear it to let the npm job publish through OIDC.
 
-Run stage `publish` with the reviewed artifact ID and approve the registry jobs.
+Run stage `publish` for the registries ready to upload, using the reviewed
+artifact ID, and approve the registry jobs.
 The Maven job creates a user-managed Central Portal deployment. Review and
 publish that deployment in the Portal, then wait for `PUBLISHED`. The Python job
-uploads Foundation first so the integration package can resolve it.
+uploads Foundation first so the integration package can resolve it. Follow
+[First PyPI release](#first-pypi-release) when creating the Python projects.
 
 Run `verify` after the registry versions become visible. It compares the public
 Maven, npm, and PyPI files with the rehearsal and installs the public npm and
 Python packages.
+
+### First PyPI release
+
+Run `publish` with `registry=pypi` and the reviewed rehearsal artifact ID.
+The first upload step creates `littlepress-ui-foundation` and activates its
+pending publisher. PyPI then rejects the upload of
+`littlepress-harness-integrations` until that project has a publisher.
+
+Once both Foundation files are visible on PyPI, register a pending publisher
+for `littlepress-harness-integrations` with the same repository, workflow, and
+environment. Start a new `publish` run with `registry=pypi` and the same
+artifact ID. The job checks the published Foundation files against the
+rehearsal and uploads the missing integration files. Run `verify` after the
+Maven, npm, and both PyPI distributions are available.
 
 ### Resume after a partial upload
 
