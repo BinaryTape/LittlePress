@@ -23,9 +23,8 @@ handler to receive supported events and map your Host's result to an outcome.
 - `@littlepress/renderer-web/licenses/LUCIDE-LICENSE.txt`: license for the
   controlled icon dependency.
 
-The `./internal/dsh` and `./internal/relationship-graph` entries serve
-LittlePress's own integration and Playground. Their interfaces can change with
-the repository that consumes them.
+The `./internal/*` entries serve LittlePress's own applications and
+integrations. Their interfaces may change between releases.
 
 Use `readA2uiSurfaceState(surfaceArtifact)` for a full artifact or
 `readA2uiSurfaceStateFromMessages(messages)` for a message list.
