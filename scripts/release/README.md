@@ -73,5 +73,7 @@ rehearsal file, resolve the release under a new version.
 
 After `verify` succeeds, a release maintainer creates the version tag on the
 verified SHA. Pushing the tag makes SwiftPM installations available. Run stage
-`finalize` with the same artifact ID to check the tag and draft the GitHub Release
-with the reviewed files. Publish the draft once its notes and assets are ready.
+`finalize` with the same artifact ID. It resolves the GitHub tag from a fresh
+Swift package and builds the iOS 15 decoder and iOS 18 renderer before drafting
+the GitHub Release with the reviewed files. Publish the draft once its notes
+and assets are ready.

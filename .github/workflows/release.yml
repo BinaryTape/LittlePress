@@ -282,9 +282,24 @@ jobs:
             python -c 'import littlepress_foundation, littlepress_integrations'
           printf 'Verified public SDKs at %s for tag %s.\n' "$(git rev-parse HEAD)" "$VERSION" >> "$GITHUB_STEP_SUMMARY"
 
-  finalize:
+  swiftpm:
     if: inputs.stage == 'finalize'
     needs: [validate, verify]
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ needs.validate.outputs.source-sha }}
+          persist-credentials: false
+      - name: Build an external SwiftPM consumer through the published tag
+        run: |
+          ./scripts/release/verify-swiftpm-release.sh \
+            "https://github.com/$GITHUB_REPOSITORY.git" "$VERSION" "$(git rev-parse HEAD)"
+
+  finalize:
+    if: inputs.stage == 'finalize'
+    needs: [validate, verify, swiftpm]
     runs-on: ubuntu-latest
     environment: release
     permissions:
