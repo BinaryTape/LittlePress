@@ -1,0 +1,40 @@
+services:
+  api:
+    image: ${LP_API_IMAGE:?Run ./littlepress install first}
+    pull_policy: never
+    restart: unless-stopped
+    stop_grace_period: 150s
+    env_file:
+      - ./config/instance.env
+    environment:
+      # The token, the provider keys and nothing else come from ./secrets, one file per variable.
+      LITTLEPRESS_SECRETS_DIR: /run/secrets
+      PORT: "8080"
+    secrets:
+      - LITTLEPRESS_TOKEN
+      - LITTLEPRESS_MODEL_API_KEY
+    volumes:
+      - ./admin.py:/opt/littlepress/admin.py:ro
+      - ./examples:/opt/littlepress/examples:ro
+      - ./checks:/opt/littlepress/checks
+    ports:
+      - "127.0.0.1:${LP_API_PORT:-8080}:8080"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import json,urllib.request;
+          value=json.load(urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=5));
+          assert value.get('status') == 'ok'
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+secrets:
+  LITTLEPRESS_TOKEN:
+    file: ./secrets/LITTLEPRESS_TOKEN
+  LITTLEPRESS_MODEL_API_KEY:
+    file: ./secrets/LITTLEPRESS_MODEL_API_KEY

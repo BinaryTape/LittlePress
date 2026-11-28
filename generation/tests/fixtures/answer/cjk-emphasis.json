@@ -1,0 +1,294 @@
+[
+  {
+    "id": "chinese-colon",
+    "source": "**为什么这样分：**北京单个景点更适合留出半天。",
+    "spans": [
+      {
+        "text": "为什么这样分：",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "北京单个景点更适合留出半天。"
+      }
+    ]
+  },
+  {
+    "id": "chinese-quotes",
+    "source": "请看**「重点」**内容。",
+    "spans": [
+      {
+        "text": "请看"
+      },
+      {
+        "text": "「重点」",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "内容。"
+      }
+    ]
+  },
+  {
+    "id": "japanese-italic",
+    "source": "本文*「大切」*です。",
+    "spans": [
+      {
+        "text": "本文"
+      },
+      {
+        "text": "「大切」",
+        "marks": [
+          "italic"
+        ]
+      },
+      {
+        "text": "です。"
+      }
+    ]
+  },
+  {
+    "id": "korean-strike",
+    "source": "기존~~「삭제」~~문장",
+    "spans": [
+      {
+        "text": "기존"
+      },
+      {
+        "text": "「삭제」",
+        "marks": [
+          "strikethrough"
+        ]
+      },
+      {
+        "text": "문장"
+      }
+    ]
+  },
+  {
+    "id": "english-punctuation",
+    "source": "mid**(bold)**word and pre~~(strike)~~post",
+    "spans": [
+      {
+        "text": "mid**(bold)**word and pre~~(strike)~~post"
+      }
+    ]
+  },
+  {
+    "id": "underscore",
+    "source": "请看__「重点」__内容。",
+    "spans": [
+      {
+        "text": "请看__「重点」__内容。"
+      }
+    ]
+  },
+  {
+    "id": "escape",
+    "source": "前\\*「重点」\\*后",
+    "spans": [
+      {
+        "text": "前*「重点」*后"
+      }
+    ]
+  },
+  {
+    "id": "code",
+    "source": "代码 `**为什么这样分：**北京`。",
+    "spans": [
+      {
+        "text": "代码 "
+      },
+      {
+        "text": "**为什么这样分：**北京",
+        "marks": [
+          "code"
+        ]
+      },
+      {
+        "text": "。"
+      }
+    ]
+  },
+  {
+    "id": "ascii-punctuation-in-chinese",
+    "source": "前**(重点)**后",
+    "spans": [
+      {
+        "text": "前**(重点)**后"
+      }
+    ]
+  },
+  {
+    "id": "wide-punctuation-beside-english",
+    "source": "before**（note）**after",
+    "spans": [
+      {
+        "text": "before"
+      },
+      {
+        "text": "（note）",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "after"
+      }
+    ]
+  },
+  {
+    "id": "nested",
+    "source": "**本段*「重点」*在这里：**后文",
+    "spans": [
+      {
+        "text": "本段",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "「重点」",
+        "marks": [
+          "bold",
+          "italic"
+        ]
+      },
+      {
+        "text": "在这里：",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "后文"
+      }
+    ]
+  },
+  {
+    "id": "chinese-curly-quotes",
+    "source": "请看**“重点”**内容。",
+    "spans": [
+      {
+        "text": "请看"
+      },
+      {
+        "text": "“重点”",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "内容。"
+      }
+    ]
+  },
+  {
+    "id": "chinese-single-curly-quotes",
+    "source": "请看*‘重点’*内容。",
+    "spans": [
+      {
+        "text": "请看"
+      },
+      {
+        "text": "‘重点’",
+        "marks": [
+          "italic"
+        ]
+      },
+      {
+        "text": "内容。"
+      }
+    ]
+  },
+  {
+    "id": "chinese-ellipsis",
+    "source": "**注意……**后面还有。",
+    "spans": [
+      {
+        "text": "注意……",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "后面还有。"
+      }
+    ]
+  },
+  {
+    "id": "chinese-dash",
+    "source": "先把~~——旧安排——~~删掉。",
+    "spans": [
+      {
+        "text": "先把"
+      },
+      {
+        "text": "——旧安排——",
+        "marks": [
+          "strikethrough"
+        ]
+      },
+      {
+        "text": "删掉。"
+      }
+    ]
+  },
+  {
+    "id": "fullwidth-colon-before-digit",
+    "source": "**预算：**8000元",
+    "spans": [
+      {
+        "text": "预算：",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "8000元"
+      }
+    ]
+  },
+  {
+    "id": "fullwidth-colon-before-english",
+    "source": "**型号：**iPhone 17",
+    "spans": [
+      {
+        "text": "型号：",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "iPhone 17"
+      }
+    ]
+  },
+  {
+    "id": "fullwidth-colon-before-marker",
+    "source": "价格：**199 元**",
+    "spans": [
+      {
+        "text": "价格："
+      },
+      {
+        "text": "199 元",
+        "marks": [
+          "bold"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "other-ambiguous-punctuation",
+    "source": "before**§note§**after",
+    "spans": [
+      {
+        "text": "before**§note§**after"
+      }
+    ]
+  }
+]

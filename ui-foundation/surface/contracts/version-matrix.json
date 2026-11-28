@@ -1,0 +1,42 @@
+{
+  "contractVersion": "1.0",
+  "milestone": {
+    "id": "M1",
+    "status": "complete"
+  },
+  "protocol": {
+    "id": "a2ui",
+    "version": "1.0",
+    "status": "pinned"
+  },
+  "program": {
+    "schemaVersion": "1.0",
+    "bridgeVersion": 1,
+    "schema": "schema/aegis-contracts.json",
+    "pythonDescriptionValidation": "implemented",
+    "typescriptAdmission": "implemented",
+    "androidAdmission": "implemented",
+    "iosAdmission": "implemented",
+    "executionRuntime": "planned",
+    "nativeExecution": "planned"
+  },
+  "python": {
+    "declaredRuntime": ">=3.11",
+    "verifiedRuntimes": [
+      "3.11",
+      "3.13"
+    ],
+    "contracts": "implemented",
+    "widgetLpmlFrontend": "private_to_generation_core",
+    "surfaceCompiler": "private_to_generation_core",
+    "liteGenerator": "removed"
+  },
+  "typescript": {
+    "declaredRuntime": ">=22 <25",
+    "rootCiRuntime": "24",
+    "contracts": "implemented",
+    "widgetLpmlFrontend": "not_shipped",
+    "surfaceCompiler": "not_shipped",
+    "liteGenerator": "removed"
+  }
+}

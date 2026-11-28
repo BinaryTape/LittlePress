@@ -1,0 +1,119 @@
+{
+  "entry": "compile_answer_artifact",
+  "expected": {
+    "ok": {
+      "artifact_id": "answer.59f5fe1d9cb985546380823e899da88e",
+      "authoring": {
+        "id": "littlepress.answer-lp-mdx",
+        "version": "0.1"
+      },
+      "catalog": {
+        "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "version": "1.0.0"
+      },
+      "contract_version": "1.0",
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2",
+                  "b3"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Weekend in Kyoto"
+                  }
+                ],
+                "headingLevel": 1,
+                "id": "b1",
+                "role": "title"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Visit the gardens in the morning, before the crowds arrive."
+                  }
+                ],
+                "id": "b2",
+                "role": "body"
+              },
+              {
+                "component": "LPButton_Default",
+                "fallback": {
+                  "strategy": "hide"
+                },
+                "fullWidth": true,
+                "id": "b3",
+                "intent": "ghost",
+                "label": "Show train options",
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "query": "Can I reach the gardens by train from 京都駅?"
+                    },
+                    "name": "followUp"
+                  }
+                }
+              }
+            ],
+            "dataModel": {
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "answer.follow_up"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "protocol": {
+        "media_type": "application/a2ui+json",
+        "schema": "agent_to_renderer",
+        "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+        "version": "v1.0"
+      },
+      "request_id": "req_follow_up",
+      "revision": 1,
+      "run_id": "compile.59f5fe1d9cb985546380823e899da88e",
+      "source": {
+        "id": "littlepress.answer-compiler",
+        "version": "0.1"
+      },
+      "surface_id": "answer.follow_up"
+    }
+  },
+  "input": {
+    "actions": null,
+    "answer": "# Weekend in Kyoto\n\nVisit the gardens in the morning, before the crowds arrive.\n\n<follow-up query=\"Can I reach the gardens by train from 京都駅?\">Show train options</follow-up>\n",
+    "contract_version": "1.0",
+    "data": null,
+    "done": true,
+    "format": "lp-mdx",
+    "locale": "en-US",
+    "request_id": "req_follow_up",
+    "revision": 1,
+    "surface_id": "answer.follow_up",
+    "widget": null
+  }
+}

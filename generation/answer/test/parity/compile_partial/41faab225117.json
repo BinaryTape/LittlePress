@@ -1,0 +1,51 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Save"
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [
+        {
+          "code": "invalid_download_data",
+          "message": "line 1, column 1: <download> points at data that cannot be saved as a CSV or JSON file; its text is shown instead (unicode-keys)",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": {
+      "rows": [
+        {
+          "café": "decomposed",
+          "café": "precomposed",
+          "count": 2
+        }
+      ]
+    },
+    "exports": [
+      "/data/rows"
+    ],
+    "final": true,
+    "format": "lp-mdx",
+    "text": "<download data=\"/data/rows\" format=\"json\" columns=\"count\" label=\"Save\"/>"
+  }
+}

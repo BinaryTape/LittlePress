@@ -1,0 +1,79 @@
+{
+  "id": "S4",
+  "componentType": "typography",
+  "ref": "All five reference apps · 45-55 char measure · underlined inline links",
+  "desc": "长文正文：可带一个小标题，下面是几段纯文本。字号、行高和字体由风格包决定。可以用作长文正文、卡片内的说明段，或报告里的论述段。",
+  "descEn": "The body of a long-form piece: an optional small heading, followed by plain-text paragraphs. Size, line height and typeface all come from the style pack. Use it for a long-form article body, an explanatory paragraph inside a card, or a report's argument paragraph.",
+  "bindings": "paragraphs[](rich) ← /data/body",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "body",
+          "component": "BodySection_BodyProse",
+          "crosshead": "Doing less",
+          "paragraphs": {
+            "path": "/paragraphs"
+          }
+        }
+      ],
+      "data": {
+        "paragraphs": [
+          "The first thing you notice in Maria's kitchen is what is missing: no stand mixer, no row of gadgets, just two knives and a heavy pan.",
+          "She cooks for twelve people most nights, and she says the trick is doing less, not more."
+        ]
+      }
+    },
+    "props": {
+      "paragraphs": {
+        "zh": "正文段落，每段一个字符串，按顺序画。字号、行高和字体都由风格包决定。",
+        "en": "The body paragraphs, one string each, drawn in order. Size, line height and typeface all come from the style pack."
+      },
+      "crosshead": {
+        "zh": "段落上方的一行小标题，样式跟着风格包走。不写就不画。",
+        "en": "A small heading above the paragraphs, styled by the style pack. Nothing is drawn when it is absent."
+      },
+      "kicker": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "caption": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "emphasis": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "label": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "tapAction": {
+        "zh": "定义在 contract 中，但 Web 版本还没有接入这个动作。",
+        "en": "Defined in the contract but the Web version does not wire this action yet."
+      }
+    },
+    "limits": [
+      {
+        "zh": "只有 Web 版本实现了；Compose 扩展（Android）和 SwiftUI 扩展（iOS）都没有这个组件。",
+        "en": "Only the Web version implements it; the Compose extension (Android) and the SwiftUI extension (iOS) do not have this component."
+      },
+      {
+        "zh": "可在 Atlas 的「全部」中预览。当前生成流程不会输出这个组件。",
+        "en": "Preview this component in Atlas under All. Current generation flows do not emit it."
+      },
+      {
+        "zh": "段落只能是纯文本：Web 不解析行内加粗或链接，设计里的行内强调和下划线链接目前画不出来。",
+        "en": "Paragraphs are plain text: Web does not parse inline bold or links, so the design's inline emphasis and underlined links cannot be drawn yet."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "正文 + 行内标记",
+      "titleEn": "Body text + inline markup",
+      "htmlFile": "long-form/content/examples/S4-0-html.html"
+    }
+  ]
+}

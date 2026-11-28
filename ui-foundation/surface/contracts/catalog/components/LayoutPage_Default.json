@@ -1,0 +1,163 @@
+{
+  "baseCatalog": {
+    "name": "lp.layout-page",
+    "wire_name": "LayoutPage_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "templateId": {
+          "type": "string"
+        },
+        "templateCode": {
+          "type": "string"
+        },
+        "densityTier": {
+          "enum": [
+            "airy",
+            "standard",
+            "dense"
+          ]
+        },
+        "densityStep": {
+          "enum": [
+            "compact",
+            "default",
+            "expanded"
+          ]
+        },
+        "pageScrollable": {
+          "type": "boolean"
+        },
+        "allowsScrollableComponents": {
+          "type": "boolean"
+        },
+        "pageFormatPreset": {
+          "type": "string"
+        },
+        "gridFamily": {
+          "enum": [
+            "G-P",
+            "G-L",
+            "G-S"
+          ]
+        },
+        "trimWidthMm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "trimHeightMm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pageWidthPt": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pageHeightPt": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "bleedMm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "marginInnerPt": {
+          "type": "number",
+          "minimum": 0
+        },
+        "marginOuterPt": {
+          "type": "number",
+          "minimum": 0
+        },
+        "marginTopPt": {
+          "type": "number",
+          "minimum": 0
+        },
+        "marginBottomPt": {
+          "type": "number",
+          "minimum": 0
+        },
+        "textAreaWidthPt": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "textAreaHeightPt": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "baselinePt": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "bodySizePt": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "lineHeightRatio": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "modularRatio": {
+          "type": "number",
+          "exclusiveMinimum": 1
+        },
+        "textAreaLines": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "typographyProfile": {
+          "enum": [
+            "print",
+            "clear_print",
+            "screen"
+          ]
+        },
+        "excludedComponentIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unplacedComponentIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "fallback": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "const": "render_degraded"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "strategy"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "templateId",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "layout",
+      "fixed-page",
+      "repeated-children"
+    ],
+    "fallback": "fail_surface"
+  }
+}

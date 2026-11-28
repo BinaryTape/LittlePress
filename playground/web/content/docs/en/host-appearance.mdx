@@ -1,0 +1,184 @@
+---
+title: "Host Appearance"
+description: "Configure themes, color mode, text scaling, contrast, and accessibility display settings across Web, Compose, SwiftUI, and Aegis."
+---
+
+Visual styling and accessibility display settings are controlled entirely by the Host application through the client SDK. A2UI messages and the generation service stay theme-agnostic: generation requests do not carry themes, prompts never see theme data, and renderers redraw in place whenever the Host updates appearance settings.
+
+## Design principles [#design-principles]
+
+- **Host owns appearance**: Colors, typography, spacing, radii, control shapes, color mode, text scaling, contrast, bold text, reduced motion, and minimum touch target are configured on the client SDK.
+- **Explicit themes**: A theme is a concrete set of token values rather than a hardcoded style-pack name. Built-in presets (`neutral`, `editorial`, `minimal`, `system`, `m3`, `companion`) are pre-populated theme objects that Hosts can use directly or copy and customize.
+- **In-place updates**: Changing any appearance setting redraws mounted A2UI surfaces, active `aegis-quickjs-ui` programs, and Host UI reading the resolved appearance without regenerating cards, restarting programs, or losing form drafts and tab selections.
+
+## Theme vs. display settings vs. content instructions [#layers]
+
+| Layer | Contents | Owner |
+| --- | --- | --- |
+| **Theme** | Colors, font families, type scale, spacing, radii, control shapes | Host brand / design system (reusable across devices) |
+| **Display settings** | Color mode, text scale, contrast, bold text, reduced motion, minimum touch target | Host + OS accessibility settings |
+| **Content layout rules** | Conciseness, line limits, presentation density | Agent generation `instructions` (not part of appearance) |
+
+Keeping `textScale` out of `theme` lets the same theme preset (such as `companion`) serve both standard mobile devices (`textScale = 1`) and large-text accessibility displays (`textScale = 2`) without duplicating theme definitions.
+
+## Appearance object [#appearance-object]
+
+```kotlin
+LittlePressAppearance(
+    theme = ThemePresets.companion,   // Explicit theme object
+    colorMode = ColorMode.System,     // light / dark / system
+    textScale = 2f,                   // Multiplies OS text scale
+    contrast = Contrast.System,       // standard / high / system
+    boldText = null,                  // null follows OS
+    reducedMotion = null,             // null follows OS
+    minTouchTarget = 64f,             // Floor in dp (never shrinks below platform minimum)
+) { ... }
+```
+
+| Field | Values | Default | Relationship to OS setting |
+| --- | --- | --- | --- |
+| `theme` | Theme object | `neutral` preset | Independent |
+| `colorMode` | `light`, `dark`, `system` | `system` | Host overrides OS when explicit |
+| `textScale` | `0.85`–`3.0` | `1` | Multiplies OS text scale |
+| `contrast` | `standard`, `high`, `system` | `system` | Host overrides OS when explicit |
+| `boldText` | `true`, `false`, unset | unset (`system`) | Host overrides OS when explicit |
+| `reducedMotion` | `true`, `false`, unset | unset (`system`) | Host may enable, never disable an active OS setting |
+| `minTouchTarget` | dp / pt / px | Platform minimum | `max(theme, appearance, platform floor)` |
+
+Two additional read-only properties come from the OS and are exposed in the resolved appearance: viewport orientation/size and text direction (`ltr`/`rtl`).
+
+### OS setting sources across platforms [#os-sources]
+
+| Setting | Android | iOS | Web |
+| --- | --- | --- | --- |
+| Color mode | `uiMode` night flag | `colorScheme` | `prefers-color-scheme` |
+| Text scale | `fontScale` (non-linear on Android 14+) | Dynamic Type `sizeCategory` | Browser base font size (measured from a hidden `font-size: medium` probe) |
+| Contrast | `UiModeManager.getContrast()` (Android 14+) | `colorSchemeContrast` | `prefers-contrast: more` |
+| Bold text | `fontWeightAdjustment` (Android 12+) | `legibilityWeight == .bold` | Host-configured only |
+| Reduced motion | Animator duration scale = 0 | `accessibilityReduceMotion` | `prefers-reduced-motion` |
+| Min touch target | 48 dp floor | 44 pt floor | 44 px floor |
+
+When an OS does not expose a setting, the SDK falls back to the Host value or default.
+
+## Theme schema and presets [#theme-schema]
+
+The schema lives in `ui-foundation/surface/contracts/schema/appearance.json` and matches identically across Web, Compose, and SwiftUI. Only the 16 light and 16 dark core colors are required; all other fields are optional and derived deterministically:
+
+| Group | Tokens | Required | Fallback when omitted |
+| --- | --- | --- | --- |
+| Core colors (light + dark) | `background`, `surface`, `surfaceVariant`, `text`, `textVariant`, `accent`, `onAccent`, `outline`, `positive`, `warning`, `danger`, `info`, `series1`–`series4` (`#RRGGBB` or `#RRGGBBAA`; `background` must be opaque) | Yes | None (incomplete color sets are rejected) |
+| Derived colors | `highlight`, `surfaceDisabled`, `textDisabled`, `onAccentVariant`, `hover`, `accentContainer` | No | Computed from core colors (e.g., `hover` = `text` at 6% alpha) |
+| Control colors | `controlColor` (10 fill, border, selection, and segmented-tab tokens) | No | Derived from core colors |
+| High-contrast overrides | `highContrastColor` (`textVariant`, `accent`, `onAccent`, `outline`) | No | Derived automatically; validated at 7:1 if supplied |
+| Shadows | `shadow.card`, `shadow.controlTab` | No | Subtle card shadow in light mode; none in dark mode |
+| Typography | `display`, `headline`, `titleLarge`, `titleSmall`, `bodyLarge`, `bodyMedium`, `bodySmall`, `labelLarge`, `labelSmall` (`size`, `lineHeight`, `weight`, `font`) | No | Default preset values |
+| Font families | `font.display`, `font.text` (name + fallback generic) | No | System sans-serif (native Hosts bundle custom fonts in their app) |
+| Tracking | `tracking.overline`, `tracking.meta` (em) | No | Default preset values |
+| Spacing | `2xs`–`2xl`, `blockGap` | No | Default preset values |
+| Sizing | `size.control`, `row`, `avatar`, `icon`, `minTouchTarget` | No | Default preset values / platform floor |
+| Radii | `radius.control`, `surface`, `surfaceLarge`, `pill` | No | Default preset values |
+| Control shapes | `controls.tabs` (`underline` / `segmented`), `tabsFullWidth`, `fields` (`standard` / `filled`), slider/tab dimensions | No | Underline tabs, standard form controls |
+
+- **Compositing translucent colors**: Translucent colors are composited against their actual backdrop (`surface` over `background`, `surfaceVariant` over `surface`, `onAccent` over `accent`) before contrast validation and token derivation.
+- **Shared reference tests**: All three platforms validate against `ui-foundation/surface/contracts/fixtures/renderer/appearance.json`.
+- **Schema versioning**: `schema` is fixed to `littlepress.theme/1`. Additive optional tokens with deterministic derivation stay in v1. Unknown fields at runtime are ignored with an `unknown` warning diagnostic while the rest of the theme still applies; authoring tools and `checkTheme` flag unknown keys strictly.
+
+### Built-in presets [#presets]
+
+Six presets (`neutral`, `editorial`, `minimal`, `system`, `m3`, `companion`) are generated by `ui-foundation/surface/scripts/catalog-themes.mjs` into `ui-foundation/surface/contracts/catalog/generated/theme-presets.json` and exported as constants on Web, Compose (`ThemePresets`), and SwiftUI (`ThemePresets.generated.swift`).
+
+All presets pass the 4.5:1 contrast validation for both light and dark modes:
+
+- `system` and `editorial` adjust accent/secondary text lightness where needed to clear 4.5:1 against both `surface` and `surfaceVariant` (e.g., `system` light `textVariant` `#66666A`, `accent` `#0063CF`; `system` dark `accent` `#2B95FF`; `editorial` light `accent` `#9A492E`; `editorial` dark `accent` `#E49E87`).
+- `companion` uses warm stone surfaces (`#F4F1EC` light, `#211E1B` dark), terracotta accents (`#A94C2A` light, `#E39A78` dark), pill buttons, full-width segmented tabs, filled form fields, and an 18 px body / 54 px display ratio suited for high-legibility companion devices.
+
+## Display settings [#display-settings]
+
+### Color mode [#color-mode]
+
+Switches between the theme's `light` and `dark` color palettes. Night modes use `colorMode = dark`.
+
+### Text scale [#text-scale]
+
+- **Formula**: `OS text scale * Host textScale` (clamped to `0.85`–`3.0`).
+- **Non-linear scaling**: Follows Android 14+ / Dynamic Type curves so body text scales faster than large display numerals; Web applies the same non-linear curve (`ui-foundation/surface/typescript/packages/renderer-web/src/core/appearance/textScale.ts`), matched on Android (`TextScale.kt`) and iOS (`TextScaleCurve.swift`).
+- **What scales vs. stays fixed**: Inline icons beside text, control heights, and text-block padding scale with body text; outer card margins and group spacing stay fixed; minimum touch targets never shrink.
+- **Reflow at large scales**: When effective text scale reaches `>= 1.5`, horizontal stacks and metric strips wrap into vertical columns (and allow vertical scroll if needed) rather than clipping text.
+
+### High contrast [#high-contrast]
+
+When `contrast` resolves to `high` and the theme does not provide explicit `highContrastColor` overrides, the SDK derives high-contrast colors deterministically across all three platforms:
+
+- Secondary text (`textVariant`) promotes to primary `text`.
+- `accent` darkens in light mode (or lightens in dark mode) until it reaches at least 7:1 against `surface`, `surfaceVariant`, and `onAccent`.
+- `outline` adjusts to at least 4.5:1 against `surface`.
+- Surface hierarchy (`background`, `surface`, `surfaceVariant`) remains distinct.
+
+### Bold text [#bold-text]
+
+Adds `+300` font weight (capped at `800`) without changing font sizes, matching Android `fontWeightAdjustment`. Reflow follows the text-scale rules if lines expand.
+
+### Reduced motion [#reduced-motion]
+
+Disables transitions and animated counters, rendering final states directly. Hosts can turn reduced motion on, but cannot turn it off when enabled at the OS level. Aegis receives `reducedMotion` in its environment payload.
+
+### Minimum touch target [#min-touch-target]
+
+Buttons, options, tabs, inputs, and interactive controls enforce a hit area of at least `max(theme.size.minTouchTarget, appearance.minTouchTarget, platform floor)` with at least 8 px/dp/pt separation between adjacent targets. Visual chrome may stay compact while expanding the hit box.
+
+### Orientation and viewport size (read-only) [#viewport]
+
+Surfaces reflow automatically on resize or rotation. On Android, declaring `configChanges` in the Activity manifest avoids tearing down embedded `AegisView` WebViews across orientation changes.
+
+## How Hosts apply and read appearance [#apply-and-read]
+
+```text
+Host code (Appearance config) --set/update--> LittlePress SDK (validate, complete, merge OS)
+OS settings (mode, font scale, contrast) --->      |
+                                                   +--> A2UI Surfaces (theme-free from Generation API)
+                                                   +--> Aegis programs (colors, textScale, ...)
+                                                   +--> Host UI (read resolved appearance)
+```
+
+- **Apply (nestable; inner scopes override only specified fields)**:
+  - Web: `<LittlePressAppearance theme={...} textScale={...}>`
+  - Compose: `LittlePressAppearance(theme = ..., textScale = ...) { ... }`
+  - SwiftUI: `.littlePressAppearance(...)`
+- **Read resolved values for Host chrome**:
+  - Web: `useLittlePressAppearance()` and CSS custom properties
+  - Compose: `LocalLittlePressAppearance`
+  - SwiftUI: `@Environment(\.littlePressAppearance)`
+- **Default**: When unset, renderers use the `neutral` preset and follow OS display settings.
+
+## Validation and failure handling [#validation]
+
+Themes are authored by humans, so invalid themes fail loudly rather than silently auto-correcting colors:
+
+- **Checks**: Required light/dark core colors present and valid, numeric ranges valid (`textScale` within `0.85`–`3.0`), text/secondary/accent contrast `>= 4.5:1` against their surfaces, button `onAccent` contrast `>= 4.5:1` against `accent`, and explicit `highContrastColor` values `>= 7:1`.
+- **Invalid theme**: Rejected as a whole. The SDK keeps the previous valid theme (or `neutral` initially) and emits an `appearance_rejected` diagnostic (plus debug logging).
+- **Unknown keys only**: Ignored per JSON object level while the valid theme applies, emitting an `unknown` warning diagnostic.
+- **Out-of-range display settings**: Clamped to valid bounds and reported via `appearance_rejected`.
+- **Pre-flight helper**: SDKs export `checkTheme` so Host settings screens can validate custom colors before applying them.
+
+## Generation boundary [#generation-boundary]
+
+A2UI messages never rely on Host themes. Web, Compose, and SwiftUI renderers draw purely from the active `LittlePressAppearance`. The same artifact rendered inside two different apps automatically adopts each app's appearance.
+
+## Aegis integration (`aegis-quickjs-ui`) [#aegis]
+
+`aegis-quickjs-ui@2.0.0` accepts an optional `appearance` object inside `environment` (in addition to `theme`, `locale`, and `reducedMotion`):
+
+- **11 mapped colors**: `bg` (composited `surface` over `background`), `surface` and `track` (`surfaceVariant`), `border` (`outline`), `text`, `muted` (`textVariant`), `accent`, `accentText` (`onAccent`), `positive`, `danger`, `warning`. The runtime re-validates contrast and falls back to its built-in palette with a diagnostic if invalid.
+- **Host-computed typography**: SDKs compute final CSS pixel sizes (`body`, `title`, `heading`, `caption`) using platform scaling curves (Android converts `sp` to CSS px with WebView `textZoom = 100` to avoid double scaling). `boldText` adds `+300` weight.
+- **Radii, spacing, and control heights**: Exposed as CSS variables (`--lp-radius-control`, `--lp-space-sm`, etc.) and readable by program code via `lp.environment.appearance` for Canvas, SVG, and 3D drawing.
+- **Live updates**: Host appearance changes flow over the `environment` message envelope to update CSS variables and notify the program without restarting QuickJS.
+- **Helpers**: `aegisAppearance(resolved)` on Web, `ResolvedAppearance.aegisAppearanceJson { ... }` on Compose (`AegisAppearance.fromJson()` in `sdk-aegis-android`), and `ResolvedAppearance.aegisAppearanceJSON(cssPx:)` on SwiftUI (`LittlePressAegis`), all verified against the `aegis` field in `ui-foundation/surface/contracts/fixtures/renderer/appearance.json`.
+
+See `docs/architecture/surface-pipeline.md` for the wire format.
+
+## Platform parity notes [#platform-parity]
+
+All three platforms (Web, Compose, SwiftUI) pass the shared `appearance.json` validation, completion, text-scale curve, resolution, and Aegis mapping fixtures. Minor platform-specific behaviors:
+
+- On SwiftUI, filled sliders use the native `Slider` control (tinted to match theme color/height), checkboxes switch from `Toggle` to a bordered checkbox box under `fields: "filled"`, and section-opening extra padding floors at `0` when `blockGap + space.xs < 16`.
+- Missing custom font names fall back cleanly to the platform system font.

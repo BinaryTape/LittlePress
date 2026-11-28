@@ -1,0 +1,74 @@
+{
+  "contract_version": "1.0",
+  "event": "completed",
+  "request_id": "req_restaurant_001",
+  "run_id": "run_restaurant_001",
+  "sequence": 2,
+  "stage": "complete",
+  "detail": "Validated surface artifact ready.",
+  "artifact": {
+    "contract_version": "1.0",
+    "artifact_id": "artifact_restaurant_001",
+    "request_id": "req_restaurant_001",
+    "run_id": "run_restaurant_001",
+    "surface_id": "surface_restaurant_001",
+    "revision": 0,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/base",
+      "version": "0.1"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "surface_restaurant_001",
+          "catalogId": "https://littlepress.ai/catalogs/base",
+          "sendDataModel": true,
+          "metadata": {
+            "extensions": {
+              "littlepress": {
+                "footprint": "medium",
+                "frame": "card"
+              }
+            }
+          },
+          "components": [
+            {
+              "id": "root",
+              "component": "lp.stack",
+              "children": [
+                "title"
+              ]
+            },
+            {
+              "id": "title",
+              "component": "lp.text",
+              "text": {
+                "path": "/data/title"
+              }
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "title": "Three dinner times are available"
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.foundation",
+      "version": "0.0.1"
+    },
+    "authoring": {
+      "id": "littlepress.widget-lpml",
+      "version": "0.1"
+    }
+  }
+}

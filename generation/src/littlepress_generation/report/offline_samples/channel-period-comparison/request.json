@@ -1,0 +1,22 @@
+{
+  "question": "本期与上期相比，各渠道销售额变化多少？",
+  "locale": "zh-CN",
+  "instructions": "按渠道编号对齐两期数据，保留仅一期提供的渠道，说明不能计算变化率的情况。金额单位为元，两期都覆盖完整的七天。",
+  "sources": [{"id": "channel-demo", "label": "模拟渠道数据", "mock": true}],
+  "data": [
+    {"tool": "get_channel_metrics", "arguments": {"period": "2026-10-12/2026-10-18", "currency": "CNY"}, "result": {"channels": [
+      {"channel_id": "ads", "channel": "付费广告", "revenue": 80000},
+      {"channel_id": "organic", "channel": "自然搜索", "revenue": 60000},
+      {"channel_id": "email", "channel": "邮件营销", "revenue": 5000},
+      {"channel_id": "partner", "channel": "合作伙伴推荐渠道", "revenue": 12000},
+      {"channel_id": "refund", "channel": "退款调整", "revenue": -200}
+    ]}},
+    {"tool": "get_channel_metrics", "arguments": {"period": "2026-10-05/2026-10-11", "currency": "CNY"}, "result": {"channels": [
+      {"channel_id": "organic", "channel": "自然搜索", "revenue": 40000},
+      {"channel_id": "ads", "channel": "付费广告", "revenue": 100000},
+      {"channel_id": "email", "channel": "邮件营销", "revenue": 0},
+      {"channel_id": "refund", "channel": "退款调整", "revenue": -500},
+      {"channel_id": "affiliate", "channel": "联盟推广", "revenue": 3000}
+    ]}}
+  ]
+}

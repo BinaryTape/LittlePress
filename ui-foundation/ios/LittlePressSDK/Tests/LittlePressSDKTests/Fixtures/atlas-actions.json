@@ -1,0 +1,182 @@
+{
+  "contractVersion": "0.1",
+  "description": "Shared acceptance sample for Atlas CTA components (CtaBlock_StoryEndCard, CtaBlock_ShareCta). Web, Compose and SwiftUI renderers verify the same SurfaceArtifact, structured actions, and missing-content fallback behavior.",
+  "surface": {
+    "contract_version": "1.0",
+    "artifact_id": "artifact_atlas_actions_001",
+    "request_id": "req_atlas_actions_001",
+    "run_id": "run_atlas_actions_001",
+    "surface_id": "atlas-actions",
+    "revision": 0,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/littlepress-atlas",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "atlas-actions",
+          "catalogId": "https://littlepress.ai/catalogs/littlepress-atlas",
+          "sendDataModel": true,
+          "metadata": {
+            "extensions": {
+              "littlepress": {
+                "footprint": "medium",
+                "frame": "none"
+              }
+            }
+          },
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "children": [
+                "story_end",
+                "share_cta"
+              ]
+            },
+            {
+              "id": "story_end",
+              "component": "CtaBlock_StoryEndCard",
+              "headline": "You finished the autumn transit report",
+              "result": "6 of 6 chapters",
+              "body": "Send a summary card to friends or revisit the route maps from the beginning.",
+              "label": "Share report",
+              "intent": "accent",
+              "shareAction": {
+                "event": {
+                  "name": "story.share",
+                  "context": {
+                    "storyId": "harbor-grid-report",
+                    "channel": "system_sheet"
+                  }
+                }
+              },
+              "replayAction": {
+                "event": {
+                  "name": "story.replay",
+                  "context": {
+                    "storyId": "harbor-grid-report",
+                    "chapter": 1
+                  }
+                }
+              }
+            },
+            {
+              "id": "share_cta",
+              "component": "CtaBlock_ShareCta",
+              "kicker": "Pass It Along",
+              "headline": "Send this guide to a fellow commuter",
+              "body": "Includes offline route tables and seasonal fare schedules.",
+              "label": "Share guide",
+              "intent": "accent",
+              "shareAction": {
+                "event": {
+                  "name": "guide.share",
+                  "context": {
+                    "guideId": "commuter-handbook-2026"
+                  }
+                }
+              }
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "selectedPollOption": "night_rail",
+              "pollOptions": [
+                {
+                  "id": "night_rail",
+                  "label": "Late-night regional rail",
+                  "share": 54
+                },
+                {
+                  "id": "bike_lanes",
+                  "label": "Protected riverfront bike lanes",
+                  "share": 31
+                },
+                {
+                  "id": "express_bus",
+                  "label": "Cross-town express bus",
+                  "share": 15
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "components": [
+    "CtaBlock_StoryEndCard",
+    "CtaBlock_ShareCta"
+  ],
+  "expectedActions": [
+    {
+      "componentId": "story_end",
+      "actionKey": "shareAction",
+      "trigger": "button",
+      "buttonLabel": "Share report",
+      "name": "story.share",
+      "kind": "event",
+      "extraPayload": {},
+      "payload": {
+        "storyId": "harbor-grid-report",
+        "channel": "system_sheet"
+      },
+      "metadata": {}
+    },
+    {
+      "componentId": "story_end",
+      "actionKey": "replayAction",
+      "trigger": "button",
+      "buttonLabel": "Read again",
+      "name": "story.replay",
+      "kind": "event",
+      "extraPayload": {},
+      "payload": {
+        "storyId": "harbor-grid-report",
+        "chapter": 1
+      },
+      "metadata": {}
+    },
+    {
+      "componentId": "share_cta",
+      "actionKey": "shareAction",
+      "trigger": "button",
+      "buttonLabel": "Share guide",
+      "name": "guide.share",
+      "kind": "event",
+      "extraPayload": {},
+      "payload": {
+        "guideId": "commuter-handbook-2026"
+      },
+      "metadata": {}
+    }
+  ],
+  "missingContentCases": [
+    {
+      "id": "missing_story_end",
+      "component": "CtaBlock_StoryEndCard",
+      "props": {
+        "label": "Share"
+      }
+    },
+    {
+      "id": "missing_share_cta",
+      "component": "CtaBlock_ShareCta",
+      "props": {
+        "kicker": "Share"
+      }
+    }
+  ]
+}

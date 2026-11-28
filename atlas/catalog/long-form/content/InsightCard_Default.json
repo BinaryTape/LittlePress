@@ -1,0 +1,79 @@
+{
+  "id": "S11",
+  "componentType": "blocks",
+  "ref": "Consolidated ContentThesis/BrandParadox/TechRule/BusinessShift/MarketMechanism(V) -> variant",
+  "desc": "单独一张观点卡：标题上方的一行小字、论点标题和一段论证。不同类型只换自动生成的小字文案和颜色，不换结构。可以用在文章中段抽出的观点卡、报告里的关键结论，或者对行业机制的解释。",
+  "descEn": "A single point card: a small line above the title, the point as a heading, and a paragraph of argument. The different variants only change the auto-generated small line and its colour, never the structure. Use it for a mid-article pull-out point, a key takeaway in a report, or an explanation of an industry mechanism.",
+  "bindings": "variant(enum) · heading · body <- /data/insights/n",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "insight",
+          "component": "InsightCard_Default",
+          "variant": "takeaway",
+          "heading": {
+            "path": "/insight/heading"
+          },
+          "body": {
+            "path": "/insight/body"
+          }
+        }
+      ],
+      "data": {
+        "insight": {
+          "heading": "Ask shop owners before drivers",
+          "body": "In all three cities, support grew once shops saw that deliveries still worked."
+        }
+      }
+    },
+    "props": {
+      "heading": {
+        "zh": "观点本身，一句话的论点标题。",
+        "en": "The point itself, as a one-line heading."
+      },
+      "body": {
+        "zh": "标题下面的论证段。不写就不显示。",
+        "en": "The paragraph that argues the point. Nothing is drawn when it is absent."
+      },
+      "variant": {
+        "zh": "观点的语气：`finding` 发现、`tension` 矛盾、`takeaway` 结论、`opportunity` 机会、`warning` 提醒。它只换标题上方那行小字的文案和颜色，不改变版式。",
+        "en": "The tone of the point: `finding`, `tension`, `takeaway`, `opportunity` or `warning`. It changes only the small line of text above the title and its colour, not the layout.",
+        "default": "finding"
+      },
+      "kicker": {
+        "zh": "标题上方的一行小字。不写时，Web 会按 `variant` 显示对应的英文词：Finding、Tension、Takeaway、Opportunity 或 Watch。",
+        "en": "The small line of text above the title. When absent, Web shows an English word for the `variant`: Finding, Tension, Takeaway, Opportunity or Watch."
+      },
+      "caption": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "label": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "tapAction": {
+        "zh": "可以设置，但 Web 不读取它，写了也不会显示。",
+        "en": "You can set this, but Web does not read it, so nothing is drawn."
+      }
+    },
+    "limits": [
+      {
+        "zh": "这是长内容的设计候选，只有 Web 实现了。Compose 和 SwiftUI 没有实现，只显示一行「Unsupported component」提示，也不换成兜底内容。现在也没有生成路径会产出它：Chat Widget 不生成，Report 生成还没接入。",
+        "en": "A long-form design candidate that only Web implements. Compose and SwiftUI do not implement it: they show one “Unsupported component” line and do not switch to a fallback. No generation path produces it today: the Chat Widget never generates it, and Report generation is not wired up yet."
+      },
+      {
+        "zh": "按 `variant` 自动生成的这行小字是英文；中文内容要自己写 `kicker`。",
+        "en": "The small line of text generated from `variant` is English; write `kicker` yourself for other languages."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "两种语气类型，同一套版式结构",
+      "titleEn": "Two variants, the same structure",
+      "htmlFile": "long-form/content/examples/S11-0-html.html"
+    }
+  ]
+}

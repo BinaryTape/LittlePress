@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "atlas-owner-sources-v2",
+  "components": [
+    "components/InsightChart_QuadrantMap.json",
+    "components/BenefitList_ChecklistCard.json",
+    "components/SourcesPanel_Default.json"
+  ]
+}

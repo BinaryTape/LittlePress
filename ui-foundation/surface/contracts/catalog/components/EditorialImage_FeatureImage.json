@@ -1,0 +1,115 @@
+{
+  "id": "S7",
+  "family": "EditorialImage",
+  "role": "core",
+  "name": "FeatureImage",
+  "cn": "特写图",
+  "type": "semantic",
+  "cluster": "a",
+  "archetype": "media",
+  "printSize": {
+    "mode": "fixed",
+    "footprints": [
+      {
+        "id": "w3r4",
+        "colSpan": 3,
+        "rowSpan": 4,
+        "textBudget": {
+          "caption": 2,
+          "credit": 1,
+          "totalLines": 3
+        }
+      },
+      {
+        "id": "w4r3",
+        "colSpan": 4,
+        "rowSpan": 3,
+        "textBudget": {
+          "caption": 2,
+          "credit": 1,
+          "totalLines": 3
+        }
+      },
+      {
+        "id": "w6r3",
+        "colSpan": 6,
+        "rowSpan": 3,
+        "textBudget": {
+          "caption": 2,
+          "credit": 1,
+          "totalLines": 3
+        }
+      },
+      {
+        "id": "w8r2",
+        "colSpan": 8,
+        "rowSpan": 2,
+        "textBudget": {
+          "caption": 2,
+          "credit": 1,
+          "totalLines": 3
+        }
+      },
+      {
+        "id": "w12r2",
+        "colSpan": 12,
+        "rowSpan": 2,
+        "textBudget": {
+          "caption": 2,
+          "credit": 1,
+          "totalLines": 3
+        }
+      }
+    ],
+    "clamp": {
+      "caption": 2,
+      "credit": 1
+    },
+    "crop": "cover",
+    "note": "Calibrated on bilingual English/Chinese samples: narrow 3x4, half-width 4/6x3, wide 8/12x2. Images cover-crop to fit the fixed box; the 2-line caption and 1-line credit are included in the tier."
+  },
+  "events": "impression",
+  "contract": {
+    "properties": {
+      "alt": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "credit": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "heading": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "media": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      }
+    },
+    "required": [
+      "component"
+    ],
+    "dataShapes": {}
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

@@ -1,0 +1,249 @@
+/* ---- flow materialization: one scrolling column, screen typography ---- */
+
+.a2ui-flow-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.a2ui-flow-slot {
+  min-width: 0;
+}
+
+/* ---- print materialization: the typeset page ----
+   The page box is pageWidthPt x pageHeightPt CSS px, zoomed to fit by the
+   renderer, so 1px here IS 1pt of the engine's geometry. Type roles read the
+   --pp-* variables the page derives from bodySizePt x modularRatio; pack
+   tokens keep family/weight/style, the plan owns size and leading. */
+
+.a2ui-surface-print {
+  padding: 0;
+  background: transparent;
+}
+
+.a2ui-print-page {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.a2ui-print-grid {
+  position: absolute;
+  inset: 0;
+}
+
+.a2ui-print-slot {
+  overflow: hidden;
+  gap: var(--pp-baseline, 14px);
+}
+
+.a2ui-print-slot[data-child-layout="rects"] {
+  display: block;
+  gap: 0;
+}
+
+.a2ui-print-slot[data-overlay="true"] {
+  z-index: 2;
+}
+
+.a2ui-print-slot[data-overset="true"] {
+  box-shadow: inset 0 -2px 0 0 rgba(217, 45, 32, 0.85);
+}
+
+.a2ui-print-slot[data-overset="true"]::after {
+  content: attr(data-fit-status);
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 1px 5px;
+  background: rgba(217, 45, 32, 0.9);
+  color: #fff;
+  font: 600 7px/1.4 var(--sys-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.a2ui-print-fit-summary {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 4;
+  margin: 0;
+  padding: 3px 6px;
+  background: rgba(217, 45, 32, 0.92);
+  color: #fff;
+  font: 600 8px/1.4 var(--sys-mono);
+  pointer-events: none;
+}
+
+.a2ui-print-unplaced {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  z-index: 3;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1.5px dashed var(--live);
+  background: color-mix(in srgb, var(--bg) 88%, var(--live));
+  max-height: 40%;
+  overflow: hidden;
+}
+
+/* Type roles at plan size. Declared after the base role rules so the size and
+   line-height override the pack's `font` shorthand inside a print page. */
+.a2ui-print-page .lp-display { font-size: var(--pp-display); line-height: var(--pp-display-lh); }
+.a2ui-print-page .lp-title   { font-size: var(--pp-title); line-height: var(--pp-title-lh); }
+.a2ui-print-page .lp-heading { font-size: var(--pp-heading); line-height: var(--pp-heading-lh); }
+.a2ui-print-page .lp-dek     { font-size: var(--pp-dek); line-height: var(--pp-dek-lh); }
+.a2ui-print-page .lp-lede    { font-size: var(--pp-dek); line-height: var(--pp-dek-lh); }
+.a2ui-print-page .lp-body    { font-size: var(--pp-body); line-height: var(--pp-body-lh); }
+.a2ui-print-page .lp-caption { font-size: var(--pp-caption); line-height: var(--pp-caption-lh); }
+.a2ui-print-page .lp-kicker  {
+  font-size: var(--pp-meta);
+  line-height: var(--pp-meta-lh);
+  letter-spacing: min(var(--overline-tracking), .06em);
+}
+.a2ui-print-page .lp-meta    { font-size: var(--pp-meta); line-height: var(--pp-meta-lh); }
+.a2ui-print-page .lp-crosshead { font-size: var(--pp-meta); line-height: var(--pp-meta-lh); }
+.a2ui-print-page .lp-stat-num { font-size: var(--pp-stat); line-height: var(--pp-stat-lh); }
+.a2ui-print-page .lp-btn     { font-size: var(--pp-meta); line-height: 1; padding: 0.9em 1.6em; }
+.a2ui-print-page .lp-pullquote blockquote { font-size: var(--pp-title); line-height: var(--pp-title-lh); }
+.a2ui-print-page .lp-dropcap::first-letter { font-size: calc(var(--pp-body) * 3.1); padding: 2px 5px 0 0; }
+/* The drop cap is a float; without a BFC a two-line lede reports
+   scrollHeight > clientHeight and printFit reads phantom clipping. flow-root
+   makes the paragraph own its float, so measured height is the true height. */
+.a2ui-print-page .lp-dropcap { display: flow-root; }
+.a2ui-print-page .lp-opt { font-size: var(--pp-body); }
+.a2ui-print-page code { font-size: var(--pp-meta); }
+
+/* Structural rhythm follows the baseline instead of screen px. A fixed page sets
+   every gap from its own baseline, so the flow section rhythm is switched off here
+   and the page keeps the spacing it is calibrated for. */
+.a2ui-print-page { --lp-block-lead: 0px; }
+.a2ui-print-page .lp-stack { gap: var(--pp-baseline); }
+.a2ui-print-page .lp-stack[data-rhythm="tight"] { gap: calc(var(--pp-baseline) * 0.5); }
+.a2ui-print-page .lp-stack[data-rhythm="loose"] { gap: calc(var(--pp-baseline) * 1.5); }
+.a2ui-print-page .lp-section { gap: calc(var(--pp-baseline) * 0.5); }
+.a2ui-print-page .lp-hero { gap: calc(var(--pp-baseline) * 0.75); }
+.a2ui-print-page .lp-figure { gap: calc(var(--pp-baseline) * 0.4); }
+.a2ui-print-page .lp-card { padding: calc(var(--pp-baseline) * 0.9); gap: calc(var(--pp-baseline) * 0.5); }
+.a2ui-print-page .lp-list { gap: calc(var(--pp-baseline) * 0.45); }
+.a2ui-print-page .lp-row { padding: calc(var(--pp-baseline) * 0.55) 0; gap: calc(var(--pp-baseline) * 0.7); }
+.a2ui-print-page .lp-cta { padding: calc(var(--pp-baseline) * 1.2) calc(var(--pp-baseline) * 1); gap: calc(var(--pp-baseline) * 0.7); }
+.a2ui-print-page .lp-metric-row { padding: calc(var(--pp-baseline) * 0.8) 0; }
+.a2ui-print-page .lp-pullquote {
+  padding-block: 0;
+  padding-left: calc(var(--pp-baseline) * 1.2);
+  gap: calc(var(--pp-baseline) * 0.5);
+}
+
+/* A dedicated media frame — the figure is the slot's only occupant — fills the
+   engine's rectangle instead of imposing its own aspect step (inline style,
+   hence the important). Captions keep their natural height below the frame.
+   The :only-child guard matters: mixed slots (text + figures flowing together,
+   e.g. LAND-M1 body columns) have no height basis for a 1fr row, so this rule
+   used to collapse their figures to 0pt and let captions overprint the next
+   block (observed 2026-07-31). In mixed flow a figure keeps its aspect box. */
+.a2ui-print-slot[data-archetypes~="media"] .lp-figure:only-child {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.a2ui-print-slot[data-archetypes~="media"] .lp-figure:only-child .lp-media {
+  aspect-ratio: auto !important;
+  height: 100%;
+  min-height: 0;
+}
+
+/* A masthead's inline image yields to the fixed band: the text is the point
+   of a masthead, the picture takes what room the baseline grid leaves.
+   3 baselines, not 5 - at 5 the title+dek+strip stack overran the 3-module
+   band by ~20% on every page (2026-08-02 DOM audit). */
+.a2ui-print-slot[data-archetypes~="hero"] .lp-hero .lp-media {
+  aspect-ratio: auto !important;
+  height: calc(var(--pp-baseline, 14px) * 3);
+}
+/* The campaign hero is media-led, not text-led: its media flexes to the
+   leftover band height instead of the masthead's fixed 3-baseline strip
+   (which left a 14:1 ribbon over ~100px of dead space, audit 2026-08-03). */
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-hero-campaign {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-hero-campaign .lp-hero-media {
+  flex: 1 1 auto;
+  min-height: calc(var(--pp-baseline, 14px) * 3);
+  height: auto !important;
+}
+
+.lp-numbered-section {
+  display: grid;
+  gap: 8px;
+}
+
+.lp-numbered-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.lp-numbered-index {
+  font-family: var(--lp-font-display, inherit);
+  font-size: 1.9em;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--lp-accent, currentColor);
+}
+
+.lp-term-deck {
+  display: grid;
+  gap: 10px;
+}
+
+.lp-term-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.lp-term-card {
+  border: 1px solid var(--lp-border, rgba(0, 0, 0, 0.12));
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 4px;
+}
+
+.lp-term-card-term {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95em;
+}
+
+/* Non-scrollable (print) pages clip at the trim edge instead of scrolling. */
+.a2ui-page-clip {
+  height: 100%;
+  overflow: hidden;
+}
+
+.a2ui-page-overflow-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(163, 50, 50, 0.92);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}

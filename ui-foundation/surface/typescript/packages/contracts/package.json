@@ -1,0 +1,60 @@
+{
+  "name": "@littlepress/ui-foundation-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "sideEffects": false,
+  "license": "Apache-2.0",
+  "homepage": "https://littlepress.ai",
+  "type": "module",
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "licenses"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./contracts": {
+      "types": "./dist/contracts.d.ts",
+      "default": "./dist/contracts.js"
+    },
+    "./aegis": {
+      "types": "./dist/aegis/index.d.ts",
+      "default": "./dist/aegis/index.js"
+    },
+    "./aegis-runtime": {
+      "types": "./dist/aegis-runtime/index.d.ts",
+      "default": "./dist/aegis-runtime/index.js"
+    },
+    "./aegis-ui-runtime": {
+      "types": "./dist/aegis-ui-runtime/index.d.ts",
+      "default": "./dist/aegis-ui-runtime/index.js"
+    },
+    "./catalog-validation": {
+      "types": "./dist/catalogValidation.d.ts",
+      "default": "./dist/catalogValidation.js"
+    },
+    "./validation": {
+      "types": "./dist/validation.d.ts",
+      "default": "./dist/validation.js"
+    }
+  },
+  "scripts": {
+    "prepack": "cp ../../../LICENSE LICENSE && cp ../../../licenses/CONTRACTS-NOTICE NOTICE && mkdir -p licenses && cp ../../../licenses/APACHE-2.0.txt licenses/APACHE-2.0.txt",
+    "build": "corepack pnpm run check:catalog && rm -rf dist && node scripts/aegis-validator.mjs --check --copy && node scripts/catalog-validator.mjs --check --copy && corepack pnpm exec tsc -p tsconfig.json",
+    "check:catalog": "node scripts/generate-base-catalog.mjs --check",
+    "generate:catalog": "node scripts/generate-base-catalog.mjs",
+    "generate:validators": "node scripts/aegis-validator.mjs && node scripts/catalog-validator.mjs",
+    "typecheck": "corepack pnpm exec tsc -p tsconfig.json --noEmit && corepack pnpm exec tsc -p test/tsconfig.json --noEmit",
+    "test": "corepack pnpm run build && node --test"
+  },
+  "dependencies": {
+    "ajv": "8.17.1"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
+  }
+}

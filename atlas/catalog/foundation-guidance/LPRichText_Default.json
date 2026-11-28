@@ -1,0 +1,103 @@
+{
+  "id": "M29",
+  "componentType": "typography",
+  "desc": "一段带行内格式的文字：加粗、斜体、下划线、删除线、行内代码和链接都写成片段。用来显示整段回答里的标题和段落。角色和 `lp.text` 一样，字号字重由风格包决定。",
+  "descEn": "A paragraph with inline formatting: bold, italic, underline, strikethrough, inline code and links are written as spans. It shows the headings and paragraphs of a whole answer. Roles are the same as `lp.text`; the style pack decides size and weight.",
+  "bindings": "role · content[{text, marks, action}] · headingLevel · streaming",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "lead",
+          "component": "LPRichText_Default",
+          "role": "body",
+          "content": [
+            {
+              "text": "Loan "
+            },
+            {
+              "text": "¥800,000",
+              "marks": [
+                "bold"
+              ]
+            },
+            {
+              "text": ", term "
+            },
+            {
+              "text": "30 years",
+              "marks": [
+                "code"
+              ]
+            },
+            {
+              "text": "; see "
+            },
+            {
+              "text": "repayment rules",
+              "action": {
+                "functionCall": {
+                  "call": "openUrl",
+                  "args": {
+                    "url": "https://example.com/loan-rules"
+                  }
+                }
+              }
+            },
+            {
+              "text": "。"
+            }
+          ]
+        }
+      ],
+      "data": {}
+    },
+    "props": {
+      "role": {
+        "zh": "文字的角色，和 `lp.text` 相同：`display`、`title`、`heading`、`body`、`caption`。",
+        "en": "The text's role, as in `lp.text`: `display`, `title`, `heading`, `body`, `caption`."
+      },
+      "content": {
+        "zh": "片段数组。每段有 `text`，可选 `marks`（bold、italic、underline、strikethrough、code，可叠加）和 `action`（只允许 `openUrl`）；行内公式另有 `math`：`{tex, geometry}`，形状同 `LPMath_Default` 的 `geometry`，`text` 是公式原文。`\\n` 是硬换行。",
+        "en": "An array of spans. Each has `text`, optional `marks` (bold, italic, underline, strikethrough, code; they combine) and an optional `action` (only `openUrl`); an inline formula also has `math`, `{tex, geometry}`, shaped like `LPMath_Default`'s `geometry`, with its source as `text`. `\\n` is a hard line break."
+      },
+      "headingLevel": {
+        "zh": "1–6，只给屏幕阅读器用，不改变外观。",
+        "en": "1–6, for screen readers only; it does not change the look."
+      },
+      "streaming": {
+        "zh": "这一块还在生成。渲染器原地替换，不重放进场动画；块完成前链接不能点。",
+        "en": "The block is still being written. The renderer replaces it in place without replaying the entrance; links are not tappable until it is done."
+      },
+      "tone": {
+        "zh": "语义文字颜色：`default` 默认、`muted` 次要、`accent` 强调、`info`、`positive`、`warning`、`danger`。",
+        "en": "Semantic text colour: `default`, `muted`, `accent`, `info`, `positive`, `warning`, or `danger`."
+      },
+      "align": {
+        "zh": "文字对齐方式：`start` 起始对齐、`center` 居中、`end` 末尾对齐。",
+        "en": "Text alignment: `start`, `center`, or `end`."
+      }
+    },
+    "limits": [
+      {
+        "zh": "渲染器只画结构化片段，不解析 Markdown；Markdown 由服务端编译器转换。",
+        "en": "Renderers draw structured spans only and never parse Markdown; the server compiler converts it."
+      },
+      {
+        "zh": "行内代码只有底色，没有左右内边距。",
+        "en": "Inline code gets a background but no side padding."
+      },
+      {
+        "zh": "没升级的客户端会收到同角色的纯文字。",
+        "en": "A client that has not been updated receives plain text in the same role."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "段落里的行内格式",
+      "titleEn": "Inline formatting in a paragraph",
+      "htmlFile": "foundation-guidance/examples/M29-0-html.html"
+    }
+  ]
+}

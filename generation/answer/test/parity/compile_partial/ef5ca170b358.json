@@ -1,0 +1,192 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Before."
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        },
+        "b2": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "A"
+            }
+          ],
+          "id": "b2",
+          "role": "body"
+        },
+        "b3": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "After."
+            }
+          ],
+          "id": "b3",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [
+        {
+          "code": "invalid_attribute",
+          "message": "line 3, column 1: <checkbox> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (name)",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1",
+        "b2",
+        "b3"
+      ]
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "container",
+        "name": "book_trip",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "city": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "nights": {
+              "type": "integer"
+            },
+            "notes": {
+              "type": "string"
+            },
+            "seat": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "date"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "book",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "guest": {
+              "type": "string"
+            },
+            "other": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "guest"
+          ],
+          "type": "object"
+        },
+        "risk": "low"
+      }
+    ],
+    "data": {
+      "budget": [
+        {
+          "item": "Fare",
+          "share": 60
+        },
+        {
+          "item": "Hotel",
+          "share": 40
+        }
+      ],
+      "cities": [
+        {
+          "label": "Tokyo",
+          "value": "tokyo"
+        },
+        {
+          "label": "Osaka",
+          "value": "osaka"
+        }
+      ],
+      "code": "TRIP-42",
+      "count": 2,
+      "note": null,
+      "photo": "https://example.com/chart.png",
+      "prices": [
+        {
+          "fare": 300,
+          "hotel": 120,
+          "month": "Jan"
+        },
+        {
+          "fare": 280,
+          "hotel": 110,
+          "month": "Feb"
+        }
+      ],
+      "private": {
+        "card": "never shipped"
+      },
+      "showMore": false,
+      "todo": {
+        "passport": false
+      },
+      "trip": {
+        "name": "",
+        "nights": 3,
+        "seat": "window"
+      }
+    },
+    "final": true,
+    "format": "lp-mdx",
+    "text": "Before.\n\n<checkbox bind=\"/data/a\" label=\"A\" name=\"1bad\"/>\n\nAfter."
+  }
+}

@@ -1,0 +1,21 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {chromium} from 'playwright';
+const out=path.resolve(process.argv[2]);fs.mkdirSync(out,{recursive:true});
+const browser=await chromium.launch({headless:true,...(process.env.LP_TEST_CHROME?{executablePath:process.env.LP_TEST_CHROME}:{})});
+const context=await browser.newContext();
+await context.addInitScript(()=>{
+  if(location.hostname==='localhost') Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});
+});
+const page=await context.newPage();
+const errors=[];page.on('pageerror',error=>errors.push(String(error)));
+await page.goto('http://127.0.0.1:48511/');
+await page.locator('iframe').waitFor();
+await page.waitForTimeout(500);
+const child=page.frames().find(item=>item.url().startsWith('http://localhost:48512'));
+await child.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});document.dispatchEvent(new Event('visibilitychange'));});
+await page.waitForTimeout(1800);
+const result={snapshot:await page.evaluate(()=>acceptance.snapshot()),errors,browser:browser.version()};
+fs.writeFileSync(path.join(out,'result.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
+await browser.close();
+if(result.snapshot.statuses.at(-1).status!=='ready')process.exitCode=1;

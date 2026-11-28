@@ -1,0 +1,329 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "artifact.req_interactive_quote_001.0",
+  "request_id": "req_interactive_quote_001",
+  "run_id": "run.req_interactive_quote_001",
+  "surface_id": "surface.req_interactive_quote_001",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/catalogs/base",
+    "version": "0.1"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "surface.req_interactive_quote_001",
+        "catalogId": "https://littlepress.ai/catalogs/base",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "footprint": "medium",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "none",
+              "locale": "zh-CN",
+              "widgetState": "success",
+              "requiredCapabilities": [
+                "local-calculation-v1"
+              ]
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_01",
+              "row_02",
+              "input_05",
+              "select_06",
+              "row_07"
+            ]
+          },
+          {
+            "id": "title_01",
+            "component": "lp.text",
+            "role": "title",
+            "text": "报价"
+          },
+          {
+            "id": "row_02",
+            "component": "lp.stack",
+            "axis": "horizontal",
+            "gap": "xs",
+            "align": "center",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "text_03",
+              "text_04"
+            ]
+          },
+          {
+            "id": "text_03",
+            "component": "lp.text",
+            "role": "body",
+            "text": "单价"
+          },
+          {
+            "id": "text_04",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "call": "formatMoney",
+              "args": {
+                "minor": {
+                  "path": "/data/v0"
+                },
+                "currency": {
+                  "path": "/data/v1"
+                }
+              }
+            }
+          },
+          {
+            "id": "input_05",
+            "component": "lp.input-field",
+            "fieldId": "quantity",
+            "value": {
+              "path": "/data/v2"
+            },
+            "valuePath": "/data/v2",
+            "inputType": "text",
+            "validation": "integer",
+            "required": true,
+            "label": "数量",
+            "min": "1",
+            "max": "9999",
+            "step": "1"
+          },
+          {
+            "id": "select_06",
+            "fieldId": "discount",
+            "valuePath": "/data/v3",
+            "label": "折扣",
+            "disabled": false,
+            "required": true,
+            "options": {
+              "path": "/data/v4"
+            },
+            "component": "lp.select"
+          },
+          {
+            "id": "row_07",
+            "component": "lp.stack",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "start",
+            "wrap": true,
+            "children": [
+              "stat_08",
+              "stat_09",
+              "stat_10"
+            ]
+          },
+          {
+            "id": "stat_08",
+            "component": "lp.stat",
+            "value": {
+              "call": "formatMoney",
+              "args": {
+                "minor": {
+                  "call": "multiply",
+                  "args": {
+                    "left": {
+                      "path": "/data/v0"
+                    },
+                    "right": {
+                      "call": "parseInteger",
+                      "args": {
+                        "value": {
+                          "path": "/data/v2"
+                        }
+                      }
+                    }
+                  }
+                },
+                "currency": {
+                  "path": "/data/v1"
+                }
+              }
+            },
+            "label": "原价"
+          },
+          {
+            "id": "stat_09",
+            "component": "lp.stat",
+            "value": {
+              "call": "formatMoney",
+              "args": {
+                "minor": {
+                  "call": "subtract",
+                  "args": {
+                    "left": {
+                      "call": "multiply",
+                      "args": {
+                        "left": {
+                          "path": "/data/v0"
+                        },
+                        "right": {
+                          "call": "parseInteger",
+                          "args": {
+                            "value": {
+                              "path": "/data/v2"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "right": {
+                      "call": "roundMinor",
+                      "args": {
+                        "value": {
+                          "call": "divide",
+                          "args": {
+                            "left": {
+                              "call": "multiply",
+                              "args": {
+                                "left": {
+                                  "call": "multiply",
+                                  "args": {
+                                    "left": {
+                                      "path": "/data/v0"
+                                    },
+                                    "right": {
+                                      "call": "parseInteger",
+                                      "args": {
+                                        "value": {
+                                          "path": "/data/v2"
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "right": {
+                                  "call": "parseInteger",
+                                  "args": {
+                                    "value": {
+                                      "path": "/data/v3"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "right": 10000
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "currency": {
+                  "path": "/data/v1"
+                }
+              }
+            },
+            "label": "优惠"
+          },
+          {
+            "id": "stat_10",
+            "component": "lp.stat",
+            "value": {
+              "call": "formatMoney",
+              "args": {
+                "minor": {
+                  "call": "roundMinor",
+                  "args": {
+                    "value": {
+                      "call": "divide",
+                      "args": {
+                        "left": {
+                          "call": "multiply",
+                          "args": {
+                            "left": {
+                              "call": "multiply",
+                              "args": {
+                                "left": {
+                                  "path": "/data/v0"
+                                },
+                                "right": {
+                                  "call": "parseInteger",
+                                  "args": {
+                                    "value": {
+                                      "path": "/data/v2"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "right": {
+                              "call": "parseInteger",
+                              "args": {
+                                "value": {
+                                  "path": "/data/v3"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "right": 10000
+                      }
+                    }
+                  }
+                },
+                "currency": {
+                  "path": "/data/v1"
+                }
+              }
+            },
+            "label": "总价"
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": 2900,
+            "v1": "CNY",
+            "v2": "10",
+            "v3": "10000",
+            "v4": [
+              {
+                "label": "不打折",
+                "value": "10000"
+              },
+              {
+                "label": "九折",
+                "value": "9000"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.generation-lite",
+    "version": "0.1"
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

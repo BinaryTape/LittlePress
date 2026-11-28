@@ -1,0 +1,29 @@
+{
+  "pages": [
+    "index",
+    "self-hosted-setup",
+    "fullstack-example",
+    "host-appearance",
+    "---Widget---",
+    "widget/index",
+    "widget/quickstart",
+    "widget/input-and-actions",
+    "widget/handling-actions",
+    "widget/data-updates",
+    "calculations",
+    "---LP-MDX---",
+    "answer/index",
+    "---Report---",
+    "report/index",
+    "report/quickstart",
+    "report/input",
+    "report/numbers",
+    "report/display",
+    "---Framework Integrations---",
+    "report/langchain",
+    "---Aegis Runtime---",
+    "foundation/aegis",
+    "---Reference---",
+    "reference/api"
+  ]
+}

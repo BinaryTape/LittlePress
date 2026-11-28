@@ -1,0 +1,998 @@
+{
+  "fixture": "file-list",
+  "description": "Shared <file-list> (LPListRow_Default stack) fixture covering kind icons, Host openUrl vs openFile routing, non-clickable degradation when Host does not handle openFile, streaming inertness, and Unicode/ID validation boundaries.",
+  "limits": {
+    "maxItems": 50,
+    "idMaxCodePoints": 120,
+    "nameMaxCodePoints": 200,
+    "subtitleMaxCodePoints": 300,
+    "urlMaxCodePoints": 2048,
+    "lengthUnit": "unicode_code_points",
+    "kinds": [
+      "code",
+      "doc",
+      "pdf",
+      "image",
+      "spreadsheet",
+      "archive",
+      "folder",
+      "file"
+    ],
+    "kindIcons": {
+      "code": "file-code",
+      "doc": "file-text",
+      "pdf": "file-text",
+      "image": "image",
+      "spreadsheet": "file-spreadsheet",
+      "archive": "file-archive",
+      "folder": "folder",
+      "file": "file"
+    },
+    "idRules": "No leading/trailing whitespace (including U+FEFF and Unicode Z* spaces) or control characters (Unicode Cc, including U+007F); unique under Unicode NFC canonical equivalence.",
+    "displayTextRules": "Non-empty after stripping whitespace (including U+FEFF and Unicode Z* spaces); length counted in Unicode code points."
+  },
+  "files": [
+    {
+      "id": "f-spec",
+      "name": "architecture-spec.pdf",
+      "subtitle": "PDF · 1.8 MB · Updated 2h ago",
+      "kind": "pdf",
+      "url": "https://example.com/files/architecture-spec.pdf"
+    },
+    {
+      "id": "f-compiler",
+      "name": "answer/mdx.py",
+      "subtitle": "Python · 42 KB · Local workspace",
+      "kind": "code"
+    },
+    {
+      "id": "f-notes",
+      "name": "Q4 Launch Brief.docx",
+      "subtitle": "Document · Shared with Engineering",
+      "kind": "doc",
+      "url": "https://example.com/files/q4-launch-brief"
+    },
+    {
+      "id": "f-budget",
+      "name": "infra-costs-2026.xlsx",
+      "subtitle": "Spreadsheet · 4 sheets",
+      "kind": "spreadsheet"
+    },
+    {
+      "id": "f-diagram",
+      "name": "surface-flow.png",
+      "subtitle": "Image · 1920 × 1080",
+      "kind": "image",
+      "url": "https://example.com/files/surface-flow.png"
+    },
+    {
+      "id": "f-assets",
+      "name": "release-bundle.zip",
+      "subtitle": "Archive · 12.4 MB",
+      "kind": "archive"
+    },
+    {
+      "id": "f-folder",
+      "name": "design-tokens/",
+      "subtitle": "Folder · 8 files",
+      "kind": "folder"
+    },
+    {
+      "id": "f-raw",
+      "name": "checksums.txt",
+      "subtitle": "SHA-256 manifest",
+      "kind": "file"
+    }
+  ],
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "file_list_fixture_01",
+        "catalogId": "https://littlepress.dev/catalogs/base/v1"
+      }
+    },
+    {
+      "version": "v1.0",
+      "updateDataModel": {
+        "surfaceId": "file_list_fixture_01",
+        "path": "/runtimeState/answerState",
+        "value": "done"
+      }
+    },
+    {
+      "version": "v1.0",
+      "updateDataModel": {
+        "surfaceId": "file_list_fixture_01",
+        "path": "/data/files",
+        "value": [
+          {
+            "id": "f-spec",
+            "name": "architecture-spec.pdf",
+            "subtitle": "PDF · 1.8 MB · Updated 2h ago",
+            "kind": "pdf",
+            "url": "https://example.com/files/architecture-spec.pdf"
+          },
+          {
+            "id": "f-compiler",
+            "name": "answer/mdx.py",
+            "subtitle": "Python · 42 KB · Local workspace",
+            "kind": "code"
+          },
+          {
+            "id": "f-notes",
+            "name": "Q4 Launch Brief.docx",
+            "subtitle": "Document · Shared with Engineering",
+            "kind": "doc",
+            "url": "https://example.com/files/q4-launch-brief"
+          },
+          {
+            "id": "f-budget",
+            "name": "infra-costs-2026.xlsx",
+            "subtitle": "Spreadsheet · 4 sheets",
+            "kind": "spreadsheet"
+          },
+          {
+            "id": "f-diagram",
+            "name": "surface-flow.png",
+            "subtitle": "Image · 1920 × 1080",
+            "kind": "image",
+            "url": "https://example.com/files/surface-flow.png"
+          },
+          {
+            "id": "f-assets",
+            "name": "release-bundle.zip",
+            "subtitle": "Archive · 12.4 MB",
+            "kind": "archive"
+          },
+          {
+            "id": "f-folder",
+            "name": "design-tokens/",
+            "subtitle": "Folder · 8 files",
+            "kind": "folder"
+          },
+          {
+            "id": "f-raw",
+            "name": "checksums.txt",
+            "subtitle": "SHA-256 manifest",
+            "kind": "file"
+          }
+        ]
+      }
+    },
+    {
+      "version": "v1.0",
+      "updateComponents": {
+        "surfaceId": "file_list_fixture_01",
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "heading",
+              "file-list"
+            ]
+          },
+          {
+            "id": "heading",
+            "component": "LPRichText_Default",
+            "role": "heading",
+            "headingLevel": 2,
+            "content": [
+              {
+                "text": "Project Files"
+              }
+            ]
+          },
+          {
+            "id": "file-list",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "fl_r_0",
+              "fl_r_1",
+              "fl_r_2",
+              "fl_r_3",
+              "fl_r_4",
+              "fl_r_5",
+              "fl_r_6",
+              "fl_r_7"
+            ]
+          },
+          {
+            "id": "fl_r_0",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/0/id"
+            },
+            "title": {
+              "path": "/data/files/0/name"
+            },
+            "leadingIcon": "file-text",
+            "subtitle": {
+              "path": "/data/files/0/subtitle"
+            },
+            "tapAction": {
+              "functionCall": {
+                "call": "openUrl",
+                "args": {
+                  "url": {
+                    "path": "/data/files/0/url"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_1",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/1/id"
+            },
+            "title": {
+              "path": "/data/files/1/name"
+            },
+            "leadingIcon": "file-code",
+            "subtitle": {
+              "path": "/data/files/1/subtitle"
+            },
+            "tapAction": {
+              "event": {
+                "name": "openFile",
+                "context": {
+                  "id": {
+                    "path": "/data/files/1/id"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_2",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/2/id"
+            },
+            "title": {
+              "path": "/data/files/2/name"
+            },
+            "leadingIcon": "file-text",
+            "subtitle": {
+              "path": "/data/files/2/subtitle"
+            },
+            "tapAction": {
+              "functionCall": {
+                "call": "openUrl",
+                "args": {
+                  "url": {
+                    "path": "/data/files/2/url"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_3",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/3/id"
+            },
+            "title": {
+              "path": "/data/files/3/name"
+            },
+            "leadingIcon": "file-spreadsheet",
+            "subtitle": {
+              "path": "/data/files/3/subtitle"
+            },
+            "tapAction": {
+              "event": {
+                "name": "openFile",
+                "context": {
+                  "id": {
+                    "path": "/data/files/3/id"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_4",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/4/id"
+            },
+            "title": {
+              "path": "/data/files/4/name"
+            },
+            "leadingIcon": "image",
+            "subtitle": {
+              "path": "/data/files/4/subtitle"
+            },
+            "tapAction": {
+              "functionCall": {
+                "call": "openUrl",
+                "args": {
+                  "url": {
+                    "path": "/data/files/4/url"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_5",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/5/id"
+            },
+            "title": {
+              "path": "/data/files/5/name"
+            },
+            "leadingIcon": "file-archive",
+            "subtitle": {
+              "path": "/data/files/5/subtitle"
+            },
+            "tapAction": {
+              "event": {
+                "name": "openFile",
+                "context": {
+                  "id": {
+                    "path": "/data/files/5/id"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_6",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/6/id"
+            },
+            "title": {
+              "path": "/data/files/6/name"
+            },
+            "leadingIcon": "folder",
+            "subtitle": {
+              "path": "/data/files/6/subtitle"
+            },
+            "tapAction": {
+              "event": {
+                "name": "openFile",
+                "context": {
+                  "id": {
+                    "path": "/data/files/6/id"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_7",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/7/id"
+            },
+            "title": {
+              "path": "/data/files/7/name"
+            },
+            "leadingIcon": "file",
+            "subtitle": {
+              "path": "/data/files/7/subtitle"
+            },
+            "tapAction": {
+              "event": {
+                "name": "openFile",
+                "context": {
+                  "id": {
+                    "path": "/data/files/7/id"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "streamingMessages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "file_list_fixture_stream_01",
+        "catalogId": "https://littlepress.dev/catalogs/base/v1"
+      }
+    },
+    {
+      "version": "v1.0",
+      "updateDataModel": {
+        "surfaceId": "file_list_fixture_stream_01",
+        "path": "/runtimeState/answerState",
+        "value": "streaming"
+      }
+    },
+    {
+      "version": "v1.0",
+      "updateDataModel": {
+        "surfaceId": "file_list_fixture_stream_01",
+        "path": "/data/files",
+        "value": [
+          {
+            "id": "f-spec",
+            "name": "architecture-spec.pdf",
+            "subtitle": "PDF · 1.8 MB · Updated 2h ago",
+            "kind": "pdf",
+            "url": "https://example.com/files/architecture-spec.pdf"
+          },
+          {
+            "id": "f-compiler",
+            "name": "answer/mdx.py",
+            "subtitle": "Python · 42 KB · Local workspace",
+            "kind": "code"
+          },
+          {
+            "id": "f-notes",
+            "name": "Q4 Launch Brief.docx",
+            "subtitle": "Document · Shared with Engineering",
+            "kind": "doc",
+            "url": "https://example.com/files/q4-launch-brief"
+          },
+          {
+            "id": "f-budget",
+            "name": "infra-costs-2026.xlsx",
+            "subtitle": "Spreadsheet · 4 sheets",
+            "kind": "spreadsheet"
+          },
+          {
+            "id": "f-diagram",
+            "name": "surface-flow.png",
+            "subtitle": "Image · 1920 × 1080",
+            "kind": "image",
+            "url": "https://example.com/files/surface-flow.png"
+          },
+          {
+            "id": "f-assets",
+            "name": "release-bundle.zip",
+            "subtitle": "Archive · 12.4 MB",
+            "kind": "archive"
+          },
+          {
+            "id": "f-folder",
+            "name": "design-tokens/",
+            "subtitle": "Folder · 8 files",
+            "kind": "folder"
+          },
+          {
+            "id": "f-raw",
+            "name": "checksums.txt",
+            "subtitle": "SHA-256 manifest",
+            "kind": "file"
+          }
+        ]
+      }
+    },
+    {
+      "version": "v1.0",
+      "updateComponents": {
+        "surfaceId": "file_list_fixture_stream_01",
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "heading",
+              "file-list"
+            ]
+          },
+          {
+            "id": "heading",
+            "component": "LPRichText_Default",
+            "role": "heading",
+            "headingLevel": 2,
+            "content": [
+              {
+                "text": "Project Files"
+              }
+            ]
+          },
+          {
+            "id": "file-list",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "fl_r_0",
+              "fl_r_1",
+              "fl_r_2",
+              "fl_r_3",
+              "fl_r_4",
+              "fl_r_5",
+              "fl_r_6",
+              "fl_r_7"
+            ]
+          },
+          {
+            "id": "fl_r_0",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/0/id"
+            },
+            "title": {
+              "path": "/data/files/0/name"
+            },
+            "leadingIcon": "file-text",
+            "subtitle": {
+              "path": "/data/files/0/subtitle"
+            },
+            "tapAction": {
+              "functionCall": {
+                "call": "openUrl",
+                "args": {
+                  "url": {
+                    "path": "/data/files/0/url"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_1",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/1/id"
+            },
+            "title": {
+              "path": "/data/files/1/name"
+            },
+            "leadingIcon": "file-code",
+            "subtitle": {
+              "path": "/data/files/1/subtitle"
+            },
+            "tapAction": {
+              "event": {
+                "name": "openFile",
+                "context": {
+                  "id": {
+                    "path": "/data/files/1/id"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_2",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/2/id"
+            },
+            "title": {
+              "path": "/data/files/2/name"
+            },
+            "leadingIcon": "file-text",
+            "subtitle": {
+              "path": "/data/files/2/subtitle"
+            },
+            "tapAction": {
+              "functionCall": {
+                "call": "openUrl",
+                "args": {
+                  "url": {
+                    "path": "/data/files/2/url"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_3",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/3/id"
+            },
+            "title": {
+              "path": "/data/files/3/name"
+            },
+            "leadingIcon": "file-spreadsheet",
+            "subtitle": {
+              "path": "/data/files/3/subtitle"
+            },
+            "tapAction": {
+              "event": {
+                "name": "openFile",
+                "context": {
+                  "id": {
+                    "path": "/data/files/3/id"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_4",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/4/id"
+            },
+            "title": {
+              "path": "/data/files/4/name"
+            },
+            "leadingIcon": "image",
+            "subtitle": {
+              "path": "/data/files/4/subtitle"
+            },
+            "tapAction": {
+              "functionCall": {
+                "call": "openUrl",
+                "args": {
+                  "url": {
+                    "path": "/data/files/4/url"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_5",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/5/id"
+            },
+            "title": {
+              "path": "/data/files/5/name"
+            },
+            "leadingIcon": "file-archive",
+            "subtitle": {
+              "path": "/data/files/5/subtitle"
+            },
+            "tapAction": {
+              "event": {
+                "name": "openFile",
+                "context": {
+                  "id": {
+                    "path": "/data/files/5/id"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_6",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/6/id"
+            },
+            "title": {
+              "path": "/data/files/6/name"
+            },
+            "leadingIcon": "folder",
+            "subtitle": {
+              "path": "/data/files/6/subtitle"
+            },
+            "tapAction": {
+              "event": {
+                "name": "openFile",
+                "context": {
+                  "id": {
+                    "path": "/data/files/6/id"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fl_r_7",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "/data/files/7/id"
+            },
+            "title": {
+              "path": "/data/files/7/name"
+            },
+            "leadingIcon": "file",
+            "subtitle": {
+              "path": "/data/files/7/subtitle"
+            },
+            "tapAction": {
+              "event": {
+                "name": "openFile",
+                "context": {
+                  "id": {
+                    "path": "/data/files/7/id"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "validationCases": [
+    {
+      "name": "valid_minimal_defaults_to_file_icon",
+      "files": [
+        {
+          "id": "f1",
+          "name": "README.md"
+        }
+      ],
+      "compilerValid": true
+    },
+    {
+      "name": "invalid_empty_list",
+      "files": [],
+      "compilerValid": false
+    },
+    {
+      "name": "valid_200_cp_emoji_name",
+      "files": [
+        {
+          "id": "n200",
+          "name": "📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄"
+        }
+      ],
+      "compilerValid": true
+    },
+    {
+      "name": "invalid_201_cp_emoji_name",
+      "files": [
+        {
+          "id": "n201",
+          "name": "📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄📄"
+        }
+      ],
+      "compilerValid": false
+    },
+    {
+      "name": "valid_120_cp_emoji_id",
+      "files": [
+        {
+          "id": "📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁",
+          "name": "Boundary ID"
+        }
+      ],
+      "compilerValid": true
+    },
+    {
+      "name": "invalid_121_cp_emoji_id",
+      "files": [
+        {
+          "id": "📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁📁",
+          "name": "Too Long ID"
+        }
+      ],
+      "compilerValid": false
+    },
+    {
+      "name": "invalid_padded_id",
+      "files": [
+        {
+          "id": " f1 ",
+          "name": "Padded"
+        }
+      ],
+      "compilerValid": false
+    },
+    {
+      "name": "invalid_nfc_nfd_duplicate_ids",
+      "files": [
+        {
+          "id": "café",
+          "name": "NFC.txt"
+        },
+        {
+          "id": "café",
+          "name": "NFD.txt"
+        }
+      ],
+      "compilerValid": false
+    },
+    {
+      "name": "valid_300_cp_subtitle",
+      "files": [
+        {
+          "id": "sub300",
+          "name": "Notes",
+          "subtitle": "📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝"
+        }
+      ],
+      "compilerValid": true
+    },
+    {
+      "name": "invalid_301_cp_subtitle",
+      "files": [
+        {
+          "id": "sub301",
+          "name": "Notes",
+          "subtitle": "📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝📝"
+        }
+      ],
+      "compilerValid": false
+    },
+    {
+      "name": "valid_unknown_kind_uses_file_icon",
+      "files": [
+        {
+          "id": "bad-kind",
+          "name": "clip.mp4",
+          "kind": "video"
+        }
+      ],
+      "compilerValid": true
+    },
+    {
+      "name": "valid_2048_cp_emoji_url",
+      "files": [
+        {
+          "id": "u2048",
+          "name": "Long URL",
+          "url": "https://example.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀"
+        }
+      ],
+      "compilerValid": true
+    },
+    {
+      "name": "valid_file_with_overlong_url",
+      "files": [
+        {
+          "id": "u2049",
+          "name": "Too Long URL",
+          "url": "https://example.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀"
+        }
+      ],
+      "compilerValid": true
+    },
+    {
+      "name": "valid_file_with_invalid_userinfo_url",
+      "files": [
+        {
+          "id": "bad-user",
+          "name": "Bad URL",
+          "url": "https://@example.test/a"
+        }
+      ],
+      "compilerValid": true
+    },
+    {
+      "name": "valid_http_url",
+      "files": [
+        {
+          "id": "http-url",
+          "name": "Insecure",
+          "url": "http://example.test/a"
+        }
+      ],
+      "compilerValid": true
+    },
+    {
+      "name": "invalid_extra_property",
+      "files": [
+        {
+          "id": "extra",
+          "name": "File",
+          "sizeBytes": 123
+        }
+      ],
+      "compilerValid": false
+    },
+    {
+      "name": "valid_file_with_invalid_hostname",
+      "files": [
+        {
+          "id": "bad-host",
+          "name": "manual.pdf",
+          "url": "https://test|file.example/manual.pdf"
+        }
+      ],
+      "compilerValid": true
+    },
+    {
+      "name": "invalid_bom_only_name",
+      "files": [
+        {
+          "id": "bom-name",
+          "name": "﻿"
+        }
+      ],
+      "compilerValid": false
+    },
+    {
+      "name": "invalid_bom_only_subtitle",
+      "files": [
+        {
+          "id": "bom-sub",
+          "name": "doc.md",
+          "subtitle": "﻿  "
+        }
+      ],
+      "compilerValid": false
+    },
+    {
+      "name": "invalid_del_control_char_id",
+      "files": [
+        {
+          "id": "file1",
+          "name": "del.txt"
+        }
+      ],
+      "compilerValid": false
+    }
+  ]
+}

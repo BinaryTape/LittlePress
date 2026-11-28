@@ -1,0 +1,1005 @@
+{
+  "events": [
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.d3633d43f222a66eff472d817bac87a8",
+        "request_id": "answer.appblock-scene3d-graph.zh.r1",
+        "run_id": "compile.d3633d43f222a66eff472d817bac87a8",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "revision": 1,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "拖动下方的 3D 立方体可以旋转视角，拖动下方力"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-lp-mdx",
+          "version": "0.1"
+        }
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "base_revision": 1,
+        "revision": 2,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "拖动下方的 3D 立方体可以旋转视角，拖动下方力导向图里的任意节点可以重新布局。"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.ccd4dcdf268b2bf767ecab6ff4861f23",
+        "request_id": "answer.appblock-scene3d-graph.zh.r432",
+        "run_id": "compile.ccd4dcdf268b2bf767ecab6ff4861f23",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "revision": 432,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "拖动下方的 3D 立方体可以旋转视角，拖动下方力导向图里的任意节点可以重新布局。"
+                    }
+                  ]
+                },
+                {
+                  "id": "b2",
+                  "component": "LPAegisBlock_Default",
+                  "artifact": {
+                    "schema_version": "1.0",
+                    "artifact_id": "answer-script-d30e5838720bf7a4e21c27f724d3afac",
+                    "artifact_revision": 1,
+                    "runtime": {
+                      "id": "aegis-quickjs-ui",
+                      "version": "2.0.0",
+                      "manifest_sha256": "48a0854df3247a563f8aa6c7774ece60582bb56bb99af50ae86bf4ba0b0091d5"
+                    },
+                    "bridge_version": 1,
+                    "source": {
+                      "asset_key": "answer-script-d30e5838720bf7a4e21c27f724d3afac.js",
+                      "media_type": "text/javascript",
+                      "size_bytes": 12036,
+                      "sha256": "d30e5838720bf7a4e21c27f724d3afac499ca881996707f073a0c436db5f6bbc"
+                    },
+                    "dependencies": [],
+                    "inputs": {},
+                    "outputs": {},
+                    "required_actions": [],
+                    "client_effects": [],
+                    "fallback": {
+                      "text": "无需外部 CDN：使用内置 Scene3D 渲染可拖拽旋转的 3D 立方体，以及使用 SVG 渲染可拖拽节点的力导向图。"
+                    }
+                  },
+                  "fallback": {
+                    "strategy": "replace_with_text",
+                    "text": "无需外部 CDN：使用内置 Scene3D 渲染可拖拽旋转的 3D 立方体，以及使用 SVG 渲染可拖拽节点的力导向图。"
+                  },
+                  "title": "3D 立方体与力导向图",
+                  "chrome": "none"
+                },
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "关于外部 CD"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-lp-mdx",
+          "version": "0.1"
+        },
+        "scripts": [
+          {
+            "asset_key": "answer-script-d30e5838720bf7a4e21c27f724d3afac.js",
+            "media_type": "text/javascript",
+            "size_bytes": 12036,
+            "sha256": "d30e5838720bf7a4e21c27f724d3afac499ca881996707f073a0c436db5f6bbc",
+            "content_base64": "KGZ1bmN0aW9uICgpIHsgInVzZSBzdHJpY3QiOyBjb25zdCBsYWJlbHMgPSB7CgkiY3ViZUhlYWRpbmciOiAiMS4g5YaF572uIDNEIOeri+aWueS9kyIsCgkiY3ViZUJhZGdlIjogIuacrOWcsCBTY2VuZTNEIiwKCSJjdWJlQXJpYSI6ICLlj6/mi5bmi73ml4vovaznmoQgM0Qg56uL5pa55L2TIiwKCSJwYXVzZVJvdCI6ICLmmoLlgZzml4vovawiLAoJInJlc3VtZVJvdCI6ICLnu6fnu63ml4vovawiLAoJInJlc2V0VmlldyI6ICLph43nva7op4bop5IiLAoJInNwZWVkIjogIuaXi+i9rOmAn+W6piIsCgkic3BlZWRVbml0IjogIsOXIiwKCSJncmFwaEhlYWRpbmciOiAiMi4g5Yqb5a+85ZCR5Zu+IiwKCSJncmFwaEJhZGdlIjogIue6ryBKUyArIFNWRyIsCgkiZ3JhcGhBcmlhIjogIuWPr+S6pOS6kuWKm+WvvOWQkeWbviIsCgkiZ3JvdXBBIjogIuKXjyBBIOe7hCIsCgkiZ3JvdXBCIjogIuKXjyBCIOe7hCIsCgkiZHJhZ0hpbnQiOiAi5ouW5Yqo5Lu75oSP6IqC54K56LCD5pW05L2N572uIiwKCSJyZXN0YXJ0IjogIumHjeaWsOaooeaLnyIsCgkibm9kZXMiOiAi6IqC54K55pWwIgp9OwpmdW5jdGlvbiBBcHAoKSB7Cgljb25zdCBHVyA9IDU2MCwgR0ggPSAyODA7Cgljb25zdCBbcm90YXRpbmcsIHNldFJvdGF0aW5nXSA9IHVzZVN0YXRlKHRydWUpOwoJY29uc3QgW3NwZWVkLCBzZXRTcGVlZF0gPSB1c2VTdGF0ZSgxKTsKCWNvbnN0IFtyZXNldFRpY2ssIHNldFJlc2V0VGlja10gPSB1c2VTdGF0ZSgwKTsKCWNvbnN0IFtyb3QsIHNldFJvdF0gPSB1c2VTdGF0ZSh7CgkJeDogLjQyLAoJCXk6IC42OAoJfSk7Cgljb25zdCBbbm9kZUNvdW50LCBzZXROb2RlQ291bnRdID0gdXNlU3RhdGUoMTYpOwoJY29uc3QgW2dyYXBoVmVyc2lvbiwgc2V0R3JhcGhWZXJzaW9uXSA9IHVzZVN0YXRlKDApOwoJY29uc3Qgc3ZnUmVmID0gdXNlUmVmKG51bGwpOwoJY29uc3QgZ3JhcGhSZWYgPSB1c2VSZWYobnVsbCk7Cgljb25zdCBkcmFnUmVmID0gdXNlUmVmKG51bGwpOwoJZnVuY3Rpb24gYnVpbGRHcmFwaChuLCBzZWVkQmFzZSkgewoJCWxldCBzZWVkID0gc2VlZEJhc2UgKiAyNjU0NDM1NzYxICsgbiAqIDk3ID4+PiAwOwoJCWNvbnN0IG5leHQgPSAoKSA9PiB7CgkJCXNlZWQgPSBzZWVkICogMTY2NDUyNSArIDEwMTM5MDQyMjMgPj4+IDA7CgkJCXJldHVybiBzZWVkIC8gNDI5NDk2NzI5NjsKCQl9OwoJCWNvbnN0IG5vZGVzID0gW107CgkJZm9yIChsZXQgaSA9IDA7IGkgPCBuOyBpKyspIHsKCQkJY29uc3QgYSA9IE1hdGguUEkgKiAyICogaSAvIG47CgkJCWNvbnN0IHIgPSA3NSArIGkgJSAzICogMTg7CgkJCW5vZGVzLnB1c2goewoJCQkJaWQ6IGksCgkJCQlncm91cDogaSAlIDIsCgkJCQl4OiBHVyAvIDIgKyBNYXRoLmNvcyhhKSAqIHIsCgkJCQl5OiBHSCAvIDIgKyBNYXRoLnNpbihhKSAqIHIsCgkJCQl2eDogMCwKCQkJCXZ5OiAwCgkJCX0pOwoJCX0KCQljb25zdCBsaW5rcyA9IFtdOwoJCWZvciAobGV0IGkgPSAxOyBpIDwgbjsgaSsrKSB7CgkJCWxpbmtzLnB1c2goewoJCQkJczogaSwKCQkJCXQ6IGkgLSAxCgkJCX0pOwoJCQlpZiAoaSA+IDEgJiYgbmV4dCgpID4gLjM1KSB7CgkJCQljb25zdCB0YXJnZXQgPSBNYXRoLmZsb29yKG5leHQoKSAqIGkpOwoJCQkJaWYgKHRhcmdldCAhPT0gaSAtIDEpIGxpbmtzLnB1c2goewoJCQkJCXM6IGksCgkJCQkJdDogdGFyZ2V0CgkJCQl9KTsKCQkJfQoJCX0KCQljb25zdCBnID0gewoJCQlub2RlcywKCQkJbGlua3MsCgkJCWFscGhhOiAxCgkJfTsKCQlmb3IgKGxldCBzdGVwID0gMDsgc3RlcCA8IDUwOyBzdGVwKyspIHN0ZXBHcmFwaChnLCBudWxsKTsKCQlnLmFscGhhID0gLjQ1OwoJCXJldHVybiBnOwoJfQoJZnVuY3Rpb24gc3RlcEdyYXBoKGcsIHBpbm5lZCkgewoJCWNvbnN0IHsgbm9kZXMsIGxpbmtzIH0gPSBnOwoJCWNvbnN0IG4gPSBub2Rlcy5sZW5ndGg7CgkJY29uc3QgYWxwaGEgPSBnLmFscGhhOwoJCWZvciAobGV0IGkgPSAwOyBpIDwgbjsgaSsrKSB7CgkJCWZvciAobGV0IGogPSBpICsgMTsgaiA8IG47IGorKykgewoJCQkJY29uc3QgYSA9IG5vZGVzW2ldLCBiID0gbm9kZXNbal07CgkJCQlsZXQgZHggPSBiLnggLSBhLngsIGR5ID0gYi55IC0gYS55OwoJCQkJY29uc3QgZDIgPSBkeCAqIGR4ICsgZHkgKiBkeSArIDI0OwoJCQkJY29uc3QgZCA9IE1hdGguc3FydChkMik7CgkJCQljb25zdCByZXBlbCA9IDE0NTAgKiBhbHBoYSAvIGQyOwoJCQkJY29uc3QgZnggPSBkeCAvIGQgKiByZXBlbCwgZnkgPSBkeSAvIGQgKiByZXBlbDsKCQkJCWlmIChpICE9PSBwaW5uZWQpIHsKCQkJCQlhLnZ4IC09IGZ4OwoJCQkJCWEudnkgLT0gZnk7CgkJCQl9CgkJCQlpZiAoaiAhPT0gcGlubmVkKSB7CgkJCQkJYi52eCArPSBmeDsKCQkJCQliLnZ5ICs9IGZ5OwoJCQkJfQoJCQkJaWYgKGQgPCAzMCkgewoJCQkJCWNvbnN0IHB1c2ggPSAoMzAgLSBkKSAqIC4yNTsKCQkJCQljb25zdCBweCA9IGR4IC8gZCAqIHB1c2gsIHB5ID0gZHkgLyBkICogcHVzaDsKCQkJCQlpZiAoaSAhPT0gcGlubmVkKSB7CgkJCQkJCWEueCAtPSBweDsKCQkJCQkJYS55IC09IHB5OwoJCQkJCX0KCQkJCQlpZiAoaiAhPT0gcGlubmVkKSB7CgkJCQkJCWIueCArPSBweDsKCQkJCQkJYi55ICs9IHB5OwoJCQkJCX0KCQkJCX0KCQkJfQoJCX0KCQlmb3IgKGNvbnN0IGwgb2YgbGlua3MpIHsKCQkJY29uc3QgYSA9IG5vZGVzW2wuc10sIGIgPSBub2Rlc1tsLnRdOwoJCQljb25zdCBkeCA9IGIueCAtIGEueCwgZHkgPSBiLnkgLSBhLnk7CgkJCWNvbnN0IGQgPSBNYXRoLnNxcnQoZHggKiBkeCArIGR5ICogZHkpIHx8IDE7CgkJCWNvbnN0IGZvcmNlID0gKGQgLSA2NCkgKiAuMDY1ICogYWxwaGE7CgkJCWNvbnN0IGZ4ID0gZHggLyBkICogZm9yY2UsIGZ5ID0gZHkgLyBkICogZm9yY2U7CgkJCWlmIChsLnMgIT09IHBpbm5lZCkgewoJCQkJYS52eCArPSBmeDsKCQkJCWEudnkgKz0gZnk7CgkJCX0KCQkJaWYgKGwudCAhPT0gcGlubmVkKSB7CgkJCQliLnZ4IC09IGZ4OwoJCQkJYi52eSAtPSBmeTsKCQkJfQoJCX0KCQlmb3IgKGxldCBpID0gMDsgaSA8IG47IGkrKykgewoJCQljb25zdCBub2RlID0gbm9kZXNbaV07CgkJCWlmIChpID09PSBwaW5uZWQpIHsKCQkJCW5vZGUudnggPSAwOwoJCQkJbm9kZS52eSA9IDA7CgkJCQljb250aW51ZTsKCQkJfQoJCQlub2RlLnZ4ID0gKG5vZGUudnggKyAoR1cgLyAyIC0gbm9kZS54KSAqIC4wMTYgKiBhbHBoYSkgKiAuODI7CgkJCW5vZGUudnkgPSAobm9kZS52eSArIChHSCAvIDIgLSBub2RlLnkpICogLjAxNiAqIGFscGhhKSAqIC44MjsKCQkJbm9kZS54ID0gTWF0aC5tYXgoMjIsIE1hdGgubWluKEdXIC0gMjIsIG5vZGUueCArIG5vZGUudngpKTsKCQkJbm9kZS55ID0gTWF0aC5tYXgoMjIsIE1hdGgubWluKEdIIC0gMjIsIG5vZGUueSArIG5vZGUudnkpKTsKCQl9CgkJZy5hbHBoYSA9IE1hdGgubWF4KC4wMDUsIGcuYWxwaGEgKiAuOTg1KTsKCX0KCWlmICghZ3JhcGhSZWYuY3VycmVudCkgZ3JhcGhSZWYuY3VycmVudCA9IGJ1aWxkR3JhcGgoMTYsIDEpOwoJdXNlRWZmZWN0KCgpID0+IHsKCQlncmFwaFJlZi5jdXJyZW50ID0gYnVpbGRHcmFwaChub2RlQ291bnQsIDEpOwoJCWRyYWdSZWYuY3VycmVudCA9IG51bGw7CgkJc2V0R3JhcGhWZXJzaW9uKCh2KSA9PiB2ICsgMSk7Cgl9LCBbbm9kZUNvdW50XSk7Cgl1c2VGcmFtZSgoZHQpID0+IHsKCQljb25zdCBzdGVwRHQgPSBNYXRoLm1pbihkdCB8fCAuMDE2LCAuMDUpOwoJCWlmIChyb3RhdGluZyAmJiBzcGVlZCA+IDApIHsKCQkJc2V0Um90KChwcmV2KSA9PiAoewoJCQkJeDogcHJldi54ICsgc3RlcER0ICogLjQyICogc3BlZWQsCgkJCQl5OiBwcmV2LnkgKyBzdGVwRHQgKiAuNzIgKiBzcGVlZAoJCQl9KSk7CgkJfQoJCWNvbnN0IGcgPSBncmFwaFJlZi5jdXJyZW50OwoJCWlmIChnICYmIChnLmFscGhhID4gLjAxMiB8fCBkcmFnUmVmLmN1cnJlbnQgIT09IG51bGwpKSB7CgkJCXN0ZXBHcmFwaChnLCBkcmFnUmVmLmN1cnJlbnQpOwoJCQlzZXRHcmFwaFZlcnNpb24oKHYpID0+IHYgKyAxKTsKCQl9Cgl9LCB0cnVlKTsKCWZ1bmN0aW9uIHN2Z1BvaW50KGV2ZW50KSB7CgkJY29uc3QgcmVjdCA9IHN2Z1JlZi5jdXJyZW50LmdldEJvdW5kaW5nQ2xpZW50UmVjdCgpOwoJCWNvbnN0IHggPSAoZXZlbnQuY2xpZW50WCAtIHJlY3QubGVmdCkgLyBNYXRoLm1heCgxLCByZWN0LndpZHRoKSAqIEdXOwoJCWNvbnN0IHkgPSAoZXZlbnQuY2xpZW50WSAtIHJlY3QudG9wKSAvIE1hdGgubWF4KDEsIHJlY3QuaGVpZ2h0KSAqIEdIOwoJCXJldHVybiB7CgkJCXg6IE1hdGgubWF4KDIwLCBNYXRoLm1pbihHVyAtIDIwLCB4KSksCgkJCXk6IE1hdGgubWF4KDIwLCBNYXRoLm1pbihHSCAtIDIwLCB5KSkKCQl9OwoJfQoJZnVuY3Rpb24gb25TdmdEb3duKGV2ZW50KSB7CgkJY29uc3QgcHQgPSBzdmdQb2ludChldmVudCk7CgkJY29uc3Qgbm9kZXMgPSBncmFwaFJlZi5jdXJyZW50Lm5vZGVzOwoJCWxldCBiZXN0ID0gLTEsIGJlc3REaXN0ID0gMjQ7CgkJZm9yIChsZXQgaSA9IDA7IGkgPCBub2Rlcy5sZW5ndGg7IGkrKykgewoJCQljb25zdCBkID0gTWF0aC5oeXBvdChub2Rlc1tpXS54IC0gcHQueCwgbm9kZXNbaV0ueSAtIHB0LnkpOwoJCQlpZiAoZCA8IGJlc3REaXN0KSB7CgkJCQliZXN0RGlzdCA9IGQ7CgkJCQliZXN0ID0gaTsKCQkJfQoJCX0KCQlpZiAoYmVzdCA+PSAwKSB7CgkJCWRyYWdSZWYuY3VycmVudCA9IGJlc3Q7CgkJCW5vZGVzW2Jlc3RdLnggPSBwdC54OwoJCQlub2Rlc1tiZXN0XS55ID0gcHQueTsKCQkJZ3JhcGhSZWYuY3VycmVudC5hbHBoYSA9IE1hdGgubWF4KGdyYXBoUmVmLmN1cnJlbnQuYWxwaGEsIC41KTsKCQkJc2V0R3JhcGhWZXJzaW9uKCh2KSA9PiB2ICsgMSk7CgkJfQoJfQoJZnVuY3Rpb24gb25TdmdNb3ZlKGV2ZW50KSB7CgkJaWYgKGRyYWdSZWYuY3VycmVudCA9PT0gbnVsbCkgcmV0dXJuOwoJCWNvbnN0IHB0ID0gc3ZnUG9pbnQoZXZlbnQpOwoJCWNvbnN0IG5vZGUgPSBncmFwaFJlZi5jdXJyZW50Lm5vZGVzW2RyYWdSZWYuY3VycmVudF07CgkJaWYgKG5vZGUpIHsKCQkJbm9kZS54ID0gcHQueDsKCQkJbm9kZS55ID0gcHQueTsKCQkJZ3JhcGhSZWYuY3VycmVudC5hbHBoYSA9IE1hdGgubWF4KGdyYXBoUmVmLmN1cnJlbnQuYWxwaGEsIC4zNSk7CgkJCXNldEdyYXBoVmVyc2lvbigodikgPT4gdiArIDEpOwoJCX0KCX0KCWZ1bmN0aW9uIG9uU3ZnVXAoKSB7CgkJaWYgKGRyYWdSZWYuY3VycmVudCAhPT0gbnVsbCkgewoJCQlkcmFnUmVmLmN1cnJlbnQgPSBudWxsOwoJCQlncmFwaFJlZi5jdXJyZW50LmFscGhhID0gTWF0aC5tYXgoZ3JhcGhSZWYuY3VycmVudC5hbHBoYSwgLjI1KTsKCQl9Cgl9Cgljb25zdCBzID0gLjgwNTsKCWNvbnN0IGZyb250TG9vcCA9IFsKCQlbCgkJCS1zLAoJCQktcywKCQkJcwoJCV0sCgkJWwoJCQlzLAoJCQktcywKCQkJcwoJCV0sCgkJWwoJCQlzLAoJCQlzLAoJCQlzCgkJXSwKCQlbCgkJCS1zLAoJCQlzLAoJCQlzCgkJXQoJXTsKCWNvbnN0IGJhY2tMb29wID0gWwoJCVsKCQkJLXMsCgkJCS1zLAoJCQktcwoJCV0sCgkJWwoJCQlzLAoJCQktcywKCQkJLXMKCQldLAoJCVsKCQkJcywKCQkJcywKCQkJLXMKCQldLAoJCVsKCQkJLXMsCgkJCXMsCgkJCS1zCgkJXQoJXTsKCWNvbnN0IHBpbGxhcnMgPSBbCgkJW1sKCQkJLXMsCgkJCS1zLAoJCQktcwoJCV0sIFsKCQkJLXMsCgkJCS1zLAoJCQlzCgkJXV0sCgkJW1sKCQkJcywKCQkJLXMsCgkJCS1zCgkJXSwgWwoJCQlzLAoJCQktcywKCQkJcwoJCV1dLAoJCVtbCgkJCXMsCgkJCXMsCgkJCS1zCgkJXSwgWwoJCQlzLAoJCQlzLAoJCQlzCgkJXV0sCgkJW1sKCQkJLXMsCgkJCXMsCgkJCS1zCgkJXSwgWwoJCQktcywKCQkJcywKCQkJcwoJCV1dCgldOwoJY29uc3QgZyA9IGdyYXBoUmVmLmN1cnJlbnQ7CglyZXR1cm4gLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChDb2x1bW4sIHsgZ2FwOiAxNCB9LCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KENhcmQsIG51bGwsIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoUm93LCB7CgkJanVzdGlmeTogImJldHdlZW4iLAoJCXdyYXA6IHRydWUKCX0sIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoVGV4dCwgeyB2YXJpYW50OiAiaGVhZGluZyIgfSwgbGFiZWxzLmN1YmVIZWFkaW5nKSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChCYWRnZSwgeyB0b25lOiAicG9zaXRpdmUiIH0sIGxhYmVscy5jdWJlQmFkZ2UpKSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChTY2VuZTNELCB7CgkJaGVpZ2h0OiAyNTAsCgkJYmFja2dyb3VuZDogIiMxNTFiMmIiLAoJCW9yYml0OiB0cnVlLAoJCWNhbWVyYTogewoJCQlwb3NpdGlvbjogWwoJCQkJMy4yLAoJCQkJMi4zLAoJCQkJNC40ICsgcmVzZXRUaWNrICUgMiAqIDFlLTQKCQkJXSwKCQkJdGFyZ2V0OiBbCgkJCQkwLAoJCQkJMCwKCQkJCTAKCQkJXSwKCQkJZm92OiA0NQoJCX0sCgkJbGFiZWw6IGxhYmVscy5jdWJlQXJpYQoJfSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChIZW1pc3BoZXJlTGlnaHQsIHsKCQljb2xvcjogIiNmZmZmZmYiLAoJCWdyb3VuZENvbG9yOiAiIzUyNjA4MCIsCgkJaW50ZW5zaXR5OiAxLjgKCX0pLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KERpcmVjdGlvbmFsTGlnaHQsIHsKCQljb2xvcjogIiNmZmZmZmYiLAoJCWludGVuc2l0eTogMi40LAoJCXBvc2l0aW9uOiBbCgkJCTQsCgkJCTUsCgkJCTYKCQldCgl9KSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChHcm91cDNELCB7IHJvdGF0aW9uOiBbCgkJcm90LngsCgkJcm90LnksCgkJMAoJXSB9LCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFBsYW5lLCB7CgkJc2l6ZTogMS42LAoJCXBvc2l0aW9uOiBbCgkJCTAsCgkJCTAsCgkJCS44CgkJXSwKCQlyb3RhdGlvbjogWwoJCQkwLAoJCQkwLAoJCQkwCgkJXSwKCQljb2xvcjogIiM1YjhkZWYiLAoJCXJvdWdobmVzczogLjMyLAoJCW1ldGFsbmVzczogLjEyCgl9KSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChQbGFuZSwgewoJCXNpemU6IDEuNiwKCQlwb3NpdGlvbjogWwoJCQkwLAoJCQkwLAoJCQktLjgKCQldLAoJCXJvdGF0aW9uOiBbCgkJCTAsCgkJCU1hdGguUEksCgkJCTAKCQldLAoJCWNvbG9yOiAiIzQyYzlhYSIsCgkJcm91Z2huZXNzOiAuMzIsCgkJbWV0YWxuZXNzOiAuMTIKCX0pLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFBsYW5lLCB7CgkJc2l6ZTogMS42LAoJCXBvc2l0aW9uOiBbCgkJCS44LAoJCQkwLAoJCQkwCgkJXSwKCQlyb3RhdGlvbjogWwoJCQkwLAoJCQlNYXRoLlBJIC8gMiwKCQkJMAoJCV0sCgkJY29sb3I6ICIjZjBiNjRjIiwKCQlyb3VnaG5lc3M6IC4zMiwKCQltZXRhbG5lc3M6IC4xMgoJfSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoUGxhbmUsIHsKCQlzaXplOiAxLjYsCgkJcG9zaXRpb246IFsKCQkJLS44LAoJCQkwLAoJCQkwCgkJXSwKCQlyb3RhdGlvbjogWwoJCQkwLAoJCQktTWF0aC5QSSAvIDIsCgkJCTAKCQldLAoJCWNvbG9yOiAiI2U3NmY4YSIsCgkJcm91Z2huZXNzOiAuMzIsCgkJbWV0YWxuZXNzOiAuMTIKCX0pLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFBsYW5lLCB7CgkJc2l6ZTogMS42LAoJCXBvc2l0aW9uOiBbCgkJCTAsCgkJCS44LAoJCQkwCgkJXSwKCQlyb3RhdGlvbjogWwoJCQktTWF0aC5QSSAvIDIsCgkJCTAsCgkJCTAKCQldLAoJCWNvbG9yOiAiIzk4NzVlOCIsCgkJcm91Z2huZXNzOiAuMzIsCgkJbWV0YWxuZXNzOiAuMTIKCX0pLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFBsYW5lLCB7CgkJc2l6ZTogMS42LAoJCXBvc2l0aW9uOiBbCgkJCTAsCgkJCS0uOCwKCQkJMAoJCV0sCgkJcm90YXRpb246IFsKCQkJTWF0aC5QSSAvIDIsCgkJCTAsCgkJCTAKCQldLAoJCWNvbG9yOiAiIzQ4YjVkYyIsCgkJcm91Z2huZXNzOiAuMzIsCgkJbWV0YWxuZXNzOiAuMTIKCX0pLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KExpbmUzRCwgewoJCXBvaW50czogZnJvbnRMb29wLAoJCWNvbG9yOiAiI2ZmZmZmZiIsCgkJb3BhY2l0eTogLjcsCgkJY2xvc2VkOiB0cnVlCgl9KSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChMaW5lM0QsIHsKCQlwb2ludHM6IGJhY2tMb29wLAoJCWNvbG9yOiAiI2ZmZmZmZiIsCgkJb3BhY2l0eTogLjcsCgkJY2xvc2VkOiB0cnVlCgl9KSwgcGlsbGFycy5tYXAoKHB0cywgaWR4KSA9PiAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KExpbmUzRCwgewoJCWtleTogaWR4LAoJCXBvaW50czogcHRzLAoJCWNvbG9yOiAiI2ZmZmZmZiIsCgkJb3BhY2l0eTogLjcKCX0pKSkpLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFJvdywgeyB3cmFwOiB0cnVlIH0sIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQnV0dG9uLCB7CgkJdmFyaWFudDogInByaW1hcnkiLAoJCW9uQ2xpY2s6ICgpID0+IHNldFJvdGF0aW5nKCh2KSA9PiAhdikKCX0sIHJvdGF0aW5nID8gbGFiZWxzLnBhdXNlUm90IDogbGFiZWxzLnJlc3VtZVJvdCksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQnV0dG9uLCB7IG9uQ2xpY2s6ICgpID0+IHsKCQlzZXRSb3QoewoJCQl4OiAuNDIsCgkJCXk6IC42OAoJCX0pOwoJCXNldFJlc2V0VGljaygodCkgPT4gdCArIDEpOwoJfSB9LCBsYWJlbHMucmVzZXRWaWV3KSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoU2xpZGVyLCB7CgkJbGFiZWw6IGxhYmVscy5zcGVlZCwKCQltaW46IDAsCgkJbWF4OiAzLAoJCXN0ZXA6IC4xLAoJCXZhbHVlOiBzcGVlZCwKCQlvbkNoYW5nZTogc2V0U3BlZWQsCgkJZm9ybWF0OiAodikgPT4gdi50b0ZpeGVkKDEpICsgbGFiZWxzLnNwZWVkVW5pdAoJfSkpLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KENhcmQsIG51bGwsIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoUm93LCB7CgkJanVzdGlmeTogImJldHdlZW4iLAoJCXdyYXA6IHRydWUKCX0sIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoVGV4dCwgeyB2YXJpYW50OiAiaGVhZGluZyIgfSwgbGFiZWxzLmdyYXBoSGVhZGluZyksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQmFkZ2UsIHsgdG9uZTogImFjY2VudCIgfSwgbGFiZWxzLmdyYXBoQmFkZ2UpKSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudCgic3ZnIiwgewoJCXJlZjogc3ZnUmVmLAoJCXZpZXdCb3g6ICIwIDAgIiArIEdXICsgIiAiICsgR0gsCgkJd2lkdGg6ICIxMDAlIiwKCQlyb2xlOiAiaW1nIiwKCQkiYXJpYS1sYWJlbCI6IGxhYmVscy5ncmFwaEFyaWEsCgkJb25Qb2ludGVyRG93bjogb25TdmdEb3duLAoJCW9uUG9pbnRlck1vdmU6IG9uU3ZnTW92ZSwKCQlvblBvaW50ZXJVcDogb25TdmdVcCwKCQlvblBvaW50ZXJDYW5jZWw6IG9uU3ZnVXAsCgkJc3R5bGU6IHsKCQkJZGlzcGxheTogImJsb2NrIiwKCQkJd2lkdGg6ICIxMDAlIiwKCQkJaGVpZ2h0OiAiYXV0byIsCgkJCXRvdWNoQWN0aW9uOiAibm9uZSIsCgkJCWJvcmRlclJhZGl1czogIjEwcHgiLAoJCQliYWNrZ3JvdW5kOiAidmFyKC0tbHAtYmcpIiwKCQkJYm9yZGVyOiAiMXB4IHNvbGlkIHZhcigtLWxwLWJvcmRlcikiCgkJfQoJfSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudCgiZyIsIHsKCQlzdHJva2U6ICJ2YXIoLS1scC1tdXRlZCkiLAoJCSJzdHJva2Utb3BhY2l0eSI6IC40LAoJCSJzdHJva2Utd2lkdGgiOiAxLjUKCX0sIGcubGlua3MubWFwKChsLCBpZHgpID0+IHsKCQljb25zdCBhID0gZy5ub2Rlc1tsLnNdLCBiID0gZy5ub2Rlc1tsLnRdOwoJCXJldHVybiAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KCJsaW5lIiwgewoJCQlrZXk6IGlkeCwKCQkJeDE6IGEueC50b0ZpeGVkKDEpLAoJCQl5MTogYS55LnRvRml4ZWQoMSksCgkJCXgyOiBiLngudG9GaXhlZCgxKSwKCQkJeTI6IGIueS50b0ZpeGVkKDEpCgkJfSk7Cgl9KSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoImciLCBudWxsLCBnLm5vZGVzLm1hcCgobm9kZSkgPT4gLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudCgiZyIsIHsga2V5OiBub2RlLmlkIH0sIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoImNpcmNsZSIsIHsKCQljeDogbm9kZS54LnRvRml4ZWQoMSksCgkJY3k6IG5vZGUueS50b0ZpeGVkKDEpLAoJCXI6IGRyYWdSZWYuY3VycmVudCA9PT0gbm9kZS5pZCA/IDExIDogOSwKCQlmaWxsOiBub2RlLmdyb3VwID8gIiNlNjlmMDAiIDogIiM1NmE1ZWIiLAoJCXN0cm9rZTogIiNmZmZmZmYiLAoJCSJzdHJva2Utd2lkdGgiOiAxLjUsCgkJc3R5bGU6IHsgY3Vyc29yOiAiZ3JhYiIgfQoJfSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoInRleHQiLCB7CgkJeDogKG5vZGUueCArIDEyKS50b0ZpeGVkKDEpLAoJCXk6IChub2RlLnkgKyA0KS50b0ZpeGVkKDEpLAoJCSJmb250LXNpemUiOiAxMCwKCQlmaWxsOiAidmFyKC0tbHAtdGV4dCkiLAoJCSJwb2ludGVyLWV2ZW50cyI6ICJub25lIgoJfSwgbm9kZS5pZCkpKSkpLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFJvdywgewoJCXdyYXA6IHRydWUsCgkJZ2FwOiAxNAoJfSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChUZXh0LCB7CgkJdmFyaWFudDogImNhcHRpb24iLAoJCWNvbG9yOiAiIzU2YTVlYiIKCX0sIGxhYmVscy5ncm91cEEpLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFRleHQsIHsKCQl2YXJpYW50OiAiY2FwdGlvbiIsCgkJY29sb3I6ICIjZTY5ZjAwIgoJfSwgbGFiZWxzLmdyb3VwQiksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoVGV4dCwgewoJCXZhcmlhbnQ6ICJjYXB0aW9uIiwKCQljb2xvcjogIm11dGVkIgoJfSwgbGFiZWxzLmRyYWdIaW50KSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoUm93LCB7IHdyYXA6IHRydWUgfSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChCdXR0b24sIHsgb25DbGljazogKCkgPT4gewoJCWdyYXBoUmVmLmN1cnJlbnQgPSBidWlsZEdyYXBoKG5vZGVDb3VudCwgZ3JhcGhWZXJzaW9uICsgMyk7CgkJc2V0R3JhcGhWZXJzaW9uKCh2KSA9PiB2ICsgMSk7Cgl9IH0sIGxhYmVscy5yZXN0YXJ0KSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoU2xpZGVyLCB7CgkJbGFiZWw6IGxhYmVscy5ub2RlcywKCQltaW46IDYsCgkJbWF4OiAzMiwKCQlzdGVwOiAxLAoJCXZhbHVlOiBub2RlQ291bnQsCgkJb25DaGFuZ2U6IHNldE5vZGVDb3VudAoJfSkpKTsKfQoKO2dsb2JhbFRoaXMuX19scE1vdW50KHR5cGVvZiBBcHAgPT09ICJ1bmRlZmluZWQiID8gdW5kZWZpbmVkIDogQXBwKTsKfSkoKTsK"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "base_revision": 432,
+        "revision": 433,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "关于外部 CDN 库的说明：",
+                      "marks": [
+                        "bold"
+                      ]
+                    },
+                    {
+                      "text": " Aegis UI 禁用所有网"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "base_revision": 433,
+        "revision": 434,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "关于外部 CDN 库的说明：",
+                      "marks": [
+                        "bold"
+                      ]
+                    },
+                    {
+                      "text": " Aegis UI 禁用所有网络访问，无法从 CDN 导入 three.js"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "base_revision": 434,
+        "revision": 435,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "关于外部 CDN 库的说明：",
+                      "marks": [
+                        "bold"
+                      ]
+                    },
+                    {
+                      "text": " Aegis UI 禁用所有网络访问，无法从 CDN 导入 "
+                    },
+                    {
+                      "text": "three.js",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 或 "
+                    },
+                    {
+                      "text": "d3",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 等外部脚本；这两项交互改由本地"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "base_revision": 435,
+        "revision": 436,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "关于外部 CDN 库的说明：",
+                      "marks": [
+                        "bold"
+                      ]
+                    },
+                    {
+                      "text": " Aegis UI 禁用所有网络访问，无法从 CDN 导入 "
+                    },
+                    {
+                      "text": "three.js",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 或 "
+                    },
+                    {
+                      "text": "d3",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 等外部脚本；这两项交互改由本地能力实现——3D 立方体使用内置的"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "base_revision": 436,
+        "revision": 437,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "关于外部 CDN 库的说明：",
+                      "marks": [
+                        "bold"
+                      ]
+                    },
+                    {
+                      "text": " Aegis UI 禁用所有网络访问，无法从 CDN 导入 "
+                    },
+                    {
+                      "text": "three.js",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 或 "
+                    },
+                    {
+                      "text": "d3",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 等外部脚本；这两项交互改由本地能力实现——3D 立方体使用内置的 "
+                    },
+                    {
+                      "text": "<Scene3D>",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 模块，力导向图由 QuickJS 内"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "base_revision": 437,
+        "revision": 438,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "关于外部 CDN 库的说明：",
+                      "marks": [
+                        "bold"
+                      ]
+                    },
+                    {
+                      "text": " Aegis UI 禁用所有网络访问，无法从 CDN 导入 "
+                    },
+                    {
+                      "text": "three.js",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 或 "
+                    },
+                    {
+                      "text": "d3",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 等外部脚本；这两项交互改由本地能力实现——3D 立方体使用内置的 "
+                    },
+                    {
+                      "text": "<Scene3D>",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 模块，力导向图由 QuickJS 内的纯 JS 物理模拟配合 "
+                    },
+                    {
+                      "text": "<svg>",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 绘制。"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "base_revision": 438,
+        "revision": 439,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4"
+                  ]
+                },
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "关于外部 CDN 库的说明：",
+                      "marks": [
+                        "bold"
+                      ]
+                    },
+                    {
+                      "text": " Aegis UI 禁用所有网络访问，无法从 CDN 导入 "
+                    },
+                    {
+                      "text": "three.js",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 或 "
+                    },
+                    {
+                      "text": "d3",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 等外部脚本；这两项交互改由本地能力实现——3D 立方体使用内置的 "
+                    },
+                    {
+                      "text": "<Scene3D>",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 模块，力导向图由 QuickJS 内的纯 JS 物理模拟配合 "
+                    },
+                    {
+                      "text": "<svg>",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " 绘制。"
+                    }
+                  ]
+                },
+                {
+                  "id": "b4",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "| 能力项 | Aegis UI 实际状态"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "base_revision": 439,
+        "revision": 440,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "components": [
+                {
+                  "id": "b4",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "能力项 · Aegis UI 实际状态"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "base_revision": 440,
+        "revision": 442,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "components": [
+                {
+                  "id": "b4",
+                  "component": "LPTable_Default",
+                  "columns": [
+                    {
+                      "align": "start"
+                    },
+                    {
+                      "align": "start"
+                    }
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "content": [
+                          {
+                            "text": "外部 CDN 导入（"
+                          },
+                          {
+                            "text": "three.js",
+                            "marks": [
+                              "code"
+                            ]
+                          },
+                          {
+                            "text": " / "
+                          },
+                          {
+                            "text": "d3",
+                            "marks": [
+                              "code"
+                            ]
+                          },
+                          {
+                            "text": "）"
+                          }
+                        ]
+                      },
+                      {
+                        "content": [
+                          {
+                            "text": "策略禁止（无网络访问）"
+                          }
+                        ]
+                      }
+                    ]
+                  ],
+                  "header": [
+                    [
+                      {
+                        "content": [
+                          {
+                            "text": "能力项"
+                          }
+                        ]
+                      },
+                      {
+                        "content": [
+                          {
+                            "text": "Aegis UI 实际状态"
+                          }
+                        ]
+                      }
+                    ]
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "base_revision": 442,
+        "revision": 444,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "components": [
+                {
+                  "id": "b4",
+                  "component": "LPTable_Default",
+                  "columns": [
+                    {
+                      "align": "start"
+                    },
+                    {
+                      "align": "start"
+                    }
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "content": [
+                          {
+                            "text": "外部 CDN 导入（"
+                          },
+                          {
+                            "text": "three.js",
+                            "marks": [
+                              "code"
+                            ]
+                          },
+                          {
+                            "text": " / "
+                          },
+                          {
+                            "text": "d3",
+                            "marks": [
+                              "code"
+                            ]
+                          },
+                          {
+                            "text": "）"
+                          }
+                        ]
+                      },
+                      {
+                        "content": [
+                          {
+                            "text": "策略禁止（无网络访问）"
+                          }
+                        ]
+                      }
+                    ],
+                    [
+                      {
+                        "content": [
+                          {
+                            "text": "可拖拽旋转的 3D 立方体"
+                          }
+                        ]
+                      },
+                      {
+                        "content": [
+                          {
+                            "text": "内置 "
+                          },
+                          {
+                            "text": "<Scene3D>",
+                            "marks": [
+                              "code"
+                            ]
+                          },
+                          {
+                            "text": " 本地渲染"
+                          }
+                        ]
+                      }
+                    ]
+                  ],
+                  "header": [
+                    [
+                      {
+                        "content": [
+                          {
+                            "text": "能力项"
+                          }
+                        ]
+                      },
+                      {
+                        "content": [
+                          {
+                            "text": "Aegis UI 实际状态"
+                          }
+                        ]
+                      }
+                    ]
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-scene3d-graph.zh",
+        "base_revision": 444,
+        "revision": 446,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "components": [
+                {
+                  "id": "b4",
+                  "component": "LPTable_Default",
+                  "columns": [
+                    {
+                      "align": "start"
+                    },
+                    {
+                      "align": "start"
+                    }
+                  ],
+                  "rows": [
+                    [
+                      {
+                        "content": [
+                          {
+                            "text": "外部 CDN 导入（"
+                          },
+                          {
+                            "text": "three.js",
+                            "marks": [
+                              "code"
+                            ]
+                          },
+                          {
+                            "text": " / "
+                          },
+                          {
+                            "text": "d3",
+                            "marks": [
+                              "code"
+                            ]
+                          },
+                          {
+                            "text": "）"
+                          }
+                        ]
+                      },
+                      {
+                        "content": [
+                          {
+                            "text": "策略禁止（无网络访问）"
+                          }
+                        ]
+                      }
+                    ],
+                    [
+                      {
+                        "content": [
+                          {
+                            "text": "可拖拽旋转的 3D 立方体"
+                          }
+                        ]
+                      },
+                      {
+                        "content": [
+                          {
+                            "text": "内置 "
+                          },
+                          {
+                            "text": "<Scene3D>",
+                            "marks": [
+                              "code"
+                            ]
+                          },
+                          {
+                            "text": " 本地渲染"
+                          }
+                        ]
+                      }
+                    ],
+                    [
+                      {
+                        "content": [
+                          {
+                            "text": "力导向图"
+                          }
+                        ]
+                      },
+                      {
+                        "content": [
+                          {
+                            "text": "QuickJS 纯 JS 模拟 + 交互式 "
+                          },
+                          {
+                            "text": "<svg>",
+                            "marks": [
+                              "code"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  ],
+                  "header": [
+                    [
+                      {
+                        "content": [
+                          {
+                            "text": "能力项"
+                          }
+                        ]
+                      },
+                      {
+                        "content": [
+                          {
+                            "text": "Aegis UI 实际状态"
+                          }
+                        ]
+                      }
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "version": "v1.0",
+            "updateDataModel": {
+              "surfaceId": "answer.appblock-scene3d-graph.zh",
+              "path": "/runtimeState/answerState",
+              "value": "done"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

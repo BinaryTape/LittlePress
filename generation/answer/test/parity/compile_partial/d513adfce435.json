@@ -1,0 +1,160 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "children": [
+            "b1.s1",
+            "b1.v1"
+          ],
+          "component": "LPPager_Default",
+          "id": "b1"
+        },
+        "b1.s1": {
+          "align": "stretch",
+          "axis": "vertical",
+          "children": [
+            "b1.s1.p1"
+          ],
+          "component": "LPStack_Default",
+          "gap": "sm",
+          "id": "b1.s1",
+          "justify": "start",
+          "visible": false,
+          "wrap": false
+        },
+        "b1.s1.p1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "A"
+            }
+          ],
+          "id": "b1.s1.p1",
+          "role": "body"
+        },
+        "b1.v1": {
+          "alt": "A",
+          "component": "LPImage_Default",
+          "id": "b1.v1",
+          "preview": true,
+          "ratio": "feature",
+          "source": {
+            "path": "/answer/images/b1.v1"
+          },
+          "visible": {
+            "path": "/data/show"
+          }
+        }
+      },
+      "data": {
+        "answer": {
+          "images": {
+            "b1.v1": "https://example.com/0.jpg"
+          }
+        },
+        "data": {
+          "show": true
+        }
+      },
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      }
+    ],
+    "data": {
+      "photos": [
+        {
+          "alt": "Photo 0",
+          "url": "https://example.com/0.jpg"
+        },
+        {
+          "alt": "Photo 1",
+          "url": "https://example.com/1.jpg"
+        },
+        {
+          "alt": "Photo 2",
+          "url": "https://example.com/2.jpg"
+        },
+        {
+          "alt": "Photo 3",
+          "url": "https://example.com/3.jpg"
+        },
+        {
+          "alt": "Photo 4",
+          "url": "https://example.com/4.jpg"
+        },
+        {
+          "alt": "Photo 5",
+          "url": "https://example.com/5.jpg"
+        },
+        {
+          "alt": "Photo 6",
+          "url": "https://example.com/6.jpg"
+        },
+        {
+          "alt": "Photo 7",
+          "url": "https://example.com/7.jpg"
+        },
+        {
+          "alt": "Photo 8",
+          "url": "https://example.com/8.jpg"
+        },
+        {
+          "alt": "Photo 9",
+          "url": "https://example.com/9.jpg"
+        },
+        {
+          "alt": "Photo 10",
+          "url": "https://example.com/10.jpg"
+        },
+        {
+          "alt": "Photo 11",
+          "url": "https://example.com/11.jpg"
+        },
+        {
+          "alt": "Photo 12",
+          "url": "https://example.com/12.jpg"
+        },
+        {
+          "alt": "Photo 13",
+          "url": "https://example.com/13.jpg"
+        }
+      ],
+      "show": true
+    },
+    "final": true,
+    "format": "lp-mdx",
+    "text": "<carousel>\n<carousel-item visible=\"false\"><text>A</text></carousel-item>\n<carousel-media-item src=\"/photos/0/url\" alt=\"A\" visible=\"/data/show\"/>\n</carousel>"
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "request": {
+    "contract_version": "1.0",
+    "request_id": "req_answer_video",
+    "surface_id": "answer.video_fixture",
+    "revision": 1,
+    "locale": "en-US",
+    "format": "lp-mdx",
+    "done": true,
+    "answer": "# Hotel preview\n\nSee the room and its view.\n\n<video data=\"/data/clip\"/>",
+    "data": {
+      "clip": {
+        "id": "clip.room-tour",
+        "title": "Room walkthrough",
+        "poster": "https://media.example.test/room-poster.webp",
+        "url": "https://media.example.test/room-tour"
+      }
+    }
+  },
+  "surface": {
+    "contract_version": "1.0",
+    "artifact_id": "answer.290a57385a433232c902d0a8a79ecb98",
+    "request_id": "req_answer_video",
+    "run_id": "compile.290a57385a433232c902d0a8a79ecb98",
+    "surface_id": "answer.video_fixture",
+    "revision": 1,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "answer.video_fixture",
+          "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "b1",
+                "b2",
+                "b3"
+              ]
+            },
+            {
+              "id": "b1",
+              "component": "LPRichText_Default",
+              "role": "title",
+              "content": [
+                {
+                  "text": "Hotel preview"
+                }
+              ],
+              "headingLevel": 1
+            },
+            {
+              "id": "b2",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "See the room and its view."
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "component": "LPMediaFrame_Default",
+              "media": {
+                "path": "/data/clip/poster"
+              },
+              "title": {
+                "path": "/data/clip/title"
+              },
+              "fallbackUrl": {
+                "path": "/data/clip/url"
+              },
+              "tapAction": {
+                "event": {
+                  "name": "playVideo",
+                  "context": {
+                    "id": {
+                      "path": "/data/clip/id"
+                    },
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low",
+                      "loadingBehavior": "component",
+                      "invokesModel": false
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "dataModel": {
+            "runtimeState": {
+              "answerState": "done"
+            },
+            "data": {
+              "clip": {
+                "id": "clip.room-tour",
+                "title": "Room walkthrough",
+                "poster": "https://media.example.test/room-poster.webp",
+                "url": "https://media.example.test/room-tour"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.answer-compiler",
+      "version": "0.1"
+    },
+    "authoring": {
+      "id": "littlepress.answer-lp-mdx",
+      "version": "0.1"
+    }
+  }
+}

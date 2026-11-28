@@ -1,0 +1,314 @@
+/* Chat-like surfaces are host-sized tools, not paper pages. */
+.a2ui-surface[data-surface-type="chat_widget"] {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+  letter-spacing: 0;
+}
+.a2ui-surface[data-surface-type="chat_widget"][data-frame="card"] {
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.a2ui-surface[data-surface-type="chat_widget"][data-frame="none"] {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-container-card {
+  border-radius: 8px;
+  box-shadow: none;
+  align-content: start;
+}
+/* Paragraph cards need a readable measure. Compact grids keep their authored minimum.
+   Card content may sit inside an author stack, so look for the body anywhere below the card.
+   A grid with spanning cells keeps its minimum: the span limits are computed from it. */
+.a2ui-surface[data-surface-type="chat_widget"] .lp-grid:not([data-min-item-width="compact"]):not([data-spans]):has(> .lp-container-card .lp-body) {
+  --lp-grid-min: 240px;
+}
+.a2ui-surface[data-surface-type="chat_widget"] :is(.lp-display, .lp-title, .lp-heading, .lp-meta, .lp-kicker) {
+  letter-spacing: 0;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-display {
+  font-size: calc(24px * var(--lp-text-zoom, 1));
+  line-height: 1.3;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-title {
+  font-size: calc(21px * var(--lp-text-zoom, 1));
+  line-height: 1.22;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-body {
+  line-height: 1.6;
+}
+.a2ui-surface[data-surface-type="chat_widget"] :is(.lp-meta, .lp-caption) {
+  font-size: calc(13px * var(--lp-text-zoom, 1));
+  line-height: 1.5;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-btn {
+  min-height: var(--lp-min-touch, 44px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-action-row {
+  justify-content: flex-end;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-row {
+  min-height: 52px;
+}
+
+@container (max-width: 340px) {
+  .a2ui-surface[data-surface-type="chat_widget"][data-frame="card"] { padding: 17px 16px; }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-container-card[data-padding="spacious"] { padding: 16px; }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-action-row { justify-content: stretch; }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-action-row .lp-btn { width: 100%; }
+}
+
+.a2ui-surface .lp-audio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  padding: 5px 10px;
+  font: var(--meta);
+  color: var(--ink);
+}
+
+.a2ui-surface .lp-audio-pill i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 700 7px/14px var(--sys-sans);
+  text-align: center;
+  font-style: normal;
+}
+
+.a2ui-surface .lp-input {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  padding: 10px 14px;
+  color: var(--muted);
+  font: var(--body);
+  background: var(--surface);
+}
+
+.a2ui-surface .lp-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.a2ui-surface .lp-field-label {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  color: var(--ink);
+  font: var(--body);
+  font-size: calc(14px * var(--lp-text-zoom, 1));
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.a2ui-surface .lp-field-label span { color: var(--tone-danger-text); font: inherit; }
+
+.a2ui-surface .lp-field-shell {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: var(--lp-min-touch, 44px);
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.a2ui-surface .lp-field-shell:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.a2ui-surface .lp-field-shell > input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  outline: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  font: var(--body);
+  letter-spacing: 0;
+}
+
+.a2ui-surface .lp-field input::placeholder { color: var(--muted); }
+.a2ui-surface .lp-field[data-invalid="true"] .lp-field-shell { border-color: var(--tone-danger-border); }
+.a2ui-surface .lp-field-error { color: var(--tone-danger-text); font: var(--caption); }
+
+.a2ui-surface .lp-progress { display: flex; gap: 5px; width: 100%; }
+.a2ui-surface .lp-progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--hairline); }
+.a2ui-surface .lp-progress span.on { background: var(--accent); }
+
+.a2ui-surface .lp-avatar {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.a2ui-surface .lp-avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: var(--heading);
+}
+
+.a2ui-surface .lp-chart-elements,
+.a2ui-surface .lp-async,
+.a2ui-surface .lp-ad {
+  display: grid;
+  gap: 10px;
+}
+
+.a2ui-surface .lp-media-fallback {
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.a2ui-surface .a2ui-layout-page-flow,
+.a2ui-surface .a2ui-layout-grid,
+.a2ui-surface .a2ui-layout-slot {
+  min-width: 0;
+}
+
+.a2ui-surface .a2ui-layout-page-flow,
+.a2ui-surface .a2ui-layout-slot {
+  display: grid;
+  gap: 16px;
+}
+
+.a2ui-surface .a2ui-print-page {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.a2ui-surface .a2ui-print-text-area,
+.a2ui-surface .a2ui-print-slot {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Filled fields follow the theme's controls.fields; the values come from its control colours and sizes. */
+.a2ui-surface[data-fields="filled"] .lp-field-shell {
+  min-height: var(--size-control);
+  border-radius: var(--control-corner);
+  background: var(--control-fill);
+}
+.a2ui-surface[data-fields="filled"] .lp-field-shell > :is(input, select, textarea) {
+  min-height: calc(var(--size-control) - 2px);
+  font-family: var(--font-display);
+}
+.a2ui-surface[data-fields="filled"] .lp-check-option {
+  min-height: var(--size-control);
+  font-family: var(--font-display);
+}
+.a2ui-surface[data-fields="filled"] .lp-check-option input {
+  appearance: none;
+  position: relative;
+  border: 1px solid var(--control-stroke);
+  border-radius: var(--control-mark-radius);
+  background: var(--surface);
+}
+.a2ui-surface[data-fields="filled"] .lp-check-option input:checked {
+  border-color: var(--control-active);
+  background: var(--control-active);
+}
+.a2ui-surface[data-fields="filled"] .lp-check-option input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  inset: 3px 6px 5px;
+  border: solid var(--control-on-active);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.a2ui-surface[data-fields="filled"] .lp-check-option input[type="radio"] { border-radius: 50%; }
+.a2ui-surface[data-fields="filled"] .lp-check-option input[type="radio"]:checked { box-shadow: inset 0 0 0 4px var(--surface); }
+.a2ui-surface[data-fields="filled"] .lp-slider { appearance: none; height: var(--size-control); border-radius: var(--control-corner); }
+.a2ui-surface[data-fields="filled"] .lp-slider::-webkit-slider-runnable-track { height: var(--control-track-height); border-radius: 99px; background: linear-gradient(to right, var(--control-active) var(--lp-range-progress, 0%), var(--outline) var(--lp-range-progress, 0%)); }
+.a2ui-surface[data-fields="filled"] .lp-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--control-thumb-width);
+  height: var(--control-thumb-height);
+  margin-top: calc((var(--control-track-height) - var(--control-thumb-height)) / 2);
+  border: 0;
+  border-radius: var(--control-thumb-radius);
+  background: var(--control-thumb-fill);
+  box-shadow: var(--control-tab-shadow);
+}
+.a2ui-surface[data-fields="filled"] .lp-slider::-moz-range-track { height: var(--control-track-height); border-radius: 99px; background: linear-gradient(to right, var(--control-active) var(--lp-range-progress, 0%), var(--outline) var(--lp-range-progress, 0%)); }
+.a2ui-surface[data-fields="filled"] .lp-slider::-moz-range-thumb { width: var(--control-thumb-width); height: var(--control-thumb-height); border: 0; border-radius: var(--control-thumb-radius); background: var(--control-thumb-fill); box-shadow: var(--control-tab-shadow); }
+.a2ui-surface .lp-check-option input:disabled, .a2ui-surface .lp-slider:disabled { opacity: .5; cursor: not-allowed; }
+.a2ui-surface[data-fields="filled"] .lp-field-label { font: var(--label-medium); font-family: var(--font-display); }
+.a2ui-surface .lp-field-shell > :is(input, select, textarea):focus-visible { outline: 0; box-shadow: none; }
+
+/* Tabs follow the theme's controls.tabs (docs/architecture/host-appearance.md §4). Segmented draws a track
+   with one raised segment (Editorial, Minimal and System); underline with tabsFullWidth draws Material 3
+   secondary tabs (Tonal); underline without it keeps the default tabs (Neutral). The track stays 44px tall. */
+.a2ui-surface[data-tabs="segmented"] .lp-tab-list {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  gap: var(--control-tab-gap);
+  padding: var(--control-tab-track-padding);
+  border-radius: var(--control-tab-radius);
+  background: var(--control-tab-surface);
+  box-shadow: none;
+}
+.a2ui-surface[data-tabs="segmented"][data-tabs-full="true"] .lp-tab-list { width: 100%; }
+.a2ui-surface[data-tabs="segmented"] .lp-tab {
+  flex: var(--control-tab-grow) 0 auto;
+  min-height: calc(44px - 2 * var(--control-tab-track-padding));
+  padding: 0 var(--control-tab-padding-x);
+  border-radius: var(--control-tab-segment-radius);
+  color: var(--control-tab-text);
+  font: 400 calc(14px * var(--lp-text-zoom, 1))/calc(20px * var(--lp-text-zoom, 1)) var(--font-display);
+  font-weight: var(--control-tab-weight);
+  text-align: center;
+}
+.a2ui-surface[data-tabs="segmented"] .lp-tab[aria-selected="true"] {
+  background: var(--control-tab-active-surface);
+  box-shadow: var(--control-tab-shadow);
+  color: var(--control-tab-active-text);
+  font-weight: var(--control-tab-active-weight);
+}
+.a2ui-surface[data-tabs="underline"][data-tabs-full="true"] .lp-tab-list { gap: 0; box-shadow: inset 0 -1px 0 var(--outline); }
+.a2ui-surface[data-tabs="underline"][data-tabs-full="true"] .lp-tab {
+  flex: 1 0 auto;
+  padding: 0 var(--control-tab-padding-x);
+  color: var(--control-tab-text);
+  font: 500 calc(14px * var(--lp-text-zoom, 1))/calc(20px * var(--lp-text-zoom, 1)) var(--font-display);
+  letter-spacing: .1px;
+  text-align: center;
+}
+.a2ui-surface[data-tabs="underline"][data-tabs-full="true"] .lp-tab[aria-selected="true"] { color: var(--control-tab-active-text); box-shadow: inset 0 -2px 0 var(--control-tab-indicator); }

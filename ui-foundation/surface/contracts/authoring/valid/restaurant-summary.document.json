@@ -1,0 +1,42 @@
+{
+  "format": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  },
+  "root": {
+    "tag": "ui-surface",
+    "attributes": {
+      "recipe": "result.list",
+      "state": "success"
+    },
+    "children": [
+      {
+        "tag": "ui-column",
+        "attributes": {
+          "gap": "md"
+        },
+        "children": [
+          {
+            "tag": "ui-title",
+            "attributes": {
+              "value": "{$/title}",
+              "role": "title"
+            },
+            "children": []
+          },
+          {
+            "tag": "ui-result-list",
+            "attributes": {
+              "source": "{$/items}",
+              "id-path": "id",
+              "title-path": "title",
+              "meta-path": "meta",
+              "action": "reservation.slot.select"
+            },
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

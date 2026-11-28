@@ -1,0 +1,3116 @@
+{
+  "description": "Action payload_schema shapes and the problem both languages report at request validation, or null when accepted. Python prefixes each problem with the action name and adds payload_schema unless the problem already starts with payload_schema. Binding cases use their own request-field prefix.",
+  "generated_limits": {
+    "maximum_schema_nodes": 2000,
+    "cases": [
+      {
+        "label": "boolean property schemas count by position",
+        "shape": "boolean_properties",
+        "accepted_entries": 1998,
+        "refused_entries": 1999
+      },
+      {
+        "label": "boolean $defs schemas count by position",
+        "shape": "boolean_definitions",
+        "accepted_entries": 1998,
+        "refused_entries": 1999
+      },
+      {
+        "label": "a repeated reference target counts once",
+        "shape": "repeated_reference",
+        "accepted_entries": 1997,
+        "refused_entries": 1998
+      },
+      {
+        "label": "a referenced extension target cannot hide nodes",
+        "shape": "referenced_extension_properties",
+        "accepted_entries": 1996,
+        "refused_entries": 1997
+      }
+    ],
+    "problem": "payload_schema must contain at most 2000 schema nodes.",
+    "typescript_wide_array_entries": 150000,
+    "ordinary_business_object_entries": 5000
+  },
+  "binding_cases": [
+    {
+      "label": "unknown bindings",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "z": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "payload_bindings": {
+        "y": {
+          "source": "data",
+          "path": "/y"
+        },
+        "x": {
+          "source": "data",
+          "path": "/x"
+        }
+      },
+      "problem": "action bindings are absent from payload_schema: x, y"
+    },
+    {
+      "label": "missing bindings",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "z": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "z",
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "payload_bindings": {},
+      "problem": "required action payload fields need bindings: item_id, z"
+    },
+    {
+      "label": "inherited constructor is not a binding",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "constructor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "constructor"
+        ],
+        "additionalProperties": false
+      },
+      "payload_bindings": {},
+      "problem": "required action payload fields need bindings: constructor"
+    },
+    {
+      "label": "inherited hasOwnProperty is not a schema field",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "payload_bindings": {
+        "hasOwnProperty": {
+          "source": "data",
+          "path": "/id"
+        }
+      },
+      "problem": "action bindings are absent from payload_schema: hasOwnProperty"
+    }
+  ],
+  "cases": [
+    {
+      "label": "omitted $schema uses 2020-12",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null
+    },
+    {
+      "label": "2020-12 $schema without a fragment",
+      "payload_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null
+    },
+    {
+      "label": "2020-12 $schema with a fragment",
+      "payload_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema#",
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null
+    },
+    {
+      "label": "an older root dialect",
+      "payload_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "payload_schema only supports JSON Schema 2020-12. Convert the schema to 2020-12; omit $schema only if it already follows 2020-12. Found at #/$schema."
+    },
+    {
+      "label": "a non-string dialect declaration",
+      "payload_schema": {
+        "$schema": {
+          "name": "draft-07"
+        },
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "payload_schema only supports JSON Schema 2020-12. Convert the schema to 2020-12; omit $schema only if it already follows 2020-12. Found at #/$schema."
+    },
+    {
+      "label": "an older nested dialect",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "payload_schema only supports JSON Schema 2020-12. Convert the schema to 2020-12; omit $schema only if it already follows 2020-12. Found at #/properties/item_id/$schema."
+    },
+    {
+      "label": "$schema inside enum is business data",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "enum": [
+              {
+                "$schema": "http://json-schema.org/draft-07/schema#"
+              }
+            ]
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null
+    },
+    {
+      "label": "a referenced extension uses obsolete id as an annotation",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/extra"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "extra": {
+          "id": "old-style",
+          "type": "string"
+        }
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": false
+        }
+      ]
+    },
+    {
+      "label": "the id field of an extension can itself be a referenced schema",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/extra/id"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "extra": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": false
+        }
+      ]
+    },
+    {
+      "label": "a referenced extension declares an older dialect",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/extra"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "extra": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "string"
+        }
+      },
+      "problem": "payload_schema only supports JSON Schema 2020-12. Convert the schema to 2020-12; omit $schema only if it already follows 2020-12. Found at #/extra/$schema."
+    },
+    {
+      "label": "an invalid schema reports its field and rule without its value",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": 12345
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "is not valid JSON Schema at #/properties/item_id/type: failed the 'anyOf' rule"
+    },
+    {
+      "label": "a referenced extra object is invalid schema",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/extra"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "extra": {
+          "type": 12345
+        }
+      },
+      "problem": "is not valid JSON Schema at #/extra/type: failed the 'anyOf' rule"
+    },
+    {
+      "label": "a referenced enum object is valid schema",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/properties/item_id/enum/0",
+            "enum": [
+              {
+                "type": "string"
+              },
+              "slot"
+            ]
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": false
+        }
+      ]
+    },
+    {
+      "label": "a referenced enum object is invalid schema",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/properties/item_id/enum/0",
+            "enum": [
+              {
+                "type": 12345
+              },
+              "slot"
+            ]
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "is not valid JSON Schema at #/properties/item_id/enum/0/type: failed the 'anyOf' rule"
+    },
+    {
+      "label": "a referenced default object is valid schema",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/default/schema"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "default": {
+          "schema": {
+            "type": "string"
+          }
+        }
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": false
+        }
+      ]
+    },
+    {
+      "label": "a referenced default object is invalid schema",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/default/schema"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "default": {
+          "schema": {
+            "type": 12345
+          }
+        }
+      },
+      "problem": "is not valid JSON Schema at #/default/schema/type: failed the 'anyOf' rule"
+    },
+    {
+      "label": "unreferenced enum and default objects remain business data",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "enum": [
+              {
+                "type": 12345
+              },
+              "slot"
+            ],
+            "default": {
+              "type": 12345
+            }
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": {
+              "type": 12345
+            }
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": false
+        }
+      ]
+    },
+    {
+      "label": "local $defs reference",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/slot"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "slot": {
+            "type": "string"
+          }
+        }
+      },
+      "problem": null
+    },
+    {
+      "label": "Pydantic model_json_schema output with nested models",
+      "payload_schema": {
+        "$defs": {
+          "Filters": {
+            "additionalProperties": false,
+            "properties": {
+              "region": {
+                "title": "Region",
+                "type": "string"
+              },
+              "window": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Window"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "region"
+            ],
+            "title": "Filters",
+            "type": "object"
+          },
+          "Window": {
+            "additionalProperties": false,
+            "properties": {
+              "start": {
+                "title": "Start",
+                "type": "string"
+              },
+              "end": {
+                "title": "End",
+                "type": "string"
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "title": "Window",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "filters": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Filters"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "title": "SlotSelect",
+        "type": "object"
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {
+              "region": "eu"
+            }
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {
+              "region": "eu",
+              "window": {
+                "start": "09:00",
+                "end": "10:00"
+              }
+            }
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {
+              "region": "eu",
+              "window": {
+                "start": "09:00"
+              }
+            }
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {}
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": false
+        }
+      ]
+    },
+    {
+      "label": "local definitions reference",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/definitions/slot"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "definitions": {
+          "slot": {
+            "type": "string",
+            "minLength": 2
+          }
+        }
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": "s"
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": false
+        }
+      ]
+    },
+    {
+      "label": "pointer with ~1 and percent escapes",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/a~1b/properties/c%25d"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "a/b": {
+            "type": "object",
+            "properties": {
+              "c%d": {
+                "type": "string",
+                "minLength": 2
+              }
+            }
+          }
+        }
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": "s"
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": false
+        }
+      ]
+    },
+    {
+      "label": "missing $defs entry",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/missing"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "reference \"#/$defs/missing\" cannot be resolved inside the schema; use a local #/$defs reference"
+    },
+    {
+      "label": "reference to another document",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "https://schemas.example.invalid/slot.json"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "may only use local references such as #/$defs/Name; $id and $anchor are not supported"
+    },
+    {
+      "label": "relative reference",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "slot.json"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "slot": {
+            "type": "string"
+          }
+        }
+      },
+      "problem": "may only use local references such as #/$defs/Name; $id and $anchor are not supported"
+    },
+    {
+      "label": "reference to the JSON Schema meta-schema",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "https://json-schema.org/draft/2020-12/schema"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "may only use local references such as #/$defs/Name; $id and $anchor are not supported"
+    },
+    {
+      "label": "$dynamicRef",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$dynamicRef": "#slot"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "slot": {
+            "$dynamicAnchor": "slot",
+            "type": "string"
+          }
+        }
+      },
+      "problem": "may only use local references such as #/$defs/Name; $id and $anchor are not supported"
+    },
+    {
+      "label": "$id in an unused $defs entry",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/slot"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "slot": {
+            "type": "string"
+          },
+          "other": {
+            "$id": "https://partner.example/other.json",
+            "type": "string"
+          }
+        }
+      },
+      "problem": "may only use local references such as #/$defs/Name; $id and $anchor are not supported"
+    },
+    {
+      "label": "$anchor in an unused $defs entry",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/slot"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "slot": {
+            "type": "string"
+          },
+          "other": {
+            "$anchor": "other",
+            "type": "string"
+          }
+        }
+      },
+      "problem": "may only use local references such as #/$defs/Name; $id and $anchor are not supported"
+    },
+    {
+      "label": "cycle of two references",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/a"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "a": {
+            "$ref": "#/$defs/b"
+          },
+          "b": {
+            "$ref": "#/$defs/a"
+          }
+        }
+      },
+      "problem": "has a $ref cycle that never reaches a property or array item, so it cannot be evaluated"
+    },
+    {
+      "label": "reference to itself",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/a"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "a": {
+            "$ref": "#/$defs/a"
+          }
+        }
+      },
+      "problem": "has a $ref cycle that never reaches a property or array item, so it cannot be evaluated"
+    },
+    {
+      "label": "root reference to itself",
+      "payload_schema": {
+        "$ref": "#",
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "has a $ref cycle that never reaches a property or array item, so it cannot be evaluated"
+    },
+    {
+      "label": "cycle through allOf",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/a"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "a": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/a"
+              }
+            ]
+          }
+        }
+      },
+      "problem": "has a $ref cycle that never reaches a property or array item, so it cannot be evaluated"
+    },
+    {
+      "label": "cycle through the first anyOf branch",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/a"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "a": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/a"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      "problem": "has a $ref cycle that never reaches a property or array item, so it cannot be evaluated"
+    },
+    {
+      "label": "cycle beside a type",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/a"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "a": {
+            "type": "string",
+            "$ref": "#/$defs/b"
+          },
+          "b": {
+            "$ref": "#/$defs/a"
+          }
+        }
+      },
+      "problem": "has a $ref cycle that never reaches a property or array item, so it cannot be evaluated"
+    },
+    {
+      "label": "cycle through not",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/a"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "a": {
+            "not": {
+              "$ref": "#/$defs/a"
+            }
+          }
+        }
+      },
+      "problem": "has a $ref cycle that never reaches a property or array item, so it cannot be evaluated"
+    },
+    {
+      "label": "cycle through if, then and else",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/a"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "a": {
+            "if": {
+              "type": "string"
+            },
+            "then": {
+              "$ref": "#/$defs/a"
+            },
+            "else": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "problem": "has a $ref cycle that never reaches a property or array item, so it cannot be evaluated"
+    },
+    {
+      "label": "cycle through dependentSchemas",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/a"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "a": {
+            "dependentSchemas": {
+              "x": {
+                "$ref": "#/$defs/a"
+              }
+            }
+          }
+        }
+      },
+      "problem": "has a $ref cycle that never reaches a property or array item, so it cannot be evaluated"
+    },
+    {
+      "label": "recursion through properties",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "tree": {
+            "$ref": "#/$defs/n"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "n": {
+            "type": "object",
+            "properties": {
+              "next": {
+                "$ref": "#/$defs/n"
+              }
+            }
+          }
+        }
+      },
+      "problem": null
+    },
+    {
+      "label": "recursion through items",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "tree": {
+            "$ref": "#/$defs/n"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "n": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/n"
+            }
+          }
+        }
+      },
+      "problem": null
+    },
+    {
+      "label": "recursion through prefixItems",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "tree": {
+            "$ref": "#/$defs/n"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "n": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/n"
+              }
+            ],
+            "minItems": 1,
+            "maxItems": 1
+          }
+        }
+      },
+      "problem": null
+    },
+    {
+      "label": "recursion through additionalProperties",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "tree": {
+            "$ref": "#/$defs/n"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "n": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/n"
+            }
+          }
+        }
+      },
+      "problem": null
+    },
+    {
+      "label": "recursion through patternProperties",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "tree": {
+            "$ref": "#/$defs/n"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "n": {
+            "type": "object",
+            "patternProperties": {
+              "^x": {
+                "$ref": "#/$defs/n"
+              }
+            }
+          }
+        }
+      },
+      "problem": null
+    },
+    {
+      "label": "recursion through contains",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "tree": {
+            "$ref": "#/$defs/n"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "n": {
+            "type": "array",
+            "contains": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/n"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "problem": null
+    },
+    {
+      "label": "recursion through propertyNames",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "tree": {
+            "$ref": "#/$defs/n"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "n": {
+            "type": [
+              "object",
+              "string"
+            ],
+            "propertyNames": {
+              "$ref": "#/$defs/n"
+            }
+          }
+        }
+      },
+      "problem": null
+    },
+    {
+      "label": "recursion through anyOf and a property",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "tree": {
+            "$ref": "#/$defs/n"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "n": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "next": {
+                    "$ref": "#/$defs/n"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "problem": null
+    },
+    {
+      "label": "reference to a list (required)",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/required"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "reference \"#/required\" does not point to a schema"
+    },
+    {
+      "label": "reference to a string (a type name)",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "x": {
+            "$ref": "#/properties/item_id/type"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "reference \"#/properties/item_id/type\" does not point to a schema"
+    },
+    {
+      "label": "reference to a number (minLength)",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x": {
+            "$ref": "#/properties/item_id/minLength"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "reference \"#/properties/item_id/minLength\" does not point to a schema"
+    },
+    {
+      "label": "reference to a boolean schema",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "x": {
+            "$ref": "#/additionalProperties"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": [
+              "a",
+              1
+            ]
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": {
+              "a": 1
+            }
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {
+              "region": "eu"
+            }
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {}
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "x": 1
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "s"
+          },
+          "valid": true
+        }
+      ]
+    },
+    {
+      "label": "untyped nested object",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "filters": {
+            "properties": {
+              "region": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "region"
+            ]
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": [
+              "a",
+              1
+            ]
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": {
+              "a": 1
+            }
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {
+              "region": "eu"
+            }
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {}
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "x": 1
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "s"
+          },
+          "valid": true
+        }
+      ]
+    },
+    {
+      "label": "required without a type",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "required": [
+              "a"
+            ],
+            "minLength": 2
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": [
+              "a",
+              1
+            ]
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": {
+              "a": 1
+            }
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {
+              "region": "eu"
+            }
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {}
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "x": 1
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "s"
+          },
+          "valid": false
+        }
+      ]
+    },
+    {
+      "label": "minLength without a type",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "minLength": 3
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": [
+              "a",
+              1
+            ]
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": {
+              "a": 1
+            }
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {
+              "region": "eu"
+            }
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {}
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "x": 1
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "s"
+          },
+          "valid": false
+        }
+      ]
+    },
+    {
+      "label": "items without type array",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": [
+              "a",
+              1
+            ]
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": {
+              "a": 1
+            }
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {
+              "region": "eu"
+            }
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {}
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "x": 1
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "s"
+          },
+          "valid": true
+        }
+      ]
+    },
+    {
+      "label": "prefixItems without minItems or items",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": [
+              "a",
+              1
+            ]
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": {
+              "a": 1
+            }
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {
+              "region": "eu"
+            }
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {}
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "x": 1
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "s"
+          },
+          "valid": true
+        }
+      ]
+    },
+    {
+      "label": "first problem by code point key order",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "b": {
+            "$ref": "#/$defs/m1"
+          },
+          "1": {
+            "$ref": "#/$defs/m2"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "reference \"#/$defs/m2\" cannot be resolved inside the schema; use a local #/$defs reference"
+    },
+    {
+      "label": "first problem by code point key order, written in reverse",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "z": {
+            "$ref": "#/$defs/mz"
+          },
+          "a": {
+            "$ref": "#/$defs/ma"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "reference \"#/$defs/ma\" cannot be resolved inside the schema; use a local #/$defs reference"
+    },
+    {
+      "label": "subschemas nested 32 levels",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "allOf": [
+                      {
+                        "allOf": [
+                          {
+                            "allOf": [
+                              {
+                                "allOf": [
+                                  {
+                                    "allOf": [
+                                      {
+                                        "allOf": [
+                                          {
+                                            "allOf": [
+                                              {
+                                                "allOf": [
+                                                  {
+                                                    "allOf": [
+                                                      {
+                                                        "allOf": [
+                                                          {
+                                                            "allOf": [
+                                                              {
+                                                                "allOf": [
+                                                                  {
+                                                                    "allOf": [
+                                                                      {
+                                                                        "allOf": [
+                                                                          {
+                                                                            "allOf": [
+                                                                              {
+                                                                                "allOf": [
+                                                                                  {
+                                                                                    "allOf": [
+                                                                                      {
+                                                                                        "allOf": [
+                                                                                          {
+                                                                                            "allOf": [
+                                                                                              {
+                                                                                                "allOf": [
+                                                                                                  {
+                                                                                                    "allOf": [
+                                                                                                      {
+                                                                                                        "allOf": [
+                                                                                                          {
+                                                                                                            "allOf": [
+                                                                                                              {
+                                                                                                                "allOf": [
+                                                                                                                  {
+                                                                                                                    "allOf": [
+                                                                                                                      {
+                                                                                                                        "allOf": [
+                                                                                                                          {
+                                                                                                                            "allOf": [
+                                                                                                                              {
+                                                                                                                                "allOf": [
+                                                                                                                                  {
+                                                                                                                                    "allOf": [
+                                                                                                                                      {
+                                                                                                                                        "type": "string"
+                                                                                                                                      }
+                                                                                                                                    ]
+                                                                                                                                  }
+                                                                                                                                ]
+                                                                                                                              }
+                                                                                                                            ]
+                                                                                                                          }
+                                                                                                                        ]
+                                                                                                                      }
+                                                                                                                    ]
+                                                                                                                  }
+                                                                                                                ]
+                                                                                                              }
+                                                                                                            ]
+                                                                                                          }
+                                                                                                        ]
+                                                                                                      }
+                                                                                                    ]
+                                                                                                  }
+                                                                                                ]
+                                                                                              }
+                                                                                            ]
+                                                                                          }
+                                                                                        ]
+                                                                                      }
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": [
+              "a",
+              1
+            ]
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": {
+              "a": 1
+            }
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {
+              "region": "eu"
+            }
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {}
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "x": 1
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "s"
+          },
+          "valid": true
+        }
+      ]
+    },
+    {
+      "label": "subschemas nested 33 levels",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "allOf": [
+              {
+                "allOf": [
+                  {
+                    "allOf": [
+                      {
+                        "allOf": [
+                          {
+                            "allOf": [
+                              {
+                                "allOf": [
+                                  {
+                                    "allOf": [
+                                      {
+                                        "allOf": [
+                                          {
+                                            "allOf": [
+                                              {
+                                                "allOf": [
+                                                  {
+                                                    "allOf": [
+                                                      {
+                                                        "allOf": [
+                                                          {
+                                                            "allOf": [
+                                                              {
+                                                                "allOf": [
+                                                                  {
+                                                                    "allOf": [
+                                                                      {
+                                                                        "allOf": [
+                                                                          {
+                                                                            "allOf": [
+                                                                              {
+                                                                                "allOf": [
+                                                                                  {
+                                                                                    "allOf": [
+                                                                                      {
+                                                                                        "allOf": [
+                                                                                          {
+                                                                                            "allOf": [
+                                                                                              {
+                                                                                                "allOf": [
+                                                                                                  {
+                                                                                                    "allOf": [
+                                                                                                      {
+                                                                                                        "allOf": [
+                                                                                                          {
+                                                                                                            "allOf": [
+                                                                                                              {
+                                                                                                                "allOf": [
+                                                                                                                  {
+                                                                                                                    "allOf": [
+                                                                                                                      {
+                                                                                                                        "allOf": [
+                                                                                                                          {
+                                                                                                                            "allOf": [
+                                                                                                                              {
+                                                                                                                                "allOf": [
+                                                                                                                                  {
+                                                                                                                                    "allOf": [
+                                                                                                                                      {
+                                                                                                                                        "allOf": [
+                                                                                                                                          {
+                                                                                                                                            "type": "string"
+                                                                                                                                          }
+                                                                                                                                        ]
+                                                                                                                                      }
+                                                                                                                                    ]
+                                                                                                                                  }
+                                                                                                                                ]
+                                                                                                                              }
+                                                                                                                            ]
+                                                                                                                          }
+                                                                                                                        ]
+                                                                                                                      }
+                                                                                                                    ]
+                                                                                                                  }
+                                                                                                                ]
+                                                                                                              }
+                                                                                                            ]
+                                                                                                          }
+                                                                                                        ]
+                                                                                                      }
+                                                                                                    ]
+                                                                                                  }
+                                                                                                ]
+                                                                                              }
+                                                                                            ]
+                                                                                          }
+                                                                                        ]
+                                                                                      }
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "nests subschemas more than 32 levels deep"
+    },
+    {
+      "label": "a chain of 32 $ref steps",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/d0"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "d0": {
+            "$ref": "#/$defs/d1"
+          },
+          "d1": {
+            "$ref": "#/$defs/d2"
+          },
+          "d2": {
+            "$ref": "#/$defs/d3"
+          },
+          "d3": {
+            "$ref": "#/$defs/d4"
+          },
+          "d4": {
+            "$ref": "#/$defs/d5"
+          },
+          "d5": {
+            "$ref": "#/$defs/d6"
+          },
+          "d6": {
+            "$ref": "#/$defs/d7"
+          },
+          "d7": {
+            "$ref": "#/$defs/d8"
+          },
+          "d8": {
+            "$ref": "#/$defs/d9"
+          },
+          "d9": {
+            "$ref": "#/$defs/d10"
+          },
+          "d10": {
+            "$ref": "#/$defs/d11"
+          },
+          "d11": {
+            "$ref": "#/$defs/d12"
+          },
+          "d12": {
+            "$ref": "#/$defs/d13"
+          },
+          "d13": {
+            "$ref": "#/$defs/d14"
+          },
+          "d14": {
+            "$ref": "#/$defs/d15"
+          },
+          "d15": {
+            "$ref": "#/$defs/d16"
+          },
+          "d16": {
+            "$ref": "#/$defs/d17"
+          },
+          "d17": {
+            "$ref": "#/$defs/d18"
+          },
+          "d18": {
+            "$ref": "#/$defs/d19"
+          },
+          "d19": {
+            "$ref": "#/$defs/d20"
+          },
+          "d20": {
+            "$ref": "#/$defs/d21"
+          },
+          "d21": {
+            "$ref": "#/$defs/d22"
+          },
+          "d22": {
+            "$ref": "#/$defs/d23"
+          },
+          "d23": {
+            "$ref": "#/$defs/d24"
+          },
+          "d24": {
+            "$ref": "#/$defs/d25"
+          },
+          "d25": {
+            "$ref": "#/$defs/d26"
+          },
+          "d26": {
+            "$ref": "#/$defs/d27"
+          },
+          "d27": {
+            "$ref": "#/$defs/d28"
+          },
+          "d28": {
+            "$ref": "#/$defs/d29"
+          },
+          "d29": {
+            "$ref": "#/$defs/d30"
+          },
+          "d30": {
+            "$ref": "#/$defs/d31"
+          },
+          "d31": {
+            "type": "string"
+          }
+        }
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": true
+        },
+        {
+          "payload": {
+            "item_id": 5
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": [
+              "a",
+              1
+            ]
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": {
+              "a": 1
+            }
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {
+              "region": "eu"
+            }
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "filters": {}
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "slot",
+            "x": 1
+          },
+          "valid": false
+        },
+        {
+          "payload": {
+            "item_id": "s"
+          },
+          "valid": true
+        }
+      ]
+    },
+    {
+      "label": "a chain of 33 $ref steps",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/$defs/d0"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "d0": {
+            "$ref": "#/$defs/d1"
+          },
+          "d1": {
+            "$ref": "#/$defs/d2"
+          },
+          "d2": {
+            "$ref": "#/$defs/d3"
+          },
+          "d3": {
+            "$ref": "#/$defs/d4"
+          },
+          "d4": {
+            "$ref": "#/$defs/d5"
+          },
+          "d5": {
+            "$ref": "#/$defs/d6"
+          },
+          "d6": {
+            "$ref": "#/$defs/d7"
+          },
+          "d7": {
+            "$ref": "#/$defs/d8"
+          },
+          "d8": {
+            "$ref": "#/$defs/d9"
+          },
+          "d9": {
+            "$ref": "#/$defs/d10"
+          },
+          "d10": {
+            "$ref": "#/$defs/d11"
+          },
+          "d11": {
+            "$ref": "#/$defs/d12"
+          },
+          "d12": {
+            "$ref": "#/$defs/d13"
+          },
+          "d13": {
+            "$ref": "#/$defs/d14"
+          },
+          "d14": {
+            "$ref": "#/$defs/d15"
+          },
+          "d15": {
+            "$ref": "#/$defs/d16"
+          },
+          "d16": {
+            "$ref": "#/$defs/d17"
+          },
+          "d17": {
+            "$ref": "#/$defs/d18"
+          },
+          "d18": {
+            "$ref": "#/$defs/d19"
+          },
+          "d19": {
+            "$ref": "#/$defs/d20"
+          },
+          "d20": {
+            "$ref": "#/$defs/d21"
+          },
+          "d21": {
+            "$ref": "#/$defs/d22"
+          },
+          "d22": {
+            "$ref": "#/$defs/d23"
+          },
+          "d23": {
+            "$ref": "#/$defs/d24"
+          },
+          "d24": {
+            "$ref": "#/$defs/d25"
+          },
+          "d25": {
+            "$ref": "#/$defs/d26"
+          },
+          "d26": {
+            "$ref": "#/$defs/d27"
+          },
+          "d27": {
+            "$ref": "#/$defs/d28"
+          },
+          "d28": {
+            "$ref": "#/$defs/d29"
+          },
+          "d29": {
+            "$ref": "#/$defs/d30"
+          },
+          "d30": {
+            "$ref": "#/$defs/d31"
+          },
+          "d31": {
+            "$ref": "#/$defs/d32"
+          },
+          "d32": {
+            "type": "string"
+          }
+        }
+      },
+      "problem": "chains more than 32 $ref and in-place keyword steps"
+    },
+    {
+      "label": "multiple meta errors use the smallest code point path",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "z": {
+            "minLength": -1
+          },
+          "A": {
+            "type": 4
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "is not valid JSON Schema at #/properties/A/type: failed the 'anyOf' rule"
+    },
+    {
+      "label": "multiple disconnected meta trees use code point order",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/extra"
+          },
+          "z": {
+            "minLength": -1
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "extra": {
+          "type": 4
+        }
+      },
+      "problem": "is not valid JSON Schema at #/extra/type: failed the 'anyOf' rule"
+    },
+    {
+      "label": "invalid pattern identifies its field",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "pattern": "("
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "is not valid JSON Schema at #/properties/item_id/pattern: failed the 'format' rule"
+    },
+    {
+      "label": "invalid patternProperties identifies its field",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "patternProperties": {
+          "(": {
+            "type": "string"
+          }
+        }
+      },
+      "problem": "is not valid JSON Schema at #/patternProperties: failed the 'format' rule"
+    },
+    {
+      "label": "empty enum is valid and matches no payload",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "enum": []
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": false
+        }
+      ]
+    },
+    {
+      "label": "referenced extension refuses $id",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/extra"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "extra": {
+          "$id": "name",
+          "type": "string"
+        }
+      },
+      "problem": "may only use local references such as #/$defs/Name; $id and $anchor are not supported"
+    },
+    {
+      "label": "referenced extension refuses $anchor",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/extra"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "extra": {
+          "$anchor": "name",
+          "type": "string"
+        }
+      },
+      "problem": "may only use local references such as #/$defs/Name; $id and $anchor are not supported"
+    },
+    {
+      "label": "referenced extension refuses $dynamicRef",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/extra"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "extra": {
+          "$dynamicRef": "#",
+          "type": "string"
+        }
+      },
+      "problem": "may only use local references such as #/$defs/Name; $id and $anchor are not supported"
+    },
+    {
+      "label": "referenced extension refuses $dynamicAnchor",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/extra"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "extra": {
+          "$dynamicAnchor": "name",
+          "type": "string"
+        }
+      },
+      "problem": "may only use local references such as #/$defs/Name; $id and $anchor are not supported"
+    },
+    {
+      "label": "referenced extension checks keyword depth",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/extra"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "extra": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "anyOf": [
+                                            {
+                                              "anyOf": [
+                                                {
+                                                  "anyOf": [
+                                                    {
+                                                      "anyOf": [
+                                                        {
+                                                          "anyOf": [
+                                                            {
+                                                              "anyOf": [
+                                                                {
+                                                                  "anyOf": [
+                                                                    {
+                                                                      "anyOf": [
+                                                                        {
+                                                                          "anyOf": [
+                                                                            {
+                                                                              "anyOf": [
+                                                                                {
+                                                                                  "anyOf": [
+                                                                                    {
+                                                                                      "anyOf": [
+                                                                                        {
+                                                                                          "anyOf": [
+                                                                                            {
+                                                                                              "anyOf": [
+                                                                                                {
+                                                                                                  "anyOf": [
+                                                                                                    {
+                                                                                                      "anyOf": [
+                                                                                                        {
+                                                                                                          "anyOf": [
+                                                                                                            {
+                                                                                                              "anyOf": [
+                                                                                                                {
+                                                                                                                  "anyOf": [
+                                                                                                                    {
+                                                                                                                      "anyOf": [
+                                                                                                                        {
+                                                                                                                          "anyOf": [
+                                                                                                                            {
+                                                                                                                              "anyOf": [
+                                                                                                                                {
+                                                                                                                                  "anyOf": [
+                                                                                                                                    {
+                                                                                                                                      "anyOf": [
+                                                                                                                                        {
+                                                                                                                                          "anyOf": [
+                                                                                                                                            {
+                                                                                                                                              "type": "string"
+                                                                                                                                            }
+                                                                                                                                          ]
+                                                                                                                                        }
+                                                                                                                                      ]
+                                                                                                                                    }
+                                                                                                                                  ]
+                                                                                                                                }
+                                                                                                                              ]
+                                                                                                                            }
+                                                                                                                          ]
+                                                                                                                        }
+                                                                                                                      ]
+                                                                                                                    }
+                                                                                                                  ]
+                                                                                                                }
+                                                                                                              ]
+                                                                                                            }
+                                                                                                          ]
+                                                                                                        }
+                                                                                                      ]
+                                                                                                    }
+                                                                                                  ]
+                                                                                                }
+                                                                                              ]
+                                                                                            }
+                                                                                          ]
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "problem": "nests subschemas more than 32 levels deep"
+    },
+    {
+      "label": "omitted dialect refuses old dependencies",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "dependencies": {
+          "item_id": [
+            "other"
+          ]
+        }
+      },
+      "problem": "payload_schema only supports JSON Schema 2020-12. Convert the schema to 2020-12; omit $schema only if it already follows 2020-12. Found at #/dependencies."
+    },
+    {
+      "label": "omitted dialect refuses old $recursiveRef",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$recursiveRef": "#"
+      },
+      "problem": "payload_schema only supports JSON Schema 2020-12. Convert the schema to 2020-12; omit $schema only if it already follows 2020-12. Found at #/$recursiveRef."
+    },
+    {
+      "label": "omitted dialect refuses old $recursiveAnchor",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$recursiveAnchor": true
+      },
+      "problem": "payload_schema only supports JSON Schema 2020-12. Convert the schema to 2020-12; omit $schema only if it already follows 2020-12. Found at #/$recursiveAnchor."
+    },
+    {
+      "label": "2020-12 declaration still refuses dependencies",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "dependencies": {}
+      },
+      "problem": "payload_schema only supports JSON Schema 2020-12. Convert the schema to 2020-12; omit $schema only if it already follows 2020-12. Found at #/dependencies."
+    },
+    {
+      "label": "old keyword in a referenced extension",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "$ref": "#/extra"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "extra": {
+          "dependencies": {}
+        }
+      },
+      "problem": "payload_schema only supports JSON Schema 2020-12. Convert the schema to 2020-12; omit $schema only if it already follows 2020-12. Found at #/extra/dependencies."
+    },
+    {
+      "label": "old keyword names remain ordinary property and business data names",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "object",
+            "properties": {
+              "dependencies": {
+                "type": "string"
+              },
+              "$recursiveRef": {
+                "type": "string"
+              },
+              "$recursiveAnchor": {
+                "type": "boolean"
+              }
+            },
+            "const": {
+              "dependencies": "x",
+              "$recursiveRef": "#",
+              "$recursiveAnchor": true
+            }
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": {
+              "dependencies": "x",
+              "$recursiveRef": "#",
+              "$recursiveAnchor": true
+            }
+          },
+          "valid": true
+        }
+      ]
+    },
+    {
+      "label": "root empty enum is valid and matches no payload",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false,
+        "enum": []
+      },
+      "problem": null,
+      "payloads": [
+        {
+          "payload": {
+            "item_id": "slot"
+          },
+          "valid": false
+        }
+      ]
+    },
+    {
+      "label": "meta error paths sort supplementary characters by code point",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "😀": {
+            "minimum": "bad"
+          },
+          "": {
+            "minimum": "bad"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "is not valid JSON Schema at #/properties//minimum: failed the 'type' rule"
+    },
+    {
+      "label": "invalid escaped pattern identifies its field",
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "pattern": "\\c"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "problem": "is not valid JSON Schema at #/properties/item_id/pattern: failed the 'format' rule"
+    }
+  ]
+}

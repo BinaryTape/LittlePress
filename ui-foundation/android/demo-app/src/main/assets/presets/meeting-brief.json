@@ -1,0 +1,253 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.c1990fc1ed3af0b5e67225d0269fc99cc2e7835547df6a3c83a50aab1ecf9671",
+  "request_id": "saved.request.c1990fc1ed3af0b5e67225d0269fc99cc2e7835547df6a3c83a50aab1ecf9671",
+  "run_id": "saved.run.c1990fc1ed3af0b5e67225d0269fc99cc2e7835547df6a3c83a50aab1ecf9671",
+  "surface_id": "widget.meeting-brief.ad4fa38e71",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.meeting-brief.ad4fa38e71",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Two decisions need agreement",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "caption_07",
+              "text_08",
+              "result_list_09",
+              "caption_10"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03",
+              "button_06"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_06",
+            "component": "LPButton_Default",
+            "label": "Open meeting notes",
+            "intent": "ghost",
+            "leadingIcon": "file-text",
+            "tapAction": {
+              "event": {
+                "name": "meeting.open_notes",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "meeting-brief"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_07",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v2"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_08",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_09_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "id"
+            },
+            "title": {
+              "path": "title"
+            },
+            "subtitle": {
+              "path": "meta"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_09",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_09_item",
+              "path": "/data/v4"
+            }
+          },
+          {
+            "id": "caption_10",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v5"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Partner review · starts in 25 minutes",
+            "v1": "Two decisions need agreement",
+            "v2": "6 attendees",
+            "v3": "The commercial terms are aligned. Ownership of launch support and analytics remains open.",
+            "v4": [
+              {
+                "id": "item_54f0248b97",
+                "meta": "Open · propose LittlePress solutions",
+                "title": "Launch support owner"
+              },
+              {
+                "id": "item_48140709c1",
+                "meta": "Open · partner requests 24 months",
+                "title": "Analytics retention"
+              },
+              {
+                "id": "item_01c3a80368",
+                "meta": "Agreed · joint announcement",
+                "title": "Marketplace listing"
+              }
+            ],
+            "v5": "Prepared from the agenda, last meeting notes, and the signed draft agreement."
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "meeting-brief"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

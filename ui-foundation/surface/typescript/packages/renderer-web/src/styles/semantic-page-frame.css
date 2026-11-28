@@ -1,0 +1,567 @@
+/* ---------------------------------------------------------------- page frame */
+
+.a2ui-page-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+}
+
+.a2ui-page {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+  background: #fff;
+}
+
+.a2ui-page-landscape { max-width: 720px; }
+.a2ui-page-square { max-width: 620px; }
+
+.a2ui-page-scroll { height: 100%; overflow-y: auto; }
+.a2ui-page-scroll .a2ui-surface { min-height: 100%; }
+
+.a2ui-page-caption {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+  opacity: 0.65;
+}
+
+/* ---------------------------------------------------- semantic calibration */
+
+/* Clipped, not removed: assistive technology still reads what is in here. Put it
+   on a block element — a `display: table` box treats `width` as a minimum and
+   grows to its content instead of shrinking to 1px, which widens the document in
+   any host that does not clip. Tables therefore travel inside this wrapper. */
+.a2ui-visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.a2ui-surface .lp-link-button {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.a2ui-surface .lp-quote-wall {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.a2ui-surface .lp-quote-tile { display: grid; align-content: space-between; gap: 8px; min-width: 0; }
+.a2ui-surface .lp-quote-tile blockquote { margin: 0; font: var(--heading); }
+.a2ui-surface .lp-quote-tile figcaption { display: flex; justify-content: space-between; gap: 8px; }
+
+.a2ui-surface .lp-gallery { display: grid; gap: 8px; margin: 0; min-height: 0; }
+.a2ui-surface .lp-gallery-track { display: grid; grid-auto-flow: column; grid-auto-columns: 88%; gap: 10px; overflow: hidden; min-height: 0; }
+.a2ui-surface .lp-gallery-item { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 5px; min-width: 0; min-height: 0; }
+
+.a2ui-surface .lp-insight { display: grid; gap: 8px; border-left: 3px solid var(--accent); }
+.a2ui-surface .lp-insight-tension,
+.a2ui-surface .lp-insight-warning { border-left-color: var(--warn); }
+
+.a2ui-surface .lp-transcript { display: grid; gap: 0; border-top: 1px solid var(--hairline); }
+.a2ui-surface .lp-transcript-turn { display: grid; gap: 5px; padding: 9px 0; border-bottom: 1px solid var(--hairline); }
+.a2ui-surface .lp-transcript-turn header { display: flex; gap: 10px; align-items: baseline; }
+
+.a2ui-surface .lp-chart-frame { display: grid; gap: 8px; margin: 0; min-height: 0; }
+/* The rows share one set of columns. A row with a grid of its own gave the label a
+   fixed share, so "OBSERVABILITY" ran into its bar, and sized the value column per
+   row, so the bars neither started nor ended on one line. The label column follows
+   the longest label and the track keeps a floor. */
+.a2ui-surface .lp-signal-bars { display: grid; gap: 7px 8px; grid-template-columns: minmax(58px, auto) minmax(80px, 1fr) auto; }
+.a2ui-surface .lp-signal-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: 8px; align-items: center; }
+.a2ui-surface .lp-signal-track { height: 8px; overflow: hidden; background: var(--surface-2); }
+.a2ui-surface .lp-signal-track i { display: block; height: 100%; background: var(--accent); }
+
+.a2ui-surface .lp-trend { min-width: 0; }
+/* The plot stretches to the card's width, so anything drawn inside it stretches
+   too. The box is the stretched plot's frame; markers are laid over it in the
+   plot's own coordinates and sized in px, so they stay round at every width. */
+.a2ui-surface .lp-trend-plot-box { position: relative; min-width: 0; }
+.a2ui-surface .lp-trend-plot { display: block; width: 100%; height: 124px; overflow: visible; }
+.a2ui-surface .lp-chart-marker {
+  position: absolute;
+  width: var(--lp-marker-size);
+  height: var(--lp-marker-size);
+  translate: -50% -50%;
+  border-radius: 50%;
+  /* The SVG points carried a 2px surface stroke, centred on the edge: 1px of it
+     sat outside the fill, which is what this ring reproduces. */
+  box-shadow: 0 0 0 1px var(--surface);
+}
+.a2ui-surface .lp-chart-marker.variant { background: var(--ink-2); }
+.a2ui-surface .lp-chart-marker.accent { background: var(--accent); }
+.a2ui-surface .lp-chart-grid { stroke: var(--hairline); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.a2ui-surface .lp-chart-line-underlay {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.a2ui-surface .lp-chart-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.a2ui-surface .lp-chart-line.accent { stroke: var(--accent); }
+.a2ui-surface .lp-trend-endpoints { display: flex; justify-content: space-between; gap: 12px; }
+.a2ui-surface .lp-trend-endpoints span { display: grid; gap: 1px; min-width: 0; }
+.a2ui-surface .lp-trend-endpoints span:last-child { text-align: right; }
+.a2ui-surface .lp-trend-endpoints b { font: var(--heading); font-variant-numeric: tabular-nums; }
+.a2ui-surface .lp-trend-endpoints small { font: var(--caption); color: var(--muted); }
+
+/* Bar and line charts (S42, S43), for one or several series.
+
+   Both share one chart language with the rest of this section: a row grid with
+   a 7px rhythm and an 8px square track on surface-2 for horizontal bars, the
+   line plot box with hairline rules, meta type for every label and value. One
+   unnamed series draws without a legend. Extra series add a legend, a dash
+   pattern per line, and — only when direct labels no longer fit — a value axis.
+
+   Bar ends: the end that sits on the axis is always square. Horizontal bars
+   are the 8px track, square at both ends on every platform (Compose and
+   SwiftUI draw the same). Only a vertical column rounds its free end: the top
+   of a positive column, the bottom of a negative one. */
+.a2ui-surface .lp-series-chart { --lp-series-height: 116px; --lp-series-lane: 8px; min-width: 0; container-type: inline-size; }
+.a2ui-surface .lp-series-1 { --lp-series-color: var(--series-1); }
+.a2ui-surface .lp-series-2 { --lp-series-color: var(--series-2); }
+.a2ui-surface .lp-series-3 { --lp-series-color: var(--series-3); }
+.a2ui-surface .lp-series-4 { --lp-series-color: var(--series-4); }
+
+/* The legend sits in the caption type role, like every other chart note. */
+.a2ui-surface .lp-series-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; font: var(--caption); color: var(--muted); }
+.a2ui-surface .lp-series-key { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.a2ui-surface .lp-series-key > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a2ui-surface .lp-series-chip { width: 8px; height: 8px; flex: none; background: var(--lp-series-color); }
+.a2ui-surface .lp-series-swatch { width: 18px; height: 8px; flex: none; overflow: visible; }
+.a2ui-surface .lp-series-unit { font: var(--caption); color: var(--muted); }
+.a2ui-surface :is(.lp-series-tick, .lp-series-row-labels span) { font: var(--meta); letter-spacing: var(--meta-tracking); color: var(--muted); font-variant-numeric: tabular-nums; }
+.a2ui-surface .lp-series-gridline { position: absolute; border: 0 solid var(--hairline); }
+
+/* ---- horizontal bars: one row per category, with one lane per series ---- */
+/* Lanes sit 7px apart, and the gap between categories is double that, so a
+   group reads as a group. */
+/* The rows share one set of columns, so every bar starts on the same line and
+   every track ends on the same line however long a label or a value is. A row
+   with a grid of its own sizes `auto` per row, and the bars stop being comparable. */
+.a2ui-surface .lp-series-rows { gap: 14px 8px; grid-template-columns: minmax(58px, 0.8fr) minmax(80px, 2fr) auto; }
+.a2ui-surface .lp-series-rows > :is(.lp-signal-row, .lp-series-scale) { grid-column: 1 / -1; grid-template-columns: subgrid; }
+.a2ui-surface .lp-series-row { align-items: center; }
+.a2ui-surface .lp-series-lanes,
+.a2ui-surface .lp-series-values { display: grid; grid-auto-rows: var(--lp-series-lane); gap: 7px; min-width: 0; }
+.a2ui-surface .lp-series-values { justify-items: end; }
+.a2ui-surface .lp-series-values b { line-height: var(--lp-series-lane); font-variant-numeric: tabular-nums; }
+.a2ui-surface .lp-series-lanes .lp-signal-track { position: relative; }
+.a2ui-surface .lp-series-lanes i { position: absolute; top: 0; bottom: 0; left: var(--lp-bar-start); width: var(--lp-bar-size); height: auto; background: var(--lp-series-color); }
+/* Stacked segments touch, so a surface-coloured hairline keeps the boundary
+   readable even when two neighbouring series read as one block. */
+.a2ui-surface .lp-series-lanes i.stacked + i.stacked { box-shadow: -1px 0 0 var(--surface); }
+/* The scale reuses the row grid so its ticks line up with the tracks above. */
+.a2ui-surface .lp-series-scale { display: grid; grid-template-columns: minmax(58px, 0.8fr) minmax(80px, 2fr) auto; gap: 8px; }
+.a2ui-surface .lp-series-scale-track { position: relative; height: 14px; min-width: 0; }
+.a2ui-surface .lp-series-scale-track .lp-series-tick { position: absolute; top: 1px; left: var(--lp-tick); translate: -50% 0; white-space: nowrap; }
+.a2ui-surface .lp-series-scale-track .lp-series-tick:first-of-type { translate: 0 0; }
+.a2ui-surface .lp-series-scale-track .lp-series-tick:last-of-type { translate: -100% 0; }
+.a2ui-surface .lp-series-scale .lp-series-unit { align-self: start; white-space: nowrap; }
+
+/* ---- vertical bars: thin columns over hairline rules ---- */
+.a2ui-surface .lp-series-plot.vertical { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 6px; min-width: 0; }
+.a2ui-surface .lp-series-plot.vertical.bare { grid-template-columns: minmax(0, 1fr); }
+.a2ui-surface .lp-series-plot.vertical > .lp-series-unit { grid-column: 1 / -1; text-align: end; }
+/* A hidden copy of the widest tick gives the gutter a real width, so no label
+   can hang outside the card's content box. */
+.a2ui-surface .lp-series-axis { position: relative; height: var(--lp-series-height); }
+.a2ui-surface .lp-series-axis .lp-series-tick { position: absolute; right: 0; bottom: var(--lp-tick); translate: 0 50%; white-space: nowrap; }
+.a2ui-surface .lp-series-axis .lp-series-gutter { position: static; display: block; visibility: hidden; translate: none; }
+.a2ui-surface .lp-series-area { position: relative; height: var(--lp-series-height); min-width: 0; }
+.a2ui-surface .lp-series-plot.vertical .lp-series-gridline { left: 0; right: 0; bottom: var(--lp-tick); border-top-width: 1px; }
+.a2ui-surface .lp-series-plot.vertical .lp-series-gridline.zero { border-top-color: var(--ink-2); }
+.a2ui-surface .lp-series-bands { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--lp-series-count), minmax(0, 1fr)); }
+.a2ui-surface .lp-series-band { display: flex; justify-content: center; align-items: stretch; gap: 4px; padding-inline: 5px; min-width: 0; }
+/* Labelled bars keep at least 16px apart, more when the widest value label needs it: a label is
+   centred over an 18px bar, so the gap is its width (digits of the meta font, 1ch each) less
+   the bar, plus 6px of air. The band itself draws no text; the font only sizes the ch unit. */
+.a2ui-surface .lp-series-plot.labelled .lp-series-band { font: var(--meta); gap: max(16px, calc(var(--lp-value-chars, 0) * 1ch - 12px)); }
+.a2ui-surface .lp-series-slot { position: relative; flex: 0 1 18px; min-width: 0; }
+.a2ui-surface .lp-series-chart-bar.stacked .lp-series-slot { flex-basis: 24px; }
+/* Square on the zero line, rounded only on the free end away from it: the top
+   of a positive column, the bottom of a negative one. `roundedBarEnd` picks the
+   end, and in a stack only the outermost segment on each side of zero gets one. */
+.a2ui-surface .lp-series-bar { position: absolute; left: 0; right: 0; bottom: var(--lp-bar-start); height: var(--lp-bar-size); border-radius: 0; background: var(--lp-series-color); }
+.a2ui-surface .lp-series-bar.round-top { border-radius: 3px 3px 0 0; }
+.a2ui-surface .lp-series-bar.round-bottom { border-radius: 0 0 3px 3px; }
+.a2ui-surface .lp-series-bar.stacked + .lp-series-bar.stacked { box-shadow: 0 -1px 0 var(--surface); }
+.a2ui-surface .lp-series-bar b { position: absolute; bottom: 100%; left: 50%; translate: -50% -3px; font: var(--meta); letter-spacing: var(--meta-tracking); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Row labels are never truncated, never broken inside a word and never rotated:
+   `rowLabelLayout` compares the widest label, and then the widest unbreakable run
+   inside it, with the column the narrowest card gives it. A label that fits keeps
+   one line; a longer one wraps onto at most two lines, each centred in its own
+   column so it stays over the bars it names; one that needs a third line, or whose
+   own word will not fit, turns the whole chart sideways (`.labels-wide`), where
+   each category owns a row.
+
+   `word-break: normal` is what lets a CJK label take a second line: it writes no
+   spaces, so `keep-all` left it a single unbreakable run. Latin words still never
+   break, because `overflow-wrap` stays `normal`. */
+.a2ui-surface .lp-series-row-labels { grid-column: -2 / -1; display: grid; grid-template-columns: repeat(var(--lp-series-count), minmax(0, 1fr)); text-align: center; align-items: start; }
+.a2ui-surface .lp-series-row-labels span { min-width: 0; padding-inline: 2px; overflow-wrap: normal; word-break: normal; line-height: 1.2; }
+/* Turned sideways for its labels, not by request: the label column follows the
+   text and the track keeps a floor so it cannot collapse. */
+.a2ui-surface .lp-series-chart-bar.labels-wide .lp-series-rows { grid-template-columns: minmax(58px, auto) minmax(72px, 1fr) auto; }
+
+/* ---- lines: one plot box, one stroke, dash and point set per series ---- */
+/* Only a series-tagged mark is recoloured; a single-series chart keeps the
+   accent stroke and ink-2 / accent points untouched. */
+.a2ui-surface .lp-chart-line:is(.lp-series-1, .lp-series-2, .lp-series-3, .lp-series-4) { stroke: var(--lp-series-color); }
+.a2ui-surface .lp-chart-marker:is(.lp-series-1, .lp-series-2, .lp-series-3, .lp-series-4) { background: var(--lp-series-color); }
+.a2ui-surface .lp-series-endpoints .lp-series-endpoint { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.a2ui-surface .lp-series-endpoints .lp-series-endpoint b { color: var(--lp-series-color, var(--ink)); }
+.a2ui-surface .lp-series-endpoints .lp-series-endpoint small { font: var(--caption); color: var(--muted); }
+.a2ui-surface .lp-series-endpoints span:last-child .lp-series-endpoint { justify-content: end; }
+.a2ui-surface .lp-series-stroke { fill: none; stroke: var(--lp-series-color); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+
+/* ---- areas (S44): a line with the space beneath it filled ---- */
+/* A flat low-opacity fill of the same ordered colour — no gradient, no shadow —
+   closed on the baseline, so the shape sits flat the way a bar does. The seam is
+   a surface-coloured stroke under every edge, so two stacked bands never meet
+   colour to colour and an overlaid edge stays readable over the band below. */
+.a2ui-surface .lp-series-area { fill: var(--lp-series-color); fill-opacity: 0.2; stroke: none; }
+.a2ui-surface .lp-series-chart-area.stacked .lp-series-area { fill-opacity: 0.28; }
+.a2ui-surface .lp-series-seam { fill: none; stroke: var(--surface); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+
+/* ---- shares (S45): a ring, and every slice named with its own value ---- */
+.a2ui-surface .lp-pie-body { display: grid; gap: 12px; justify-items: center; align-items: center; min-width: 0; }
+.a2ui-surface .lp-pie-plot { display: block; width: min(100%, 148px); height: auto; }
+/* Slices touch, so each one carries a surface-coloured hairline of its own. */
+.a2ui-surface .lp-pie-slice { fill: var(--lp-series-color); stroke: var(--surface); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.a2ui-surface .lp-pie-slice.dim { fill-opacity: 0.55; }
+/* The list stays a readable column: on a wide card the value must not drift a
+   card-width away from the name it belongs to. */
+.a2ui-surface .lp-pie-labels { display: grid; gap: 5px; justify-self: start; width: min(100%, 320px); min-width: 0; font: var(--caption); color: var(--muted); }
+.a2ui-surface .lp-pie-labels > .lp-series-unit { justify-self: end; }
+.a2ui-surface .lp-pie-label { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.a2ui-surface .lp-pie-label > span { min-width: 0; overflow-wrap: normal; }
+.a2ui-surface .lp-pie-label.dim .lp-series-chip { opacity: 0.55; }
+.a2ui-surface .lp-pie-label b { margin-left: auto; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Wide enough for the ring and the list side by side; narrower, they stack. */
+@container (min-width: 380px) {
+  .a2ui-surface .lp-pie-body { grid-template-columns: 148px minmax(0, 1fr); gap: 16px; }
+}
+
+/* ---- rings (S46): the horizontal bar groove bent into a circle ---- */
+/* Same 8px weight and surface-2 groove as a horizontal bar, and every arc ends
+   square: a rounded cap would read as more value than the number carries. */
+.a2ui-surface :is(.lp-radial-track, .lp-radial-arc) { fill: none; stroke-width: 8; vector-effect: non-scaling-stroke; }
+.a2ui-surface .lp-radial-track { stroke: var(--surface-2); }
+.a2ui-surface .lp-radial-arc { stroke: var(--lp-series-color); stroke-linecap: butt; }
+
+/* ---- radar (S16): one face per series ---- */
+/* The second face is told apart by its dash pattern and a lighter fill, so two
+   series stay separable where the pack's own colours sit close together. */
+.a2ui-surface .lp-radar-face { fill: var(--lp-series-color); fill-opacity: 0.26; stroke: var(--lp-series-color); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.a2ui-surface .lp-radar-face.lp-series-2 { fill-opacity: 0.12; }
+/* The row under the chart only appears when a name could not be placed beside
+   its own vertex, and then every name is in it. */
+.a2ui-surface .lp-series-chart-radar .lp-chart-legend { justify-content: center; }
+/* Axis names are drawn inside the plot, so they take the meta role's `fill`
+   rather than its `color`; they keep the case the author wrote them in. */
+.a2ui-surface .lp-radar-axis { font: var(--meta); fill: var(--muted); }
+/* One axis per row, with one value column per series. The heads repeat the
+   series names so two columns of numbers are never anonymous. */
+.a2ui-surface .lp-radar-values { display: grid; gap: 5px; width: min(100%, 320px); margin-inline: auto; font: var(--caption); color: var(--muted); }
+.a2ui-surface .lp-radar-values > .lp-series-unit { justify-self: end; }
+.a2ui-surface .lp-radar-value { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--lp-radar-columns, 1), minmax(var(--lp-radar-column, 38px), max-content)); gap: 4px 10px; align-items: baseline; }
+.a2ui-surface .lp-radar-value > span { min-width: 0; overflow-wrap: normal; }
+.a2ui-surface .lp-radar-value b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: end; overflow-wrap: normal; }
+.a2ui-surface .lp-radar-value.head b { color: var(--muted); font-weight: inherit; }
+
+/* ---- scatter chart (S47): two value axes and one marker per row and series ---- */
+/* The vertical bar plot's frame: ticks in a gutter on the leading edge, hairline
+   rules across the plot, and the x ticks under it on the horizontal scale's
+   track. The x axis name sits under its ticks where the unit sits above. */
+.a2ui-surface .lp-series-chart-scatter { --lp-series-height: 160px; }
+/* Points and x ticks keep half a marker clear of each end of the rules, so a
+   point on the first or last tick is drawn whole. */
+.a2ui-surface .lp-scatter-points { position: absolute; inset: 0 6px; }
+.a2ui-surface .lp-scatter-axes .lp-scatter-x-ticks { grid-column: -2 / -1; margin-inline: 6px; }
+/* `scatterXTicks` says how each label sits on its tick: a lone tick is centred. */
+.a2ui-surface .lp-scatter-axes .lp-scatter-x-ticks .lp-series-tick.start { translate: 0 0; }
+.a2ui-surface .lp-scatter-axes .lp-scatter-x-ticks .lp-series-tick.center { translate: -50% 0; }
+.a2ui-surface .lp-scatter-axes .lp-scatter-x-ticks .lp-series-tick.end { translate: -100% 0; }
+.a2ui-surface .lp-scatter-axes .lp-scatter-x-name { grid-column: -2 / -1; text-align: end; }
+/* A marker is HTML over the plot, sized in px, so it keeps its shape at every
+   width. The surface-coloured ring, painted under the fill, keeps two
+   overlapping points readable as two. */
+.a2ui-surface .lp-scatter-mark {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  translate: -50% 50%;
+  overflow: visible;
+}
+.a2ui-surface :is(.lp-scatter-mark, .lp-scatter-swatch) .lp-scatter-mark-shape {
+  fill: var(--lp-series-color, var(--accent));
+  stroke: var(--surface);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  /* `.lp-series-area` is also the area chart's fill class; nothing of it carries over. */
+  fill-opacity: 1;
+}
+.a2ui-surface .lp-scatter-mark.accent .lp-scatter-mark-shape { fill: var(--accent); }
+.a2ui-surface .lp-scatter-swatch { width: 10px; height: 10px; }
+.a2ui-surface .lp-scatter-swatch .lp-scatter-mark-shape { stroke: none; }
+
+/* ---- scatter (S17): the quadrant plot, tinted only for variant="quadrant" ---- */
+/* The quadrant tint belongs to variant="quadrant"; a scatter is a bare plot. */
+.a2ui-surface .lp-scatter-plot:not(.quadrant) { background: none; }
+.a2ui-surface .lp-scatter-plot { min-height: 176px; margin-block: 22px 26px; }
+/* A point carries its weight as its size and a surface-coloured hairline, so two
+   overlapping markers still read as two. */
+.a2ui-surface .lp-scatter-point {
+  position: absolute;
+  width: var(--lp-point-size);
+  height: var(--lp-point-size);
+  translate: -50% 50%;
+  border-radius: 50%;
+  background: var(--lp-series-color);
+  box-shadow: 0 0 0 1px var(--surface);
+}
+/* A name sits above its point by default and flips below or to one side when
+   an edge or another name is in the way; `scatterLabels` picks the side and
+   drops a name it cannot place at all, so nothing is ever clipped. */
+.a2ui-surface .lp-scatter-name { position: absolute; translate: -50% calc(-1 * var(--lp-name-gap)); width: max-content; font: var(--meta); letter-spacing: var(--meta-tracking); text-transform: uppercase; color: var(--muted); overflow-wrap: normal; white-space: nowrap; text-align: center; }
+.a2ui-surface .lp-scatter-name.start { translate: 0 calc(-1 * var(--lp-name-gap)); text-align: start; }
+.a2ui-surface .lp-scatter-name.end { translate: -100% calc(-1 * var(--lp-name-gap)); text-align: end; }
+/* Below: the name's own height plus the clearance, so its top edge clears the marker. */
+.a2ui-surface .lp-scatter-name.below { translate: -50% calc(100% + var(--lp-name-gap)); }
+.a2ui-surface .lp-scatter-name.below.start { translate: 0 calc(100% + var(--lp-name-gap)); }
+.a2ui-surface .lp-scatter-name.below.end { translate: -100% calc(100% + var(--lp-name-gap)); }
+
+.a2ui-surface .lp-radar-visual { min-height: 0; display: grid; place-items: center; }
+/* One drawn size at every card width, the way the share and ring charts keep
+   theirs: the box is laid out at one user unit per pixel, so the axis names
+   render at the size the placement model measured them at instead of growing
+   with the card. A host narrower than the box scales the whole drawing down
+   rather than pushing a name out of it. */
+.a2ui-surface .lp-radar-plot { display: block; width: 100%; max-width: 310px; height: auto; }
+.a2ui-surface .lp-chart-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); font: var(--meta); }
+
+.a2ui-surface .lp-quadrant-plot {
+  position: relative;
+  min-height: 150px;
+  /* The leading margin is the y-axis label's gutter: the label hangs in it, so
+     the figure's box has to be wide enough to hold it. Bottom margin must exceed
+     the hanging x-axis label (5px offset + one meta line), or the label
+     overprints the legend row that follows in flow. */
+  --lp-axis-gutter: 24px;
+  margin: 0 16px 24px var(--lp-axis-gutter);
+  border-left: 1px solid var(--ink-2);
+  border-bottom: 1px solid var(--ink-2);
+  background:
+    linear-gradient(to right, transparent calc(50% - 0.5px), var(--hairline) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), var(--hairline) 50%, transparent calc(50% + 0.5px));
+}
+.a2ui-surface .lp-quadrant-x { position: absolute; top: calc(100% + 5px); right: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: var(--meta); color: var(--muted); }
+/* One line, inside the gutter, inside the plot's own height: a wrapped vertical
+   label used to grow past the card's left edge and be cut off by the host. */
+.a2ui-surface .lp-quadrant-y {
+  position: absolute;
+  right: calc(100% + 5px);
+  top: 0;
+  max-width: calc(var(--lp-axis-gutter) - 5px);
+  max-height: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: var(--meta);
+  color: var(--muted);
+  writing-mode: vertical-rl;
+}
+
+.a2ui-surface .lp-diverging { min-width: 0; }
+.a2ui-surface .lp-diverging > .lp-series-unit { text-align: end; }
+.a2ui-surface .lp-diverging-poles { display: flex; justify-content: space-between; gap: 12px; font: var(--meta); color: var(--muted); }
+/* Pole labels must shrink, never widen the chart: a long label once pushed the
+   row to 812px inside a 295px widget (zh audit 2026-08-03). */
+.a2ui-surface .lp-diverging-poles > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a2ui-surface .lp-diverging-row { display: grid; grid-template-columns: minmax(40px, 1fr) minmax(54px, auto) minmax(40px, 1fr); gap: 7px; align-items: center; }
+.a2ui-surface .lp-diverging-left,
+.a2ui-surface .lp-diverging-right { display: flex; align-items: center; gap: 4px; height: 12px; font: var(--meta); }
+.a2ui-surface .lp-diverging-left { justify-content: end; }
+.a2ui-surface .lp-diverging-left i,
+.a2ui-surface .lp-diverging-right i { height: 8px; background: var(--ink-2); }
+.a2ui-surface .lp-diverging-left i { order: -1; }
+.a2ui-surface .lp-diverging-right i { background: var(--accent); }
+
+.a2ui-surface .lp-comparison-table { display: grid; gap: 8px; margin: 0; overflow: hidden; }
+/* Label column 120px + 110px per value column; when that exceeds the host the table scrolls sideways. */
+.a2ui-surface .lp-comparison-table table {
+  width: 100%;
+  min-width: calc(120px + var(--lp-table-columns, 3) * 110px);
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--caption);
+}
+/* A column that does not fit has to stay reachable: the scroller takes focus so
+   arrow keys move it, and it draws its own bar rather than relying on the
+   platform's overlay one, which is invisible until something already scrolls. */
+.a2ui-surface .lp-comparison-table .lp-comparison-scroll {
+  /* The containing block for the visually hidden "previous:" prefixes: without it they are
+     placed against the page, outside the scroller, and widen the whole page sideways. */
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  /* No trailing fade: it was tried as a second cue for "more to the right" and read
+     as a grey smear over the last column (2026-09-22). The scroller's own
+     bar and its focus stop stay. */
+}
+/* Chromium (and so Electron hosts such as DeepSeek Harness Desktop) ignores the
+   ::-webkit-scrollbar rules below once `scrollbar-width` or `scrollbar-color` is set,
+   and on macOS falls back to the overlay bar that stays invisible until the table is
+   already scrolling. The standard properties are therefore only for browsers without
+   those rules, such as Firefox. */
+@supports not selector(::-webkit-scrollbar) {
+  .a2ui-surface .lp-comparison-table .lp-comparison-scroll { scrollbar-width: thin; scrollbar-color: var(--ink-2) var(--surface-2); }
+}
+.a2ui-surface .lp-comparison-table .lp-comparison-scroll::-webkit-scrollbar { height: 6px; }
+.a2ui-surface .lp-comparison-table .lp-comparison-scroll::-webkit-scrollbar-track { background: var(--surface-2); border-radius: 3px; }
+.a2ui-surface .lp-comparison-table .lp-comparison-scroll::-webkit-scrollbar-thumb { background: var(--ink-2); border-radius: 3px; }
+/* The figure clips, so the focus ring is drawn inside the scroller's own box. */
+.a2ui-surface .lp-comparison-table .lp-comparison-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+/* The row labels, and the empty corner above them, stay put while the value columns scroll. */
+.a2ui-surface .lp-comparison-table :is(th[scope="row"], thead th:first-child) { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+/* Columns are fixed at 110px, so a long unbroken value (an order ID, a SKU) wraps onto
+   another line. Clipping it would show a shorter number that still looks complete. */
+.a2ui-surface .lp-comparison-table :is(th, td) { padding: 7px 6px; border-bottom: 1px solid var(--hairline); text-align: start; overflow: hidden; overflow-wrap: anywhere; }
+/* A value column's header lines up with its cells (`columnAlignment`): text columns centre both,
+   a column whose every value is a number puts both at the line's end, with tabular figures.
+   `end`, not `right`, so a right-to-left page mirrors it. The row labels stay at the start. */
+.a2ui-surface .lp-comparison-table .text { text-align: center; }
+.a2ui-surface .lp-comparison-table .numeric { text-align: end; font-variant-numeric: tabular-nums; }
+.a2ui-surface .lp-comparison-table .highlight { color: var(--accent); font-weight: 700; background: var(--accent-soft); }
+/* `tone`: a status cell ("Submitted", "Missing") drawn as a badge in the chip tone colours, a light
+   pill in every mode as a chip is. The text states the status, so the colour is a second signal,
+   never the only one. */
+.a2ui-surface .lp-comparison-table .lp-comparison-tone { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 1px 7px; border: 1px solid var(--hairline); border-radius: var(--radius-pill); color: var(--ink-2); vertical-align: top; }
+.a2ui-surface .lp-comparison-table .lp-comparison-tone[data-tone="accent"] { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.a2ui-surface .lp-comparison-table .lp-comparison-tone[data-tone="info"] { color: var(--tone-info-fg); background: var(--tone-info-bg); border-color: var(--tone-info-border); }
+.a2ui-surface .lp-comparison-table .lp-comparison-tone[data-tone="positive"] { color: var(--tone-success-fg); background: var(--tone-success-bg); border-color: var(--tone-success-border); }
+.a2ui-surface .lp-comparison-table .lp-comparison-tone[data-tone="warning"] { color: var(--tone-warning-fg); background: var(--tone-warning-bg); border-color: var(--tone-warning-border); }
+.a2ui-surface .lp-comparison-table .lp-comparison-tone[data-tone="danger"] { color: var(--tone-danger-fg); background: var(--tone-danger-bg); border-color: var(--tone-danger-border); }
+/* A column's `unit`: a smaller, secondary line under the header label, lined up with the column. */
+.a2ui-surface .lp-comparison-table .lp-comparison-unit { display: block; font-size: calc(11px * var(--lp-text-zoom, 1)); font-weight: 400; color: var(--muted); }
+/* `previous`: the prior period as a smaller, secondary second line under the value. */
+.a2ui-surface .lp-comparison-table .lp-comparison-previous { display: block; font-size: calc(11px * var(--lp-text-zoom, 1)); font-weight: 400; color: var(--muted); }
+
+.a2ui-surface .lp-offer { display: flex; align-items: stretch; gap: 12px; }
+.a2ui-surface .lp-offer-media { width: min(38%, 150px); flex: none; }
+.a2ui-surface .lp-offer-body { display: grid; align-content: start; gap: 7px; min-width: 0; flex: 1; }
+.a2ui-surface .lp-offer-price { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.a2ui-surface .lp-offer-price del { color: var(--muted); }
+.a2ui-surface .lp-offer-price strong { color: var(--accent); font: var(--heading); }
+
+.a2ui-surface .lp-step-flow { display: grid; gap: 8px; }
+.a2ui-surface .lp-step-flow ol { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.a2ui-surface .lp-step-flow li { position: relative; display: grid; grid-template-columns: 25px minmax(0, 1fr); gap: 9px; padding: 7px 0; }
+.a2ui-surface .lp-step-flow li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 31px; bottom: -5px; width: 1px; background: var(--hairline); }
+.a2ui-surface .lp-step-marker { width: 25px; height: 25px; border: 1px solid var(--hairline); border-radius: 50%; color: var(--muted); font: 600 10px/23px var(--sys-mono); text-align: center; }
+.a2ui-surface .lp-step-flow li[data-state="done"] .lp-step-marker,
+.a2ui-surface .lp-step-flow li[data-state="current"] .lp-step-marker { border-color: var(--accent); color: var(--accent); }
+.a2ui-surface .lp-step-flow li[data-state="done"] .lp-step-marker {
+  background: var(--accent-soft);
+  font-size: 0;
+}
+.a2ui-surface .lp-step-flow li[data-state="done"] .lp-step-marker::after {
+  content: "\2713";
+  font: 700 12px/23px var(--sys-sans);
+}
+.a2ui-surface .lp-step-flow li[data-state="current"] .lp-step-marker {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+.a2ui-surface .lp-step-flow li[data-state="current"] .lp-heading { color: var(--accent); }
+.a2ui-surface .lp-step-flow li[data-state="pending"] { color: var(--muted); }
+/* A step that failed keeps its accent ring and swaps its number for "!". */
+.a2ui-surface .lp-step-flow li[data-state="error"] .lp-step-marker { border-color: var(--accent); color: var(--accent); font-size: 0; }
+.a2ui-surface .lp-step-flow li[data-state="error"] .lp-step-marker::after { content: "!"; font: 700 12px/23px var(--sys-sans); }
+/* The strip unit heads the values from the right, like the list beside a pie or ring. */
+.a2ui-surface .lp-metric-strip > .lp-series-unit { justify-self: end; }
+
+.a2ui-surface .lp-countdown { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+/* The date badge must never starve the countdown: badge caps at 45% and
+   ellipsizes; the main column keeps a floor so the value cannot hit 0 width
+   (zh audit 2026-08-03: a long badge left title and value at width 0). */
+.a2ui-surface .lp-datebadge { flex: none; max-width: 45%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.a2ui-surface .lp-countdown-main { display: grid; gap: 3px; min-width: 88px; flex: 1; }
+.a2ui-surface .lp-countdown-value { font: var(--stat); color: var(--ink); white-space: nowrap; }
+
+.a2ui-surface .lp-versus-card { display: grid; gap: 8px; }
+.a2ui-surface .lp-versus { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; color: #fff; text-align: center; }
+.a2ui-surface .lp-versus button { display: grid; place-items: center; gap: 5px; min-height: 74px; padding: 13px 8px; border: 0; color: inherit; font: var(--heading); }
+.a2ui-surface .lp-versus .side-a { background: var(--team-a); }
+.a2ui-surface .lp-versus .side-b { background: var(--team-b); }
+
+.a2ui-surface .lp-comments { display: grid; gap: 0; }
+.a2ui-surface .lp-comment-tabs { display: flex; gap: 16px; border-bottom: 1px solid var(--hairline); font: var(--meta); }
+.a2ui-surface .lp-comment-tabs span { padding: 7px 0; }
+.a2ui-surface .lp-comment-tabs .active { color: var(--accent); border-bottom: 2px solid var(--accent); }
+.a2ui-surface .lp-comment-row { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 9px; padding: 9px 0; border-bottom: 1px solid var(--hairline); }
+.a2ui-surface .lp-comment-row > div { display: grid; gap: 4px; min-width: 0; }
+
+.a2ui-surface .lp-share-composer { display: grid; grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1.4fr); gap: 14px; padding: 14px; background: var(--surface-2); }
+.a2ui-surface .lp-share-copy { display: grid; align-content: center; gap: 9px; min-width: 0; }
+.a2ui-surface .lp-share-copy blockquote { margin: 0; font: var(--title); }
+.a2ui-surface .lp-qr { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--hairline); background: var(--bg); color: var(--ink); font: 700 9px var(--sys-mono); }
+
+.a2ui-surface .lp-sponsor { display: grid; gap: 9px; border-top: 3px solid var(--ink); }
+.a2ui-surface .lp-product { display: grid; gap: 8px; min-width: 0; }
+
+@media (max-width: 480px) {
+  .a2ui-surface .lp-quote-wall { grid-template-columns: 1fr; }
+  .a2ui-surface .lp-offer { display: grid; grid-template-columns: minmax(80px, 0.7fr) minmax(0, 1.3fr); }
+  .a2ui-surface .lp-offer-media { width: 100%; }
+}
+
+/* ------------------------------------------------------- layout containers */
+
+.a2ui-layout-page {
+  display: flow-root;
+}
+
+.a2ui-layout-slot,
+.a2ui-degraded-container {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}

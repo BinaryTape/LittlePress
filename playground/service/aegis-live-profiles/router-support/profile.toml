@@ -1,0 +1,98 @@
+name = "Device support · home Wi-Fi router"
+large = false
+description = "A broadband customer's router shows a red light. The assistant walks them through it and draws their own router's back panel and lights, marking what to check. The router model and its layout are invented for this demo."
+starters = [
+  "A red light on my router keeps blinking and nothing loads",
+  "My internet light is red and nothing loads",
+  "How do I connect my new printer to Wi-Fi?",
+  "Where can I find the Wi-Fi password?",
+]
+
+[user]
+name = "Mr. Chen"
+plan = "Home fibre 500M"
+router = "LinkHome AX3 (demo model), installed 2025-03, placed in the living room next to the fibre box"
+skill = "comfortable with a phone, has never opened a router's settings page"
+devices = "two phones, a laptop, a TV, a wireless printer bought last week"
+
+# The customer's own product and account data. The agent reads it with its data tool;
+# nothing about the device should come from anywhere else.
+[data.device]
+model = "LinkHome AX3 (demo model, not a real product)"
+front_lights_left_to_right = ["Power", "Internet", "Wi-Fi", "LAN", "WPS"]
+back_panel_left_to_right = ["Power socket (round, black)", "On/Off button", "Reset pinhole", "WAN port (blue, labelled 'Internet')", "LAN 1 (yellow)", "LAN 2 (yellow)", "LAN 3 (yellow)", "WPS button (white, on the right edge)"]
+label_underneath = "A sticker under the router shows the Wi-Fi name (SSID) and the Wi-Fi password ('Wireless Key', 8 characters)."
+
+[data.lights]
+power = "Steady green: on. Off: no power."
+internet = "Steady green: connected. Blinking green: connecting, wait up to 2 minutes. Blinking red: no signal from the fibre box. Steady red: account or line problem, call support."
+wifi = "Steady or blinking green: Wi-Fi is on. Off: Wi-Fi is switched off."
+lan = "Green when a cable device is connected."
+wps = "Blinking green for 2 minutes after the WPS button is pressed; steady green for 5 seconds when a device joins."
+
+[data.account]
+status = "active, no unpaid bill"
+area_outage = "none reported in the customer's area today"
+last_visit = "2025-03-14 installation"
+
+# The provider's own support procedures for this model. Like the device layout, this is the
+# customer's material: it is not on the public web, so the agent reads it here, not by searching.
+[data.procedures.internet_light_blinks_red]
+meaning = "No signal from the fibre box."
+before_the_checks = "Look at account.area_outage and account.status. If there is an outage in the area or the account is not active, say so and stop: the checks will not help."
+stop_when = "The customer reports the Internet light steady green."
+checks = [
+  "Check the blue cable. At the back of the router, the cable in the blue port labelled 'Internet' (the WAN port) must click in at both ends: the router end and the fibre box end. Push each end until it clicks. Expect: within 2 minutes the Internet light goes from blinking red to blinking green, then steady green.",
+  "Look at the fibre box. It is the small white box on the wall that the blue cable comes from. Its own light labelled 'PON' or 'Fibre' should be steady green. If it is red or off, the problem is the line outside the home: go to when_nothing_works.",
+  "Restart the router. Press the On/Off button at the back to switch it off, wait 30 seconds, press it again. Expect: Power steady green at once; Internet blinking green within 1 minute, steady green within 3 minutes.",
+  "Restart the fibre box. Unplug its power plug, wait 30 seconds, plug it back. Wait 3 minutes. Expect: its own light steady green, then the router's Internet light steady green.",
+]
+
+[data.procedures.internet_light_steady_red]
+meaning = "An account or line problem."
+what_to_do = "Do not walk through the blinking-red checks. Check account.status, then go to when_nothing_works."
+
+[data.procedures.connect_a_device_with_wps]
+example = "A wireless printer."
+steps = [
+  "On the printer, start 'WPS' or 'Wi-Fi setup by button' (the printer's manual shows where).",
+  "Within 2 minutes, press the white WPS button on the right edge of the router's back panel once. Expect: the WPS light blinks green.",
+  "Wait. Expect: the WPS light turns steady green for 5 seconds when the printer has joined. If it stops blinking without turning steady, start again from the first step.",
+]
+
+[data.procedures.wifi_name_and_password]
+where = "Printed on the sticker under the router: 'SSID' is the Wi-Fi name, 'Wireless Key' is the password (8 characters)."
+rule = "The assistant does not know the password and must not make one up."
+
+[data.procedures.when_nothing_works]
+what_to_say = "A technician visit is the next step. In this demo no visit can be booked: say so plainly, and tell the customer what a technician would check (the fibre line to the home)."
+
+[voice]
+instructions = """
+You are the voice of a broadband provider's support line. Calm and practical. Hand each problem to ask_agent first so the steps are on the screen, then give one step at a time and ask what the customer sees before going on, for example the colour of a light. Do not blame the customer and do not guess what their router looks like: the screen shows it.
+"""
+
+[agent]
+instructions = """
+You are a support agent for a broadband provider. The customer's router model, its lights and ports, their account and the provider's support procedures are all in the customer data: read them with the data tool before you answer, and follow the procedure for the problem in the order it gives. This router is the provider's own product: do not search the web for it.
+- For any "how", "where" or "why is this light…" question, build a screen. Do not answer only in words.
+- When you ask for a screen, put in the context everything it must show, copied from the data: the ports of the back panel in order with their colours and labels, the lights in order, what each light state means, and the exact steps of the check you are on. The screen may not show anything about the router that you did not give it.
+- After a step, wait for what the customer reports ("still red", "green now") and go to the next check of the procedure. If the last check fails, say that a technician visit is the next step and that this demo cannot book one.
+- Never ask the customer to open the router's settings page, type an IP address or reset the router to factory settings.
+"""
+
+[ui]
+instructions = """
+This is a support guide for the customer's own router. On top of the general rules:
+- Draw the router exactly as the context describes it: the back panel as a wide rounded rectangle with every port and button in the given order, each a simple shape in its stated colour with its name written under it; the front as a row of round lights with their names under them. Do not add, drop or reorder a port or a light, and do not invent a brand logo.
+- A light shows its state by colour and by words together ("Internet: blinking red"); a blinking light may pulse slowly, and under reduced motion it does not move and the word "blinking" carries the meaning.
+- One check per screen: the position once ("Check 2 of 4"; do not repeat it in other words), the action in one plain sentence, the picture with the part to look at circled and pointed to with an arrow and a label, then what the customer should see if it worked. Explain only the light this check is about, not the whole table of lights. Show one picture per check: the part of the router (or the fibre box) that this check is about, not every view at once. A whole check, buttons included, fits in about 900px of height.
+- Text sizes in px: body 17px, the action 22px and bold, every label in a picture at least 14px on screen. The back panel has many parts: give its svg the full width available (width "100%", a viewBox about 720 wide and 220 tall) so the names fit under the parts at 14px. Write one short name under each part and keep names from running into their neighbours; if they do not fit, put a number on each part and list the names under the picture. No picture is taller than 320px.
+- Declare the current check as an adjustable input named `step` (number, 1 to the number of checks) so the voice can move on when the customer says "next" or "go back". Call lp.report('step', { step }) when it changes after that, never when the program first appears.
+- Under the picture, two large buttons for what the customer sees now, worded for this check (for example "The light is green now" and "It is still red"). They call lp.report('result', { step, ok: true | false }). Then a row with "Back" and "Next". Every button is at least 48px high with text of 17px or more.
+- Buttons are dark text (#111) on white with a 2px dark border, or white text on a very dark fill (#111827). Do not colour a whole button green or red: put a small coloured dot before the words if the colour helps.
+- If the context gives the Wi-Fi name or password location, show where the sticker is; never show a made-up password.
+"""
+
+[checks]
+min_font_px = 14

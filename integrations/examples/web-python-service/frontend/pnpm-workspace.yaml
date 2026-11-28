@@ -1,0 +1,8 @@
+packages:
+  - "."
+
+overrides:
+  "@littlepress/renderer-web": "file:../../../client/files/littlepress-renderer-web-1.0.0.tgz"
+
+allowBuilds:
+  esbuild: true

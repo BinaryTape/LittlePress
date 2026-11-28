@@ -1,0 +1,74 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [
+        {
+          "code": "unclosed_tag",
+          "message": "line 3, column 1: <writing-block> is never closed; the tag is dropped and its content kept",
+          "path": "/answer"
+        }
+      ],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Intro."
+                  }
+                ],
+                "id": "b1",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Draft remains readable once the answer ends."
+                  }
+                ],
+                "id": "b2",
+                "role": "body"
+              }
+            ],
+            "dataModel": {
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "answer.writing"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "data": null,
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "Intro.\n\n<writing-block>\nDraft remains readable once the answer ends.",
+    "surface_id": "answer.writing",
+    "widget_messages": null
+  }
+}

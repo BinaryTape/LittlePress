@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    // The Playground compiles these files as part of its own program, with ES2020 libraries.
+    "target": "ES2020",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    // Node runs these files directly by stripping the types (atlas/catalog/test), so only
+    // erasable TypeScript syntax is allowed.
+    "erasableSyntaxOnly": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["*.ts"]
+}

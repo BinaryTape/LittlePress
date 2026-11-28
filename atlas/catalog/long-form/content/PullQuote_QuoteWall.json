@@ -1,0 +1,123 @@
+{
+  "id": "S6",
+  "componentType": "blocks",
+  "ref": "Source: QuoteWall(V) · preserves editorial quote hierarchy",
+  "desc": "多条引文排成一面墙：每格一句话加出处或时间戳，点时间戳时把这一条交给 Host 跳转。可以用来做播客单集的金句汇总、发布会或访谈的要点墙，或者年度回顾的金句合集。",
+  "descEn": "Several quotes arranged as a wall: each tile has a line plus its source or a timestamp; tapping a timestamp hands that quote off to the Host to jump to it. Use it for a best-quotes roundup for a podcast episode, a highlight wall for a launch event or interview, or a year-in-review quotes collection.",
+  "bindings": "quotes[]{text · source · timestamp?} ← /data/quotes",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "quotes",
+          "component": "PullQuote_QuoteWall",
+          "items": {
+            "path": "/quotes"
+          },
+          "itemAction": {
+            "event": {
+              "name": "seek_quote",
+              "context": {
+                "episodeId": "ep-42"
+              }
+            }
+          }
+        }
+      ],
+      "data": {
+        "quotes": [
+          {
+            "text": "Nobody came to my shop by car anyway.",
+            "source": "Bakery owner",
+            "timestamp": "04:12"
+          },
+          {
+            "text": "The bike racks filled up in a week.",
+            "source": "City planner",
+            "timestamp": "11:40"
+          },
+          {
+            "text": "Deliveries were the hard part.",
+            "source": "Van driver",
+            "timestamp": "23:05"
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "引文列表，每项一格，每项是一个对象：`text` 写原话，`source` 写出处；`timestamp` 可选，画成出处右边的一个按钮。",
+        "en": "The quotes, one tile each. Each item is an object with the words in `text` and their `source`; an optional `timestamp` is drawn as a button to the right of the source."
+      },
+      "itemAction": {
+        "zh": "点按某条引文的时间戳时触发的动作，比如跳回音频里的那一刻。Web 会在动作的 context 里补上这一格的 `index`。不写时时间戳照样显示，但是灰的，点不了。",
+        "en": "The action fired when a quote's timestamp is tapped, such as jumping to that moment in the audio. Web adds the tile's `index` to the action's context. Without it, the timestamp is still shown but disabled."
+      },
+      "attribution": {
+        "zh": "出处要写在每项的 `source` 里。Web 不读取它，写了也不会显示。",
+        "en": "Put each source in the item's `source`; Web does not read it, so nothing is drawn."
+      },
+      "body": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "caption": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "dropcap": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "emphasis": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "heading": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "kicker": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "label": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "number": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "shareAction": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "tapAction": {
+        "zh": "可以设置，但 Web 不读取它，写了也不会显示。",
+        "en": "You can set this, but Web does not read it, so nothing is drawn."
+      },
+      "text": {
+        "zh": "引文要写在 `items` 里。Web 不读取它，写了也不会显示。",
+        "en": "Put the quotes in `items`; Web does not read it, so nothing is drawn."
+      },
+      "title": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      }
+    },
+    "limits": [
+      {
+        "zh": "这是长内容的设计候选，只有 Web 实现了。Compose 和 SwiftUI 没有实现，只显示一行「Unsupported component」提示，也不换成兜底内容。现在也没有生成路径会产出它：Chat Widget 不生成，Report 生成还没接入。",
+        "en": "A long-form design candidate that only Web implements. Compose and SwiftUI do not implement it: they show one “Unsupported component” line and do not switch to a fallback. No generation path produces it today: the Chat Widget never generates it, and Report generation is not wired up yet."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "两格的引文墙，带时间戳",
+      "titleEn": "Two-tile wall, with timestamps",
+      "htmlFile": "long-form/content/examples/S6-0-html.html"
+    }
+  ]
+}

@@ -1,0 +1,654 @@
+---
+title: "LP-MDX"
+description: "Compile your model's streaming Markdown or LP-MDX reply into interactive, native UI in your backend, then keep the user's screen current with small updates."
+---
+
+<Callout title="Preview">
+LP-MDX compiles streaming replies (plain Markdown or LP-MDX component tags) written by your own model into a live surface without making an extra model call.
+
+Asterisks and double tildes can enclose full-width punctuation and common Chinese quotation marks, dashes, and ellipses. For example, `**预算：**8000元` displays `预算：` in bold.
+</Callout>
+
+## How it works [#how-it-works]
+
+Your model keeps writing Markdown as it does today. Your backend (the Host) sends the text written so far to `POST /v1/answers/compile`, again as it grows, and once more when the model is done. Each call returns a complete `SurfaceArtifact` for that revision. The SDK turns these into what the user's app needs: the first one whole (a snapshot), then only what changed (a `SurfaceUpdate`). The app applies them to one surface, so finished paragraphs stay where they are while the last block grows.
+
+```text
+model text → AnswerStream (Host SDK) → POST /v1/answers/compile
+           → snapshot, then SurfaceUpdate, SurfaceUpdate … → the app's surface stream
+```
+
+What it draws: headings; paragraphs with bold, italic, strikethrough, inline code and links; lists, including task lists; tables; code blocks with highlighting; block quotes; and block formulas, shown as TeX for now. Raw HTML is shown as text. Standalone images draw as blocks. An inline image shows its alt text linked to the original. Absolute links such as `https:`, `mailto:`, `tel:`, and app deep links go through the Host. Long content is split, never cut. Try it on the LP-MDX page of the Playground.
+
+## Compile in your backend [#host]
+
+```ts tab="TypeScript" tab-group="language"
+import { AnswerStream, CloudAnswerCompiler } from "@littlepress/harness-integrations";
+
+const compiler = new CloudAnswerCompiler({ baseUrl: process.env.LITTLEPRESS_BASE_URL!, apiToken: process.env.LITTLEPRESS_API_KEY });
+const stream = new AnswerStream({ compiler, surfaceId: "answer_8f2c", locale: "en-US" });
+stream.onSnapshot((artifact) => sendToApp({ type: "snapshot", artifact }));
+stream.onUpdate((update) => sendToApp({ type: "update", update }));
+for await (const chunk of modelText) stream.append(chunk);
+const final = await stream.finish();
+```
+
+```python tab="Python"
+from littlepress_integrations import AnswerStream, CloudAnswerCompiler
+
+compiler = CloudAnswerCompiler(base_url=base_url, api_token=api_key)
+stream = AnswerStream(compiler=compiler, surface_id="answer_8f2c", locale="en-US")
+stream.on_snapshot(lambda artifact: send_to_app("snapshot", artifact))
+stream.on_update(lambda update: send_to_app("update", update))
+async for chunk in model_text:
+    stream.append(chunk)
+final = await stream.finish()
+```
+
+- One compile is in flight at a time. While the model writes, compiles start at most every 150 ms; text that arrives meanwhile waits, and only the newest text is sent next. The final compile from `finish()` starts at once, but still only after the one in flight.
+- A compile that fails while the model is still writing is skipped; the next text sends again. A failed final compile is raised by `finish()`.
+- `surfaceId` names this answer: keep it for the whole answer. `cancel()` stops requests and callbacks.
+- For [LP-MDX](#lp-mdx), pass `format: "lp-mdx"` with the `actions` and `data` the answer may use, and the `exports` it may offer for [download](#lp-mdx-downloads) (`format="lp-mdx"`, `actions=…`, `data=…`, `exports=…` in Python); every compile sends them.
+- When the app reports that it needs a snapshot, call `resync()`: the stream sends the newest artifact whole, and the next updates build on it.
+
+Each call is stateless: no run is stored, and a retry is the same request again. `run_id` in the response only correlates logs.
+
+## Draw it in the app [#app]
+
+```tsx tab="Web" tab-group="platform"
+import { createSurfaceStream } from "@littlepress/renderer-web";
+import { A2uiSurface } from "@littlepress/renderer-web/react";
+
+const stream = createSurfaceStream();
+// For each message from your backend:
+const result = message.type === "snapshot" ? stream.snapshot(message.artifact) : stream.update(message.update);
+if (result.status === "needs_snapshot") askBackendForSnapshot(result.reason);
+
+<A2uiSurface stream={stream} actionHandler={actions} />
+```
+
+```kotlin tab="Compose"
+val stream = remember { LittlePressSurfaceStream() }
+// For each message from your backend:
+val result = if (isSnapshot) stream.snapshot(json) else stream.update(json)
+if (result is SurfaceStreamResult.NeedsSnapshot) askBackendForSnapshot(result.reason.wire)
+
+LittlePressWidgetSurface(stream = stream, actionHandler = actions)
+```
+
+```swift tab="SwiftUI"
+@StateObject private var stream = LittlePressSurfaceStream()
+// For each message from your backend:
+let result = isSnapshot ? stream.snapshot(json) : stream.update(json)
+if case .needsSnapshot(let reason) = result { askBackendForSnapshot(reason.rawValue) }
+
+LittlePressWidgetSurface(stream: stream, actionHandler: actions)
+```
+
+Each call returns `applied` with the revision now drawn, `ignored` for a late or repeated revision (nothing to do), or `needs_snapshot` with a reason: `no_snapshot`, `surface_mismatch`, `base_mismatch` or `invalid_update`. Nothing changes on screen unless the result is `applied`.
+
+- An update applies only on top of the revision the app shows (`base_revision`) of the same surface. A missing revision (a lost message, a reconnect) gives `base_mismatch`; an app that shows nothing yet, after a restart for example, gives `no_snapshot`. Either way, ask your backend for a snapshot.
+- A snapshot of another surface replaces the one shown; a newer snapshot of the same surface replaces it in place.
+- Once the answer is done (`/runtimeState/answerState` is `"done"`), the answer itself is final: an update or snapshot may change only the Widget that follows it. Anything else is refused with `invalid_update`. Do not send it again; to show a different answer, start a new stream.
+- Revisions run from 0 to 2^53 − 1; anything larger is refused rather than rounded.
+
+### Links and Host image loading [#app-links-images]
+
+- **Links and explicit Host rejection**: When `actionHandler.canHandle` returns `false` for `openUrl` (or no `actionHandler` is passed), the renderer opens `http:`, `https:`, `mailto:`, and `tel:` through the platform default opener (on Web, `http(s)` anchors open with `target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"`). To **reject** or intercept a link in your app, return `true` from `canHandle` for `openUrl` and return a failure outcome (or handle it) inside `execute`. On Web, Host-handled links render as `<button type="button">` with no native `<a href>`, so right-click and middle-click cannot bypass Host rejection, and links stay pending without `<a href>` while the surface is streaming. Non-executable custom schemes (such as `myapp://…`) and raster `data:image/*` links (`png`, `jpeg`, `gif`, `webp`, `avif`, `bmp`) are forwarded to `actionHandler` when `canHandle` returns `true` and stay inert when declined (never opened by the default opener). Executable or scriptable schemes (`javascript:`, `vbscript:`, `data:text/html`, `data:image/svg+xml`) are always rendered inert and never reach `actionHandler` or the default opener.
+- **Images (`images` / `imageLoader`)**: Every image surface (`lp.image`, `lp.media-frame`, `lp.avatar`, editorial/gallery media, `ImagePreview`, and citation/entity badges) uses the same Host image entry point. Valid `http://`, `https://`, and `data:image/*` URLs are allowed while executable schemes (`javascript:`, `vbscript:`, `data:text/html`) are blocked. On Web, omitting `imageLoader` uses `images[url]` when supplied or renders `<img referrerPolicy="no-referrer">` directly; passing `imageLoader` (`SurfaceImageLoader` from `@littlepress/renderer-web/react`) routes every image through it (taking precedence over `images`), and returning `null` keeps the placeholder and blocks full-screen preview without falling back to `images` or the raw URL. On Android and iOS, `imageLoader` remains active in read-only surfaces, and `CoilWidgetImageLoader` / `KingfisherWidgetImageLoader` allow `http` and `https` by default (configurable via `allowedSchemes`) while re-checking `allowsUrl` / `allowsURL` on every redirect hop.
+
+### Saving downloads in the app [#app-downloads]
+
+An answer's [download](#lp-mdx-downloads) button writes its CSV or JSON file in the app, then hands it to a save step that belongs to your app. Each platform has a default, and you can pass your own `saveFile`, which receives the cleaned file name, the MIME type (`text/csv;charset=utf-8` or `application/json`) and the bytes:
+
+```tsx tab="Web" tab-group="platform"
+// Default: the browser downloads the file through a Blob URL, revoked afterwards.
+<A2uiSurface stream={stream} saveFile={async (name, mime, bytes) => (await myStore.save(name, mime, bytes)) ? "saved" : "cancelled"} />
+```
+
+```kotlin tab="Compose"
+// No default in the common renderer: without a saver the button is not drawn.
+LittlePressWidgetSurface(stream = stream, actionHandler = actions, saveFile = rememberAndroidFileSaver())
+```
+
+```swift tab="SwiftUI"
+// Default on iOS: the share sheet with the file. Pass your own to save it elsewhere.
+LittlePressWidgetSurface(stream: stream, actionHandler: actions, saveFile: { name, mime, bytes in
+    try await myStore.save(name, mime, bytes) ? .saved : .cancelled
+})
+```
+
+- Report `cancelled` (`LittlePressSaveResult.Cancelled`, `.cancelled`) when the user backs out: the button returns to normal with no message. Report `saved`, or return nothing on Web, once the file is stored, and throw when saving fails: the button then shows an error.
+- `rememberAndroidFileSaver()` (Android) opens the system Create document picker and needs no storage permission. Compose on desktop has no default, so pass a saver there or the button is not drawn.
+- An app that passes nothing keeps working: Web and iOS use their defaults, and elsewhere the button is simply not shown.
+
+## Components in the answer (LP-MDX) [#lp-mdx]
+
+Set `format: "lp-mdx"` on the [compile request](../reference/api.mdx#answer) to let your model write component tags alongside Markdown:
+
+```text title="LP-MDX answer"
+Plan A is <bold>cheaper</bold>.
+
+<card padding="md" background="muted">
+  <title>Plan A</title>
+  <text color="muted">From <bold>$5</bold> a month.</text>
+  <button action="confirm_order" payload='{"id": "A"}'>Choose A</button>
+  <button toggle="/data/showTerms" variant="ghost">Terms</button>
+  <box visible="/data/showTerms" padding="sm">
+    <text>Cancel any time.</text>
+  </box>
+</card>
+
+<form action="book_table">
+  <slider bind="/data/guests" name="guests" label="Guests" min="1" max="8"/>
+  <button submit>Book</button>
+</form>
+
+<chart type="bar" data="/data/sales" xAxis="month" series="revenue" title="Sales"/>
+
+<download data="/data/sales" format="csv" filename="sales.csv" label="Download CSV" columns="month,revenue"/>
+```
+
+```json title="LP-MDX request fields"
+{
+  "format": "lp-mdx",
+  "actions": [{
+    "name": "confirm_order", "risk": "low", "loading_behavior": "component", "invokes_model": false,
+    "payload_schema": { "type": "object", "additionalProperties": false, "required": ["id"], "properties": { "id": { "type": "string" } } }
+  }, {
+    "name": "book_table", "risk": "medium", "loading_behavior": "container", "invokes_model": false,
+    "payload_schema": { "type": "object", "additionalProperties": false, "required": ["guests"], "properties": { "guests": { "type": "integer" } } }
+  }],
+  "data": {
+    "showTerms": false,
+    "guests": 2,
+    "sales": [{ "month": "Jan", "revenue": 120 }, { "month": "Feb", "revenue": 150 }]
+  },
+  "exports": ["/data/sales"]
+}
+```
+
+- Start a block tag on its own line; inside a container every tag that is not inline is a block. Use quoted strings such as `padding="md"` or bare flags such as `ordered`. Tags in inline code, fenced code, or after a backslash stay as text. The compiler never runs braces with expressions, `import`, or `export`. Indented Markdown inside a tag stays Markdown; use a fence for code.
+- Style values are tokens (`sm`, `md`, `lg`; `surface`, `muted`, `accent`, or a tone such as `warning`), never pixels or colours.
+
+### Tell your model how to write it [#lp-mdx-guide]
+
+Your model writes LP-MDX only when its system prompt says how. `GET /v1/answers/authoring-guide` returns that guide: `{"format": "lp-mdx", "guide": "…", "sha256": "…"}`. The guide is Markdown, a few thousand tokens long, and its length changes with the compiler version: the rules, every tag with the attributes and tokens it takes, how to write a script block, and three short examples. It is rendered from the compiler's own list of tags and attributes, so it names exactly what the compiler draws; attributes the renderers ignore are left out. It is the same text on every call until the service is updated (`sha256` changes with it), so read it once and keep it.
+
+The guide names no action and no data key. Add your own section after it: your instructions for this answer, the actions it may name, and the keys of `data` it may read. The SDKs write that section for you, and both write the same text:
+
+```ts tab="TypeScript" tab-group="language"
+import { CloudAnswerCompiler, answerSystemPrompt } from "@littlepress/harness-integrations";
+
+const compiler = new CloudAnswerCompiler({ baseUrl: process.env.LITTLEPRESS_BASE_URL!, apiToken: process.env.LITTLEPRESS_API_KEY });
+const guide = await compiler.getAuthoringGuide();                 // once, then keep it
+const system = answerSystemPrompt(guide, { instructions: "Answer in a friendly tone.", actions, data, exports });
+```
+
+```python tab="Python"
+from littlepress_integrations import CloudAnswerCompiler, answer_system_prompt
+
+compiler = CloudAnswerCompiler(base_url=base_url, api_token=api_key)
+guide = await compiler.get_authoring_guide()                       # once, then keep it
+system = answer_system_prompt(guide, instructions="Answer in a friendly tone.", actions=actions, data=data, exports=exports)
+```
+
+The Host's section (`answerHostSection` / `answer_host_section` on its own) lists each action as its name and payload fields (`` `choose_plan` {plan: string, note?: string} ``, `?` for an optional field) and each top-level key of `data` as a `/data/` path with the shape of its value (`` `/data/sales`: list of 2 × {month: string, revenue: number} ``), never the value itself; it lists keys in Unicode code-point order at every level, and up to 40 keys of `data`. When you pass `exports`, it lists those paths after the data, in code-point order, under "Data you may offer for download"; without them that part is left out. Pass the same `actions`, `data` and `exports` to `AnswerStream`, so the compile checks the answer against what the model was told.
+
+### Tags and attributes [#lp-mdx-tags]
+
+| Tag | Draws | Attributes |
+| --- | --- | --- |
+| `text`, `title`, `caption`, `label` | Text block | `text size="xs\|sm\|md\|lg"`, `title size="sm\|md\|lg\|xl"`; `color="default\|muted\|secondary\|accent\|info\|success\|positive\|warning\|danger"`; `align` or `textAlign` `="start\|center\|end"` |
+| `bold`, `italic`, `underline`, `strikethrough`, `code`, `Link` | Inline marks and links | `Link url` (absolute link target) |
+| `cite` | Inline citation pill (with Host-supplied favicon or initial) | `source` (comma-separated Host source IDs; self-closing) |
+| `entity` | Inline entity pill (opens Host detail handler or built-in card) | `id` (Host entity ID; always displays the Host-supplied `name`) |
+| `blockquote` | Quote | |
+| `badge` | Chip | `label`, `color`, `variant="soft\|solid\|outline"`, `size="sm\|md"` |
+| `icon` | Icon (block) | `name` (a catalog Lucide name), `size="sm\|md\|lg"`, `color`, `label` |
+| `box`, `row`, `col` | Stack | `direction="row\|column"` (box), `gap="xs\|sm\|md\|lg"`, `align`, `justify`, `wrap`, `padding="none\|sm\|md\|lg"`, `background="none\|surface\|muted\|accent\|info\|success\|positive\|warning\|danger"`, `border="none\|subtle\|strong"`, `radius="none\|sm\|md\|lg\|full"` |
+| `card` | Card | `padding="sm\|md\|lg"`, `background="surface\|muted\|accent\|info\|success\|positive\|warning\|danger"` (a status tints the card with the theme's colour for it, light in light mode and dark in dark mode), `variant="flat\|outline\|elevated"`, `radius` |
+| `grid` | Grid | `columns="1\|2\|3\|4"`, `gap`; columns drop below 160 px a cell, as on every platform |
+| `grid-item` | One grid cell, directly inside `grid` | `span` (columns, 1 to 4), `rowSpan` (1 to 4); one block is the cell, several are stacked in a column. A span is cut to the columns the width leaves, and cells are placed as CSS Grid places them |
+| `flow` with `flow-item` | Masonry (`LPFlow_Default`): items fill each column in order, columns balanced to about the same height | `columns="1\|2\|3\|4"` (fewer on a narrow screen), `gap`; item `span` (any span over 1 is the full width), `aspectRatio="square\|portrait\|wide\|feature"` (the least height; content can make it taller). Screen readers read items in the order written |
+| `spacer` | Nothing; in a row it pushes the blocks before and after it apart | `minSize="xs\|sm\|md\|lg"`, the least space between them. A row with spacers is drawn with `justify="between"` over the groups between spacers (a group of several blocks becomes a row of its own); spacers only before or after everything push it to the end or the centre. Elsewhere a spacer draws nothing |
+| `divider` | Divider | `emphasis="normal\|strong"`, `spacing="sm\|md\|lg"` |
+| `popover` with `popover-trigger`, `popover-content` | Anchored dismissible popover | `placement="top\|bottom\|start\|end"`, `label`, `closeLabel`; trigger holds non-interactive content or an action-less `button` (`variant`, `intent`, `size`) |
+| `writing-block` | Selectable Markdown draft and Copy | `subject`, `variant="default\|email"` |
+| `list`, `list-item` | List | `ordered`, `marker="bullet\|number"`, `start`; item `checked`, `label`, `description` |
+| `file-list` | File list (`LPListRow_Default` stack) | `data` (`/data/…` list of 1–50 `{id, name, subtitle?, kind?, url?}`; routes valid `url` through `openUrl` and an omitted `url` through `openFile {id}`. An invalid address leaves a plain row. Unknown kinds use a generic file icon) |
+| `table`, `table-section`, `table-row`, `table-cell` | Table with text cells, see [Tables](#lp-mdx-tables) | section `label`, `header`, `footer`; row `header`, `footer`; cell `colSpan`, `rowSpan` (1 to 16), `align="start\|center\|end"` |
+| `image` | Image | `src`, `alt`, `caption`, `ratio="square\|portrait\|wide\|feature"`, `preview` (tap to see it full screen), or `action` with `payload` (tap sends your Host an event); see [Images](#lp-mdx-images) |
+| `video` | Video card | `data` points to Host video metadata. See [Video cards](#lp-mdx-video). |
+| `carousel` with `carousel-item` and `carousel-media-item` | Carousel that swipes sideways (`LPPager_Default`), see [Carousels](#lp-mdx-carousels) | `label`, `gap="xs\|sm\|md\|lg"`, `visibleItems` (1 to 3), `showArrows`; `carousel-item` holds any blocks; `carousel-media-item` takes `src`, `alt`, `caption` |
+| `button` | Button | one of `action`, `toggle`, `set`, `copy`, `href` (see below); `label`, `intent="ink\|accent\|ghost\|danger"`, `variant="solid\|soft\|outline\|ghost"`, `size="sm\|md\|lg"`, `fullWidth` or `block`, `disabled` |
+| `follow-up` | Suggested next question | `query` for the question to send, with an optional plain text label inside the tag (defaults to `query`) |
+| `input`, `textarea`, `date-picker` | Text field | `bind`, `label`, `name`, `placeholder`, `required`, `disabled`; input `inputType="text\|email\|tel\|url\|number\|password"`; textarea `rows` (2 to 12, default 4); date-picker `min`, `max` (`YYYY-MM-DD`) |
+| `select` with `option` | Select | `bind`, `label`, `name`, `placeholder`, `required`, `disabled`; `options` or `option value="…"` children |
+| `radio-group` with `radio` | Single choice, stacked vertically | `bind`, `label`, `name`, `required`, `disabled`; `options` or `radio value="…"` children |
+| `segmented-control` with `segment` or `option` | Segmented pill-track panel switcher or bound single choice | Panel mode: `default` (0–11) with `segment label="…" [selected]` children (up to 12). Bound choice mode: `bind`, `label`, `name`, `required`, `disabled`, `options` or `option value="…"` children |
+| `checkbox` | Checkbox | `bind`, `label` (or its words), `name`, `required`, `disabled`, `lineThrough` (strike the label through once checked) |
+| `slider` | Slider | `bind`, `label`, `name`, `min` (default 0), `max` (default 100), `step` (default 1), `marks`, `disabled`; no `required`, since a slider always holds a value |
+| `form` | Form that submits to your Host | `action`, `payload`, `submitLabel` or a `button submit` inside, `title`, `disabled`, `progress` |
+| `chart` | Bar, line, area or scatter chart | `type="bar\|line\|area\|scatter"`, `data`, `xAxis`, `series`, `seriesLabels`, `layout="horizontal\|vertical"` (bar), `stacked` (bar, area), `xAxisLabel` (scatter, whose `xAxis` field is a number and whose rows may leave a series out; up to 50 rows and 4 series), `title`, `caption`, `unit`, `summary` |
+| `pie-chart` | Pie or donut chart | `data`, `xAxis`, `series` (one field), `donut`, `title`, `caption`, `unit`, `summary` |
+| `download` | Button that saves data as a file, see [Downloads](#lp-mdx-downloads) | `data` (a path in `exports`), `format="csv\|json"` (default `csv`), `filename`, `label` (or its words), `columns` |
+| `map` | Place list with optional Host map adapter | `data` (1 to 50 places from `/data/`), `title`, `caption` |
+| `script-block` | Inline program (`LPAegisBlock_Default`), see [Script blocks](#lp-mdx-scripts) | `fallback` (required), `maxHeight` (120 to 4000), `title` (up to 120 characters), `chrome` (default or none) |
+| `svg` | Drawing in an inline program, see [Script blocks](#lp-mdx-scripts) | The SVG's own attributes |
+
+Every tag that draws a component, except `svg`, also takes `visible`. These attributes are accepted but not drawn yet, and each adds an `ignored_attribute` diagnostic: `badge pill`, `label htmlFor`, `table-cell header`, `table-section rowDivider`, `Link title`, `radio-group direction` (always vertical), and `chart height`.
+
+### Data paths [#lp-mdx-data]
+
+Controls, local actions, `visible`, charts and downloads name values in your `data` with a JSON Pointer that starts with `/data/`: `/data/guests` is `data.guests`.
+
+- A path must exist in `data`, or be bound by a control anywhere in the answer. `<checkbox bind="/data/agree">` declares `/data/agree`, starting at `false`; a slider starts at its `min`, any other control at `""`. A control can add a path only below objects: `/data/trip/date` works when `data.trip` is an object.
+- One path holds one shape. A control's path conflicts, and only that later tag falls back, when a path an earlier control declared lies above or below it (`/data/contact` and `/data/contact/name`), when an earlier control declared the same path as another kind (a checkbox's boolean, then a text field), or when it runs through a value in `data` that is not an object (`/data/code/x` when `data.code` is a string). Reading a path above or below one a control declared conflicts too. Only controls that are drawn count, and of two drawn controls the earlier one keeps the path. A control that falls back on its own (an attribute it does not take, a malformed name, a missing label, bad choices), or inside a tag that does (such as a form with no submit button or a required field missing), declares nothing and blocks nothing: the answer compiles exactly as if it were its text. A control that fails because of a path (one its `visible` reads that nothing declares, say) becomes text too, and the rest is compiled again in document order.
+- The value must suit its use: a boolean for `toggle`, `visible`, `disabled` and a checkbox; a string for `copy`, a text field, a select or a radio group (empty, or one of the choices); a number in range and on a step for a slider; a list of rows for a chart.
+- Each top-level key of `data` that the answer uses is copied whole into the surface's data model. The rest of `data` never reaches the app.
+
+### Copyable drafts [#lp-mdx-writing-block]
+
+Use `writing-block` for text the reader can select or copy. Start the block on its own line and close it after the draft. The body keeps Markdown paragraphs, lists and line breaks. LP-MDX tags inside the draft are displayed as text.
+
+```text
+<writing-block variant="email" subject="The itinerary is ready">
+
+Hello **team**,
+
+1. Review the itinerary.
+2. Check the meeting time.
+
+</writing-block>
+```
+
+A subject appears above the draft. The email variant adds a divider below the subject. **Copy** writes the subject, a blank line and the draft's plain text to the clipboard, with line breaks preserved. When there is no subject, it copies the body alone. Copy becomes active when the answer finishes.
+
+### Buttons and visibility [#lp-mdx-buttons]
+
+A `button` does exactly one thing:
+
+- `action="name"` with an optional `payload` (a JSON object of strings, numbers, booleans and nulls) sends your Host an event, as a Widget button does (an `image` takes the same two attributes). The action must be one of the request's `actions`, and the payload must match its `payload_schema`. Validate the event again when it arrives.
+- `toggle="/data/flag"` flips a boolean.
+- `set="/data/path" value="…"` writes a value, read as the type already at that path (`"true"` for a boolean, `"3"` for a number, text for a string).
+- `copy="text"` copies that text (up to 4,096 characters); `copy="/data/path"` copies the string at that path.
+- `href` passes an absolute target to the Host, for example `href="tel:+12025550123"`.
+
+`disabled` takes `true`, `false`, or a `/data/` path to a boolean. `card`, `box`, `row` and `col` cannot be tapped.
+
+Any tag that draws a component takes `visible`: `false`, or a `/data/` path to a boolean, so a `toggle`, `set` or checkbox on the same path shows and hides it. Inline tags, table sections, rows and cells, `option`, `radio`, `popover-trigger`, `popover-content`, `segment` and `follow-up` do not take it.
+
+### Suggested follow-up questions [#lp-mdx-follow-up]
+
+```text title="LP-MDX follow-up"
+<follow-up query="Can I take a train there instead?">Show train options</follow-up>
+```
+
+Put each suggestion on its own line at the end of the answer. Omitting the body uses `query` as the button label. The compiler turns the first four valid suggestions into actions. Misplaced, invalid, and excess labels stay as ordinary text. A supported suggestion appears as a quiet button below the answer and any sources panel, disabled while the answer streams. When the user selects it, your action handler receives the event `followUp` with `{ query }`. Your app decides how to use that question. Its `canHandle` method controls which suggestions appear. Without a handler that accepts the event, the button takes up no space.
+
+### Popovers and segmented controls [#lp-mdx-popover-segmented]
+
+- A `popover` holds one `popover-trigger` and one `popover-content`. Dismissing it with the close button or Escape/Back returns keyboard and screen-reader focus to the trigger; clicking outside closes the panel while letting focus stay where the user clicked. While the answer streams, the trigger stays locked.
+- `popover-trigger` accepts non-interactive content (text, badges, icons) or a single action-less `button` (`variant`, `intent`, `size`); links, buttons with actions, controls and segmented switchers inside a trigger fall back to text. A standalone `form` may live inside `popover-content`, but controls inside a popover cannot belong to an outer `form`.
+- `segmented-control` works in two modes: without `bind`, its `segment` children (1 to 12) switch panels (`LPTabs_Default` with `variant="segmented"`); with `bind`, its `option` children or `options` path act as a single-choice control (`LPChoiceGroup_Default` with `variant="segmented"`) that can also sit inside a `form`. Both modes stay locked while streaming.
+
+### Controls and forms [#lp-mdx-controls]
+
+- A control keeps its value at `bind`. `name` is its field name (a letter, then letters, digits, `_`, `.` or `-`); without one it is made from the last part of the path. A missing `label` is taken from `placeholder`, then from the tag's words.
+- `input inputType="password"` draws a secure field: dots until the person presses its "Show password" button, no autocorrect or capitals, no filling of a saved password (Web sets `autocomplete="new-password"`; iOS may still offer its Passwords key in the keyboard bar). Masked by default and protected while hidden on all three platforms. After the user chooses to show it, only Web's native input exposes the visible text to screen readers; Android TalkBack still treats it as a password, and SwiftUI keeps a masked accessibility value. Its value is bound and submitted like any text field's, so your Host receives it in the form's payload and in input-change events.
+- Choices for `select` and `radio-group` come from a `/data/` path (1 to 50 objects with a unique, non-empty `value`, a non-empty `label` and an optional boolean `disabled`) or from `option` / `radio` tags.
+- A `slider`'s `marks` are labelled stops under it: a JSON array written in the tag (`marks='[{"value": 0, "label": "None"}, {"value": 8, "label": "All"}]'`) or a `/data/` path to one, read when the answer is compiled. Each entry is an object with a number `value` between `min` and `max` and an optional non-empty `label` (up to 80 characters); at most 20 entries, no value twice. Marks that do not fit make the slider fall back.
+- A `form` names one of your `actions`. On submit, your Host receives an event whose payload holds the literal `payload` and each field whose `name` is a property of the action's `payload_schema`; fields the schema does not name stay in the app. The schema's required properties must all be covered. Field values arrive as the user entered them, so validate them on your Host. Two fields in one form cannot share a name or a path, and forms do not nest.
+- The form draws its own submit button. `disabled` on it (`true` or `false` only) or on the `form` disables the whole form, and its `intent`, `variant`, `size` and `fullWidth` are ignored with a note. A submit button that cannot be drawn as written (a `visible` other than `true`, since a form cannot hide its submit button alone; a `disabled` path; a tap attribute; a second submit button; one whose closing tag is missing) changes nothing in the form and makes the whole form fall back, even when the form has a `submitLabel`.
+- `progress` (`true` or `false` only) draws "Required X/N" above the fields and keeps it current as the user fills them in. N counts the `required` controls in the form that are shown (not hidden by their own or an enclosing tag's `visible`) and not `disabled`; X counts those whose value passes the field's checks, and a required `checkbox` only once it is checked. A control written `required disabled` is not counted, so it is neither marked with `*` nor read as required; a control held only while the answer streams or the form is disabled keeps its mark. Screen readers hear "X of N required fields done" politely, only when X or N changes. The line is in Chinese when the answer's locale is Chinese, else in English.
+- In every form, the submit button stays a working button while required fields are left: it is drawn muted and described as "N required fields left". Pressing it (or Enter in a field, on Web) sends nothing, shows each failing field's message and moves focus to the first one. A field the user has not changed shows no message before that. A malformed optional field (an email without a domain, say) does not hold back the count, but a submit still stops on it. The button is disabled only while the answer streams, when the form is `disabled`, and while a submit is running.
+
+### Tables [#lp-mdx-tables]
+
+```text title="LP-MDX table"
+<table>
+<table-row header><table-cell>Store</table-cell><table-cell>Item</table-cell><table-cell>Q1</table-cell></table-row>
+<table-section label="East">
+<table-row><table-cell rowSpan="2">Shanghai</table-cell><table-cell>Tea</table-cell><table-cell>1,200</table-cell></table-row>
+<table-row><table-cell>Cake</table-cell><table-cell>860</table-cell></table-row>
+</table-section>
+<table-section label="South">
+<table-row><table-cell>Canton</table-cell><table-cell>Tea</table-cell><table-cell>980</table-cell></table-row>
+</table-section>
+<table-row footer><table-cell colSpan="2">Total</table-cell><table-cell>3,040</table-cell></table-row>
+</table>
+```
+
+- A `table-section` with a `label` draws a row across every column that titles the rows inside it, up to the next section. Screen readers on Web read it as their row-group header (`<th scope="rowgroup">`); Compose and SwiftUI mark it as a heading. A section without a label only groups its rows. Once a labelled section is written, every body row must sit in one.
+- `header` on a `table-row` or a `table-section` makes header rows (up to 4), and `footer` makes summary rows (up to 4), drawn bold below a heavier rule (Web puts them in `<tfoot>`). Header and footer rows move to the top and the bottom of the table wherever they are written.
+- A cell is placed as in HTML: in the next column that no `rowSpan` cell above has taken. A `rowSpan` stays inside its header, section or footer, and a `colSpan` cannot cover a taken column; either mistake makes the whole table fall back to its text with an `invalid_table_span` diagnostic. Short rows are filled with empty cells. When the cells above take every column of a row, write that row as an empty `<table-row></table-row>`: it still counts, so their span ends where you wrote it (the table gets an empty row in `rows`). An empty row a span covers only in part has its free columns filled; one no span reaches is dropped.
+- The table compiles to `LPTable_Default` with `rows`, `header`, `sectionRows` (the indices of section rows in `rows`) and `footerRows` (how many of the last `rows` are footer rows). A renderer that predates these props draws section and footer rows as ordinary rows.
+
+### Charts [#lp-mdx-charts]
+
+A chart reads its rows only from a `/data/` path, never from numbers written in the answer. `xAxis` names the label field (default `label`), and `series` the comma-separated number fields (default: the number fields of the first row). Rows must fit the chart: bar 1 to 20 rows and up to 4 series, line 2 to 31 and 4, area 3 to 31 and 3, pie 2 to 6 and 1. Each row needs a non-empty label or a number at `xAxis` and a finite number in each series. Pie, area and stacked bar values cannot be negative, and a pie needs one value above zero. As in Recharts, `layout="vertical"` lays the bars out horizontally.
+
+### Downloads [#lp-mdx-downloads]
+
+`<download data="/data/points" format="csv" filename="scatter.csv" label="Download CSV" columns="x,y,label"/>` draws a button that saves the value at `data` as a file. The app writes the file on the device from the data it already holds; nothing is stored on a server.
+
+- Only a path you list in the request's `exports` (up to 16 `/data/` JSON Pointers), or one below it, can be saved. Being readable in `data` is not enough: a `download` of any other path, or any `download` when `exports` is absent, shows its text instead with `export_not_allowed`.
+- The value is a list of objects, and then `columns` (comma-separated) is required and gives the header order, or a 2-D list whose first row is the header. Cells are strings, numbers, booleans or `null`; a missing or `null` cell is empty and short rows are padded. An object or list as a cell, rows of mixed kinds, or objects without `columns` fall back with `invalid_download_data`, checked against your `data` when the answer is compiled. So do names that are the same text in two Unicode forms (two keys of one row, or a key and its column, that differ only in normalization, such as `é` written as one character and as `e` plus a combining accent) and any key, value or column that starts with U+FEFF, even when the list is empty: platforms read those differently (Swift merges such keys and drops a leading U+FEFF), so the file would not be the same everywhere. U+FEFF inside a string is fine. Two `columns` that differ only in normalization make the tag fall back with `invalid_attribute` instead.
+- CSV follows RFC 4180 in UTF-8 with a byte order mark and CRLF line endings. Text that starts with `=`, `+`, `-` or `@` (after leading spaces), or with a tab or carriage return, gets a leading `'` so a spreadsheet does not run it as a formula; numbers are written as they are. JSON is indented by two spaces, with each object's keys in `columns` order, then any others.
+- `filename` keeps letters, digits, spaces, `. _ - ( )` and other printable characters, loses path separators, control characters and leading dots, and always ends in `.csv` or `.json` to match `format` (`download.csv` when nothing is left). `label` is the button's text and accessible name (up to 80 characters; default `Download CSV` or `Download JSON`).
+- A file over 1 MiB is not saved: the button shows an error instead of a cut-off file. The button is disabled while the answer streams, ignores taps while a save is open, shows nothing when the user cancels, and announces a saved file or an error politely.
+
+How the file is saved belongs to your app: see [Saving downloads in the app](#app-downloads).
+
+### Maps [#lp-mdx-maps]
+
+`<map data="/data/places" title="…" caption="…"/>` reads 1 to 50 Host-supplied places from a `/data/` path. Each place needs a unique non-empty `id`, `name`, finite `lat` (`-90` to `90`) and `lng` (`-180` to `180`), and may add `address`, `day`, `order` and an absolute `url`. A valid `url` can open through `openUrl`. A missing or invalid address leaves the place visible. By default all three platforms draw the same day-grouped numbered list. A Host can attach a map adapter. If the adapter is unavailable or fails, the renderer shows the list.
+
+### Images [#lp-mdx-images]
+
+An `image` or `carousel-media-item` tag accepts an HTTP, HTTPS, or `data:image/…` URL. It also accepts a JSON Pointer into `data`, such as `/plans/0/chart` or `/data/plans/0/chart`. A leading slash always means a data pointer. If it cannot resolve or the URL is invalid, the answer displays `alt` and reports a diagnostic. Other relative image URLs are unsupported. Embedded image data counts toward the request size. Inline Markdown images link their alt text to the image. A Host can handle links to embedded PNG, JPEG, GIF, WebP, AVIF, and BMP images.
+
+An image does one thing when tapped, or nothing:
+
+- `preview` opens the renderer's own viewer: the image fills the screen over a dimmed backdrop, with its `alt` text (or `caption`) under it and a close button. Esc on Web, back on Android and the close button (or the VoiceOver escape gesture) on iOS close it, and focus returns to the image. A `carousel-media-item` always opens it.
+- `action="name"` with an optional `payload` sends your Host the event, as a button does, so your app can open its own viewer or a page. The action and payload follow the button rules, and the image needs a non-empty `alt` or `caption` to name the button; without either it falls back with `invalid_attribute`. An image cannot take both `preview` and `action`.
+
+A tappable image is named by its `alt`, else its `caption`, else "Open image".
+
+### Image groups [#lp-mdx-image-groups]
+
+Group up to 12 images supplied by the Host. Use `layout="carousel"` to swipe through them or `layout="grid"` to place them in a responsive two-column grid. Grid is the default.
+
+```text title="LP-MDX image group"
+<image-group layout="carousel" ratio="wide">
+<image src="/photos/0/url" alt="Garden entrance" caption="Entrance"/>
+<image src="/photos/1/url" alt="Path beside the pond" caption="Pond"/>
+</image-group>
+```
+
+Use `ratio` on the group to set a shared ratio. An image can set its own. Carousels use `feature` and grids use `wide` by default. Carousel images open the image preview unless their `preview` is false or they declare a Host action. Grid images follow the ordinary image tap rules. The source and text requirements are the same as for an individual image.
+
+### Video cards [#lp-mdx-video]
+
+`<video data="/data/clip"/>` reads video metadata from your app. Provide an `id` of up to 120 Unicode characters and a `title` of up to 200. An optional image `poster` supplies the 16:9 cover and an optional absolute `url` supplies the open action. You can omit either address or pass `null`. The compiler reports `invalid_video_data` for malformed addresses, and a valid title and ID still work.
+
+If your action handler accepts `playVideo`, the card shows **Play** and sends `{ id }` when selected. Your app handles playback. If it declines playback, a valid `url` enables **Open**, which uses `openUrl`. Without a usable action, the cover and title stay visible. Actions are disabled while the answer streams.
+
+### Carousels [#lp-mdx-carousels]
+
+```text title="LP-MDX carousel"
+<carousel label="Hotels near Kyoto Station" visibleItems="2">
+<carousel-item>
+<card>
+<image src="/hotels/0/photo" alt="A bright room" ratio="feature" preview/>
+<title size="sm">Hotel Hanami</title>
+<button action="book_hotel" payload='{"hotel": "hanami"}'>Book</button>
+</card>
+</carousel-item>
+<carousel-media-item src="/photos/0/url" alt="The hotel lobby at night" caption="Lobby"/>
+</carousel>
+```
+
+- A `carousel` holds only `carousel-item` tags (any blocks, stacked in one column) and `carousel-media-item` tags (a photo that opens in the preview), at most 12 in all. Anything else in it, more items, a carousel inside an item, or an item outside a carousel falls back with `misplaced_tag` or `too_large`; an item that cannot be drawn shows its words in its place.
+- `visibleItems` (default 1) is how many items fit side by side, with the next one peeking at the edge; a narrow screen shows fewer so that no item is under 160 points wide. An item first takes 160 points (or the whole carousel, when it is narrower), and the next item peeks only into the room beyond that. `gap` defaults to `sm`.
+- It scrolls sideways and snaps to an item on every platform. Below it, `2 / 5` says which item is first in view; at the end of a carousel showing two or three side by side, that is the first of the last ones. When every item fits, nothing scrolls and there is no count and no buttons. On every platform the previous and next buttons sit beside the count, below the row, so they never cover an item; on Web the left and right arrow keys, Home and End also move it while it has focus. `showArrows="false"` removes the buttons.
+- Screen readers hear the carousel's `label` as a carousel and each item as "Item 2 of 5". After a button or key moves it, they hear the item first in view once it stops, the same item the count shows; a press that cannot move it says nothing. Every item stays in reading order, so moving through them scrolls them into view.
+- While the answer streams, the arrows, the preview and image taps do nothing; swiping still scrolls.
+
+### Citations and entities [#lp-mdx-cite-entity]
+
+Pass `sources` and `entities` on the compile request (and to `answerHostSection` / `AnswerStream`) when your model should cite grounded sources or link structured entities:
+
+- **Citations (`<cite source="s1,s2"/>`)**: Only sources cited in the final answer are copied into `/answer/sources` (deduplicated in first-cited order), and the compiler places a `SourcesPanel_Default` below the answer body and above any follow-up suggestions. Sources default to `kind: "web"` (requiring `url` and `site`, displaying the Host-supplied `favicon_url` or a one-letter initial fallback — the renderer never infers or fetches a favicon from the source URL). Hosts may also supply `kind: "code"` (`path`, `line_start`, optional `line_end`, optional `preview` up to 40 lines / 4,000 characters paired with `preview_start_line`, optional `url`) and `kind: "file"` (`file_name`, optional `path`, optional `url`), keeping the same `<cite source="id"/>` syntax; `path` and `file_name` are display text only and are never treated as local filesystem paths. Code pills display `path:line_start(-line_end)` and open a popover with a monospace preview whose line numbers start at `preview_start_line` and highlight the intersection with `[line_start, line_end]`. Both the inline popover **Open** button and `SourcesPanel_Default` rows route valid `url`s through `openUrl`, else ask the Host `actionHandler.canHandle` for `openSource` with `{ id }` only; when a source has no `url` and the Host declines `openSource`, the **Open** button is omitted and the panel row renders as plain text. Unknown IDs are dropped with an `unknown_source` diagnostic while keeping valid IDs in the same tag.
+- **Entities (`<entity id="e1"/>` or `<entity id="e1">fallback</entity>`)**: Only entities referenced by the answer are copied into `/answer/entities`. When the ID matches, the renderer always displays the Host-supplied `name` (tag body text is kept only as plain text when `id` is unknown, with an `unknown_entity` diagnostic). Tapping an entity first asks the Host `actionHandler.canHandle` for `openEntityDetail`; if the Host declines, the renderer opens a built-in entity card with its category, image or initial, subtitle, fields, and an **Open** button when `url` is supplied.
+- **Host-controlled badge images on Web**: Badge images (`favicon_url` and `image_url`) follow the unified Host image entry point on `<A2uiSurface>`: pass preloaded images in `images` (`Record<string, string>`) or an `imageLoader` callback (`SurfaceImageLoader`). When `imageLoader` is supplied, returning `null` keeps the one-letter monogram initial and never falls back to the raw URL (and `imageLoader` waits until streaming ends). When `imageLoader` is omitted, valid `http://`, `https://`, and `data:image/*` badge URLs render directly with `referrerPolicy="no-referrer"`. Whenever no resolved image is available, the renderer displays a one-letter monogram initial.
+- **Streaming**: Inline citation pills, entity pills, and `SourcesPanel_Default` rows stay inert until the answer finishes streaming.
+
+### Script blocks and drawings [#lp-mdx-scripts]
+
+A `script-block` holds a small program that runs in place, inside the answer, in the Aegis `aegis-quickjs-ui` 2.0.0 sandbox: a React-style function component named `App`, written with JSX, hooks and the runtime's ready-made components (see [Aegis programs](../foundation/aegis.mdx)). An `svg` holds a drawing.
+
+```text title="LP-MDX script block and drawing"
+<script-block fallback="A counter that adds one on each tap." title="Live counter" chrome="none" maxHeight="240">
+function App() {
+  const [count, setCount] = useState(0);
+  return <Button onClick={() => setCount(count + 1)}>{`Tapped ${count} times`}</Button>;
+}
+</script-block>
+
+<svg viewBox="0 0 120 40"><title>Two bars</title><rect width="80" height="16"/><rect y="20" width="50" height="16"/></svg>
+```
+
+- Everything between `<script-block …>` and the first `</script-block>` is the program, taken verbatim: no Markdown and no tags are read inside it. The one exception is a code fence around the whole program, as models often write it: when the program is a single ```` ``` ````, ```` ```jsx ```` or ```` ```tsx ```` fence with nothing but blank lines outside it, the fence lines are removed. Start the tag on its own line and always close it. `fallback` is a one-sentence readable alternative (up to 4,096 characters); it is required.
+- The server checks each finished program with the Aegis UI checker in a child process, never in its own: it compiles the JSX and tries one run in the same QuickJS runtime the app uses. A program that passes becomes an `LPAegisBlock_Default` whose `artifact` is an [`AegisArtifact`](../foundation/aegis.mdx#artifact) for runtime `aegis-quickjs-ui` 2.0.0 with the checked runtime's `manifest_sha256`, no `inputs`, `outputs`, `required_actions` or `client_effects`, and `fallback` set to the block's text. The compiled program itself is not in the surface: it comes back in the artifact's [`scripts`](#lp-mdx-script-assets).
+- The optional `title` gives the program a plain-text heading. Use `chrome="none"` for an open block. The heading and fallback stay readable when the app has no runtime or program bytes.
+- The optional Aegis SDKs provide an adapter for each renderer hook. Call `createAnswerAegisRenderer` from `@littlepress/ui-foundation-aegis/react` on Web or `ai.littlepress.sdk.aegis` on Android. On iOS, call `createAnswerAegisBuilder` from `LittlePressAegis`. Provide a reader scoped to this answer and match the installed runtime by ID, version and manifest hash. Clear the iOS store when leaving or replacing the answer.
+- A program is self-contained. It cannot read your `data`, write outputs, or call your actions (`lp.invoke` and `lp.setOutput` are refused); use buttons and controls in the answer for that.
+- An `svg` is drawn by a program the server writes for it. It ends at the `</svg>` that closes it: one inside a comment, a CDATA section or a quoted attribute value does not count. When an attribute is missing its closing quote, so the quotes never balance, the drawing ends at the first `</svg>` after the broken quote instead; this is decided once the answer is done, and until then nothing of the drawing shows. A drawing with either problem is not well-formed XML and shows only its fallback text; the text after it is unaffected. The markup is parsed as XML (one `svg` root; comments are dropped and CDATA sections are text; a DTD, entity declaration or processing instruction is refused) and handed to the program as data, never as code; `desc` and `metadata` are not drawn. `use` is replaced by a copy of what it names, a `symbol` by a nested `svg` with the symbol's `viewBox`; event attributes (`on…`), `class`, `href` and attributes from other namespaces are dropped; a `style` string becomes a style object. Its fallback text is its `aria-label`, else its first `title`, else `Image`, and it gets `role="img"` with that label unless it has an `aria-label` or `aria-hidden="true"`. Tags and attributes the Aegis display does not draw are left out by the display.
+- At most 3 blocks are drawn per answer, counted in document order as the renderers count them: each drawn block counts, hidden by `visible` or not, so a block in each of four list items draws three. A block that falls back does not count.
+- Any block that cannot run shows its fallback text exactly as if that text had been written in its place, and adds a diagnostic: `script_invalid` (the checker refused it, the `svg` is not well-formed, or the block is empty), `script_timeout` (no verdict within 20 s), `script_unavailable` (no checker, or it could not run), `script_limit` (a fourth block, a program over 262,144 bytes, a compiled program over 1 MiB, or an `svg` over 4,000 elements). A diagnostic names the checker's error code, such as `PARSE_ERROR`, never the program or the checker's message.
+- Each program is checked once: verdicts are cached by the program's SHA-256 in the API process, so the repeated compiles of a streaming answer do not check it again. A checker that could not run is asked again on the next compile.
+
+The self-hosted API image contains the checker at `/app/generation/aegis-check` with its Node runtime, and needs no network for it. Elsewhere the server looks in `LITTLEPRESS_AEGIS_CHECK_DIR`, then in the repository's `generation/aegis-check` (built by `./scripts/bootstrap.sh`), and runs it with `LITTLEPRESS_NODE` (default `node` on `PATH`). Without a checker every block shows its fallback text with `script_unavailable`.
+
+### Store the programs with the answer [#lp-mdx-script-assets]
+
+An artifact whose answer draws script blocks carries `scripts`: one entry per distinct program, with `asset_key`, `media_type` (`text/javascript`), `size_bytes` and `sha256` equal to the block's `artifact.source`, and the compiled program in `content_base64`. The app can only run a block whose bytes your Host can serve, so store them before the app sees the block.
+
+`AnswerStream` makes that possible: a compile that brings a program the Host has not been handed yet is always delivered as a snapshot whose `scripts` hold it, never as an update, whether the block appears while the answer streams or in the final compile. Updates only ever need programs already handed out in an earlier snapshot. Your listeners are called in order but not awaited, so put the frames in one queue and work through it: store a snapshot's `scripts`, then forward the frame.
+
+```ts tab="TypeScript" tab-group="language"
+import { AnswerStream, CloudAnswerCompiler } from "@littlepress/harness-integrations";
+
+const compiler = new CloudAnswerCompiler({ baseUrl: process.env.LITTLEPRESS_BASE_URL!, apiToken: process.env.LITTLEPRESS_API_KEY });
+const stream = new AnswerStream({ compiler, surfaceId: messageId, locale: "en-US", format: "lp-mdx", actions, data });
+
+// One queue, so each frame reaches the app only after the one before it, and after its programs are stored.
+let delivery = Promise.resolve();
+stream.onSnapshot((artifact) => {
+  delivery = delivery.then(async () => {
+    await scriptStore.save(messageId, artifact.scripts ?? []); // 1. the programs this snapshot's blocks run
+    await sendToApp({ type: "snapshot", artifact });            // 2. then the frame that shows them
+  });
+});
+stream.onUpdate((update) => {
+  delivery = delivery.then(() => sendToApp({ type: "update", update }));
+});
+
+for await (const chunk of modelText) stream.append(chunk);
+const final = await stream.finish();
+await delivery;
+await messageStore.save(messageId, final); // the final artifact, `scripts` included, for history
+```
+
+```python tab="Python"
+import asyncio
+from littlepress_integrations import AnswerStream, CloudAnswerCompiler
+
+compiler = CloudAnswerCompiler(base_url=base_url, api_token=api_key)
+stream = AnswerStream(compiler=compiler, surface_id=message_id, locale="en-US",
+                      format="lp-mdx", actions=actions, data=data)
+
+# One queue, so each frame reaches the app only after the one before it, and after its programs are stored.
+frames: asyncio.Queue = asyncio.Queue()
+stream.on_snapshot(lambda artifact: frames.put_nowait(("snapshot", artifact)))
+stream.on_update(lambda update: frames.put_nowait(("update", update)))
+
+async def deliver() -> None:
+    while (frame := await frames.get()) is not None:
+        kind, value = frame
+        if kind == "snapshot":
+            await script_store.save(message_id, value.scripts or [])  # 1. the programs first
+        await send_to_app(kind, value)                                # 2. then the frame
+
+delivering = asyncio.create_task(deliver())
+async for chunk in model_text:
+    stream.append(chunk)
+final = await stream.finish()
+frames.put_nowait(None)
+await delivering
+await message_store.save(message_id, final)  # the final artifact, scripts included, for history
+```
+
+1. Keep the programs with the message, in the same storage and under the same access rules as the artifact. An answer shown again later needs them: a program cannot be compiled from the surface. The final artifact from `finish()` carries every program its blocks run.
+2. When the app draws an `LPAegisBlock_Default`, serve the program's bytes back by `asset_key` from that message's stored programs only (decode `content_base64`). On the Web, pass `renderAegisBlock` to `A2uiSurface`; it receives `{ componentId, artifact, fallbackText, maxHeight }`, and mounting `artifact` with `mountAegis` takes a [`readSource`](../foundation/aegis.mdx#source-reader) that returns those bytes. The runtime checks their size and SHA-256 before anything runs.
+3. Allow the runtime the artifact names in your Host policy (`aegis-quickjs-ui`, `2.0.0`, and the `manifest_sha256` of the runtime files you install). An app without Aegis, or a block that fails admission, shows the fallback text.
+
+While the answer streams, renderers show a placeholder in place of each block and start no program; the program starts once the answer is done. At most 3 blocks run per answer on every platform.
+
+### Formulas [#lp-mdx-math]
+
+In an LP-MDX answer the server typesets formulas: `$$…$$` blocks, `$…$` inside text and `$$…$$` inside a sentence (display style). As in Pandoc, `$` needs no space inside the dollars and no digit right after the closing one, so `$5 and $10` stays text. RaTeX (`ratex-wasm` 0.1.16, KaTeX's layout and fonts) runs in a Node worker next to the API; `\text{}` with Chinese, Japanese or Korean is drawn with Noto Sans CJK SC.
+
+- A block formula is `LPMath_Default` with `tex` and `geometry`; an inline one is a span whose `text` is its source as written and whose `math` is `{tex, geometry}`. `geometry` holds `width`, `height` and `depth` in em (the baseline at `height`) and `paths`: `|`-separated filled paths (`f M/L/C/Z …`) and glyph references (`g <id> x y [scale]`). Each glyph's outline is in the data model once per answer, at `/answer/glyphs/<id>`, so a stored artifact replays as it was.
+- Web draws them as SVG, Compose and SwiftUI as filled paths, in the text colour at 1.21 times the text size, an inline formula on the text's baseline; the TeX is the accessible name (VoiceOver and TalkBack read it). A formula wider than its line scrolls sideways inside it; on SwiftUI an inline one that wide takes a line of its own. A renderer that cannot draw a formula (no `geometry`, a malformed one, a glyph missing from `/answer/glyphs`) shows its TeX source.
+- A formula keeps its TeX source, with a diagnostic, when it cannot be typeset: `math_invalid` (RaTeX refuses it, including too many macro expansions or too deep nesting), `math_unsupported` (`\sqrt[n]`, which RaTeX does not lay out like KaTeX yet), `math_limit` (see [Limits](#limits)), `math_timeout` (no result within 2 s), `math_unavailable` (no worker, or no CJK font for `\text{}`). Messages name the formula by its place and the reason by a code such as `PARSE_ERROR`, never the TeX.
+- The self-hosted API image includes the worker and the font. Elsewhere the server looks in `LITTLEPRESS_MATH_TYPESET_DIR`, then in the repository's `generation/typeset` (installed by `./scripts/bootstrap.sh`), and reads the CJK font from `LITTLEPRESS_MATH_CJK_FONT` (`node generation/typeset/scripts/fetch-cjk-font.mjs <file>` downloads it).
+
+### While the answer streams [#lp-mdx-streaming]
+
+A component appears only once its closing tag has arrived, and a formula is typeset only once its closing `$` or `$$` has arrived. A `script-block` or `svg` shows nothing until its closing tag has arrived; it is never checked half-written, and one never closed shows its fallback text once the answer is done. A tag that reads a path a later control declares (a `toggle` or `visible` above its checkbox) shows as text until that control's tag has arrived. Nothing can be used until the answer is done: while `/runtimeState/answerState` is `"streaming"`, renderers ignore taps on buttons and hold every control and form. Controls and forms are sent as written (`disabled` is the author's value, or `false`), so they do not change when the answer finishes. The finished answer is the same as a single compile of the whole text.
+
+### When a tag cannot be drawn [#lp-mdx-fallback]
+
+Only that tag falls back to plain text: its words stay, or on an empty tag the first of `label`, `alt`, `title` or `text`; the rest of the answer is unchanged, and nothing the tag read from `data` reaches the app. A tag that draws nothing, such as an empty `box`, puts nothing of `data` in the app either. A tag that is never closed, or still open when its parent closes, is dropped and its content kept. A `script-block` or `svg` that falls back, for any reason, shows its fallback text, never its source.
+
+The artifact then carries up to 32 `diagnostics`, each with `code`, `path` and `message`, for your logs. Messages name the line, column, tag, attribute and rule, never the attribute's value or a payload. Renderers ignore them. Codes:
+
+| Code | Cause |
+| --- | --- |
+| `unknown_tag`, `misplaced_tag` | Not an LP-MDX tag, or in the wrong place (`list-item` outside `list`, a submit button outside a form, a block tag inside a sentence, a carousel item outside `carousel`) |
+| `invalid_attribute`, `expression_attribute` | An attribute the tag does not take, a value outside its tokens or of the wrong type, or a `{…}` expression |
+| `ignored_attribute` | An accepted attribute that is not drawn yet; the tag is still drawn |
+| `undeclared_action`, `invalid_payload` | An action the request does not declare, or a payload its schema refuses |
+| `invalid_path`, `undeclared_path` | A path not below `/data/`, or one neither `data` nor a control declares |
+| `conflicting_path` | A path that overlaps one an earlier control declared, or runs through a value in `data` that is not an object |
+| `unsafe_link`, `unsafe_image`, `image_source_not_allowed` | An invalid link or image reference, or an unresolved image pointer |
+| `tap_not_allowed` | A tap attribute on `card`, `box`, `row` or `col` |
+| `invalid_chart_data` | Chart rows the chart cannot draw |
+| `export_not_allowed`, `invalid_download_data` | A `download` of a path not in `exports`, or of data a file cannot hold; see [Downloads](#lp-mdx-downloads) |
+| `invalid_map_data` | Map place entries outside schema or coordinate limits |
+| `invalid_follow_up`, `follow_up_limit` | A suggestion with a blank `query` or markup in its body, or one past the first four valid suggestions |
+| `too_large` | More than the component can hold, such as a table over its limits or a carousel over 12 items |
+| `invalid_table_span` | A table cell whose `rowSpan` or `colSpan` overlaps another cell or runs past its header, section or footer |
+| `unclosed_tag`, `misnested_tag`, `stray_close_tag`, `truncated_tag`, `unsupported_syntax` | Tags not closed in order, cut off at the end, or `import` / `export` |
+| `script_invalid`, `script_timeout`, `script_unavailable`, `script_limit` | A script block or `svg` that cannot run; see [Script blocks](#lp-mdx-scripts) |
+| `math_invalid`, `math_unsupported`, `math_limit`, `math_timeout`, `math_unavailable` | A formula shown as its TeX source; see [Formulas](#lp-mdx-math) |
+
+Without `format`, or with `"markdown"`, the answer compiles exactly as described above and tags stay literal text.
+
+## In a LangGraph agent [#langgraph]
+
+`answer_node` (Python, `littlepress_integrations.langchain`, with the `langchain` extra) is a graph node in which your own chat model writes the answer to the conversation so far. A switch decides, turn by turn, whether LittlePress draws it:
+
+- **On**: the model's system prompt gets the [authoring guide](#lp-mdx-guide) followed by your section, and its text streams through `AnswerStream` with `format="lp-mdx"`, your `actions`, your `data` and your `exports`. Each snapshot and update goes to LangGraph's `custom` stream.
+- **Off**: the model gets the conversation as it is, nothing is compiled, and you show its text as you show any answer.
+
+The switch (`enabled`, a value or a function of the state) is read once per turn, and that one value decides both the prompt and the display. The node stores it in the turn it writes, so history shows each answer the way it was made.
+
+```python title="answer_graph.py"
+from typing import Annotated, Any, TypedDict
+
+from langchain_core.messages import AnyMessage, HumanMessage
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
+from langgraph.types import RetryPolicy
+from littlepress_integrations import CloudAnswerCompiler
+from littlepress_integrations.langchain import AnswerTurn, answer_node
+
+class ChatState(TypedDict, total=False):
+    messages: Annotated[list[AnyMessage], add_messages]
+    answer: AnswerTurn
+    lpmdx: bool                                     # the switch, part of each turn's input
+
+compiler = CloudAnswerCompiler(base_url=BASE_URL, api_token=API_KEY)
+graph = StateGraph(ChatState)
+graph.add_node(
+    "answer",
+    answer_node(
+        model,                                      # your chat model, e.g. ChatOpenAI(...)
+        compiler,
+        locale="en",
+        enabled=lambda state: state.get("lpmdx", True),
+        instructions="Answer in a friendly tone.",
+        actions=ACTIONS,                            # the actions buttons and forms may name
+        data=lambda state: {"sales": state_sales(state)},   # what charts and controls may read
+    ),
+    retry_policy=RetryPolicy(max_attempts=2),       # retries a failure of the model
+)
+graph.add_edge(START, "answer")
+graph.add_edge("answer", END)
+app = graph.compile()
+
+values = {"messages": [HumanMessage(content="How did sales do?")], "lpmdx": True}
+async for mode, chunk in app.astream(values, stream_mode=["custom", "values"]):
+    if mode == "custom" and chunk["type"] == "littlepress.answer":
+        await deliver(chunk)                        # store a snapshot's scripts, then forward it
+```
+
+Each frame names its `turn_id` and `surface_id` and is one of:
+
+| `event` | Holds | What to do |
+| --- | --- | --- |
+| `snapshot` | `artifact` | Store `artifact.scripts` if it has any, then send it to the app as a snapshot ([Store the programs](#lp-mdx-script-assets)) |
+| `update` | `update` | Send it to the app as an update |
+| `host_rendered` | `text` | Show the text as you show any answer, in place of anything drawn for this `turn_id` |
+
+Show one answer per `turn_id`. When your `RetryPolicy` runs the node again, the new attempt keeps the `turn_id` and draws on a new `surface_id` (`<turn_id>.a02…`, `.a03…`, each with 8 random hex digits): replace what the earlier attempt drew in that place, never add a second answer.
+
+The node adds the model's `AIMessage` to `messages` (its `id` is the `turn_id`; `additional_kwargs["littlepress_answer"]` holds `turn_id`, `surface_id`, `enabled` and `rendered_by`) and stores an `AnswerTurn` under `answer`, plain JSON a checkpointer can save:
+
+| Field | Meaning |
+| --- | --- |
+| `enabled` | The switch's value for this turn |
+| `rendered_by` | `littlepress`: draw `artifact`. `host`: show `text` |
+| `text` | What the model wrote |
+| `artifact` | With `littlepress`: the final artifact, `scripts` included, to show again later as a snapshot |
+| `error` | With `host` on a turn that was on: `compile_failed` (the answer could not be compiled) or `guide_unavailable` (the guide could not be read, so the model was not told about LP-MDX either) |
+| `turn_id`, `message_id` | The turn, and the `AIMessage` the node added: the same id |
+| `surface_id` | The surface of the attempt that succeeded |
+
+- When the answer cannot be compiled, the model's text is kept, the turn is `rendered_by: "host"`, and the stream ends with `host_rendered`. A compile failure never raises.
+- A failure of the model is raised, for your `RetryPolicy`. The switch is read once per turn, by its first attempt; a retry uses that value even if the switch has changed since. Read the switch from the turn's input, as above (`state["lpmdx"]`), not from a live setting: the input is also the same when a graph stopped in another process is resumed, where the first attempt's value is no longer known.
+- `answer` holds only the latest turn, and an old `AIMessage` holds only its marker, not the artifact or its programs. To show the conversation again, keep each turn by `message_id` when it ends: in your own storage, or in a state key with a merging reducer, as the example's `keep_answer` node does. Then draw each `AIMessage` from the turn with its `id`.
+- Every id starts with `surface_id_prefix` (default `answer`), up to 135 characters, so a surface id never passes the 160 the compile takes; a longer prefix is refused when the node is made.
+- Without `guide=`, the node reads the guide from `compiler` on the first turn that is on, and keeps it.
+- With your own system message first in `messages`, the section follows its text in that same message; otherwise a system message is added in front.
+- The model call is tagged `littlepress.answer` plus `littlepress.answer.lp-mdx` or `littlepress.answer.host`. With `stream_mode="messages"`, leave out chunks tagged `littlepress.answer.lp-mdx`: that text reaches the app as frames.
+- Run the graph asynchronously (`ainvoke`, `astream`).
+
+The integration package's marketing example (`examples/langchain/marketing.py`, `answer_graph`) runs this with a scripted model; `examples/langchain/run_demo.py` drives it against your service in one conversation, with the switch on and then off, and reads both turns back for history. See [LangChain and LangGraph](../report/langchain.mdx#demo).
+
+## A Widget after the answer [#widget]
+
+Pass this turn's Widget artifact as `widget`. It joins the answer only on the final compile, below the text, with its component ids under `w.`; while the answer streams, nothing would keep what the user types into it. Its actions keep the Widget's own identity: in the TypeScript SDK, `HostBridge.attachAnswer(answerArtifact, { request, artifact })` checks that the answer holds this Widget and binds its actions to the run that made it. To refresh the Widget's data after the answer is done, refresh it as usual (`updateData` / `update_data`) and pass the artifact that returns to `stream.refreshWidget(...)` (`refresh_widget` in Python): the app receives its new data as an update on top of the revision it shows, and the answer text stays as it is. Only the Widget's keys under `/data` change: an LP-MDX answer's own keys there (what its controls and charts use) stay, and a refreshed Widget that would use one of them is refused with an error, as the compile refuses it with `widget_conflict`. As with any Widget refresh, the new data replaces what the user had typed into those fields. Attach the refreshed artifact with `attachAnswer` so its actions carry its new revision.
+
+## Showing an answer again later [#history]
+
+To show a finished answer again, in chat history or after a reload, keep what was used to make it, not only its text:
+
+- the final artifact, which the app takes as a snapshot in a new stream, with its `scripts` if it has any ([Store the programs](#lp-mdx-script-assets));
+- the Markdown answer, to compile again if you ever need to;
+- the Widget artifact with the `GenerateRequest` that made it, which carries the actions it may run, so `attachAnswer` can bind its actions again;
+- anything the user entered in the Widget afterwards, if your app restores it.
+
+Text alone gives the answer back without its Widget or its actions.
+
+## Limits and errors [#limits]
+
+| What | Limit |
+| --- | --- |
+| `answer` | 200 KiB of UTF-8 |
+| The whole request, Widget included | 1 MiB |
+| `revision` | 0 to 2^53 − 1, rising with each request for one `surface_id` |
+| `actions` (LP-MDX) | 16, each with a closed object `payload_schema` |
+| Script blocks and `svg` (LP-MDX) | 3 drawn per answer; a program up to 262,144 bytes, compiled up to 1 MiB; 20 s to check |
+| Formulas (LP-MDX) | TeX up to 1,000 characters and 1,000 laid-out symbols, a box up to 200 em wide; per answer 200 formulas, 224 KiB of geometry and 48 KiB of CJK outlines |
+
+Errors use the usual error body. `401` means the credential is missing or unknown. `422` names its reason in `details[].code`:
+
+- `answer_size`: the answer is over 200 KiB.
+- `input_size`: the whole request is over 1 MiB.
+- `widget_conflict`: the Widget's data uses a key the answer's data model already has, including a key below `/data` that an LP-MDX answer uses.
+- `invalid_widget`: the Widget does not match the catalog; `details[].path` points at the place.

@@ -1,0 +1,247 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "artifact.widget.surface.ca518cfc9b.0",
+  "request_id": "preset-restaurant-booking-c503c8fa1327410d95fbaf6a41ad3534",
+  "run_id": "run.a73c770636c94f8da7834f923cc7eba2",
+  "surface_id": "widget.surface.ca518cfc9b",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.surface.ca518cfc9b",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Three dinner times are available",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "text_07",
+              "form_08",
+              "caption_10"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "md",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03",
+              "chip_06"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_06",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_07",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v4"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "form_08",
+            "component": "LPForm_Default",
+            "children": [
+              "radio_group_09"
+            ],
+            "submitLabel": "Request this time",
+            "submitAction": {
+              "event": {
+                "name": "reservation.slot.select",
+                "context": {
+                  "item_id": {
+                    "path": "/data/v5"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            },
+            "disabled": false,
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "radio_group_09",
+            "fieldId": "item_id",
+            "valuePath": "/data/v5",
+            "label": "Dinner time",
+            "disabled": false,
+            "required": true,
+            "options": {
+              "path": "/data/v6"
+            },
+            "component": "LPChoiceGroup_Default",
+            "multiple": false,
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_10",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v7"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Ember 27 · Dempsey Hill",
+            "v1": "Three dinner times are available",
+            "v2": "Not booked",
+            "v3": "warning",
+            "v4": "Table for two, quiet indoor seating; the peanut allergy is noted.",
+            "v5": "",
+            "v6": [
+              {
+                "label": "18:30 — Chef counter · 2 seats left",
+                "value": "slot_1830_counter"
+              },
+              {
+                "label": "19:45 — Dining room · best match",
+                "value": "slot_1945_main"
+              },
+              {
+                "label": "20:30 — Dining room · good availability",
+                "value": "slot_2030_main"
+              }
+            ],
+            "v7": "S$50 deposit per guest; the host confirms the booking after a time is selected."
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": null
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.generation-core",
+    "version": "0.1.5"
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

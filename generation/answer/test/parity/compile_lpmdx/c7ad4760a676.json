@@ -1,0 +1,638 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPMap_Default",
+          "id": "b1",
+          "places": {
+            "path": "/data/places"
+          }
+        }
+      },
+      "data": {
+        "data": {
+          "places": [
+            {
+              "id": "p0",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 0"
+            },
+            {
+              "id": "p1",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 1"
+            },
+            {
+              "id": "p2",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 2"
+            },
+            {
+              "id": "p3",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 3"
+            },
+            {
+              "id": "p4",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 4"
+            },
+            {
+              "id": "p5",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 5"
+            },
+            {
+              "id": "p6",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 6"
+            },
+            {
+              "id": "p7",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 7"
+            },
+            {
+              "id": "p8",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 8"
+            },
+            {
+              "id": "p9",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 9"
+            },
+            {
+              "id": "p10",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 10"
+            },
+            {
+              "id": "p11",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 11"
+            },
+            {
+              "id": "p12",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 12"
+            },
+            {
+              "id": "p13",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 13"
+            },
+            {
+              "id": "p14",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 14"
+            },
+            {
+              "id": "p15",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 15"
+            },
+            {
+              "id": "p16",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 16"
+            },
+            {
+              "id": "p17",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 17"
+            },
+            {
+              "id": "p18",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 18"
+            },
+            {
+              "id": "p19",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 19"
+            },
+            {
+              "id": "p20",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 20"
+            },
+            {
+              "id": "p21",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 21"
+            },
+            {
+              "id": "p22",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 22"
+            },
+            {
+              "id": "p23",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 23"
+            },
+            {
+              "id": "p24",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 24"
+            },
+            {
+              "id": "p25",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 25"
+            },
+            {
+              "id": "p26",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 26"
+            },
+            {
+              "id": "p27",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 27"
+            },
+            {
+              "id": "p28",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 28"
+            },
+            {
+              "id": "p29",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 29"
+            },
+            {
+              "id": "p30",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 30"
+            },
+            {
+              "id": "p31",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 31"
+            },
+            {
+              "id": "p32",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 32"
+            },
+            {
+              "id": "p33",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 33"
+            },
+            {
+              "id": "p34",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 34"
+            },
+            {
+              "id": "p35",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 35"
+            },
+            {
+              "id": "p36",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 36"
+            },
+            {
+              "id": "p37",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 37"
+            },
+            {
+              "id": "p38",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 38"
+            },
+            {
+              "id": "p39",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 39"
+            },
+            {
+              "id": "p40",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 40"
+            },
+            {
+              "id": "p41",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 41"
+            },
+            {
+              "id": "p42",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 42"
+            },
+            {
+              "id": "p43",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 43"
+            },
+            {
+              "id": "p44",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 44"
+            },
+            {
+              "id": "p45",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 45"
+            },
+            {
+              "id": "p46",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 46"
+            },
+            {
+              "id": "p47",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 47"
+            },
+            {
+              "id": "p48",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 48"
+            },
+            {
+              "id": "p49",
+              "lat": 35.0,
+              "lng": 135.0,
+              "name": "Stop 49"
+            }
+          ]
+        }
+      },
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {
+      "places": [
+        {
+          "id": "p0",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 0"
+        },
+        {
+          "id": "p1",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 1"
+        },
+        {
+          "id": "p2",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 2"
+        },
+        {
+          "id": "p3",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 3"
+        },
+        {
+          "id": "p4",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 4"
+        },
+        {
+          "id": "p5",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 5"
+        },
+        {
+          "id": "p6",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 6"
+        },
+        {
+          "id": "p7",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 7"
+        },
+        {
+          "id": "p8",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 8"
+        },
+        {
+          "id": "p9",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 9"
+        },
+        {
+          "id": "p10",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 10"
+        },
+        {
+          "id": "p11",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 11"
+        },
+        {
+          "id": "p12",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 12"
+        },
+        {
+          "id": "p13",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 13"
+        },
+        {
+          "id": "p14",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 14"
+        },
+        {
+          "id": "p15",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 15"
+        },
+        {
+          "id": "p16",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 16"
+        },
+        {
+          "id": "p17",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 17"
+        },
+        {
+          "id": "p18",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 18"
+        },
+        {
+          "id": "p19",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 19"
+        },
+        {
+          "id": "p20",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 20"
+        },
+        {
+          "id": "p21",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 21"
+        },
+        {
+          "id": "p22",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 22"
+        },
+        {
+          "id": "p23",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 23"
+        },
+        {
+          "id": "p24",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 24"
+        },
+        {
+          "id": "p25",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 25"
+        },
+        {
+          "id": "p26",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 26"
+        },
+        {
+          "id": "p27",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 27"
+        },
+        {
+          "id": "p28",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 28"
+        },
+        {
+          "id": "p29",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 29"
+        },
+        {
+          "id": "p30",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 30"
+        },
+        {
+          "id": "p31",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 31"
+        },
+        {
+          "id": "p32",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 32"
+        },
+        {
+          "id": "p33",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 33"
+        },
+        {
+          "id": "p34",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 34"
+        },
+        {
+          "id": "p35",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 35"
+        },
+        {
+          "id": "p36",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 36"
+        },
+        {
+          "id": "p37",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 37"
+        },
+        {
+          "id": "p38",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 38"
+        },
+        {
+          "id": "p39",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 39"
+        },
+        {
+          "id": "p40",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 40"
+        },
+        {
+          "id": "p41",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 41"
+        },
+        {
+          "id": "p42",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 42"
+        },
+        {
+          "id": "p43",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 43"
+        },
+        {
+          "id": "p44",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 44"
+        },
+        {
+          "id": "p45",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 45"
+        },
+        {
+          "id": "p46",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 46"
+        },
+        {
+          "id": "p47",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 47"
+        },
+        {
+          "id": "p48",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 48"
+        },
+        {
+          "id": "p49",
+          "lat": 35.0,
+          "lng": 135.0,
+          "name": "Stop 49"
+        }
+      ]
+    },
+    "final": true,
+    "text": "<map data=\"/data/places\"/>"
+  }
+}

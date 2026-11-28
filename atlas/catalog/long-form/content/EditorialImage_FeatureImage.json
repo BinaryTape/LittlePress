@@ -1,0 +1,99 @@
+{
+  "id": "S7",
+  "componentType": "content",
+  "ref": "<b>Full-bleed feature image + tight mono credit below</b>",
+  "desc": "文章主图：3:2 的图片，下面紧贴图注和图片署名。可以用作刊头下方的主图，或报告的封面图。",
+  "descEn": "An article's lead image: a 3:2 photo with the caption and photo credit set tight against it below. Use it as the lead image below the masthead, or as a report's cover image.",
+  "bindings": "src · alt · ratio · caption · credit ← /data/images/n",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "feature",
+          "component": "EditorialImage_FeatureImage",
+          "media": {
+            "path": "/image"
+          },
+          "caption": "Morning light over the harbour."
+        }
+      ],
+      "data": {
+        "image": {
+          "url": "https://example.com/images/harbour-sunrise.jpg",
+          "alt": "Fishing boats moored in a harbour at sunrise",
+          "credit": "Photo: Ana Ruiz"
+        }
+      }
+    },
+    "props": {
+      "media": {
+        "zh": "图片，按 3:2 画。写成带 `url`、`alt`、`credit` 的对象：`alt` 是替代文字，`credit` 是图片署名。只写图片地址也可以。没有它 Web 画空占位。",
+        "en": "The image, drawn at 3:2. Write it as an object with `url`, `alt` and `credit`: `alt` is the text alternative and `credit` the photo credit. A bare URL also works. Without it Web draws an empty placeholder."
+      },
+      "caption": {
+        "zh": "图下面的图注。不写时用 `media` 对象里的 `caption`。",
+        "en": "The caption under the image. When it is absent, Web uses `caption` inside the `media` object."
+      },
+      "credit": {
+        "zh": "图片署名，画在图注旁边。不写时 Web 用 `media` 对象里的 `credit`。",
+        "en": "The photo credit, drawn beside the caption. When it is absent, Web uses `credit` inside the `media` object."
+      },
+      "alt": {
+        "zh": "替代文字，只在 `media` 自己没有 `alt` 时使用，比如 `media` 只写了图片地址。",
+        "en": "The text alternative, used only when `media` has no `alt` of its own, for example when `media` is a bare URL."
+      },
+      "title": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "heading": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "kicker": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "items": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "label": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "tapAction": {
+        "zh": "定义在 contract 中，但 Web 版本还没有接入这个动作。",
+        "en": "Defined in the contract but the Web version does not wire this action yet."
+      }
+    },
+    "limits": [
+      {
+        "zh": "只有 Web 版本实现了；Compose 扩展（Android）和 SwiftUI 扩展（iOS）都没有这个组件。",
+        "en": "Only the Web version implements it; the Compose extension (Android) and the SwiftUI extension (iOS) do not have this component."
+      },
+      {
+        "zh": "可在 Atlas 的「全部」中预览。当前生成流程不会输出这个组件。",
+        "en": "Preview this component in Atlas under All. Current generation flows do not emit it."
+      },
+      {
+        "zh": "设计要求一定有图片署名，但 schema 不强制。Web 总是按 3:2 画，没有比例选项。",
+        "en": "The design requires a photo credit, but the schema does not enforce one. Web always draws 3:2; there is no ratio option."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "图注 + credit 紧贴",
+      "titleEn": "Caption + credit set tight",
+      "htmlFile": "long-form/content/examples/S7-0-html.html"
+    },
+    {
+      "title": "scrim 叠字(章节转场)",
+      "titleEn": "Scrim overlay text (chapter transition)",
+      "note": "底部 scrim + 白字属于媒体内容层,不随 pack 变色",
+      "noteEn": "The bottom scrim and white text belong to the media content layer and do not change colour with the style pack",
+      "htmlFile": "long-form/content/examples/S7-1-html.html"
+    }
+  ]
+}

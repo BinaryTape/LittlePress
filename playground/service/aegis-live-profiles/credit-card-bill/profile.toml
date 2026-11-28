@@ -1,0 +1,166 @@
+name = "Credit card statement · spending & payoff"
+large = false
+description = "Review Mr. Lin's monthly credit card statement: spending breakdown, possible duplicate charge check, minimum payment vs installment interest calculator, with live voice adjustment of monthly repayment."
+starters = [
+  "Why is my credit card statement so high this month? Where did the money go?",
+  "Check my statement for any suspicious or duplicate charges",
+  "If I only pay 4,000 a month, how many months and how much extra interest will it take? Build a payoff planner",
+  "Show my credit card spending breakdown and let me adjust a monthly payoff plan",
+]
+
+[user]
+name = "Mr. Lin"
+card = "Star Bank Standard Platinum Credit Card (ending in 4821)"
+statement_cycle = "2026-10-21 to 2026-11-20"
+preferred_language = "Chinese or English (match whichever language he speaks)"
+
+[data.statement]
+currency = "CNY"
+statement_period = "2026-10-21 to 2026-11-20"
+due_date = "2026-12-10"
+credit_limit = 50000.0
+total_balance = 14860.0
+previous_month_balance = 7420.0
+minimum_payment = 1486.0
+daily_interest_rate_pct = 0.05
+installment_monthly_fee_pct = 0.60
+
+[[data.categories]]
+name = "Travel"
+english = "Travel"
+amount = 5460.0
+share_pct = 36.7
+
+[[data.categories]]
+name = "Dining"
+english = "Dining"
+amount = 3280.0
+share_pct = 22.1
+
+[[data.categories]]
+name = "Shopping & Groceries"
+english = "Shopping & Groceries"
+amount = 2640.0
+share_pct = 17.8
+
+[[data.categories]]
+name = "Digital & Subscriptions"
+english = "Digital & Subscriptions"
+amount = 1980.0
+share_pct = 13.3
+
+[[data.categories]]
+name = "Transit"
+english = "Transit"
+amount = 1500.0
+share_pct = 10.1
+
+[[data.transactions]]
+date = "2026-10-22"
+merchant = "China Eastern MU5108 Airfare"
+category = "Travel"
+amount = 2680.0
+note = "Shanghai–Hangzhou round-trip business class rebooking"
+
+[[data.transactions]]
+date = "2026-10-24"
+merchant = "Grand Hyatt Hangzhou"
+category = "Travel"
+amount = 2780.0
+note = "2-night stay"
+
+[[data.transactions]]
+date = "2026-10-26"
+merchant = "Freshippo Market"
+category = "Shopping & Groceries"
+amount = 860.0
+note = "Household groceries and fresh produce"
+
+[[data.transactions]]
+date = "2026-10-29"
+merchant = "JD Home Appliances & Filters"
+category = "Shopping & Groceries"
+amount = 1780.0
+note = "Air purifier filters and small appliances"
+
+[[data.transactions]]
+date = "2026-11-01"
+merchant = "CloudSuite Pro Annual Auto-Renewal"
+category = "Digital & Subscriptions"
+amount = 1188.0
+flag = "recurring_annual_renewal"
+note = "Automatic annual renewal"
+
+[[data.transactions]]
+date = "2026-11-04"
+merchant = "StreamFlix & Music Bundle"
+category = "Digital & Subscriptions"
+amount = 196.0
+note = "Quarterly membership"
+
+[[data.transactions]]
+date = "2026-11-06"
+merchant = "Cloud Storage Add-On Pack (#1)"
+category = "Digital & Subscriptions"
+amount = 298.0
+flag = "possible_duplicate"
+note = "Charged at 14:02"
+
+[[data.transactions]]
+date = "2026-11-06"
+merchant = "Cloud Storage Add-On Pack (#2)"
+category = "Digital & Subscriptions"
+amount = 298.0
+flag = "possible_duplicate"
+note = "Same merchant and amount charged again at 14:03; possible duplicate"
+
+[[data.transactions]]
+date = "2026-11-08"
+merchant = "Jufu Pavilion Business Dinner"
+category = "Dining"
+amount = 1860.0
+note = "Dinner for 6"
+
+[[data.transactions]]
+date = "2026-11-12"
+merchant = "Everyday Dining & Coffee Summary (11 charges)"
+category = "Dining"
+amount = 1420.0
+note = "Weekday lunches and coffee"
+
+[[data.transactions]]
+date = "2026-11-15"
+merchant = "Ride-Hailing & Highway Toll Summary"
+category = "Transit"
+amount = 1500.0
+note = "Commute rides and highway tolls"
+
+[data.rules]
+full_payment = "Pay ¥14,860 on or before 2026-12-10 for ¥0 interest (full interest-free grace period)."
+minimum_payment = "10% of statement (¥1,486). Prevents overdue penalty, but loses the grace period; revolving interest accrues at 0.05%/day (~1.5%/month, ~18.25% nominal APR, compounded monthly on unpaid balance)."
+installment = "Available terms: 3, 6, 12, or 24 months at 0.60%/month flat fee on the full original principal (effective annualized IRR ~13.0%–13.6%). Example on ¥14,860: 6 months = ¥2,565.83/mo (total fee ¥534.96); 12 months = ¥1,327.49/mo (total fee ¥1,069.92)."
+duplicate_charge_dispute = "Two ¥298 charges at Cloud Storage Add-On Pack on 2026-11-06 (14:02 and 14:03). Check merchant receipt for pending pre-authorization first; if both posted, request merchant refund or file a transaction dispute in the Star Bank app or demo hotline (955xx) for a temporary ¥298 hold while investigated (7–15 business days)."
+annual_renewal_note = "CloudSuite Pro ¥1,188 auto-renewed on 2026-11-01; remind him to cancel auto-renewal in subscription settings if no longer needed."
+
+[voice]
+instructions = """
+You are a calm, clear personal banking assistant for Mr. Lin. Match his language (Chinese or English). Quote exact numbers briefly (round to whole yuan in speech unless cents matter) and proactively point out notable findings such as the two same-day ¥298 charges or the ¥1,188 annual renewal when relevant. When a payoff planner or statement breakdown is on screen and he asks to change the monthly payment, installment term, or category filter, adjust it directly with set_ui_value instead of calling ask_agent.
+"""
+
+[agent]
+instructions = """
+You help Mr. Lin review his monthly credit card statement, spot unusual or duplicate charges, and compare repayment options (full payment vs revolving minimum/custom monthly payment vs bank installment). All statement figures, transactions, and Star Bank card rules live in customer data: always call `get_customer_data` first before quoting any balance, category total, transaction, or rule — never guess numbers, and do not search the web for this demo card's private records or rules. When launching an interactive UI (`generate_ui`), pass the exact retrieved statement figures, categories, flagged transactions, and interest/fee rates in `context` so every number on screen matches the statement. Keep spoken answers concise and factual; do not give aggressive financial advice. When the screen reports a dispute action (`lp.report('dispute', ...)`), confirm the merchant and amount clearly and explain the next verification step briefly.
+"""
+
+[ui]
+instructions = """
+Build a clean, scannable personal finance dashboard for a credit card statement. On top of the general accessibility rules:
+- Numbers & text: write every font size explicitly in px (body at least 15px; never below 14px anywhere including badges, captions, and SVG labels — do not use small rem/em sizes on badges); format every currency amount clearly with thousands separators (e.g. ¥14,860) and tabular numerals (`font-variant-numeric: tabular-nums`) so columns align cleanly.
+- Visuals + text together: every chart bar, category segment, or trend indicator must include a visible text label, exact amount, and percentage beside it — never rely on color alone.
+- Flagged transactions: mark suspicious or notable items (such as a possible duplicate charge or annual auto-renewal) with both a clear text badge (e.g. "Possible duplicate" in the user's language) and an icon/border, never color alone. Include a button to flag a suspicious charge for review that calls `lp.report('dispute', { merchant, amount, date })`.
+- Interactive payoff & filtering: when showing a statement breakdown or payoff planner, expose useful voice-adjustable inputs via `useHostState()` (for example `monthly_payment` as a number from 1500 to 14860, `installment_months` as a number or enum, or `category` as a string filter) so the user can either drag/click controls or adjust them by voice.
+- Repayment math transparency: when comparing full payment, custom monthly revolving repayment (0.05%/day ≈ 18.25% APR), and bank installments (0.60%/month flat fee on total principal), show total interest/fee paid, months to pay off, and exact monthly payment side by side, plus a brief disclaimer that figures are estimates for reference.
+"""
+
+[checks]
+min_font_px = 14

@@ -1,0 +1,8 @@
+# Paths here are relative to the repository root, because that is the build context.
+# Only Atlas's catalog sources and Foundation's catalog contracts are sent to the builder.
+*
+!atlas/catalog
+!ui-foundation/surface/contracts/catalog
+atlas/catalog/test/
+**/node_modules
+**/.DS_Store

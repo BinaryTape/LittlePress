@@ -1,0 +1,118 @@
+{
+  "id": "M17",
+  "role": "foundation",
+  "name": "LPMediaFrame",
+  "cn": "音视频框",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "media",
+  "events": "tap(play)",
+  "baseCatalog": {
+    "name": "lp.media-frame",
+    "wire_name": "LPMediaFrame_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "media": {
+          "anyOf": [
+            { "type": "string", "minLength": 1 },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "tapAction": {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "object",
+              "properties": {
+                "name": { "const": "playVideo" },
+                "context": {
+                  "type": "object",
+                  "required": ["id"],
+                  "properties": {
+                    "id": {
+                      "type": "object",
+                      "properties": { "path": { "type": "string", "minLength": 1 } },
+                      "required": ["path"],
+                      "additionalProperties": false
+                    },
+                    "_littlepress": {
+                      "const": {
+                        "handler": "host",
+                        "risk": "low",
+                        "loadingBehavior": "component",
+                        "invokesModel": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "required": ["name", "context"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["event"],
+          "additionalProperties": false
+        },
+        "fallbackUrl": {
+          "anyOf": [
+            { "type": "string", "minLength": 1 },
+            {
+              "type": "object",
+              "properties": { "path": { "type": "string", "minLength": 1 } },
+              "required": ["path"],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "media"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "data-binding",
+      "accessible-image"
+    ],
+    "fallback": "replace_with_text"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

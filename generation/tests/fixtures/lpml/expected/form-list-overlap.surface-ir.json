@@ -1,0 +1,136 @@
+{
+  "contract_version": "1.0",
+  "surface_id": "surface.req_form_list_overlap",
+  "catalog": {
+    "id": "https://littlepress.ai/catalogs/base",
+    "version": "0.1"
+  },
+  "renderer_hints": {
+    "footprint": "narrow",
+    "frame": "none",
+    "sectionDividers": "none",
+    "itemDividers": "none",
+    "locale": "en",
+    "widgetState": "success"
+  },
+  "components": [
+    {
+      "id": "root",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "md",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": [
+        "form_01",
+        "result_list_04"
+      ]
+    },
+    {
+      "id": "form_01",
+      "component": "lp.form",
+      "children": [
+        "input_02",
+        "input_03"
+      ],
+      "submitLabel": "Save",
+      "submitAction": {
+        "event": {
+          "name": "save",
+          "context": {
+            "qty": {
+              "path": "/data/v2/0/qty"
+            }
+          }
+        }
+      },
+      "disabled": false
+    },
+    {
+      "id": "input_02",
+      "component": "lp.input-field",
+      "fieldId": "qty",
+      "value": {
+        "path": "/data/v2/0/qty"
+      },
+      "valuePath": "/data/v2/0/qty",
+      "inputType": "number",
+      "validation": "number",
+      "required": false,
+      "label": "Qty"
+    },
+    {
+      "id": "input_03",
+      "component": "lp.input-field",
+      "fieldId": "first_title",
+      "value": {
+        "path": "/data/v2/0/title"
+      },
+      "valuePath": "/data/v2/0/title",
+      "inputType": "text",
+      "validation": "none",
+      "required": false,
+      "label": "Title"
+    },
+    {
+      "id": "result_list_04_item",
+      "component": "lp.list-row",
+      "itemId": {
+        "path": "id"
+      },
+      "title": {
+        "path": "title"
+      },
+      "tapAction": {
+        "event": {
+          "name": "order",
+          "context": {
+            "id": {
+              "path": "id"
+            },
+            "qty": {
+              "path": "qty"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "result_list_04",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "xs",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": {
+        "componentId": "result_list_04_item",
+        "path": "/data/v2"
+      }
+    }
+  ],
+  "data_model": {
+    "data": {
+      "v2": [
+        {
+          "id": "a",
+          "qty": 1,
+          "title": "A"
+        },
+        {
+          "id": "b",
+          "qty": 2,
+          "title": "B"
+        }
+      ]
+    },
+    "runtimeState": {
+      "widgetState": "success"
+    }
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

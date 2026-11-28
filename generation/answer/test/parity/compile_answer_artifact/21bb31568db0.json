@@ -1,0 +1,187 @@
+{
+  "entry": "compile_answer_artifact",
+  "expected": {
+    "ok": {
+      "artifact_id": "answer.a08da8f6afeea7a40aa98194ae482148",
+      "authoring": {
+        "id": "littlepress.answer-lp-mdx",
+        "version": "0.1"
+      },
+      "catalog": {
+        "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "version": "1.0.0"
+      },
+      "contract_version": "1.0",
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4",
+                  "b5"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Hotel photos"
+                  }
+                ],
+                "headingLevel": 1,
+                "id": "b1",
+                "role": "title"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Photo tour"
+                  }
+                ],
+                "headingLevel": 2,
+                "id": "b2",
+                "role": "heading"
+              },
+              {
+                "children": [
+                  "b3.v1",
+                  "b3.v2"
+                ],
+                "component": "LPPager_Default",
+                "id": "b3"
+              },
+              {
+                "alt": "Wooden hotel entrance",
+                "caption": "Entrance",
+                "component": "LPImage_Default",
+                "id": "b3.v1",
+                "preview": true,
+                "ratio": "wide",
+                "source": {
+                  "path": "/answer/images/b3.v1"
+                }
+              },
+              {
+                "alt": "Hotel lobby seating",
+                "caption": "Lobby",
+                "component": "LPImage_Default",
+                "id": "b3.v2",
+                "preview": true,
+                "ratio": "wide",
+                "source": {
+                  "path": "/answer/images/b3.v2"
+                }
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Photos at a glance"
+                  }
+                ],
+                "headingLevel": 2,
+                "id": "b4",
+                "role": "heading"
+              },
+              {
+                "children": [
+                  "b5.v1",
+                  "b5.v2"
+                ],
+                "columns": 2,
+                "component": "LPGrid_Default",
+                "gap": "md",
+                "id": "b5",
+                "minItemWidth": "compact"
+              },
+              {
+                "alt": "Wooden hotel entrance",
+                "caption": "Entrance",
+                "component": "LPImage_Default",
+                "id": "b5.v1",
+                "ratio": "square",
+                "source": {
+                  "path": "/answer/images/b5.v1"
+                }
+              },
+              {
+                "alt": "Hotel lobby seating",
+                "caption": "Lobby",
+                "component": "LPImage_Default",
+                "id": "b5.v2",
+                "ratio": "square",
+                "source": {
+                  "path": "/answer/images/b5.v2"
+                }
+              }
+            ],
+            "dataModel": {
+              "answer": {
+                "images": {
+                  "b3.v1": "https://media.example.test/hotel-1.webp",
+                  "b3.v2": "https://media.example.test/hotel-2.webp",
+                  "b5.v1": "https://media.example.test/hotel-1.webp",
+                  "b5.v2": "https://media.example.test/hotel-2.webp"
+                }
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "answer.image_group_fixture"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "protocol": {
+        "media_type": "application/a2ui+json",
+        "schema": "agent_to_renderer",
+        "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+        "version": "v1.0"
+      },
+      "request_id": "req_answer_image_group",
+      "revision": 1,
+      "run_id": "compile.a08da8f6afeea7a40aa98194ae482148",
+      "source": {
+        "id": "littlepress.answer-compiler",
+        "version": "0.1"
+      },
+      "surface_id": "answer.image_group_fixture"
+    }
+  },
+  "input": {
+    "actions": null,
+    "answer": "# Hotel photos\n\n## Photo tour\n\n<image-group layout=\"carousel\" ratio=\"wide\">\n<image src=\"/photos/0/url\" alt=\"Wooden hotel entrance\" caption=\"Entrance\"/>\n<image src=\"/photos/1/url\" alt=\"Hotel lobby seating\" caption=\"Lobby\"/>\n</image-group>\n\n## Photos at a glance\n\n<image-group layout=\"grid\" ratio=\"square\">\n<image src=\"/photos/0/url\" alt=\"Wooden hotel entrance\" caption=\"Entrance\"/>\n<image src=\"/photos/1/url\" alt=\"Hotel lobby seating\" caption=\"Lobby\"/>\n</image-group>\n",
+    "contract_version": "1.0",
+    "data": {
+      "photos": [
+        {
+          "url": "https://media.example.test/hotel-1.webp"
+        },
+        {
+          "url": "https://media.example.test/hotel-2.webp"
+        }
+      ]
+    },
+    "done": true,
+    "format": "lp-mdx",
+    "locale": "en-US",
+    "request_id": "req_answer_image_group",
+    "revision": 1,
+    "surface_id": "answer.image_group_fixture",
+    "widget": null
+  }
+}

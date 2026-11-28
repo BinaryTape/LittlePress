@@ -1,0 +1,188 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Look."
+                  }
+                ],
+                "id": "b1",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b2.v1",
+                  "b2.v2",
+                  "b2.v3"
+                ],
+                "component": "LPPager_Default",
+                "id": "b2",
+                "label": "Photos"
+              },
+              {
+                "alt": "Photo 0",
+                "component": "LPImage_Default",
+                "id": "b2.v1",
+                "preview": true,
+                "ratio": "feature",
+                "source": {
+                  "path": "/answer/images/b2.v1"
+                }
+              },
+              {
+                "alt": "Photo 1",
+                "component": "LPImage_Default",
+                "id": "b2.v2",
+                "preview": true,
+                "ratio": "feature",
+                "source": {
+                  "path": "/answer/images/b2.v2"
+                }
+              },
+              {
+                "alt": "Photo 2",
+                "component": "LPImage_Default",
+                "id": "b2.v3",
+                "preview": true,
+                "ratio": "feature",
+                "source": {
+                  "path": "/answer/images/b2.v3"
+                }
+              },
+              {
+                "alt": "Big",
+                "component": "LPImage_Default",
+                "id": "b3",
+                "preview": true,
+                "ratio": "wide",
+                "source": {
+                  "path": "/answer/images/b3"
+                }
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Done."
+                  }
+                ],
+                "id": "b4",
+                "role": "body",
+                "streaming": true
+              }
+            ],
+            "dataModel": {
+              "answer": {
+                "images": {
+                  "b2.v1": "https://example.com/0.jpg",
+                  "b2.v2": "https://example.com/1.jpg",
+                  "b2.v3": "https://example.com/2.jpg",
+                  "b3": "https://example.com/0.jpg"
+                }
+              },
+              "runtimeState": {
+                "answerState": "streaming"
+              }
+            },
+            "surfaceId": "ans"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": {
+      "photos": [
+        {
+          "alt": "Photo 0",
+          "url": "https://example.com/0.jpg"
+        },
+        {
+          "alt": "Photo 1",
+          "url": "https://example.com/1.jpg"
+        },
+        {
+          "alt": "Photo 2",
+          "url": "https://example.com/2.jpg"
+        },
+        {
+          "alt": "Photo 3",
+          "url": "https://example.com/3.jpg"
+        },
+        {
+          "alt": "Photo 4",
+          "url": "https://example.com/4.jpg"
+        },
+        {
+          "alt": "Photo 5",
+          "url": "https://example.com/5.jpg"
+        },
+        {
+          "alt": "Photo 6",
+          "url": "https://example.com/6.jpg"
+        },
+        {
+          "alt": "Photo 7",
+          "url": "https://example.com/7.jpg"
+        },
+        {
+          "alt": "Photo 8",
+          "url": "https://example.com/8.jpg"
+        },
+        {
+          "alt": "Photo 9",
+          "url": "https://example.com/9.jpg"
+        },
+        {
+          "alt": "Photo 10",
+          "url": "https://example.com/10.jpg"
+        },
+        {
+          "alt": "Photo 11",
+          "url": "https://example.com/11.jpg"
+        },
+        {
+          "alt": "Photo 12",
+          "url": "https://example.com/12.jpg"
+        },
+        {
+          "alt": "Photo 13",
+          "url": "https://example.com/13.jpg"
+        }
+      ]
+    },
+    "done": false,
+    "format": "lp-mdx",
+    "markdown": "Look.\n\n<carousel label=\"Photos\">\n<carousel-media-item src=\"/photos/0/url\" alt=\"Photo 0\"/>\n<carousel-media-item src=\"/photos/1/url\" alt=\"Photo 1\"/>\n<carousel-media-item src=\"/photos/2/url\" alt=\"Photo 2\"/>\n</carousel>\n\n<image src=\"/photos/0/url\" alt=\"Big\" preview/>\n\nDone.",
+    "surface_id": "ans",
+    "widget_messages": null
+  }
+}

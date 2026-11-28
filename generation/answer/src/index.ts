@@ -1,0 +1,21 @@
+// TypeScript port of the LP-MDX answer compiler, used in-process by the DSH plugin. The Python compiler in
+// generation/src/littlepress_generation/answer/ is the reference; test/parity/ pins this port to its output.
+// Only the public API is exported.
+
+export {
+  ANSWER_AUTHORING, ANSWER_SOURCE, LPMDX_AUTHORING, AnswerRequestRejected, compileAnswerArtifact,
+  type CompileAnswerArtifactOptions,
+} from './artifact.js';
+export { AnswerCompileError } from './checks.js';
+export { authoringGuide, authoringGuideSha256 } from './guide.js';
+export {
+  ANSWER_STATE_PATH, AnswerStream, compilePartial,
+  type AnswerFormat, type AnswerStreamOptions, type CompilePartialOptions, type Message,
+} from './streaming.js';
+export { Compiled } from './markdown.js';
+export type { AnswerAction } from './mdx.js';
+export { MathTypesetter, defaultTypesetter, type Typesetter, type MathTypesetterOptions } from './typeset.js';
+export {
+  AegisScriptChecker, aegisRunner, defaultScriptChecker, type AegisCheckerSource, type ScriptCheck, type ScriptChecker, type ScriptStatus,
+} from './scripts.js';
+export { LITTLEPRESS_CATALOG_ID, LITTLEPRESS_CATALOG_VERSION } from '@littlepress/ui-foundation-contracts/catalog-validation';

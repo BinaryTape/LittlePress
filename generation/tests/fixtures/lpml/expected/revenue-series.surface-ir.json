@@ -1,0 +1,102 @@
+{
+  "contract_version": "1.0",
+  "surface_id": "surface.req_revenue_series_001",
+  "catalog": {
+    "id": "https://littlepress.ai/catalogs/base",
+    "version": "0.1"
+  },
+  "renderer_hints": {
+    "footprint": "medium",
+    "frame": "none",
+    "sectionDividers": "none",
+    "itemDividers": "none",
+    "locale": "en",
+    "widgetState": "success",
+    "recipe": "result.chart"
+  },
+  "components": [
+    {
+      "id": "root",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "md",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": [
+        "column_01"
+      ]
+    },
+    {
+      "id": "column_01",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "sm",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": [
+        "title_02",
+        "text_03",
+        "chart_04"
+      ]
+    },
+    {
+      "id": "title_02",
+      "component": "lp.text",
+      "role": "title",
+      "text": {
+        "path": "/data/v0"
+      }
+    },
+    {
+      "id": "text_03",
+      "component": "lp.text",
+      "role": "body",
+      "text": {
+        "path": "/data/v1"
+      }
+    },
+    {
+      "id": "chart_04",
+      "component": "lp.chart-elements",
+      "values": {
+        "path": "/data/v2"
+      },
+      "summary": "Revenue by channel",
+      "accessibility": {
+        "label": "Revenue by channel"
+      }
+    }
+  ],
+  "data_model": {
+    "data": {
+      "v0": "Revenue by channel",
+      "v1": "App revenue grew faster than web in every month.",
+      "v2": [
+        {
+          "app": 910,
+          "month": "2026-04",
+          "web": 1820
+        },
+        {
+          "app": 1180,
+          "month": "2026-05",
+          "web": 2010
+        },
+        {
+          "app": 1440,
+          "month": "2026-06",
+          "web": 1970
+        }
+      ]
+    },
+    "runtimeState": {
+      "widgetState": "success"
+    }
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

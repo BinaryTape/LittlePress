@@ -1,0 +1,703 @@
+{
+ "messages": [
+  {
+   "version": "v1.0",
+   "createSurface": {
+    "surfaceId": "answer-layout",
+    "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "components": [
+     {
+      "id": "root",
+      "component": "LPStack_Default",
+      "axis": "vertical",
+      "gap": "md",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": [
+       "b1",
+       "b2",
+       "b3",
+       "b4",
+       "b5",
+       "b6",
+       "b7"
+      ]
+     },
+     {
+      "id": "b1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "Q3 at a glance"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b2",
+      "component": "LPGrid_Default",
+      "columns": 4,
+      "gap": "sm",
+      "minItemWidth": "medium",
+      "children": [
+       "b2.s1.k1",
+       "b2.k1",
+       "b2.k2",
+       "b2.k3",
+       "b2.k4",
+       "b2.s2.k1"
+      ],
+      "itemSpans": [
+       {
+        "columns": 2,
+        "rows": 2
+       },
+       {},
+       {},
+       {},
+       {},
+       {
+        "columns": 4
+       }
+      ]
+     },
+     {
+      "id": "b2.s1.k1",
+      "component": "LPCard_Default",
+      "tone": "tonal",
+      "padding": "spacious",
+      "children": [
+       "b2.s1.k1.h1",
+       "b2.s1.k1.p1"
+      ]
+     },
+     {
+      "id": "b2.s1.k1.h1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "Revenue up 18%"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b2.s1.k1.p1",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "Subscriptions drove most of the growth, with churn down to 2.1% after the annual plan launched in July."
+       }
+      ]
+     },
+     {
+      "id": "b2.k1",
+      "component": "LPCard_Default",
+      "tone": "default",
+      "padding": "standard",
+      "children": [
+       "b2.k1.p1",
+       "b2.k1.h1"
+      ]
+     },
+     {
+      "id": "b2.k1.p1",
+      "component": "LPRichText_Default",
+      "role": "caption",
+      "content": [
+       {
+        "text": "Orders"
+       }
+      ]
+     },
+     {
+      "id": "b2.k1.h1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "12,480"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b2.k2",
+      "component": "LPCard_Default",
+      "tone": "default",
+      "padding": "standard",
+      "children": [
+       "b2.k2.p1",
+       "b2.k2.h1"
+      ]
+     },
+     {
+      "id": "b2.k2.p1",
+      "component": "LPRichText_Default",
+      "role": "caption",
+      "content": [
+       {
+        "text": "Refunds"
+       }
+      ]
+     },
+     {
+      "id": "b2.k2.h1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "1.4%"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b2.k3",
+      "component": "LPCard_Default",
+      "tone": "default",
+      "padding": "standard",
+      "children": [
+       "b2.k3.p1",
+       "b2.k3.h1"
+      ]
+     },
+     {
+      "id": "b2.k3.p1",
+      "component": "LPRichText_Default",
+      "role": "caption",
+      "content": [
+       {
+        "text": "New users"
+       }
+      ]
+     },
+     {
+      "id": "b2.k3.h1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "3,902"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b2.k4",
+      "component": "LPCard_Default",
+      "tone": "default",
+      "padding": "standard",
+      "children": [
+       "b2.k4.p1",
+       "b2.k4.h1"
+      ]
+     },
+     {
+      "id": "b2.k4.p1",
+      "component": "LPRichText_Default",
+      "role": "caption",
+      "content": [
+       {
+        "text": "NPS"
+       }
+      ]
+     },
+     {
+      "id": "b2.k4.h1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "61"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b2.s2.k1",
+      "component": "LPCard_Default",
+      "tone": "default",
+      "padding": "standard",
+      "variant": "outline",
+      "children": [
+       "b2.s2.k1.p1"
+      ]
+     },
+     {
+      "id": "b2.s2.k1.p1",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "Next review: 14 October, with the regional breakdown."
+       }
+      ]
+     },
+     {
+      "id": "b3",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "Packing notes"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b4",
+      "component": "LPFlow_Default",
+      "columns": 3,
+      "gap": "sm",
+      "minItemWidth": "medium",
+      "children": [
+       "b4.k1",
+       "b4.k2",
+       "b4.s1.k1",
+       "b4.k3",
+       "b4.k4",
+       "b4.s2.k1",
+       "b4.k5",
+       "b4.k6"
+      ],
+      "itemLayouts": [
+       {},
+       {},
+       {
+        "aspectRatio": "portrait"
+       },
+       {},
+       {},
+       {
+        "fullWidth": true
+       },
+       {},
+       {}
+      ]
+     },
+     {
+      "id": "b4.k1",
+      "component": "LPCard_Default",
+      "tone": "default",
+      "padding": "standard",
+      "children": [
+       "b4.k1.h1",
+       "b4.k1.p1"
+      ]
+     },
+     {
+      "id": "b4.k1.h1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "Documents"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b4.k1.p1",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "Passport, visa letter and two printed copies of the hotel booking."
+       }
+      ]
+     },
+     {
+      "id": "b4.k2",
+      "component": "LPCard_Default",
+      "tone": "tonal",
+      "padding": "standard",
+      "children": [
+       "b4.k2.h1",
+       "b4.k2.p1"
+      ]
+     },
+     {
+      "id": "b4.k2.h1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "Power"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b4.k2.p1",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "Type G adapter."
+       }
+      ]
+     },
+     {
+      "id": "b4.s1.k1",
+      "component": "LPCard_Default",
+      "tone": "default",
+      "padding": "standard",
+      "children": [
+       "b4.s1.k1.h1",
+       "b4.s1.k1.p1"
+      ]
+     },
+     {
+      "id": "b4.s1.k1.h1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "Clothes"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b4.s1.k1.p1",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "Layers: the evenings drop to 9 \u00b0C in the hills, while afternoons in town reach 24 \u00b0C. A light rain shell earns its space, and one warm sweater covers the coldest night."
+       }
+      ]
+     },
+     {
+      "id": "b4.k3",
+      "component": "LPCard_Default",
+      "tone": "default",
+      "padding": "standard",
+      "children": [
+       "b4.k3.h1",
+       "b4.k3.p1"
+      ]
+     },
+     {
+      "id": "b4.k3.h1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "Money"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b4.k3.p1",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "Some cash for markets."
+       }
+      ]
+     },
+     {
+      "id": "b4.k4",
+      "component": "LPCard_Default",
+      "tone": "default",
+      "padding": "standard",
+      "children": [
+       "b4.k4.h1",
+       "b4.k4.p1"
+      ]
+     },
+     {
+      "id": "b4.k4.h1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "Health"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b4.k4.p1",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "Travel insurance card, plasters, and the usual medicine for a week."
+       }
+      ]
+     },
+     {
+      "id": "b4.s2.k1",
+      "component": "LPCard_Default",
+      "tone": "default",
+      "padding": "standard",
+      "variant": "outline",
+      "children": [
+       "b4.s2.k1.p1"
+      ]
+     },
+     {
+      "id": "b4.s2.k1.p1",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "Check the airline's cabin size limit before you pack: 55 \u00d7 40 \u00d7 23 cm."
+       }
+      ]
+     },
+     {
+      "id": "b4.k5",
+      "component": "LPCard_Default",
+      "tone": "default",
+      "padding": "standard",
+      "children": [
+       "b4.k5.h1",
+       "b4.k5.p1"
+      ]
+     },
+     {
+      "id": "b4.k5.h1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "Phone"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b4.k5.p1",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "eSIM installed before leaving."
+       }
+      ]
+     },
+     {
+      "id": "b4.k6",
+      "component": "LPCard_Default",
+      "tone": "default",
+      "padding": "standard",
+      "children": [
+       "b4.k6.h1",
+       "b4.k6.p1"
+      ]
+     },
+     {
+      "id": "b4.k6.h1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "Snacks"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b4.k6.p1",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "For the long transfer."
+       }
+      ]
+     },
+     {
+      "id": "b5",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "Order summary"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b6",
+      "component": "LPCard_Default",
+      "tone": "default",
+      "padding": "standard",
+      "children": [
+       "b6.s1",
+       "b6.s2",
+       "b6.d1",
+       "b6.s3"
+      ]
+     },
+     {
+      "id": "b6.s1",
+      "component": "LPStack_Default",
+      "axis": "horizontal",
+      "gap": "sm",
+      "align": "center",
+      "justify": "between",
+      "wrap": false,
+      "children": [
+       "b6.s1.p1",
+       "b6.s1.p2"
+      ]
+     },
+     {
+      "id": "b6.s1.p1",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "Subtotal"
+       }
+      ]
+     },
+     {
+      "id": "b6.s1.p2",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "$48.00"
+       }
+      ]
+     },
+     {
+      "id": "b6.s2",
+      "component": "LPStack_Default",
+      "axis": "horizontal",
+      "gap": "sm",
+      "align": "center",
+      "justify": "between",
+      "wrap": false,
+      "children": [
+       "b6.s2.p1",
+       "b6.s2.p2"
+      ]
+     },
+     {
+      "id": "b6.s2.p1",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "Shipping"
+       }
+      ]
+     },
+     {
+      "id": "b6.s2.p2",
+      "component": "LPRichText_Default",
+      "role": "body",
+      "content": [
+       {
+        "text": "$4.50"
+       }
+      ]
+     },
+     {
+      "id": "b6.d1",
+      "component": "LPDivider_Default",
+      "emphasis": "normal"
+     },
+     {
+      "id": "b6.s3",
+      "component": "LPStack_Default",
+      "axis": "horizontal",
+      "gap": "lg",
+      "align": "center",
+      "justify": "between",
+      "wrap": false,
+      "children": [
+       "b6.s3.h1",
+       "b6.s3.s1"
+      ]
+     },
+     {
+      "id": "b6.s3.h1",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "Total"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b6.s3.x1",
+      "component": "LPChip_Default",
+      "label": "Paid",
+      "tone": "positive"
+     },
+     {
+      "id": "b6.s3.h2",
+      "component": "LPRichText_Default",
+      "role": "heading",
+      "content": [
+       {
+        "text": "$52.50"
+       }
+      ],
+      "headingLevel": 2
+     },
+     {
+      "id": "b6.s3.s1",
+      "component": "LPStack_Default",
+      "axis": "horizontal",
+      "gap": "sm",
+      "align": "center",
+      "justify": "end",
+      "wrap": false,
+      "children": [
+       "b6.s3.x1",
+       "b6.s3.h2"
+      ]
+     },
+     {
+      "id": "b7",
+      "component": "LPStack_Default",
+      "axis": "horizontal",
+      "gap": "sm",
+      "align": "center",
+      "justify": "end",
+      "wrap": false,
+      "children": [
+       "b7.u1"
+      ]
+     },
+     {
+      "id": "b7.u1",
+      "component": "LPButton_Default",
+      "label": "Copy order number",
+      "intent": "accent",
+      "tapAction": {
+       "functionCall": {
+        "call": "copyText",
+        "args": {
+         "text": "Order 4821"
+        }
+       }
+      }
+     }
+    ],
+    "dataModel": {
+     "runtimeState": {
+      "answerState": "done"
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,357 @@
+---
+title: "LangChain and LangGraph"
+description: "Add a daily report, follow-up cards with buttons and answers LittlePress draws to a LangGraph agent: which nodes to add, what they put in the state, and how a button tap continues the graph."
+---
+
+<Callout title="Preview">
+The LangChain integration is in preview and Python only. It is tested with `langchain-core` 1.6.6 and `langgraph` 1.2.12. The service it calls uses the model set up for that install; if none is set up, it answers `501` unless you pass `engine="offline"` (see [Install](#install)).
+</Callout>
+
+## What you build [#overview]
+
+The integration package adds LittlePress to a LangGraph graph you already have. It covers three flows:
+
+| Flow | What happens | What you add |
+| --- | --- | --- |
+| Daily report | Your agent calls several tools, then LittlePress writes one report from all their results. You save it and show it on the web | `report_node` and `route_report` |
+| Follow-up with a card | In chat, a question gets a card with buttons. The graph pauses until the user taps one, then continues with the tap | `widget_node`, `wait_for_action` and `resume_with_action` |
+| An answer LittlePress draws | Your chat model answers, and LittlePress draws the answer (text, charts, buttons) while it is written, on the turns its switch is on | `answer_node`, see [In a LangGraph agent](../answer/index.mdx#langgraph) |
+
+Except in `answer_node`, which calls the chat model you pass it, the package doesn't call your model or your tools. It reads materials already in the state, calls LittlePress, and writes plain JSON back into the state so a checkpointer can save it. A card in the state keeps what the browser renders and what a tap is checked against, not the question, answer, data or instructions it was made from.
+
+## Install [#install]
+
+Install the two wheel files built from this repository (also included in the self-hosted server bundle): `littlepress-ui-foundation` and `littlepress-harness-integrations` with the `langchain` extra:
+
+```bash title="Terminal"
+pip install ./littlepress_ui_foundation-1.0.0-py3-none-any.whl "./littlepress_harness_integrations-1.0.0-py3-none-any.whl[langchain]"
+```
+
+In Python the package is imported as `littlepress_integrations`, as in the examples below.
+
+Then create two clients on your server: one for reports, one for cards. Point `base_url` at your local Playground or self-hosted LittlePress server. Keep the token on the server; the browser never needs it.
+
+```python title="littlepress_clients.py"
+import os
+
+from littlepress_integrations import CloudGenerator, CloudReportClient
+
+BASE_URL = os.environ["LITTLEPRESS_BASE_URL"]       # for example http://littlepress.internal:8080
+API_KEY = os.environ["LITTLEPRESS_API_KEY"]
+
+reports = CloudReportClient(base_url=BASE_URL, api_token=API_KEY)
+widgets = CloudGenerator(base_url=BASE_URL, api_token=API_KEY)
+```
+
+In tests, or when the server has no live model configured, pass `engine="offline"` to both. The offline engine calls no model: the report lists the values in your data without interpreting them. Without a configured model, a call that omits `engine` returns `501` (`engine_not_configured`).
+
+## Daily report [#report-node]
+
+Have your tools return their full data as an artifact (`response_format="content_and_artifact"`). The model reads the short `content`; LittlePress reads the `artifact`, so it gets the full data and the numbers stay numbers.
+
+```python title="tools.py"
+from langchain_core.tools import tool
+
+@tool(response_format="content_and_artifact")
+def get_channel_metrics(date: str) -> tuple[str, dict]:
+    """Spend, leads and conversions per marketing channel for one day."""
+    data = load_channel_metrics(date)               # your own data source
+    return f"Channel metrics for {date}.", data
+```
+
+Add `report_node` after the step that calls the tools. By default it sends the results of the tools called since the user's latest message to LittlePress, each with the tool's name and arguments, so the date range and currency in the arguments stay next to the numbers. An earlier question's results in the same conversation are left out. In a scheduled job, where the state has no user message, every tool result is sent.
+
+```python title="daily_report.py"
+from langgraph.graph import END, START, StateGraph
+from langgraph.prebuilt import ToolNode
+from langgraph.types import RetryPolicy
+from littlepress_integrations.langchain import is_retryable, report_node, route_report
+
+graph = StateGraph(DailyState)                      # a state with `messages` and `report`
+graph.add_node("collect", collect)                  # your agent or code that calls the tools
+graph.add_node("tools", ToolNode(tools))
+graph.add_node(
+    "write_report",
+    report_node(
+        reports,
+        question=lambda state: f"How did marketing do on {state['date']}?",
+        locale="en",
+        instructions="For the head of marketing. Lead with what changed.",
+    ),
+    retry_policy=RetryPolicy(retry_on=is_retryable),
+)
+graph.add_node("save", save)
+graph.add_node("alert", alert)
+graph.add_edge(START, "collect")
+graph.add_edge("collect", "tools")
+graph.add_edge("tools", "write_report")
+graph.add_conditional_edges(
+    "write_report",
+    route_report(),
+    {"ready": "save", "failed": "alert"},
+)
+for node in ("save", "alert"):
+    graph.add_edge(node, END)
+daily_report = graph.compile()
+```
+
+Every argument of `report_node` is either a value or a function of the state. Use `data=` to send something other than every tool result, and `answer=` to pass an answer your agent already wrote.
+
+The node puts the outcome in `state["report"]`:
+
+| `status` | What it holds | What to do |
+| --- | --- | --- |
+| `ready` | `report` (title, table of contents, `issues` and the body to render), `answer` (a paragraph for a chat bubble), `issues` | Save `report` in your own storage. LittlePress keeps runs only for a while and forgets them on restart. Show `issues` with the report: `answer` doesn't mention them |
+| `failed` | `error` (the same object as the API's), `retryable` | A failure a new attempt can't fix: alert someone and show `error.message`. When none of this question's tool calls returned data, LittlePress isn't called and `error.details[0].code` is `missing_material` |
+
+The `ready` result can contain a short report when little material was supplied. Conflicts and missing context stay in `report.issues`; they do not create a separate outcome.
+
+How to show the report on the web is the same as with the API: see [Display reports](./display.mdx#web).
+
+## Let the model decide: the report tool [#report-tool]
+
+If your model should decide when a report is worth writing, give it `report_tool` instead. The model passes only the question and, optionally, how to write it. The data is the results of the tools called since the user's latest message, read from the state, so the model never retypes a number and an earlier question's data doesn't slip in.
+
+```python title="agent.py"
+from langgraph.prebuilt import ToolNode
+from littlepress_integrations.langchain import report_tool
+
+write_report = report_tool(reports, locale="en")
+model_with_tools = model.bind_tools([get_channel_metrics, get_campaigns, write_report])
+tools = ToolNode([get_channel_metrics, get_campaigns, write_report])
+```
+
+The tool answers in two parts. The `content` the model reads is the chat answer plus anything that needs review. The `artifact` holds the same object as `state["report"]` above, for your UI. The report itself never goes back into the model's context.
+
+The model has to call the tool on its own, after the data tools have returned. If it calls `write_report` in the same step as a data tool, that tool's result isn't in the state yet, so the report tool answers that it should be called again and doesn't call LittlePress. When there is no data, or LittlePress refuses the request or the run fails, the reason also comes back as the tool's answer, so the model can tell the user instead of the graph stopping with an error.
+
+## Follow-up cards [#cards]
+
+A card shows existing answer text or JSON material and the buttons you allow. Declare each button: its name, label, risk, the payload it sends and where each payload field comes from in the data. Only declared buttons can appear, and every tap is checked against the declaration.
+
+```python title="actions.py"
+CAMPAIGN_ACTIONS = {
+    "allowed": [
+        {
+            "name": "campaign.budget.raise",
+            "label": "Raise budget 20%",
+            "risk": "medium",
+            "loading_behavior": "surface",
+            "invokes_model": False,
+            "payload_schema": {
+                "type": "object",
+                "required": ["campaign_id"],
+                "properties": {"campaign_id": {"type": "string"}},
+                "additionalProperties": False,
+            },
+            "payload_bindings": {"campaign_id": {"source": "data", "path": "/campaign_id"}},
+        }
+    ],
+    "required": ["campaign.budget.raise"],
+}
+```
+
+The payload holds only the fields you bind, so `payload_schema` must close with `"additionalProperties": false`. The data can be any JSON value, including an array, a number or a named tool-result array.
+
+A card also needs the catalog it is drawn with. Read it once from `GET /v1/catalogs`; it doesn't change while your deployment runs:
+
+```python title="render_target.py"
+RENDER_TARGET = {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": {"id": catalog["id"], "version": catalog["version"]},   # from GET /v1/catalogs
+    "capabilities": [],
+}
+```
+
+Then add two nodes: `widget_node` makes the card from the latest result of the tools you name, called since the user's latest message, and `wait_for_action` pauses the graph until the user taps a button. Keep them apart. When a paused graph resumes, LangGraph runs the paused node again from its start, and a node that also made the card would generate it twice. Add the function `widget_node` returns as the node itself. If you wrap it in your own function, for example to add logging, decorate the wrapper with `functools.wraps`. `resume_with_action` recognizes the node by a mark on that function. Without the mark, after a generation was stopped, taps on earlier cards stay refused until the next turn, and the refusal says so.
+
+```python title="follow_up.py"
+from langchain_core.messages import HumanMessage
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END
+from langgraph.types import RetryPolicy
+from littlepress_integrations.langchain import is_retryable, wait_for_action, widget_node
+
+graph.add_node(
+    "card",
+    widget_node(
+        widgets,
+        question=lambda state: next(
+            str(message.content) for message in reversed(state["messages"])
+            if isinstance(message, HumanMessage)
+        ),
+        instructions="Show this campaign's last 7 days and let the user raise its budget",
+        actions=CAMPAIGN_ACTIONS,
+        render_target=RENDER_TARGET,
+        locale="en",
+        tools={"get_campaign"},                     # which tool's result becomes the card
+    ),
+    retry_policy=RetryPolicy(retry_on=is_retryable),
+)
+graph.add_node("wait_for_tap", wait_for_action())
+graph.add_node("act", act)                          # your code: reads state["action"]
+graph.add_edge("tools", "card")
+graph.add_edge("card", "wait_for_tap")
+graph.add_edge("wait_for_tap", "act")
+graph.add_edge("act", END)
+app = graph.compile(checkpointer=InMemorySaver())   # use a persistent checkpointer in production
+```
+
+Pass `answer=` when your agent already wrote a conclusion, `data=` for the JSON it used, and `instructions=` for the reader and presentation requirements. Each accepts a fixed value or a function of state, for example `answer=lambda state: state.get("answer")` and `data=lambda state: state["campaign"]`. With no answer, LittlePress reads the question and JSON in the same generation call. At least one of `answer/data` must contain material; an answer-only card can show narrative and registered actions with empty payloads.
+
+`widget_node` puts the card in `state["card"]`. A ready card holds `artifact` (what to render) and what a tap is checked against: `request_id`, `catalog` (from your `render_target`) and `actions` (your declaration). The question, answer, data and instructions go to LittlePress but are not stored in the state. When the card can't be made, `status` is `failed` with an `error`, and the graph doesn't pause, so `act` can answer in text instead. That includes a tool call that failed, or no tool call for the latest message: the card is never made from an earlier question's result. Invalid local requests also produce this state: `error.details` identifies the field and rule, without echoing your material. Application callbacks still raise their own errors. While the graph is paused, `pending_card(app.get_state(config, subgraphs=True))` returns the card; with several cards paused at once it raises `ValueError`, as there is no single answer.
+
+Because the card holds no material, the graph state, its streams (`values`, `updates`) and its interrupts can go to the browser. That includes LangGraph Server with its `useStream` hook, which reads the whole thread state in the browser. The card does contain your action declaration: button names, labels and payload rules. The rest of the state holds whatever you put in it; `messages`, for example, keeps every tool result in full, so decide what your own keys may show.
+
+## When the user taps a button [#taps]
+
+The browser renders `card["artifact"]` with the LittlePress web renderer. A tap gives your page the action's `name`, its `payload`, the card's `surfaceId` and, on a list row, the row's `itemId`. Send them to your server:
+
+```tsx title="Your page"
+import { readA2uiSurfaceState } from "@littlepress/renderer-web";
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/renderer-web/react";
+
+const actionHandler: A2uiActionHandler = {
+  canHandle(action) {
+    return action.kind === "event" && action.name === "campaign.budget.raise";
+  },
+  async execute({ id, action }) {
+    const response = await fetch("/api/chat/taps", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        invocation_id: id,
+        surface_id: action.surfaceId,
+        action_name: action.name,
+        payload: action.payload,
+        item_id: action.itemId,
+      }),
+    });
+    if (!response.ok) return { status: "unknown" };
+    const body: { outcome?: ActionOutcome } = await response.json();
+    return body.outcome ?? { status: "unknown" };
+  },
+};
+
+<A2uiSurface
+  state={readA2uiSurfaceState(card.artifact)}
+  actionHandler={actionHandler}
+/>
+```
+
+`/api/chat/taps` is your application endpoint. Its `outcome` is an explicit [ActionOutcome](../widget/handling-actions.mdx#outcomes-and-recovery), not the HTTP response or the next card's status. A missing outcome, a non-success HTTP response, or a network failure cannot confirm completion; the renderer keeps the result unknown and prevents another execution. This example does not implement original-operation queries; add `canQuery` and `query` only when your server can read the original receipt.
+
+On your server, call `resume_with_action` with them:
+
+```python title="taps.py"
+from littlepress_integrations import HostActionError, HostBridge
+from littlepress_integrations.langchain import resume_with_action
+
+host = HostBridge()
+
+async def on_tap(chat_id: str, tap: dict) -> dict:
+    config = {"configurable": {"thread_id": chat_id}}
+    try:
+        result = await resume_with_action(
+            app,
+            config,
+            host=host,
+            surface_id=tap["surface_id"],
+            action_name=tap["action_name"],
+            payload=tap["payload"],
+            item_id=tap.get("item_id"),
+            invocation_id=tap["invocation_id"],
+        )
+        card = result.get("card", {})
+        outcome = await read_action_outcome(chat_id, tap["invocation_id"])
+        return {
+            "outcome": outcome or {"status": "unknown"},
+            "status": card.get("status"),
+            "artifact": card.get("artifact"),
+        }
+    except HostActionError as refused:
+        return {"error": str(refused)}              # not declared, or the payload doesn't fit
+```
+
+`read_action_outcome` is your application function: read the business receipt for this `invocation_id` and map it to `succeeded`, `failed`, `cancelled`, or `unknown` as described in [Host actions](../widget/handling-actions.mdx#outcomes-and-recovery). Your `act` node must associate that ID from `state["action"]` with the business operation. Return `None` when there is no confirmed result. Do not infer success from `resume_with_action` returning, or from `card.status`: those describe graph execution and card generation, not whether the budget changed. Exceptions and refusal responses without an outcome remain unknown in this page.
+
+`resume_with_action` checks the tap before it touches the graph: the action must be one you declared for that card, and the payload must match your `payload_schema`. Then:
+
+- If the graph is paused on that card, it continues from there. `wait_for_action` puts the checked tap in `state["action"]`: `action_name`, `payload` and the ids of the card it came from.
+- If the flow has already ended, the tap starts a new turn: one user message that says which button was tapped, with the tap in `additional_kwargs["littlepress_action"]`. Route it in your graph, or pass `new_turn=` to build your own input. The same happens when all that is left of a later turn is a card generation that stopped (its call was cancelled, or the process running it ended) or nodes that failed. Like any new input, the new turn drops that unfinished work.
+- In every other case the tap is refused, so no pause or unfinished work is lost: the graph is paused on something else, such as another card or an approval step of your own; a card's `wait_for_action` is scheduled but hasn't paused yet; the graph was compiled with breakpoints (`interrupt_before` or `interrupt_after`); or another node hasn't finished. A tap on a card this conversation never had is refused too.
+
+One card waits at a time in a conversation. With two cards paused in parallel branches, LangGraph would continue only after both were tapped, so `resume_with_action` refuses such a tap.
+
+A paused graph resumes once. For an action that must run only once, such as an order or a payment, pass a stable `invocation_id` per tap and de-duplicate it in your own storage. Actions your server can carry out without the agent, such as opening a page, don't need the graph at all: register a handler with `host.register(name, handler)`, and `attach_card(host, card).dispatch(...)` checks the tap the same way and runs it.
+
+`resume_with_action` decides from the saved checkpoint and the compiled graph only, so every server process, and the same process after a restart, gives the same answer. This rests on one requirement: your server runs one operation at a time for each `thread_id`, covering new messages, generation, cancellation and taps. The package handles taps on one conversation one after another when they go through the same graph object in one process, but it can't see your other processes or other graph objects. With several workers, such as several Uvicorn workers or containers, serialize each conversation yourself, for example with a lock per `thread_id` in your database, or send all of a conversation's requests to one worker. Otherwise a tap could start a new turn while another worker is still making a card for the same conversation. After cancelling a call, wait for it to finish before handling a tap. Don't call `resume_with_action` from inside a node of the run it started for the same conversation: that call holds the conversation until the run ends, so the inner call raises at once instead of waiting forever. Do that work after the call returns.
+
+A breakpoint passed to a single `invoke` call isn't saved in the checkpoint. A pause it makes just before `widget_node` looks like a stopped generation, so a tap starts a new turn. For a pause that must hold, use `interrupt()` or breakpoints set when you compile the graph.
+
+## Restore a waiting card after a restart [#restart]
+
+Use a persistent LangGraph checkpointer to keep a waiting card after your server process exits. The `langchain` extra does not select a storage backend for your application. For a local SQLite application, install `langgraph-checkpoint-sqlite` separately; the example below is tested with 3.1.1.
+
+```python title="persistent_chat.py"
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+from littlepress_integrations import HostBridge
+from littlepress_integrations.langchain import pending_card, resume_with_action
+
+# Keep this context open for the lifetime of the graph in this process.
+async with AsyncSqliteSaver.from_conn_string("chat.sqlite") as saver:
+    app = graph.compile(checkpointer=saver)  # the same graph definition on each restart
+    config = {"configurable": {"thread_id": chat_id}}
+    snapshot = await app.aget_state(config, subgraphs=True)
+    card = pending_card(snapshot)
+    if card is not None:
+        show(card["artifact"])              # send only the display data to your page
+        result = await resume_with_action(
+            app, config, host=HostBridge(),
+            surface_id=tap["surface_id"],
+            action_name=tap["action_name"],
+            payload=tap["payload"],
+            item_id=tap.get("item_id"),
+            invocation_id=tap["invocation_id"],
+        )
+```
+
+Reopen the same database and use the same `thread_id` after a restart. The checkpoint keeps the waiting interrupt, artifact and action declaration, so restoring and tapping the card need no new LittlePress generation. Resolve `chat_id` from the authenticated user's conversation on your server. A thread ID supplied by a browser is not authorization to access that conversation.
+
+Run one operation at a time for each conversation, including across workers. Keep a stable `invocation_id` when retrying one click. A tap on a completed flow becomes a new turn, so graph checkpoints and the helper's process-local lock do not replace your business backend's durable idempotency check. If storage cannot be read, report that failure and restore the storage before retrying; do not create a replacement thread and replay the action.
+
+The marketing Host fixes `campaign_id` to the campaign it selected on the server by adding `const` to each action's payload schema before generation. Changing it to another valid string is then refused before the graph resumes, both while waiting and after completion. A payload's string type alone does not authorize another business object. Your business backend must also check the user's current permission and the object's current state when executing the action.
+
+## Refreshing a waiting card [#refresh-card]
+
+Refreshing a card while the graph is still waiting for a tap on it isn't supported inside LangGraph for now. When the data behind a card changes, make a new card instead: run a `widget_node` again with the new data, for example in the next turn.
+
+If your server keeps the card's artifact and its original request itself, outside the graph state, you can refresh it outside the graph. `CloudGenerator.update_data(request, run_id, data)` sends the complete new data and returns the latest artifact. If its answer is lost on the network, call `get_artifact(request_id, run_id)` before you send the data again; it needs only the `request_id`.
+
+A comparison table taken from the original `answer` keeps that content when `data` changes. To change its cells or conclusions, generate a new card with a new `answer`. A service update that changes the compiler can also make an old card require regeneration: a refresh returns `regenerate_required` rather than migrating its saved field mapping.
+
+## Retries and failures [#failures]
+
+Add `RetryPolicy(retry_on=is_retryable)` to both nodes. It retries what LittlePress says may pass on a new attempt: a failed run marked `retryable` (such as a model timeout) and an HTTP refusal marked retryable (`429`, `500`, `503`). It doesn't retry a request LittlePress refused for its content; fix the request instead.
+
+A run that is known to have failed is over: sending its `request_id` again only finds that failed run, so the next attempt gets a new one. A lost answer is different, because LittlePress may already have started the run. The client sends the same request with the same `request_id` again a few times; if the connection is still down, `is_retryable` doesn't retry the node. When the node runs again later, for example when you resume the graph with the same `thread_id`, it sends the same `request_id` again, so LittlePress finds the run it may have started instead of starting a second one.
+
+## Try the demo [#demo]
+
+The integration package's source includes a marketing agent with all three flows, in `examples/langchain/`. It needs no model key: the tools return made-up numbers and the model steps are scripted. With LittlePress running on your machine:
+
+```bash title="Terminal"
+export LITTLEPRESS_API_KEY=your-service-token
+python examples/langchain/run_demo.py --base-url http://localhost:8080 --engine offline
+```
+
+It writes a daily report from three tool calls, shows a card for one campaign, presses its "Raise budget 20%" button and continues the graph, then presses "Pause campaign" after the flow has ended. Then a scripted model answers a question about the channels twice: with the switch on, LittlePress draws the answer with a chart and a button; with it off, the answer is plain text. It saves the report, the card and the drawn answer as JSON, so you can try rendering them in your own page.
+
+## Limits [#limits]
+
+- Python only. A JavaScript version for LangChain.js isn't written yet.
+- When `data=` is omitted, the convenience source is the latest matching tool result from this turn. Pass `data=` for other JSON material and `answer=` for existing text.
+- `report_node` puts the whole report in the state, so every checkpoint saved after it carries the report. Save the report in your own storage in the next node.
+
+A completed child graph may no longer appear in the parent snapshot. If the parent state does not retain that child’s card, `resume_with_action` cannot authorize a later tap from it. Keep the card in your existing parent state if your flow needs those taps; the helper does not search historical child checkpoints.

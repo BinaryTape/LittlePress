@@ -1,0 +1,33 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {},
+      "data": {},
+      "diagnostics": [
+        {
+          "code": "invalid_file_list_data",
+          "message": "line 1, column 1: <file-list> points at file-list data its component cannot draw; its text is shown instead (data)",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": []
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {
+      "files": [
+        {
+          "id": "bom-name",
+          "name": "﻿"
+        }
+      ]
+    },
+    "final": true,
+    "text": "<file-list data=\"/data/files\"/>"
+  }
+}

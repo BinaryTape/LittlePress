@@ -1,0 +1,115 @@
+---
+title: "Step 1: Deploy the Service & Install Packages"
+description: "Install the LittlePress self-hosted server on linux/amd64, configure model providers, and install the backend and frontend client packages."
+---
+
+This page walks through starting the self-hosted server from the offline delivery bundle `littlepress-server-<version>-linux-amd64.tar`, exporting the service token, configuring live model providers, and installing the backend SDK and frontend renderer packages.
+
+## Host requirements & offline installation [#server-install]
+
+The LittlePress server bundle targets `linux/amd64` production hosts only. The host needs Docker Engine, Docker Compose v2, Bash, and `sha256sum` (or `shasum`); Python, `jq`, and `uv` are not required on the host machine.
+
+Build and package the server from a repository checkout on a build machine with
+Docker. To include the client packages used in this guide, run:
+
+```bash title="Build the bundle"
+./scripts/release/build-client-artifacts.sh /absolute/path/new-client-output
+./scripts/release/build-onprem-package.sh "$(cat VERSION)" /absolute/path/output \
+  /absolute/path/new-client-output/client-manifest.json
+```
+
+To build a server-only bundle, omit the client manifest argument.
+
+Verify the tarball checksum and extract the archive, then run `./littlepress install` followed by `./littlepress check`:
+
+```bash title="Terminal"
+sha256sum -c littlepress-server-<version>-linux-amd64.tar.sha256
+tar -xf littlepress-server-<version>-linux-amd64.tar
+cd littlepress-server-<version>-linux-amd64
+
+./littlepress install
+./littlepress check
+```
+
+These two commands perform the following steps:
+
+- `./littlepress install`: Verifies package checksums, loads `images/api.tar` offline, checks image IDs and `linux/amd64` platforms against `manifest.json`, creates `config/instance.env`, an empty model key file, and a random service token under `secrets/` on first run (re-running never overwrites existing config or the token), starts the `littlepress-onprem` Compose project with `--pull never`, and waits for `/health` to respond.
+- `./littlepress check`: Runs end-to-end verification using built-in non-sensitive examples with `engine=offline`, confirming `/health` returns `200`, an unauthenticated request returns `401`, and both Widget and Report offline runs reach `status: "completed"`. It writes a summary to `checks/result.json` containing run IDs, status URLs, usage metadata, and artifact SHA-256 hashes without storing request bodies, artifacts, or the token.
+
+Runs are stored in API process memory (retained for 24 hours, up to 500 finished runs) with no database; restarting or recreating the container clears all runs, so your application should persist any generated artifacts it needs to keep.
+
+## Export the service token [#export-credential]
+
+A self-hosted instance uses one shared token, `LITTLEPRESS_TOKEN`. Every request except `GET /health` requires `Authorization: Bearer <token>`; there are no user accounts, Console, or per-user keys. Export the token to a secure path readable by your backend or BFF (file permissions are set to `0600`):
+
+```bash title="Terminal"
+./littlepress export-credential /secure/path/littlepress.token
+```
+
+Your backend reads this token and sends it in `Authorization: Bearer <token>` when calling generation endpoints (the quickstart snippets in these docs read it from `LITTLEPRESS_API_KEY`, while the bundled full-stack example in `examples/web-python-service/` reads it from `LITTLEPRESS_API_TOKEN`). Never embed this token in browser code, mobile app binaries, or public repositories.
+
+## Configure live generation [#configure-models]
+
+Set `LITTLEPRESS_MODEL_BASE_URL` and `LITTLEPRESS_MODEL` in
+`config/instance.env`. The address should be the base URL of an
+OpenAI-compatible Chat Completions endpoint, such as `https://api.openai.com/v1`.
+
+Put the key in `secrets/LITTLEPRESS_MODEL_API_KEY`. Leave the file empty if the
+endpoint needs no key. Set `LITTLEPRESS_REPORT_MODEL` to use a different model
+for Reports on the same endpoint.
+
+Run `./littlepress start` to apply the settings. Use `./littlepress models`
+to check the running service. You can use `engine=offline` with the model
+settings left blank.
+
+## Port binding & reverse proxy settings [#network]
+
+By default, the API container binds only to host loopback `127.0.0.1:8080`. Callers on other hosts reach it through a reverse proxy and still need the token. To change the listening port, edit `LP_API_PORT` in `config/instance.env` and run `./littlepress start` (running `stop` first is not required):
+
+```bash title="Terminal"
+# After updating LP_API_PORT=8080 in config/instance.env:
+./littlepress start
+```
+
+If you expose the service to internal callers over HTTPS through a reverse proxy on the same host, configure the proxy with:
+
+- Read timeout of at least `310` seconds (covering maximum generation duration).
+- Request body size limit of at least `4 MiB` (matching the API's 4 MiB body limit).
+- Response buffering disabled on SSE streaming routes (for example, `proxy_buffering off;` in Nginx).
+
+## Install backend SDKs & the web renderer [#client-packages]
+
+The client manifest lists five version-matched packages under `client/files/`:
+
+| Manifest `role` | Package name | Purpose |
+| --- | --- | --- |
+| `foundation-wheel` | `littlepress-ui-foundation` | Python contract and validation foundation package (required by the Python SDK) |
+| `python-sdk-wheel` | `littlepress-harness-integrations` | Python backend SDK (import name `littlepress_integrations`, with `CloudGenerator`, `CloudReportClient`, `HostBridge`, and optional `[langchain]` extra) |
+| `typescript-contracts` | `@littlepress/ui-foundation-contracts` | TypeScript contracts and type definitions |
+| `typescript-sdk` | `@littlepress/harness-integrations` | Node.js / TypeScript backend SDK (includes clients and `HostBridge`) |
+| `renderer-web` | `@littlepress/renderer-web` | React browser renderer package (provides `readA2uiSurfaceState` and `<A2uiSurface>` from `@littlepress/renderer-web/react`) |
+
+Install these archives directly from local file paths in your Python backend and React frontend projects:
+
+```bash tab="Python" tab-group="language"
+BUNDLE_DIR=/path/to/littlepress-server-<version>-linux-amd64
+
+pip install \
+  "$BUNDLE_DIR"/client/files/littlepress_ui_foundation-*.whl \
+  "$BUNDLE_DIR"/client/files/littlepress_harness_integrations-*.whl
+```
+
+```bash tab="TypeScript"
+BUNDLE_DIR=/path/to/littlepress-server-<version>-linux-amd64
+
+npm install \
+  "$BUNDLE_DIR"/client/files/littlepress-ui-foundation-contracts-*.tgz \
+  "$BUNDLE_DIR"/client/files/littlepress-harness-integrations-*.tgz \
+  "$BUNDLE_DIR"/client/files/littlepress-renderer-web-*.tgz
+```
+
+<Callout title="Public transitive dependencies">
+The offline server bundle ships the 5 LittlePress packages above, not third-party dependencies such as `httpx`, `pydantic`, `react`, or `react-dom`. Point `pip` and `npm` at your internal PyPI and npm mirrors in air-gapped environments.
+</Callout>
+
+Once the server is running and the packages are installed, continue to [Step 2: Run the Full-Stack Example](./fullstack-example.mdx#layout).

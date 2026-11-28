@@ -1,0 +1,429 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "artifact.widget.surface.bb9b3e09f4.0",
+  "request_id": "preset-restaurant-with-photos-f2e114dbc9c54a948d2e57e77f3dfb02",
+  "run_id": "run.28082bbcc54b4d19b446e7d4ad9e2dcc",
+  "surface_id": "widget.surface.bb9b3e09f4",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.surface.bb9b3e09f4",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Juniper Table",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_wide",
+              "footprint": "wide",
+              "widgetState": "success",
+              "frame": "none",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "lg",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_02",
+              "grid_10",
+              "column_17",
+              "caption_26"
+            ]
+          },
+          {
+            "id": "column_02",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_03",
+              "title_08",
+              "text_09"
+            ]
+          },
+          {
+            "id": "row_03",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "xs",
+            "align": "center",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "icon_04",
+              "meta_05",
+              "text_06",
+              "meta_07"
+            ]
+          },
+          {
+            "id": "icon_04",
+            "component": "LPIcon_Default",
+            "name": "utensils",
+            "size": "sm",
+            "tone": "default",
+            "decorative": true,
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "meta_05",
+            "component": "LPMetaRow_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_06",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": "·",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "meta_07",
+            "component": "LPMetaRow_Default",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_08",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v2"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_09",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "grid_10",
+            "component": "LPGrid_Default",
+            "columns": 2,
+            "gap": "md",
+            "minItemWidth": "medium",
+            "children": [
+              "card_11",
+              "card_14"
+            ]
+          },
+          {
+            "id": "card_11",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "compact",
+            "children": [
+              "column_12"
+            ]
+          },
+          {
+            "id": "column_12",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "image_13"
+            ]
+          },
+          {
+            "id": "image_13",
+            "component": "LPImage_Default",
+            "source": {
+              "path": "/data/v4"
+            },
+            "alt": "Dining room",
+            "caption": "Dining room",
+            "ratio": "wide",
+            "accessibility": {
+              "label": "Dining room"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_14",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "compact",
+            "children": [
+              "column_15"
+            ]
+          },
+          {
+            "id": "column_15",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "image_16"
+            ]
+          },
+          {
+            "id": "image_16",
+            "component": "LPImage_Default",
+            "source": {
+              "path": "/data/v5"
+            },
+            "alt": "Window table",
+            "caption": "Window table",
+            "ratio": "wide",
+            "accessibility": {
+              "label": "Window table"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "column_17",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_18",
+              "list_19"
+            ]
+          },
+          {
+            "id": "title_18",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Signature Dishes",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "list_19",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "card_20",
+              "path": "/data/v6"
+            }
+          },
+          {
+            "id": "card_20",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_21"
+            ]
+          },
+          {
+            "id": "column_21",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "image_22",
+              "title_23",
+              "stat_24",
+              "text_25"
+            ]
+          },
+          {
+            "id": "image_22",
+            "component": "LPImage_Default",
+            "source": {
+              "path": "image"
+            },
+            "alt": {
+              "path": "name"
+            },
+            "ratio": "wide",
+            "accessibility": {
+              "label": {
+                "path": "name"
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_23",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": {
+              "path": "name"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "stat_24",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "price"
+            },
+            "label": "Price",
+            "unit": {
+              "path": "/data/v7"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_25",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "description"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_26",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v8"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Seasonal bistro",
+            "v1": "Garden Quarter",
+            "v2": "Juniper Table",
+            "v3": "A relaxed dining room with an open kitchen and window tables",
+            "v4": "https://littlepress.ai/samples/images/restaurant-room.webp",
+            "v5": "https://littlepress.ai/samples/images/restaurant-window.webp",
+            "v6": [
+              {
+                "description": "Pan-seared sea bass, saffron fennel purée, roasted tomatoes and broccolini",
+                "image": "https://littlepress.ai/samples/images/restaurant-dish-1.webp",
+                "name": "Crisp sea bass with saffron fennel",
+                "price": 28
+              },
+              {
+                "description": "Handmade pasta, chanterelles, toasted hazelnuts, thyme and aged cheese",
+                "image": "https://littlepress.ai/samples/images/restaurant-dish-2.webp",
+                "name": "Wild mushroom tagliatelle",
+                "price": 24
+              }
+            ],
+            "v7": "USD",
+            "v8": "per dish; illustrative taxes included"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": null
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.generation-core",
+    "version": "0.1.5"
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

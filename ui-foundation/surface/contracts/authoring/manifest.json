@@ -1,0 +1,80 @@
+{
+  "format": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  },
+  "cases": [
+    {
+      "id": "restaurant-summary",
+      "file": "valid/restaurant-summary.xml",
+      "expected": "valid/restaurant-summary.document.json",
+      "valid": true
+    },
+    {
+      "id": "built-in-xml-entity",
+      "file": "valid/entity-text.xml",
+      "expected": "valid/entity-text.document.json",
+      "valid": true
+    },
+    {
+      "id": "readable-slips",
+      "file": "valid/readable-slips.xml",
+      "expected": "valid/readable-slips.document.json",
+      "valid": true
+    },
+    {
+      "id": "text-inside-tag",
+      "file": "valid/text-inside-tag.xml",
+      "expected": "valid/text-inside-tag.document.json",
+      "valid": true
+    },
+    {
+      "id": "character-references",
+      "file": "valid/character-references.xml",
+      "expected": "valid/character-references.document.json",
+      "valid": true
+    },
+    {
+      "id": "tone-aliases",
+      "file": "valid/tone-aliases.xml",
+      "expected": "valid/tone-aliases.document.json",
+      "valid": true
+    },
+    {
+      "id": "unknown-attribute",
+      "file": "invalid/unknown-attribute.xml",
+      "valid": false,
+      "error": "unknown_attribute"
+    },
+    {
+      "id": "external-entity",
+      "file": "invalid/external-entity.xml",
+      "valid": false,
+      "error": "forbidden_xml_construct"
+    },
+    {
+      "id": "invalid-character-reference",
+      "file": "invalid/invalid-character-reference.xml",
+      "valid": false,
+      "error": "malformed_authoring"
+    },
+    {
+      "id": "free-text",
+      "file": "invalid/free-text.xml",
+      "valid": false,
+      "error": "free_text"
+    },
+    {
+      "id": "text-and-attribute",
+      "file": "invalid/text-and-attribute.xml",
+      "valid": false,
+      "error": "free_text"
+    },
+    {
+      "id": "child-in-text-tag",
+      "file": "invalid/child-in-text-tag.xml",
+      "valid": false,
+      "error": "invalid_child"
+    }
+  ]
+}

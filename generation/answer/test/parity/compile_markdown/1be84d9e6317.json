@@ -1,0 +1,72 @@
+{
+  "entry": "compile_markdown",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "看<b>这里</b>，"
+            },
+            {
+              "action": {
+                "functionCall": {
+                  "args": {
+                    "url": "https://example.com/help"
+                  },
+                  "call": "openUrl"
+                }
+              },
+              "text": "帮助"
+            },
+            {
+              "text": "、"
+            },
+            {
+              "action": {
+                "functionCall": {
+                  "args": {
+                    "url": "mailto:a@example.com"
+                  },
+                  "call": "openUrl"
+                }
+              },
+              "text": "写信"
+            },
+            {
+              "text": "、"
+            },
+            {
+              "action": {
+                "functionCall": {
+                  "args": {
+                    "url": "maps://?q=kyoto"
+                  },
+                  "call": "openUrl"
+                }
+              },
+              "text": "地图"
+            },
+            {
+              "text": "。"
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "text": "看<b>这里</b>，[帮助](https://example.com/help)、[写信](mailto:a@example.com)、[地图](maps://?q=kyoto)。"
+  }
+}

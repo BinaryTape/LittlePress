@@ -1,0 +1,320 @@
+package ai.littlepress.sdk.aegis
+
+import ai.littlepress.sdk.export.aegis.AegisRuntimeReference
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.MutableContextWrapper
+import android.graphics.Color
+import android.graphics.RectF
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.view.MotionEvent
+import android.view.View
+import android.webkit.DownloadListener
+import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import java.io.ByteArrayInputStream
+import java.security.SecureRandom
+import java.util.concurrent.Executors
+
+/**
+ * Prepares program containers before a program arrives, so the first frame does not wait for
+ * WebView start-up or the fixed bootstrap page.
+ *
+ * [prepare] verifies the installed runtime in the background, then, when the main thread is idle,
+ * keeps one spare WebView that has loaded only the verified fixed bootstrap page. The next
+ * [AegisView] for the same runtime adopts it instead of creating a WebView. Once that view has
+ * drawn its first frame, or failed, another spare is prepared at the next idle moment; building it
+ * earlier would slow that start down. A spare holds no program, state or Host data. It costs one
+ * extra WebView: a few megabytes in the shared WebView renderer process.
+ *
+ * Call [prepare] on the main thread when programs are likely, for example when a conversation
+ * opens. Call [release] to drop the spare and stop replacing it, for example from `onTrimMemory`
+ * or when leaving the conversation. Without [prepare], every view creates its own WebView.
+ */
+object AegisPrewarm {
+    private val main = Handler(Looper.getMainLooper())
+    private val verifier = Executors.newSingleThreadExecutor { Thread(it, "littlepress-program-prewarm").apply { isDaemon = true } }
+    private var target: Target? = null
+    private var spare: AegisProgramPage? = null
+    private var scheduled = false
+
+    private class Target(val context: Context, val reference: AegisRuntimeReference, val reader: AegisRuntimeReader)
+
+    fun prepare(context: Context, runtime: AegisRuntimeReference, reader: AegisRuntimeReader) {
+        checkMain()
+        if (target?.reference?.manifestSha256 != runtime.manifestSha256) dropSpare()
+        target = Target(context.applicationContext, runtime, reader)
+        replenish()
+    }
+
+    fun release() {
+        checkMain()
+        target = null
+        dropSpare()
+    }
+
+    /** A loaded spare for exactly this runtime, or null. The caller owns the returned page. */
+    internal fun take(manifestSha256: String): AegisProgramPage? {
+        checkMain()
+        val page = spare?.takeIf { it.manifestSha256 == manifestSha256 && it.usable } ?: return null
+        spare = null
+        return page
+    }
+
+    /**
+     * The adopting view finished starting (first frame, failure or fallback). Building the next
+     * spare earlier would compete with that start for the main thread and the renderer.
+     */
+    internal fun adoptionSettled() {
+        checkMain()
+        replenish()
+    }
+
+    /**
+     * The spare crashed or navigated before adoption. Do not rebuild it at once: a renderer that
+     * keeps failing would be restarted in a loop. The next settled start or [prepare] tries again.
+     */
+    internal fun lost(page: AegisProgramPage) {
+        if (spare === page) { spare = null; page.destroy() }
+    }
+
+    private fun dropSpare() {
+        spare?.destroy()
+        spare = null
+    }
+
+    /** Verify off the main thread, then build the page when the main thread has nothing else to do. */
+    private fun replenish() {
+        val wanted = target ?: return
+        if (spare != null || scheduled) return
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+        scheduled = true
+        AegisRuntimeAssets.load(wanted.reference, wanted.reader, AegisCancellation(), verifier).whenComplete { runtime, error ->
+            main.post {
+                if (error != null || runtime == null || target !== wanted) { scheduled = false; return@post }
+                Looper.myQueue().addIdleHandler {
+                    scheduled = false
+                    if (target === wanted && spare == null) {
+                        spare = runCatching { AegisProgramPage(wanted.context, runtime, wanted.reference.manifestSha256) }.getOrNull()
+                    }
+                    false
+                }
+            }
+        }
+    }
+
+    private fun checkMain() { check(Looper.myLooper() == Looper.getMainLooper()) { "AegisPrewarm must be used on the main thread" } }
+}
+
+/**
+ * One WebView serving only the verified fixed bootstrap page from a fresh, single-use origin and
+ * nonce. Until a controller adopts it, it keeps at most the bootstrap's ready message; anything
+ * else, a navigation away or a renderer crash makes it unusable.
+ */
+internal class AegisProgramPage(context: Context, private val runtime: VerifiedRuntime, val manifestSha256: String) {
+    interface Owner {
+        fun pageMessage(text: String, proxy: JavaScriptReplyProxy)
+        fun pageFailed()
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val base = MutableContextWrapper(context)
+    val nonce: String = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+    val origin = "https://lp-$nonce.invalid"
+    private val host = Uri.parse(origin).host
+    val pageUrl = "$origin/bootstrap.html#nonce=$nonce&transport=android"
+    val web: AegisProgramWebView
+    private var owner: Owner? = null
+    private var early: Pair<String, JavaScriptReplyProxy>? = null
+    private var broken = false
+    @Volatile private var destroyed = false
+
+    val usable get() = !broken && !destroyed && owner == null
+
+    init {
+        web = createWebView()
+        web.loadUrl(pageUrl)
+    }
+
+    /** Hand the page to a controller; replays the bootstrap's ready message if it already came. */
+    fun adopt(context: Context, newOwner: Owner) {
+        base.baseContext = context
+        owner = newOwner
+        if (broken) { newOwner.pageFailed(); return }
+        val ready = early ?: return
+        early = null
+        // A spare was loaded while detached, which WebView treats as hidden. Launch on the next
+        // frame after the Host attaches it, once the page is visible again.
+        web.postOnAnimation {
+            if (!destroyed && owner === newOwner) newOwner.pageMessage(ready.first, ready.second)
+        }
+    }
+
+    fun destroy() {
+        if (destroyed) return
+        destroyed = true
+        owner = null
+        early = null
+        (web.parent as? android.view.ViewGroup)?.removeView(web)
+        runCatching { web.stopLoading(); web.loadUrl("about:blank") }
+        runCatching { web.destroy() }
+    }
+
+    private fun failed() {
+        if (destroyed) return
+        broken = true
+        val current = owner
+        if (current != null) current.pageFailed() else AegisPrewarm.lost(this)
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun createWebView(): AegisProgramWebView {
+        val web = AegisProgramWebView(base)
+        web.setBackgroundColor(Color.TRANSPARENT)
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = false
+            allowFileAccess = false
+            allowContentAccess = false
+            allowFileAccessFromFileURLs = false
+            allowUniversalAccessFromFileURLs = false
+            setSupportMultipleWindows(false)
+            javaScriptCanOpenWindowsAutomatically = false
+            blockNetworkLoads = true
+            mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        }
+        WebViewCompat.addWebMessageListener(web, "LittlePressAegisNative", setOf(origin)) { source, message, sourceOrigin, isMainFrame, proxy ->
+            if (source !== web || !isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != host || sourceOrigin.port != -1) return@addWebMessageListener
+            val text = message.data ?: return@addWebMessageListener
+            main.post {
+                if (destroyed || broken) return@post
+                val current = owner
+                when {
+                    current != null -> current.pageMessage(text, proxy)
+                    // Before adoption only the bootstrap's single ready message is expected.
+                    early == null -> early = text to proxy
+                    else -> failed()
+                }
+            }
+        }
+        WebViewCompat.addWebMessageListener(web, "LittlePressAegisCanvasRegions", setOf(origin)) { source, message, sourceOrigin, isMainFrame, _ ->
+            if (source !== web || !isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != host || sourceOrigin.port != -1) return@addWebMessageListener
+            val text = message.data ?: return@addWebMessageListener
+            main.post {
+                if (!destroyed && !broken) web.canvasGestureRegions = AegisCanvasGestures.decode(text)
+            }
+        }
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
+                val url = request.url
+                val served = if (!destroyed && url.scheme == "https" && url.host == host && url.port == -1 && url.query == null && request.method == "GET")
+                    servedProgramFile(runtime, url.path) else null
+                val response = WebResourceResponse(served?.mediaType ?: "text/javascript", "UTF-8", ByteArrayInputStream(served?.bytes ?: ByteArray(0)))
+                response.setStatusCodeAndReasonPhrase(if (served == null) 404 else 200, if (served == null) "Not Found" else "OK")
+                // The fixed headers win: a served file adds headers but never replaces these.
+                response.responseHeaders = (served?.headers ?: emptyMap()) + mapOf("Cache-Control" to "no-store", "Access-Control-Allow-Origin" to origin)
+                return response
+            }
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
+            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                if (url != pageUrl && !destroyed) main.post { failed() }
+            }
+            override fun onPageFinished(view: WebView, url: String?) {
+                if (!destroyed && !broken && url == pageUrl) view.evaluateJavascript(AegisCanvasGestures.observe, null)
+            }
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                if (request.isForMainFrame) main.post { failed() }
+            }
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                failed()
+                return true
+            }
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
+            override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?): Boolean = false
+        }
+        web.setDownloadListener(DownloadListener { _, _, _, _, _ -> })
+        return web
+    }
+}
+
+/**
+ * WebView subclass that yields vertical scroll gestures to its parent list when `autoHeight`
+ * sizes the program to its full content (below `maxContentHeightDp`).
+ */
+internal class AegisProgramWebView(context: Context) : WebView(context) {
+    var canvasGestureRegions: List<RectF> = emptyList()
+    private var ownsCanvasGesture = false
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            val scale = width.toFloat()
+            ownsCanvasGesture = scale > 0 && canvasGestureRegions.any { it.contains(event.x / scale, event.y / scale) }
+            if (ownsCanvasGesture) parent?.requestDisallowInterceptTouchEvent(true)
+        }
+        val handled = super.dispatchTouchEvent(event)
+        if (!handled || event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            releaseCanvasGesture()
+        }
+        return handled
+    }
+
+    override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
+        super.requestDisallowInterceptTouchEvent(disallowIntercept || ownsCanvasGesture)
+    }
+
+    override fun onDetachedFromWindow() {
+        releaseCanvasGesture()
+        super.onDetachedFromWindow()
+    }
+
+    private fun releaseCanvasGesture() {
+        if (!ownsCanvasGesture) return
+        ownsCanvasGesture = false
+        parent?.requestDisallowInterceptTouchEvent(false)
+    }
+
+    var internalScrollEnabled: Boolean = true
+        set(value) {
+            field = value
+            isVerticalScrollBarEnabled = value
+            overScrollMode = if (value) View.OVER_SCROLL_IF_CONTENT_SCROLLS else View.OVER_SCROLL_NEVER
+            if (!value && scrollY != 0) scrollTo(scrollX, 0)
+        }
+
+    override fun canScrollVertically(direction: Int): Boolean =
+        internalScrollEnabled && super.canScrollVertically(direction)
+
+    override fun overScrollBy(
+        deltaX: Int,
+        deltaY: Int,
+        scrollX: Int,
+        scrollY: Int,
+        scrollRangeX: Int,
+        scrollRangeY: Int,
+        maxOverScrollX: Int,
+        maxOverScrollY: Int,
+        isTouchEvent: Boolean,
+    ): Boolean = super.overScrollBy(
+        deltaX,
+        if (internalScrollEnabled) deltaY else 0,
+        scrollX,
+        if (internalScrollEnabled) scrollY else 0,
+        scrollRangeX,
+        if (internalScrollEnabled) scrollRangeY else 0,
+        maxOverScrollX,
+        if (internalScrollEnabled) maxOverScrollY else 0,
+        isTouchEvent,
+    )
+}

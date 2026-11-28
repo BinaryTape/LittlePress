@@ -1,0 +1,308 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [
+        {
+          "code": "invalid_attribute",
+          "message": "line 3, column 1: <form> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (bogus)",
+          "path": "/answer"
+        },
+        {
+          "code": "invalid_attribute",
+          "message": "line 13, column 1: <checkbox> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (name)",
+          "path": "/answer"
+        },
+        {
+          "code": "undeclared_path",
+          "message": "line 15, column 1: <button> names a data path that neither the request's data nor a control in the answer declares; its text is shown instead (toggle)",
+          "path": "/answer"
+        },
+        {
+          "code": "misplaced_tag",
+          "message": "line 17, column 1: <form> is not allowed in this place; its text is shown instead (form)",
+          "path": "/answer"
+        },
+        {
+          "code": "invalid_attribute",
+          "message": "line 19, column 1: <input> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (name)",
+          "path": "/answer"
+        },
+        {
+          "code": "invalid_attribute",
+          "message": "line 23, column 1: <form> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (bogus)",
+          "path": "/answer"
+        },
+        {
+          "code": "undeclared_path",
+          "message": "line 31, column 1: <button> names a data path that neither the request's data nor a control in the answer declares; its text is shown instead (set)",
+          "path": "/answer"
+        },
+        {
+          "code": "invalid_attribute",
+          "message": "line 35, column 1: <input> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (bogus)",
+          "path": "/answer"
+        },
+        {
+          "code": "undeclared_path",
+          "message": "line 37, column 1: <text> names a data path that neither the request's data nor a control in the answer declares; its text is shown instead (visible)",
+          "path": "/answer"
+        }
+      ],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4",
+                  "b5",
+                  "b6",
+                  "b7",
+                  "b8",
+                  "b9",
+                  "b10",
+                  "b11"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPInputField_Default",
+                "disabled": false,
+                "fieldId": "b",
+                "id": "b1",
+                "inputType": "text",
+                "label": "Field C",
+                "required": false,
+                "validation": "none",
+                "value": {
+                  "path": "/data/a/b"
+                },
+                "valuePath": "/data/a/b"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Field D"
+                  }
+                ],
+                "id": "b2",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Send"
+                  }
+                ],
+                "id": "b3",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Field B"
+                  }
+                ],
+                "id": "b4",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Toggle 0"
+                  }
+                ],
+                "id": "b5",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Field H"
+                  }
+                ],
+                "id": "b6",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Send"
+                  }
+                ],
+                "id": "b7",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Set late"
+                  }
+                ],
+                "id": "b8",
+                "role": "body"
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "b9",
+                "intent": "accent",
+                "label": "Set 1",
+                "tapAction": {
+                  "functionCall": {
+                    "args": {
+                      "path": "/data/a/b",
+                      "value": "x"
+                    },
+                    "call": "setValue"
+                  }
+                }
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Field A"
+                  }
+                ],
+                "id": "b10",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Shown 2"
+                  }
+                ],
+                "id": "b11",
+                "role": "body"
+              }
+            ],
+            "dataModel": {
+              "data": {
+                "a": {
+                  "b": ""
+                }
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "ans"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "container",
+        "name": "book_trip",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "city": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "nights": {
+              "type": "integer"
+            },
+            "notes": {
+              "type": "string"
+            },
+            "seat": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "date"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "book",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "guest": {
+              "type": "string"
+            },
+            "other": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "guest"
+          ],
+          "type": "object"
+        },
+        "risk": "low"
+      }
+    ],
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": {},
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "<input bind=\"/data/a/b\" label=\"Field C\"/>\n\n<form bogus=\"1\" action=\"book\" submitLabel=\"Book\">\n\n<input bind=\"/data/a/b\" name=\"guest\" label=\"Field D\"/>\n\n<input bind=\"/data/c\" name=\"other\" visible=\"/data/a\" placeholder=\"Field E\" bogus=\"1\"/>\n\n<button submit>Send</button>\n\n</form>\n\n<checkbox bind=\"/data/a/b\" label=\"Field B\" name=\"1bad\"/>\n\n<button toggle=\"/data/c\">Toggle 0</button>\n\n<form action=\"book\">\n\n<input bind=\"/data/e\" name=\"guest\" placeholder=\"Field G\" name=\"1bad\"/>\n\n</form>\n\n<form bogus=\"1\" action=\"book\">\n\n<checkbox bind=\"/data/a\" name=\"guest\" label=\"Field H\"/>\n\n<button submit>Send</button>\n\n</form>\n\n<button set=\"/data/e\" value=\"x\">Set late</button>\n\n<button set=\"/data/a/b\" value=\"x\">Set 1</button>\n\n<input bind=\"/data/a\" label=\"Field A\" bogus=\"1\"/>\n\n<text visible=\"/data/c\">Shown 2</text>",
+    "surface_id": "ans",
+    "widget_messages": null
+  }
+}

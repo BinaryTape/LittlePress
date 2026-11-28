@@ -1,0 +1,6 @@
+<ui-surface recipe="result.list" state="success">
+  <ui-column gap="md">
+    <ui-title value="{$/title}" role="title" />
+    <ui-result-list source="{$/items}" id-path="id" title-path="title" meta-path="meta" action="reservation.slot.select" />
+  </ui-column>
+</ui-surface>

@@ -1,0 +1,116 @@
+{
+  "entry": "compile_answer_artifact",
+  "expected": {
+    "ok": {
+      "artifact_id": "answer.83aed04c5e4f506a924a70dba49b2c35",
+      "authoring": {
+        "id": "littlepress.answer-markdown",
+        "version": "0.1"
+      },
+      "catalog": {
+        "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "version": "1.0.0"
+      },
+      "contract_version": "1.0",
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2",
+                  "b3"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Before the tags."
+                  }
+                ],
+                "id": "b1",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "<card padding=\"md\"> <title>Inside a card</title> <text>Body with <bold>bold</bold> and <Link url=\"https://example.com\">a link</Link>.</text> <button action=\"confirm\" payload='{\"id\": \"A1\"}'>Confirm</button> </card>"
+                  }
+                ],
+                "id": "b2",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Inline "
+                  },
+                  {
+                    "marks": [
+                      "code"
+                    ],
+                    "text": "<badge>code</badge>"
+                  },
+                  {
+                    "text": " and <icon name=\"ch"
+                  }
+                ],
+                "id": "b3",
+                "role": "body",
+                "streaming": true
+              }
+            ],
+            "dataModel": {
+              "runtimeState": {
+                "answerState": "streaming"
+              }
+            },
+            "surfaceId": "ans_tagged"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "protocol": {
+        "media_type": "application/a2ui+json",
+        "schema": "agent_to_renderer",
+        "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+        "version": "v1.0"
+      },
+      "request_id": "req_tagged_287",
+      "revision": 287,
+      "run_id": "compile.83aed04c5e4f506a924a70dba49b2c35",
+      "source": {
+        "id": "littlepress.answer-compiler",
+        "version": "0.1"
+      },
+      "surface_id": "ans_tagged"
+    }
+  },
+  "input": {
+    "actions": [],
+    "answer": "Before the tags.\n\n<card padding=\"md\">\n  <title>Inside a card</title>\n  <text>Body with <bold>bold</bold> and <Link url=\"https://example.com\">a link</Link>.</text>\n  <button action=\"confirm\" payload='{\"id\": \"A1\"}'>Confirm</button>\n</card>\n\nInline `<badge>code</badge>` and \\<icon name=\"ch",
+    "contract_version": "1.0",
+    "data": {
+      "a": 1
+    },
+    "done": false,
+    "format": "markdown",
+    "locale": "en-US",
+    "request_id": "req_tagged_287",
+    "revision": 287,
+    "surface_id": "ans_tagged",
+    "widget": null
+  }
+}

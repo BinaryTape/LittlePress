@@ -1,0 +1,436 @@
+{
+  "format_version": "0",
+  "title": "营销支出与退款激增导致边际贡献利润下滑",
+  "question": "销售额上升，为什么贡献利润反而下降？",
+  "issues": [
+    {
+      "message": "数据未包含退款原因与订单级归因，无法确认付费广告退款激增的具体驱动因素。"
+    }
+  ],
+  "sections": [
+    {
+      "id": "overall-performance",
+      "title": "总体表现分析",
+      "target": {
+        "surface_id": "widget.surface.f46822391d",
+        "component_id": "title_02"
+      }
+    },
+    {
+      "id": "channel-breakdown",
+      "title": "渠道贡献与开支拆解",
+      "target": {
+        "surface_id": "widget.surface.f46822391d",
+        "component_id": "title_07"
+      }
+    }
+  ],
+  "body": {
+    "contract_version": "1.0",
+    "artifact_id": "artifact.widget.surface.f46822391d.0",
+    "request_id": "report.61a590938c16806b",
+    "run_id": "compile.widget.surface.f46822391d",
+    "surface_id": "widget.surface.f46822391d",
+    "revision": 0,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "widget.surface.f46822391d",
+          "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "sendDataModel": true,
+          "metadata": {
+            "extensions": {
+              "littlepress": {
+                "surfaceTitle": "营销支出与退款激增导致边际贡献利润下滑",
+                "surfaceType": "chat_widget",
+                "language": "zh-CN",
+                "stylePack": "neutral",
+                "mode": "system",
+                "flowModel": "widget",
+                "pageFormatPreset": "widget_wide",
+                "footprint": "wide",
+                "widgetState": "success",
+                "frame": "none",
+                "sectionDividers": "subtle",
+                "itemDividers": "inset"
+              }
+            }
+          },
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "column_01",
+                "column_06"
+              ]
+            },
+            {
+              "id": "column_01",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "title_02",
+                "text_03",
+                "comparison_04",
+                "caption_05"
+              ]
+            },
+            {
+              "id": "title_02",
+              "component": "LPText_Default",
+              "role": "title",
+              "text": "总体表现分析",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "text_03",
+              "component": "LPText_Default",
+              "role": "body",
+              "text": "2026年9月24日退款前销售额从10,000 SGD增至12,000 SGD，净销售额达10,800 SGD；但边际贡献利润从3,000 SGD下降至2,400 SGD。这主要是由于营销支出从2,000 SGD大幅增加至3,600 SGD，同时退款额由500 SGD增加到1,200 SGD，增幅超过了销售收入的增长。",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "comparison_04",
+              "items": {
+                "path": "/data/views/s1_1/rows"
+              },
+              "component": "ComparisonTable_Default",
+              "columns": {
+                "path": "/data/views/s1_1/columns"
+              },
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "caption_05",
+              "component": "LPText_Default",
+              "role": "caption",
+              "text": "注：净销售额为退款前销售额减去退款；边际贡献利润为净销售额扣除商品成本与营销支出，不扣除人员及租金等固定成本。",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "column_06",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "title_07",
+                "text_08",
+                "comparison_09",
+                "caption_10"
+              ]
+            },
+            {
+              "id": "title_07",
+              "component": "LPText_Default",
+              "role": "title",
+              "text": "渠道贡献与开支拆解",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "text_08",
+              "component": "LPText_Default",
+              "role": "body",
+              "text": "利润下滑全部源自付费广告渠道：该渠道边际贡献利润由前一日的300 SGD转为亏损-620 SGD（减少920 SGD）。其营销支出翻倍至3,200 SGD（前一日为1,600 SGD），退款额从300 SGD增至900 SGD。与此同时，自然流量贡献利润增加了220 SGD，联盟营销贡献利润增加了100 SGD。",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "comparison_09",
+              "items": {
+                "path": "/data/views/s2_1/rows"
+              },
+              "component": "ComparisonTable_Default",
+              "columns": {
+                "path": "/data/views/s2_1/columns"
+              },
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "caption_10",
+              "component": "LPText_Default",
+              "role": "caption",
+              "text": "对比日期：2026-09-24 相对 2026-09-23；付费广告退款率由7.5%上升至15.5%，营销支出占净销售额比例达65.3%。",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "title": "营销支出与退款激增导致边际贡献利润下滑",
+              "views": {
+                "s1_1": {
+                  "columns": [
+                    {
+                      "label": "前一日 (SGD)"
+                    },
+                    {
+                      "label": "当日 (SGD)"
+                    },
+                    {
+                      "label": "变动额",
+                      "unit": "SGD"
+                    },
+                    {
+                      "label": "变动率",
+                      "unit": "%"
+                    }
+                  ],
+                  "rows": [
+                    {
+                      "label": "退款前销售额",
+                      "cells": [
+                        {
+                          "value": 10000
+                        },
+                        {
+                          "value": 12000
+                        },
+                        {
+                          "value": "+2,000"
+                        },
+                        {
+                          "value": "+20.0%"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "退款",
+                      "cells": [
+                        {
+                          "value": 500
+                        },
+                        {
+                          "value": 1200
+                        },
+                        {
+                          "value": "+700"
+                        },
+                        {
+                          "value": "+140.0%"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "净销售额",
+                      "cells": [
+                        {
+                          "value": 9500
+                        },
+                        {
+                          "value": 10800
+                        },
+                        {
+                          "value": "+1,300"
+                        },
+                        {
+                          "value": "+13.7%"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "商品成本",
+                      "cells": [
+                        {
+                          "value": 4500
+                        },
+                        {
+                          "value": 4800
+                        },
+                        {
+                          "value": "+300"
+                        },
+                        {
+                          "value": "+6.7%"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "营销支出",
+                      "cells": [
+                        {
+                          "value": 2000
+                        },
+                        {
+                          "value": 3600
+                        },
+                        {
+                          "value": "+1,600"
+                        },
+                        {
+                          "value": "+80.0%"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "边际贡献利润",
+                      "cells": [
+                        {
+                          "value": 3000
+                        },
+                        {
+                          "value": 2400
+                        },
+                        {
+                          "value": "-600"
+                        },
+                        {
+                          "value": "-20.0%"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "s2_1": {
+                  "columns": [
+                    {
+                      "label": "销售额",
+                      "unit": "SGD"
+                    },
+                    {
+                      "label": "营销支出",
+                      "unit": "SGD"
+                    },
+                    {
+                      "label": "退款额",
+                      "unit": "SGD"
+                    },
+                    {
+                      "label": "边际贡献利润",
+                      "unit": "SGD"
+                    },
+                    {
+                      "label": "利润变动",
+                      "unit": "SGD"
+                    }
+                  ],
+                  "rows": [
+                    {
+                      "label": "自然流量",
+                      "cells": [
+                        {
+                          "value": 4200
+                        },
+                        {
+                          "value": 0
+                        },
+                        {
+                          "value": 200
+                        },
+                        {
+                          "value": 2320
+                        },
+                        {
+                          "value": "+220"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "付费广告",
+                      "cells": [
+                        {
+                          "value": 5800
+                        },
+                        {
+                          "value": 3200
+                        },
+                        {
+                          "value": 900
+                        },
+                        {
+                          "value": -620
+                        },
+                        {
+                          "value": "-920"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "联盟营销",
+                      "cells": [
+                        {
+                          "value": 2000
+                        },
+                        {
+                          "value": 400
+                        },
+                        {
+                          "value": 100
+                        },
+                        {
+                          "value": 700
+                        },
+                        {
+                          "value": "+100"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "runtimeState": {
+              "widgetState": "success"
+            },
+            "meta": {
+              "benchmarkId": null
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.generation-core",
+      "version": "0.1.5"
+    },
+    "authoring": {
+      "id": "littlepress.widget-lpml",
+      "version": "0.1"
+    }
+  }
+}

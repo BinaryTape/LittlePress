@@ -1,0 +1,7 @@
+name = "Laundry · read the care label"
+description = "看不懂衣服上的洗涤标志：说出标签上画了什么，界面画出这些标志并说清能不能机洗、水温、能不能烘干。"
+starters = [
+  "标签上有个盆，里面写着 30，还有一个打叉的三角形，是什么意思？",
+  "毛衣标签上有个手伸进盆里的图，能放洗衣机吗？",
+  "The label has a square with a circle inside and two dots. Can I tumble dry it?",
+]

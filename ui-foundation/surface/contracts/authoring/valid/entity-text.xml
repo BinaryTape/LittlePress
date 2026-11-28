@@ -1,0 +1,3 @@
+<ui-surface recipe="result.summary" state="success">
+  <ui-text value="A &amp; B" />
+</ui-surface>

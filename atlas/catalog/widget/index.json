@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "atlas-widget-index-v1",
+  "description": "Atlas extension component references available to Widgets; foundation components are listed in flow/chat-widget/index.json and full scenarios live in Playground presets.",
+  "componentRefs": [
+    "S14",
+    "S19",
+    "S26",
+    "S42",
+    "S43",
+    "S44",
+    "S45",
+    "S46",
+    "S16",
+    "S17"
+  ]
+}

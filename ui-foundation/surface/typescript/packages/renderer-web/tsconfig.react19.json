@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Type-check the same sources against @types/react 19 (installed as `types-react-19`). The
+    // published declarations are built with @types/react 18 from tsconfig.build.json.
+    "types": [],
+    "paths": {
+      "react": ["./node_modules/types-react-19/index.d.ts"],
+      "react/*": ["./node_modules/types-react-19/*"]
+    }
+  }
+}

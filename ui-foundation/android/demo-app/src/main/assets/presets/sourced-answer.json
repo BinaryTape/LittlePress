@@ -1,0 +1,271 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.e74604400000c2aa51d7aa63fafdb3906bdfe17a68d26410b76be774d045f1f2",
+  "request_id": "saved.request.e74604400000c2aa51d7aa63fafdb3906bdfe17a68d26410b76be774d045f1f2",
+  "run_id": "saved.run.e74604400000c2aa51d7aa63fafdb3906bdfe17a68d26410b76be774d045f1f2",
+  "surface_id": "widget.sourced-answer.c22e20a840",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.sourced-answer.c22e20a840",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "You can change the passenger name once",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "text_07",
+              "result_list_08",
+              "caption_09",
+              "divider_10",
+              "row_11"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03",
+              "chip_06"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_06",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "positive",
+            "leadingIcon": "badge-check",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_07",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_08_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "id"
+            },
+            "title": {
+              "path": "title"
+            },
+            "subtitle": {
+              "path": "meta"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_08",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_08_item",
+              "path": "/data/v4"
+            }
+          },
+          {
+            "id": "caption_09",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v5"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "divider_10",
+            "component": "LPDivider_Default",
+            "emphasis": "normal"
+          },
+          {
+            "id": "row_11",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "end",
+            "wrap": true,
+            "children": [
+              "button_12"
+            ]
+          },
+          {
+            "id": "button_12",
+            "component": "LPButton_Default",
+            "label": "Read the policy source",
+            "intent": "ghost",
+            "leadingIcon": "file-text",
+            "tapAction": {
+              "event": {
+                "name": "source.open",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "sourced-answer"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Policy answer · checked today",
+            "v1": "You can change the passenger name once",
+            "v2": "Source verified",
+            "v3": "A spelling correction is free. Transferring the ticket to another person needs manual review.",
+            "v4": [
+              {
+                "id": "item_17a3345fe2",
+                "meta": "No fee · before check-in",
+                "title": "Spelling correction"
+              },
+              {
+                "id": "item_8f010de2df",
+                "meta": "Document required · support review",
+                "title": "Legal name change"
+              },
+              {
+                "id": "item_e293da2fa9",
+                "meta": "Not normally allowed · fare rules apply",
+                "title": "Ticket transfer"
+              }
+            ],
+            "v5": "Source: Airline fare rules v4.2 · effective 3 August 2026"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "sourced-answer"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

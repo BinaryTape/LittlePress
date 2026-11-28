@@ -1,0 +1,105 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "children": [
+                  "b1.p1",
+                  "b1.s1"
+                ],
+                "component": "LPTabs_Default",
+                "id": "b1",
+                "initialIndex": 1,
+                "labels": [
+                  "Monthly",
+                  "Yearly"
+                ],
+                "variant": "segmented"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Pay $29 every month."
+                  }
+                ],
+                "id": "b1.p1",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Save 20%"
+                  }
+                ],
+                "headingLevel": 2,
+                "id": "b1.h1",
+                "role": "heading"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Pay $278 once a year."
+                  }
+                ],
+                "id": "b1.p2",
+                "role": "body"
+              },
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1.h1",
+                  "b1.p2"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "b1.s1",
+                "justify": "start",
+                "wrap": false
+              }
+            ],
+            "dataModel": {
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "ans.seg.tabs"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": null,
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "<segmented-control default=\"1\">\n<segment label=\"Monthly\">\n<text>Pay $29 every month.</text>\n</segment>\n<segment label=\"Yearly\">\n<title size=\"sm\">Save 20%</title>\n<text>Pay $278 once a year.</text>\n</segment>\n</segmented-control>",
+    "surface_id": "ans.seg.tabs",
+    "widget_messages": null
+  }
+}

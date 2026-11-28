@@ -1,0 +1,9 @@
+<ui-surface>
+  <ui-text>It&#39;s ready</ui-text>
+  <ui-text>A&#160;B</ui-text>
+  <ui-text>&#x4E2D;&#25991;</ui-text>
+  <ui-text>x &amp;#39; y</ui-text>
+  <ui-text>keep <![CDATA[&#39;]]> as written</ui-text>
+  <ui-text>line&#10;break&#32;here</ui-text>
+  <ui-caption value="It&#39;s &#x4E2D;&#25991; &amp;#39;" />
+</ui-surface>

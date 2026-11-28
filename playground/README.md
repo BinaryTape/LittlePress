@@ -1,0 +1,73 @@
+# LittlePress Playground
+
+`playground` is the local developer Playground for generating, inspecting, and validating LittlePress surfaces. It also hosts the partner integration documentation at `/docs` (see [Partner Docs](web/README.md#integration-docs)) and the interactive component catalog at `/atlas/` (see [Atlas Catalog](web/README.md#atlas-catalog)). It is not a production API or customer admin console.
+
+Run `./scripts/dev.sh` from the repository root and open the loopback HTTP Playground URL printed in the terminal (pass `--list` to inspect running checkouts, or `--portless` for optional named HTTP routes; see [scripts/README.md](../scripts/README.md)). Individual services use their default ports when started directly.
+
+## Playground Token
+
+The default loopback address opens directly. Use the token printed by
+`dev.sh` for demo apps or the token prompt on Portless and hosted sessions.
+See the [local Playground setup](../scripts/README.md#running-local-playground-devsh).
+
+## Generation and testing
+
+Widget and Report use the same service API through the Playground relay.
+Playground can supply question-only material in live mode and marks generated
+sample data. The relay forwards user-selected model IDs and can cancel
+upstream work after a browser disconnect. Saved local history reopens
+without running a model. Widget demo actions use separate in-memory state,
+and history cards open read-only. See the [server diagnostics](../server/README.md#internal-diagnostics)
+for inspecting a generation.
+
+Run `./playground/scripts/check.sh` for module tests, package checks, and the
+Web build. The [Web README](web/README.md) describes the workspace contract,
+how to test the web package, and how to update packaged renderer dependencies.
+
+## Model keys
+
+Under `./scripts/dev.sh`, Settings → Model keys
+(`web/src/shared/ApiKeySettings.tsx`) configures the chat endpoint that Widget,
+Report and the Aegis assistant use: an OpenAI-compatible base URL, its API key
+(empty for a local endpoint) and the model (`web/src/shared/EndpointForm.tsx`).
+An endpoint from `.env` is listed read-only as `env-model`; the last endpoint
+selected is used, and a change takes effect without a restart. `Test` asks the
+endpoint's `GET /models` without storing anything. On a page with no live
+models, `web/src/shared/ApiKeyPrompt.tsx` asks for the same three fields, so an
+empty `.env` still gives live generation. The Aegis voice and search keys
+(`OPENAI_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`) stay in `.env`.
+
+The service relays `/api/settings/keys` to the server's `/internal/local-keys`
+(`service/src/littlepress_playground/local_keys.py`) with the service
+token, never browser headers, and answers `Cache-Control: no-store`. `404`,
+`409` and `422` keep the server's sentence as `detail`. Aegis reads
+`/internal/local-keys/selected` at most once a second and takes the whole
+endpoint, key included, from it. See
+[local key management](../server/README.md#local-key-management).
+
+## Native previews
+
+`./scripts/dev.sh` starts supported preview workers as part of Playground.
+To run one independently, use `./playground/compose-preview/scripts/dev-compose-preview.sh` or, on
+macOS, `./playground/swiftui-preview/scripts/dev-swiftui-preview.sh`. Compose needs the Android SDK and
+pinned JDK. SwiftUI needs Xcode and a local Mac Catalyst Debug worker.
+The SwiftUI worker binds loopback and requires the service's local-debug and
+native preview flags, which the launcher sets automatically. The wrappers
+validate their listen ports and keep the workers isolated from other
+checkouts. See [local Playground setup](../scripts/README.md#running-local-playground-devsh).
+
+The workers render static PNGs from an artifact. They never invoke actions.
+The live UI can display device frames, but downloaded images contain only
+the rendered surface. The Fold frame uses upstream image dimensions to
+avoid stretching, and Compose renders the folded screen at the display
+height rather than expanding to the taller frame cutout.
+
+## Optional CJK Preview Font
+
+Latin glyphs follow each style pack; for consistent CJK line wrapping in Compose Desktop previews (matching Android's Noto Sans CJK), download the subsetted CJK font once:
+
+```bash
+./playground/scripts/fetch-preview-fonts.sh
+```
+
+This writes `build/preview-fonts/NotoSansCJKsc-CJK.otf` (untracked in Git, SHA-256 verified, Latin glyphs stripped so Latin falls back to platform/pack fonts). The Compose worker loads it automatically (override via `LITTLEPRESS_PREVIEW_CJK_FONT`). Web uses the renderer's system font stack, and SwiftUI Catalyst uses macOS PingFang.

@@ -1,0 +1,25 @@
+{
+  "manifest": {
+    "schema_version": "1.0",
+    "runtime_id": "aegis-quickjs-2d",
+    "runtime_version": "1.0.0",
+    "bridge_version": 1,
+    "assets": {
+      "bootstrap_html": {"asset_key": "bootstrap.html", "media_type": "text/html", "size_bytes": 100, "sha256": "1111111111111111111111111111111111111111111111111111111111111111"},
+      "bootstrap_script": {"asset_key": "bootstrap.js", "media_type": "text/javascript", "size_bytes": 100, "sha256": "2222222222222222222222222222222222222222222222222222222222222222"},
+      "display_script": {"asset_key": "display.js", "media_type": "text/javascript", "size_bytes": 100, "sha256": "3333333333333333333333333333333333333333333333333333333333333333"},
+      "worker_script": {"asset_key": "worker.js", "media_type": "text/javascript", "size_bytes": 100, "sha256": "4444444444444444444444444444444444444444444444444444444444444444"}
+    }
+  },
+  "state": {"revision": 3, "inputs": {"selectedDeviceId": "device-1", "devices": [{"id": "device-1"}]}},
+  "envelope": {"bridge_version": 1, "instance_id": "instance-1", "session_id": "session-1", "execution_epoch": 2, "request_id": "request-1", "kind": "state", "payload": {"revision": 3, "inputs": {"selectedDeviceId": "device-1", "devices": [{"id": "device-1"}]}}},
+  "frame": {"state_revision": 3, "summary": "Device relationships", "primitives": [{"type": "rect", "x": 0, "y": 0, "width": 100, "height": 80, "color": "background"}, {"type": "text", "x": 4, "y": 8, "text": "Device 1", "size": 16, "color": "foreground"}], "targets": [{"id": "device-1", "label": "Open Device 1", "x": 2, "y": 2, "width": 40, "height": 25, "selected": true, "movable": true}]},
+  "input": {"type": "move", "target_id": "device-1", "x": 0, "y": 0, "dx": 4, "dy": -2, "width": 640, "height": 480, "revision": 3},
+  "action_outcome": {"status": "succeeded", "value": {"opened": true}},
+  "frame_text_cases": [
+    {"name": "blank-summary-and-empty-drawing", "valid": false, "changes": [{"path": ["summary"], "value": " \t\u00a0\u200a\u3000\ufeff"}, {"path": ["primitives"], "value": []}, {"path": ["targets"], "value": []}]},
+    {"name": "blank-target-label", "valid": false, "changes": [{"path": ["targets", 0, "label"], "value": "\u0000 \t\u00a0\u200a\u3000\ufeff"}]},
+    {"name": "readable-summary-and-empty-drawing", "valid": true, "changes": [{"path": ["primitives"], "value": []}, {"path": ["targets"], "value": []}]},
+    {"name": "blank-primitive-text-with-readable-frame", "valid": true, "changes": [{"path": ["primitives", 1, "text"], "value": " \t"}]}
+  ]
+}

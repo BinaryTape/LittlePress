@@ -1,0 +1,107 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Here is your itinerary."
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        },
+        "b2": {
+          "caption": "Two-day walk",
+          "component": "LPMap_Default",
+          "connectRoute": true,
+          "id": "b2",
+          "places": {
+            "path": "/data/places"
+          },
+          "title": "Kyoto stops"
+        }
+      },
+      "data": {
+        "data": {
+          "places": [
+            {
+              "address": "Shimogyo Ward, Kyoto",
+              "day": 1,
+              "id": "p1",
+              "lat": 34.9858,
+              "lng": 135.7588,
+              "name": "Kyoto Station",
+              "order": 1,
+              "url": "https://example.com/kyoto-station"
+            },
+            {
+              "day": 1,
+              "id": "p2",
+              "lat": 34.9671,
+              "lng": 135.7727,
+              "name": "Fushimi Inari",
+              "order": 2
+            },
+            {
+              "day": "Day 2",
+              "id": "p3",
+              "lat": 35.0168,
+              "lng": 135.6713,
+              "name": "Arashiyama"
+            }
+          ]
+        }
+      },
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1",
+        "b2"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {
+      "places": [
+        {
+          "address": "Shimogyo Ward, Kyoto",
+          "day": 1,
+          "id": "p1",
+          "lat": 34.9858,
+          "lng": 135.7588,
+          "name": "Kyoto Station",
+          "order": 1,
+          "url": "https://example.com/kyoto-station"
+        },
+        {
+          "day": 1,
+          "id": "p2",
+          "lat": 34.9671,
+          "lng": 135.7727,
+          "name": "Fushimi Inari",
+          "order": 2
+        },
+        {
+          "day": "Day 2",
+          "id": "p3",
+          "lat": 35.0168,
+          "lng": 135.6713,
+          "name": "Arashiyama"
+        }
+      ],
+      "unused": [
+        1,
+        2,
+        3
+      ]
+    },
+    "final": true,
+    "text": "Here is your itinerary.\n\n<map data=\"/data/places\" title=\"Kyoto stops\" caption=\"Two-day walk\"/>\n"
+  }
+}

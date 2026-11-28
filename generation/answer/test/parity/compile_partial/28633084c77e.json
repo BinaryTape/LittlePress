@@ -1,0 +1,67 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Before."
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        },
+        "b2": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "PicturePicturePicturePicturePicturePicturePicturePicturePicturePicturePicturePicturePicture"
+            }
+          ],
+          "id": "b2",
+          "role": "body"
+        },
+        "b3": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "After."
+            }
+          ],
+          "id": "b3",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [
+        {
+          "code": "too_large",
+          "message": "line 3, column 1: <image-group> holds more than its component can; its text is shown instead",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1",
+        "b2",
+        "b3"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": {
+      "photos": [
+        "https://media.example.test/first.jpg",
+        "https://media.example.test/second.jpg"
+      ]
+    },
+    "final": true,
+    "format": "lp-mdx",
+    "text": "Before.\n\n<image-group><image src=\"/photos/0\" alt=\"Picture\"/><image src=\"/photos/0\" alt=\"Picture\"/><image src=\"/photos/0\" alt=\"Picture\"/><image src=\"/photos/0\" alt=\"Picture\"/><image src=\"/photos/0\" alt=\"Picture\"/><image src=\"/photos/0\" alt=\"Picture\"/><image src=\"/photos/0\" alt=\"Picture\"/><image src=\"/photos/0\" alt=\"Picture\"/><image src=\"/photos/0\" alt=\"Picture\"/><image src=\"/photos/0\" alt=\"Picture\"/><image src=\"/photos/0\" alt=\"Picture\"/><image src=\"/photos/0\" alt=\"Picture\"/><image src=\"/photos/0\" alt=\"Picture\"/></image-group>\n\nAfter."
+  }
+}

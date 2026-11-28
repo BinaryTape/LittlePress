@@ -1,0 +1,402 @@
+---
+title: "API reference"
+description: "Authenticate, generate Widgets and Reports, compile Answers, and read runs and errors."
+---
+
+## Endpoints [#endpoints]
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/v1/widget-generations` | Generate a Widget |
+| `POST` | `/v1/report-generations` | Generate a Report |
+| `GET` | `/v1/{product}-generations/{run_id}` | Read the Widget or Report run and latest result |
+| `GET` | `/v1/{product}-generations/{run_id}/events` | Open the run's event stream |
+| `POST` | `/v1/{product}-generations/{run_id}/cancel` | Request cancellation |
+| `POST` | `/v1/widget-generations/{run_id}/data-updates` | Refresh a Widget's data without a model call |
+| `POST` | `/v1/answers/compile` | Compile Markdown or LP-MDX into a `SurfaceArtifact` |
+| `GET` | `/v1/answers/authoring-guide` | Read the LP-MDX authoring guide for your model's system prompt |
+| `GET` | `/v1/models` | Read available generation models |
+| `GET` | `/v1/catalogs` | Read available component catalogs and registrations |
+| `GET` | `/v1/themes` | List themes |
+| `GET` | `/health` | Read service health and model availability without a token |
+
+## Request headers and query parameters [#headers]
+
+Use `Authorization: Bearer <token>` from your backend. Send JSON with
+`Content-Type: application/json`. Widget and Report creation require an
+`Idempotency-Key` up to 160 characters. A key matches the original request,
+product, `partial_ui`, and `engine`. While the record is retained, repeating
+an exact request with its key returns that run. A change returns `409`.
+
+Use the same request and key to recover a lost create response. To start a
+new attempt after a terminal failure or cancellation, send a new key and
+`request_id`. The SDKs use `request_id` as the key.
+
+| Option | Behavior |
+| --- | --- |
+| `Accept: text/event-stream` | Return the stream in the create response. |
+| `Prefer: respond-async` | Return `202` with run URLs. It takes precedence over inline SSE. |
+| `Prefer: wait=<seconds>` | Shorten the synchronous wait. The defaults are 30 seconds for Widget and 300 seconds for Report. |
+| `partial_ui=true` | Include intermediate results with progress events in streaming or async mode. With synchronous JSON it returns `400`. |
+| `engine=live` | Use the requested model or the configured product default. If no model is configured, return `501 engine_not_configured` before creating a run. |
+| `engine=offline` | Use deterministic generation. Omit `model` to avoid `400 unsupported_with_offline`. |
+
+## Available models [#models]
+
+Call `GET /v1/models` from your backend with the same bearer token. A configured
+instance can return:
+
+```json
+{
+  "models": [
+    { "id": "model-id", "provider": "chat_completions", "model": "model-id" }
+  ],
+  "defaults": {
+    "widget": "model-id",
+    "report": "model-id"
+  }
+}
+```
+
+Pass one of the returned `id` strings unchanged in the optional `model` field (model names may contain `/`). Omitting `model` uses `defaults.widget` or `defaults.report` for the product you requested. Either default can be `null`. An unknown ID returns `422 unknown_model`, and `engine=offline` combined with `model` returns `400 unsupported_with_offline`; both use top-level `error.code: "validation"` with `details[].path: "/model"` and create no run.
+
+## Events, cancellation, and replay [#events]
+
+Event IDs are sequence numbers. Resume a dropped stream with `Last-Event-ID`.
+Active runs keep up to 128 intermediate events in memory and send a
+`: keep-alive` comment every 15 seconds without another event. A finished run
+can replay only its terminal event. Use its status URL for the result.
+
+A disconnected subscriber leaves the run running. Send a cancellation request
+to stop it. Cancellation is cooperative. An in-flight provider request can
+cost tokens and finish before the service reaches `cancelled_after_provider`.
+Report streaming can close the provider stream before terminal usage arrives,
+so the run may record zero tokens for that call. Widget streaming can drain
+the current upstream call to record the usage it reports.
+
+## How long runs are kept [#retention]
+
+Finished Widget and Report runs, along with their requests and results, remain
+in memory for up to 24 hours after the last update. The service keeps at most the latest 500 finished
+runs and keeps active runs until they finish. A restart clears the records.
+After a record is gone, its status route returns `404` and the same idempotency
+key can start another run. Store any artifact or report you need to retain.
+
+## Conventions [#conventions]
+
+The API uses `snake_case` fields. A2UI messages keep their protocol's
+`camelCase` names, such as `surfaceId`. Host `data` keys keep their spelling
+and can be addressed with RFC 6901 JSON Pointers.
+
+Requests with unknown fields return `422 unknown_field`. Treat response and
+SSE event objects as open for additional fields. `null` indicates an unknown
+or inapplicable value, and empty lists use `[]`. API major versions are in
+the path, such as `/v1`.
+
+A synchronous create call can return HTTP `200` with `status: "failed"`.
+Inspect its error envelope. Errors omit business data, credentials, raw model
+output and stack traces.
+
+## Widget [#widget]
+
+### Widget request body (`GenerateRequest`) [#request-fields]
+
+The request body and all nested objects enforce strict validation (`extra="forbid"`); undeclared fields (including Report-only `sources`) return `422 unknown_field`.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `contract_version` | string | Yes | Always `"1.0"`. |
+| `request_id` | string | Yes | Unique request identifier matching `^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$`. |
+| `question` | string | Yes | The user's question or goal for the card, 1 to 1,000 non-whitespace characters. |
+| `answer` | string or null | No | Existing agent answer or explanation text. |
+| `data` | any JSON or null | No | Business data material. A named top-level object is recommended; a `[{tool, arguments, result}]` array with unique non-numeric `tool` names is also supported (see [Passing Data & Declaring Actions](../widget/input-and-actions.mdx#data)). |
+| `instructions` | string or null | No | Additional layout or copy guidance, up to 10,000 characters. |
+| `actions` | object | Yes | `{"allowed": list[HostAction], "required": list[str]}`. Pass `{"allowed": [], "required": []}` when there are no buttons. Up to 8 `allowed` actions; `required` must be a subset of `allowed` names. |
+| `locale` | string | Yes | Language and formatting locale, 2 to 32 non-whitespace characters (e.g. `"zh-CN"`, `"en"`). |
+| `footprint` | string | Yes | `"narrow"`, `"medium"`, or `"wide"`. |
+| `state` | string | Yes | `"loading"`, `"success"`, `"empty"`, `"error"`, or `"approval"`. |
+| `chrome` | object | Yes | `{"frame": "card" \| "none", "section_dividers": "none" \| "subtle" \| "strong", "item_dividers": "none" \| "inset" \| "full"}`. |
+| `render_target` | object | Yes | `{"protocol": "a2ui", "protocol_version": "1.0", "catalog": {"id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json", "version": "1.0.0"}, "capabilities": list[str]}`. Add `"local-calculation-v1"` to `capabilities` for local quote math, `"list-row-thumbnail"` when the renderer draws side-by-side list rows and `"list-row-tap"` when it makes a whole list row tappable (Web: `rendererCapabilities`; Android and iOS: `LittlePressRendererCapabilities.all`). Unknown capabilities are ignored. |
+| `model` | string or null | No | One ID returned by `GET /v1/models`. Omit or pass `null` for `defaults.widget`; omit with `engine=offline`. |
+
+Validation rules:
+
+- At least one of `answer` or `data` must contain material (`0` and `false` count as material; `null`, `""`, `{}`, and `[]` do not), or the server returns `422` (`details[].code: "missing_material"`).
+- Numbers in `data` must be finite. Pass 64-bit integer IDs larger than `2^53 - 1` (`9,007,199,254,740,991`) as strings so browser `JSON.parse()` does not lose precision.
+- Every `HostAction` must declare `"type": "object"`, `"additionalProperties": false`, and an explicit `"properties"` map in `payload_schema`; every key in `payload_bindings` must exist in `properties`, and every field in `required` must have a binding (see [Five contract rules for `payload_schema` and `payload_bindings`](../widget/input-and-actions.mdx#payload-rules)).
+
+### Widget response (`WidgetRunResponse`) [#widget-response]
+
+A synchronous call that finishes returns `200`; an async call or a synchronous call that runs past the wait window returns `202`. Both share the same structure:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `run_id` | string | ID of this generation run. |
+| `request_id` | string | The `request_id` you sent. |
+| `status` | string | `accepted`, `running`, `completed`, `failed`, or `cancelled`. |
+| `event_url` | string | SSE event stream URL (`/v1/widget-generations/{run_id}/events`). |
+| `status_url` | string | Run status URL (`/v1/widget-generations/{run_id}`). |
+| `artifact` | object or null | The generated `SurfaceArtifact` (see [artifact](#artifact) below). `null` until finished, and when failed or cancelled. |
+| `error` | object or null | Failure details when `status` is `"failed"` (see [Errors](#errors)); `null` when `accepted`, `running`, `completed`, or `cancelled`. |
+| `usage` | object | `model_calls`, `input_tokens`, `output_tokens`, `reasoning_tokens`, `estimated_cost_usd`, `provider`, `model`. For `engine=offline`, `model_calls` and token/cost counters are `0` (`provider` and `model` are `null`). |
+
+#### `artifact` (`SurfaceArtifact`) [#artifact]
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `contract_version` | string | `"1.0"`. |
+| `artifact_id` | string | Unique artifact revision identifier (e.g. `"artifact.widget.surface.e152e9dbb5.0"`). |
+| `request_id` | string | Corresponding `request_id`. |
+| `run_id` | string | Corresponding `run_id`. |
+| `surface_id` | string | Unique card surface identifier (e.g. `"widget.surface.e152e9dbb5"`). |
+| `revision` | integer | Revision number (`0` on initial generation; incremented on each [`data-updates`](#data-updates) refresh). |
+| `protocol` | object | `{"version": "v1.0", "schema": "agent_to_renderer", "schema_commit": string, "media_type": "application/a2ui+json"}`. |
+| `catalog` | object | `{"id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json", "version": "1.0.0"}`. |
+| `messages` | array | A2UI v1.0 message envelope (`createSurface`, plus `updateDataModel` messages appended by `data-updates`). Initial projected data lives in `createSurface.dataModel`, and card chrome/state metadata lives in `createSurface.metadata.extensions.littlepress`. |
+| `source` | object | `{"id": string, "version": string}` (e.g. `"littlepress.generation-core"`). |
+| `authoring` | object or null | `{"id": string, "version": string}` (e.g. `"littlepress.widget-lpml"`) or `null`. |
+
+### Data refresh endpoint (`data-updates`) [#data-updates]
+
+`POST /v1/widget-generations/{run_id}/data-updates`
+
+Request body (`DataUpdateRequest`):
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `data` | any JSON | Yes | Replacement business data (named top-level object or tool-call array with unique `tool` names). No other top-level fields are accepted. |
+
+Successful response (`200 OK`, `DataUpdateResponse`):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `contract_version` | string | `"1.0"`. |
+| `update_id` | string | Unique update identifier (e.g. `"update.widget.surface.e152e9dbb5.1"`). |
+| `request_id` | string | Corresponding `request_id`. |
+| `run_id` | string | Run ID. |
+| `surface_id` | string | Same `surface_id` as the original artifact. |
+| `revision` | integer | Atomically incremented revision number (`1` on the first successful refresh). |
+| `protocol` | object | Same A2UI protocol metadata as [`artifact.protocol`](#artifact). |
+| `catalog` | object | Same catalog metadata as [`artifact.catalog`](#artifact). |
+| `messages` | array | Single-element array containing one A2UI `updateDataModel` message. |
+| `source` | object | Same generator metadata as [`artifact.source`](#artifact). |
+
+For the full breakdown of `422` refusal codes on `data-updates` (fix-and-resend codes vs. `regenerate_required`), see [Refreshing Card Data](../widget/data-updates.mdx#errors).
+
+### Widget events [#widget-events]
+
+Each SSE event carries an `id` sequence number, an `event` name, and a JSON `GenerationEvent` envelope in `data` (all events include `contract_version`, `event`, `request_id`, `run_id`, `sequence`, `stage`, `detail`, `artifact`, and `error`):
+
+| Event | When | Event-specific `data` fields |
+| --- | --- | --- |
+| `started` | Generation starts | `stage` (`"accepted"`), `detail` (`artifact` and `error` are `null`) |
+| `progress` | Stage advances (`partial_ui=true` may include a draft `artifact`) | `stage` (`"authoring"` or `"streaming"`), `detail`, `artifact` (`error` is `null`) |
+| `surface` | Full `SurfaceArtifact` passes compiler verification | `stage` (`"validated"`), `detail`, `artifact` (`error` is `null`) |
+| `completed` | Run finishes | `stage` (`"completed"`), `detail`, `artifact` (`error` is `null`) |
+| `failed` | Run fails | `stage`, `detail`, `error` (`artifact` is `null`) |
+| `cancelled` | Run is cancelled | `stage` (`"cancelled"` or `"cancelled_after_provider"`), `detail` (`artifact` and `error` are always `null`; only `failed` events carry `error`) |
+
+### Widget limits [#widget-limits]
+
+| Item | Limit |
+| --- | --- |
+| Request body (generation and `data-updates`) | At most **1 MiB (1,048,576 bytes)**; larger bodies stop reading immediately and return `422 invalid_value` |
+| Input `data` nesting depth | At most **200 levels** counting objects and arrays (`422 data_too_deep`) |
+| Projected runtime `dataModel` | At most **64 KiB (65,536 bytes)** of compact UTF-8 JSON and **32 nesting levels** |
+| `question` | 1 to 1,000 characters |
+| `instructions` | At most 10,000 characters |
+| `actions.allowed` | At most **8** actions per request; at most **16** `payload_bindings` per action |
+| `payload_schema` | JSON Schema 2020-12 depth at most **32 levels** and **2,000 nodes** |
+| Comparison Table | At most **12 rows**; 1 row-label column + **1 to 6** comparison columns |
+
+## Report [#report-api]
+
+### Report request body [#request-body]
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `contract_version` | string | Yes | Always `"1.0"`; any other value is rejected with `422`. |
+| `request_id` | string | Yes | A unique ID you generate. It appears in every event and result. |
+| `model` | string or null | No | One ID from [the configured model list](#models). Omit it or use `null` for `defaults.report`. Do not supply it with `engine=offline`. |
+| `locale` | string | Yes | The report's language, for example `zh-CN` or `en`. Number formats and words like "Not provided" follow it. |
+| `question` | string | Yes | The user's question or the goal of the report, 1 to 1,000 characters. |
+| `answer` | string or null | No | An existing answer or analysis. It can be incomplete. |
+| `data` | any JSON or null | No | Tool call results, in any structure. |
+| `instructions` | string or null | No | Editing requests for the report: audience, order, length, and so on. |
+| `sources` | array | No | Data sources, each `{id, label, mock}`, up to 20. `id` must match `^[a-z0-9]+(?:-[a-z0-9]+)*$` and be unique within the array; `label` must contain non-empty text; `mock` must be a JSON boolean (`true` means that source's numbers are sample data). If you leave it out, no sources are shown. |
+
+Rules:
+
+- At least one of `answer` and `data` must be non-empty. Otherwise you get `422` with `details[].code` set to `missing_material`.
+- Numbers in `data` must be finite. Integers larger than 9,007,199,254,740,991 (2⁵³ − 1) are accepted: tables and metric cards show their exact digits, and charts don't plot them.
+- `data` can nest at most 200 levels, counting objects and arrays. Deeper data returns `422` with `details[].code` set to `data_too_deep`.
+- The whole request body can be at most 4 MiB (4,194,304 bytes). The server stops reading as soon as the body passes 4 MiB and returns `422` with `details[].code` set to `invalid_value` and an empty `path`.
+- Unknown fields (including Widget-only `render_target`) return `422` with `details[].code` set to `unknown_field`.
+
+### Report response [#report-response]
+
+A synchronous call that finishes returns `200`. An async call, or a synchronous call that runs past 300 seconds, returns `202`. Both have the same structure:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `run_id` | string | The ID of this generation. |
+| `request_id` | string | The `request_id` you sent. |
+| `status` | string | `accepted`, `running`, `completed`, `failed`, or `cancelled`. |
+| `event_url` | string | The event stream URL. |
+| `status_url` | string | The status URL. |
+| `report` | object or null | The report. See [report](#report) below. `null` until it's finished, and when it fails. |
+| `answer` | string or null | A paragraph for a chat bubble, taken from the report's first section. |
+| `error` | object or null | Why it failed. See [Errors](#errors). |
+| `usage` | object | `model_calls`, `input_tokens`, `output_tokens`, `reasoning_tokens`, `estimated_cost_usd`, `provider`, `model`. `model_calls` is how many calls the generation sent to the model: the first call, an automatic fix, a retry by the server, and calls that failed all count. It is `0` for `engine=offline`, and `null` until the generation has finished. `provider` and `model` are `null` when no model was called. `estimated_cost_usd` is `0` when the model isn't in the built-in price table (missing price data, not free). If a [cancel](../report/display.mdx#cancel) cuts a streamed call short, the provider still bills it, but its token counts are unknown, so `usage` can underreport actual tokens and estimated cost. |
+
+#### Report document [#report]
+
+| Field | Description |
+| --- | --- |
+| `format_version` | Report document format version; currently fixed to `"0"`. |
+| `report_id` | Unique identifier generated by the server for this report document (for example `"report.weekly-2026-09-27"`). |
+| `title` | The report title. You show it as the page title. |
+| `question` | The original question this report answers (matching `question` from the request). |
+| `data` | `{input_id}`, identifying the single input payload every number in the report came from. |
+| `issues` | Things the reader should check. See [issues](#issues) below. An empty list when nothing was found. |
+| `sections` | The table of contents. Each item is `{id, title, target: {surface_id, component_id}}`; `target` points to that section's heading in the body. |
+| `sources` | The data sources you sent; an empty list if you sent none. |
+| `provenance` | Records how the body was produced: `{method, compiler, compiler_version, model_run, note}`. `method` is `"model"` (model-authored, where `model_run` is `{provider, model, prompt_version, run_id}`), `"offline_compile"` (offline engine, where `model_run` is `null`), or `"hand_authored"`. |
+| `body` | The report body (`SurfaceArtifact`), for the renderer. The numbers live in its data, not hard-coded in the interface. |
+
+#### Review issues [#issues]
+
+| Field | Description |
+| --- | --- |
+| `kind` | `conflict`: the materials disagree. `missing_context`: something the question needs isn't in the materials. |
+| `message` | One sentence in the report's language, ready to show to people. |
+
+### Report events [#report-events]
+
+Each event in the stream has an `id` (its sequence number), an `event` name, and `data` in JSON.
+
+| Event | When | What it carries |
+| --- | --- | --- |
+| `started` | Generation starts | `run_id` |
+| `progress` | Progress updates; with `partial_ui=true`, also the finished sections | `stage`, `sections_written` (how many sections are finished; the total isn't known in advance), plus a draft `report` (with all current `issues`) and a temporary `answer` |
+| `surface` | The full report passed its checks | `report` (with the final `issues`), `answer` |
+| `completed` | Done | Same as `surface` |
+| `failed` | Failed | `error` |
+| `cancelled` | The run was cancelled | `stage` (`"cancelled"` or `"cancelled_after_provider"`), `detail` (`error` is always `null`; only `failed` events carry `error`) |
+
+### Report limits [#report-limits]
+
+| Item | Limit |
+| --- | --- |
+| Report sections | Not fixed: as many as the content needs, one is fine |
+| Report body | No fixed report-length limit. The iOS and Android decoders reject excessive nesting, cycles, and node or property expansion beyond budgets that grow with the input. Repeated reuse of the same content can exceed these budgets. Rendering time and memory grow with the content; device performance has not been verified |
+| Table | 50 rows, 10 columns |
+| Bar chart | 20 categories |
+| Line chart | 31 points per line |
+| Metric cards | 12 per group |
+| `question` | 1 to 1,000 characters |
+| `answer` | No separate limit; counts toward the 4 MiB request body |
+| `instructions` | At most 10,000 characters |
+| `data` | No separate size limit; counts toward the 4 MiB request body. At most 200 levels deep, counting objects and arrays |
+| Request body | At most 4 MiB (4,194,304 bytes) in total |
+| `sources` | At most 20 |
+| Model calls per generation | First attempt plus one automatic fix. If the model service has a temporary error (429, 502, 503, 504), the server retries once (for a 429 only when the wait is 10 seconds or less); that also counts in `usage.model_calls` |
+
+A request over a limit gets `422` before generation starts, without calling a model. When a list is longer than a table or chart holds, the report filters and sorts it and keeps the first few rows; if it doesn't say so and the list doesn't fit, nothing is cut silently. See [When you have a lot of data](../report/input.mdx#large-data).
+
+## Answer [#answer]
+
+`POST /v1/answers/compile` returns a complete `SurfaceArtifact` on HTTP 200.
+It runs no model and stores no run. A retry resends the same request.
+
+| Field | Meaning |
+| --- | --- |
+| `contract_version` | `"1.0"` |
+| `request_id` | Identifier for this compile request |
+| `surface_id` | Stable identifier for this answer |
+| `revision` | Nonnegative integer that increases for each revision |
+| `answer` | Full answer text so far, up to 200 KiB of UTF-8 |
+| `done` | True on the final compile |
+| `locale` | Surface locale |
+| `widget` | Optional trailing Widget artifact, attached on the final compile |
+| `format` | `markdown` by default. Use `lp-mdx` for Markdown with component tags. |
+| `actions` | Optional LP-MDX action declarations for buttons and forms. Each of up to 16 unique names has `risk`, `loading_behavior`, `invokes_model`, and a closed object `payload_schema`. |
+| `data` | Optional JSON object for LP-MDX. It supplies chart rows and the values image bindings, controls, local actions and `visible` read at `/data/<key>` paths. Only the top-level keys the answer uses are copied into the surface. |
+| `exports` | Optional list of up to 16 unique `/data/` JSON Pointers the reader may save as a file with an LP-MDX `download`. A `download` of any other path falls back to text with `export_not_allowed`. |
+
+LP-MDX artifacts may include `diagnostics` with `code`, `path`, and `message`.
+Messages omit attribute values and action payloads.
+
+The request body limit is 1 MiB. The service returns `401` for a missing or
+wrong token and `422` for an invalid request. The
+[Answer guide](../answer/index.mdx) shows how to use the SDK to send the latest
+text and deliver snapshots and updates to the app.
+
+`GET /v1/answers/authoring-guide` returns `{"format": "lp-mdx", "guide": "…", "sha256": "…"}`:
+the guide is Markdown for the system prompt of the model that writes an LP-MDX
+answer, the same for every caller, and `sha256` changes only when it does. See
+[Tell your model how to write it](../answer/index.mdx#lp-mdx-guide).
+
+## Errors [#errors]
+
+HTTP errors wrap the same error object that failed runs return:
+
+```json title="422"
+{
+  "error": {
+    "code": "validation",
+    "message": "The request does not match the contract; see details.",
+    "retryable": false,
+    "retry_after_ms": null,
+    "details": [
+      { "code": "missing_material", "path": "/", "message": "Provide answer or data." }
+    ]
+  }
+}
+```
+
+Use `retryable` and `details[].code` for decisions in code. `details` is an
+empty list when there is no structured cause. Paths are JSON Pointers. Body
+fields use paths like `/render_target/catalog/id`. Header and query errors add
+a prefix, such as `/header/Idempotency-Key` and `/query/partial_ui`. Widget
+refresh errors use paths relative to the submitted `data`.
+
+| HTTP | When | What to do |
+| --- | --- | --- |
+| `400` | `Idempotency-Key` is missing, a synchronous call has `partial_ui=true`, or `engine=offline` is combined with `model` (`unsupported_with_offline`, `/model`) | Fix the request parameters; omit `model` for offline mode |
+| `401` | The token is missing or wrong | Check the `Authorization` header |
+| `403` | The deployment does not allow `render_target.catalog.id` (`details[].code`: `catalog_not_allowed`, `path`: `/render_target/catalog/id`) | Choose a catalog listed by `GET /v1/catalogs` |
+| `404` | `run_id` does not exist or is no longer kept, or `data-updates` was called on a run without an artifact | — |
+| `409` | The same `Idempotency-Key` was used with different parameters (`idempotency_conflict`), or `data-updates` was called before the run finished (`run_not_finished`) | Use a new key for a new generation; wait for the run to finish before calling `data-updates` |
+| `422` | The request body or `data-updates` payload failed contract validation (including `unknown_model`, `missing_material`, `missing_binding`, `regenerate_required`) | Inspect `details[].code` and `details[].path` to fix the field or regenerate |
+| `501` | `engine=live` without a configured model (`engine_not_configured`) | Use `engine=offline` or configure a model endpoint and model ID |
+| `503` / `500` | Service restarting or internal error | When `retryable` is true, wait `retry_after_ms` and resend the generation request with the same `Idempotency-Key` |
+
+`error.code` has exactly eight values. When a generation fails (`status: failed`):
+
+| `code` | Meaning | Retry? |
+| --- | --- | --- |
+| `validation` | The model's output was still invalid after one automatic fix | No. Check the error details; changing the material or instructions may help |
+| `unsupported` | The input or a requested feature isn't supported | No |
+| `auth` | A permission problem found during the run | No |
+| `quota` | A limit was reached during the run | Yes, after `retry_after_ms`, with a new key |
+| `timeout` | The model provider didn't answer in time | Yes, once, with a new key |
+| `provider` | The model service returned an error. [Some cases](#provider-errors) have a `details[].code` | Yes, once, with a new key, unless `retryable` is `false`: the provider rejected the request itself (for example OpenAI's `invalid_prompt`) or one of the cases below, because resending fails the same way |
+| `cancelled` | Cancelled | No |
+| `internal` | An internal LittlePress error | No for errors caught by the generator, compiler bugs or failed offline report checks. Yes for a service-level failure, a run without a terminal event or restart recovery; use a new key when `retryable` is `true` |
+
+"With a new key": the run has already ended, so the same `Idempotency-Key` would only return it again. See [Request headers](#headers).
+
+### When the model provider fails [#provider-errors]
+
+The `message` is a fixed English sentence. It never contains the provider's raw error text or server configuration names. These `details[].code` values tell the cases apart:
+
+| `details[].code` | Meaning | Retry? |
+| --- | --- | --- |
+| `provider_rate_limited` | The provider is limiting how often it is called. Report may already have retried once if the requested wait was at most 10 seconds and the provider returned no output. `retry_after_ms` may be set | Yes. Wait `retry_after_ms` if given, then generate again with a new key |
+| `provider_quota_exhausted` | The provider's quota or balance for the configured key is exhausted | No. Check the provider key's quota or balance |
+| `input_too_long` | The material is longer than the model can read in one call | No. Send less material, or split it |
+| `output_limit_reached` | The model reached its output limit before the report was finished | No. Send less material, or ask for a shorter report in `instructions` |
+| `provider_configuration` | The provider refused the key, the model, or a parameter configured on the server | No. Check the server logs for details |
+
+Other provider failures (a `500`, a failed connection, a stream cut off, or a `502`, `503` or `504` that persists after the server's retry) are `provider`, retryable, with an empty `details`.

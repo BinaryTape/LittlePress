@@ -1,0 +1,43 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "本文"
+            },
+            {
+              "marks": [
+                "italic"
+              ],
+              "text": "「大切」"
+            },
+            {
+              "text": "です。"
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": null,
+    "final": true,
+    "format": "lp-mdx",
+    "text": "本文*「大切」*です。"
+  }
+}

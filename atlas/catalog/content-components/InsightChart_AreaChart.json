@@ -1,0 +1,156 @@
+{
+  "id": "S44",
+  "componentType": "content",
+  "ref": "Source: <b>LPChartElements(M20)</b> · area / line / legend",
+  "desc": "面积图用一块从基线向上填色的区域，展示一个或多个系列随时间变化的走势和体量。它能回答「总量怎么增长」和「其中哪部分在增长」，比如按严重程度逐日变化的工单积压量、总用量里各个套餐分别贡献了多少，或者几条流量来源的累计变化。如果只关心走势、不关心体量大小，改用折线图。",
+  "descEn": "An area chart uses a filled region rising from a baseline to show how one or more series change and grow over time. It answers how the total is growing and which part inside it is growing, for example the day-by-day composition of a ticket backlog by severity, how much each plan contributes to total usage, or the cumulative change across several traffic sources. When only the trend matters, not the volume, use a line chart instead.",
+  "bindings": "items[records](3-31) · labelField · seriesFields(1-3) · seriesLabels · variant · unit · title · summary · caption",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "backlog",
+          "component": "InsightChart_AreaChart",
+          "items": {
+            "path": "/days"
+          },
+          "labelField": "day",
+          "seriesFields": [
+            "high",
+            "low"
+          ],
+          "seriesLabels": [
+            "High severity",
+            "Low severity"
+          ],
+          "variant": "stacked",
+          "unit": "tickets",
+          "title": "Open tickets by severity",
+          "summary": "The backlog peaked on Wednesday, driven by low-severity tickets.",
+          "accessibility": {
+            "label": "Open tickets by severity"
+          }
+        }
+      ],
+      "data": {
+        "days": [
+          {
+            "day": "Mon",
+            "high": 12,
+            "low": 30
+          },
+          {
+            "day": "Tue",
+            "high": 14,
+            "low": 41
+          },
+          {
+            "day": "Wed",
+            "high": 11,
+            "low": 52
+          },
+          {
+            "day": "Thu",
+            "high": 9,
+            "low": 44
+          },
+          {
+            "day": "Fri",
+            "high": 8,
+            "low": 35
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "图表的数据，一行一条记录，按给定顺序画。每条记录有一个名字字段（见 `labelField`）和数字字段（见 `seriesFields`）。数字必须是 JSON 数字，写成字符串的数字算缺值。",
+        "en": "The chart data: one record per row, drawn in the order given. Each record has a name field (see `labelField`) and number fields (see `seriesFields`). Values must be JSON numbers; a number written as a string counts as missing."
+      },
+      "labelField": {
+        "zh": "记录里当作横轴上每个点的名字（比如日期）的字段名。这个字段为空时显示 `Row N`。",
+        "en": "The record field used as the name of each point along the axis (a date, say). When that field is empty, `Row N` is shown.",
+        "default": "label"
+      },
+      "seriesFields": {
+        "zh": "要画的数字字段名，每个字段是一个系列，顺序决定颜色和虚线。必须写，至少一个：JSON 对象里字段的先后并不可靠（各平台、各种存储解析出来的顺序不一样），所以渲染器从不自己去找数字字段；没写或写成空列表时，三端都把整张图换成兜底内容。Widget 编译器总会写它。",
+        "en": "The number fields to draw; each field is one series, and the order picks its colour and dash. Required, with at least one entry: the order of keys in a JSON object is not reliable (platforms and storage parse it differently), so the renderers never look for number fields themselves. When it is missing or empty, all three platforms replace the whole chart with its fallback. The Widget compiler always writes it."
+      },
+      "seriesLabels": {
+        "zh": "图例里的系列名，和 `seriesFields` 一一对应。个数对不上时全部改用字段名。写了它，就算只有一个系列也会显示图例。",
+        "en": "The series names shown in the legend, one per entry in `seriesFields`. If the counts differ, the field names are shown instead. When present, a legend is drawn even for a single series."
+      },
+      "variant": {
+        "zh": "`overlay` 每个系列都从底部画起，互相叠着；`stacked` 一层压一层，顶边是合计。超过两个系列时建议用 `stacked`，叠着画会互相挡住。",
+        "en": "`overlay` draws every series up from the baseline, on top of each other; `stacked` piles them so the top edge is the total. With more than two series prefer `stacked`, since overlaid areas hide each other.",
+        "default": "overlay"
+      },
+      "unit": {
+        "zh": "单位，例如 `hours`。只接在图例的系列名后面，写成「名称 (单位)」。只有一个没命名的系列时没有图例，单位在屏幕上看不到，只在读屏文字里。数值本身不带单位。",
+        "en": "The unit, such as `hours`. It is shown only after the series names in the legend, as “name (unit)”. With one unnamed series there is no legend, so the unit is not visible and only reaches screen readers. Values never carry the unit."
+      },
+      "title": {
+        "zh": "图表上方的标题。不写就不显示。",
+        "en": "The heading above the chart. Nothing is drawn when it is absent."
+      },
+      "summary": {
+        "zh": "一句话说明这张图讲了什么。屏幕上不显示，只给屏幕阅读器：Web 放在隐藏数据表的标题里，Compose 和 SwiftUI 放在朗读文字的开头。",
+        "en": "One sentence on what the chart shows. It is not drawn on screen; it is for screen readers: Web puts it in the hidden data table's caption, Compose and SwiftUI at the start of the spoken text."
+      },
+      "caption": {
+        "zh": "图表下面的一行小字，比如数据来源或时间。不写就不显示。",
+        "en": "One small line under the chart, such as the data source or date. Nothing is drawn when it is absent."
+      },
+      "accessibility": {
+        "zh": "无障碍属性。三个平台都只读 `label`，作为整张图的读屏名称；不写时 Web 改用 `title`。Widget 总会写上（用标题，没有标题时是 `Data chart`）。图表换成兜底内容时，SwiftUI 不再带这个名字。",
+        "en": "Accessibility attributes. All three platforms read only `label`, as the whole chart's screen-reader name; when absent, Web uses `title`. The Widget always writes it (the title, or `Data chart` without one). When the chart falls back, SwiftUI drops this name."
+      }
+    },
+    "limits": [
+      {
+        "zh": "值要 ≥ 0。Widget 编译时会拒绝负数，但数据格式本身不检查。",
+        "en": "Values must be >= 0. The Widget compiler rejects negatives, but the data shape itself does not check."
+      },
+      {
+        "zh": "缺值处面积会断开，不补 0；孤立的一个点画不出面积。",
+        "en": "A missing value breaks the area instead of being filled with 0; a single isolated point draws no area."
+      },
+      {
+        "zh": "首尾数值直接标在图下；超过两个系列时只标第一个。",
+        "en": "First and last values are written under the chart; with more than two series only the first is labelled."
+      },
+      {
+        "zh": "Widget 怎么选图：部分随时间累加成总量时用面积图；只看走势、不看体量时用折线图。",
+        "en": "How the Widget picks this chart: an area shows parts adding up to a total over time; for the trend alone, without the volume, use a line chart."
+      },
+      {
+        "zh": "屏幕阅读器能读到每一行的全部数值：Web 用隐藏的数据表，Compose 和 SwiftUI 用一段朗读文字。行数不截断。",
+        "en": "Screen readers get every value of every row: Web through a hidden data table, Compose and SwiftUI through one spoken string. No row is cut."
+      },
+      {
+        "zh": "超过 18 个点时，每个系列只保留首尾两个圆点，面积和数据都不变。",
+        "en": "Past 18 points each series keeps only its first and last markers; the areas and the data stay the same."
+      },
+      {
+        "zh": "第二个起的系列，面积上沿各用一种虚线，不只靠颜色区分。",
+        "en": "From the second series on, each area edge uses its own dash pattern, so colour is not the only difference."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "堆叠：按严重度显示积压工单",
+      "titleEn": "Stacked: backlog by severity",
+      "note": "三个系列按图例顺序从下往上堆叠，层与层之间用一条背景色的细线分隔；整块面积的底边贴着基线。",
+      "noteEn": "Three series are stacked bottom-up in legend order, with a thin line in the background colour marking each boundary; the areas sit flat on the baseline.",
+      "htmlFile": "content-components/examples/S44-0-html.html"
+    },
+    {
+      "title": "叠加：对比两条来源的体量",
+      "titleEn": "Overlaid: comparing volume across two sources",
+      "note": "`variant` 设为 `overlay` 时，两块面积各自从基线起算，用较低的透明度和 2px 描边区分彼此。",
+      "noteEn": "With `variant` set to `overlay`, each area is measured from the baseline on its own, and the two are told apart by low opacity and a 2px stroke.",
+      "htmlFile": "content-components/examples/S44-1-html.html"
+    }
+  ]
+}

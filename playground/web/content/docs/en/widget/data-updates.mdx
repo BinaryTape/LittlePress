@@ -1,0 +1,206 @@
+---
+title: "Refreshing Card Data"
+description: "Call data-updates to refresh card numbers and status badges without re-running the model, while preserving user form drafts."
+---
+
+<Callout title="Zero model calls">
+`POST /v1/widget-generations/{run_id}/data-updates` reuses the frozen projection plan compiled when the card was first generated, projecting your replacement `data` into a single `updateDataModel` message with an incremented `revision`. No LLM is called and no model tokens are consumed.
+</Callout>
+
+## 1. Calling `data-updates` to refresh data [#update-endpoint]
+
+Once a Widget run has finished (`status: "completed"`) and the underlying business state changes (for example waiting time increases, approval status changes, or inventory updates), send the replacement `data` to `/v1/widget-generations/{run_id}/data-updates`:
+
+```bash tab="curl" tab-group="refresh"
+curl "$LITTLEPRESS_BASE_URL/v1/widget-generations/$RUN_ID/data-updates" \
+  -H "Authorization: Bearer $LITTLEPRESS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "data": {
+      "case": {
+        "id": "esc_2041",
+        "customer": "Northwind",
+        "priority": "P1",
+        "waiting_minutes": 24,
+        "summary": "Checkout returns 502 for all EU cards."
+      }
+    }
+  }'
+```
+
+```python tab="Python"
+# With littlepress-harness-integrations, you can also call:
+# updated_artifact = await generator.update_data(request, run_id, updated_data)
+response = httpx.post(
+    f"{base_url}/v1/widget-generations/{run_id}/data-updates",
+    headers=headers,
+    json={"data": updated_data},
+)
+update = response.json()
+# update["revision"] is the incremented revision number (1 on the first refresh)
+# update["messages"] contains a single A2UI updateDataModel message
+```
+
+```ts tab="TypeScript"
+// With @littlepress/harness-integrations, you can also call:
+// const updatedArtifact = await generator.updateData(request, runId, updatedData);
+const response = await fetch(`${baseUrl}/v1/widget-generations/${runId}/data-updates`, {
+  method: "POST",
+  headers: { ...headers, "Content-Type": "application/json" },
+  body: JSON.stringify({ data: updatedData }),
+});
+const update = await response.json();
+// update.revision is the incremented integer revision (1 on the first update)
+// update.messages contains a single A2UI updateDataModel message
+```
+
+A successful response (`200 OK`) returns `DataUpdateResponse`:
+
+```json title="200 OK"
+{
+  "contract_version": "1.0",
+  "update_id": "update.widget.surface.e152e9dbb5.1",
+  "request_id": "req-case-2041",
+  "run_id": "run.3b8a01",
+  "surface_id": "widget.surface.e152e9dbb5",
+  "revision": 1,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "2c8d2fb0",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "updateDataModel": {
+        "surfaceId": "widget.surface.e152e9dbb5",
+        "path": "/",
+        "value": {
+          "case": {
+            "id": "esc_2041",
+            "customer": "Northwind",
+            "priority": "P1",
+            "waiting_minutes": 24,
+            "summary": "Checkout returns 502 for all EU cards."
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.generation-core",
+    "version": "1.0.0"
+  }
+}
+```
+
+- Each successful update atomically increments the stored `revision` by `1` and updates the persisted `SurfaceArtifact` snapshot on the server. Subsequent `GET /v1/widget-generations/{run_id}` calls return the latest refreshed `artifact`.
+- Calling `data-updates` while the run is still `accepted` or `running` returns `409` (`details[].code: "run_not_finished"`); calling it on a failed, cancelled, or missing run returns `404`.
+
+## 2. Status badges and local calculations on refresh [#status-badges]
+
+Refreshing data replaces only the bound values in `/data`; it does not re-run the model or rewrite component attributes:
+
+- **Status badges (`label` and `tone`)**: A status badge's label updates whenever the text field it is bound to (such as `"status": "Resolved"`) changes. If you want the badge's color and default icon to change on refresh as well, include a tone field in `data` at generation time (for example `"status": "Resolved", "status_tone": "positive"`; valid `tone` values are `default`, `accent`, `info`, `positive`, `warning`, and `danger`, all lowercase; `neutral` is not recognized, and unknown values fall back to `default`). If the badge's `tone` was written as a fixed literal at generation time, its color stays the same after refresh.
+- **Local calculations (`local-calculation-v1`)**: When a card includes local quote formulas (such as unit price × quantity), refreshing the base unit price or tax rate immediately recalculates subtotals and totals in the browser using the user's current quantity inputs.
+
+## 3. Applying updates on the frontend while preserving user form drafts [#drafts]
+
+When your frontend receives `DataUpdateResponse`, pass `update.messages` to `applyMessages` from `@littlepress/renderer-web` (or on your backend call `await generator.update_data(request, run_id, updated_data)` in Python / `await generator.updateData(request, runId, updatedData)` in TypeScript, which posts to `data-updates` and then fetches the updated `SurfaceArtifact` via `GET /v1/widget-generations/{run_id}`), following these rules:
+
+1. **Keep the same `surface_id` and apply revisions in order**: Track the highest applied `revision` in your frontend state and ignore out-of-order responses with a lower or equal `revision`.
+2. **Unedited fields update; user-edited fields keep their local draft**: `<A2uiSurface />` tracks dirty form controls by `fieldId + itemId`. Inputs, metrics, and table cells the user has not touched update immediately to the new values; inputs the user has edited locally keep their in-progress draft so background polling never wipes out what the user is typing.
+3. **When a refresh removes or disables an option or row the user was editing**: If the refreshed data removes or disables a select option or row item the user had modified, the renderer marks that dirty control invalid and blocks form submission until the user chooses a valid option or edits the field.
+4. **Re-attach `HostBridge` on your backend with the refreshed `SurfaceArtifact`**: Calling `bridge.attach(request, updated_artifact)` binds a new surface host that reads `updated_artifact.revision` and stamps that `revision` onto dispatched `ActionEvent` objects. All `attach()` calls on the same `HostBridge` instance share the same in-memory `invocation_id` deduplication cache (re-attaching does not clear the cache; only `bridge.dispose()` clears it).
+
+```tsx title="React: applying incremental messages"
+import { A2uiSurface } from "@littlepress/renderer-web/react";
+import { applyMessages, readA2uiSurfaceState, type A2uiMessage } from "@littlepress/renderer-web";
+import { useEffect, useState } from "react";
+
+export interface DataUpdatePayload {
+  revision: number;
+  messages: A2uiMessage[];
+}
+
+export interface RefreshableArtifact {
+  revision?: number;
+  messages?: A2uiMessage[];
+}
+
+export function RefreshableCard({
+  initialArtifact,
+  latestUpdate,
+  latestArtifact,
+}: {
+  initialArtifact: RefreshableArtifact;
+  latestUpdate?: DataUpdatePayload | null;
+  latestArtifact?: RefreshableArtifact | null;
+}) {
+  const [current, setCurrent] = useState(() => ({
+    revision: initialArtifact?.revision ?? 0,
+    state: readA2uiSurfaceState(initialArtifact),
+  }));
+
+  useEffect(() => {
+    setCurrent((prev) => {
+      if (!prev.state) return prev;
+      let nextRevision = prev.revision;
+      let nextState = prev.state;
+      if (latestArtifact && typeof latestArtifact.revision === "number" && latestArtifact.revision > nextRevision) {
+        const refreshedState = readA2uiSurfaceState(latestArtifact);
+        if (refreshedState) {
+          nextRevision = latestArtifact.revision;
+          nextState = refreshedState;
+        }
+      }
+      if (latestUpdate && latestUpdate.revision > nextRevision) {
+        nextRevision = latestUpdate.revision;
+        nextState = applyMessages(nextState, latestUpdate.messages);
+      }
+      return nextRevision === prev.revision ? prev : { revision: nextRevision, state: nextState };
+    });
+  }, [latestUpdate, latestArtifact]);
+
+  if (!current.state) return null;
+  return <A2uiSurface state={current.state} />;
+}
+```
+
+## 4. Two categories of `422` refusals: fix data & resend vs. regenerate [#errors]
+
+When `POST /v1/widget-generations/{run_id}/data-updates` returns `422`, the server **leaves the last committed artifact and `revision` untouched**, and the card displayed on the frontend remains valid. Inspect `error.details[].code` to decide whether to fix the payload or start a new generation:
+
+### Category 1: Fix `data` and resend `data-updates` (no model call needed) [#fix-and-resend]
+
+When `details[].code` is one of the values below, the replacement `data` broke an existing binding or component rule on the card. Fix the field at `details[].path` (paths in refresh errors are relative to the root of `data`, without a `/data` prefix; `invalid_action_payload` uses `/actions/{name}/payload/{field}`) and call `data-updates` again:
+
+| `details[].code` | Cause & fix |
+| --- | --- |
+| `missing_binding` | A path referenced by a component, action binding, or form control is missing in the new `data`. Restore the field at `details[].path`. |
+| `invalid_binding` | A bound source or pointer cannot be resolved against the new `data` (for example, traversing through a scalar where an object or array was expected). |
+| `invalid_binding_type` | The value at `details[].path` has the wrong JSON type for its bound component property or calculation input (for example, an object or array where a scalar was expected, or a non-integer calculation input). |
+| `invalid_tool_source` | Top-level `data` was passed as a tool-call array, but a required `tool` name is missing, blank, numeric, or duplicated. |
+| `unsupported_projection` | The replacement `data` uses a structure that cannot be projected by the card's frozen projection plan. |
+| `invalid_item_id` | A repeating row item in `ui-result-list` is missing a non-empty string `id`, or two rows in the same list share a duplicate `id`. |
+| `invalid_action_payload` | An action's bound payload in the new `data` fails that action's `payload_schema` (or a required binding resolved to `null`/empty); `path` is `/actions/{name}/payload/{field}`. |
+| `runtime_data_size` | The projected runtime `dataModel` exceeds the **64 KiB** budget. Trim large fields or array rows. |
+| `invalid_prop` / `component_value_invalid` | A scalar component property or form control value (such as a select/radio selection or option item) violates the component contract. |
+| `invalid_items` | An array path bound to a list, table, or chart is no longer an array, has invalid row elements, or has fewer items than the component minimum (for example, a pie chart refreshed with only 1 slice; refreshing an existing list or chart to an empty array `[]` **is allowed** and renders the component's empty fallback). |
+| `unsafe_resource` / `text_budget_exceeded` | An image binding does not resolve to an HTTP, HTTPS, or image data URL, or a bound text field exceeds the component's character budget. |
+| `data_update_rejected` | Other refresh rule violations (such as a table or chart exceeding its maximum row/item cap, or projected runtime data exceeding 32 nesting levels). |
+| `data_too_deep` / `input_size` / `invalid_value` | Request `data` nests past 200 levels (`data_too_deep`), parsed compact JSON exceeds 1 MiB (`input_size`), or the raw HTTP body exceeds 1 MiB (`invalid_value`). |
+
+### Category 2: Start a new `POST /v1/widget-generations` request [#regenerate]
+
+When `details[].code` is `regenerate_required`, `data-updates` cannot apply the change in place. Send a new `POST /v1/widget-generations` request with a fresh `request_id` and `Idempotency-Key`:
+
+| Scenario | `details[].path` | Why regeneration is required |
+| --- | --- | --- |
+| An array that was empty at generation time now has rows | Points to that array source (e.g. `/candidates`) | Because the array was empty when the card was first generated, the compiler skipped the list or table block; rendering those rows now requires generating the block layout. |
+| The service was upgraded and the compiler or catalog version changed | `""` (empty string) | The compiler version, catalog version, or projection plan format recorded on the original run no longer matches the running service version. |

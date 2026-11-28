@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="2700" viewBox="0 0 1280 2700" fill="none" role="img" aria-labelledby="title description">
+  <!--
+  Pixel 10 Pro preview artwork and composition
+
+  Ownership and use
+  - Playground owns this frame and its composition coordinates. This frame is used
+    for Chat Widget Compose previews with layout=device, both alone and in Show all.
+    Report uses layout=page and displays the complete report PNG without a frame
+    or a static status bar. Kotlin renders the widget content into a read-only PNG.
+  - Atlas owns the status-bar SVG. NativePreview.tsx loads
+    /atlas-lab/assets/android-pixel-10-pro-system-bar.svg through the existing proxy;
+    Playground does not keep a copy. Source, static icon choices and font licensing
+    are documented in atlas/catalog/README.md. Atlas's generic
+    phone-frame.svg has a 402 by 874 screen, so it cannot replace this artwork.
+
+  Reference and geometry (SVG units, not Android dp or iOS pt)
+  - The supplied Pixel 10 Pro front reference has a 1280 by 2700 canvas. This frame
+    reproduces its light gray rim, even black bezel, rounded corners, two right-side
+    keys, antenna breaks and centered camera. The measured contours are approximated
+    with circular arcs, not manufacturer dimension templates.
+  - viewBox: 0 0 1280 2700. Screen opening: x=55, y=54, width=1160, height=2592,
+    radius=166. Outer rim thickness: 18. Black bezel thickness: approximately 37.
+    The reference's gray screen fill is replaced with a transparent opening.
+  - The camera-cutout group has center (635, 150), radius=40. The purple lens ring
+    and blue center have radii 22 and 13.2. The camera lies between the time and the
+    right-side status icons and is the only frame element covering the screen.
+
+  Status bar and screenshot composition
+  - The Android status asset has viewBox 0 0 538 83 and follows a Pixel 10 Pro
+    Android 16 screenshot. It shows static time 08:19, Do Not Disturb, Wi-Fi and
+    a partially filled battery. The reference has no cellular signal icon, so none
+    is added. Time and icons are paths with no runtime font dependency; they do not
+    read browser, emulator or device state.
+  - Reserve 180 units at the top of the screen. The content rectangle is
+    x=55, y=234, width=1160, height=2412. Scale the status asset to screen width;
+    its height is approximately 178.96 and it is vertically centered in the reserve.
+    This reserve is a preview value, not a system-reported safe area.
+  - The screen opening, exterior and status asset background are transparent.
+    White in the preview comes from the screen container, not this SVG. The status
+    symbols are placed in their reserved area, then the frame and camera are overlaid.
+    This SVG embeds no PNG and references no font or script; it draws no gesture bar.
+  - NativePreview.tsx places the full PNG below the status area with object-fit: contain
+    and top-center alignment. A ratio mismatch leaves side gaps; the screenshot is
+    neither stretched nor cropped to the widget's occupied area. The screen container
+    clips the outer shape to the opening and its radius; unused phone space remains.
+
+  Runtime limits and maintenance
+  - The capture profile remains pixel-10-pro. Frame artwork does not change the native
+    renderer's device configuration; exact device and safe-area matching are unfinished.
+  - The renderer still uses a fixed-height canvas. Content beyond it is already absent
+    from the returned PNG. Preserve truncated or viewport_overset diagnostics; this
+    preview neither restores omitted content nor adds native scrolling or a larger canvas.
+  - If future captures include their own system bar or camera, remove the page's
+    .native-device-status-bar and adjust the content start, or omit camera-cutout,
+    as appropriate, to avoid duplicate overlays and match the capture's safe area.
+  - The Atlas Lab service provides the status URL. If it is stopped or the request
+    fails, the symbols are absent while the frame and screenshot can still display.
+    Restart the service and refresh. Startup commands are in scripts/README.md.
+  - The frame and status image use empty alt text, aria-hidden and no pointer events;
+    they receive no keyboard focus. The screenshot's alternative text describes the
+    platform and preview content. This SVG's title and desc describe standalone viewing.
+  -->
+  <title id="title">Pixel 10 Pro front frame</title>
+  <desc id="description">Vector artwork follows the supplied Pixel 10 Pro front reference: a light gray outer rim, an even black bezel, rounded corners, two right-side keys, antenna breaks and a centered blue camera lens. The screen and exterior are transparent. Playground composes the status-bar symbols separately. This is reference-based artwork, not a manufacturer template.</desc>
+  <defs>
+    <path id="metal-rim" fill-rule="evenodd" clip-rule="evenodd" d="M220 0H1050A220 220 0 0 1 1270 220V2480A220 220 0 0 1 1050 2700H220A220 220 0 0 1 0 2480V220A220 220 0 0 1 220 0Z M220 18H1050A202 202 0 0 1 1252 220V2480A202 202 0 0 1 1050 2682H220A202 202 0 0 1 18 2480V220A202 202 0 0 1 220 18Z"/>
+    <clipPath id="rim-clip"><use href="#metal-rim"/></clipPath>
+  </defs>
+  <!-- Reference canvas: 1280 by 2700. Screen: x=55, y=54, width=1160, height=2592, radius=166. -->
+  <g id="side-buttons" fill="#393D46">
+    <path d="M1270 754C1276 754 1280 764 1280 776V957C1280 969 1276 980 1270 980Z"/>
+    <path d="M1270 1093C1276 1093 1280 1104 1280 1116V1441C1280 1453 1276 1464 1270 1464Z"/>
+  </g>
+  <g id="shell">
+    <use href="#metal-rim" fill="#A9ABAB"/>
+    <g id="antenna-breaks" fill="#393D46" clip-path="url(#rim-clip)">
+      <path d="M624 0H642V18H624Z M0 442H18V460H0Z M1252 442H1270V460H1252Z M0 2412H18V2430H0Z M1252 2412H1270V2430H1252Z M774 2682H792V2700H774Z"/>
+    </g>
+    <path fill="#111" fill-rule="evenodd" d="M220 18H1050A202 202 0 0 1 1252 220V2480A202 202 0 0 1 1050 2682H220A202 202 0 0 1 18 2480V220A202 202 0 0 1 220 18Z M221 54H1049A166 166 0 0 1 1215 220V2480A166 166 0 0 1 1049 2646H221A166 166 0 0 1 55 2480V220A166 166 0 0 1 221 54Z"/>
+  </g>
+  <!-- Reserved status area: height=180. Content starts at y=234; neither area has an SVG background. -->
+  <g id="camera-cutout">
+    <circle cx="635" cy="150" r="40" fill="#111"/>
+    <circle cx="635" cy="150" r="22" fill="#211831"/>
+    <circle cx="635" cy="150" r="13.2" fill="#182468"/>
+  </g>
+</svg>

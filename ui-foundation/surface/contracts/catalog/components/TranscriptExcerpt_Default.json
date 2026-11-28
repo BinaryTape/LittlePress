@@ -1,0 +1,163 @@
+{
+  "id": "S12",
+  "role": "exp",
+  "name": "TranscriptExcerpt",
+  "cn": "逐字稿摘录",
+  "type": "semantic",
+  "cluster": "a",
+  "archetype": "text_section",
+  "printSize": {
+    "mode": "fixed",
+    "footprints": [
+      {
+        "id": "w3r4",
+        "colSpan": 3,
+        "rowSpan": 4,
+        "textBudget": {
+          "timestamp": 1,
+          "speaker": 1,
+          "text": 3,
+          "totalLines": 5
+        }
+      },
+      {
+        "id": "w4r4",
+        "colSpan": 4,
+        "rowSpan": 4,
+        "textBudget": {
+          "timestamp": 1,
+          "speaker": 1,
+          "text": 3,
+          "totalLines": 5
+        }
+      },
+      {
+        "id": "w6r4",
+        "colSpan": 6,
+        "rowSpan": 4,
+        "textBudget": {
+          "timestamp": 1,
+          "speaker": 1,
+          "text": 3,
+          "totalLines": 5
+        }
+      },
+      {
+        "id": "w8r4",
+        "colSpan": 8,
+        "rowSpan": 4,
+        "textBudget": {
+          "timestamp": 1,
+          "speaker": 1,
+          "text": 3,
+          "totalLines": 5
+        }
+      },
+      {
+        "id": "w12r3",
+        "colSpan": 12,
+        "rowSpan": 3,
+        "textBudget": {
+          "timestamp": 1,
+          "speaker": 1,
+          "text": 3,
+          "totalLines": 5
+        }
+      }
+    ],
+    "clamp": {
+      "timestamp": 1,
+      "speaker": 1,
+      "text": 3
+    },
+    "note": "Calibrated on bilingual English/Chinese samples: a full dialogue slice needs 4 module rows across 3-8 columns and 3 module rows at 12 columns. Transcript excerpts are fixed evidence blocks; overflow drops whole turns rather than clipping lines."
+  },
+  "events": "tap · visible_50",
+  "contract": {
+    "properties": {
+      "attribution": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "body": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "dropcap": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicBoolean"
+      },
+      "emphasis": {
+        "type": "string",
+        "enum": [
+          "default",
+          "strong",
+          "quiet"
+        ],
+        "default": "default"
+      },
+      "heading": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "itemAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "number": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "shareAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "text": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      }
+    },
+    "required": [
+      "component"
+    ],
+    "dataShapes": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "speaker": {
+              "type": "string"
+            },
+            "timestamp": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    }
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://littlepress.ai/internal/atlas/component-source-v1",
+  "type": "object",
+  "required": [
+    "id",
+    "componentType",
+    "desc",
+    "examples"
+  ],
+  "properties": {
+    "bindings": {},
+    "componentType": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "What kind of component this is, for grouping in the Lab: one of the ids in `componentTypes` of catalog/navigation.json. The Lab and source validation reject an id that list does not have. Not exported to the catalog."
+    },
+    "desc": {
+      "type": "string",
+      "minLength": 1
+    },
+    "descEn": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The English translation of `desc`. The Lab shows this instead of `desc` when the interface language is English."
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ref": {},
+    "docs": {
+      "type": "object",
+      "description": "The component's reference page in the Lab: a usage example, one description per property, and the limits the schemas cannot express. Type, allowed values, required-ness and numeric bounds are not written here; the Lab reads them from the component's schema (the Atlas contract, or the Foundation props_schema for a foundation record). Never exported to the wire catalog.",
+      "required": [
+        "usage",
+        "props",
+        "limits"
+      ],
+      "properties": {
+        "usage": {
+          "type": "object",
+          "description": "A flat A2UI v1 component list plus the data it binds, as a real artifact would carry them. The first entry is the component being documented; later entries are the children it needs. Bindings are {\"path\": \"/...\"} into data. No per-node fallback: that is compiler output.",
+          "required": [
+            "components",
+            "data"
+          ],
+          "properties": {
+            "components": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "component"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "component": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false
+        },
+        "props": {
+          "type": "object",
+          "description": "Keyed by exactly the component's schema property names (never component or id).",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "zh",
+              "en"
+            ],
+            "properties": {
+              "zh": {
+                "$ref": "#/$defs/docText"
+              },
+              "en": {
+                "$ref": "#/$defs/docText"
+              },
+              "default": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ],
+                "description": "Only when every renderer really applies it. Validated against the property's schema."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "limits": {
+          "type": "array",
+          "description": "Limits the schemas cannot express, e.g. platform coverage or editorial rules. Numeric bounds already in the schema or dataShapes are derived by the Lab and not repeated here. May be empty.",
+          "items": {
+            "type": "object",
+            "required": [
+              "zh",
+              "en"
+            ],
+            "properties": {
+              "zh": {
+                "$ref": "#/$defs/docText"
+              },
+              "en": {
+                "$ref": "#/$defs/docText"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "examples": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "htmlFile"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string",
+            "description": "The English translation of `title`. The Lab shows this instead of `title` when the interface language is English."
+          },
+          "note": {
+            "type": "string"
+          },
+          "noteEn": {
+            "type": "string",
+            "description": "The English translation of `note`. The Lab shows this instead of `note` when the interface language is English."
+          },
+          "htmlFile": {
+            "type": "string"
+          },
+          "previewHtmlFile": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "docText": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "title": "LittlePress Atlas component knowledge",
+  "description": "Generation guidance, documentation and examples keyed by a component id. Public fields and renderer metadata come from ui-foundation."
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "LittlePress 卡片",
+    "description": "在对话中显示 LittlePress 回答和卡片，由 DSH 模型或 LittlePress 服务生成。"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "contract_version": "1.0",
+  "request_id": "req_revenue_series_001",
+  "actions": {
+    "allowed": [],
+    "required": []
+  },
+  "locale": "en",
+  "footprint": "medium",
+  "state": "success",
+  "chrome": {
+    "frame": "none",
+    "section_dividers": "none",
+    "item_dividers": "none"
+  },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/base",
+      "version": "0.1"
+    },
+    "capabilities": []
+  },
+  "question": "Compare the two revenue channels month by month.",
+  "data": {
+    "title": "Revenue by channel",
+    "summary": "App revenue grew faster than web in every month.",
+    "traffic": [
+      {
+        "month": "2026-04",
+        "web": 1820,
+        "app": 910
+      },
+      {
+        "month": "2026-05",
+        "web": 2010,
+        "app": 1180
+      },
+      {
+        "month": "2026-06",
+        "web": 1970,
+        "app": 1440
+      }
+    ],
+    "chart_caption": "SGD thousands · settled invoices"
+  }
+}

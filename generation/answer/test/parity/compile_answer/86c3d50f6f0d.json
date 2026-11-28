@@ -1,0 +1,478 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4",
+                  "b5",
+                  "b6"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Three hotels near Kyoto Station have rooms on your dates."
+                  }
+                ],
+                "id": "b1",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b2.s1",
+                  "b2.s2",
+                  "b2.s3"
+                ],
+                "component": "LPPager_Default",
+                "id": "b2",
+                "label": "Hotels near Kyoto Station",
+                "visibleItems": 2
+              },
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b2.s1.k1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "sm",
+                "id": "b2.s1",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "children": [
+                  "b2.s1.k1.v1",
+                  "b2.s1.k1.h1",
+                  "b2.s1.k1.p1",
+                  "b2.s1.k1.u1"
+                ],
+                "component": "LPCard_Default",
+                "id": "b2.s1.k1",
+                "padding": "standard",
+                "tone": "default"
+              },
+              {
+                "alt": "A bright room with a double bed",
+                "component": "LPImage_Default",
+                "id": "b2.s1.k1.v1",
+                "preview": true,
+                "ratio": "feature",
+                "source": {
+                  "path": "/answer/images/b2.s1.k1.v1"
+                }
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Hotel Hanami"
+                  }
+                ],
+                "headingLevel": 2,
+                "id": "b2.s1.k1.h1",
+                "role": "heading"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "From ¥18,000 a night, 4 minutes on foot."
+                  }
+                ],
+                "id": "b2.s1.k1.p1",
+                "role": "body",
+                "tone": "muted"
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "b2.s1.k1.u1",
+                "intent": "accent",
+                "label": "Book",
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "hotel": "hanami"
+                    },
+                    "name": "book_hotel"
+                  }
+                }
+              },
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b2.s2.k1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "sm",
+                "id": "b2.s2",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "children": [
+                  "b2.s2.k1.v1",
+                  "b2.s2.k1.h1",
+                  "b2.s2.k1.p1",
+                  "b2.s2.k1.u1"
+                ],
+                "component": "LPCard_Default",
+                "id": "b2.s2.k1",
+                "padding": "standard",
+                "tone": "default"
+              },
+              {
+                "alt": "A twin room with a city view",
+                "component": "LPImage_Default",
+                "id": "b2.s2.k1.v1",
+                "preview": true,
+                "ratio": "feature",
+                "source": {
+                  "path": "/answer/images/b2.s2.k1.v1"
+                }
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Kamo River Inn"
+                  }
+                ],
+                "headingLevel": 2,
+                "id": "b2.s2.k1.h1",
+                "role": "heading"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "From ¥21,500 a night, by the river."
+                  }
+                ],
+                "id": "b2.s2.k1.p1",
+                "role": "body",
+                "tone": "muted"
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "b2.s2.k1.u1",
+                "intent": "accent",
+                "label": "Book",
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "hotel": "kamo"
+                    },
+                    "name": "book_hotel"
+                  }
+                }
+              },
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b2.s3.k1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "sm",
+                "id": "b2.s3",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "children": [
+                  "b2.s3.k1.v1",
+                  "b2.s3.k1.h1",
+                  "b2.s3.k1.p1",
+                  "b2.s3.k1.u1"
+                ],
+                "component": "LPCard_Default",
+                "id": "b2.s3.k1",
+                "padding": "standard",
+                "tone": "default"
+              },
+              {
+                "alt": "A suite with a sofa by the window",
+                "component": "LPImage_Default",
+                "id": "b2.s3.k1.v1",
+                "preview": true,
+                "ratio": "feature",
+                "source": {
+                  "path": "/answer/images/b2.s3.k1.v1"
+                }
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Gion Corner Hotel"
+                  }
+                ],
+                "headingLevel": 2,
+                "id": "b2.s3.k1.h1",
+                "role": "heading"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "From ¥26,000 a night, in Gion."
+                  }
+                ],
+                "id": "b2.s3.k1.p1",
+                "role": "body",
+                "tone": "muted"
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "b2.s3.k1.u1",
+                "intent": "accent",
+                "label": "Book",
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "hotel": "gion"
+                    },
+                    "name": "book_hotel"
+                  }
+                }
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Guests posted these photos."
+                  }
+                ],
+                "id": "b3",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b4.v1",
+                  "b4.v2",
+                  "b4.v3",
+                  "b4.v4"
+                ],
+                "component": "LPPager_Default",
+                "gap": "xs",
+                "id": "b4",
+                "label": "Guest photos",
+                "visibleItems": 2
+              },
+              {
+                "alt": "The hotel lobby at night",
+                "caption": "Lobby",
+                "component": "LPImage_Default",
+                "id": "b4.v1",
+                "preview": true,
+                "ratio": "feature",
+                "source": {
+                  "path": "/answer/images/b4.v1"
+                }
+              },
+              {
+                "alt": "A dining room with wooden tables",
+                "caption": "Breakfast room",
+                "component": "LPImage_Default",
+                "id": "b4.v2",
+                "preview": true,
+                "ratio": "feature",
+                "source": {
+                  "path": "/answer/images/b4.v2"
+                }
+              },
+              {
+                "alt": "Tables by a large window",
+                "caption": "Window seats",
+                "component": "LPImage_Default",
+                "id": "b4.v3",
+                "preview": true,
+                "ratio": "feature",
+                "source": {
+                  "path": "/answer/images/b4.v3"
+                }
+              },
+              {
+                "alt": "A plate of grilled fish and rice",
+                "caption": "Dinner",
+                "component": "LPImage_Default",
+                "id": "b4.v4",
+                "preview": true,
+                "ratio": "feature",
+                "source": {
+                  "path": "/answer/images/b4.v4"
+                }
+              },
+              {
+                "alt": "A bright room with a double bed",
+                "caption": "Tap the photo to see it larger.",
+                "component": "LPImage_Default",
+                "id": "b5",
+                "preview": true,
+                "ratio": "wide",
+                "source": {
+                  "path": "/answer/images/b5"
+                }
+              },
+              {
+                "alt": "The hotel lobby at night",
+                "component": "LPImage_Default",
+                "id": "b6",
+                "ratio": "wide",
+                "source": {
+                  "path": "/answer/images/b6"
+                },
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "photo": "lobby"
+                    },
+                    "name": "open_photo"
+                  }
+                }
+              }
+            ],
+            "dataModel": {
+              "answer": {
+                "images": {
+                  "b2.s1.k1.v1": "https://littlepress.ai/samples/images/hotel-1.webp",
+                  "b2.s2.k1.v1": "https://littlepress.ai/samples/images/hotel-2.webp",
+                  "b2.s3.k1.v1": "https://littlepress.ai/samples/images/hotel-3.webp",
+                  "b4.v1": "https://littlepress.ai/samples/images/hotel-4.webp",
+                  "b4.v2": "https://littlepress.ai/samples/images/restaurant-room.webp",
+                  "b4.v3": "https://littlepress.ai/samples/images/restaurant-window.webp",
+                  "b4.v4": "https://littlepress.ai/samples/images/restaurant-dish-1.webp",
+                  "b5": "https://littlepress.ai/samples/images/hotel-1.webp",
+                  "b6": "https://littlepress.ai/samples/images/hotel-4.webp"
+                }
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "surface.carousel"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "book_hotel",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "hotel": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "hotel"
+          ],
+          "type": "object"
+        },
+        "risk": "low"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "open_photo",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "photo": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "photo"
+          ],
+          "type": "object"
+        },
+        "risk": "low"
+      }
+    ],
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": {
+      "hotels": [
+        {
+          "photo": "https://littlepress.ai/samples/images/hotel-1.webp"
+        },
+        {
+          "photo": "https://littlepress.ai/samples/images/hotel-2.webp"
+        },
+        {
+          "photo": "https://littlepress.ai/samples/images/hotel-3.webp"
+        }
+      ],
+      "photos": [
+        {
+          "url": "https://littlepress.ai/samples/images/hotel-4.webp"
+        },
+        {
+          "url": "https://littlepress.ai/samples/images/restaurant-room.webp"
+        },
+        {
+          "url": "https://littlepress.ai/samples/images/restaurant-window.webp"
+        },
+        {
+          "url": "https://littlepress.ai/samples/images/restaurant-dish-1.webp"
+        }
+      ]
+    },
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "Three hotels near Kyoto Station have rooms on your dates.\n\n<carousel label=\"Hotels near Kyoto Station\" visibleItems=\"2\">\n<carousel-item>\n<card>\n<image src=\"/hotels/0/photo\" alt=\"A bright room with a double bed\" ratio=\"feature\" preview/>\n<title size=\"sm\">Hotel Hanami</title>\n<text color=\"muted\">From ¥18,000 a night, 4 minutes on foot.</text>\n<button action=\"book_hotel\" payload='{\"hotel\": \"hanami\"}'>Book</button>\n</card>\n</carousel-item>\n<carousel-item>\n<card>\n<image src=\"/hotels/1/photo\" alt=\"A twin room with a city view\" ratio=\"feature\" preview/>\n<title size=\"sm\">Kamo River Inn</title>\n<text color=\"muted\">From ¥21,500 a night, by the river.</text>\n<button action=\"book_hotel\" payload='{\"hotel\": \"kamo\"}'>Book</button>\n</card>\n</carousel-item>\n<carousel-item>\n<card>\n<image src=\"/hotels/2/photo\" alt=\"A suite with a sofa by the window\" ratio=\"feature\" preview/>\n<title size=\"sm\">Gion Corner Hotel</title>\n<text color=\"muted\">From ¥26,000 a night, in Gion.</text>\n<button action=\"book_hotel\" payload='{\"hotel\": \"gion\"}'>Book</button>\n</card>\n</carousel-item>\n</carousel>\n\nGuests posted these photos.\n\n<carousel label=\"Guest photos\" visibleItems=\"2\" gap=\"xs\">\n<carousel-media-item src=\"/photos/0/url\" alt=\"The hotel lobby at night\" caption=\"Lobby\"/>\n<carousel-media-item src=\"/photos/1/url\" alt=\"A dining room with wooden tables\" caption=\"Breakfast room\"/>\n<carousel-media-item src=\"/photos/2/url\" alt=\"Tables by a large window\" caption=\"Window seats\"/>\n<carousel-media-item src=\"/photos/3/url\" alt=\"A plate of grilled fish and rice\" caption=\"Dinner\"/>\n</carousel>\n\n<image src=\"/hotels/0/photo\" alt=\"A bright room with a double bed\" caption=\"Tap the photo to see it larger.\" ratio=\"wide\" preview/>\n\n<image src=\"/photos/0/url\" alt=\"The hotel lobby at night\" ratio=\"wide\" action=\"open_photo\" payload='{\"photo\": \"lobby\"}'/>\n",
+    "surface_id": "surface.carousel",
+    "widget_messages": null
+  }
+}

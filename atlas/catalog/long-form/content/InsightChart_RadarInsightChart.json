@@ -1,0 +1,160 @@
+{
+  "id": "S16",
+  "componentType": "content",
+  "ref": "Source: <b>RadarInsightChart(V)</b>",
+  "desc": "雷达洞察图用五到六个维度画出一个对象的侧写，每个维度是 0 到 1 的评估分数，画的是主观印象而不是精确测量；最多可以叠两个对象做对比。可以用来展示品牌人格的五维侧写、产品评测的分项得分，或者两个对象叠加对比。",
+  "descEn": "A radar insight chart profiles a subject across five or six dimensions, each scored from 0 to 1 as a judgement rather than a precise measurement; up to two subjects can be overlaid for comparison. Use it for a five-dimension brand personality profile, a product review's score breakdown, or a two-subject comparison overlay.",
+  "bindings": "items[records](5-6) · labelField · seriesFields(1-2) · seriesLabels · unit · title · summary",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "vendor-fit",
+          "component": "InsightChart_RadarInsightChart",
+          "items": {
+            "path": "/scores"
+          },
+          "labelField": "axis",
+          "seriesFields": [
+            "acme",
+            "northwind"
+          ],
+          "seriesLabels": [
+            "Acme",
+            "Northwind"
+          ],
+          "title": "Vendor fit",
+          "summary": "Acme is stronger on price and support; Northwind on security.",
+          "accessibility": {
+            "label": "Vendor fit profile"
+          }
+        }
+      ],
+      "data": {
+        "scores": [
+          {
+            "axis": "Price",
+            "acme": 0.8,
+            "northwind": 0.6
+          },
+          {
+            "axis": "Support",
+            "acme": 0.9,
+            "northwind": 0.5
+          },
+          {
+            "axis": "Security",
+            "acme": 0.6,
+            "northwind": 0.9
+          },
+          {
+            "axis": "Integrations",
+            "acme": 0.7,
+            "northwind": 0.7
+          },
+          {
+            "axis": "Ease of setup",
+            "acme": 0.5,
+            "northwind": 0.8
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "每条记录是一根轴。每条有轴名字段（见 `labelField`）和每个系列一个分数字段，分数在 0 到 1 之间，超出的会被截到 0 或 1，缺值画在中心。",
+        "en": "Each record is one axis. It has an axis-name field (see `labelField`) and one score field per series. Scores run from 0 to 1; anything outside is clamped, and a missing score sits at the centre."
+      },
+      "labelField": {
+        "zh": "记录里当作轴名的字段名。这个字段为空时显示 `Row N`。",
+        "en": "The record field used as the axis name. When that field is empty, `Row N` is shown.",
+        "default": "label"
+      },
+      "seriesFields": {
+        "zh": "分数字段名，每个字段是一个系列。必须写：没写或写成空列表时，三端都把雷达图换成兜底内容。",
+        "en": "The score fields, one per series. Required: when it is missing or empty, all three platforms replace the radar with its fallback."
+      },
+      "seriesLabels": {
+        "zh": "图例里的系列名，和 `seriesFields` 一一对应。个数对不上时全部改用字段名。写了它，就算只有一个系列也会显示图例。",
+        "en": "The series names shown in the legend, one per entry in `seriesFields`. If the counts differ, the field names are shown instead. When present, a legend is drawn even for a single series."
+      },
+      "unit": {
+        "zh": "分数的单位或口径。有图例时接在系列名后面；没有图例时写在图下分数清单的抬头。",
+        "en": "The unit or basis of the scores. With a legend it follows the series names; without one it heads the score list under the chart."
+      },
+      "title": {
+        "zh": "图表上方的标题。不写就不显示。",
+        "en": "The heading above the chart. Nothing is drawn when it is absent."
+      },
+      "summary": {
+        "zh": "一句话说明这张图讲了什么。屏幕上不显示，只给屏幕阅读器：Web 放在隐藏数据表的标题里，Compose 和 SwiftUI 放在朗读文字的开头。",
+        "en": "One sentence on what the chart shows. It is not drawn on screen; it is for screen readers: Web puts it in the hidden data table's caption, Compose and SwiftUI at the start of the spoken text."
+      },
+      "caption": {
+        "zh": "图表下面的一行小字，比如数据来源或时间。不写就不显示。",
+        "en": "One small line under the chart, such as the data source or date. Nothing is drawn when it is absent."
+      },
+      "accessibility": {
+        "zh": "无障碍属性。三个平台都只读 `label`，作为整张图的读屏名称；不写时 Web 改用 `title`。Widget 总会写上（用标题，没有标题时是 `Data chart`）。图表换成兜底内容时，SwiftUI 不再带这个名字。",
+        "en": "Accessibility attributes. All three platforms read only `label`, as the whole chart's screen-reader name; when absent, Web uses `title`. The Widget always writes it (the title, or `Data chart` without one). When the chart falls back, SwiftUI drops this name."
+      },
+      "kicker": {
+        "zh": "标题上方的一行小字。三个平台都会画。",
+        "en": "A small line of text above the title. All three platforms draw it."
+      },
+      "label": {
+        "zh": "三个平台都不画它。读屏名称请写在 `accessibility.label`。",
+        "en": "No platform draws it. Put the screen-reader name in `accessibility.label`."
+      },
+      "tapAction": {
+        "zh": "点按整张图时触发的动作。可以设置，但三个平台都还没有接上点按事件。",
+        "en": "The action to run when the whole chart is tapped. You can set this, but none of the platforms currently detect taps."
+      }
+    },
+    "limits": [
+      {
+        "zh": "分数是作者给出的 0 到 1 评估分，画的是主观印象，不是精确测量。图下的分数清单和隐藏数据表都显示绑定的原始数值，不会换算成百分比。",
+        "en": "The scores are 0-1 judgements given by the author: the chart is a profile, not a measurement. The score list under the chart and the hidden data table show the bound values as they are, never as percentages."
+      },
+      {
+        "zh": "两个系列靠虚线和填充深浅区分，不靠颜色。",
+        "en": "Two series are told apart by dash pattern and fill strength, not by colour."
+      },
+      {
+        "zh": "轴名放在各自顶点外面，最多两行。放不下时先缩小图形；缩到最小还放不下，全部轴名一起移到图下面一行。",
+        "en": "Each axis name sits outside its own vertex, in at most two lines. If they do not fit, the polygon shrinks first; if they still do not fit at the smallest size, all names move together to one row under the chart."
+      },
+      {
+        "zh": "Widget 怎么选图：1 到 2 个对象、5 到 6 项 0 到 1 的评分时用雷达图，不用柱状图。编译时检查分数在 0 到 1 之间。",
+        "en": "How the Widget picks this chart: a radar, not a bar chart, for 5-6 scores from 0 to 1 on 1-2 subjects. Its compiler checks the scores are within 0-1."
+      },
+      {
+        "zh": "屏幕阅读器能读到每一行的全部数值：Web 用隐藏的数据表，Compose 和 SwiftUI 用一段朗读文字。行数不截断。",
+        "en": "Screen readers get every value of every row: Web through a hidden data table, Compose and SwiftUI through one spoken string. No row is cut."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "单面侧写",
+      "titleEn": "Single-face profile",
+      "note": "数据区域用低透明度的强调色（高亮色）填充，边线也是强调色。",
+      "noteEn": "The data shape is filled with a low-opacity highlight colour, with a highlight-coloured outline.",
+      "htmlFile": "long-form/content/examples/S16-0-html.html"
+    },
+    {
+      "title": "两个对象的对比",
+      "titleEn": "Comparing two subjects",
+      "note": "第二个对象的区域用低透明度的墨色（文字色）填充，没有边线；主要对比对象的样式保持不变。",
+      "noteEn": "The second subject's shape is filled with low-opacity ink (the text colour) and has no outline; the lead subject's style is unchanged.",
+      "htmlFile": "long-form/content/examples/S16-1-html.html"
+    },
+    {
+      "title": "字段名写法：两个供应商",
+      "titleEn": "Field-name form: two vendors",
+      "note": "使用 `items`、`labelField`、`seriesFields` 这几个字段；第二个系列使用虚线轮廓，填充的透明度也更低。",
+      "noteEn": "Uses the `items`, `labelField`, and `seriesFields` fields; the second series uses a dashed outline and lower fill opacity.",
+      "htmlFile": "long-form/content/examples/S16-2-html.html"
+    }
+  ]
+}

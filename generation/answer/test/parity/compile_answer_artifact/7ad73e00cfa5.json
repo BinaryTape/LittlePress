@@ -1,0 +1,308 @@
+{
+  "entry": "compile_answer_artifact",
+  "expected": {
+    "ok": {
+      "artifact_id": "answer.a07b03ec11535b697bcd88c8bcec3c2d",
+      "authoring": {
+        "id": "littlepress.answer-markdown",
+        "version": "0.1"
+      },
+      "catalog": {
+        "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "version": "1.0.0"
+      },
+      "contract_version": "1.0",
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Start with these three options."
+                  }
+                ],
+                "id": "b1",
+                "role": "body",
+                "streaming": true
+              }
+            ],
+            "dataModel": {
+              "runtimeState": {
+                "answerState": "streaming"
+              }
+            },
+            "surfaceId": "ans_7"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "protocol": {
+        "media_type": "application/a2ui+json",
+        "schema": "agent_to_renderer",
+        "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+        "version": "v1.0"
+      },
+      "request_id": "req_7",
+      "revision": 3,
+      "run_id": "compile.a07b03ec11535b697bcd88c8bcec3c2d",
+      "source": {
+        "id": "littlepress.answer-compiler",
+        "version": "0.1"
+      },
+      "surface_id": "ans_7"
+    }
+  },
+  "input": {
+    "actions": null,
+    "answer": "Start with these three options.",
+    "contract_version": "1.0",
+    "data": null,
+    "done": false,
+    "format": "markdown",
+    "locale": "en",
+    "request_id": "req_7",
+    "revision": 3,
+    "surface_id": "ans_7",
+    "widget": {
+      "artifact_id": "artifact.action_payload.0",
+      "authoring": {
+        "id": "littlepress.widget-lpml",
+        "version": "0.1"
+      },
+      "catalog": {
+        "id": "https://littlepress.ai/catalogs/base",
+        "version": "0.1"
+      },
+      "contract_version": "1.0",
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "column_01"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "row_02",
+                  "result_list_05",
+                  "form_06"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "column_01",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "align": "start",
+                "axis": "horizontal",
+                "children": [
+                  "title_03",
+                  "button_04"
+                ],
+                "component": "LPStack_Default",
+                "gap": "sm",
+                "id": "row_02",
+                "justify": "between",
+                "wrap": true
+              },
+              {
+                "component": "LPText_Default",
+                "id": "title_03",
+                "role": "title",
+                "text": {
+                  "path": "/data/v0"
+                }
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "button_04",
+                "intent": "ink",
+                "label": "Save restaurant",
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "restaurant_id": {
+                        "path": "/data/v1"
+                      }
+                    },
+                    "name": "restaurant.save"
+                  }
+                }
+              },
+              {
+                "component": "LPListRow_Default",
+                "id": "result_list_05_item",
+                "itemId": {
+                  "path": "id"
+                },
+                "subtitle": {
+                  "path": "meta"
+                },
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "item_id": {
+                        "path": "id"
+                      }
+                    },
+                    "name": "reservation.slot.select"
+                  }
+                },
+                "title": {
+                  "path": "title"
+                }
+              },
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": {
+                  "componentId": "result_list_05_item",
+                  "path": "/data/v2"
+                },
+                "component": "LPStack_Default",
+                "gap": "xs",
+                "id": "result_list_05",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "children": [
+                  "input_07"
+                ],
+                "component": "LPForm_Default",
+                "disabled": false,
+                "id": "form_06",
+                "submitAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "medium"
+                      },
+                      "note": {
+                        "path": "/data/v3"
+                      },
+                      "party_size": {
+                        "path": "/data/v4"
+                      }
+                    },
+                    "name": "reservation.note.save"
+                  }
+                },
+                "submitLabel": "Save note"
+              },
+              {
+                "component": "LPInputField_Default",
+                "fieldId": "note",
+                "id": "input_07",
+                "inputType": "text",
+                "label": "Note",
+                "required": true,
+                "validation": "none",
+                "value": {
+                  "path": "/data/v3"
+                },
+                "valuePath": "/data/v3"
+              }
+            ],
+            "dataModel": {
+              "data": {
+                "v0": "Ember 27",
+                "v1": "rest_ember_27",
+                "v2": [
+                  {
+                    "id": "slot_1830",
+                    "meta": "Counter seats",
+                    "title": "18:30"
+                  },
+                  {
+                    "id": "slot_1945",
+                    "meta": "Main room",
+                    "title": "19:45"
+                  }
+                ],
+                "v3": "Window seat",
+                "v4": 2
+              },
+              "runtimeState": {
+                "widgetState": "success"
+              }
+            },
+            "metadata": {
+              "extensions": {
+                "littlepress": {
+                  "footprint": "medium",
+                  "frame": "card",
+                  "itemDividers": "inset",
+                  "locale": "en",
+                  "recipe": "result.list",
+                  "sectionDividers": "subtle",
+                  "widgetState": "success"
+                }
+              }
+            },
+            "sendDataModel": true,
+            "surfaceId": "surface.req_action_payload"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "protocol": {
+        "media_type": "application/a2ui+json",
+        "schema": "agent_to_renderer",
+        "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+        "version": "v1.0"
+      },
+      "request_id": "req_action_payload",
+      "revision": 0,
+      "run_id": "run.action_payload",
+      "source": {
+        "id": "littlepress.fixture",
+        "version": "0.1"
+      },
+      "surface_id": "surface.req_action_payload"
+    }
+  }
+}

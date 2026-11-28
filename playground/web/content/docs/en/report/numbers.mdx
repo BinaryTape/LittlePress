@@ -1,0 +1,153 @@
+---
+title: "Numbers and review"
+description: "Trace report numbers to your data, check calculations, and review conflicts or missing context."
+---
+
+## Read from your data, not retyped [#read]
+
+When the model writes the report, it doesn't put numbers directly into metric cards, tables, and charts. Instead, it writes down where the number is in `data`. A location is a JSON Pointer: start from the request's `data` and join field names and array indexes with `/`. Indexes start at 0. If a field name itself contains `/`, write it as `~1`; write `~` as `~0`.
+
+Take the request from the [Quickstart](./quickstart.mdx) as an example (where `data` is an array of two tool call records):
+
+| Location | Value read |
+| --- | --- |
+| `/0/result/total/sales` | `132600` |
+| `/0/result/stores/2/name` | `"Station Square"` |
+| `/1/result/last_week/gross_profit` | `45600` |
+
+Code reads the original value at each location and puts it in the report. So:
+
+- the number shown matches the number you sent, down to the decimal places;
+- if a location points to nothing, or to text where a number is needed, LittlePress asks the model to fix it once. If the fix still fails, the generation ends as failed. A location that points to nothing never shows up as a number;
+- if the location exists but the value is `null`, or one row of a table doesn't have that field, the report shows "Not provided". It is never treated as 0. In a chart, a row that lacks a value to plot is left out, and the caption names the rows left out;
+- an integer larger than 9,007,199,254,740,991 (2⁵³ − 1) is shown with its exact digits in tables and metric cards. A chart can't draw such a number accurately, so it is never plotted.
+
+A correct location doesn't mean the right number was picked. For example, the model might put last week's sales in the "this week" column. Code can't catch this kind of mistake. It depends on the model's ability and on your own spot checks and tests.
+
+## Two numbers code calculates [#computed]
+
+Metric cards and tables can show two kinds of numbers that code calculates. The model decides whether to use them and where:
+
+| Calculation | Formula | Example |
+| --- | --- | --- |
+| Difference | Current − base | 132,600 − 120,000 = 12,600 |
+| Change rate | (Current − base) ÷ base | 12,600 ÷ 120,000 = 10.5% |
+
+The model picks two locations, "current" and "base", and code reads the values and does the math. LittlePress doesn't need to know what your data looks like: for the two structures below, the model gives different locations, but code gets the same result.
+
+```json title="Two periods stored separately"
+{ "this_week": { "sales": 132600 }, "last_week": { "sales": 120000 } }
+```
+
+```json title="Weekly values in an array"
+{ "weekly": [ { "week": "W38", "sales": 120000 }, { "week": "W39", "sales": 132600 } ] }
+```
+
+The first uses `/this_week/sales` and `/last_week/sales`. The second uses `/weekly/1/sales` and `/weekly/0/sales`. Both give +12,600 and +10.5%.
+
+A change rate is shown as a signed percentage with one decimal place, for example `+10.5%`; a difference has as many decimal places as the more precise of the two values, at most two. LittlePress keeps an internal record of which two locations each calculated number came from. The current public API does not return these internal records.
+
+The math uses the original values: the two inputs are not rounded first. A result that isn't a finite number, such as infinity, shows "Not provided". It is never shown as 0.
+
+## When code doesn't calculate [#not-computed]
+
+- Either value is missing or `null`. The item shows "Not provided". It is never treated as 0.
+- A value is text. Text with a number in it, such as `"HK$128,450"` or `"12.5%"`, isn't calculated with or compared against a filter's threshold, and a sort that would put such numbers out of order as text isn't done: the model is asked to write that part another way. Text without a number, such as `"pending"`, shows "Not provided". Send numbers as JSON numbers, with the unit in another field, such as `"currency": "USD"`.
+- For a change rate, the base is 0 or negative. For example, if last week was a $2,000 loss and this week a $1,000 profit, "up 150%" means nothing. A two-period table shows "N/A (previous ≤ 0)"; other metrics keep "Not provided". The difference can still be calculated.
+- For a change rate, both numbers are already ratios. Gross margin going from `0.15` to `0.18` gets no change rate ("up 20%" would mislead); its difference is shown as "+3 percentage points".
+
+## Compare two or more lists by a unique key [#period-lists]
+
+Two to ten period or group lists can come from separate tool results; you do not need to merge them into one object first. Keep a stable identity field such as `channel_id` (or specify each list's identity and label fields when field names differ), and explain the periods or groups, measure and unit in the materials. Once the model selects the identity fields, code matches rows by key across all declared lists without matching array positions. When comparing two lists, code can also calculate differences and change rates; when comparing three to ten lists, the table shows the groups side by side (up to 10 columns) and refuses pairwise difference or change-rate columns.
+
+Each list's keys must be unique nonblank strings or integers; the string `"1"` differs from the integer `1`. Missing or duplicate keys trigger repair; if still invalid, generation fails instead of guessing which channels correspond. Code cannot guarantee that the model picked the right identity field or that the lists use comparable business definitions. Spot checks are still needed.
+
+Each channel key can identify only one record per list. If your materials contain individual orders, first have your query or statistics tool aggregate them by period and channel. Matching across lists does not aggregate orders for you.
+
+The table keeps the first list's order, then appends keys that first appear in later lists in declaration order. Rows found in only a subset of lists name the lists that provided them (such as "Current period only", "Previous period only", or "(W1, W2 only)"). Missing values show "Not provided", never zero, and do not imply a channel was created or closed. In a two-list comparison, a missing value on either side prevents a change calculation, and a zero or negative baseline value has no change rate. Existing rows that already contain multiple fields in one list remain supported.
+
+Each table displays at most 50 rows and at most 10 value columns, counted after matching, filtering and selecting the first N rows. Inputs may contain more than 50 records, but specify the display scope in your instructions, such as the top 50 channels by current-period sales, and ask for that scope to be stated in the table caption. There is no automatic pagination or silent truncation. If the final table still exceeds 50 rows or 10 columns, the model is asked to repair the report; generation fails if the repaired report remains invalid.
+
+## The model writes the numbers in sentences [#model-computed]
+
+The model writes the numbers in body sentences. A number the data has is copied as it is. Totals, shares, and averages the question needs are worked out by the model, which says what each one comes from, for example "The three shops sold 132,600 this week; Downtown's 58,200 is 43.9% of that."
+
+The model can get a calculation wrong, and no code checks each sentence. If a number has to be exact, calculate it in your tool and the model will copy it:
+
+```json title="Totals in the tool result"
+"total": { "sales": 132600, "sales_last_week": 120000 }
+```
+
+If your tool result already includes a pre-computed change-rate field, the system prompt instructs the model to use that field rather than recalculating; because that is a prompt instruction rather than a code enforcement, keep the raw current and baseline numbers in `data` as well whenever you want metric cards or tables to compute exact differences and change rates in code.
+
+## How percentages are shown [#percent]
+
+Whether a value like `0.18` is displayed as a raw decimal or scaled to a percentage depends on two steps: the system prompt instructs the model to mark a field with percentage formatting only when the materials make its scale clear, and code renders the value using the format the model selected (excluding two-period change-rate columns, which code always computes as `(Current − base) ÷ base` and formats as a percentage):
+
+| What the materials say | Display result when the model follows the prompt |
+| --- | --- |
+| "A ratio from 0 to 1", or `"rate_scale": "0-1"` next to the field | 18% |
+| "The unit is %" | 0.18% |
+| Nothing | 0.18 |
+
+## What code guarantees [#guarantees]
+
+| Code guarantees | Code can't guarantee |
+| --- | --- |
+| The numbers shown match the data | Your data itself is correct |
+| Differences and change rates are calculated correctly | The two numbers can be compared (same metric, same currency, same length of period) |
+| Missing values show "Not provided" and are not treated as 0 | The model picked the numbers the question actually needs |
+| A location that points to nothing never shows up as a number | Numbers the model works out in sentences (totals, shares, averages) are right |
+| | The analysis and conclusions in the body hold up |
+
+The right column depends on clear field meanings, the quality of your data, and your own spot checks and tests.
+
+## Needs review [#needs-review]
+
+Each item in `report.issues` has a `kind`:
+
+- `conflict`: the materials disagree. For example, `answer` says "profit went up", but in `data` gross profit fell from 45,600 to 41,800. Or the answer says "$120,000" while the data records the same amount in Chinese yuan (CNY).
+- `missing_context`: something the question needs isn't in the materials. For example, the question asks "why did gross profit fall?", but there's only total gross profit, with no breakdown by shop or by cost item.
+
+The report shows these items under "Needs review" near its title or summary, and the conclusions they affect are not written as confirmed facts. For example, if ad spend went up and gross profit went down, the report lists ad spend only as "a factor to verify". It won't say "higher ad spend caused the drop in gross profit".
+
+The same items, for your code:
+
+```json title="report.issues"
+"issues": [
+  {
+    "kind": "conflict",
+    "message": "The answer says profit went up, but in the data gross profit fell from $45,600 to $41,800."
+  }
+]
+```
+
+- `message` is written in the report's language and can be shown to people as is.
+- The items are stored inside the report. When you save the report and open it again later, they're still there.
+- An empty list doesn't mean every fact was checked. LittlePress points out the problems it notices; it can miss some.
+
+Handle them the way your product needs:
+
+```ts title="TypeScript"
+if (run.status === "completed") {
+  const conflicts = run.report.issues.filter((issue) => issue.kind === "conflict");
+  if (conflicts.length > 0 && isScheduledDigest) {
+    // Scheduled digest: hold it back when the materials conflict, and tell the owner
+    await notifyOwner(run.run_id, conflicts);
+  } else {
+    // Show the report together with its "Needs review" items
+    showReport(run.report);
+  }
+}
+```
+
+You can also have the agent look up missing data based on each `message`, then generate again with a new `request_id`. For example, if `data` is only `{"a": 12, "b": 8}`, LittlePress does not guess that `a` and `b` mean revenue and cost. It can produce a short report about the supplied values and add `missing_context` items explaining that their meaning and units are unknown.
+
+### When the problems are found [#timing]
+
+LittlePress finds problems while it writes the report. The model is told to write the "Needs review" items it already knows before the first section. This timing is not guaranteed:
+
+- New "Needs review" items can be found while sections are being written. If you stream the report, each update carries the full, current `issues` list; replace what you showed before instead of adding to it.
+- Generation can also fail for technical reasons, for example the model writes a data location that's still wrong after one fix.
+
+In every failed case, the sections already shown are a draft, not a finished report. Don't let the draft replace a successful report the user saw earlier. See [Display reports](./display.mdx#streaming).

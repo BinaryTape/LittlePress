@@ -1,0 +1,103 @@
+{
+  "id": "M38",
+  "componentType": "layout",
+  "desc": "依附于触发器的可关闭浮层。用户点击触发器展开浮层面板，可通过关闭按钮、Esc/返回键或点击外部区域关闭，并将键盘与读屏焦点返回触发器。",
+  "descEn": "A dismissible popover anchored to a trigger element. Activating the trigger opens the floating panel; closing via the close button, Escape/Back, or outside dismissal returns keyboard and screen-reader focus to the trigger.",
+  "bindings": "children has exactly two items [triggerId, contentId]; placement sets preferred side.",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "rate_popover",
+          "component": "LPPopover_Default",
+          "placement": "bottom",
+          "label": "Rate assumptions",
+          "children": [
+            "rate_trigger",
+            "rate_panel"
+          ]
+        },
+        {
+          "id": "rate_trigger",
+          "component": "LPRichText_Default",
+          "role": "body",
+          "content": [
+            {
+              "text": "View assumptions"
+            }
+          ]
+        },
+        {
+          "id": "rate_panel",
+          "component": "LPStack_Default",
+          "axis": "vertical",
+          "gap": "xs",
+          "align": "start",
+          "justify": "start",
+          "wrap": false,
+          "children": [
+            "rate_note"
+          ]
+        },
+        {
+          "id": "rate_note",
+          "component": "LPRichText_Default",
+          "role": "body",
+          "content": [
+            {
+              "text": "Fixed 3.1% annual rate over 30 years."
+            }
+          ]
+        }
+      ],
+      "data": {}
+    },
+    "props": {
+      "children": {
+        "zh": "固定包含两个子组件 id：第一项是触发器内容，第二项是浮层面板内容。",
+        "en": "Exactly two child component ids: the first renders inside the trigger button, and the second renders inside the popover panel."
+      },
+      "placement": {
+        "zh": "浮层相对触发器的弹出方向：`top`、`bottom`（默认）、`start` 或 `end`。",
+        "en": "Preferred side relative to the trigger: `top`, `bottom` (default), `start`, or `end`."
+      },
+      "label": {
+        "zh": "浮层对话框的可访问名称，供读屏朗读。",
+        "en": "Accessible name for the popover dialog announced by screen readers."
+      },
+      "closeLabel": {
+        "zh": "浮层内关闭按钮的可访问标签；缺省时按界面语言使用「Close」或「关闭」。",
+        "en": "Accessible label for the close button inside the popover; defaults to \"Close\" or \"关闭\" by language."
+      },
+      "triggerVariant": {
+        "zh": "可选触发按钮外观：`solid`、`soft`、`outline`（默认）或 `ghost`。",
+        "en": "Optional trigger button appearance: `solid`, `soft`, `outline` (default), or `ghost`."
+      },
+      "triggerIntent": {
+        "zh": "可选触发按钮语义色：`ink`、`accent`、`ghost` 或 `danger`。",
+        "en": "Optional trigger button intent tone: `ink`, `accent`, `ghost`, or `danger`."
+      },
+      "triggerSize": {
+        "zh": "可选触发按钮尺寸：`sm`、`md` 或 `lg`。",
+        "en": "Optional trigger button size: `sm`, `md`, or `lg`."
+      }
+    },
+    "limits": [
+      {
+        "zh": "流式输出期间触发器保持禁用，回答完成后才可打开浮层。",
+        "en": "The trigger remains disabled while the answer is streaming and activates once the answer is done."
+      },
+      {
+        "zh": "关闭浮层（点关闭按钮、按 Esc/返回或点击外部）后，三端都将焦点返回到触发器。",
+        "en": "Dismissing the popover via the close button, Escape/Back, or outside tap returns focus to the trigger across platforms."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "锚定浮层",
+      "titleEn": "Anchored popover",
+      "htmlFile": "foundation-guidance/examples/M38-0-html.html"
+    }
+  ]
+}

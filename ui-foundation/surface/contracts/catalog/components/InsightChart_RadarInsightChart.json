@@ -1,0 +1,154 @@
+{
+  "id": "S16",
+  "family": "InsightChart",
+  "role": "variant",
+  "name": "RadarInsightChart",
+  "cn": "雷达洞察图",
+  "type": "semantic",
+  "cluster": "b",
+  "archetype": "data_viz",
+  "printSize": {
+    "mode": "fixed",
+    "footprints": [
+      {
+        "id": "w3r4",
+        "colSpan": 3,
+        "rowSpan": 4,
+        "textBudget": {
+          "axisLabel": 1,
+          "legend": 1,
+          "caption": 2,
+          "totalLines": 4
+        }
+      },
+      {
+        "id": "w4r4",
+        "colSpan": 4,
+        "rowSpan": 4,
+        "textBudget": {
+          "axisLabel": 1,
+          "legend": 1,
+          "caption": 2,
+          "totalLines": 4
+        }
+      },
+      {
+        "id": "w6r3",
+        "colSpan": 6,
+        "rowSpan": 3,
+        "textBudget": {
+          "axisLabel": 1,
+          "legend": 1,
+          "caption": 2,
+          "totalLines": 4
+        }
+      },
+      {
+        "id": "w8r3",
+        "colSpan": 8,
+        "rowSpan": 3,
+        "textBudget": {
+          "axisLabel": 1,
+          "legend": 1,
+          "caption": 2,
+          "totalLines": 4
+        }
+      },
+      {
+        "id": "w12r3",
+        "colSpan": 12,
+        "rowSpan": 3,
+        "textBudget": {
+          "axisLabel": 1,
+          "legend": 1,
+          "caption": 2,
+          "totalLines": 4
+        }
+      }
+    ],
+    "clamp": {
+      "axisLabel": 1,
+      "legend": 1,
+      "caption": 2
+    },
+    "note": "The radar chart fits its polygon into the remaining height of its fixed box after reserving axis labels, legend, and caption. 3-4 columns keep 4 module rows; 6-12 columns use 3 module rows. 5-6 axes are fixed (adding an axis tightens angles rather than height); axis labels sit outside vertices, shrink the polygon if cramped, and fall back to a single row below the chart rather than ever truncating."
+  },
+  "events": "visible_50 · dwell",
+  "contract": {
+    "properties": {
+      "accessibility": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "labelField": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "seriesFields": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "seriesLabels": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "summary": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "unit": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      }
+    },
+    "required": [
+      "component",
+      "seriesFields"
+    ],
+    "dataShapes": {
+      "items": {
+        "type": "array",
+        "minItems": 5,
+        "maxItems": 6,
+        "items": {
+          "type": "object"
+        }
+      },
+      "seriesFields": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 2,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "seriesLabels": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 2,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

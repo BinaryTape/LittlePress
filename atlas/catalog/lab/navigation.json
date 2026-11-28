@@ -1,0 +1,64 @@
+{
+  "clusters": [
+    {
+      "key": "meta",
+      "label": {
+        "en": "Foundation",
+        "zh": "基础组件"
+      },
+      "short": "Meta",
+      "catname": "Meta components · renderer contract units · minimum cross-platform conformance granularity",
+      "blurb": "Meta-layer primitives that serve as the anatomical vocabulary for semantic components and renderer conformance."
+    },
+    {
+      "key": "a",
+      "label": {
+        "en": "Editorial",
+        "zh": "编辑长文"
+      },
+      "short": "A·Editorial",
+      "catname": "Semantic components for long-form content",
+      "blurb": "Headers, sections, quotations and images for long-form content."
+    },
+    {
+      "key": "b",
+      "label": {
+        "en": "Data & charts",
+        "zh": "数据图表"
+      },
+      "short": "B·Data-viz",
+      "catname": "Semantic · cluster B · editorial data displays rendered with LPChartElements",
+      "blurb": "Data visualizations built for editorial judgement rather than generic dashboards."
+    },
+    {
+      "key": "c",
+      "label": {
+        "en": "Stories & campaigns",
+        "zh": "故事与活动"
+      },
+      "short": "C·Story/Camp",
+      "catname": "Semantic · cluster C · presentation: paged deck and long-page stories",
+      "blurb": "Componentized story formats with selectable text, data bindings, controlled actions, and telemetry."
+    },
+    {
+      "key": "d",
+      "label": {
+        "en": "Social",
+        "zh": "社交互动"
+      },
+      "short": "D·Social",
+      "catname": "Semantic · cluster D · governed social modules with schema-level disclaimers",
+      "blurb": "Polls, stance blocks, featured comments, and share cards for structured reader engagement."
+    },
+    {
+      "key": "e",
+      "label": {
+        "en": "Commerce & ads",
+        "zh": "商业与广告"
+      },
+      "short": "E·Commerce",
+      "catname": "Semantic · cluster E · editorial ad layouts with compliance disclosure triad",
+      "blurb": "Inline ads, sponsorships, commerce modules, and source provenance panels pairing monetization with trust."
+    }
+  ]
+}

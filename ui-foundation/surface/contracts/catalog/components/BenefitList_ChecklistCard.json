@@ -1,0 +1,70 @@
+{
+  "id": "S20",
+  "family": "BenefitList",
+  "role": "variant",
+  "name": "ChecklistCard",
+  "cn": "状态清单卡",
+  "type": "semantic",
+  "cluster": "b",
+  "archetype": "data_viz",
+  "printSize": {
+    "mode": "rows",
+    "itemCountPath": "/items",
+    "rowsPerItem": 4,
+    "headerLines": 4,
+    "clamp": {
+      "title": 2,
+      "itemLabel": 2,
+      "owner": 1,
+      "summary": 2
+    },
+    "note": "Calibrated on bilingual English/Chinese samples: each status row with its badge, 2 lines of item text, and vertical padding needs 4 baseline rows; headerLines 4 covers the heading area and 2-line summary. Item text past line 2 clamps without growing height; badge and owner stay 1 line."
+  },
+  "events": "visible_50",
+  "contract": {
+    "properties": {
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "heading": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "series": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "summary": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "unit": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "value": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      }
+    },
+    "required": [
+      "component"
+    ],
+    "dataShapes": {}
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

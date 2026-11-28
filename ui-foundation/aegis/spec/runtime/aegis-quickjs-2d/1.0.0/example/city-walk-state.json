@@ -1,0 +1,12 @@
+{
+  "revision": 0,
+  "inputs": {
+    "places": [
+      {"id":"coffee","label":"Weekenders Coffee","labelZh":"周末咖啡馆","kind":"Coffee","kindZh":"咖啡","duration":"45 min","durationZh":"45 分钟","hours":"09:00–17:00","description":"Start slowly with a coffee in a quiet courtyard, tucked away from the main street.","descriptionZh":"在远离主街的小庭院里喝杯咖啡，慢慢开始今天的散步。"},
+      {"id":"garden","label":"Murin-an Garden","labelZh":"无邻菴庭园","kind":"Garden","kindZh":"庭园","duration":"60 min","durationZh":"60 分钟","hours":"09:00–17:00","description":"Follow the stream through a peaceful garden, with time to sit and enjoy the mountain views.","descriptionZh":"沿着溪水走进安静的庭园，留一点时间坐下来，看看远处的山。"},
+      {"id":"museum","label":"Kyoto City Art Museum","labelZh":"京都市美术馆","kind":"Art","kindZh":"艺术","duration":"90 min","durationZh":"90 分钟","hours":"10:00–18:00","description":"Spend an unhurried afternoon with art and architecture, a short walk from the garden.","descriptionZh":"从庭园步行来到美术馆，把午后留给艺术与建筑。"}
+    ],
+    "selectedPlaceId": "coffee",
+    "itinerary": []
+  }
+}

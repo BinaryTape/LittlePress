@@ -1,0 +1,106 @@
+{
+  "entry": "compile_answer_artifact",
+  "expected": {
+    "ok": {
+      "artifact_id": "answer.7bf65895bb59a1b1d8853778b168a9f1",
+      "authoring": {
+        "id": "littlepress.answer-markdown",
+        "version": "0.1"
+      },
+      "catalog": {
+        "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "version": "1.0.0"
+      },
+      "contract_version": "1.0",
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "三种还款方式怎么选"
+                  }
+                ],
+                "headingLevel": 2,
+                "id": "b1",
+                "role": "heading"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "按你给的条件，贷款 "
+                  },
+                  {
+                    "marks": [
+                      "bold"
+                    ],
+                    "text": "¥800,000"
+                  },
+                  {
+                    "text": "、期限"
+                  }
+                ],
+                "id": "b2",
+                "role": "body",
+                "streaming": true
+              }
+            ],
+            "dataModel": {
+              "runtimeState": {
+                "answerState": "streaming"
+              }
+            },
+            "surfaceId": "ans_mortgage"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "protocol": {
+        "media_type": "application/a2ui+json",
+        "schema": "agent_to_renderer",
+        "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+        "version": "v1.0"
+      },
+      "request_id": "req_mortgage_41",
+      "revision": 41,
+      "run_id": "compile.7bf65895bb59a1b1d8853778b168a9f1",
+      "source": {
+        "id": "littlepress.answer-compiler",
+        "version": "0.1"
+      },
+      "surface_id": "ans_mortgage"
+    }
+  },
+  "input": {
+    "actions": [],
+    "answer": "## 三种还款方式怎么选\n\n按你给的条件，贷款 **¥800,000**、期限 `",
+    "contract_version": "1.0",
+    "data": {
+      "a": 1
+    },
+    "done": false,
+    "format": "markdown",
+    "locale": "en-US",
+    "request_id": "req_mortgage_41",
+    "revision": 41,
+    "surface_id": "ans_mortgage",
+    "widget": null
+  }
+}

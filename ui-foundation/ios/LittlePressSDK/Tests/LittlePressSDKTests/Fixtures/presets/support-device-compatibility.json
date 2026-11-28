@@ -1,0 +1,396 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.4524bd53c5caa77ba9f0302eade397a32b807b01fee965013be3c11900398489",
+  "request_id": "saved.request.4524bd53c5caa77ba9f0302eade397a32b807b01fee965013be3c11900398489",
+  "run_id": "saved.run.4524bd53c5caa77ba9f0302eade397a32b807b01fee965013be3c11900398489",
+  "surface_id": "widget.support-device-compatibility.ec46b5cf69",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.support-device-compatibility.ec46b5cf69",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "One device works, one partly works, one is unknown",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "text_07",
+              "card_08",
+              "title_16",
+              "result_list_17",
+              "card_18"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03",
+              "button_06"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": "Compatibility review",
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": "One device works, one partly works, one is unknown",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_06",
+            "component": "LPButton_Default",
+            "label": "Open compatibility list",
+            "intent": "ghost",
+            "tapAction": {
+              "event": {
+                "name": "catalog.compatibility.open",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "support-device-compatibility"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_07",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_08",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "standard",
+            "children": [
+              "column_09"
+            ]
+          },
+          {
+            "id": "column_09",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_10",
+              "row_11"
+            ]
+          },
+          {
+            "id": "title_10",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Aria Mesh AX3000 (3-pack)",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "row_11",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "md",
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "children": [
+              "stat_12",
+              "stat_13",
+              "stat_14",
+              "stat_15"
+            ]
+          },
+          {
+            "id": "stat_12",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "/data/v1"
+            },
+            "label": "Wi-Fi",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "stat_13",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "/data/v2"
+            },
+            "label": "WAN",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "stat_14",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "/data/v3"
+            },
+            "label": "Backhaul",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "stat_15",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "/data/v4"
+            },
+            "label": "Firmware",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_16",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Existing devices",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_17_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "device"
+            },
+            "title": {
+              "path": "device"
+            },
+            "subtitle": {
+              "path": "compatibility"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_17",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_17_item",
+              "path": "/data/v5"
+            }
+          },
+          {
+            "id": "card_18",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_19"
+            ]
+          },
+          {
+            "id": "column_19",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_20",
+              "text_21",
+              "chip_22",
+              "text_23"
+            ]
+          },
+          {
+            "id": "title_20",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Recommended setup",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_21",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v6"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_22",
+            "component": "LPChip_Default",
+            "label": "No replacement required",
+            "tone": "positive",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_23",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v7"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Aria works with your ISP router in bridge mode. The old TP-Link can only be a wired access point, and there is no data for the powerline adapters.",
+            "v1": "Wi-Fi 6",
+            "v2": "1 GbE",
+            "v3": "Wireless or Ethernet",
+            "v4": "2.4.18",
+            "v5": [
+              {
+                "compatibility": "works",
+                "device": "ISP router · Huawei HG8145X6"
+              },
+              {
+                "compatibility": "partial",
+                "device": "TP-Link Archer C7 (v2, 2015)"
+              },
+              {
+                "compatibility": "unknown",
+                "device": "Unknown powerline adapters"
+              }
+            ],
+            "v6": "Start with the ISP router in bridge mode and three Aria nodes. Keep the Archer unplugged unless a wired room still has weak coverage.",
+            "v7": "The brand and model printed on the powerline adapters"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "support-device-compatibility"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

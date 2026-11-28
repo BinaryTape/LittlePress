@@ -1,0 +1,103 @@
+{
+  "contract_version": "1.0",
+  "request_id": "req_form_list_overlap",
+  "actions": {
+    "allowed": [
+      {
+        "name": "save",
+        "label": "save",
+        "risk": "low",
+        "loading_behavior": "component",
+        "invokes_model": false,
+        "payload_schema": {
+          "type": "object",
+          "properties": {
+            "qty": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "qty"
+          ],
+          "additionalProperties": false
+        },
+        "payload_bindings": {
+          "qty": {
+            "source": "data",
+            "path": "/items/0/qty"
+          }
+        }
+      },
+      {
+        "name": "order",
+        "label": "order",
+        "risk": "low",
+        "loading_behavior": "component",
+        "invokes_model": false,
+        "payload_schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "id",
+            "qty"
+          ],
+          "additionalProperties": false
+        },
+        "payload_bindings": {
+          "id": {
+            "source": "item",
+            "path": "/id"
+          },
+          "qty": {
+            "source": "item",
+            "path": "/qty"
+          }
+        }
+      }
+    ],
+    "required": [
+      "save",
+      "order"
+    ]
+  },
+  "locale": "en",
+  "footprint": "narrow",
+  "state": "success",
+  "chrome": {
+    "frame": "none",
+    "section_dividers": "none",
+    "item_dividers": "none"
+  },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/base",
+      "version": "0.1"
+    },
+    "capabilities": []
+  },
+  "question": "Update the first order quantity.",
+  "data": {
+    "items": [
+      {
+        "id": "a",
+        "title": "A",
+        "qty": 1,
+        "secret": "SECRET-q1"
+      },
+      {
+        "id": "b",
+        "title": "B",
+        "qty": 2
+      }
+    ]
+  }
+}

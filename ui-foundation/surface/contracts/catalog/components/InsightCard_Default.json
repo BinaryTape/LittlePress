@@ -1,0 +1,119 @@
+{
+  "id": "S11",
+  "role": "exp",
+  "name": "InsightCard",
+  "cn": "观点卡",
+  "type": "semantic",
+  "cluster": "a",
+  "archetype": "card_group",
+  "printSize": {
+    "mode": "fixed",
+    "footprints": [
+      {
+        "id": "w3r3",
+        "colSpan": 3,
+        "rowSpan": 3,
+        "textBudget": {
+          "kicker": 1,
+          "heading": 2,
+          "body": 5,
+          "totalLines": 8
+        }
+      },
+      {
+        "id": "w4r3",
+        "colSpan": 4,
+        "rowSpan": 3,
+        "textBudget": {
+          "kicker": 1,
+          "heading": 2,
+          "body": 5,
+          "totalLines": 8
+        }
+      },
+      {
+        "id": "w6r2",
+        "colSpan": 6,
+        "rowSpan": 2,
+        "textBudget": {
+          "kicker": 1,
+          "heading": 2,
+          "body": 5,
+          "totalLines": 8
+        }
+      },
+      {
+        "id": "w8r2",
+        "colSpan": 8,
+        "rowSpan": 2,
+        "textBudget": {
+          "kicker": 1,
+          "heading": 2,
+          "body": 5,
+          "totalLines": 8
+        }
+      },
+      {
+        "id": "w12r2",
+        "colSpan": 12,
+        "rowSpan": 2,
+        "textBudget": {
+          "kicker": 1,
+          "heading": 2,
+          "body": 5,
+          "totalLines": 8
+        }
+      }
+    ],
+    "clamp": {
+      "kicker": 1,
+      "heading": 2,
+      "body": 5
+    },
+    "note": "Calibrated on bilingual English/Chinese samples: 3-4 columns need 3 module rows and 6-12 columns need 2 module rows to fit kicker, heading, and argument body. All five variants share the same skeleton tier and differ only in kicker wording and tone (heading clamps to 2 lines, body to 5 lines); the 1-row tier that cannot fit the minimum skeleton is no longer kept."
+  },
+  "events": "visible_50",
+  "contract": {
+    "properties": {
+      "body": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "heading": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "variant": {
+        "type": "string",
+        "enum": [
+          "finding",
+          "tension",
+          "takeaway",
+          "opportunity",
+          "warning"
+        ],
+        "default": "finding"
+      }
+    },
+    "required": [
+      "component",
+      "heading"
+    ],
+    "dataShapes": {}
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

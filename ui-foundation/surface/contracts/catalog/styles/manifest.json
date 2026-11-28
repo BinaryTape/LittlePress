@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "atlas-style-manifest-v1",
+  "labels": {
+    "neutral": {"en": "Neutral", "zh": "Neutral"},
+    "editorial": {"en": "Editorial", "zh": "Editorial"},
+    "minimal": {"en": "Minimal", "zh": "Minimal"},
+    "system": {"en": "System", "zh": "System"},
+    "m3": {"en": "Tonal", "zh": "Tonal"}
+  },
+  "canonicalOrder": [
+    "neutral",
+    "editorial",
+    "minimal",
+    "system",
+    "m3"
+  ],
+  "sources": {
+    "common": "common.json",
+    "packs": "packs/{id}.json"
+  },
+  "outputs": {
+    "canonical": "../generated/packs.css"
+  }
+}

@@ -1,0 +1,256 @@
+{
+  "id": "M29",
+  "role": "foundation",
+  "name": "LPRichText",
+  "cn": "富文本段落",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "text_section",
+  "events": "visible_50",
+  "baseCatalog": {
+    "name": "lp.rich-text",
+    "wire_name": "LPRichText_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": [
+            "display",
+            "title",
+            "heading",
+            "body",
+            "caption"
+          ]
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "muted",
+            "accent",
+            "info",
+            "positive",
+            "warning",
+            "danger"
+          ]
+        },
+        "align": {
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ]
+        },
+        "content": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 400,
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "marks": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "bold",
+                    "italic",
+                    "underline",
+                    "strikethrough",
+                    "code"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "action": {
+                "type": "object",
+                "properties": {
+                  "functionCall": {
+                    "type": "object",
+                    "properties": {
+                      "call": {
+                        "const": "openUrl"
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "url"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "call",
+                      "args"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "functionCall"
+                ],
+                "additionalProperties": false
+              },
+              "math": {
+                "type": "object",
+                "properties": {
+                  "tex": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "geometry": {
+                    "type": "object",
+                    "properties": {
+                      "width": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 200
+                      },
+                      "height": {
+                        "type": "number",
+                        "minimum": -50,
+                        "maximum": 50
+                      },
+                      "depth": {
+                        "type": "number",
+                        "minimum": -50,
+                        "maximum": 50
+                      },
+                      "paths": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 131072,
+                        "pattern": "^(?:f(?: [ML] -?\\d+(?:\\.\\d+)? -?\\d+(?:\\.\\d+)?| C(?: -?\\d+(?:\\.\\d+)?){6}| Z)+|g [A-Za-z0-9]+-[A-Za-z]+\\.[0-9a-f]{1,6} -?\\d+(?:\\.\\d+)? -?\\d+(?:\\.\\d+)?(?: -?\\d+(?:\\.\\d+)?)?)(?:\\|(?:f(?: [ML] -?\\d+(?:\\.\\d+)? -?\\d+(?:\\.\\d+)?| C(?: -?\\d+(?:\\.\\d+)?){6}| Z)+|g [A-Za-z0-9]+-[A-Za-z]+\\.[0-9a-f]{1,6} -?\\d+(?:\\.\\d+)? -?\\d+(?:\\.\\d+)?(?: -?\\d+(?:\\.\\d+)?)?))*$"
+                      },
+                      "glyphs": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "const": "/answer/glyphs"
+                          }
+                        },
+                        "required": [
+                          "path"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "width",
+                      "height",
+                      "depth",
+                      "paths"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "tex",
+                  "geometry"
+                ],
+                "additionalProperties": false
+              },
+              "cite": {
+                "type": "object",
+                "properties": {
+                  "sourceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "index": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 64
+                  },
+                  "sources": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "const": "/answer/sources"
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "sourceId",
+                  "index",
+                  "sources"
+                ],
+                "additionalProperties": false
+              },
+              "entity": {
+                "type": "object",
+                "properties": {
+                  "entityId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "entities": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "const": "/answer/entities"
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "entityId",
+                  "entities"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "headingLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "streaming": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "role",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "inline-marks",
+      "text-selection"
+    ],
+    "fallback": "replace_with_text"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

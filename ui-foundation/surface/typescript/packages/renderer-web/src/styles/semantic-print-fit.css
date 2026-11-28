@@ -1,0 +1,183 @@
+/* ---------- D-30 widget sizes: enforced child boxes + standard clamps ---------- */
+
+/* Declared children clip at their exact engine-issued height; the elastic
+   (prose) child takes whatever the slot has left. */
+.a2ui-print-slot .a2ui-print-sized { flex: none; overflow: hidden; min-height: 0; }
+.a2ui-print-slot .a2ui-print-elastic { flex: 1 1 auto; overflow: hidden; }
+
+/* Inside an enforced box the media stretches to the box, not to its aspect. */
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-figure {
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-figure .lp-media {
+  aspect-ratio: auto !important;
+  height: 100%;
+  min-height: 0;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-hero { height: 100%; min-height: 0; }
+
+/* Editorial cards with media keep the governed text anatomy and let the
+   image absorb the remaining footprint. Without this row program a natural
+   feature aspect ratio pushes the dek outside otherwise valid MAG-08 cards. */
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-editorial-card:has(> .lp-media) {
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto auto auto auto;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-editorial-card:has(> .lp-media) > .lp-media {
+  aspect-ratio: auto !important;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Chart footprints reserve labels and captions first; the plotted area owns
+   the remaining rectangle and must shrink instead of silently escaping it. */
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-radar {
+  height: 100%;
+  min-height: 0;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-radar {
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-radar-visual {
+  min-height: 0;
+  overflow: hidden;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-radar-visual svg {
+  width: 100%;
+  height: 100%;
+  /* The flow radar caps its box so the axis names keep the size they were
+     measured at; a fixed print box sizes the drawing itself instead. */
+  max-width: none;
+  max-height: none;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-quadrant-plot {
+  height: 100%;
+  min-height: 0;
+}
+
+/* Inner clamp target inside a padded shell (pill / input / poll label): the
+   shell keeps its own display and padding; only this unpadded span clamps, so
+   a cut line has no padding band to leak into. */
+.lp-clamp-inner { display: block; width: 100%; min-width: 0; }
+
+/* Standard print clamps (Atlas printSize clamp vocabulary, common parts):
+   short text never grows its widget — it truncates. */
+.a2ui-print-page [data-print-policy="clamp"][style*="--print-clamp-lines"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--print-clamp-lines);
+  overflow: hidden;
+}
+.a2ui-print-page .lp-kicker { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.a2ui-print-page .lp-title,
+.a2ui-print-page .lp-display { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.a2ui-print-page .lp-dek { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.a2ui-print-page .lp-caption { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* Compliance and governance copy is never shortened by a generic text role.
+   Its fixed owner may still clip it, which the slot-fit report treats as a
+   blocking protected-hidden failure. */
+.a2ui-print-page [data-print-policy="protected"] {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+/* Keep host-sized Widget spacing overrides after the shared sizing rules. */
+.a2ui-surface[data-surface-type="chat_widget"] .lp-chip {
+  align-self: flex-start;
+}
+
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row {
+  display: grid;
+  grid-template-columns: var(--metric-columns, repeat(auto-fit, minmax(96px, 1fr)));
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+  padding: 12px;
+  background: var(--surface-2);
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric {
+  min-width: 0;
+  padding: 0 10px;
+  align-content: start;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-stat-num {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric[data-emphasis="primary"] .lp-stat-num { color: var(--ink); }
+/* A pack's stat face can be wider than a cell: Editorial's set "$18,420" over its
+   neighbour in a two-column strip. 1em is the pack's own size, so a value that
+   fits is drawn exactly as before; 0.6em is the measured width of one bold
+   tabular character. The count is the strip's longest value, and the cell that
+   starts a row gives back the 10px of padding it does not carry, so every cell of
+   one strip measures the same room and keeps one size. A wider primary cell
+   scales its own width back to the narrowest cell's before measuring. */
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric { container-type: inline-size; }
+.a2ui-surface[data-surface-type="chat_widget"] .lp-stat-fit {
+  display: inline-block;
+  font-size: min(1em, calc(((100cqi + 20px - var(--lp-stat-inset, 0px)) * var(--lp-stat-scale, 1) - 20px) / (var(--lp-stat-chars, 1) * 0.6)));
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-stat-num.is-very-long {
+  font-size: 20px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row .lp-metric:first-child {
+  padding-left: 0;
+  --lp-stat-inset: 10px;
+}
+
+/* Six to ten KPIs is what a marketing daily carries, so the strip wraps instead of
+   squeezing a track per cell into one line. Four across, two on a narrow card; the
+   cell that starts a row drops the hairline it would otherwise carry on its left. */
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row.wraps {
+  row-gap: 14px;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row.wraps .lp-metric:nth-child(4n + 1) {
+  padding-left: 0;
+  --lp-stat-inset: 10px;
+  border-left: 0;
+}
+
+@container (max-width: 430px) {
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row.wraps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row.wraps .lp-metric:nth-child(odd) {
+    padding-left: 0;
+    --lp-stat-inset: 10px;
+    border-left: 0;
+  }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row:has(.lp-metric:nth-child(2):last-child):has(.lp-stat-num.is-long) .lp-stat-num,
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row:has(.lp-metric:nth-child(3):last-child):has(.lp-stat-num.is-long) .lp-stat-num {
+    font-size: 20px;
+    line-height: 1.15;
+  }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row:has(.lp-metric:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row:has(.lp-metric:nth-child(4)) .lp-metric:nth-child(odd) {
+    padding-left: 0;
+    --lp-stat-inset: 10px;
+    border-left: 0;
+  }
+}
+
+@container (max-width: 340px) {
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric:nth-child(odd) {
+    padding-left: 0;
+    --lp-stat-inset: 10px;
+    border-left: 0;
+  }
+}

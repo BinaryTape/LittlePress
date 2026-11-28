@@ -1,0 +1,305 @@
+{
+  "contractVersion": "0.1",
+  "description": "Shared acceptance sample for Atlas prose, quote, and transcript components (LedeParagraph_EditorialLede, BodySection_BodyProse, BodySection_NumberedSection, PullQuote_PullQuote, PullQuote_QuoteWall, TranscriptExcerpt_Default). Web, Compose and SwiftUI renderers verify the same SurfaceArtifact, indexed actions, drop-cap guard, and missing-content fallback behavior.",
+  "surface": {
+    "contract_version": "1.0",
+    "artifact_id": "artifact_atlas_prose_001",
+    "request_id": "req_atlas_prose_001",
+    "run_id": "run_atlas_prose_001",
+    "surface_id": "atlas-prose",
+    "revision": 0,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/littlepress-atlas",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "atlas-prose",
+          "catalogId": "https://littlepress.ai/catalogs/littlepress-atlas",
+          "sendDataModel": true,
+          "metadata": {
+            "extensions": {
+              "littlepress": {
+                "footprint": "medium",
+                "frame": "none"
+              }
+            }
+          },
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "children": [
+                "lede_harbor",
+                "numbered_chapter",
+                "prose_dispatch",
+                "pullquote_pilot",
+                "quote_wall_riders",
+                "transcript_hearing"
+              ]
+            },
+            {
+              "id": "lede_harbor",
+              "component": "LedeParagraph_EditorialLede",
+              "text": "Before sunrise reaches the drydocks, three electric ferries slide quietly past the breakwater carrying bakers, nurses, and bridge mechanics across the bay.",
+              "dropcap": true
+            },
+            {
+              "id": "numbered_chapter",
+              "component": "BodySection_NumberedSection",
+              "number": "01",
+              "kicker": "Morning Shift",
+              "title": "How battery swaps replaced diesel idling at Pier Nine",
+              "body": "Crews now dock for six minutes between runs while automated cranes lift depleted packs into temperature-controlled bays.",
+              "accessibility": {
+                "label": "Chapter one: Morning Shift"
+              }
+            },
+            {
+              "id": "prose_dispatch",
+              "component": "BodySection_BodyProse",
+              "crosshead": "Field Notes",
+              "paragraphs": {
+                "path": "/data/proseParagraphs"
+              }
+            },
+            {
+              "id": "pullquote_pilot",
+              "component": "PullQuote_PullQuote",
+              "text": "When the engines went silent, you could finally hear gulls over the bow wake again.",
+              "attribution": "Captain Nora Reyes · Harbor Ferry Line",
+              "shareAction": {
+                "event": {
+                  "name": "quote.share",
+                  "context": {
+                    "quoteId": "reyes-gulls-01",
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "quote_wall_riders",
+              "component": "PullQuote_QuoteWall",
+              "items": [
+                {
+                  "text": "My twenty-minute boat ride is now the quietest part of my entire week.",
+                  "source": "Hannah Cho",
+                  "timestamp": "01:42"
+                },
+                {
+                  "text": "Docking takes half the fuel budget we spent three winters ago.",
+                  "source": "Tomasz Zielinski",
+                  "timestamp": "04:15"
+                }
+              ],
+              "itemAction": {
+                "event": {
+                  "name": "audio.seek",
+                  "context": {
+                    "clipId": "harbor-voices",
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low"
+                    }
+                  }
+                }
+              },
+              "accessibility": {
+                "label": "Commuter quote wall"
+              }
+            },
+            {
+              "id": "transcript_hearing",
+              "component": "TranscriptExcerpt_Default",
+              "items": [
+                {
+                  "timestamp": "00:18",
+                  "speaker": "Elena Morales",
+                  "text": "Off-peak headway dropped from forty minutes to fifteen once the second charger came online."
+                },
+                {
+                  "timestamp": "00:54",
+                  "speaker": "Kenji Sato",
+                  "text": "Winter ice buildup on the ramp still requires manual clearing before the 5:15 departure."
+                }
+              ],
+              "itemAction": {
+                "event": {
+                  "name": "transcript.jump",
+                  "context": {
+                    "recordingId": "port-hearing-oct",
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low"
+                    }
+                  }
+                }
+              },
+              "accessibility": {
+                "label": "Port authority hearing transcript"
+              }
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "proseParagraphs": [
+                "Harbor engineers spent two winters measuring wave drag before locking in the catamaran hull profile.",
+                "Ticket fares stayed flat after municipal bonds covered the shore-side charging substations."
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "components": [
+    "LedeParagraph_EditorialLede",
+    "BodySection_NumberedSection",
+    "BodySection_BodyProse",
+    "PullQuote_PullQuote",
+    "PullQuote_QuoteWall",
+    "TranscriptExcerpt_Default"
+  ],
+  "expectedActions": [
+    {
+      "componentId": "pullquote_pilot",
+      "actionKey": "shareAction",
+      "trigger": "button",
+      "buttonLabel": "Share quote",
+      "index": null,
+      "name": "quote.share",
+      "kind": "event",
+      "payload": {
+        "quoteId": "reyes-gulls-01"
+      },
+      "metadata": {
+        "handler": "host",
+        "risk": "low"
+      }
+    },
+    {
+      "componentId": "quote_wall_riders",
+      "actionKey": "itemAction",
+      "trigger": "quoteTimestamp:0",
+      "buttonLabel": "01:42",
+      "index": 0,
+      "name": "audio.seek",
+      "kind": "event",
+      "payload": {
+        "clipId": "harbor-voices",
+        "index": 0
+      },
+      "metadata": {
+        "handler": "host",
+        "risk": "low"
+      }
+    },
+    {
+      "componentId": "quote_wall_riders",
+      "actionKey": "itemAction",
+      "trigger": "quoteTimestamp:1",
+      "buttonLabel": "04:15",
+      "index": 1,
+      "name": "audio.seek",
+      "kind": "event",
+      "payload": {
+        "clipId": "harbor-voices",
+        "index": 1
+      },
+      "metadata": {
+        "handler": "host",
+        "risk": "low"
+      }
+    },
+    {
+      "componentId": "transcript_hearing",
+      "actionKey": "itemAction",
+      "trigger": "transcriptTimestamp:0",
+      "buttonLabel": "00:18",
+      "index": 0,
+      "name": "transcript.jump",
+      "kind": "event",
+      "payload": {
+        "recordingId": "port-hearing-oct",
+        "index": 0
+      },
+      "metadata": {
+        "handler": "host",
+        "risk": "low"
+      }
+    },
+    {
+      "componentId": "transcript_hearing",
+      "actionKey": "itemAction",
+      "trigger": "transcriptTimestamp:1",
+      "buttonLabel": "00:54",
+      "index": 1,
+      "name": "transcript.jump",
+      "kind": "event",
+      "payload": {
+        "recordingId": "port-hearing-oct",
+        "index": 1
+      },
+      "metadata": {
+        "handler": "host",
+        "risk": "low"
+      }
+    }
+  ],
+  "missingContentCases": [
+    {
+      "id": "missing_lede",
+      "component": "LedeParagraph_EditorialLede",
+      "props": {
+        "dropcap": true
+      }
+    },
+    {
+      "id": "missing_numbered",
+      "component": "BodySection_NumberedSection",
+      "props": {
+        "number": "01",
+        "kicker": "Empty chapter"
+      }
+    },
+    {
+      "id": "missing_prose",
+      "component": "BodySection_BodyProse",
+      "props": {
+        "crosshead": "Field Notes"
+      }
+    },
+    {
+      "id": "missing_pullquote",
+      "component": "PullQuote_PullQuote",
+      "props": {
+        "attribution": "Unattributed"
+      }
+    },
+    {
+      "id": "missing_quote_wall",
+      "component": "PullQuote_QuoteWall",
+      "props": {}
+    },
+    {
+      "id": "missing_transcript",
+      "component": "TranscriptExcerpt_Default",
+      "props": {}
+    }
+  ]
+}

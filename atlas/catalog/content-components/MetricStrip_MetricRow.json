@@ -1,0 +1,132 @@
+{
+  "id": "S14",
+  "componentType": "content",
+  "ref": "Editorial reference <b>94/88/76/69 strip</b> (signal_stack family)",
+  "desc": "几个大数字并排的指标条，每格一个数值和一行说明，用来摆出作者手动挑选出来的关键数字，不是实时仪表盘。可以用来展示文章或报告开头的关键数字、评测的分项得分，或者战报和成绩单的摘要。",
+  "descEn": "A strip of large numbers side by side, one value and one label per cell, used to display key numbers chosen by hand by the author — not a live dashboard. Use it for the lead numbers at the top of an article or report, a review's score breakdown, or a match report and scorecard summary.",
+  "bindings": "metrics[value·label](1-12)← /data/metrics",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "metrics",
+          "component": "MetricStrip_MetricRow",
+          "heading": "This week",
+          "items": {
+            "path": "/metrics"
+          },
+          "caption": {
+            "path": "/asOf"
+          }
+        }
+      ],
+      "data": {
+        "metrics": [
+          {
+            "id": "revenue",
+            "label": "Revenue",
+            "value": "$48.2k",
+            "emphasis": "primary",
+            "icon": "trending-up"
+          },
+          {
+            "id": "orders",
+            "label": "Orders",
+            "value": 1284,
+            "icon": "shopping-cart"
+          },
+          {
+            "id": "refunds",
+            "label": "Refunds",
+            "value": 37,
+            "icon": "receipt"
+          }
+        ],
+        "asOf": "Updated Monday 09:00"
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "指标格，每格一个大数字。每项写 `value`（文字或数字）和 `label` 说明；数字会像图表一样加千位逗号、负数用减号“−”，文字照写的样子显示。可选 `emphasis: \"primary\"` 让这一格宽一些（1.22 倍），可选 `icon` 画一个小图标。",
+        "en": "The cells, one large number each. Each item has a `value` (text or a number) and a `label`; a number gets thousands commas and a true minus sign \"−\" the way charts print it, and text is shown exactly as written. Optional `emphasis: \"primary\"` makes that cell wider (1.22 times), and an optional `icon` draws a small icon."
+      },
+      "heading": {
+        "zh": "指标条上方的标题。不写就不显示。",
+        "en": "The heading above the strip. Nothing is drawn when it is absent."
+      },
+      "caption": {
+        "zh": "指标条下面的一行小字，比如数据时间。不写就不显示。",
+        "en": "One small line under the strip, such as when the data was taken. Nothing is drawn when it is absent."
+      },
+      "title": {
+        "zh": "Compose 和 SwiftUI 在没写 `heading` 时把它当标题，Web 不读取它。标题请写在 `heading`。",
+        "en": "Compose and SwiftUI use it as the heading when `heading` is absent; Web does not read it. Put the heading in `heading`."
+      },
+      "kicker": {
+        "zh": "标题上方的一行小字，用大写字母和强调色（高亮色，不是品牌色）显示。三个平台都会画。",
+        "en": "A small line of text above the heading, shown in uppercase and the highlight colour (not a brand colour). All three platforms draw it."
+      },
+      "unit": {
+        "zh": "整条指标共用的一个单位，用小字写在指标条右上方，不拼进数字。三个平台都会画；Widget 不会写它。各格单位不同时，写进各自的 `value` 或 `label`。",
+        "en": "One unit shared by every cell, written small at the top right of the strip and never joined to the numbers. All three platforms draw it; the Widget never writes it. When the cells differ, put the unit in each cell's `value` or `label`."
+      },
+      "label": {
+        "zh": "每格的说明写在 `items` 里。Web、Compose、SwiftUI 都不读取这个字段。",
+        "en": "Put each cell's label in `items`. None of the renderers (Web, Compose, SwiftUI) read this field."
+      },
+      "value": {
+        "zh": "每格的数值写在 `items` 里。Web、Compose、SwiftUI 都不读取这个字段。",
+        "en": "Put each cell's value in `items`. None of the renderers (Web, Compose, SwiftUI) read this field."
+      },
+      "series": {
+        "zh": "Web、Compose、SwiftUI 都不读取它。",
+        "en": "None of the renderers (Web, Compose, SwiftUI) read it."
+      },
+      "tapAction": {
+        "zh": "当用户点按整个组件时触发的动作。可以设置，但 Web、Compose、SwiftUI 目前都还没有接上点按事件。",
+        "en": "The action to run when the user taps the whole component. You can set this, but none of the renderers (Web, Compose, SwiftUI) currently detect taps on the component."
+      }
+    },
+    "limits": [
+      {
+        "zh": "这些数字是作者预先算好的结论，不会实时刷新，也不会换算单位或四舍五入。JSON 数字由渲染器加千位逗号（`1284` 显示成“1,284”，`-98` 显示成“−98”）；`\"$48.2k\"`、`\"0.03%\"` 这样的文字照写的样子显示。",
+        "en": "The numbers are conclusions worked out by the author ahead of time: they are never refreshed live, converted or rounded. The renderers add thousands commas to a JSON number (`1284` shows as \"1,284\", `-98` as \"−98\"); text such as `\"$48.2k\"` or `\"0.03%\"` is shown exactly as written."
+      },
+      {
+        "zh": "`emphasis` 是作者手动标记的，不是根据数值算出来的；作用主要是让这一格变宽。",
+        "en": "`emphasis` is marked by hand by the author, not computed from the values; its main effect is to make that cell wider."
+      },
+      {
+        "zh": "格子放不下一行时换行，不截断。Web 宽卡片每行最多 4 格、窄卡片 2 格；Compose 和 SwiftUI 按宽度和数字长度决定每行 2 到 4 格。",
+        "en": "Cells wrap onto new rows rather than being cut. Web puts at most 4 per row on a wide card and 2 on a narrow one; Compose and SwiftUI pick 2 to 4 per row from the width and the length of the numbers."
+      },
+      {
+        "zh": "Widget 由 `ui-metric-group` 生成它，只写 `items`、`heading` 和 `caption`；记录、事件和选项应该用结果列表，不要塞进指标条。",
+        "en": "The Widget generates it from `ui-metric-group`, writing only `items`, `heading` and `caption`. Records, events and options belong in a result list, not in a metric strip."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "三指标条",
+      "titleEn": "Three-metric strip",
+      "note": "三个指标格并排显示，例如 94、88、76 这样的数字；格子之间用一条很细的分隔线隔开。",
+      "noteEn": "Three metric cells side by side, showing numbers such as 94, 88, and 76; the cells are separated by a very thin divider line.",
+      "htmlFile": "content-components/examples/S14-0-html.html"
+    },
+    {
+      "title": "单个指标的大数字加脚注",
+      "titleEn": "Single large metric plus footnote",
+      "note": "结论放在最前面：一个数字撑起整块内容。",
+      "noteEn": "The conclusion comes first: one number carries an entire block of content.",
+      "htmlFile": "content-components/examples/S14-1-html.html"
+    },
+    {
+      "title": "压力测试：极端数字宽度",
+      "titleEn": "Stress test: extreme number widths",
+      "note": "示例数字为 1,234,567、0.03%、−98：大数字不换行，负值和百分比对齐显示，说明文字会自动收缩。",
+      "noteEn": "Example numbers: 1,234,567, 0.03%, and −98. Large numbers never wrap, negative values and percentages stay aligned, and the label shrinks to fit.",
+      "htmlFile": "content-components/examples/S14-2-html.html"
+    }
+  ]
+}

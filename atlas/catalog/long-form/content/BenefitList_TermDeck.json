@@ -1,0 +1,105 @@
+{
+  "id": "S9",
+  "componentType": "blocks",
+  "ref": "Key-concepts deck reference: numbered term + explanation flip cards",
+  "desc": "把长文里的概念做成一组卡片：每张一个术语和一句解释，方便扫读和复习。可以用来整理深度文章里的关键概念、行业报告的术语表，或者播客的背景知识卡片。",
+  "descEn": "Turns the concepts in a long article into a set of cards: each one has a term and a one-line explanation, made for skimming and review. Use it for the key concepts in an in-depth article, a glossary for an industry report, or background-knowledge cards for a podcast.",
+  "bindings": "terms[]{index · term · brief · detail} ← /data/terms",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "terms",
+          "component": "BenefitList_TermDeck",
+          "kicker": "Key terms",
+          "heading": "Words from this story",
+          "items": {
+            "path": "/terms"
+          }
+        }
+      ],
+      "data": {
+        "terms": [
+          {
+            "title": "Loading bay",
+            "body": "A kerb space kept for deliveries at set hours."
+          },
+          {
+            "title": "Parklet",
+            "body": "A small public seating area built in a former parking space."
+          },
+          {
+            "title": "Car-free zone",
+            "body": "Streets where private cars may not drive or park."
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "术语卡列表，每项一张卡。每项写 `title` 术语，加一句 `body` 解释；没有 `body` 时改用 `detail`。",
+        "en": "The term cards, one per item. Each item has the `title` term and a one-line `body`; when `body` is absent, `detail` is shown instead."
+      },
+      "kicker": {
+        "zh": "卡组上方的小眉题。不写就不显示。",
+        "en": "A small overline above the deck. Nothing is drawn when it is absent."
+      },
+      "heading": {
+        "zh": "卡组的标题。不写就不显示。",
+        "en": "The deck's title. Nothing is drawn when it is absent."
+      },
+      "itemAction": {
+        "zh": "点按卡片时应该翻出详解，但 Web 不读取它，写了也不会显示。",
+        "en": "Meant to flip a card to its detail, but Web does not read it, so nothing is drawn."
+      },
+      "tapAction": {
+        "zh": "可以设置，但 Web 不读取它，写了也不会显示。",
+        "en": "You can set this, but Web does not read it, so nothing is drawn."
+      },
+      "body": {
+        "zh": "每张卡的解释要写在 `items` 里。Web 不读取它，写了也不会显示。",
+        "en": "Put each explanation in `items`; Web does not read it, so nothing is drawn."
+      },
+      "caption": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "label": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "media": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "title": {
+        "zh": "卡组标题要写在 `heading`。Web 不读取它，写了也不会显示。",
+        "en": "Put the deck title in `heading`; Web does not read it, so nothing is drawn."
+      }
+    },
+    "limits": [
+      {
+        "zh": "这是长内容的设计候选，只有 Web 实现了。Compose 和 SwiftUI 没有实现，只显示一行「Unsupported component」提示，也不换成兜底内容。现在也没有生成路径会产出它：Chat Widget 不生成，Report 生成还没接入。",
+        "en": "A long-form design candidate that only Web implements. Compose and SwiftUI do not implement it: they show one “Unsupported component” line and do not switch to a fallback. No generation path produces it today: the Chat Widget never generates it, and Report generation is not wired up yet."
+      },
+      {
+        "zh": "设计里点按卡片翻出详解，Web 还没做：每张卡只画术语和一句解释，`body` 和 `detail` 只显示一个。",
+        "en": "The design flips a card to show its detail; Web does not do this yet. Each card shows the term and one explanation, and only one of `body` and `detail`."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "正面：编号加一句话",
+      "titleEn": "Front: number and one line",
+      "htmlFile": "long-form/content/examples/S9-0-html.html"
+    },
+    {
+      "title": "翻开的一面：详解加出处",
+      "titleEn": "Flipped side: detail and source",
+      "note": "同一张卡片的背面；翻转效果由渲染器的内部状态控制，这个示例本身是静态展示，并不会真的翻转。",
+      "noteEn": "The back of the same card; the flip is driven by the renderer's internal state, though this example itself is a static illustration and does not actually flip.",
+      "htmlFile": "long-form/content/examples/S9-1-html.html"
+    }
+  ]
+}

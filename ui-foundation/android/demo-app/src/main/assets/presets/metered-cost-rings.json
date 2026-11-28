@@ -1,0 +1,228 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.6bbaeee24d417f617adc4d61c7893b016f21eeda90dfdb4165bf6dba5c9f4ec8",
+  "request_id": "saved.request.6bbaeee24d417f617adc4d61c7893b016f21eeda90dfdb4165bf6dba5c9f4ec8",
+  "run_id": "saved.run.6bbaeee24d417f617adc4d61c7893b016f21eeda90dfdb4165bf6dba5c9f4ec8",
+  "surface_id": "widget.metered-cost-rings.90530fbcf3",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.metered-cost-rings.90530fbcf3",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "API calls are carrying the bill this month",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_02",
+              "row_03",
+              "text_06",
+              "chart_07",
+              "button_08"
+            ]
+          },
+          {
+            "id": "kicker_02",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "default",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "row_03",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "title_04",
+              "chip_05"
+            ]
+          },
+          {
+            "id": "title_04",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_05",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_06",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chart_07",
+            "items": {
+              "path": "/data/v4"
+            },
+            "component": "InsightChart_RadialBarChart",
+            "title": {
+              "path": "/data/v5"
+            },
+            "caption": {
+              "path": "/data/v6"
+            },
+            "accessibility": {
+              "label": {
+                "path": "/data/v5"
+              }
+            },
+            "labelField": "label",
+            "seriesFields": [
+              "billed_usd"
+            ],
+            "seriesLabels": [
+              "Billed"
+            ],
+            "unit": "USD",
+            "summary": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_08",
+            "component": "LPButton_Default",
+            "label": "Open the usage report",
+            "intent": "accent",
+            "trailingIcon": "arrow-right",
+            "tapAction": {
+              "event": {
+                "name": "billing.usage.open",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "metered-cost-rings"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Billing · September to date",
+            "v1": "API calls are carrying the bill this month",
+            "v2": "20 days into the cycle",
+            "v3": "All three lines are dollars billed so far, which is what makes them comparable; the plan's own allowance is on the invoice, not in this card.",
+            "v4": [
+              {
+                "billed_usd": 812,
+                "label": "API calls"
+              },
+              {
+                "billed_usd": 540,
+                "label": "Storage"
+              },
+              {
+                "billed_usd": 233,
+                "label": "Seats"
+              }
+            ],
+            "v5": "Metered cost by line",
+            "v6": "Billed to 20 September 2026 · billing system"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "metered-cost-rings"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

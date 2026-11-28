@@ -1,0 +1,293 @@
+{
+  "events": [
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.7228fe584a5bf6012ac67d56e7a8fe72",
+        "request_id": "answer.appblock-counter.zh.r1",
+        "run_id": "compile.7228fe584a5bf6012ac67d56e7a8fe72",
+        "surface_id": "answer.appblock-counter.zh",
+        "revision": 1,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.appblock-counter.zh",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "可以直接在回答里改变计数。"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-lp-mdx",
+          "version": "0.1"
+        }
+      }
+    },
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.f3d8145df22b72d8897eed76ddd8a966",
+        "request_id": "answer.appblock-counter.zh.r19",
+        "run_id": "compile.f3d8145df22b72d8897eed76ddd8a966",
+        "surface_id": "answer.appblock-counter.zh",
+        "revision": 19,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.appblock-counter.zh",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "可以直接在回答里改变计数。"
+                    }
+                  ]
+                },
+                {
+                  "id": "b2",
+                  "component": "LPAegisBlock_Default",
+                  "artifact": {
+                    "schema_version": "1.0",
+                    "artifact_id": "answer-script-4a484f5222a72446f9656eaea3974fac",
+                    "artifact_revision": 1,
+                    "runtime": {
+                      "id": "aegis-quickjs-ui",
+                      "version": "2.0.0",
+                      "manifest_sha256": "48a0854df3247a563f8aa6c7774ece60582bb56bb99af50ae86bf4ba0b0091d5"
+                    },
+                    "bridge_version": 1,
+                    "source": {
+                      "asset_key": "answer-script-4a484f5222a72446f9656eaea3974fac.js",
+                      "media_type": "text/javascript",
+                      "size_bytes": 718,
+                      "sha256": "4a484f5222a72446f9656eaea3974facea2f97e5431ffe9c580662a808ceb6f2"
+                    },
+                    "dependencies": [],
+                    "inputs": {},
+                    "outputs": {},
+                    "required_actions": [],
+                    "client_effects": [],
+                    "fallback": {
+                      "text": "一个从零开始的互动计数器。"
+                    }
+                  },
+                  "fallback": {
+                    "strategy": "replace_with_text",
+                    "text": "一个从零开始的互动计数器。"
+                  },
+                  "title": "互动计数器",
+                  "chrome": "none"
+                },
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "按钮可以让计"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-lp-mdx",
+          "version": "0.1"
+        },
+        "scripts": [
+          {
+            "asset_key": "answer-script-4a484f5222a72446f9656eaea3974fac.js",
+            "media_type": "text/javascript",
+            "size_bytes": 718,
+            "sha256": "4a484f5222a72446f9656eaea3974facea2f97e5431ffe9c580662a808ceb6f2",
+            "content_base64": "KGZ1bmN0aW9uICgpIHsgInVzZSBzdHJpY3QiOyBmdW5jdGlvbiBBcHAoKSB7Cgljb25zdCBbY291bnQsIHNldENvdW50XSA9IHVzZVN0YXRlKDApOwoJcmV0dXJuIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQ29sdW1uLCB7IGdhcDogMTIgfSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChUZXh0LCB7IHZhcmlhbnQ6ICJoZWFkaW5nIiB9LCAi6K6h5pWw77yaIiwgY291bnQpLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFJvdywgeyB3cmFwOiB0cnVlIH0sIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQnV0dG9uLCB7IG9uQ2xpY2s6ICgpID0+IHNldENvdW50KGNvdW50IC0gMSkgfSwgIuWHj+S4gCIpLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KEJ1dHRvbiwgeyBvbkNsaWNrOiAoKSA9PiBzZXRDb3VudCgwKSB9LCAi5b2S6Zu2IiksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQnV0dG9uLCB7IG9uQ2xpY2s6ICgpID0+IHNldENvdW50KGNvdW50ICsgMSkgfSwgIuWKoOS4gCIpKSk7Cn0KCjtnbG9iYWxUaGlzLl9fbHBNb3VudCh0eXBlb2YgQXBwID09PSAidW5kZWZpbmVkIiA/IHVuZGVmaW5lZCA6IEFwcCk7Cn0pKCk7Cg=="
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-counter.zh",
+        "base_revision": 19,
+        "revision": 20,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-counter.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "按钮可以让计数加一或减一，点归零就回到零。重新播放这段回答时"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-counter.zh",
+        "base_revision": 20,
+        "revision": 21,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-counter.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "按钮可以让计数加一或减一，点归零就回到零。重新播放这段回答时，会出现一个新的计数器。"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-counter.zh",
+        "base_revision": 21,
+        "revision": 22,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-counter.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "按钮可以让计数加一或减一，点归零就回到零。重新播放这段回答时，会出现一个新的计数器。"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "version": "v1.0",
+            "updateDataModel": {
+              "surfaceId": "answer.appblock-counter.zh",
+              "path": "/runtimeState/answerState",
+              "value": "done"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

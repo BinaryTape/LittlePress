@@ -1,0 +1,47 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "columns": [
+            "x",
+            "y"
+          ],
+          "component": "LPDownload_Default",
+          "data": {
+            "path": "/data/rows"
+          },
+          "filename": "download.csv",
+          "format": "csv",
+          "id": "b1",
+          "label": "Save"
+        }
+      },
+      "data": {
+        "data": {
+          "rows": []
+        }
+      },
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": {
+      "rows": []
+    },
+    "exports": [
+      "/data/rows"
+    ],
+    "final": true,
+    "format": "lp-mdx",
+    "text": "<download data=\"/data/rows\" columns=\"x,y\" label=\"Save\"/>"
+  }
+}

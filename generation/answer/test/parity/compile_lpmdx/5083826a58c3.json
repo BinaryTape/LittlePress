@@ -1,0 +1,26 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {},
+      "data": {},
+      "diagnostics": [
+        {
+          "code": "undeclared_path",
+          "message": "line 1, column 1: <map> names a data path that neither the request's data nor a control in the answer declares; its text is shown instead (data)",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": []
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {},
+    "final": true,
+    "text": "<map data=\"/data/missing\"/>"
+  }
+}

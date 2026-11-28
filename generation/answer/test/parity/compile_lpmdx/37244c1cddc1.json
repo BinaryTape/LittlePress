@@ -1,0 +1,34 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "align": "center",
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Hi"
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": null,
+    "final": true,
+    "text": "<text textAlign=\"center\">Hi</text>"
+  }
+}

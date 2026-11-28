@@ -1,0 +1,254 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Photo 0"
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        },
+        "b10": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Photo 9"
+            }
+          ],
+          "id": "b10",
+          "role": "body"
+        },
+        "b11": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Photo 10"
+            }
+          ],
+          "id": "b11",
+          "role": "body"
+        },
+        "b12": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Photo 11"
+            }
+          ],
+          "id": "b12",
+          "role": "body"
+        },
+        "b13": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Photo 12"
+            }
+          ],
+          "id": "b13",
+          "role": "body"
+        },
+        "b2": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Photo 1"
+            }
+          ],
+          "id": "b2",
+          "role": "body"
+        },
+        "b3": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Photo 2"
+            }
+          ],
+          "id": "b3",
+          "role": "body"
+        },
+        "b4": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Photo 3"
+            }
+          ],
+          "id": "b4",
+          "role": "body"
+        },
+        "b5": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Photo 4"
+            }
+          ],
+          "id": "b5",
+          "role": "body"
+        },
+        "b6": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Photo 5"
+            }
+          ],
+          "id": "b6",
+          "role": "body"
+        },
+        "b7": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Photo 6"
+            }
+          ],
+          "id": "b7",
+          "role": "body"
+        },
+        "b8": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Photo 7"
+            }
+          ],
+          "id": "b8",
+          "role": "body"
+        },
+        "b9": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Photo 8"
+            }
+          ],
+          "id": "b9",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [
+        {
+          "code": "too_large",
+          "message": "line 1, column 1: <carousel> holds more than its component can; its text is shown instead",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "b5",
+        "b6",
+        "b7",
+        "b8",
+        "b9",
+        "b10",
+        "b11",
+        "b12",
+        "b13"
+      ]
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      }
+    ],
+    "data": {
+      "photos": [
+        {
+          "alt": "Photo 0",
+          "url": "https://example.com/0.jpg"
+        },
+        {
+          "alt": "Photo 1",
+          "url": "https://example.com/1.jpg"
+        },
+        {
+          "alt": "Photo 2",
+          "url": "https://example.com/2.jpg"
+        },
+        {
+          "alt": "Photo 3",
+          "url": "https://example.com/3.jpg"
+        },
+        {
+          "alt": "Photo 4",
+          "url": "https://example.com/4.jpg"
+        },
+        {
+          "alt": "Photo 5",
+          "url": "https://example.com/5.jpg"
+        },
+        {
+          "alt": "Photo 6",
+          "url": "https://example.com/6.jpg"
+        },
+        {
+          "alt": "Photo 7",
+          "url": "https://example.com/7.jpg"
+        },
+        {
+          "alt": "Photo 8",
+          "url": "https://example.com/8.jpg"
+        },
+        {
+          "alt": "Photo 9",
+          "url": "https://example.com/9.jpg"
+        },
+        {
+          "alt": "Photo 10",
+          "url": "https://example.com/10.jpg"
+        },
+        {
+          "alt": "Photo 11",
+          "url": "https://example.com/11.jpg"
+        },
+        {
+          "alt": "Photo 12",
+          "url": "https://example.com/12.jpg"
+        },
+        {
+          "alt": "Photo 13",
+          "url": "https://example.com/13.jpg"
+        }
+      ]
+    },
+    "final": true,
+    "format": "lp-mdx",
+    "text": "<carousel>\n<carousel-media-item src=\"/photos/0/url\" alt=\"Photo 0\"/>\n<carousel-media-item src=\"/photos/1/url\" alt=\"Photo 1\"/>\n<carousel-media-item src=\"/photos/2/url\" alt=\"Photo 2\"/>\n<carousel-media-item src=\"/photos/3/url\" alt=\"Photo 3\"/>\n<carousel-media-item src=\"/photos/4/url\" alt=\"Photo 4\"/>\n<carousel-media-item src=\"/photos/5/url\" alt=\"Photo 5\"/>\n<carousel-media-item src=\"/photos/6/url\" alt=\"Photo 6\"/>\n<carousel-media-item src=\"/photos/7/url\" alt=\"Photo 7\"/>\n<carousel-media-item src=\"/photos/8/url\" alt=\"Photo 8\"/>\n<carousel-media-item src=\"/photos/9/url\" alt=\"Photo 9\"/>\n<carousel-media-item src=\"/photos/10/url\" alt=\"Photo 10\"/>\n<carousel-media-item src=\"/photos/11/url\" alt=\"Photo 11\"/>\n<carousel-media-item src=\"/photos/12/url\" alt=\"Photo 12\"/>\n</carousel>"
+  }
+}

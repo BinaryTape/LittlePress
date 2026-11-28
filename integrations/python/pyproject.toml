@@ -1,0 +1,63 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "littlepress-harness-integrations"
+version = "1.0.0"
+description = "Cloud clients and Host bridges for LittlePress Harness integrations"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = [
+  "anyio>=4.14.2,<5",
+  "httpx>=0.27.2,<0.29",
+  "littlepress-ui-foundation==1.0.0",
+  # The Report client's own request and event models, compatible with Foundation's range.
+  "pydantic>=2.9.0,<3",
+]
+
+[project.optional-dependencies]
+# `littlepress_integrations.langchain`: Report and Widget nodes, a Report tool and the button
+# resume helper for LangGraph applications. The core package never imports these.
+langchain = [
+  "langchain-core>=1.6.6,<2",
+  "langgraph>=1.2.12,<2",
+]
+
+[project.urls]
+Homepage = "https://littlepress.ai"
+
+[dependency-groups]
+dev = [
+  "langgraph-checkpoint-sqlite==3.1.1",
+  "mypy==1.11.0",
+  "pytest==8.3.0",
+  "ruff==0.6.0",
+  "starlette==0.40.0",
+]
+
+[tool.uv.sources]
+littlepress-ui-foundation = { path = "../../ui-foundation/surface/python", editable = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+
+# mypy 1.11 crashes with an INTERNAL ERROR while reading langgraph 1.2's own source
+# (langgraph/types.py). Its names are read as Any instead; langchain-core is still checked.
+[[tool.mypy.overrides]]
+module = ["langgraph", "langgraph.*"]
+follow_imports = "skip"
+follow_imports_for_stubs = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/littlepress_integrations"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"LICENSE" = "littlepress_integrations/LICENSE"
+"NOTICE" = "littlepress_integrations/NOTICE"

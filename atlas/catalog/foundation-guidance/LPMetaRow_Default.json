@@ -1,0 +1,56 @@
+{
+  "id": "M3",
+  "componentType": "typography",
+  "ref": "<b>Shared editorial footer metadata row</b> · Rule 5: cross-media slot reuse",
+  "desc": "卡片或文章页面底部的小字信息行。显示阅读时长、日期、评分、播放时长或保存状态这样的元数据。前面可以带一个小图标。用在文章卡收尾、商品卡信任行或播客卡。",
+  "descEn": "A small-print information line at the end of a card or page. Shows metadata like read time, date, rating, duration or saved status. Can include a small icon before the text. Use it for article cards, product trust lines or podcast cards.",
+  "bindings": "slots[] ← duration|rating|media|status",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "eta",
+          "component": "LPMetaRow_Default",
+          "text": {
+            "path": "/eta"
+          },
+          "leadingIcon": "clock"
+        }
+      ],
+      "data": {
+        "eta": "Arrives Thu 2 Oct"
+      }
+    },
+    "props": {
+      "text": {
+        "zh": "一行小字信息，比如时长、日期或状态。可以直接写，也可以绑定到数据。",
+        "en": "One short line of small print, such as a duration, a date or a status. Written inline or bound to data."
+      },
+      "leadingIcon": {
+        "zh": "文字前面的灰色小图标。不写就不画图标。",
+        "en": "A small grey icon before the text. No icon is drawn when it is absent."
+      }
+    },
+    "limits": [
+      {
+        "zh": "三个平台都用小号灰字，英文字母显示成大写。",
+        "en": "All three platforms draw it as small grey text with Latin letters in upper case."
+      },
+      {
+        "zh": "在 Atlas 生成的 Widget 里，`leadingIcon` 除了属性表里列出的 13 个值，还接受任意 Atlas 图标名或一个绑定；只用 Foundation 基础 catalog 时仍只能用这 13 个。",
+        "en": "In a Widget built with the Atlas catalog, `leadingIcon` also accepts any Atlas icon name or a binding besides the 13 values in the props table; with the Foundation base catalog alone it stays limited to those 13."
+      },
+      {
+        "zh": "设计稿里这一行有时长、星评、媒体、状态几个可以组合的位置，渲染器没有实现；现在只有一段文字加一个图标，几项信息要自己拼进 `text`，比如「5 分钟 · 已保存」。",
+        "en": "The design gives this row combinable spots for duration, star rating, media and status; no renderer implements them. There is one text and one icon, so put several facts into `text` yourself, e.g. \"5 min · Saved\"."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "三种媒介同一槽",
+      "titleEn": "Three media types, one slot",
+      "htmlFile": "foundation-guidance/examples/M3-0-html.html"
+    }
+  ]
+}

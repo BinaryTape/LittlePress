@@ -1,0 +1,136 @@
+{
+  "id": "S47",
+  "componentType": "content",
+  "ref": "Source: <b>LPChartElements(M20)</b> · point / axis / legend",
+  "desc": "散点图把每条记录画成一个点：横轴是记录里的一个数，纵轴是一个或几个系列的数，回答「两个量之间有没有关系」和「几组数据怎么分布」。比如贷款额和月供、配送距离和送达时间，或者几个区域的价格和销量。",
+  "descEn": "A scatter chart draws each record as a point: one number in the record on the horizontal axis and one or more series on the vertical axis, answering whether two measures move together and how several groups spread out. Use it for loan amount against monthly payment, delivery distance against delivery time, or price against sales across a few regions.",
+  "bindings": "items[records](2-50) · labelField(number) · seriesFields(1-4) · seriesLabels · xAxisLabel · unit · title · summary · caption",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "delivery-time",
+          "component": "InsightChart_ScatterChart",
+          "items": {
+            "path": "/rides"
+          },
+          "labelField": "km",
+          "seriesFields": [
+            "bike",
+            "car"
+          ],
+          "seriesLabels": [
+            "Bike",
+            "Car"
+          ],
+          "xAxisLabel": "Distance (km)",
+          "unit": "min",
+          "title": "Delivery time by distance",
+          "summary": "Bikes are faster under three kilometres; cars beyond that.",
+          "accessibility": {
+            "label": "Delivery time by distance"
+          }
+        }
+      ],
+      "data": {
+        "rides": [
+          {
+            "km": 1.2,
+            "bike": 14
+          },
+          {
+            "km": 2.5,
+            "bike": 19,
+            "car": 17
+          },
+          {
+            "km": 3.6,
+            "car": 19
+          },
+          {
+            "km": 4.0,
+            "bike": 27
+          },
+          {
+            "km": 6.8,
+            "car": 24
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "图表的数据，一行一条记录。每条记录有一个横轴数字（见 `labelField`）和若干系列的数字（见 `seriesFields`）。数字必须是 JSON 数字；某个系列在这一行没有数（缺字段或 `null`）时，这一行就不画这个系列的点。",
+        "en": "The chart data: one record per row. Each record has a number for the horizontal axis (see `labelField`) and numbers for its series (see `seriesFields`). Values must be JSON numbers; when a series has no number in a row (the field is missing or `null`), that row draws no point for the series."
+      },
+      "labelField": {
+        "zh": "记录里当作横轴数值的字段名，必须是数字。没有数字的记录不画点，只在读屏表格里出现。",
+        "en": "The record field read as the horizontal value; it must be a number. A record without one draws no point and appears only in the screen-reader table.",
+        "default": "label"
+      },
+      "seriesFields": {
+        "zh": "要画的数字字段名，每个字段是一个系列，顺序决定颜色和虚线。必须写，至少一个：JSON 对象里字段的先后并不可靠（各平台、各种存储解析出来的顺序不一样），所以渲染器从不自己去找数字字段；没写或写成空列表时，三端都把整张图换成兜底内容。Widget 编译器总会写它。",
+        "en": "The number fields to draw; each field is one series, and the order picks its colour and dash. Required, with at least one entry: the order of keys in a JSON object is not reliable (platforms and storage parse it differently), so the renderers never look for number fields themselves. When it is missing or empty, all three platforms replace the whole chart with its fallback. The Widget compiler always writes it."
+      },
+      "seriesLabels": {
+        "zh": "图例里的系列名，和 `seriesFields` 一一对应。个数对不上时全部改用字段名。写了它，就算只有一个系列也会显示图例。",
+        "en": "The series names shown in the legend, one per entry in `seriesFields`. If the counts differ, the field names are shown instead. When present, a legend is drawn even for a single series."
+      },
+      "xAxisLabel": {
+        "zh": "横轴的名字，写在横轴刻度下方靠末端，比如 `Distance (km)`。读屏表格用它当第一列的列名；不写时用 `labelField` 的字段名。",
+        "en": "The horizontal axis name, written under the axis ticks at the trailing end, such as `Distance (km)`. The screen-reader table uses it as the first column's header; when absent, the `labelField` name is used."
+      },
+      "unit": {
+        "zh": "纵轴数值的单位，例如 `min`。有图例时接在系列名后面，写成「名称 (单位)」；没有图例时写在图的上方，作为纵轴的名字。",
+        "en": "The unit of the vertical values, such as `min`. With a legend it follows the series names as “name (unit)”; without one it is written above the plot as the vertical axis name."
+      },
+      "title": {
+        "zh": "图表上方的标题。不写就不显示。",
+        "en": "The heading above the chart. Nothing is drawn when it is absent."
+      },
+      "summary": {
+        "zh": "一句话说明这张图讲了什么。屏幕上不显示，只给屏幕阅读器：Web 放在隐藏数据表的标题里，Compose 和 SwiftUI 放在朗读文字的开头。",
+        "en": "One sentence on what the chart shows. It is not drawn on screen; it is for screen readers: Web puts it in the hidden data table's caption, Compose and SwiftUI at the start of the spoken text."
+      },
+      "caption": {
+        "zh": "图表下面的一行小字，比如数据来源或时间。不写就不显示。",
+        "en": "One small line under the chart, such as the data source or date. Nothing is drawn when it is absent."
+      },
+      "accessibility": {
+        "zh": "无障碍属性。`label` 是整张图的读屏名称；不写时用 `title`，再没有时是 `Scatter chart`。",
+        "en": "Accessibility attributes. `label` is the whole chart's screen-reader name; when absent the `title` is used, and `Scatter chart` without one."
+      }
+    },
+    "limits": [
+      {
+        "zh": "两条轴都贴着数据的最小值和最大值，取整到好读的刻度，不强制从 0 开始。",
+        "en": "Both axes hug the data's own minimum and maximum, rounded out to readable ticks; neither is forced to start at 0."
+      },
+      {
+        "zh": "每个系列有自己的颜色和点形（圆、方、三角、菱形），不只靠颜色区分；只有一个没命名的系列时用强调色的圆点，不画图例。",
+        "en": "Each series has its own colour and marker shape (circle, square, triangle, diamond), so colour is not the only difference; one unnamed series draws accent circles with no legend."
+      },
+      {
+        "zh": "横轴刻度在最窄的卡片里放不下时，只标首、中、尾三个。",
+        "en": "When the horizontal tick labels do not fit the narrowest card, only the first, middle and last are labelled."
+      },
+      {
+        "zh": "点上不写数值也不写名字。屏幕阅读器能读到每一行：先是横轴数值，再是每个系列的数值，缺值读作「—」。",
+        "en": "Points carry neither values nor names. Screen readers get every row: its horizontal value first, then each series' value, with a missing one read as “—”."
+      },
+      {
+        "zh": "LP-MDX 的 `<chart type=\"scatter\">` 编译成这个组件，最多 50 行、4 个系列；Widget 的散点仍用象限图（S17）。",
+        "en": "LP-MDX `<chart type=\"scatter\">` compiles to this component, up to 50 rows and 4 series; the Widget's scatter still uses the quadrant map (S17)."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "两个系列：贷款额与月供",
+      "titleEn": "Two series: loan amount against monthly payment",
+      "note": "20 年期是圆点，30 年期是方点；两个系列在不同的贷款额上取值，横轴名写在刻度下方。",
+      "noteEn": "The 20-year series is drawn as circles and the 30-year series as squares; the two are measured at different loan amounts, and the horizontal axis is named under its ticks.",
+      "htmlFile": "content-components/examples/S47-0-html.html"
+    }
+  ]
+}

@@ -1,0 +1,312 @@
+{
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "description": "Baseline v1 refresh plan fixture.",
+  "projection_plan": {
+    "action_uses": [],
+    "actions": [],
+    "entries": [
+      {
+        "kind": "leaf",
+        "rule": {
+          "items": [],
+          "type": "number",
+          "types": [
+            "null",
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        "rules": [
+          {
+            "items": [],
+            "type": "number",
+            "types": [
+              "null",
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        ],
+        "runtime": "v0",
+        "source": "/revenue"
+      },
+      {
+        "kind": "leaf",
+        "rule": {
+          "items": [],
+          "type": "string",
+          "types": [
+            "null",
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        "rules": [
+          {
+            "items": [],
+            "type": "string",
+            "types": [
+              "null",
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        ],
+        "runtime": "v1",
+        "source": "/status"
+      }
+    ],
+    "reads": [
+      {
+        "runtime": "/v0",
+        "source": "/revenue"
+      },
+      {
+        "runtime": "/v1",
+        "source": "/status"
+      }
+    ],
+    "source_actions": {
+      "allowed": [],
+      "required": []
+    },
+    "validation": {
+      "allowed_icon_names": [
+        "arrow-down",
+        "arrow-left",
+        "arrow-right",
+        "arrow-up",
+        "arrow-up-right",
+        "audio-lines",
+        "badge-check",
+        "bell",
+        "bookmark",
+        "calendar",
+        "camera",
+        "chart-no-axes-column-increasing",
+        "check",
+        "chevron-down",
+        "chevron-left",
+        "chevron-right",
+        "circle-check",
+        "circle-dollar-sign",
+        "circle-x",
+        "clock",
+        "copy",
+        "download",
+        "ellipsis",
+        "external-link",
+        "eye",
+        "file-text",
+        "filter",
+        "flame",
+        "gift",
+        "globe",
+        "heart",
+        "home",
+        "info",
+        "link",
+        "lock",
+        "mail",
+        "map-pin",
+        "message-circle",
+        "moon",
+        "pencil",
+        "phone",
+        "plane",
+        "play",
+        "plus",
+        "refresh-cw",
+        "search",
+        "send",
+        "settings",
+        "share-2",
+        "shield-check",
+        "smartphone",
+        "sparkles",
+        "star",
+        "sun",
+        "tablet",
+        "thumbs-up",
+        "trash-2",
+        "triangle-alert",
+        "upload",
+        "user",
+        "utensils",
+        "x"
+      ],
+      "omitted_blocks": [],
+      "root": {
+        "attributes": {
+          "state": "success"
+        },
+        "children": [
+          {
+            "attributes": {
+              "gap": "md"
+            },
+            "children": [
+              {
+                "attributes": {
+                  "label": "revenue",
+                  "value": "{$/revenue}"
+                },
+                "children": [],
+                "tag": "ui-stat"
+              },
+              {
+                "attributes": {
+                  "value": "{$/status}"
+                },
+                "children": [],
+                "tag": "ui-text"
+              }
+            ],
+            "tag": "ui-column"
+          }
+        ],
+        "tag": "ui-surface"
+      }
+    },
+    "version": 1
+  },
+  "replacement_data": {
+    "revenue": 140,
+    "status": "After"
+  },
+  "request": {
+    "actions": {
+      "allowed": [],
+      "required": []
+    },
+    "chrome": {
+      "frame": "card",
+      "item_dividers": "inset",
+      "section_dividers": "subtle"
+    },
+    "contract_version": "1.0",
+    "data": {
+      "revenue": 120,
+      "status": "Before"
+    },
+    "footprint": "medium",
+    "locale": "en",
+    "question": "Show revenue",
+    "render_target": {
+      "capabilities": [],
+      "catalog": {
+        "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "version": "1.0.0"
+      },
+      "protocol": "a2ui",
+      "protocol_version": "1.0"
+    },
+    "request_id": "refresh.compat.v3",
+    "state": "success"
+  },
+  "run_id": "run.37d9c4ff18474c8ea0d69526ca223d44",
+  "schema_version": 1,
+  "source": {
+    "id": "littlepress.generation-core",
+    "version": "0.1.5"
+  },
+  "surface_id": "widget.surface.cb32459162",
+  "surface_messages": [
+    {
+      "createSurface": {
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "components": [
+          {
+            "align": "stretch",
+            "axis": "vertical",
+            "children": [
+              "column_01"
+            ],
+            "component": "LPStack_Default",
+            "gap": "md",
+            "id": "root",
+            "justify": "start",
+            "wrap": false
+          },
+          {
+            "align": "stretch",
+            "axis": "vertical",
+            "children": [
+              "stat_02",
+              "text_03"
+            ],
+            "component": "LPStack_Default",
+            "gap": "md",
+            "id": "column_01",
+            "justify": "start",
+            "wrap": false
+          },
+          {
+            "component": "LPStat_Default",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            },
+            "id": "stat_02",
+            "label": "revenue",
+            "value": {
+              "path": "/data/v0"
+            }
+          },
+          {
+            "component": "LPText_Default",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            },
+            "id": "text_03",
+            "role": "body",
+            "text": {
+              "path": "/data/v1"
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": 120,
+            "v1": "Before"
+          },
+          "meta": {
+            "benchmarkId": null
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "flowModel": "widget",
+              "footprint": "medium",
+              "frame": "card",
+              "itemDividers": "inset",
+              "language": "en",
+              "mode": "system",
+              "pageFormatPreset": "widget_medium",
+              "sectionDividers": "subtle",
+              "stylePack": "neutral",
+              "surfaceTitle": "Widget",
+              "surfaceType": "chat_widget",
+              "widgetState": "success"
+            }
+          }
+        },
+        "sendDataModel": true,
+        "surfaceId": "widget.surface.cb32459162"
+      },
+      "version": "v1.0"
+    }
+  ]
+}

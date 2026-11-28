@@ -1,0 +1,139 @@
+{
+  "id": "M22",
+  "componentType": "controls",
+  "desc": "一个让用户输入数据的文本框。支持单行文本、多行文本、日期、时间和日期时间等不同类型。用在表单里收集联系方式、个人资料、日期和数字。",
+  "descEn": "A text input field for users to enter data. Supports single-line, multi-line, date, time and date-time input types. Use it in forms to collect contact details, profile information, dates and numbers.",
+  "bindings": "fieldId · value/valuePath · label · inputType(text|email|tel|url|number|date|time|datetime-local|textarea|password) · validation · required? · rows? · min? · max? · placeholder? · hint? · error? · leadingIcon?",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "email_field",
+          "component": "LPInputField_Default",
+          "fieldId": "email",
+          "value": {
+            "path": "/data/email"
+          },
+          "valuePath": "/data/email",
+          "inputType": "email",
+          "validation": "email",
+          "required": true,
+          "label": "Email",
+          "placeholder": "name@example.com",
+          "hint": "We send the receipt here."
+        }
+      ],
+      "data": {
+        "data": {
+          "email": ""
+        }
+      }
+    },
+    "props": {
+      "fieldId": {
+        "zh": "字段名，同一张表单里不能重复。Web 把它当作控件的 `name`，输入变化时也会带给 Host。",
+        "en": "The field name; it must be unique within a form. Web uses it as the control's `name` and includes it in input-change events to the Host."
+      },
+      "value": {
+        "zh": "当前值的绑定，要和 `valuePath` 指向同一个位置。三个平台其实都从 `valuePath` 读值。",
+        "en": "The binding for the current value; point it at the same place as `valuePath`. All three platforms actually read the value from `valuePath`."
+      },
+      "valuePath": {
+        "zh": "值存在数据里的位置（JSON Pointer），必须在 `/data/` 下面。用户改动后，新值写回这里，Host 从这里取值。",
+        "en": "Where the value lives in the data (a JSON Pointer), which must sit under `/data/`. Edits are written back here; the Host reads it from there."
+      },
+      "inputType": {
+        "zh": "输入类型：单行文字、邮箱、电话、网址、数字、日期、时间、日期时间、`textarea` 多行文字，或 `password` 密码。Web 会给出对应的键盘或日期选择器。`password` 旁边有一个「显示密码」按钮，不自动填入已保存的密码。三个平台都默认遮住内容，隐藏时屏幕阅读器拿不到内容。用户选择显示之后，只有 Web 的原生输入框把看得见的文字交给屏幕阅读器；Android 的 TalkBack 仍把它当密码，SwiftUI 仍给出遮住的无障碍值。",
+        "en": "The input type: single-line text, email, phone, URL, number, date, time, date and time, `textarea` for several lines, or `password`. Web offers the matching keyboard or date picker. A `password` field has a \"Show password\" button beside it and does not fill in saved passwords. Masked by default and protected while hidden on all three platforms. After the user chooses to show it, only Web's native input exposes the visible text to screen readers; Android TalkBack still treats it as a password, and SwiftUI keeps a masked accessibility value."
+      },
+      "validation": {
+        "zh": "本地格式检查，比如 `email`、`url`、各国电话、`iso-date`、`number`。`none` 不检查；`host` 也不在本地检查，改由 Host 返回 `error`。",
+        "en": "The local format check, such as `email`, `url`, country phone formats, `iso-date` or `number`. `none` checks nothing; `host` also checks nothing locally and leaves it to the Host to return `error`."
+      },
+      "required": {
+        "zh": "是否必填。必填时标签后面加红色星号；空着时不能提交，并显示「This field is required.」：Web 一直显示，Compose 和 SwiftUI 在第一次提交被拦下后显示。",
+        "en": "Whether the field must be filled. A required field gets a red asterisk after its label; an empty one cannot be submitted and shows \"This field is required.\", always on Web, and on Compose and SwiftUI once a submit has been held back."
+      },
+      "label": {
+        "zh": "显示在控件上方的名字，也是屏幕阅读器读的名字。",
+        "en": "The visible name above the control, which is also what screen readers read."
+      },
+      "placeholder": {
+        "zh": "空着时框里的灰色示例文字。它不是标签，屏幕阅读器可能不读，重要说明请写在 `hint`。",
+        "en": "Grey example text inside the empty field. It is not a label and screen readers may skip it; put anything important in `hint`."
+      },
+      "hint": {
+        "zh": "输入框下面的一句说明。不写就不显示。",
+        "en": "One line of help under the field. Nothing is drawn when it is absent."
+      },
+      "error": {
+        "zh": "Host 返回的错误提示，三个平台都显示在输入框下面并把边框标红。本地检查也不通过时，先显示本地提示。它不会拦住提交，Host 收到后自己再判断。",
+        "en": "An error message from the Host, shown under the field with a red border on every platform. When a local check also fails, the local message shows instead. It does not hold the form back; the Host judges the submitted value again."
+      },
+      "leadingIcon": {
+        "zh": "输入框里左侧的灰色小图标。不写就不画。",
+        "en": "A small grey icon at the start of the field. None is drawn when it is absent."
+      },
+      "rows": {
+        "zh": "`textarea` 至少显示几行高。其他类型不用它。",
+        "en": "How many lines tall a `textarea` is at least. Other types ignore it.",
+        "default": 4
+      },
+      "min": {
+        "zh": "最早的日期或时间，写法和值相同，比如 `2026-10-01` 或 `09:00`。`validation` 是 `integer` 时，改为十进制字符串形式的最小整数，比如 `\"1\"`。",
+        "en": "The earliest date or time, written like the value, such as `2026-10-01` or `09:00`. When `validation` is `integer`, it instead holds the minimum integer as a decimal string such as `\"1\"`."
+      },
+      "max": {
+        "zh": "最晚的日期或时间，写法和 `min` 一样。`validation` 是 `integer` 时，改为十进制字符串形式的最大整数。",
+        "en": "The latest date or time, written like `min`. When `validation` is `integer`, it instead holds the maximum integer as a decimal string."
+      },
+      "step": {
+        "zh": "`validation` 是 `integer` 时允许的正整数步长，使用十进制字符串，比如 `\"1\"`。日期、时间和其他检查不用它。",
+        "en": "The positive integer step allowed when `validation` is `integer`, written as a decimal string such as `\"1\"`. Date, time and other validations do not use it."
+      },
+      "disabled": {
+        "zh": "`true` 时不能修改：控件变灰，不能获得输入焦点，屏幕阅读器读作不可用。所在表单设了 `disabled` 时也一样。",
+        "en": "When `true` the value cannot be changed: the control is dimmed, cannot take input focus, and screen readers read it as unavailable. The same happens when its form sets `disabled`.",
+        "default": false
+      }
+    },
+    "limits": [
+      {
+        "zh": "三个平台用同一套本地检查（必填、`validation` 格式、日期和时间的格式与 `min`/`max`），提示是同样的英文句子。Web 边输入边检查；Compose 和 SwiftUI 在点提交时检查，不合格就不提交，在出错的字段下面显示提示，把焦点移到第一个出错的字段，之后随输入更新。Host 始终要自己再校验。",
+        "en": "All three platforms run the same local checks (required, the `validation` format, and the format and `min`/`max` of dates and times) with the same English messages. Web checks as you type; Compose and SwiftUI check when the form is submitted, hold it back, show the message under each failing field, move focus to the first one, and keep the messages current as you edit. The Host must always validate again."
+      },
+      {
+        "zh": "Compose 和 SwiftUI 的输入框都是普通文字框：没有日期或时间选择器，也不换专用键盘，日期要按 `2026-10-01` 这样的格式手输。",
+        "en": "On Compose and SwiftUI every field is a plain text box: no date or time picker and no special keyboard, so dates are typed in a form such as `2026-10-01`."
+      },
+      {
+        "zh": "`textarea` 的 `leadingIcon` 只有 Web 画，Compose 和 SwiftUI 不画。",
+        "en": "Only Web draws `leadingIcon` on a `textarea`; Compose and SwiftUI leave it out."
+      },
+      {
+        "zh": "`valuePath` 不在 `/data/` 下面时，Web 不画这个控件，只画一个无内容提示；可交互的 Compose 和 SwiftUI Widget 会整个拒绝加载。",
+        "en": "When `valuePath` is not under `/data/`, Web does not draw the control and shows an empty-content box instead; an interactive Compose or SwiftUI Widget refuses to load at all."
+      },
+      {
+        "zh": "在 Atlas 生成的 Widget 里，`leadingIcon` 除了属性表里列出的 13 个值，还接受任意 Atlas 图标名或一个绑定；只用 Foundation 基础 catalog 时仍只能用这 13 个。",
+        "en": "In a Widget built with the Atlas catalog, `leadingIcon` also accepts any Atlas icon name or a binding besides the 13 values in the props table; with the Foundation base catalog alone it stays limited to those 13."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "常见校验",
+      "titleEn": "Common validations",
+      "note": "字段只负责收集和提示,提交由 Host Action 完成",
+      "noteEn": "The field only collects and shows hints; submission is handled by a Host action.",
+      "htmlFile": "foundation-guidance/examples/M22-0-html.html"
+    },
+    {
+      "title": "多行、日期与时间",
+      "titleEn": "Multi-line, date and time",
+      "note": "静态原生控件预览；完整表单行为见 Playground 的 Workshop registration。",
+      "noteEn": "A static preview of the native controls; see the Playground's Workshop registration for full form behaviour.",
+      "htmlFile": "foundation-guidance/examples/M22-1-html.html"
+    }
+  ]
+}

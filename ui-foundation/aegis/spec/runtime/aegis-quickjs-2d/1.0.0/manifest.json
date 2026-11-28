@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "runtime_id": "aegis-quickjs-2d",
+  "runtime_version": "1.0.0",
+  "bridge_version": 1,
+  "assets": {
+    "bootstrap_html": {
+      "asset_key": "bootstrap.html",
+      "media_type": "text/html",
+      "size_bytes": 631,
+      "sha256": "3614de9852de35b699dc37709bab5aa3204a526ea37518bf3af5fa6a5d76f66b"
+    },
+    "bootstrap_script": {
+      "asset_key": "bootstrap.js",
+      "media_type": "text/javascript",
+      "size_bytes": 166853,
+      "sha256": "23cd33745eeb1487f5e034fc3d0007c963a9fede666a152af65d35e0bb4e815f"
+    },
+    "display_script": {
+      "asset_key": "display.js",
+      "media_type": "text/javascript",
+      "size_bytes": 178840,
+      "sha256": "75ee948c69eb1a16810d1949c3201bc2f706decd718421a95d0c6159c320ee4c"
+    },
+    "worker_script": {
+      "asset_key": "worker.js",
+      "media_type": "text/javascript",
+      "size_bytes": 896856,
+      "sha256": "ca960f47d2d93cfbae21daabd750765f3890a5d59b252b53bae84ea19bf981de"
+    }
+  }
+}

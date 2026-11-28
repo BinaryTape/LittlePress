@@ -1,0 +1,204 @@
+---
+title: "Handling Actions & Forms"
+description: "Receive ResolvedAction callbacks in React, handle row-level buttons (itemId) and form validation, and verify and deduplicate actions on the backend with HostBridge."
+---
+
+## 1. Receiving `ResolvedAction` callbacks on the frontend [#action-event]
+
+When a user clicks a button or submits a form on a Widget card, `<A2uiSurface />` passes a resolved `ResolvedAction` to your handler:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `kind` | `"event" \| "functionCall"` | `"event"` indicates an action that requires a server round trip; `"functionCall"` is a client-side effect. |
+| `name` | `string` | Triggered action name matching `actions.allowed[].name`. |
+| `payload` | `Record<string, unknown>` | Parameter dictionary resolved from the card's current `dataModel` (including any user form edits) and current row item. |
+| `metadata` | `Record<string, unknown>` | Action policy metadata resolved separately from the business payload (`handler`, `risk`, `loadingBehavior`, and `invokesModel`). |
+| `surfaceId` | `string \| null` | `surface_id` of the rendered card. |
+| `componentId` | `string` | Component ID of the button or form that triggered the action. |
+| `component` | `string` | Catalog component name (for example `"LPButton_Default"`). |
+| `itemId` | `string \| undefined` | When the button is inside a repeating `ui-result-list` row, carries that row's `/id` (string); `undefined` for top-level buttons. |
+
+Use synchronous `canHandle` to select the registered action, then forward the renderer-provided invocation `id` in `execute`. Keep this ID when querying the original operation; do not dispatch again after a timeout:
+
+```tsx title="React"
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/renderer-web/react";
+import { readA2uiSurfaceState } from "@littlepress/renderer-web";
+
+export function InteractiveWidget({ artifact }: { artifact: unknown }) {
+  const state = readA2uiSurfaceState(artifact);
+  if (!state) return null;
+
+  const actionHandler: A2uiActionHandler = {
+    canHandle(action) {
+      return action.kind === "event" && action.name === "assign_team";
+    },
+    async execute({ id, action }) {
+      const response = await fetch("/api/widget-actions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action_name: action.name,
+          payload: action.payload,
+          item_id: action.itemId ?? null,
+          invocation_id: id,
+        }),
+      });
+      if (!response.ok) return { status: "unknown" };
+      const body: { outcome?: ActionOutcome } = await response.json();
+      return body.outcome ?? { status: "unknown" };
+    },
+  };
+
+  return <A2uiSurface state={state} actionHandler={actionHandler} />;
+}
+```
+
+Your application’s `/api/widget-actions` route must map the actual business receipt to `{ outcome: ActionOutcome }`. HTTP 200 or the return value of `HostBridge.dispatch` alone does not confirm business success. A missing receipt or transport failure remains `unknown`; this excerpt does not implement an original-result query.
+
+## 2. Row buttons and `itemId` identity verification [#row-actions]
+
+When a card renders a `ui-result-list` of candidate records (such as on-call teams or pending tickets) with an action button on each row, declare row parameters using `"source": "item"`:
+
+- Every element object in the source array **must carry a unique non-empty string `id` field** (for example `{"id": "team_eu_payments", "name": "EU Payments Tier 2"}`; numbers and booleans are rejected with `invalid_item_id`). The Host receives the declared risk for every row action and decides whether it needs confirmation.
+- When the user clicks a row button, the renderer reads that row's `/id` into `action.itemId` and resolves any `{"source": "item", "path": "..."}` bindings from that row object.
+- Always pass `action.itemId` as `ActionInvocation.item_id` to your backend. `HostBridge` verifies that `item_id` is present when the action declares `source: "item"` bindings and that any payload property bound to `{"source": "item", "path": "/id"}` equals `item_id` (raising `HostActionError` on mismatch). `HostBridge` does not inspect the artifact's `dataModel` to verify whether `item_id` exists in the rendered list or whether other row fields match that row. Your backend handler must still verify record existence and user authorization against your database.
+
+## 3. Form inputs and initial draft rules [#forms]
+
+When a card includes form controls (text inputs, selects, checkboxes, or sliders), follow two rules:
+
+1. **Seed initial draft values in `data`**: Place initial values in `data` (for example `"form": {"reason": "", "priority": "P1"}`) and bind your action parameters to those paths (`{"source": "data", "path": "/form/reason"}`). As the user edits inputs in the browser, the renderer updates those paths in the local `dataModel`, and `action.payload` delivers the latest user values when submitted.
+2. **Be careful with `minLength: 1` on empty initial strings**:
+   - Inside a `ui-form` container, the Submit button validates required fields, formats, and ranges in the browser first; if a field is invalid, the renderer moves focus to the first invalid control and does not call `execute`.
+   - However, if an initial draft value in `data` is `""` and the model binds that action to a **direct tap button outside a form**, setting `"minLength": 1` on that property in `payload_schema` will fail compile-time payload validation (`invalid_action_payload`) because the initial value `""` violates `minLength: 1`. Only enforce `minLength: 1` on empty initial drafts when the action is submitted through a form input, or provide a non-empty default in `data`.
+
+## 4. Backend verification and deduplication (`HostBridge`) [#host-bridge]
+
+Never trust raw action payloads from the browser without verification. Use `HostBridge` from `littlepress-harness-integrations` (Python) or `@littlepress/harness-integrations` (TypeScript) on your server to perform four checks and construct a verified `ActionEvent`:
+
+1. **Allowlist & handler check**: Confirms `action_name` is declared in `request.actions.allowed` and has a registered handler (otherwise raises `HostActionError`).
+2. **Row identity and `/id` binding check**: For actions with `"source": "item"` bindings, verifies that `item_id` is non-empty and matches any parameter bound to `{"source": "item", "path": "/id"}` (otherwise raises `HostActionError`).
+3. **JSON Schema check**: Validates `payload` against the closed `payload_schema` from `request.actions.allowed` (raising `HostActionError` on unknown properties or type mismatches).
+4. **In-memory idempotency deduplication**: When `invocation_id` is provided, the `HostBridge` instance caches `invocation_id` records in memory across attached surface hosts (cleared when `bridge.dispose()` is called; capped at **10,000** entries in Python, evicting the oldest **completed** entry when full and raising `HostActionError` if all 10,000 entries are still in flight):
+   - Retrying the same `invocation_id` with the exact same `ActionEvent` fingerprint (`action_name`, `payload`, `item_id`, and `artifact.revision`) replays the cached outcome (returning the previous result or re-raising the previous error) without re-running the handler;
+   - Reusing the same `invocation_id` with a different `action_name`, `payload`, `item_id`, or `artifact.revision` raises `IdempotencyConflictError` (a subclass of `HostActionError`).
+
+```python tab="Python" tab-group="host-bridge"
+from littlepress_foundation.contracts import ActionEvent, GenerateRequest, SurfaceArtifact
+from littlepress_integrations import (
+    ActionInvocation,
+    HostActionError,
+    HostBridge,
+    IdempotencyConflictError,
+)
+
+bridge = HostBridge()
+
+
+async def handle_assign_team(event: ActionEvent) -> dict[str, object]:
+    # event.payload and event.item_id have passed contract validation
+    return {
+        "assigned_ticket": event.payload["ticket_id"],
+        "team_id": event.item_id,
+    }
+
+
+bridge.register("assign_team", handle_assign_team)
+
+surface_host = bridge.attach(
+    GenerateRequest.model_validate(saved_request),
+    SurfaceArtifact.model_validate(saved_artifact),
+)
+
+try:
+    result = await surface_host.dispatch(
+        ActionInvocation(
+            action_name=incoming_body["action_name"],
+            payload=incoming_body["payload"],
+            item_id=incoming_body.get("item_id"),
+            invocation_id=incoming_body.get("invocation_id"),
+        )
+    )
+except IdempotencyConflictError as exc:
+    # Same invocation_id reused with different parameters (recommended route status: HTTP 409)
+    raise
+except HostActionError as exc:
+    # Action not in allowlist, payload failed payload_schema, or item_id mismatch (recommended route status: HTTP 400 or 422)
+    raise
+```
+
+```ts tab="TypeScript"
+import type {
+  ActionEvent,
+  GenerateRequest,
+  SurfaceArtifact,
+} from "@littlepress/ui-foundation-contracts";
+import {
+  HostActionError,
+  HostBridge,
+  IdempotencyConflictError,
+} from "@littlepress/harness-integrations";
+
+const bridge = new HostBridge();
+
+bridge.register("assign_team", async (event: ActionEvent) => {
+  return {
+    assignedTicket: event.payload.ticket_id,
+    teamId: event.item_id,
+  };
+});
+
+const surfaceHost = bridge.attach(
+  savedRequest as GenerateRequest,
+  savedArtifact as SurfaceArtifact,
+);
+
+try {
+  const result = await surfaceHost.dispatch({
+    actionName: incomingBody.action_name,
+    payload: incomingBody.payload,
+    itemId: incomingBody.item_id,
+    invocationId: incomingBody.invocation_id,
+  });
+} catch (error) {
+  if (error instanceof IdempotencyConflictError) {
+    // Same invocation_id sent with different parameters (recommended route status: HTTP 409)
+  } else if (error instanceof HostActionError) {
+    // Action not in allowlist, payload failed payload_schema, or item_id mismatch (recommended route status: HTTP 400 or 422)
+  }
+  throw error;
+}
+```
+
+### Cross-worker idempotency in production [#persistent-idempotency]
+
+All `bridge.attach(request, artifact)` calls on the same `HostBridge` instance share its in-memory `invocation_id` map (only `bridge.dispose()` clears it), and re-attaching after a data refresh (`bridge.attach(request, updated_artifact)`) reads `updated_artifact.revision` from the passed-in artifact so the fingerprint reflects the latest revision. Because that cache lives in single-process memory and is not shared across multiple worker replicas or process restarts, if your backend runs multiple workers or executes irreversible mutations (billing, issuing refunds, mutating external tickets), persist `(surface_id, invocation_id)` as a unique key in your database and enforce row-level ownership and permission checks in your handler.
+
+## Outcomes and recovery [#outcomes-and-recovery]
+
+Supply one `actionHandler`. Its `canHandle` method checks ownership
+synchronously without running the action. `execute` returns an explicit
+outcome or a promise for one. A missing handler leaves the action unavailable.
+
+| Outcome | Required fields and meaning |
+| --- | --- |
+| `succeeded` | `message`: public text confirming completed work. |
+| `failed` | `code`, public `message`, and `retryable`: the executor confirmed failure and whether starting a new attempt is safe. |
+| `cancelled` | The executor confirmed no execution or actual cancellation. Stopping the browser wait is insufficient. |
+| `unknown` | Execution may have happened. Query its result before another attempt. |
+
+An HTTP 200 or accepted request can arrive before the business operation
+finishes. Map the real business result to an outcome. Rejected promises and
+malformed completions become `unknown`. The renderer keeps input drafts and
+prevents repeating the same action while it is pending or unknown.
+
+Use `canQuery(invocation)` and `query(invocation)` when your backend can look up
+the original operation. The renderer shows **Check result** and passes the
+original invocation ID and input snapshot. Query failures leave the result
+unknown. Protect the query endpoint with the same permissions as execution.
+
+On Compose and SwiftUI, pass a `WidgetActionHandler` to
+`LittlePressWidgetSurface`. Android/JVM uses `CompletionStage<ActionOutcome>`.
+Kotlin on iOS uses suspending methods, and Swift uses `async` methods on
+`MainActor`. All three platforms use the outcome fields above. Keep the durable
+business receipt in your backend so it can answer a query after a restart.

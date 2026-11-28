@@ -1,0 +1,46 @@
+---
+title: "Report API"
+description: "Give LittlePress the data your agent has already fetched and the answer it has partly written, and get back a report with charts, tables, and numbers you can check."
+---
+
+## What it solves [#why]
+
+Your agent can fetch data and answer questions. But turning the results into a readable report usually means writing a template for each kind of report: which metrics to include, how to lay out tables, how to draw charts. When the data structure changes, the templates have to change too.
+
+The Report API removes this step. You pass along what you already have, as is:
+
+- the user's question, or the goal of this report;
+- the answer your agent has already written, even if it's unfinished;
+- the JSON your tool calls returned, in your own structure. You don't need to turn it into tables.
+
+LittlePress reads these materials and decides how many sections the report has and where metrics, tables, and charts go. The number of sections follows the content; a simple question may need only one. It also gives you an answer you can put straight into a chat bubble.
+
+## How a call works [#flow]
+
+```text
+A user asks a question, or a scheduled job runs
+   ↓
+Your agent calls tools to fetch data and writes all or part of an answer
+   ↓
+Your backend sends "question + answer + tool results" to LittlePress
+   POST /v1/report-generations
+   ↓
+LittlePress returns "report (with anything that needs review) + chat answer"
+   ↓
+Your frontend displays the report
+```
+
+LittlePress doesn't access your database and doesn't fetch data again for you. The report uses only the materials you send in this request.
+
+## How numbers stay accurate [#numbers]
+
+Cards, tables, and charts read values from your data. Review your sources
+alongside any conflicting or missing evidence in `report.issues`.
+See [Numbers and review](./numbers.mdx) for calculation and review rules.
+
+## Next steps [#next]
+
+- [Quickstart](./quickstart.mdx): go from request to display, using a weekly report for three coffee shops as the example.
+- [Prepare input](./input.mdx): what to put in each field and how to pass tool results.
+- [LangChain and LangGraph](./langchain.mdx): add a daily report and follow-up cards to a LangGraph agent.
+- [API reference](../reference/api.mdx#report-api): endpoints, requests, responses, events, and errors.

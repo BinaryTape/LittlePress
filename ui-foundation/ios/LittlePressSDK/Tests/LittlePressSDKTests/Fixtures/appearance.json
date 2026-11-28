@@ -1,0 +1,3067 @@
+{
+  "description": "Shared appearance cases. Web (renderer-web test/appearance.test.mjs), Compose and SwiftUI assert the same results. A theme is a preset from contracts/catalog/generated/theme-presets.json with a JSON merge patch (RFC 7396) applied; null removes a value. See docs/architecture/host-appearance.md.",
+  "contrast": {
+    "minimum": 4.5,
+    "highMinimum": 7,
+    "pairs": [
+      [
+        "text",
+        "background"
+      ],
+      [
+        "text",
+        "surface"
+      ],
+      [
+        "text",
+        "surfaceVariant"
+      ],
+      [
+        "textVariant",
+        "surface"
+      ],
+      [
+        "textVariant",
+        "surfaceVariant"
+      ],
+      [
+        "accent",
+        "surface"
+      ],
+      [
+        "accent",
+        "surfaceVariant"
+      ],
+      [
+        "onAccent",
+        "accent"
+      ]
+    ]
+  },
+  "themeChecks": [
+    {
+      "name": "the companion preset passes",
+      "base": "companion",
+      "patch": {},
+      "problems": []
+    },
+    {
+      "name": "every preset passes: neutral",
+      "base": "neutral",
+      "patch": {},
+      "problems": []
+    },
+    {
+      "name": "every preset passes: editorial",
+      "base": "editorial",
+      "patch": {},
+      "problems": []
+    },
+    {
+      "name": "every preset passes: minimal",
+      "base": "minimal",
+      "patch": {},
+      "problems": []
+    },
+    {
+      "name": "every preset passes: system",
+      "base": "system",
+      "patch": {},
+      "problems": []
+    },
+    {
+      "name": "every preset passes: m3",
+      "base": "m3",
+      "patch": {},
+      "problems": []
+    },
+    {
+      "name": "a required colour is missing",
+      "base": "companion",
+      "patch": {
+        "light": {
+          "color": {
+            "info": null
+          }
+        }
+      },
+      "problems": [
+        {
+          "path": "light.color.info",
+          "code": "missing"
+        }
+      ]
+    },
+    {
+      "name": "translucent text is checked as painted",
+      "base": "neutral",
+      "patch": {
+        "light": {
+          "color": {
+            "textVariant": "#00000060"
+          }
+        }
+      },
+      "problems": [
+        {
+          "path": "light.color.textVariant",
+          "code": "contrast",
+          "against": "light.color.surface",
+          "ratio": 2.65,
+          "minimum": 4.5
+        },
+        {
+          "path": "light.color.textVariant",
+          "code": "contrast",
+          "against": "light.color.surfaceVariant",
+          "ratio": 2.62,
+          "minimum": 4.5
+        }
+      ]
+    },
+    {
+      "name": "a colour is not #RRGGBB",
+      "base": "companion",
+      "patch": {
+        "dark": {
+          "color": {
+            "accent": "#E39A7"
+          }
+        }
+      },
+      "problems": [
+        {
+          "path": "dark.color.accent",
+          "code": "format"
+        }
+      ]
+    },
+    {
+      "name": "a translucent page background",
+      "base": "companion",
+      "patch": {
+        "light": {
+          "color": {
+            "background": "#F4F1ECCC"
+          }
+        }
+      },
+      "problems": [
+        {
+          "path": "light.color.background",
+          "code": "format"
+        }
+      ]
+    },
+    {
+      "name": "an unknown field",
+      "base": "companion",
+      "patch": {
+        "light": {
+          "color": {
+            "brand": "#A94C2A"
+          }
+        }
+      },
+      "problems": [
+        {
+          "path": "light.color.brand",
+          "code": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "a text weight out of range",
+      "base": "companion",
+      "patch": {
+        "type": {
+          "bodyMedium": {
+            "weight": 900
+          }
+        }
+      },
+      "problems": [
+        {
+          "path": "type.bodyMedium.weight",
+          "code": "range"
+        }
+      ]
+    },
+    {
+      "name": "a wrong schema",
+      "base": "companion",
+      "patch": {
+        "schema": "littlepress.theme/2"
+      },
+      "problems": [
+        {
+          "path": "schema",
+          "code": "format"
+        }
+      ]
+    },
+    {
+      "name": "a missing dark mode",
+      "base": "companion",
+      "patch": {
+        "dark": null
+      },
+      "problems": [
+        {
+          "path": "dark",
+          "code": "missing"
+        }
+      ]
+    },
+    {
+      "name": "a light terracotta accent is too faint",
+      "base": "companion",
+      "patch": {
+        "light": {
+          "color": {
+            "accent": "#CF6A43"
+          }
+        }
+      },
+      "problems": [
+        {
+          "path": "light.color.accent",
+          "code": "contrast",
+          "against": "light.color.surface",
+          "ratio": 3.22,
+          "minimum": 4.5
+        },
+        {
+          "path": "light.color.accent",
+          "code": "contrast",
+          "against": "light.color.surfaceVariant",
+          "ratio": 2.94,
+          "minimum": 4.5
+        },
+        {
+          "path": "light.color.onAccent",
+          "code": "contrast",
+          "against": "light.color.accent",
+          "ratio": 3.62,
+          "minimum": 4.5
+        }
+      ]
+    },
+    {
+      "name": "dark secondary text too close to the surface",
+      "base": "companion",
+      "patch": {
+        "dark": {
+          "color": {
+            "textVariant": "#7A7168"
+          }
+        }
+      },
+      "problems": [
+        {
+          "path": "dark.color.textVariant",
+          "code": "contrast",
+          "against": "dark.color.surface",
+          "ratio": 3.47,
+          "minimum": 4.5
+        },
+        {
+          "path": "dark.color.textVariant",
+          "code": "contrast",
+          "against": "dark.color.surfaceVariant",
+          "ratio": 2.98,
+          "minimum": 4.5
+        }
+      ]
+    },
+    {
+      "name": "a given high-contrast accent below 7:1",
+      "base": "companion",
+      "patch": {
+        "light": {
+          "highContrastColor": {
+            "accent": "#A94C2A"
+          }
+        }
+      },
+      "problems": [
+        {
+          "path": "light.highContrastColor.accent",
+          "code": "contrast",
+          "against": "light.color.surface",
+          "ratio": 4.97,
+          "minimum": 7
+        },
+        {
+          "path": "light.highContrastColor.accent",
+          "code": "contrast",
+          "against": "light.color.surfaceVariant",
+          "ratio": 4.54,
+          "minimum": 7
+        },
+        {
+          "path": "light.highContrastColor.accent",
+          "code": "contrast",
+          "against": "light.color.onAccent",
+          "ratio": 5.59,
+          "minimum": 7
+        }
+      ]
+    }
+  ],
+  "completion": [
+    {
+      "name": "companion light: optional colours are derived",
+      "base": "companion",
+      "patch": {},
+      "mode": "light",
+      "expect": {
+        "color": {
+          "background": "#F4F1EC",
+          "surface": "#F4F1EC",
+          "surfaceVariant": "#ECE7DF",
+          "text": "#2A2522",
+          "textVariant": "#66615B",
+          "accent": "#A94C2A",
+          "onAccent": "#FFFFFF",
+          "outline": "#8C8379",
+          "positive": "#3F7A3A",
+          "warning": "#9A6A12",
+          "danger": "#B3261E",
+          "info": "#2F6690",
+          "series1": "#A94C2A",
+          "series2": "#2F6690",
+          "series3": "#5E7A3A",
+          "series4": "#8A4F7D",
+          "highlight": "#8A4F7D",
+          "surfaceDisabled": "#E4E1DC",
+          "textDisabled": "#999591",
+          "onAccentVariant": "#EAD2CA",
+          "hover": "#2A25220F",
+          "accentContainer": "#A94C2A1F"
+        },
+        "controlColor": {
+          "fill": "#F4F1EC",
+          "stroke": "#66615B",
+          "active": "#A94C2A",
+          "onActive": "#FFFFFF",
+          "tabSurface": "#2A25220D",
+          "tabActiveSurface": "#F4F1EC",
+          "tabText": "#66615B",
+          "tabActiveText": "#2A2522",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#A94C2A"
+        },
+        "shadow": {
+          "card": [],
+          "controlTab": [
+            {
+              "x": 0,
+              "y": 0,
+              "blur": 0,
+              "spread": 1,
+              "color": "#8C8379"
+            }
+          ]
+        },
+        "controls": {
+          "tabs": "segmented",
+          "tabsFullWidth": true,
+          "fields": "filled"
+        }
+      }
+    },
+    {
+      "name": "companion dark: optional colours are derived",
+      "base": "companion",
+      "patch": {},
+      "mode": "dark",
+      "expect": {
+        "color": {
+          "background": "#211E1B",
+          "surface": "#211E1B",
+          "surfaceVariant": "#2E2A26",
+          "text": "#F1ECE5",
+          "textVariant": "#B9B1A7",
+          "accent": "#E39A78",
+          "onAccent": "#211E1B",
+          "outline": "#7A7168",
+          "positive": "#93C78C",
+          "warning": "#E0B45E",
+          "danger": "#F2A39B",
+          "info": "#8FB8DA",
+          "series1": "#E39A78",
+          "series2": "#8FB8DA",
+          "series3": "#B5C98A",
+          "series4": "#D3A0C6",
+          "highlight": "#D3A0C6",
+          "surfaceDisabled": "#322E2B",
+          "textDisabled": "#7F7B76",
+          "onAccentVariant": "#523D32",
+          "hover": "#F1ECE50F",
+          "accentContainer": "#E39A7829"
+        },
+        "controlColor": {
+          "fill": "#211E1B",
+          "stroke": "#B9B1A7",
+          "active": "#E39A78",
+          "onActive": "#211E1B",
+          "tabSurface": "#F1ECE50F",
+          "tabActiveSurface": "#3E3B37",
+          "tabText": "#B9B1A7",
+          "tabActiveText": "#F1ECE5",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#E39A78"
+        },
+        "shadow": {
+          "card": [],
+          "controlTab": [
+            {
+              "x": 0,
+              "y": 0,
+              "blur": 0,
+              "spread": 1,
+              "color": "#7A7168"
+            }
+          ]
+        },
+        "controls": {
+          "tabs": "segmented",
+          "tabsFullWidth": true,
+          "fields": "filled"
+        }
+      }
+    },
+    {
+      "name": "neutral light: standard fields, underline tabs",
+      "base": "neutral",
+      "patch": {},
+      "mode": "light",
+      "expect": {
+        "color": {
+          "background": "#F4F4F5",
+          "surface": "#FFFFFF",
+          "surfaceVariant": "#0000000B",
+          "text": "#000000E8",
+          "textVariant": "#000000BB",
+          "accent": "#171717",
+          "onAccent": "#FFFFFFEB",
+          "outline": "#0000001B",
+          "positive": "#2E7D4F",
+          "warning": "#B45309",
+          "danger": "#D92D20",
+          "info": "#3B6FD4",
+          "series1": "#171717",
+          "series2": "#0072F5",
+          "series3": "#C88200",
+          "series4": "#8E4EC6",
+          "highlight": "#D64550",
+          "surfaceDisabled": "#00000013",
+          "textDisabled": "#00000075",
+          "onAccentVariant": "#FFFFFFB7",
+          "hover": "#0000000B",
+          "accentContainer": "#1717170F"
+        },
+        "controlColor": {
+          "fill": "#FFFFFF",
+          "stroke": "#000000BB",
+          "active": "#171717",
+          "onActive": "#FFFFFFEB",
+          "tabSurface": "#1717170D",
+          "tabActiveSurface": "#FFFFFF",
+          "tabText": "#000000BB",
+          "tabActiveText": "#000000E8",
+          "tabIndicator": "#171717",
+          "thumbFill": "#171717"
+        },
+        "shadow": {
+          "card": [],
+          "controlTab": [
+            {
+              "x": 0,
+              "y": 0,
+              "blur": 0,
+              "spread": 1,
+              "color": "#0000001B"
+            }
+          ]
+        },
+        "controls": {
+          "tabs": "underline",
+          "tabsFullWidth": false,
+          "fields": "standard"
+        }
+      }
+    },
+    {
+      "name": "editorial light: given values are kept",
+      "base": "editorial",
+      "patch": {},
+      "mode": "light",
+      "expect": {
+        "color": {
+          "background": "#FAF9F5",
+          "surface": "#FFFFFFB3",
+          "surfaceVariant": "#E3DACC",
+          "text": "#141413",
+          "textVariant": "#5E5D59",
+          "accent": "#9A492E",
+          "onAccent": "#F5F4EF",
+          "outline": "#1414131A",
+          "positive": "#788C5D",
+          "warning": "#D4A27F",
+          "danger": "#E5484D",
+          "info": "#6A9BCC",
+          "series1": "#9A492E",
+          "series2": "#6295C9",
+          "series3": "#788C5D",
+          "series4": "#C46686",
+          "highlight": "#C46686",
+          "surfaceDisabled": "#E8E6DC",
+          "textDisabled": "#B0AEA5",
+          "onAccentVariant": "#C9C7BD",
+          "hover": "#1414130F",
+          "accentContainer": "#C6613F1F"
+        },
+        "controlColor": {
+          "fill": "#FFFFFFB3",
+          "stroke": "#5E5D59",
+          "active": "#9A492E",
+          "onActive": "#F5F4EF",
+          "tabSurface": "#0B0B0B0D",
+          "tabActiveSurface": "#FFFFFFB3",
+          "tabText": "#5E5D59",
+          "tabActiveText": "#141413",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#9A492E"
+        },
+        "shadow": {
+          "card": [
+            {
+              "x": 0,
+              "y": 1,
+              "blur": 2,
+              "spread": 0,
+              "color": "#1F1E1B0A"
+            }
+          ],
+          "controlTab": [
+            {
+              "x": 0,
+              "y": 0,
+              "blur": 0,
+              "spread": 1,
+              "color": "#0B0B0B1A"
+            },
+            {
+              "x": 0,
+              "y": 1,
+              "blur": 2,
+              "spread": 0,
+              "color": "#0000000D"
+            }
+          ]
+        },
+        "controls": {
+          "tabs": "segmented",
+          "tabsFullWidth": false,
+          "fields": "filled"
+        }
+      }
+    }
+  ],
+  "textScale": {
+    "note": "Size in px, dp or pt -> size at each text scale. Values are rounded to 0.01.",
+    "sizes": [
+      8,
+      12,
+      14,
+      16,
+      18,
+      20,
+      24,
+      32,
+      40,
+      54,
+      72
+    ],
+    "scales": [
+      0.85,
+      1,
+      1.15,
+      1.3,
+      1.4,
+      1.5,
+      1.8,
+      2,
+      2.5,
+      3
+    ],
+    "expect": [
+      [
+        6.8,
+        10.2,
+        11.9,
+        13.6,
+        15.3,
+        17,
+        20.4,
+        27.2,
+        34,
+        45.9,
+        61.2
+      ],
+      [
+        8,
+        12,
+        14,
+        16,
+        18,
+        20,
+        24,
+        32,
+        40,
+        54,
+        72
+      ],
+      [
+        9.2,
+        13.8,
+        16.4,
+        18.1,
+        19.8,
+        21.8,
+        25.2,
+        32,
+        40,
+        54,
+        72
+      ],
+      [
+        10.4,
+        15.6,
+        18.8,
+        20.2,
+        21.6,
+        23.6,
+        26.4,
+        32,
+        40,
+        54,
+        72
+      ],
+      [
+        11.2,
+        16.8,
+        20.4,
+        21.6,
+        22.8,
+        24.8,
+        27.2,
+        32,
+        40,
+        54,
+        72
+      ],
+      [
+        12,
+        18,
+        22,
+        23,
+        24,
+        26,
+        28,
+        32,
+        40,
+        54,
+        72
+      ],
+      [
+        14.4,
+        21.6,
+        24.4,
+        26,
+        27.6,
+        30.8,
+        32.8,
+        36.66,
+        44.11,
+        57.15,
+        73.92
+      ],
+      [
+        16,
+        24,
+        26,
+        28,
+        30,
+        34,
+        36,
+        39.77,
+        46.86,
+        59.26,
+        75.2
+      ],
+      [
+        20,
+        30,
+        32.5,
+        35,
+        37.5,
+        42.5,
+        45,
+        49.71,
+        58.57,
+        74.07,
+        94
+      ],
+      [
+        24,
+        36,
+        39,
+        42,
+        45,
+        51,
+        54,
+        59.66,
+        70.29,
+        88.89,
+        112.8
+      ]
+    ]
+  },
+  "resolution": [
+    {
+      "name": "nothing set on the Web: neutral, light, scale 1",
+      "appearance": {},
+      "system": {},
+      "platform": "web",
+      "expect": {
+        "themeId": "neutral",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 44,
+        "weights": {
+          "display": 500,
+          "headline": 500,
+          "titleLarge": 500,
+          "titleSmall": 500,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 500,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F4F5",
+          "surface": "#FFFFFF",
+          "surfaceVariant": "#0000000B",
+          "text": "#000000E8",
+          "textVariant": "#000000BB",
+          "accent": "#171717",
+          "onAccent": "#FFFFFFEB",
+          "outline": "#0000001B",
+          "positive": "#2E7D4F",
+          "warning": "#B45309",
+          "danger": "#D92D20",
+          "info": "#3B6FD4",
+          "series1": "#171717",
+          "series2": "#0072F5",
+          "series3": "#C88200",
+          "series4": "#8E4EC6",
+          "highlight": "#D64550",
+          "surfaceDisabled": "#00000013",
+          "textDisabled": "#00000075",
+          "onAccentVariant": "#FFFFFFB7",
+          "hover": "#0000000B",
+          "accentContainer": "#1717170F"
+        },
+        "controlColor": {
+          "fill": "#FFFFFF",
+          "stroke": "#000000BB",
+          "active": "#171717",
+          "onActive": "#FFFFFFEB",
+          "tabSurface": "#1717170D",
+          "tabActiveSurface": "#FFFFFF",
+          "tabText": "#000000BB",
+          "tabActiveText": "#000000E8",
+          "tabIndicator": "#171717",
+          "thumbFill": "#171717"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#FFFFFF",
+            "surface": "#0000000B",
+            "border": "#0000001B",
+            "text": "#000000E8",
+            "muted": "#000000BB",
+            "accent": "#171717",
+            "accentText": "#FFFFFFEB",
+            "positive": "#2E7D4F",
+            "danger": "#D92D20",
+            "warning": "#B45309",
+            "track": "#0000000B"
+          },
+          "text": {
+            "body": 15,
+            "title": 21,
+            "heading": 18,
+            "caption": 12
+          },
+          "boldText": false,
+          "minTouchTarget": 44,
+          "controlHeight": 44,
+          "radius": {
+            "control": 8,
+            "card": 12,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "the system is dark",
+      "appearance": {
+        "theme": "companion"
+      },
+      "system": {
+        "dark": true
+      },
+      "platform": "android",
+      "expect": {
+        "themeId": "companion",
+        "mode": "dark",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 48,
+        "weights": {
+          "display": 600,
+          "headline": 600,
+          "titleLarge": 600,
+          "titleSmall": 600,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 600,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#211E1B",
+          "surface": "#211E1B",
+          "surfaceVariant": "#2E2A26",
+          "text": "#F1ECE5",
+          "textVariant": "#B9B1A7",
+          "accent": "#E39A78",
+          "onAccent": "#211E1B",
+          "outline": "#7A7168",
+          "positive": "#93C78C",
+          "warning": "#E0B45E",
+          "danger": "#F2A39B",
+          "info": "#8FB8DA",
+          "series1": "#E39A78",
+          "series2": "#8FB8DA",
+          "series3": "#B5C98A",
+          "series4": "#D3A0C6",
+          "highlight": "#D3A0C6",
+          "surfaceDisabled": "#322E2B",
+          "textDisabled": "#7F7B76",
+          "onAccentVariant": "#523D32",
+          "hover": "#F1ECE50F",
+          "accentContainer": "#E39A7829"
+        },
+        "controlColor": {
+          "fill": "#211E1B",
+          "stroke": "#B9B1A7",
+          "active": "#E39A78",
+          "onActive": "#211E1B",
+          "tabSurface": "#F1ECE50F",
+          "tabActiveSurface": "#3E3B37",
+          "tabText": "#B9B1A7",
+          "tabActiveText": "#F1ECE5",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#E39A78"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#211E1B",
+            "surface": "#2E2A26",
+            "border": "#7A7168",
+            "text": "#F1ECE5",
+            "muted": "#B9B1A7",
+            "accent": "#E39A78",
+            "accentText": "#211E1B",
+            "positive": "#93C78C",
+            "danger": "#F2A39B",
+            "warning": "#E0B45E",
+            "track": "#2E2A26"
+          },
+          "text": {
+            "body": 18,
+            "title": 22,
+            "heading": 20,
+            "caption": 14
+          },
+          "boldText": false,
+          "minTouchTarget": 48,
+          "controlHeight": 56,
+          "radius": {
+            "control": 999,
+            "card": 24,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "the Host forces light over a dark system",
+      "appearance": {
+        "theme": "companion",
+        "colorMode": "light"
+      },
+      "system": {
+        "dark": true
+      },
+      "platform": "android",
+      "expect": {
+        "themeId": "companion",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 48,
+        "weights": {
+          "display": 600,
+          "headline": 600,
+          "titleLarge": 600,
+          "titleSmall": 600,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 600,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F1EC",
+          "surface": "#F4F1EC",
+          "surfaceVariant": "#ECE7DF",
+          "text": "#2A2522",
+          "textVariant": "#66615B",
+          "accent": "#A94C2A",
+          "onAccent": "#FFFFFF",
+          "outline": "#8C8379",
+          "positive": "#3F7A3A",
+          "warning": "#9A6A12",
+          "danger": "#B3261E",
+          "info": "#2F6690",
+          "series1": "#A94C2A",
+          "series2": "#2F6690",
+          "series3": "#5E7A3A",
+          "series4": "#8A4F7D",
+          "highlight": "#8A4F7D",
+          "surfaceDisabled": "#E4E1DC",
+          "textDisabled": "#999591",
+          "onAccentVariant": "#EAD2CA",
+          "hover": "#2A25220F",
+          "accentContainer": "#A94C2A1F"
+        },
+        "controlColor": {
+          "fill": "#F4F1EC",
+          "stroke": "#66615B",
+          "active": "#A94C2A",
+          "onActive": "#FFFFFF",
+          "tabSurface": "#2A25220D",
+          "tabActiveSurface": "#F4F1EC",
+          "tabText": "#66615B",
+          "tabActiveText": "#2A2522",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#A94C2A"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#F4F1EC",
+            "surface": "#ECE7DF",
+            "border": "#8C8379",
+            "text": "#2A2522",
+            "muted": "#66615B",
+            "accent": "#A94C2A",
+            "accentText": "#FFFFFF",
+            "positive": "#3F7A3A",
+            "danger": "#B3261E",
+            "warning": "#9A6A12",
+            "track": "#ECE7DF"
+          },
+          "text": {
+            "body": 18,
+            "title": 22,
+            "heading": 20,
+            "caption": 14
+          },
+          "boldText": false,
+          "minTouchTarget": 48,
+          "controlHeight": 56,
+          "radius": {
+            "control": 999,
+            "card": 24,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "text scale multiplies the system size",
+      "appearance": {
+        "textScale": 2
+      },
+      "system": {
+        "textScale": 1.3
+      },
+      "platform": "android",
+      "expect": {
+        "themeId": "neutral",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 2.6,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 48,
+        "weights": {
+          "display": 500,
+          "headline": 500,
+          "titleLarge": 500,
+          "titleSmall": 500,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 500,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F4F5",
+          "surface": "#FFFFFF",
+          "surfaceVariant": "#0000000B",
+          "text": "#000000E8",
+          "textVariant": "#000000BB",
+          "accent": "#171717",
+          "onAccent": "#FFFFFFEB",
+          "outline": "#0000001B",
+          "positive": "#2E7D4F",
+          "warning": "#B45309",
+          "danger": "#D92D20",
+          "info": "#3B6FD4",
+          "series1": "#171717",
+          "series2": "#0072F5",
+          "series3": "#C88200",
+          "series4": "#8E4EC6",
+          "highlight": "#D64550",
+          "surfaceDisabled": "#00000013",
+          "textDisabled": "#00000075",
+          "onAccentVariant": "#FFFFFFB7",
+          "hover": "#0000000B",
+          "accentContainer": "#1717170F"
+        },
+        "controlColor": {
+          "fill": "#FFFFFF",
+          "stroke": "#000000BB",
+          "active": "#171717",
+          "onActive": "#FFFFFFEB",
+          "tabSurface": "#1717170D",
+          "tabActiveSurface": "#FFFFFF",
+          "tabText": "#000000BB",
+          "tabActiveText": "#000000E8",
+          "tabIndicator": "#171717",
+          "thumbFill": "#171717"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#FFFFFF",
+            "surface": "#0000000B",
+            "border": "#0000001B",
+            "text": "#000000E8",
+            "muted": "#000000BB",
+            "accent": "#171717",
+            "accentText": "#FFFFFFEB",
+            "positive": "#2E7D4F",
+            "danger": "#D92D20",
+            "warning": "#B45309",
+            "track": "#0000000B"
+          },
+          "text": {
+            "body": 35.1,
+            "title": 44.85,
+            "heading": 39,
+            "caption": 31.2
+          },
+          "boldText": false,
+          "minTouchTarget": 48,
+          "controlHeight": 102.96,
+          "radius": {
+            "control": 8,
+            "card": 12,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "the multiplied text scale stays inside the range",
+      "appearance": {
+        "textScale": 3
+      },
+      "system": {
+        "textScale": 1.3
+      },
+      "platform": "android",
+      "expect": {
+        "themeId": "neutral",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 3,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 48,
+        "weights": {
+          "display": 500,
+          "headline": 500,
+          "titleLarge": 500,
+          "titleSmall": 500,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 500,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F4F5",
+          "surface": "#FFFFFF",
+          "surfaceVariant": "#0000000B",
+          "text": "#000000E8",
+          "textVariant": "#000000BB",
+          "accent": "#171717",
+          "onAccent": "#FFFFFFEB",
+          "outline": "#0000001B",
+          "positive": "#2E7D4F",
+          "warning": "#B45309",
+          "danger": "#D92D20",
+          "info": "#3B6FD4",
+          "series1": "#171717",
+          "series2": "#0072F5",
+          "series3": "#C88200",
+          "series4": "#8E4EC6",
+          "highlight": "#D64550",
+          "surfaceDisabled": "#00000013",
+          "textDisabled": "#00000075",
+          "onAccentVariant": "#FFFFFFB7",
+          "hover": "#0000000B",
+          "accentContainer": "#1717170F"
+        },
+        "controlColor": {
+          "fill": "#FFFFFF",
+          "stroke": "#000000BB",
+          "active": "#171717",
+          "onActive": "#FFFFFFEB",
+          "tabSurface": "#1717170D",
+          "tabActiveSurface": "#FFFFFF",
+          "tabText": "#000000BB",
+          "tabActiveText": "#000000E8",
+          "tabIndicator": "#171717",
+          "thumbFill": "#171717"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#FFFFFF",
+            "surface": "#0000000B",
+            "border": "#0000001B",
+            "text": "#000000E8",
+            "muted": "#000000BB",
+            "accent": "#171717",
+            "accentText": "#FFFFFFEB",
+            "positive": "#2E7D4F",
+            "danger": "#D92D20",
+            "warning": "#B45309",
+            "track": "#0000000B"
+          },
+          "text": {
+            "body": 40.5,
+            "title": 51.75,
+            "heading": 45,
+            "caption": 36
+          },
+          "boldText": false,
+          "minTouchTarget": 48,
+          "controlHeight": 118.8,
+          "radius": {
+            "control": 8,
+            "card": 12,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "text scale is clamped",
+      "appearance": {
+        "textScale": 5
+      },
+      "system": {},
+      "platform": "ios",
+      "expect": {
+        "themeId": "neutral",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 3,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 44,
+        "weights": {
+          "display": 500,
+          "headline": 500,
+          "titleLarge": 500,
+          "titleSmall": 500,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 500,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F4F5",
+          "surface": "#FFFFFF",
+          "surfaceVariant": "#0000000B",
+          "text": "#000000E8",
+          "textVariant": "#000000BB",
+          "accent": "#171717",
+          "onAccent": "#FFFFFFEB",
+          "outline": "#0000001B",
+          "positive": "#2E7D4F",
+          "warning": "#B45309",
+          "danger": "#D92D20",
+          "info": "#3B6FD4",
+          "series1": "#171717",
+          "series2": "#0072F5",
+          "series3": "#C88200",
+          "series4": "#8E4EC6",
+          "highlight": "#D64550",
+          "surfaceDisabled": "#00000013",
+          "textDisabled": "#00000075",
+          "onAccentVariant": "#FFFFFFB7",
+          "hover": "#0000000B",
+          "accentContainer": "#1717170F"
+        },
+        "controlColor": {
+          "fill": "#FFFFFF",
+          "stroke": "#000000BB",
+          "active": "#171717",
+          "onActive": "#FFFFFFEB",
+          "tabSurface": "#1717170D",
+          "tabActiveSurface": "#FFFFFF",
+          "tabText": "#000000BB",
+          "tabActiveText": "#000000E8",
+          "tabIndicator": "#171717",
+          "thumbFill": "#171717"
+        },
+        "problems": [
+          {
+            "path": "textScale",
+            "code": "range"
+          }
+        ],
+        "aegis": {
+          "color": {
+            "bg": "#FFFFFF",
+            "surface": "#0000000B",
+            "border": "#0000001B",
+            "text": "#000000E8",
+            "muted": "#000000BB",
+            "accent": "#171717",
+            "accentText": "#FFFFFFEB",
+            "positive": "#2E7D4F",
+            "danger": "#D92D20",
+            "warning": "#B45309",
+            "track": "#0000000B"
+          },
+          "text": {
+            "body": 40.5,
+            "title": 51.75,
+            "heading": 45,
+            "caption": 36
+          },
+          "boldText": false,
+          "minTouchTarget": 44,
+          "controlHeight": 118.8,
+          "radius": {
+            "control": 8,
+            "card": 12,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "high contrast from the system, companion light",
+      "appearance": {
+        "theme": "companion"
+      },
+      "system": {
+        "highContrast": true
+      },
+      "platform": "android",
+      "expect": {
+        "themeId": "companion",
+        "mode": "light",
+        "contrast": "high",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 48,
+        "weights": {
+          "display": 600,
+          "headline": 600,
+          "titleLarge": 600,
+          "titleSmall": 600,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 600,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F1EC",
+          "surface": "#F4F1EC",
+          "surfaceVariant": "#ECE7DF",
+          "text": "#2A2522",
+          "textVariant": "#2A2522",
+          "accent": "#78361E",
+          "onAccent": "#FFFFFF",
+          "outline": "#746C63",
+          "positive": "#3F7A3A",
+          "warning": "#9A6A12",
+          "danger": "#B3261E",
+          "info": "#2F6690",
+          "series1": "#A94C2A",
+          "series2": "#2F6690",
+          "series3": "#5E7A3A",
+          "series4": "#8A4F7D",
+          "highlight": "#8A4F7D",
+          "surfaceDisabled": "#E4E1DC",
+          "textDisabled": "#999591",
+          "onAccentVariant": "#EAD2CA",
+          "hover": "#2A25220F",
+          "accentContainer": "#A94C2A1F"
+        },
+        "controlColor": {
+          "fill": "#F4F1EC",
+          "stroke": "#2A2522",
+          "active": "#78361E",
+          "onActive": "#FFFFFF",
+          "tabSurface": "#2A25220D",
+          "tabActiveSurface": "#F4F1EC",
+          "tabText": "#2A2522",
+          "tabActiveText": "#2A2522",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#78361E"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#F4F1EC",
+            "surface": "#ECE7DF",
+            "border": "#746C63",
+            "text": "#2A2522",
+            "muted": "#2A2522",
+            "accent": "#78361E",
+            "accentText": "#FFFFFF",
+            "positive": "#3F7A3A",
+            "danger": "#B3261E",
+            "warning": "#9A6A12",
+            "track": "#ECE7DF"
+          },
+          "text": {
+            "body": 18,
+            "title": 22,
+            "heading": 20,
+            "caption": 14
+          },
+          "boldText": false,
+          "minTouchTarget": 48,
+          "controlHeight": 56,
+          "radius": {
+            "control": 999,
+            "card": 24,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "high contrast from the Host, companion dark",
+      "appearance": {
+        "theme": "companion",
+        "colorMode": "dark",
+        "contrast": "high"
+      },
+      "system": {},
+      "platform": "android",
+      "expect": {
+        "themeId": "companion",
+        "mode": "dark",
+        "contrast": "high",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 48,
+        "weights": {
+          "display": 600,
+          "headline": 600,
+          "titleLarge": 600,
+          "titleSmall": 600,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 600,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#211E1B",
+          "surface": "#211E1B",
+          "surfaceVariant": "#2E2A26",
+          "text": "#F1ECE5",
+          "textVariant": "#F1ECE5",
+          "accent": "#E7AA8D",
+          "onAccent": "#211E1B",
+          "outline": "#8F857C",
+          "positive": "#93C78C",
+          "warning": "#E0B45E",
+          "danger": "#F2A39B",
+          "info": "#8FB8DA",
+          "series1": "#E39A78",
+          "series2": "#8FB8DA",
+          "series3": "#B5C98A",
+          "series4": "#D3A0C6",
+          "highlight": "#D3A0C6",
+          "surfaceDisabled": "#322E2B",
+          "textDisabled": "#7F7B76",
+          "onAccentVariant": "#523D32",
+          "hover": "#F1ECE50F",
+          "accentContainer": "#E39A7829"
+        },
+        "controlColor": {
+          "fill": "#211E1B",
+          "stroke": "#F1ECE5",
+          "active": "#E7AA8D",
+          "onActive": "#211E1B",
+          "tabSurface": "#F1ECE50F",
+          "tabActiveSurface": "#3E3B37",
+          "tabText": "#F1ECE5",
+          "tabActiveText": "#F1ECE5",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#E7AA8D"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#211E1B",
+            "surface": "#2E2A26",
+            "border": "#8F857C",
+            "text": "#F1ECE5",
+            "muted": "#F1ECE5",
+            "accent": "#E7AA8D",
+            "accentText": "#211E1B",
+            "positive": "#93C78C",
+            "danger": "#F2A39B",
+            "warning": "#E0B45E",
+            "track": "#2E2A26"
+          },
+          "text": {
+            "body": 18,
+            "title": 22,
+            "heading": 20,
+            "caption": 14
+          },
+          "boldText": false,
+          "minTouchTarget": 48,
+          "controlHeight": 56,
+          "radius": {
+            "control": 999,
+            "card": 24,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "the Host keeps standard contrast over the system",
+      "appearance": {
+        "theme": "companion",
+        "contrast": "standard"
+      },
+      "system": {
+        "highContrast": true
+      },
+      "platform": "android",
+      "expect": {
+        "themeId": "companion",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 48,
+        "weights": {
+          "display": 600,
+          "headline": 600,
+          "titleLarge": 600,
+          "titleSmall": 600,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 600,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F1EC",
+          "surface": "#F4F1EC",
+          "surfaceVariant": "#ECE7DF",
+          "text": "#2A2522",
+          "textVariant": "#66615B",
+          "accent": "#A94C2A",
+          "onAccent": "#FFFFFF",
+          "outline": "#8C8379",
+          "positive": "#3F7A3A",
+          "warning": "#9A6A12",
+          "danger": "#B3261E",
+          "info": "#2F6690",
+          "series1": "#A94C2A",
+          "series2": "#2F6690",
+          "series3": "#5E7A3A",
+          "series4": "#8A4F7D",
+          "highlight": "#8A4F7D",
+          "surfaceDisabled": "#E4E1DC",
+          "textDisabled": "#999591",
+          "onAccentVariant": "#EAD2CA",
+          "hover": "#2A25220F",
+          "accentContainer": "#A94C2A1F"
+        },
+        "controlColor": {
+          "fill": "#F4F1EC",
+          "stroke": "#66615B",
+          "active": "#A94C2A",
+          "onActive": "#FFFFFF",
+          "tabSurface": "#2A25220D",
+          "tabActiveSurface": "#F4F1EC",
+          "tabText": "#66615B",
+          "tabActiveText": "#2A2522",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#A94C2A"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#F4F1EC",
+            "surface": "#ECE7DF",
+            "border": "#8C8379",
+            "text": "#2A2522",
+            "muted": "#66615B",
+            "accent": "#A94C2A",
+            "accentText": "#FFFFFF",
+            "positive": "#3F7A3A",
+            "danger": "#B3261E",
+            "warning": "#9A6A12",
+            "track": "#ECE7DF"
+          },
+          "text": {
+            "body": 18,
+            "title": 22,
+            "heading": 20,
+            "caption": 14
+          },
+          "boldText": false,
+          "minTouchTarget": 48,
+          "controlHeight": 56,
+          "radius": {
+            "control": 999,
+            "card": 24,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "high contrast on editorial light",
+      "appearance": {
+        "theme": "editorial",
+        "contrast": "high"
+      },
+      "system": {},
+      "platform": "web",
+      "expect": {
+        "themeId": "editorial",
+        "mode": "light",
+        "contrast": "high",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 44,
+        "weights": {
+          "display": 700,
+          "headline": 700,
+          "titleLarge": 600,
+          "titleSmall": 600,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 500,
+          "labelSmall": 400
+        },
+        "color": {
+          "background": "#FAF9F5",
+          "surface": "#FFFFFFB3",
+          "surfaceVariant": "#E3DACC",
+          "text": "#141413",
+          "textVariant": "#141413",
+          "accent": "#6B3320",
+          "onAccent": "#F5F4EF",
+          "outline": "#797570",
+          "positive": "#788C5D",
+          "warning": "#D4A27F",
+          "danger": "#E5484D",
+          "info": "#6A9BCC",
+          "series1": "#9A492E",
+          "series2": "#6295C9",
+          "series3": "#788C5D",
+          "series4": "#C46686",
+          "highlight": "#C46686",
+          "surfaceDisabled": "#E8E6DC",
+          "textDisabled": "#B0AEA5",
+          "onAccentVariant": "#C9C7BD",
+          "hover": "#1414130F",
+          "accentContainer": "#C6613F1F"
+        },
+        "controlColor": {
+          "fill": "#FFFFFFB3",
+          "stroke": "#141413",
+          "active": "#6B3320",
+          "onActive": "#F5F4EF",
+          "tabSurface": "#0B0B0B0D",
+          "tabActiveSurface": "#FFFFFFB3",
+          "tabText": "#141413",
+          "tabActiveText": "#141413",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#6B3320"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#FEFDFC",
+            "surface": "#E3DACC",
+            "border": "#797570",
+            "text": "#141413",
+            "muted": "#141413",
+            "accent": "#6B3320",
+            "accentText": "#F5F4EF",
+            "positive": "#788C5D",
+            "danger": "#E5484D",
+            "warning": "#D4A27F",
+            "track": "#E3DACC"
+          },
+          "text": {
+            "body": 17,
+            "title": 28,
+            "heading": 22,
+            "caption": 12
+          },
+          "boldText": false,
+          "minTouchTarget": 44,
+          "controlHeight": 48,
+          "radius": {
+            "control": 8,
+            "card": 16,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "bold text adds 300 up to 800",
+      "appearance": {
+        "theme": "companion",
+        "boldText": true
+      },
+      "system": {},
+      "platform": "ios",
+      "expect": {
+        "themeId": "companion",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": true,
+        "reducedMotion": false,
+        "minTouchTarget": 44,
+        "weights": {
+          "display": 800,
+          "headline": 800,
+          "titleLarge": 800,
+          "titleSmall": 800,
+          "bodyLarge": 700,
+          "bodyMedium": 700,
+          "bodySmall": 700,
+          "labelLarge": 800,
+          "labelSmall": 800
+        },
+        "color": {
+          "background": "#F4F1EC",
+          "surface": "#F4F1EC",
+          "surfaceVariant": "#ECE7DF",
+          "text": "#2A2522",
+          "textVariant": "#66615B",
+          "accent": "#A94C2A",
+          "onAccent": "#FFFFFF",
+          "outline": "#8C8379",
+          "positive": "#3F7A3A",
+          "warning": "#9A6A12",
+          "danger": "#B3261E",
+          "info": "#2F6690",
+          "series1": "#A94C2A",
+          "series2": "#2F6690",
+          "series3": "#5E7A3A",
+          "series4": "#8A4F7D",
+          "highlight": "#8A4F7D",
+          "surfaceDisabled": "#E4E1DC",
+          "textDisabled": "#999591",
+          "onAccentVariant": "#EAD2CA",
+          "hover": "#2A25220F",
+          "accentContainer": "#A94C2A1F"
+        },
+        "controlColor": {
+          "fill": "#F4F1EC",
+          "stroke": "#66615B",
+          "active": "#A94C2A",
+          "onActive": "#FFFFFF",
+          "tabSurface": "#2A25220D",
+          "tabActiveSurface": "#F4F1EC",
+          "tabText": "#66615B",
+          "tabActiveText": "#2A2522",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#A94C2A"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#F4F1EC",
+            "surface": "#ECE7DF",
+            "border": "#8C8379",
+            "text": "#2A2522",
+            "muted": "#66615B",
+            "accent": "#A94C2A",
+            "accentText": "#FFFFFF",
+            "positive": "#3F7A3A",
+            "danger": "#B3261E",
+            "warning": "#9A6A12",
+            "track": "#ECE7DF"
+          },
+          "text": {
+            "body": 18,
+            "title": 22,
+            "heading": 20,
+            "caption": 14
+          },
+          "boldText": true,
+          "minTouchTarget": 44,
+          "controlHeight": 56,
+          "radius": {
+            "control": 999,
+            "card": 24,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "the Host turns bold text off",
+      "appearance": {
+        "theme": "companion",
+        "boldText": false
+      },
+      "system": {
+        "boldText": true
+      },
+      "platform": "android",
+      "expect": {
+        "themeId": "companion",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 48,
+        "weights": {
+          "display": 600,
+          "headline": 600,
+          "titleLarge": 600,
+          "titleSmall": 600,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 600,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F1EC",
+          "surface": "#F4F1EC",
+          "surfaceVariant": "#ECE7DF",
+          "text": "#2A2522",
+          "textVariant": "#66615B",
+          "accent": "#A94C2A",
+          "onAccent": "#FFFFFF",
+          "outline": "#8C8379",
+          "positive": "#3F7A3A",
+          "warning": "#9A6A12",
+          "danger": "#B3261E",
+          "info": "#2F6690",
+          "series1": "#A94C2A",
+          "series2": "#2F6690",
+          "series3": "#5E7A3A",
+          "series4": "#8A4F7D",
+          "highlight": "#8A4F7D",
+          "surfaceDisabled": "#E4E1DC",
+          "textDisabled": "#999591",
+          "onAccentVariant": "#EAD2CA",
+          "hover": "#2A25220F",
+          "accentContainer": "#A94C2A1F"
+        },
+        "controlColor": {
+          "fill": "#F4F1EC",
+          "stroke": "#66615B",
+          "active": "#A94C2A",
+          "onActive": "#FFFFFF",
+          "tabSurface": "#2A25220D",
+          "tabActiveSurface": "#F4F1EC",
+          "tabText": "#66615B",
+          "tabActiveText": "#2A2522",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#A94C2A"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#F4F1EC",
+            "surface": "#ECE7DF",
+            "border": "#8C8379",
+            "text": "#2A2522",
+            "muted": "#66615B",
+            "accent": "#A94C2A",
+            "accentText": "#FFFFFF",
+            "positive": "#3F7A3A",
+            "danger": "#B3261E",
+            "warning": "#9A6A12",
+            "track": "#ECE7DF"
+          },
+          "text": {
+            "body": 18,
+            "title": 22,
+            "heading": 20,
+            "caption": 14
+          },
+          "boldText": false,
+          "minTouchTarget": 48,
+          "controlHeight": 56,
+          "radius": {
+            "control": 999,
+            "card": 24,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "the Host cannot turn motion back on",
+      "appearance": {
+        "reducedMotion": false
+      },
+      "system": {
+        "reducedMotion": true
+      },
+      "platform": "web",
+      "expect": {
+        "themeId": "neutral",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": true,
+        "minTouchTarget": 44,
+        "weights": {
+          "display": 500,
+          "headline": 500,
+          "titleLarge": 500,
+          "titleSmall": 500,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 500,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F4F5",
+          "surface": "#FFFFFF",
+          "surfaceVariant": "#0000000B",
+          "text": "#000000E8",
+          "textVariant": "#000000BB",
+          "accent": "#171717",
+          "onAccent": "#FFFFFFEB",
+          "outline": "#0000001B",
+          "positive": "#2E7D4F",
+          "warning": "#B45309",
+          "danger": "#D92D20",
+          "info": "#3B6FD4",
+          "series1": "#171717",
+          "series2": "#0072F5",
+          "series3": "#C88200",
+          "series4": "#8E4EC6",
+          "highlight": "#D64550",
+          "surfaceDisabled": "#00000013",
+          "textDisabled": "#00000075",
+          "onAccentVariant": "#FFFFFFB7",
+          "hover": "#0000000B",
+          "accentContainer": "#1717170F"
+        },
+        "controlColor": {
+          "fill": "#FFFFFF",
+          "stroke": "#000000BB",
+          "active": "#171717",
+          "onActive": "#FFFFFFEB",
+          "tabSurface": "#1717170D",
+          "tabActiveSurface": "#FFFFFF",
+          "tabText": "#000000BB",
+          "tabActiveText": "#000000E8",
+          "tabIndicator": "#171717",
+          "thumbFill": "#171717"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#FFFFFF",
+            "surface": "#0000000B",
+            "border": "#0000001B",
+            "text": "#000000E8",
+            "muted": "#000000BB",
+            "accent": "#171717",
+            "accentText": "#FFFFFFEB",
+            "positive": "#2E7D4F",
+            "danger": "#D92D20",
+            "warning": "#B45309",
+            "track": "#0000000B"
+          },
+          "text": {
+            "body": 15,
+            "title": 21,
+            "heading": 18,
+            "caption": 12
+          },
+          "boldText": false,
+          "minTouchTarget": 44,
+          "controlHeight": 44,
+          "radius": {
+            "control": 8,
+            "card": 12,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "a larger touch target",
+      "appearance": {
+        "theme": "companion",
+        "minTouchTarget": 64
+      },
+      "system": {},
+      "platform": "android",
+      "expect": {
+        "themeId": "companion",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 64,
+        "weights": {
+          "display": 600,
+          "headline": 600,
+          "titleLarge": 600,
+          "titleSmall": 600,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 600,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F1EC",
+          "surface": "#F4F1EC",
+          "surfaceVariant": "#ECE7DF",
+          "text": "#2A2522",
+          "textVariant": "#66615B",
+          "accent": "#A94C2A",
+          "onAccent": "#FFFFFF",
+          "outline": "#8C8379",
+          "positive": "#3F7A3A",
+          "warning": "#9A6A12",
+          "danger": "#B3261E",
+          "info": "#2F6690",
+          "series1": "#A94C2A",
+          "series2": "#2F6690",
+          "series3": "#5E7A3A",
+          "series4": "#8A4F7D",
+          "highlight": "#8A4F7D",
+          "surfaceDisabled": "#E4E1DC",
+          "textDisabled": "#999591",
+          "onAccentVariant": "#EAD2CA",
+          "hover": "#2A25220F",
+          "accentContainer": "#A94C2A1F"
+        },
+        "controlColor": {
+          "fill": "#F4F1EC",
+          "stroke": "#66615B",
+          "active": "#A94C2A",
+          "onActive": "#FFFFFF",
+          "tabSurface": "#2A25220D",
+          "tabActiveSurface": "#F4F1EC",
+          "tabText": "#66615B",
+          "tabActiveText": "#2A2522",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#A94C2A"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#F4F1EC",
+            "surface": "#ECE7DF",
+            "border": "#8C8379",
+            "text": "#2A2522",
+            "muted": "#66615B",
+            "accent": "#A94C2A",
+            "accentText": "#FFFFFF",
+            "positive": "#3F7A3A",
+            "danger": "#B3261E",
+            "warning": "#9A6A12",
+            "track": "#ECE7DF"
+          },
+          "text": {
+            "body": 18,
+            "title": 22,
+            "heading": 20,
+            "caption": 14
+          },
+          "boldText": false,
+          "minTouchTarget": 64,
+          "controlHeight": 56,
+          "radius": {
+            "control": 999,
+            "card": 24,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "a touch target below the floor",
+      "appearance": {
+        "minTouchTarget": 30
+      },
+      "system": {},
+      "platform": "android",
+      "expect": {
+        "themeId": "neutral",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 48,
+        "weights": {
+          "display": 500,
+          "headline": 500,
+          "titleLarge": 500,
+          "titleSmall": 500,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 500,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F4F5",
+          "surface": "#FFFFFF",
+          "surfaceVariant": "#0000000B",
+          "text": "#000000E8",
+          "textVariant": "#000000BB",
+          "accent": "#171717",
+          "onAccent": "#FFFFFFEB",
+          "outline": "#0000001B",
+          "positive": "#2E7D4F",
+          "warning": "#B45309",
+          "danger": "#D92D20",
+          "info": "#3B6FD4",
+          "series1": "#171717",
+          "series2": "#0072F5",
+          "series3": "#C88200",
+          "series4": "#8E4EC6",
+          "highlight": "#D64550",
+          "surfaceDisabled": "#00000013",
+          "textDisabled": "#00000075",
+          "onAccentVariant": "#FFFFFFB7",
+          "hover": "#0000000B",
+          "accentContainer": "#1717170F"
+        },
+        "controlColor": {
+          "fill": "#FFFFFF",
+          "stroke": "#000000BB",
+          "active": "#171717",
+          "onActive": "#FFFFFFEB",
+          "tabSurface": "#1717170D",
+          "tabActiveSurface": "#FFFFFF",
+          "tabText": "#000000BB",
+          "tabActiveText": "#000000E8",
+          "tabIndicator": "#171717",
+          "thumbFill": "#171717"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#FFFFFF",
+            "surface": "#0000000B",
+            "border": "#0000001B",
+            "text": "#000000E8",
+            "muted": "#000000BB",
+            "accent": "#171717",
+            "accentText": "#FFFFFFEB",
+            "positive": "#2E7D4F",
+            "danger": "#D92D20",
+            "warning": "#B45309",
+            "track": "#0000000B"
+          },
+          "text": {
+            "body": 15,
+            "title": 21,
+            "heading": 18,
+            "caption": 12
+          },
+          "boldText": false,
+          "minTouchTarget": 48,
+          "controlHeight": 44,
+          "radius": {
+            "control": 8,
+            "card": 12,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "a refused theme keeps the default",
+      "appearance": {
+        "theme": {
+          "base": "companion",
+          "patch": {
+            "light": {
+              "color": {
+                "accent": "#CF6A43"
+              }
+            }
+          }
+        }
+      },
+      "system": {},
+      "platform": "android",
+      "expect": {
+        "themeId": "neutral",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 48,
+        "weights": {
+          "display": 500,
+          "headline": 500,
+          "titleLarge": 500,
+          "titleSmall": 500,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 500,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F4F5",
+          "surface": "#FFFFFF",
+          "surfaceVariant": "#0000000B",
+          "text": "#000000E8",
+          "textVariant": "#000000BB",
+          "accent": "#171717",
+          "onAccent": "#FFFFFFEB",
+          "outline": "#0000001B",
+          "positive": "#2E7D4F",
+          "warning": "#B45309",
+          "danger": "#D92D20",
+          "info": "#3B6FD4",
+          "series1": "#171717",
+          "series2": "#0072F5",
+          "series3": "#C88200",
+          "series4": "#8E4EC6",
+          "highlight": "#D64550",
+          "surfaceDisabled": "#00000013",
+          "textDisabled": "#00000075",
+          "onAccentVariant": "#FFFFFFB7",
+          "hover": "#0000000B",
+          "accentContainer": "#1717170F"
+        },
+        "controlColor": {
+          "fill": "#FFFFFF",
+          "stroke": "#000000BB",
+          "active": "#171717",
+          "onActive": "#FFFFFFEB",
+          "tabSurface": "#1717170D",
+          "tabActiveSurface": "#FFFFFF",
+          "tabText": "#000000BB",
+          "tabActiveText": "#000000E8",
+          "tabIndicator": "#171717",
+          "thumbFill": "#171717"
+        },
+        "problems": [
+          {
+            "path": "theme.light.color.accent",
+            "code": "contrast",
+            "against": "theme.light.color.surface",
+            "ratio": 3.22,
+            "minimum": 4.5
+          },
+          {
+            "path": "theme.light.color.accent",
+            "code": "contrast",
+            "against": "theme.light.color.surfaceVariant",
+            "ratio": 2.94,
+            "minimum": 4.5
+          },
+          {
+            "path": "theme.light.color.onAccent",
+            "code": "contrast",
+            "against": "theme.light.color.accent",
+            "ratio": 3.62,
+            "minimum": 4.5
+          }
+        ],
+        "aegis": {
+          "color": {
+            "bg": "#FFFFFF",
+            "surface": "#0000000B",
+            "border": "#0000001B",
+            "text": "#000000E8",
+            "muted": "#000000BB",
+            "accent": "#171717",
+            "accentText": "#FFFFFFEB",
+            "positive": "#2E7D4F",
+            "danger": "#D92D20",
+            "warning": "#B45309",
+            "track": "#0000000B"
+          },
+          "text": {
+            "body": 15,
+            "title": 21,
+            "heading": 18,
+            "caption": 12
+          },
+          "boldText": false,
+          "minTouchTarget": 48,
+          "controlHeight": 44,
+          "radius": {
+            "control": 8,
+            "card": 12,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "companion at the largest text scale",
+      "appearance": {
+        "theme": "companion",
+        "textScale": 3
+      },
+      "system": {},
+      "platform": "web",
+      "expect": {
+        "themeId": "companion",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 3,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 44,
+        "weights": {
+          "display": 600,
+          "headline": 600,
+          "titleLarge": 600,
+          "titleSmall": 600,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 600,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F1EC",
+          "surface": "#F4F1EC",
+          "surfaceVariant": "#ECE7DF",
+          "text": "#2A2522",
+          "textVariant": "#66615B",
+          "accent": "#A94C2A",
+          "onAccent": "#FFFFFF",
+          "outline": "#8C8379",
+          "positive": "#3F7A3A",
+          "warning": "#9A6A12",
+          "danger": "#B3261E",
+          "info": "#2F6690",
+          "series1": "#A94C2A",
+          "series2": "#2F6690",
+          "series3": "#5E7A3A",
+          "series4": "#8A4F7D",
+          "highlight": "#8A4F7D",
+          "surfaceDisabled": "#E4E1DC",
+          "textDisabled": "#999591",
+          "onAccentVariant": "#EAD2CA",
+          "hover": "#2A25220F",
+          "accentContainer": "#A94C2A1F"
+        },
+        "controlColor": {
+          "fill": "#F4F1EC",
+          "stroke": "#66615B",
+          "active": "#A94C2A",
+          "onActive": "#FFFFFF",
+          "tabSurface": "#2A25220D",
+          "tabActiveSurface": "#F4F1EC",
+          "tabText": "#66615B",
+          "tabActiveText": "#2A2522",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#A94C2A"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#F4F1EC",
+            "surface": "#ECE7DF",
+            "border": "#8C8379",
+            "text": "#2A2522",
+            "muted": "#66615B",
+            "accent": "#A94C2A",
+            "accentText": "#FFFFFF",
+            "positive": "#3F7A3A",
+            "danger": "#B3261E",
+            "warning": "#9A6A12",
+            "track": "#ECE7DF"
+          },
+          "text": {
+            "body": 45,
+            "title": 52.5,
+            "heading": 51,
+            "caption": 39
+          },
+          "boldText": false,
+          "minTouchTarget": 44,
+          "controlHeight": 128,
+          "radius": {
+            "control": 999,
+            "card": 24,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "a newer theme's unknown fields are ignored",
+      "appearance": {
+        "theme": {
+          "base": "companion",
+          "patch": {
+            "light": {
+              "color": {
+                "brand": "#A94C2A"
+              }
+            },
+            "radius": {
+              "chip": 10
+            }
+          }
+        }
+      },
+      "system": {},
+      "platform": "android",
+      "expect": {
+        "themeId": "companion",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 48,
+        "weights": {
+          "display": 600,
+          "headline": 600,
+          "titleLarge": 600,
+          "titleSmall": 600,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 600,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F1EC",
+          "surface": "#F4F1EC",
+          "surfaceVariant": "#ECE7DF",
+          "text": "#2A2522",
+          "textVariant": "#66615B",
+          "accent": "#A94C2A",
+          "onAccent": "#FFFFFF",
+          "outline": "#8C8379",
+          "positive": "#3F7A3A",
+          "warning": "#9A6A12",
+          "danger": "#B3261E",
+          "info": "#2F6690",
+          "series1": "#A94C2A",
+          "series2": "#2F6690",
+          "series3": "#5E7A3A",
+          "series4": "#8A4F7D",
+          "highlight": "#8A4F7D",
+          "surfaceDisabled": "#E4E1DC",
+          "textDisabled": "#999591",
+          "onAccentVariant": "#EAD2CA",
+          "hover": "#2A25220F",
+          "accentContainer": "#A94C2A1F"
+        },
+        "controlColor": {
+          "fill": "#F4F1EC",
+          "stroke": "#66615B",
+          "active": "#A94C2A",
+          "onActive": "#FFFFFF",
+          "tabSurface": "#2A25220D",
+          "tabActiveSurface": "#F4F1EC",
+          "tabText": "#66615B",
+          "tabActiveText": "#2A2522",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#A94C2A"
+        },
+        "problems": [
+          {
+            "path": "theme.light.color.brand",
+            "code": "unknown"
+          },
+          {
+            "path": "theme.radius.chip",
+            "code": "unknown"
+          }
+        ],
+        "aegis": {
+          "color": {
+            "bg": "#F4F1EC",
+            "surface": "#ECE7DF",
+            "border": "#8C8379",
+            "text": "#2A2522",
+            "muted": "#66615B",
+            "accent": "#A94C2A",
+            "accentText": "#FFFFFF",
+            "positive": "#3F7A3A",
+            "danger": "#B3261E",
+            "warning": "#9A6A12",
+            "track": "#ECE7DF"
+          },
+          "text": {
+            "body": 18,
+            "title": 22,
+            "heading": 20,
+            "caption": 14
+          },
+          "boldText": false,
+          "minTouchTarget": 48,
+          "controlHeight": 56,
+          "radius": {
+            "control": 999,
+            "card": 24,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "taking the theme away returns to the default, not the theme in use before",
+      "appearance": {},
+      "fallbackTheme": "companion",
+      "system": {},
+      "platform": "web",
+      "expect": {
+        "themeId": "neutral",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 44,
+        "weights": {
+          "display": 500,
+          "headline": 500,
+          "titleLarge": 500,
+          "titleSmall": 500,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 500,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F4F5",
+          "surface": "#FFFFFF",
+          "surfaceVariant": "#0000000B",
+          "text": "#000000E8",
+          "textVariant": "#000000BB",
+          "accent": "#171717",
+          "onAccent": "#FFFFFFEB",
+          "outline": "#0000001B",
+          "positive": "#2E7D4F",
+          "warning": "#B45309",
+          "danger": "#D92D20",
+          "info": "#3B6FD4",
+          "series1": "#171717",
+          "series2": "#0072F5",
+          "series3": "#C88200",
+          "series4": "#8E4EC6",
+          "highlight": "#D64550",
+          "surfaceDisabled": "#00000013",
+          "textDisabled": "#00000075",
+          "onAccentVariant": "#FFFFFFB7",
+          "hover": "#0000000B",
+          "accentContainer": "#1717170F"
+        },
+        "controlColor": {
+          "fill": "#FFFFFF",
+          "stroke": "#000000BB",
+          "active": "#171717",
+          "onActive": "#FFFFFFEB",
+          "tabSurface": "#1717170D",
+          "tabActiveSurface": "#FFFFFF",
+          "tabText": "#000000BB",
+          "tabActiveText": "#000000E8",
+          "tabIndicator": "#171717",
+          "thumbFill": "#171717"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#FFFFFF",
+            "surface": "#0000000B",
+            "border": "#0000001B",
+            "text": "#000000E8",
+            "muted": "#000000BB",
+            "accent": "#171717",
+            "accentText": "#FFFFFFEB",
+            "positive": "#2E7D4F",
+            "danger": "#D92D20",
+            "warning": "#B45309",
+            "track": "#0000000B"
+          },
+          "text": {
+            "body": 15,
+            "title": 21,
+            "heading": 18,
+            "caption": 12
+          },
+          "boldText": false,
+          "minTouchTarget": 44,
+          "controlHeight": 44,
+          "radius": {
+            "control": 8,
+            "card": 12,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "a refused theme keeps the theme in use before",
+      "appearance": {
+        "theme": {
+          "base": "companion",
+          "patch": {
+            "light": {
+              "color": {
+                "accent": "#CF6A43"
+              }
+            }
+          }
+        }
+      },
+      "fallbackTheme": "editorial",
+      "system": {},
+      "platform": "android",
+      "expect": {
+        "themeId": "editorial",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 48,
+        "weights": {
+          "display": 700,
+          "headline": 700,
+          "titleLarge": 600,
+          "titleSmall": 600,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 500,
+          "labelSmall": 400
+        },
+        "color": {
+          "background": "#FAF9F5",
+          "surface": "#FFFFFFB3",
+          "surfaceVariant": "#E3DACC",
+          "text": "#141413",
+          "textVariant": "#5E5D59",
+          "accent": "#9A492E",
+          "onAccent": "#F5F4EF",
+          "outline": "#1414131A",
+          "positive": "#788C5D",
+          "warning": "#D4A27F",
+          "danger": "#E5484D",
+          "info": "#6A9BCC",
+          "series1": "#9A492E",
+          "series2": "#6295C9",
+          "series3": "#788C5D",
+          "series4": "#C46686",
+          "highlight": "#C46686",
+          "surfaceDisabled": "#E8E6DC",
+          "textDisabled": "#B0AEA5",
+          "onAccentVariant": "#C9C7BD",
+          "hover": "#1414130F",
+          "accentContainer": "#C6613F1F"
+        },
+        "controlColor": {
+          "fill": "#FFFFFFB3",
+          "stroke": "#5E5D59",
+          "active": "#9A492E",
+          "onActive": "#F5F4EF",
+          "tabSurface": "#0B0B0B0D",
+          "tabActiveSurface": "#FFFFFFB3",
+          "tabText": "#5E5D59",
+          "tabActiveText": "#141413",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#9A492E"
+        },
+        "problems": [
+          {
+            "path": "theme.light.color.accent",
+            "code": "contrast",
+            "against": "theme.light.color.surface",
+            "ratio": 3.22,
+            "minimum": 4.5
+          },
+          {
+            "path": "theme.light.color.accent",
+            "code": "contrast",
+            "against": "theme.light.color.surfaceVariant",
+            "ratio": 2.94,
+            "minimum": 4.5
+          },
+          {
+            "path": "theme.light.color.onAccent",
+            "code": "contrast",
+            "against": "theme.light.color.accent",
+            "ratio": 3.62,
+            "minimum": 4.5
+          }
+        ],
+        "aegis": {
+          "color": {
+            "bg": "#FEFDFC",
+            "surface": "#E3DACC",
+            "border": "#1414131A",
+            "text": "#141413",
+            "muted": "#5E5D59",
+            "accent": "#9A492E",
+            "accentText": "#F5F4EF",
+            "positive": "#788C5D",
+            "danger": "#E5484D",
+            "warning": "#D4A27F",
+            "track": "#E3DACC"
+          },
+          "text": {
+            "body": 17,
+            "title": 28,
+            "heading": 22,
+            "caption": 12
+          },
+          "boldText": false,
+          "minTouchTarget": 48,
+          "controlHeight": 48,
+          "radius": {
+            "control": 8,
+            "card": 16,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "a top-level key written with a dot is unknown; the nested value it looks like stays",
+      "appearance": {
+        "theme": {
+          "base": "companion",
+          "patch": {
+            "radius": {
+              "control": 37
+            },
+            "radius.control": 5
+          }
+        }
+      },
+      "system": {},
+      "platform": "android",
+      "expect": {
+        "themeId": "companion",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 48,
+        "weights": {
+          "display": 600,
+          "headline": 600,
+          "titleLarge": 600,
+          "titleSmall": 600,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 600,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#F4F1EC",
+          "surface": "#F4F1EC",
+          "surfaceVariant": "#ECE7DF",
+          "text": "#2A2522",
+          "textVariant": "#66615B",
+          "accent": "#A94C2A",
+          "onAccent": "#FFFFFF",
+          "outline": "#8C8379",
+          "positive": "#3F7A3A",
+          "warning": "#9A6A12",
+          "danger": "#B3261E",
+          "info": "#2F6690",
+          "series1": "#A94C2A",
+          "series2": "#2F6690",
+          "series3": "#5E7A3A",
+          "series4": "#8A4F7D",
+          "highlight": "#8A4F7D",
+          "surfaceDisabled": "#E4E1DC",
+          "textDisabled": "#999591",
+          "onAccentVariant": "#EAD2CA",
+          "hover": "#2A25220F",
+          "accentContainer": "#A94C2A1F"
+        },
+        "controlColor": {
+          "fill": "#F4F1EC",
+          "stroke": "#66615B",
+          "active": "#A94C2A",
+          "onActive": "#FFFFFF",
+          "tabSurface": "#2A25220D",
+          "tabActiveSurface": "#F4F1EC",
+          "tabText": "#66615B",
+          "tabActiveText": "#2A2522",
+          "tabIndicator": "#00000000",
+          "thumbFill": "#A94C2A"
+        },
+        "problems": [
+          {
+            "path": "theme.radius.control",
+            "code": "unknown"
+          }
+        ],
+        "aegis": {
+          "color": {
+            "bg": "#F4F1EC",
+            "surface": "#ECE7DF",
+            "border": "#8C8379",
+            "text": "#2A2522",
+            "muted": "#66615B",
+            "accent": "#A94C2A",
+            "accentText": "#FFFFFF",
+            "positive": "#3F7A3A",
+            "danger": "#B3261E",
+            "warning": "#9A6A12",
+            "track": "#ECE7DF"
+          },
+          "text": {
+            "body": 18,
+            "title": 22,
+            "heading": 20,
+            "caption": 14
+          },
+          "boldText": false,
+          "minTouchTarget": 48,
+          "controlHeight": 56,
+          "radius": {
+            "control": 37,
+            "card": 24,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "a see-through card reaches an Aegis program as the colour it shows on the page",
+      "appearance": {
+        "theme": {
+          "base": "neutral",
+          "patch": {
+            "light": {
+              "color": {
+                "background": "#141414",
+                "surface": "#00000000",
+                "surfaceVariant": "#FFFFFF14",
+                "text": "#FFFFFFEB",
+                "textVariant": "#FFFFFFB7",
+                "accent": "#EDEDED",
+                "onAccent": "#000000E8",
+                "outline": "#FFFFFF1F",
+                "positive": "#2E7D4F",
+                "warning": "#B45309",
+                "danger": "#D92D20",
+                "info": "#6F9BE8",
+                "series1": "#EDEDED",
+                "series2": "#0072F5",
+                "series3": "#FFB224",
+                "series4": "#8E4EC6",
+                "highlight": "#E0707A",
+                "surfaceDisabled": "#FFFFFF18",
+                "textDisabled": "#FFFFFF72",
+                "onAccentVariant": "#000000BB",
+                "hover": "#FFFFFF0F",
+                "accentContainer": "#EDEDED14"
+              }
+            }
+          }
+        }
+      },
+      "system": {},
+      "platform": "web",
+      "expect": {
+        "themeId": "neutral",
+        "mode": "light",
+        "contrast": "standard",
+        "textScale": 1,
+        "boldText": false,
+        "reducedMotion": false,
+        "minTouchTarget": 44,
+        "weights": {
+          "display": 500,
+          "headline": 500,
+          "titleLarge": 500,
+          "titleSmall": 500,
+          "bodyLarge": 400,
+          "bodyMedium": 400,
+          "bodySmall": 400,
+          "labelLarge": 500,
+          "labelSmall": 500
+        },
+        "color": {
+          "background": "#141414",
+          "surface": "#00000000",
+          "surfaceVariant": "#FFFFFF14",
+          "text": "#FFFFFFEB",
+          "textVariant": "#FFFFFFB7",
+          "accent": "#EDEDED",
+          "onAccent": "#000000E8",
+          "outline": "#FFFFFF1F",
+          "positive": "#2E7D4F",
+          "warning": "#B45309",
+          "danger": "#D92D20",
+          "info": "#6F9BE8",
+          "series1": "#EDEDED",
+          "series2": "#0072F5",
+          "series3": "#FFB224",
+          "series4": "#8E4EC6",
+          "highlight": "#E0707A",
+          "surfaceDisabled": "#FFFFFF18",
+          "textDisabled": "#FFFFFF72",
+          "onAccentVariant": "#000000BB",
+          "hover": "#FFFFFF0F",
+          "accentContainer": "#EDEDED14"
+        },
+        "controlColor": {
+          "fill": "#00000000",
+          "stroke": "#FFFFFFB7",
+          "active": "#EDEDED",
+          "onActive": "#000000E8",
+          "tabSurface": "#EDEDED0D",
+          "tabActiveSurface": "#00000000",
+          "tabText": "#FFFFFFB7",
+          "tabActiveText": "#FFFFFFEB",
+          "tabIndicator": "#EDEDED",
+          "thumbFill": "#EDEDED"
+        },
+        "problems": [],
+        "aegis": {
+          "color": {
+            "bg": "#141414",
+            "surface": "#FFFFFF14",
+            "border": "#FFFFFF1F",
+            "text": "#FFFFFFEB",
+            "muted": "#FFFFFFB7",
+            "accent": "#EDEDED",
+            "accentText": "#000000E8",
+            "positive": "#2E7D4F",
+            "danger": "#D92D20",
+            "warning": "#B45309",
+            "track": "#FFFFFF14"
+          },
+          "text": {
+            "body": 15,
+            "title": 21,
+            "heading": 18,
+            "caption": 12
+          },
+          "boldText": false,
+          "minTouchTarget": 44,
+          "controlHeight": 44,
+          "radius": {
+            "control": 8,
+            "card": 12,
+            "pill": 999
+          },
+          "space": {
+            "gap": 12,
+            "cardPadding": 16,
+            "cardGap": 8
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "id": "S40",
+  "role": "exp",
+  "name": "SourcesPanel",
+  "cn": "来源溯源面板",
+  "type": "semantic",
+  "cluster": "e",
+  "archetype": "card_group",
+  "printSize": {
+    "mode": "rows",
+    "itemCountPath": "/items",
+    "rowsPerItem": 4,
+    "headerLines": 4,
+    "clamp": {
+      "source": 1,
+      "excerpt": 2
+    },
+    "note": "Calibrated on bilingual English/Chinese samples: each source card's citation line, 2-line excerpt, card gap, and border need 4 baseline rows; headerLines 4 covers the source count, trailing View all link, and group margins. Overflow drops items rather than clipping lines; excerpts clamp to 2 lines."
+  },
+  "events": "impression · source_open · view_all",
+  "contract": {
+    "properties": {
+      "body": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "heading": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "itemAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "media": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      }
+    },
+    "required": [
+      "component"
+    ],
+    "dataShapes": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "title"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "web",
+                "code",
+                "file"
+              ]
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "url": {
+              "type": "string"
+            },
+            "site": {
+              "type": "string"
+            },
+            "faviconUrl": {
+              "type": "string"
+            },
+            "excerpt": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "lineStart": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "lineEnd": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "preview": {
+              "type": "string"
+            },
+            "previewStartLine": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "fileName": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    }
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

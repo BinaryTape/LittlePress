@@ -1,0 +1,6 @@
+<ui-surface recipe="result.metrics" state="success">
+  <ui-column gap="sm">
+    <ui-title value="{$/title}" role="title" />
+    <ui-stat value="{$/value}" label="Current revenue" unit="SGD" />
+  </ui-column>
+</ui-surface>

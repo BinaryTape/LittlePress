@@ -1,0 +1,118 @@
+{
+  "contract_version": "1.0",
+  "request_id": "req_controls_001",
+  "actions": {
+    "allowed": [
+      {
+        "name": "registration.submit",
+        "label": "Register",
+        "risk": "low",
+        "loading_behavior": "component",
+        "invokes_model": false,
+        "payload_schema": {
+          "type": "object",
+          "properties": {
+            "note": {
+              "type": "string",
+              "minLength": 1
+            },
+            "accepted": {
+              "type": "boolean",
+              "const": true
+            },
+            "topics": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "level": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "note",
+            "accepted",
+            "topics",
+            "level"
+          ],
+          "additionalProperties": false
+        },
+        "payload_bindings": {
+          "note": {
+            "source": "data",
+            "path": "/note"
+          },
+          "accepted": {
+            "source": "data",
+            "path": "/accepted"
+          },
+          "topics": {
+            "source": "data",
+            "path": "/topics"
+          },
+          "level": {
+            "source": "data",
+            "path": "/level"
+          }
+        }
+      }
+    ],
+    "required": [
+      "registration.submit"
+    ]
+  },
+  "locale": "en",
+  "footprint": "medium",
+  "state": "success",
+  "chrome": {
+    "frame": "none",
+    "section_dividers": "none",
+    "item_dividers": "none"
+  },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/base",
+      "version": "0.1"
+    },
+    "capabilities": [
+      "basic.chart.line"
+    ]
+  },
+  "question": "Collect registration details.",
+  "data": {
+    "note": "",
+    "date": "2026-10-12",
+    "time": "09:30",
+    "meeting": "2026-10-12T09:30",
+    "language": "en",
+    "accepted": false,
+    "topics": [
+      "ui"
+    ],
+    "level": 2,
+    "options": [
+      {
+        "value": "en",
+        "label": "English"
+      },
+      {
+        "value": "zh",
+        "label": "中文"
+      }
+    ],
+    "topicsOptions": [
+      {
+        "value": "ui",
+        "label": "UI design"
+      },
+      {
+        "value": "native",
+        "label": "Native"
+      }
+    ],
+    "attendance": "en"
+  }
+}

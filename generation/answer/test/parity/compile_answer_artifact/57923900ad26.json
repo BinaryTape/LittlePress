@@ -1,0 +1,475 @@
+{
+  "entry": "compile_answer_artifact",
+  "expected": {
+    "ok": {
+      "artifact_id": "answer.1510a98388eada1e24aaa4c1153fed8c",
+      "authoring": {
+        "id": "littlepress.answer-markdown",
+        "version": "0.1"
+      },
+      "catalog": {
+        "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "version": "1.0.0"
+      },
+      "contract_version": "1.0",
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4",
+                  "b5",
+                  "b6",
+                  "b7",
+                  "b8",
+                  "b9",
+                  "b10"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "三种还款方式怎么选"
+                  }
+                ],
+                "headingLevel": 2,
+                "id": "b1",
+                "role": "heading"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "按你给的条件，贷款 "
+                  },
+                  {
+                    "marks": [
+                      "bold"
+                    ],
+                    "text": "¥800,000"
+                  },
+                  {
+                    "text": "、期限 "
+                  },
+                  {
+                    "marks": [
+                      "code"
+                    ],
+                    "text": "30 年"
+                  },
+                  {
+                    "text": "，年利率 3.1%。算法说明见"
+                  },
+                  {
+                    "action": {
+                      "functionCall": {
+                        "args": {
+                          "url": "https://example.com/loan-rules"
+                        },
+                        "call": "openUrl"
+                      }
+                    },
+                    "text": "还款规则"
+                  },
+                  {
+                    "text": "。"
+                  }
+                ],
+                "id": "b2",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b3.i1",
+                  "b3.i2",
+                  "b3.i3"
+                ],
+                "component": "LPList_Default",
+                "id": "b3",
+                "ordered": true,
+                "start": 1
+              },
+              {
+                "children": [
+                  "b3.i1.p1",
+                  "b3.i1.l1"
+                ],
+                "component": "LPListItem_Default",
+                "id": "b3.i1"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "marks": [
+                      "bold"
+                    ],
+                    "text": "等额本息"
+                  },
+                  {
+                    "text": "：每月还款额固定。"
+                  }
+                ],
+                "id": "b3.i1.p1",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b3.i1.l1.i1",
+                  "b3.i1.l1.i2"
+                ],
+                "component": "LPList_Default",
+                "id": "b3.i1.l1",
+                "ordered": false
+              },
+              {
+                "children": [
+                  "b3.i1.l1.i1.p1"
+                ],
+                "component": "LPListItem_Default",
+                "id": "b3.i1.l1.i1"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "适合收入稳定的人"
+                  }
+                ],
+                "id": "b3.i1.l1.i1.p1",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b3.i1.l1.i2.p1"
+                ],
+                "component": "LPListItem_Default",
+                "id": "b3.i1.l1.i2"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "前几年还的大多是利息"
+                  }
+                ],
+                "id": "b3.i1.l1.i2.p1",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b3.i2.p1"
+                ],
+                "component": "LPListItem_Default",
+                "id": "b3.i2"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "marks": [
+                      "bold"
+                    ],
+                    "text": "等额本金"
+                  },
+                  {
+                    "text": "：每月本金固定，月供逐月减少。"
+                  }
+                ],
+                "id": "b3.i2.p1",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b3.i3.p1"
+                ],
+                "component": "LPListItem_Default",
+                "id": "b3.i3"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "marks": [
+                      "bold"
+                    ],
+                    "text": "先息后本"
+                  },
+                  {
+                    "text": "：前期只还利息，到期还本金。"
+                  }
+                ],
+                "id": "b3.i3.p1",
+                "role": "body"
+              },
+              {
+                "columns": [
+                  {
+                    "align": "start"
+                  },
+                  {
+                    "align": "end"
+                  },
+                  {
+                    "align": "end"
+                  }
+                ],
+                "component": "LPTable_Default",
+                "header": [
+                  [
+                    {
+                      "content": [
+                        {
+                          "text": "方式"
+                        }
+                      ]
+                    },
+                    {
+                      "content": [
+                        {
+                          "text": "首月月供"
+                        }
+                      ]
+                    },
+                    {
+                      "content": [
+                        {
+                          "text": "总利息"
+                        }
+                      ]
+                    }
+                  ]
+                ],
+                "id": "b4",
+                "rows": [
+                  [
+                    {
+                      "content": [
+                        {
+                          "text": "等额本息"
+                        }
+                      ]
+                    },
+                    {
+                      "content": [
+                        {
+                          "text": "¥3,416"
+                        }
+                      ]
+                    },
+                    {
+                      "content": [
+                        {
+                          "marks": [
+                            "bold"
+                          ],
+                          "text": "¥429,860"
+                        }
+                      ]
+                    }
+                  ]
+                ]
+              },
+              {
+                "children": [
+                  "b5.i1",
+                  "b5.i2"
+                ],
+                "component": "LPList_Default",
+                "id": "b5",
+                "ordered": false
+              },
+              {
+                "checked": true,
+                "children": [
+                  "b5.i1.p1"
+                ],
+                "component": "LPListItem_Default",
+                "id": "b5.i1"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "已核对收入证明"
+                  }
+                ],
+                "id": "b5.i1.p1",
+                "role": "body"
+              },
+              {
+                "checked": false,
+                "children": [
+                  "b5.i2.p1"
+                ],
+                "component": "LPListItem_Default",
+                "id": "b5.i2"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "还要补近 6 个月的银行流水"
+                  }
+                ],
+                "id": "b5.i2.p1",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b6.p1"
+                ],
+                "component": "LPBlockquote_Default",
+                "id": "b6"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "原方案的 "
+                  },
+                  {
+                    "marks": [
+                      "strikethrough"
+                    ],
+                    "text": "4.2%"
+                  },
+                  {
+                    "text": " 利率已经下调，"
+                  },
+                  {
+                    "marks": [
+                      "italic"
+                    ],
+                    "text": "最终以合同为准"
+                  },
+                  {
+                    "text": "。<b>写在回答里的 HTML</b>"
+                  }
+                ],
+                "id": "b6.p1",
+                "role": "body"
+              },
+              {
+                "code": "r = rate / 12\n",
+                "component": "LPCodeBlock_Default",
+                "id": "b7",
+                "language": "python",
+                "tokens": [
+                  {
+                    "kind": "variable",
+                    "text": "r"
+                  },
+                  {
+                    "kind": "plain",
+                    "text": " "
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "="
+                  },
+                  {
+                    "kind": "plain",
+                    "text": " "
+                  },
+                  {
+                    "kind": "variable",
+                    "text": "rate"
+                  },
+                  {
+                    "kind": "plain",
+                    "text": " "
+                  },
+                  {
+                    "kind": "operator",
+                    "text": "/"
+                  },
+                  {
+                    "kind": "plain",
+                    "text": " "
+                  },
+                  {
+                    "kind": "number",
+                    "text": "12"
+                  },
+                  {
+                    "kind": "plain",
+                    "text": "\n"
+                  }
+                ]
+              },
+              {
+                "component": "LPMath_Default",
+                "id": "b8",
+                "tex": "M = P \\frac{r(1+r)^n}{(1+r)^n - 1}"
+              },
+              {
+                "component": "LPDivider_Default",
+                "emphasis": "normal",
+                "id": "b9"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "经办人：王经理\n办理网点：见合同首页"
+                  }
+                ],
+                "id": "b10",
+                "role": "body",
+                "streaming": true
+              }
+            ],
+            "dataModel": {
+              "runtimeState": {
+                "answerState": "streaming"
+              }
+            },
+            "surfaceId": "ans_mortgage"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "protocol": {
+        "media_type": "application/a2ui+json",
+        "schema": "agent_to_renderer",
+        "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+        "version": "v1.0"
+      },
+      "request_id": "req_mortgage_466",
+      "revision": 466,
+      "run_id": "compile.1510a98388eada1e24aaa4c1153fed8c",
+      "source": {
+        "id": "littlepress.answer-compiler",
+        "version": "0.1"
+      },
+      "surface_id": "ans_mortgage"
+    }
+  },
+  "input": {
+    "actions": null,
+    "answer": "## 三种还款方式怎么选\n\n按你给的条件，贷款 **¥800,000**、期限 `30 年`，年利率 3.1%。算法说明见[还款规则](https://example.com/loan-rules)。\n\n1. **等额本息**：每月还款额固定。\n   - 适合收入稳定的人\n   - 前几年还的大多是利息\n2. **等额本金**：每月本金固定，月供逐月减少。\n3. **先息后本**：前期只还利息，到期还本金。\n\n| 方式 | 首月月供 | 总利息 |\n| :-- | --: | --: |\n| 等额本息 | ¥3,416 | **¥429,860** |\n\n- [x] 已核对收入证明\n- [ ] 还要补近 6 个月的银行流水\n\n> 原方案的 ~~4.2%~~ 利率已经下调，*最终以合同为准*。<b>写在回答里的 HTML</b>\n\n```python\nr = rate / 12\n```\n\n$$\nM = P \\frac{r(1+r)^n}{(1+r)^n - 1}\n$$\n\n---\n\n经办人：王经理\\\n办理网点：见合同首页\n",
+    "contract_version": "1.0",
+    "data": null,
+    "done": false,
+    "format": "markdown",
+    "locale": "en-US",
+    "request_id": "req_mortgage_466",
+    "revision": 466,
+    "surface_id": "ans_mortgage",
+    "widget": null
+  }
+}

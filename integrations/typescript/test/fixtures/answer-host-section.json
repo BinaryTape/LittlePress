@@ -1,0 +1,425 @@
+{
+  "description": "The Host's section of an LP-MDX answer's prompt: both SDKs render each input to exactly the expected text, and refuse each of invalid_exports as the compile request would.",
+  "cases": [
+    {
+      "name": "nothing declared",
+      "input": {},
+      "expected": "## From the Host\n\nActions: none.\n\nData: none.\n"
+    },
+    {
+      "name": "instructions, actions and data",
+      "input": {
+        "instructions": "  Answer in a friendly tone. Mention the refund policy when relevant.\n",
+        "actions": [
+          {
+            "name": "choose_plan",
+            "risk": "low",
+            "loading_behavior": "component",
+            "invokes_model": false,
+            "payload_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "plan"
+              ],
+              "properties": {
+                "plan": {
+                  "enum": [
+                    "A",
+                    "B"
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "name": "campaign.pause",
+            "risk": "low",
+            "loading_behavior": "component",
+            "invokes_model": false,
+            "payload_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "campaign_id"
+              ],
+              "properties": {
+                "campaign_id": {
+                  "type": "string",
+                  "const": "c-autumn"
+                }
+              }
+            }
+          },
+          {
+            "name": "book_table",
+            "risk": "low",
+            "loading_behavior": "component",
+            "invokes_model": false,
+            "payload_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "date",
+                "guests"
+              ],
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "guests": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "name": "refresh",
+            "risk": "low",
+            "loading_behavior": "component",
+            "invokes_model": false,
+            "payload_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {}
+            }
+          }
+        ],
+        "data": {
+          "sales": [
+            {
+              "month": "Jan",
+              "revenue": 120
+            },
+            {
+              "month": "Feb",
+              "revenue": 150
+            }
+          ],
+          "showTerms": false,
+          "cover": "https://cdn.example.com/cover.png",
+          "plan/name": "Plus",
+          "trip": {
+            "date": "2026-12-01",
+            "hotel": {
+              "name": "Lake",
+              "address": {
+                "city": "Zürich"
+              }
+            }
+          },
+          "empty": [],
+          "nothing": null,
+          "matrix": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        }
+      },
+      "expected": "## From the Host\n\nAnswer in a friendly tone. Mention the refund policy when relevant.\n\nActions you may name:\n- `choose_plan` {note?: string, plan: \"A\"|\"B\"}\n- `campaign.pause` {campaign_id: \"c-autumn\"}\n- `book_table` {date: string, guests: integer|null}\n- `refresh` {}\n\nData you may read (shapes, not values):\n- `/data/cover`: URL\n- `/data/empty`: empty list\n- `/data/matrix`: list of 2 × list of 2 × number\n- `/data/nothing`: null\n- `/data/plan~1name`: string\n- `/data/sales`: list of 2 × {month: string, revenue: number}\n- `/data/showTerms`: boolean\n- `/data/trip`: {date: string, hotel: {address: object, name: string}}\n"
+    },
+    {
+      "name": "many keys",
+      "input": {
+        "data": {
+          "wide": {
+            "f0": "x",
+            "f1": "x",
+            "f2": "x",
+            "f3": "x",
+            "f4": "x",
+            "f5": "x",
+            "f6": "x",
+            "f7": "x",
+            "f8": "x",
+            "f9": "x",
+            "f10": "x",
+            "f11": "x",
+            "f12": "x",
+            "f13": "x"
+          },
+          "k0": 0,
+          "k1": 1,
+          "k2": 2,
+          "k3": 3,
+          "k4": 4,
+          "k5": 5,
+          "k6": 6,
+          "k7": 7,
+          "k8": 8,
+          "k9": 9,
+          "k10": 10,
+          "k11": 11,
+          "k12": 12,
+          "k13": 13,
+          "k14": 14,
+          "k15": 15,
+          "k16": 16,
+          "k17": 17,
+          "k18": 18,
+          "k19": 19,
+          "k20": 20,
+          "k21": 21,
+          "k22": 22,
+          "k23": 23,
+          "k24": 24,
+          "k25": 25,
+          "k26": 26,
+          "k27": 27,
+          "k28": 28,
+          "k29": 29,
+          "k30": 30,
+          "k31": 31,
+          "k32": 32,
+          "k33": 33,
+          "k34": 34,
+          "k35": 35,
+          "k36": 36,
+          "k37": 37,
+          "k38": 38,
+          "k39": 39,
+          "k40": 40,
+          "k41": 41
+        }
+      },
+      "expected": "## From the Host\n\nActions: none.\n\nData you may read (shapes, not values):\n- `/data/k0`: number\n- `/data/k1`: number\n- `/data/k10`: number\n- `/data/k11`: number\n- `/data/k12`: number\n- `/data/k13`: number\n- `/data/k14`: number\n- `/data/k15`: number\n- `/data/k16`: number\n- `/data/k17`: number\n- `/data/k18`: number\n- `/data/k19`: number\n- `/data/k2`: number\n- `/data/k20`: number\n- `/data/k21`: number\n- `/data/k22`: number\n- `/data/k23`: number\n- `/data/k24`: number\n- `/data/k25`: number\n- `/data/k26`: number\n- `/data/k27`: number\n- `/data/k28`: number\n- `/data/k29`: number\n- `/data/k3`: number\n- `/data/k30`: number\n- `/data/k31`: number\n- `/data/k32`: number\n- `/data/k33`: number\n- `/data/k34`: number\n- `/data/k35`: number\n- `/data/k36`: number\n- `/data/k37`: number\n- `/data/k38`: number\n- `/data/k39`: number\n- `/data/k4`: number\n- `/data/k40`: number\n- `/data/k41`: number\n- `/data/k5`: number\n- `/data/k6`: number\n- `/data/k7`: number\n- and 3 more\n"
+    },
+    {
+      "name": "forty ordinary keys and a final key \"1\"",
+      "input": {
+        "data": {
+          "field0": 0,
+          "field1": 1,
+          "field2": 2,
+          "field3": 3,
+          "field4": 4,
+          "field5": 5,
+          "field6": 6,
+          "field7": 7,
+          "field8": 8,
+          "field9": 9,
+          "field10": 10,
+          "field11": 11,
+          "field12": 12,
+          "field13": 13,
+          "field14": 14,
+          "field15": 15,
+          "field16": 16,
+          "field17": 17,
+          "field18": 18,
+          "field19": 19,
+          "field20": 20,
+          "field21": 21,
+          "field22": 22,
+          "field23": 23,
+          "field24": 24,
+          "field25": 25,
+          "field26": 26,
+          "field27": 27,
+          "field28": 28,
+          "field29": 29,
+          "field30": 30,
+          "field31": 31,
+          "field32": 32,
+          "field33": 33,
+          "field34": 34,
+          "field35": 35,
+          "field36": 36,
+          "field37": 37,
+          "field38": 38,
+          "field39": 39,
+          "1": "last"
+        }
+      },
+      "expected": "## From the Host\n\nActions: none.\n\nData you may read (shapes, not values):\n- `/data/1`: string\n- `/data/field0`: number\n- `/data/field1`: number\n- `/data/field10`: number\n- `/data/field11`: number\n- `/data/field12`: number\n- `/data/field13`: number\n- `/data/field14`: number\n- `/data/field15`: number\n- `/data/field16`: number\n- `/data/field17`: number\n- `/data/field18`: number\n- `/data/field19`: number\n- `/data/field2`: number\n- `/data/field20`: number\n- `/data/field21`: number\n- `/data/field22`: number\n- `/data/field23`: number\n- `/data/field24`: number\n- `/data/field25`: number\n- `/data/field26`: number\n- `/data/field27`: number\n- `/data/field28`: number\n- `/data/field29`: number\n- `/data/field3`: number\n- `/data/field30`: number\n- `/data/field31`: number\n- `/data/field32`: number\n- `/data/field33`: number\n- `/data/field34`: number\n- `/data/field35`: number\n- `/data/field36`: number\n- `/data/field37`: number\n- `/data/field38`: number\n- `/data/field39`: number\n- `/data/field4`: number\n- `/data/field5`: number\n- `/data/field6`: number\n- `/data/field7`: number\n- `/data/field8`: number\n- and 1 more\n"
+    },
+    {
+      "name": "code-point order at every level",
+      "input": {
+        "actions": [
+          {
+            "name": "pick",
+            "risk": "low",
+            "loading_behavior": "component",
+            "invokes_model": false,
+            "payload_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "b"
+              ],
+              "properties": {
+                "b": {
+                  "type": "string"
+                },
+                "10": {
+                  "type": "number"
+                },
+                "2": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "😀": 1,
+          "ｚ": 2,
+          "Z": 3,
+          "nested": {
+            "b": true,
+            "10": false,
+            "2": null,
+            "a": "x"
+          }
+        }
+      },
+      "expected": "## From the Host\n\nActions you may name:\n- `pick` {10?: number, 2?: boolean, b: string}\n\nData you may read (shapes, not values):\n- `/data/Z`: number\n- `/data/nested`: {10: boolean, 2: null, a: string, b: boolean}\n- `/data/ｚ`: number\n- `/data/😀`: number\n"
+    },
+    {
+      "name": "exports after the data, in code-point order",
+      "input": {
+        "data": {
+          "sales": [
+            {
+              "month": "Jan",
+              "revenue": 120
+            }
+          ],
+          "plan/name": "Plus",
+          "trip": {
+            "hotel": {
+              "name": "Lake"
+            }
+          }
+        },
+        "exports": [
+          "/data/sales",
+          "/data/😀",
+          "/data/trip/hotel",
+          "/data/ｚ",
+          "/data/plan~1name",
+          "/data/Z",
+          "/data/sales/0"
+        ]
+      },
+      "expected": "## From the Host\n\nActions: none.\n\nData you may read (shapes, not values):\n- `/data/plan~1name`: string\n- `/data/sales`: list of 1 × {month: string, revenue: number}\n- `/data/trip`: {hotel: {name: string}}\n\nData you may offer for download (with <download>):\n- `/data/Z`\n- `/data/plan~1name`\n- `/data/sales`\n- `/data/sales/0`\n- `/data/trip/hotel`\n- `/data/ｚ`\n- `/data/😀`\n"
+    },
+    {
+      "name": "exports without data",
+      "input": {
+        "instructions": "Offer the table.",
+        "exports": [
+          "/data/points"
+        ]
+      },
+      "expected": "## From the Host\n\nOffer the table.\n\nActions: none.\n\nData: none.\n\nData you may offer for download (with <download>):\n- `/data/points`\n"
+    },
+    {
+      "name": "no exports writes no download section",
+      "input": {
+        "data": {
+          "points": []
+        },
+        "exports": []
+      },
+      "expected": "## From the Host\n\nActions: none.\n\nData you may read (shapes, not values):\n- `/data/points`: empty list\n"
+    },
+    {
+      "name": "sources and entities",
+      "input": {
+        "sources": [
+          {
+            "id": "s1",
+            "title": "Q4 Earnings Report",
+            "url": "https://investor.acme.example/q4",
+            "site": "Acme IR",
+            "favicon_url": "https://investor.acme.example/favicon.png",
+            "excerpt": "Revenue rose 14%."
+          },
+          {
+            "id": "s2",
+            "title": "Market\nBrief",
+            "url": "https://wire.example/brief",
+            "site": "Wire"
+          }
+        ],
+        "entities": [
+          {
+            "id": "e1",
+            "name": "Acme Corp",
+            "category": "Company",
+            "subtitle": "NASDAQ: ACME",
+            "url": "https://acme.example"
+          }
+        ]
+      },
+      "expected": "## From the Host\n\nActions: none.\n\nData: none.\n\nSources you may cite (`<cite source=\"id\"/>`):\n- `s1`: Q4 Earnings Report (Acme IR)\n- `s2`: Market Brief (Wire)\n\nEntities you may tag (`<entity id=\"id\"/>`):\n- `e1`: Acme Corp (Company)\n"
+    }
+  ],
+  "invalid_exports": [
+    [
+      "/data"
+    ],
+    [
+      "/data/"
+    ],
+    [
+      "/data//points"
+    ],
+    [
+      "/data/points/"
+    ],
+    [
+      "/data/a~2b"
+    ],
+    [
+      "/data/a~"
+    ],
+    [
+      "data/points"
+    ],
+    [
+      "/other/points"
+    ],
+    [
+      "/data/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    [
+      "/data/points",
+      "/data/points"
+    ],
+    [
+      "/data/k0",
+      "/data/k1",
+      "/data/k2",
+      "/data/k3",
+      "/data/k4",
+      "/data/k5",
+      "/data/k6",
+      "/data/k7",
+      "/data/k8",
+      "/data/k9",
+      "/data/k10",
+      "/data/k11",
+      "/data/k12",
+      "/data/k13",
+      "/data/k14",
+      "/data/k15",
+      "/data/k16"
+    ]
+  ]
+}

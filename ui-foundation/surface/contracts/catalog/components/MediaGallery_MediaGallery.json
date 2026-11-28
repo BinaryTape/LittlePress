@@ -1,0 +1,136 @@
+{
+  "id": "S8",
+  "family": "MediaGallery",
+  "role": "core",
+  "name": "MediaGallery",
+  "cn": "画廊",
+  "type": "semantic",
+  "cluster": "a",
+  "archetype": "media",
+  "printSize": {
+    "mode": "fixed",
+    "footprints": [
+      {
+        "id": "w3r4",
+        "colSpan": 3,
+        "rowSpan": 4,
+        "textBudget": {
+          "caption": 2,
+          "counter": 1,
+          "totalLines": 3
+        }
+      },
+      {
+        "id": "w4r3",
+        "colSpan": 4,
+        "rowSpan": 3,
+        "textBudget": {
+          "caption": 2,
+          "counter": 1,
+          "totalLines": 3
+        }
+      },
+      {
+        "id": "w6r4",
+        "colSpan": 6,
+        "rowSpan": 4,
+        "textBudget": {
+          "caption": 2,
+          "counter": 1,
+          "totalLines": 3
+        }
+      },
+      {
+        "id": "w8r5",
+        "colSpan": 8,
+        "rowSpan": 5,
+        "textBudget": {
+          "caption": 2,
+          "counter": 1,
+          "totalLines": 3
+        }
+      },
+      {
+        "id": "w12r6",
+        "colSpan": 12,
+        "rowSpan": 6,
+        "textBudget": {
+          "caption": 2,
+          "counter": 1,
+          "totalLines": 3
+        }
+      }
+    ],
+    "clamp": {
+      "caption": 2,
+      "counter": 1
+    },
+    "crop": "cover",
+    "note": "Calibrated on bilingual English/Chinese samples: gallery height scales with column span from 3x4 up to 12x6 to preserve a 4:3 peek card frame and counter line. Images cover-crop; additional items paginate horizontally without increasing height."
+  },
+  "events": "swipe(index) · tap(image)",
+  "scrollability": {
+    "scrollable": true,
+    "axis": "horizontal",
+    "provenance": "declared"
+  },
+  "contract": {
+    "properties": {
+      "alt": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "heading": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "media": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      }
+    },
+    "required": [
+      "component"
+    ],
+    "dataShapes": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "alt": {
+              "type": "string"
+            },
+            "caption": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    }
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

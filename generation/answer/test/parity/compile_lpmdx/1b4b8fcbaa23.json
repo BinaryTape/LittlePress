@@ -1,0 +1,47 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Read "
+            },
+            {
+              "action": {
+                "functionCall": {
+                  "args": {
+                    "url": "https://example.com"
+                  },
+                  "call": "openUrl"
+                }
+              },
+              "text": "this"
+            },
+            {
+              "text": "."
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": null,
+    "final": true,
+    "text": "Read <Link url=\"https://example.com\">this</Link>."
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://littlepress.ai/internal/surface/component-definition-v1",
+  "title": "LittlePress component definition",
+  "description": "One file per component under components/, listed in catalog.json. It holds everything about the component that reaches a public artifact: its fields, the metadata the catalog and the renderers publish, and for a base component its base catalog entry. How to choose or write the component is generation knowledge and lives elsewhere, keyed by `id`.",
+  "type": "object",
+  "required": [],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "required": ["baseCatalog"] },
+      "then": { "not": { "required": ["contract"] } },
+      "else": { "required": ["id", "contract"] }
+    },
+    {
+      "if": { "required": ["id"] },
+      "then": { "required": ["id", "role", "name", "cn", "type", "cluster", "archetype", "platforms"] }
+    }
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable component id, e.g. `S42` or `M7`. It never changes; the catalog publishes it as `atlasId`, and every other record about the component refers to it by this id. A base component without one (the three layout containers) publishes no metadata."
+    },
+    "family": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The component family. Without it the component is its own family, its variant is `Default`, and the wire name is `<name>_Default`; with it the wire name is `<family>_<name>`."
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Role key; one of `roleVocabulary` in catalog.json. `foundation` exactly for the base components."
+    },
+    "name": { "type": "string", "minLength": 1 },
+    "cn": { "type": "string", "minLength": 1, "description": "Chinese display name." },
+    "type": { "enum": ["meta", "semantic"], "description": "Published as `layer`." },
+    "cluster": { "type": "string", "minLength": 1 },
+    "archetype": { "type": "string", "minLength": 1, "description": "Layout intent bucket the layout engine matches slots by." },
+    "platforms": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["web", "compose", "swiftui"] },
+      "description": "Renderers that implement this component. The public renderer indexes publish this list."
+    },
+    "printSize": {
+      "type": "object",
+      "required": ["mode"],
+      "description": "The fixed-page sizing contract renderers enforce (crop, clamp, fixed boxes) and the layout engine reads demand from."
+    },
+    "scrollability": {
+      "type": "object",
+      "required": ["scrollable"],
+      "properties": {
+        "scrollable": { "type": "boolean" },
+        "axis": { "enum": ["horizontal", "vertical"] },
+        "provenance": { "enum": ["declared", "inferred"] }
+      },
+      "additionalProperties": false,
+      "description": "Whether the component's own viewport scrolls inside a fixed page."
+    },
+    "events": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The telemetry events the component reports, separated by `·`; `a/b` lists alternatives and `event(context)` adds a context. Passive exposure events travel through the SDK analytics channel, never through an A2UI action."
+    },
+    "contract": {
+      "type": "object",
+      "description": "The wire fields of a component that is not a base component. `{\"$littlepressAtlasRef\": \"iconNameOrBinding\"}` stands for the runtime icon names or a data binding; the exporter expands it.",
+      "required": ["properties", "required", "dataShapes"],
+      "properties": {
+        "properties": { "type": "object" },
+        "required": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "dataShapes": { "type": "object" }
+      },
+      "additionalProperties": false
+    },
+    "baseCatalog": {
+      "type": "object",
+      "description": "The component's entry in the base catalog (base-catalog.json), written out as it is published.",
+      "required": ["name", "wire_name", "props_schema", "capabilities", "fallback"],
+      "properties": { "version": false }
+    }
+  }
+}

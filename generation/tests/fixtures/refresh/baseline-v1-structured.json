@@ -1,0 +1,703 @@
+{
+  "request": {
+    "contract_version": "1.0",
+    "request_id": "refresh.frozen.structured.v1",
+    "question": "Show inventory and revenue, then offer Save.",
+    "data": [
+      {
+        "tool": "inventory",
+        "result": {
+          "items": [
+            {
+              "id": "a",
+              "title": "Alpha"
+            },
+            {
+              "id": "b",
+              "title": "Beta"
+            }
+          ]
+        }
+      },
+      {
+        "tool": "trend",
+        "result": {
+          "rows": [
+            {
+              "label": "Mon",
+              "revenue": 10
+            },
+            {
+              "label": "Tue",
+              "revenue": 20
+            }
+          ]
+        }
+      },
+      {
+        "tool": "sales",
+        "result": {
+          "count": 2
+        }
+      }
+    ],
+    "actions": {
+      "allowed": [
+        {
+          "name": "sales.save",
+          "label": "Save",
+          "risk": "low",
+          "loading_behavior": "component",
+          "invokes_model": false,
+          "payload_schema": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "count"
+            ],
+            "additionalProperties": false
+          },
+          "payload_bindings": {
+            "count": {
+              "source": "data",
+              "path": "/sales/result/count"
+            }
+          }
+        }
+      ],
+      "required": [
+        "sales.save"
+      ]
+    },
+    "locale": "en",
+    "footprint": "wide",
+    "state": "success",
+    "chrome": {
+      "frame": "card",
+      "section_dividers": "subtle",
+      "item_dividers": "inset"
+    },
+    "render_target": {
+      "protocol": "a2ui",
+      "protocol_version": "1.0",
+      "catalog": {
+        "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "version": "1.0.0"
+      },
+      "capabilities": []
+    }
+  },
+  "projection_plan": {
+    "version": 1,
+    "entries": [
+      {
+        "source": "/inventory/result/items",
+        "runtime": "v0",
+        "kind": "rows",
+        "fields": [
+          {
+            "path": "/id",
+            "runtime_path": "/id",
+            "required": true,
+            "types": [
+              "string"
+            ],
+            "items": [],
+            "selection": null
+          },
+          {
+            "path": "/title",
+            "runtime_path": "/title",
+            "required": true,
+            "types": [
+              "string",
+              "number",
+              "boolean"
+            ],
+            "items": [],
+            "selection": null,
+            "nonempty": true
+          }
+        ],
+        "id_path": "/id",
+        "field_checks": [
+          [
+            {
+              "path": "/id",
+              "runtime_path": "/id",
+              "required": true,
+              "types": [
+                "string"
+              ],
+              "items": [],
+              "selection": null
+            },
+            {
+              "path": "/title",
+              "runtime_path": "/title",
+              "required": true,
+              "types": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "items": [],
+              "selection": null,
+              "nonempty": true
+            }
+          ]
+        ],
+        "copy_fields": [
+          {
+            "path": "/id",
+            "runtime_path": "/id",
+            "required": true,
+            "types": [
+              "string"
+            ],
+            "items": [],
+            "selection": null
+          },
+          {
+            "path": "/title",
+            "runtime_path": "/title",
+            "required": true,
+            "types": [
+              "string",
+              "number",
+              "boolean"
+            ],
+            "items": [],
+            "selection": null,
+            "nonempty": true
+          }
+        ]
+      },
+      {
+        "source": "/trend/result/rows",
+        "runtime": "v1",
+        "kind": "rows",
+        "fields": [
+          {
+            "path": "/label",
+            "runtime_path": "/label",
+            "required": true,
+            "types": [
+              "string",
+              "number"
+            ],
+            "items": [],
+            "selection": null
+          },
+          {
+            "path": "/revenue",
+            "runtime_path": "/revenue",
+            "required": true,
+            "types": [
+              "number"
+            ],
+            "items": [],
+            "selection": null
+          }
+        ],
+        "id_path": null,
+        "field_checks": [
+          [
+            {
+              "path": "/label",
+              "runtime_path": "/label",
+              "required": true,
+              "types": [
+                "string",
+                "number"
+              ],
+              "items": [],
+              "selection": null
+            },
+            {
+              "path": "/revenue",
+              "runtime_path": "/revenue",
+              "required": true,
+              "types": [
+                "number"
+              ],
+              "items": [],
+              "selection": null
+            }
+          ]
+        ],
+        "copy_fields": [
+          {
+            "path": "/label",
+            "runtime_path": "/label",
+            "required": true,
+            "types": [
+              "string",
+              "number"
+            ],
+            "items": [],
+            "selection": null
+          },
+          {
+            "path": "/revenue",
+            "runtime_path": "/revenue",
+            "required": true,
+            "types": [
+              "number"
+            ],
+            "items": [],
+            "selection": null
+          }
+        ]
+      },
+      {
+        "source": "/sales/result/count",
+        "runtime": "v2",
+        "kind": "json"
+      }
+    ],
+    "actions": [
+      {
+        "name": "sales.save",
+        "label": "Save",
+        "risk": "low",
+        "loading_behavior": "component",
+        "invokes_model": false,
+        "payload_schema": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "count"
+          ],
+          "additionalProperties": false
+        },
+        "payload_bindings": {
+          "count": {
+            "source": "data",
+            "path": "/v2"
+          }
+        }
+      }
+    ],
+    "action_uses": [
+      {
+        "name": "sales.save",
+        "item_runtime": null,
+        "form": false
+      }
+    ],
+    "source_actions": {
+      "allowed": [
+        {
+          "name": "sales.save",
+          "label": "Save",
+          "risk": "low",
+          "loading_behavior": "component",
+          "invokes_model": false,
+          "payload_schema": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "count"
+            ],
+            "additionalProperties": false
+          },
+          "payload_bindings": {
+            "count": {
+              "source": "data",
+              "path": "/sales/result/count"
+            }
+          }
+        }
+      ],
+      "required": [
+        "sales.save"
+      ]
+    },
+    "reads": [
+      {
+        "source": "/sales/result/count",
+        "runtime": "/v2"
+      },
+      {
+        "source": "/inventory/result/items",
+        "runtime": "/v0",
+        "fields": [
+          {
+            "path": "/id",
+            "runtime_path": "/id"
+          },
+          {
+            "path": "/title",
+            "runtime_path": "/title"
+          }
+        ]
+      },
+      {
+        "source": "/trend/result/rows",
+        "runtime": "/v1",
+        "fields": [
+          {
+            "path": "/label",
+            "runtime_path": "/label"
+          },
+          {
+            "path": "/revenue",
+            "runtime_path": "/revenue"
+          }
+        ]
+      },
+      {
+        "source": "/sales/result/count",
+        "runtime": "/v2"
+      }
+    ],
+    "validation": {
+      "omitted_blocks": [],
+      "root": {
+        "tag": "ui-surface",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "ui-result-list",
+            "attributes": {
+              "source": "{$/inventory/result/items}",
+              "title-path": "title",
+              "id-path": "id"
+            },
+            "children": []
+          },
+          {
+            "tag": "ui-chart",
+            "attributes": {
+              "kind": "bar",
+              "source": "{$/trend/result/rows}",
+              "series-paths": "revenue"
+            },
+            "children": []
+          },
+          {
+            "tag": "ui-button",
+            "attributes": {
+              "label": "Save",
+              "action": "sales.save"
+            },
+            "children": []
+          }
+        ]
+      },
+      "allowed_icon_names": [
+        "arrow-down",
+        "arrow-left",
+        "arrow-right",
+        "arrow-up",
+        "arrow-up-right",
+        "audio-lines",
+        "badge-check",
+        "badge-dollar-sign",
+        "badge-euro",
+        "badge-indian-rupee",
+        "badge-japanese-yen",
+        "badge-percent",
+        "badge-pound-sterling",
+        "badge-russian-ruble",
+        "bell",
+        "bookmark",
+        "calendar",
+        "camera",
+        "check",
+        "chevron-down",
+        "chevron-left",
+        "chevron-right",
+        "circle-check",
+        "circle-x",
+        "clock",
+        "copy",
+        "download",
+        "ellipsis",
+        "external-link",
+        "eye",
+        "file-text",
+        "filter",
+        "flame",
+        "gift",
+        "globe",
+        "heart",
+        "home",
+        "info",
+        "link",
+        "lock",
+        "mail",
+        "map-pin",
+        "message-circle",
+        "moon",
+        "pencil",
+        "percent",
+        "phone",
+        "plane",
+        "play",
+        "plus",
+        "refresh-cw",
+        "save",
+        "search",
+        "send",
+        "settings",
+        "share-2",
+        "shield-check",
+        "smartphone",
+        "sparkles",
+        "square-percent",
+        "star",
+        "sun",
+        "tablet",
+        "thumbs-up",
+        "trash-2",
+        "triangle-alert",
+        "upload",
+        "user",
+        "utensils",
+        "x"
+      ]
+    }
+  },
+  "surface_messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.surface.2dd6deb159",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Widget",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_wide",
+              "footprint": "wide",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "result_list_01",
+              "chart_02",
+              "button_03"
+            ]
+          },
+          {
+            "id": "result_list_01_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "id"
+            },
+            "title": {
+              "path": "title"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_01_item",
+              "path": "/data/v0"
+            }
+          },
+          {
+            "id": "chart_02",
+            "items": {
+              "path": "/data/v1"
+            },
+            "component": "InsightChart_BarChart",
+            "accessibility": {
+              "label": "Data chart"
+            },
+            "labelField": "label",
+            "seriesFields": [
+              "revenue"
+            ],
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_03",
+            "component": "LPButton_Default",
+            "label": "Save",
+            "intent": "ink",
+            "tapAction": {
+              "event": {
+                "name": "sales.save",
+                "context": {
+                  "count": {
+                    "path": "/data/v2"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": [
+              {
+                "id": "a",
+                "title": "Alpha"
+              },
+              {
+                "id": "b",
+                "title": "Beta"
+              }
+            ],
+            "v1": [
+              {
+                "label": "Mon",
+                "revenue": 10
+              },
+              {
+                "label": "Tue",
+                "revenue": 20
+              }
+            ],
+            "v2": 2
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": null
+          }
+        }
+      }
+    }
+  ],
+  "surface_id": "widget.surface.2dd6deb159",
+  "run_id": "run.67ab4532feb14dbdb987e619ba8cc06b",
+  "source": {
+    "id": "littlepress.generation-core",
+    "version": "0.1.5"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "replacement_data": [
+    {
+      "tool": "trend",
+      "result": {
+        "rows": [
+          {
+            "label": "Tue",
+            "revenue": 25
+          },
+          {
+            "label": "Wed",
+            "revenue": 30
+          }
+        ]
+      }
+    },
+    {
+      "tool": "sales",
+      "result": {
+        "count": 3
+      }
+    },
+    {
+      "tool": "inventory",
+      "result": {
+        "items": [
+          {
+            "id": "b",
+            "title": "Beta updated"
+          },
+          {
+            "id": "a",
+            "title": "Alpha updated"
+          },
+          {
+            "id": "c",
+            "title": "Gamma"
+          }
+        ]
+      }
+    }
+  ],
+  "expected_data": {
+    "v0": [
+      {
+        "id": "b",
+        "title": "Beta updated"
+      },
+      {
+        "id": "a",
+        "title": "Alpha updated"
+      },
+      {
+        "id": "c",
+        "title": "Gamma"
+      }
+    ],
+    "v1": [
+      {
+        "label": "Tue",
+        "revenue": 25
+      },
+      {
+        "label": "Wed",
+        "revenue": 30
+      }
+    ],
+    "v2": 3
+  }
+}

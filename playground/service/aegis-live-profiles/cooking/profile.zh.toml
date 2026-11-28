@@ -1,0 +1,7 @@
+name = "Home cooking · scale a recipe"
+description = "家里做饭：说一道菜和几个人吃，界面出换算好的配料和分步计时；说“改成 4 个人”直接改。"
+starters = [
+  "红烧肉怎么做？今晚 6 个人吃",
+  "番茄炒蛋要放多少糖和盐？两个人的量",
+  "How long do I boil eggs for soft yolks? Four eggs.",
+]

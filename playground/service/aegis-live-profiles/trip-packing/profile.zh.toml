@@ -1,0 +1,8 @@
+name = "Trip packing · a family of three"
+description = """A mother is packing for a family trip. She says where and for how long; a checklist appears that fits the weather and who is travelling, she ticks things off, and saying "make it five days" changes the quantities."""
+starters = [
+  "下周去北京 3 天，帮我列个打包清单",
+  "周末带孩子去三亚两天，要带什么？",
+  "Pack for four days in Chengdu",
+  "我们一家三口去哈尔滨五天",
+]

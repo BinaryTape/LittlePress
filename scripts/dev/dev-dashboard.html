@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LittlePress Local Dev</title>
+<style>
+:root{color-scheme:light dark;font:15px/1.6 system-ui,-apple-system,"PingFang SC",sans-serif;background:#f5f5f2;color:#262823}*{box-sizing:border-box}body{margin:0}main{max-width:1080px;margin:auto;padding:64px 28px}header{display:flex;justify-content:space-between;gap:24px;align-items:center;margin-bottom:30px}h1{font-size:30px;letter-spacing:-.8px;margin:0 0 8px}p{margin:0;color:#686e63}button,a{touch-action:manipulation}button{font:inherit;background:#fff;color:inherit;border:1px solid #d5d8cf;border-radius:8px;padding:9px 16px;cursor:pointer;white-space:nowrap}button:hover{background:#eef0e9}button:focus-visible,a:focus-visible{outline:3px solid #66764b;outline-offset:4px}button:disabled{opacity:.6;cursor:wait}.meta{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:20px;font-size:13px;color:#6d7366}.message{border:1px solid #d5d8cf;border-radius:10px;padding:20px;background:#fff;margin-bottom:20px}.error{border-color:#ddb3ab;background:#fff4f0;color:#8c3528}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{border:1px solid #dedfd7;background:#fff;border-radius:12px;padding:24px;min-width:0}.heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:4px}.branch{font-size:18px;line-height:1.4;overflow-wrap:anywhere;margin:0}.checkout{font-size:12px;overflow-wrap:anywhere;color:#7a8074;margin-bottom:20px}.badge{font-size:12px;border-radius:20px;background:#f0f1ec;color:#646b5b;padding:3px 9px;white-space:nowrap}.ready{background:#eaf3e2;color:#3d6228}.failed{background:#fbebe6;color:#973f2c}.starting{background:#f7f0d9;color:#806620}.links{display:flex;gap:8px;flex-wrap:wrap}.links a{color:#36432b;border:1px solid #d6ddcc;border-radius:7px;padding:7px 12px;text-decoration:none;font-weight:500;font-size:14px}.links a:hover{background:#edf2e7}.links a[aria-disabled=true]{color:#8c9185;border-color:#e5e6e0;pointer-events:none}.services{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;color:#737969}.service:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#aaa;margin-right:5px;vertical-align:middle}.service[data-status=ready]:before{background:#719355}.service[data-status=starting]:before{background:#c4a342}.service[data-status=failed]:before{background:#b46a57}footer{font-size:12px;color:#737969;margin-top:32px}code{font-size:.92em;overflow-wrap:anywhere}.empty{color:#7a8074;font-size:14px}@media(max-width:680px){main{padding:30px 18px}.grid{grid-template-columns:1fr}header{align-items:flex-start}h1{font-size:25px}.card{padding:20px}}@media(prefers-color-scheme:dark){:root{background:#20221e;color:#e6e9df}p,.meta,.checkout,footer,.services{color:#a6ad9b}.card,.message,button{background:#292c25;border-color:#41463a}button:hover,.links a:hover{background:#363d2e}.links a{color:#d0dfbd;border-color:#4c5940}.links a[aria-disabled=true]{color:#7c8274;border-color:#41463a}.badge{background:#383d31;color:#bdc5b0}.ready{background:#33452a;color:#badba1}.failed,.error{background:#482f28;color:#efb9a6}.starting{background:#49432b;color:#e7d69c}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>LittlePress Local Dev</h1><p>Choose a worktree to open its local pages.</p></div><button id="refresh" type="button">Refresh</button></header>
+<div class="meta"><span id="summary">Checking services…</span><span id="updated"></span></div>
+<div id="error" class="message error" role="alert" hidden></div>
+<div id="instances" class="grid" aria-live="polite"></div>
+<footer>Checked every 5 seconds. Browser sessions stay isolated per environment; instances sharing the same database configuration still share accounts and data.<br>Run <code>./scripts/dev.sh</code> in a worktree to start its services, and press Ctrl-C to stop that instance.</footer>
+</main>
+<script>
+const labels={ready:'Ready',starting:'Starting',failed:'Failed',stopped:'Stopped'};
+const container=document.querySelector('#instances');
+const button=document.querySelector('#refresh');
+function element(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node}
+function link(label,url,ready){const node=element('a','',label);if(ready)node.href=url;else{node.setAttribute('aria-disabled','true');node.title='Service is not reachable yet'}return node}
+function render(instances){
+ const nodes=instances.map(instance=>{
+  const card=element('section','card');
+  const heading=element('div','heading');
+  heading.append(element('h2','branch',instance.branch+(instance.preview?' · Preview':'')),element('span','badge '+instance.status,labels[instance.status]));
+  card.append(heading,element('div','checkout',instance.checkout+' · '+instance.id));
+  const services=new Map(instance.services.map(service=>[service.role,service]));
+  const links=element('div','links');
+  for(const [role,label,path] of [['web','Playground','/playground/flow/chat-widget'],['web','Atlas','/atlas/'],['web','Docs','/docs'],['site','Website','']]){
+   const service=services.get(role);if(service)links.append(link(label,service.url+path,service.status==='ready'));
+  }
+  if(links.childNodes.length)card.append(links);else card.append(element('p','empty',instance.status==='starting'?'Installing dependencies or building, please wait.':'Service check failed; inspect the startup logs for this worktree.'));
+  const details=element('div','services');
+  for(const service of instance.services){const item=element('span','service',service.label+' · '+labels[service.status]);item.dataset.status=service.status;details.append(item)}
+  if(details.childNodes.length)card.append(details);
+  return card;
+ });
+ container.replaceChildren(...nodes);
+ if(!nodes.length)container.append(element('div','message','No running instances found.'));
+}
+let busy=false;
+async function refresh(){
+ if(busy)return;busy=true;button.disabled=true;
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);
+ try{
+  const response=await fetch('/api/instances',{cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw new Error('Dashboard returned HTTP '+response.status);
+  const data=await response.json();
+  const instances=data.instances.filter(instance=>instance.status!=='stopped');
+  render(instances);
+  const active=instances.filter(instance=>instance.status==='ready').length;
+  document.querySelector('#summary').textContent=instances.length+' environments, '+active+' ready';
+  document.querySelector('#updated').textContent='Checked at '+new Date(data.updatedAt*1000).toLocaleTimeString('en-US');
+  document.querySelector('#error').hidden=true;
+ }catch(error){const message=document.querySelector('#error');message.textContent='Unable to check services; showing the last known state. Confirm the local proxy and dashboard are running, then click Refresh.';message.hidden=false}
+ finally{clearTimeout(timer);busy=false;button.disabled=false}
+}
+button.addEventListener('click',refresh);refresh();setInterval(refresh,5000);
+</script>
+</body>
+</html>

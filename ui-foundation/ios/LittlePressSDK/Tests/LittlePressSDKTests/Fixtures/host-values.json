@@ -1,0 +1,1029 @@
+{
+  "about": "Two-layer cross-platform conformance fixture for Host-supplied values: `compiler` covers pre-compile Unicode domain acceptance and UTS #46 non-transitional ASCII-host normalization (Python compiler + TS contracts entry); `renderer` covers ASCII-only host validation, visible display text (excluding Z*, Cf, Cc), stable IDs, and NFC deduplication across Python, Web, Compose, and SwiftUI.",
+  "compiler": {
+    "httpsUrlCases": [
+      {
+        "name": "standard https url with path query fragment",
+        "value": "https://example.com/docs/v1?a=1#top",
+        "expected": "https://example.com/docs/v1?a=1#top"
+      },
+      {
+        "name": "lowercases ascii domain host while preserving path query fragment case",
+        "value": "https://Example.COM/Docs/V1?Key=Val#Top",
+        "expected": "https://example.com/Docs/V1?Key=Val#Top"
+      },
+      {
+        "name": "https url with custom port",
+        "value": "https://example.test:8443/guide",
+        "expected": "https://example.test:8443/guide"
+      },
+      {
+        "name": "https url with port zero",
+        "value": "https://example.test:0/guide",
+        "expected": "https://example.test:0/guide"
+      },
+      {
+        "name": "https url with max port 65535",
+        "value": "https://example.test:65535/guide",
+        "expected": "https://example.test:65535/guide"
+      },
+      {
+        "name": "https url with ipv4 host and port",
+        "value": "https://192.168.1.1:8443/api",
+        "expected": "https://192.168.1.1:8443/api"
+      },
+      {
+        "name": "https url with ipv6 host",
+        "value": "https://[2001:db8::1]/path",
+        "expected": "https://[2001:db8::1]/path"
+      },
+      {
+        "name": "https url with ipv6 loopback and port",
+        "value": "https://[::1]:8443/status",
+        "expected": "https://[::1]:8443/status"
+      },
+      {
+        "name": "https url with ipv6 embedded ipv4",
+        "value": "https://[::ffff:192.0.2.128]/path",
+        "expected": "https://[::ffff:192.0.2.128]/path"
+      },
+      {
+        "name": "normalizes idna latin host and preserves unicode path query fragment",
+        "value": "https://münchen.de/路径?q=café#节",
+        "expected": "https://xn--mnchen-3ya.de/路径?q=café#节"
+      },
+      {
+        "name": "normalizes uppercase idna latin host with port",
+        "value": "https://MÜNCHEN.DE:8443/Plan?X=1",
+        "expected": "https://xn--mnchen-3ya.de:8443/Plan?X=1"
+      },
+      {
+        "name": "normalizes idna cjk host",
+        "value": "https://例え.jp/path",
+        "expected": "https://xn--r8jz45g.jp/path"
+      },
+      {
+        "name": "normalizes idna cjk host with ideographic full stop separator",
+        "value": "https://例え。jp/path",
+        "expected": "https://xn--r8jz45g.jp/path"
+      },
+      {
+        "name": "normalizes ascii host with fullwidth full stop separator",
+        "value": "https://example．test/path",
+        "expected": "https://example.test/path"
+      },
+      {
+        "name": "rejects empty label between ideographic full stop separators",
+        "value": "https://例え。。jp/path",
+        "expected": null
+      },
+      {
+        "name": "normalizes idna sharp-s non-transitional UTS 46",
+        "value": "https://faß.de/bericht",
+        "expected": "https://xn--fa-hia.de/bericht"
+      },
+      {
+        "name": "normalizes idna capital sharp-s non-transitional UTS 46",
+        "value": "https://ẞ.de/bericht",
+        "expected": "https://xn--zca.de/bericht"
+      },
+      {
+        "name": "normalizes idna supplementary plane host U+10400",
+        "value": "https://𐐀.example/path",
+        "expected": "https://xn--hj8c.example/path"
+      },
+      {
+        "name": "normalizes NFD unicode host via NFC before punycode",
+        "value": "https://café.example/menu",
+        "expected": "https://xn--caf-dma.example/menu"
+      },
+      {
+        "name": "maps fullwidth latin host via UTS 46 to plain ASCII",
+        "value": "https://ｅxample.test/guide",
+        "expected": "https://example.test/guide"
+      },
+      {
+        "name": "maps typographic ligature host via UTS 46 to plain ASCII",
+        "value": "https://ﬃ.example/docs?q=1#top",
+        "expected": "https://ffi.example/docs?q=1#top"
+      },
+      {
+        "name": "rejects fullwidth numeric TLD after UTS 46 mapping",
+        "value": "https://example.１/manual.pdf",
+        "expected": null
+      },
+      {
+        "name": "accepts unicode label whose punycode is exact 63 chars",
+        "value": "https://ééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.example/path",
+        "expected": "https://xn--9caaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example/path"
+      },
+      {
+        "name": "rejects unicode label whose punycode is 64 chars",
+        "value": "https://éééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.example/path",
+        "expected": null
+      },
+      {
+        "name": "rejects unicode label whose punycode is 65 chars (59 acute-e)",
+        "value": "https://ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.example/path",
+        "expected": null
+      },
+      {
+        "name": "rejects unicode host whose normalized url exceeds 2048 scalars",
+        "value": "https://münchen.de/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected": null
+      },
+      {
+        "name": "rejects format char U+200B inside host",
+        "value": "https://ex​ample.com/path",
+        "expected": null
+      },
+      {
+        "name": "https url with single label host",
+        "value": "https://localhost:8443/check",
+        "expected": "https://localhost:8443/check"
+      },
+      {
+        "name": "https url with trailing root dot",
+        "value": "https://example.com./doc",
+        "expected": "https://example.com./doc"
+      },
+      {
+        "name": "https url with idna trailing root dot",
+        "value": "https://münchen.de./doc",
+        "expected": "https://xn--mnchen-3ya.de./doc"
+      },
+      {
+        "name": "https url with exact 2048 unicode scalars using emoji",
+        "value": "https://example.test/😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "expected": "https://example.test/😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      },
+      {
+        "name": "rejects 2049 unicode scalars using emoji",
+        "value": "https://example.test/😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "expected": null
+      },
+      {
+        "name": "rejects custom maxLen overflow",
+        "value": "https://example.com/abcdef",
+        "maxLen": 20,
+        "expected": null
+      },
+      {
+        "name": "rejects empty string",
+        "value": "",
+        "expected": null
+      },
+      {
+        "name": "rejects http scheme",
+        "value": "http://example.test/guide",
+        "expected": null
+      },
+      {
+        "name": "rejects uppercase HTTPS scheme",
+        "value": "HTTPS://example.test/guide",
+        "expected": null
+      },
+      {
+        "name": "rejects mixed-case Https scheme",
+        "value": "Https://example.test/guide",
+        "expected": null
+      },
+      {
+        "name": "rejects javascript scheme",
+        "value": "javascript:alert(1)",
+        "expected": null
+      },
+      {
+        "name": "rejects data scheme",
+        "value": "data:image/png;base64,AAAA",
+        "expected": null
+      },
+      {
+        "name": "rejects empty host triple slash",
+        "value": "https:///path",
+        "expected": null
+      },
+      {
+        "name": "rejects userinfo credentials",
+        "value": "https://user:pass@example.test/guide",
+        "expected": null
+      },
+      {
+        "name": "rejects empty userinfo",
+        "value": "https://@example.test/guide",
+        "expected": null
+      },
+      {
+        "name": "rejects non-numeric port",
+        "value": "https://example.test:abc/guide",
+        "expected": null
+      },
+      {
+        "name": "rejects out-of-range port 65536",
+        "value": "https://example.test:65536/guide",
+        "expected": null
+      },
+      {
+        "name": "rejects empty port after colon",
+        "value": "https://example.test:/guide",
+        "expected": null
+      },
+      {
+        "name": "rejects forbidden pipe character in host",
+        "value": "https://test|file.example/doc.pdf",
+        "expected": null
+      },
+      {
+        "name": "rejects numeric TLD ends-in-a-number",
+        "value": "https://example.1/manual.pdf",
+        "expected": null
+      },
+      {
+        "name": "rejects hex numeric TLD ends-in-a-number",
+        "value": "https://example.0x1/manual.pdf",
+        "expected": null
+      },
+      {
+        "name": "rejects ipv4 out-of-range octet",
+        "value": "https://999.1.1.1/path",
+        "expected": null
+      },
+      {
+        "name": "rejects 3-octet ipv4 shorthand",
+        "value": "https://1.2.3/path",
+        "expected": null
+      },
+      {
+        "name": "rejects ipv4 leading zero octet",
+        "value": "https://01.2.3.4/path",
+        "expected": null
+      },
+      {
+        "name": "rejects malformed ipv6 triple colon",
+        "value": "https://[2001:db8:::1]/path",
+        "expected": null
+      },
+      {
+        "name": "rejects ipv6 zone identifier",
+        "value": "https://[fe80::1%25en0]/path",
+        "expected": null
+      },
+      {
+        "name": "rejects backslash in authority",
+        "value": "https://example.com\\evil.com/path",
+        "expected": null
+      },
+      {
+        "name": "rejects leading hyphen label",
+        "value": "https://-bad.example/path",
+        "expected": null
+      },
+      {
+        "name": "rejects trailing hyphen label",
+        "value": "https://bad-.example/path",
+        "expected": null
+      },
+      {
+        "name": "rejects empty label double dot",
+        "value": "https://a..example/path",
+        "expected": null
+      },
+      {
+        "name": "rejects leading and trailing spaces",
+        "value": " https://example.test/a ",
+        "expected": null
+      },
+      {
+        "name": "rejects embedded space",
+        "value": "https://example.test/a b",
+        "expected": null
+      },
+      {
+        "name": "rejects embedded BOM U+FEFF",
+        "value": "https://example.test/﻿path",
+        "expected": null
+      },
+      {
+        "name": "rejects embedded DEL U+007F",
+        "value": "https://example.test/path",
+        "expected": null
+      },
+      {
+        "name": "rejects embedded NUL U+0000",
+        "value": "https://example.test/\u0000path",
+        "expected": null
+      }
+    ],
+    "displayTextCases": [
+      {
+        "name": "accepts plain text",
+        "value": "Q4 Earnings Report",
+        "maxLen": 200,
+        "valid": true
+      },
+      {
+        "name": "accepts multiline text",
+        "value": "Market\nBrief",
+        "maxLen": 200,
+        "valid": true
+      },
+      {
+        "name": "accepts visible text containing embedded zero-width space U+200B verbatim",
+        "value": "Acme​Corp",
+        "maxLen": 120,
+        "valid": true
+      },
+      {
+        "name": "accepts visible text containing zero-width joiner emoji",
+        "value": "Team‍Lead",
+        "maxLen": 120,
+        "valid": true
+      },
+      {
+        "name": "accepts exact maxLen supplementary emoji",
+        "value": "😀😀😀😀😀😀😀😀😀😀",
+        "maxLen": 10,
+        "valid": true
+      },
+      {
+        "name": "rejects over maxLen supplementary emoji",
+        "value": "😀😀😀😀😀😀😀😀😀😀😀",
+        "maxLen": 10,
+        "valid": false
+      },
+      {
+        "name": "rejects empty string",
+        "value": "",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects ascii spaces only",
+        "value": "   ",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects newline and tab only",
+        "value": "\n\r\t",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects BOM U+FEFF only",
+        "value": "﻿",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects zero-width space U+200B only",
+        "value": "​",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects mixed Cf format chars U+200B U+200C U+200D U+2060 U+FEFF only",
+        "value": " ​‌‍⁠﻿ ",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects soft hyphen U+00AD only",
+        "value": "­",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects bidi format chars U+202A U+202E only",
+        "value": "‪‮",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects supplementary Cf format char U+13430 only",
+        "value": "𓐰",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects unicode Z* whitespace and BOM only",
+        "value": "  　 ﻿",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects NUL U+0000 only",
+        "value": "\u0000",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects embedded NUL U+0000",
+        "value": "Report\u0000.pdf",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects embedded DEL U+007F",
+        "value": "Report",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects embedded C0 control U+001F",
+        "value": "Report\u001f",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects embedded C1 control U+0085",
+        "value": "Report",
+        "maxLen": 120,
+        "valid": false
+      }
+    ],
+    "roundTripCase": {
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req_idna_roundtrip_1",
+        "surface_id": "surface.idna-roundtrip-1",
+        "revision": 1,
+        "answer": "Read <entity id=\"e1\">Fallback</entity> <cite source=\"s1,s2,s3\"/>.",
+        "done": true,
+        "locale": "en-US",
+        "format": "lp-mdx",
+        "sources": [
+          {
+            "id": "s1",
+            "title": "Acme​Report",
+            "url": "https://münchen.de/路径?q=café#节",
+            "site": "München Docs",
+            "favicon_url": "https://MÜNCHEN.DE:8443/图标.png?v=1"
+          },
+          {
+            "id": "s2",
+            "title": "Sharp S & Supplementary",
+            "url": "https://faß.de/bericht#absatz",
+            "site": "Faß Archive",
+            "favicon_url": "https://𐐀.example/icon.svg"
+          },
+          {
+            "id": "s3",
+            "title": "UTS 46 Compatibility Mapping",
+            "url": "https://ｅxample.test/guide",
+            "site": "Example Test",
+            "favicon_url": "https://ﬃ.example/favicon.ico"
+          }
+        ],
+        "entities": [
+          {
+            "id": "e1",
+            "name": "Acme​Corp",
+            "category": "Company",
+            "image_url": "https://例え.jp/画像/logo.png",
+            "url": "https://café.example/关于?lang=zh#简介"
+          }
+        ]
+      },
+      "expectedSourceUrls": [
+        {
+          "id": "s1",
+          "url": "https://xn--mnchen-3ya.de/路径?q=café#节",
+          "faviconUrl": "https://xn--mnchen-3ya.de:8443/图标.png?v=1"
+        },
+        {
+          "id": "s2",
+          "url": "https://xn--fa-hia.de/bericht#absatz",
+          "faviconUrl": "https://xn--hj8c.example/icon.svg"
+        },
+        {
+          "id": "s3",
+          "url": "https://example.test/guide",
+          "faviconUrl": "https://ffi.example/favicon.ico"
+        }
+      ],
+      "expectedEntityUrls": {
+        "e1": {
+          "url": "https://xn--caf-dma.example/关于?lang=zh#简介",
+          "imageUrl": "https://xn--r8jz45g.jp/画像/logo.png"
+        }
+      }
+    }
+  },
+  "renderer": {
+    "httpsUrlCases": [
+      {
+        "name": "standard https url with path query fragment",
+        "value": "https://example.com/docs/v1?a=1#top",
+        "valid": true
+      },
+      {
+        "name": "https url with custom port",
+        "value": "https://example.test:8443/guide",
+        "valid": true
+      },
+      {
+        "name": "https url with port zero",
+        "value": "https://example.test:0/guide",
+        "valid": true
+      },
+      {
+        "name": "https url with max port 65535",
+        "value": "https://example.test:65535/guide",
+        "valid": true
+      },
+      {
+        "name": "https url with ipv4 host and port",
+        "value": "https://192.168.1.1:8443/api",
+        "valid": true
+      },
+      {
+        "name": "https url with ipv6 host",
+        "value": "https://[2001:db8::1]/path",
+        "valid": true
+      },
+      {
+        "name": "https url with ipv6 loopback and port",
+        "value": "https://[::1]:8443/status",
+        "valid": true
+      },
+      {
+        "name": "https url with ipv6 embedded ipv4",
+        "value": "https://[::ffff:192.0.2.128]/path",
+        "valid": true
+      },
+      {
+        "name": "accepts punycode ascii host with unicode path query fragment",
+        "value": "https://xn--mnchen-3ya.de/路径?q=café#节",
+        "valid": true
+      },
+      {
+        "name": "accepts punycode cjk host",
+        "value": "https://xn--r8jz45g.jp/path",
+        "valid": true
+      },
+      {
+        "name": "accepts punycode sharp-s host",
+        "value": "https://xn--fa-hia.de/bericht",
+        "valid": true
+      },
+      {
+        "name": "accepts punycode supplementary host",
+        "value": "https://xn--hj8c.example/path",
+        "valid": true
+      },
+      {
+        "name": "accepts 63-char punycode label",
+        "value": "https://xn--9caaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example/path",
+        "valid": true
+      },
+      {
+        "name": "https url with single label host",
+        "value": "https://localhost:8443/check",
+        "valid": true
+      },
+      {
+        "name": "https url with trailing root dot",
+        "value": "https://example.com./doc",
+        "valid": true
+      },
+      {
+        "name": "https url with exact 2048 unicode scalars using emoji",
+        "value": "https://example.test/😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "valid": true
+      },
+      {
+        "name": "rejects raw unicode latin host in renderer",
+        "value": "https://münchen.de/plan",
+        "valid": false
+      },
+      {
+        "name": "requires an ASCII hostname in renderer",
+        "value": "https://例え.jp/path",
+        "valid": false
+      },
+      {
+        "name": "rejects raw unicode supplementary host in renderer",
+        "value": "https://𐐀.example/path",
+        "valid": false
+      },
+      {
+        "name": "rejects 64-char ascii label",
+        "value": "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example/path",
+        "valid": false
+      },
+      {
+        "name": "rejects 2049 unicode scalars using emoji",
+        "value": "https://example.test/😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "valid": false
+      },
+      {
+        "name": "rejects custom maxLen overflow",
+        "value": "https://example.com/abcdef",
+        "maxLen": 20,
+        "valid": false
+      },
+      {
+        "name": "rejects empty string",
+        "value": "",
+        "valid": false
+      },
+      {
+        "name": "rejects http scheme",
+        "value": "http://example.test/guide",
+        "valid": false
+      },
+      {
+        "name": "rejects uppercase HTTPS scheme",
+        "value": "HTTPS://example.test/guide",
+        "valid": false
+      },
+      {
+        "name": "rejects mixed-case Https scheme",
+        "value": "Https://example.test/guide",
+        "valid": false
+      },
+      {
+        "name": "rejects javascript scheme",
+        "value": "javascript:alert(1)",
+        "valid": false
+      },
+      {
+        "name": "rejects data scheme",
+        "value": "data:image/png;base64,AAAA",
+        "valid": false
+      },
+      {
+        "name": "rejects empty host triple slash",
+        "value": "https:///path",
+        "valid": false
+      },
+      {
+        "name": "rejects userinfo credentials",
+        "value": "https://user:pass@example.test/guide",
+        "valid": false
+      },
+      {
+        "name": "rejects empty userinfo",
+        "value": "https://@example.test/guide",
+        "valid": false
+      },
+      {
+        "name": "rejects non-numeric port",
+        "value": "https://example.test:abc/guide",
+        "valid": false
+      },
+      {
+        "name": "rejects out-of-range port 65536",
+        "value": "https://example.test:65536/guide",
+        "valid": false
+      },
+      {
+        "name": "rejects empty port after colon",
+        "value": "https://example.test:/guide",
+        "valid": false
+      },
+      {
+        "name": "rejects forbidden pipe character in host",
+        "value": "https://test|file.example/doc.pdf",
+        "valid": false
+      },
+      {
+        "name": "rejects numeric TLD ends-in-a-number",
+        "value": "https://example.1/manual.pdf",
+        "valid": false
+      },
+      {
+        "name": "rejects hex numeric TLD ends-in-a-number",
+        "value": "https://example.0x1/manual.pdf",
+        "valid": false
+      },
+      {
+        "name": "rejects ipv4 out-of-range octet",
+        "value": "https://999.1.1.1/path",
+        "valid": false
+      },
+      {
+        "name": "rejects 3-octet ipv4 shorthand",
+        "value": "https://1.2.3/path",
+        "valid": false
+      },
+      {
+        "name": "rejects ipv4 leading zero octet",
+        "value": "https://01.2.3.4/path",
+        "valid": false
+      },
+      {
+        "name": "rejects malformed ipv6 triple colon",
+        "value": "https://[2001:db8:::1]/path",
+        "valid": false
+      },
+      {
+        "name": "rejects ipv6 zone identifier",
+        "value": "https://[fe80::1%25en0]/path",
+        "valid": false
+      },
+      {
+        "name": "rejects backslash in authority",
+        "value": "https://example.com\\evil.com/path",
+        "valid": false
+      },
+      {
+        "name": "rejects leading hyphen label",
+        "value": "https://-bad.example/path",
+        "valid": false
+      },
+      {
+        "name": "rejects trailing hyphen label",
+        "value": "https://bad-.example/path",
+        "valid": false
+      },
+      {
+        "name": "rejects empty label double dot",
+        "value": "https://a..example/path",
+        "valid": false
+      },
+      {
+        "name": "rejects leading and trailing spaces",
+        "value": " https://example.test/a ",
+        "valid": false
+      },
+      {
+        "name": "rejects embedded space",
+        "value": "https://example.test/a b",
+        "valid": false
+      },
+      {
+        "name": "rejects embedded BOM U+FEFF",
+        "value": "https://example.test/﻿path",
+        "valid": false
+      },
+      {
+        "name": "rejects embedded DEL U+007F",
+        "value": "https://example.test/path",
+        "valid": false
+      },
+      {
+        "name": "rejects embedded NUL U+0000",
+        "value": "https://example.test/\u0000path",
+        "valid": false
+      }
+    ],
+    "displayTextCases": [
+      {
+        "name": "accepts plain text",
+        "value": "Q4 Earnings Report",
+        "maxLen": 200,
+        "valid": true
+      },
+      {
+        "name": "accepts multiline text",
+        "value": "Market\nBrief",
+        "maxLen": 200,
+        "valid": true
+      },
+      {
+        "name": "accepts visible text containing embedded zero-width space U+200B verbatim",
+        "value": "Acme​Corp",
+        "maxLen": 120,
+        "valid": true
+      },
+      {
+        "name": "accepts visible text containing zero-width joiner emoji",
+        "value": "Team‍Lead",
+        "maxLen": 120,
+        "valid": true
+      },
+      {
+        "name": "accepts exact maxLen supplementary emoji",
+        "value": "😀😀😀😀😀😀😀😀😀😀",
+        "maxLen": 10,
+        "valid": true
+      },
+      {
+        "name": "rejects over maxLen supplementary emoji",
+        "value": "😀😀😀😀😀😀😀😀😀😀😀",
+        "maxLen": 10,
+        "valid": false
+      },
+      {
+        "name": "rejects empty string",
+        "value": "",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects ascii spaces only",
+        "value": "   ",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects newline and tab only",
+        "value": "\n\r\t",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects BOM U+FEFF only",
+        "value": "﻿",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects zero-width space U+200B only",
+        "value": "​",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects mixed Cf format chars U+200B U+200C U+200D U+2060 U+FEFF only",
+        "value": " ​‌‍⁠﻿ ",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects soft hyphen U+00AD only",
+        "value": "­",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects bidi format chars U+202A U+202E only",
+        "value": "‪‮",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects supplementary Cf format char U+13430 only",
+        "value": "𓐰",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects unicode Z* whitespace and BOM only",
+        "value": "  　 ﻿",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects NUL U+0000 only",
+        "value": "\u0000",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects embedded NUL U+0000",
+        "value": "Report\u0000.pdf",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects embedded DEL U+007F",
+        "value": "Report",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects embedded C0 control U+001F",
+        "value": "Report\u001f",
+        "maxLen": 120,
+        "valid": false
+      },
+      {
+        "name": "rejects embedded C1 control U+0085",
+        "value": "Report",
+        "maxLen": 120,
+        "valid": false
+      }
+    ],
+    "stableIdCases": [
+      {
+        "name": "accepts ascii id",
+        "value": "file-1",
+        "valid": true
+      },
+      {
+        "name": "accepts single NFD unicode id",
+        "value": "café",
+        "valid": true
+      },
+      {
+        "name": "accepts exact 120 emoji scalars",
+        "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "valid": true
+      },
+      {
+        "name": "rejects 121 emoji scalars",
+        "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "valid": false
+      },
+      {
+        "name": "rejects empty id",
+        "value": "",
+        "valid": false
+      },
+      {
+        "name": "rejects leading ascii space",
+        "value": " id-1",
+        "valid": false
+      },
+      {
+        "name": "rejects trailing ascii space",
+        "value": "id-1 ",
+        "valid": false
+      },
+      {
+        "name": "rejects leading BOM U+FEFF",
+        "value": "﻿id-1",
+        "valid": false
+      },
+      {
+        "name": "rejects trailing BOM U+FEFF",
+        "value": "id-1﻿",
+        "valid": false
+      },
+      {
+        "name": "rejects leading zero-width space U+200B",
+        "value": "​id-1",
+        "valid": false
+      },
+      {
+        "name": "rejects trailing zero-width space U+200B",
+        "value": "id-1​",
+        "valid": false
+      },
+      {
+        "name": "rejects leading ideographic space U+3000",
+        "value": "　id-1",
+        "valid": false
+      },
+      {
+        "name": "rejects embedded DEL U+007F",
+        "value": "id1",
+        "valid": false
+      },
+      {
+        "name": "rejects embedded NUL U+0000",
+        "value": "id\u00001",
+        "valid": false
+      },
+      {
+        "name": "rejects embedded newline",
+        "value": "id\n1",
+        "valid": false
+      },
+      {
+        "name": "rejects embedded tab",
+        "value": "id\t1",
+        "valid": false
+      },
+      {
+        "name": "rejects embedded C1 control U+0085",
+        "value": "id1",
+        "valid": false
+      }
+    ],
+    "nfcDedupeCases": [
+      {
+        "name": "distinct ids",
+        "ids": [
+          "s1",
+          "s2"
+        ],
+        "unique": true
+      },
+      {
+        "name": "exact duplicate ids",
+        "ids": [
+          "s1",
+          "s1"
+        ],
+        "unique": false
+      },
+      {
+        "name": "single NFD id is unique",
+        "ids": [
+          "café"
+        ],
+        "unique": true
+      },
+      {
+        "name": "NFC and NFD latin collision",
+        "ids": [
+          "café",
+          "café"
+        ],
+        "unique": false
+      },
+      {
+        "name": "NFC and NFD hangul collision",
+        "ids": [
+          "한",
+          "한"
+        ],
+        "unique": false
+      }
+    ]
+  }
+}

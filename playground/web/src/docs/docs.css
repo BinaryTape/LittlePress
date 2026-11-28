@@ -1,0 +1,18 @@
+/*
+ * Code in the docs arrives highlighted by Shiki at build time with two themes, carried as CSS
+ * variables on each token. The page uses the light theme's colours, or the dark theme's when
+ * Settings → Appearance makes the page dark; the code block's frame (src/docs/mdx.tsx) supplies
+ * the background.
+ */
+.docs-code .shiki,
+.docs-code .shiki span {
+  color: var(--shiki-light);
+}
+.dark .docs-code .shiki,
+.dark .docs-code .shiki span {
+  color: var(--shiki-dark);
+}
+
+.docs-code pre.shiki {
+  background: transparent;
+}

@@ -1,0 +1,7 @@
+name = "General · explain and build"
+description = "Ask about anything; when a picture or a small tool helps, one appears and you can use it."
+starters = [
+  "Show me how a pendulum works, with an adjustable length",
+  "Calculate the monthly payment for a 2,000,000 loan over 30 years at 3.5%, and give me an interactive calculator",
+  "Make a 3D model of the solar system",
+]

@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://littlepress.ai/schemas/appearance-v1.json",
+  "title": "LittlePress appearance v1",
+  "description": "What a Host gives the SDK to decide how cards, Aegis programs and its own screens look. Nothing here travels in A2UI messages. A theme is a set of explicit values; display settings are per-device state that combines with the system settings. See docs/architecture/host-appearance.md.",
+  "$ref": "#/$defs/Appearance",
+  "$defs": {
+    "Appearance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "theme": { "$ref": "#/$defs/Theme" },
+        "colorMode": { "enum": ["light", "dark", "system"], "default": "system" },
+        "textScale": {
+          "description": "Multiplied with the system text size. Values outside the range are clamped.",
+          "type": "number", "minimum": 0.85, "maximum": 3.0, "default": 1
+        },
+        "contrast": { "enum": ["standard", "high", "system"], "default": "system" },
+        "boldText": { "description": "Absent follows the system.", "type": "boolean" },
+        "reducedMotion": { "description": "true turns motion off; absent or false follows the system, which a Host cannot turn back on.", "type": "boolean" },
+        "minTouchTarget": {
+          "description": "Smallest tappable size in dp, pt or CSS px. The effective value is the largest of this, the theme's minTouchTarget and the platform floor (Android 48, iOS 44, Web 44).",
+          "type": "number", "minimum": 0, "maximum": 160
+        }
+      }
+    },
+    "Hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "HexAlpha": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$" },
+    "Theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "light", "dark"],
+      "properties": {
+        "schema": { "const": "littlepress.theme/1" },
+        "id": { "description": "Chosen by the Host; used only in logs and diagnostics.", "type": "string", "maxLength": 80 },
+        "light": { "$ref": "#/$defs/ModeValues" },
+        "dark": { "$ref": "#/$defs/ModeValues" },
+        "font": {
+          "type": "object", "additionalProperties": false,
+          "properties": { "display": { "$ref": "#/$defs/Font" }, "text": { "$ref": "#/$defs/Font" } }
+        },
+        "type": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "display": { "$ref": "#/$defs/TypeRole" },
+            "headline": { "$ref": "#/$defs/TypeRole" },
+            "titleLarge": { "$ref": "#/$defs/TypeRole" },
+            "titleSmall": { "$ref": "#/$defs/TypeRole" },
+            "bodyLarge": { "$ref": "#/$defs/TypeRole" },
+            "bodyMedium": { "$ref": "#/$defs/TypeRole" },
+            "bodySmall": { "$ref": "#/$defs/TypeRole" },
+            "labelLarge": { "$ref": "#/$defs/TypeRole" },
+            "labelSmall": { "$ref": "#/$defs/TypeRole" }
+          }
+        },
+        "tracking": {
+          "description": "Letter spacing in em for overlines and meta text.",
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "overline": { "type": "number", "minimum": 0, "maximum": 0.3 },
+            "meta": { "type": "number", "minimum": 0, "maximum": 0.3 }
+          }
+        },
+        "space": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "2xs": { "$ref": "#/$defs/Space" }, "xs": { "$ref": "#/$defs/Space" }, "sm": { "$ref": "#/$defs/Space" },
+            "md": { "$ref": "#/$defs/Space" }, "lg": { "$ref": "#/$defs/Space" }, "xl": { "$ref": "#/$defs/Space" },
+            "2xl": { "$ref": "#/$defs/Space" },
+            "blockGap": { "description": "Total distance between two data blocks in a card.", "$ref": "#/$defs/Space" }
+          }
+        },
+        "size": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "control": { "type": "number", "minimum": 32, "maximum": 96 },
+            "row": { "type": "number", "minimum": 32, "maximum": 120 },
+            "avatar": { "type": "number", "minimum": 16, "maximum": 96 },
+            "icon": { "type": "number", "minimum": 12, "maximum": 48 },
+            "minTouchTarget": { "type": "number", "minimum": 0, "maximum": 160 }
+          }
+        },
+        "radius": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "control": { "$ref": "#/$defs/Radius" }, "surface": { "$ref": "#/$defs/Radius" },
+            "surfaceLarge": { "$ref": "#/$defs/Radius" }, "pill": { "$ref": "#/$defs/Radius" }
+          }
+        },
+        "controls": { "$ref": "#/$defs/Controls" }
+      }
+    },
+    "ModeValues": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["color"],
+      "properties": {
+        "color": { "$ref": "#/$defs/Colors" },
+        "highContrastColor": {
+          "description": "Optional colours used when contrast is high. Absent ones are derived by the SDK.",
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "textVariant": { "$ref": "#/$defs/HexAlpha" }, "accent": { "$ref": "#/$defs/Hex" },
+            "onAccent": { "$ref": "#/$defs/Hex" }, "outline": { "$ref": "#/$defs/Hex" }
+          }
+        },
+        "controlColor": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "fill": { "$ref": "#/$defs/HexAlpha" }, "stroke": { "$ref": "#/$defs/HexAlpha" },
+            "active": { "$ref": "#/$defs/HexAlpha" }, "onActive": { "$ref": "#/$defs/HexAlpha" },
+            "tabSurface": { "$ref": "#/$defs/HexAlpha" }, "tabActiveSurface": { "$ref": "#/$defs/HexAlpha" },
+            "tabText": { "$ref": "#/$defs/HexAlpha" }, "tabActiveText": { "$ref": "#/$defs/HexAlpha" },
+            "tabIndicator": { "$ref": "#/$defs/HexAlpha" }, "thumbFill": { "$ref": "#/$defs/HexAlpha" }
+          }
+        },
+        "shadow": {
+          "type": "object", "additionalProperties": false,
+          "properties": { "card": { "$ref": "#/$defs/Shadow" }, "controlTab": { "$ref": "#/$defs/Shadow" } }
+        }
+      }
+    },
+    "Colors": {
+      "description": "Translucent colours (#RRGGBBAA) are painted the way a browser does: the surface over the background, the variant surface over the surface, button text over the accent, everything else over the surface. Contrast is checked on the painted result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["background", "surface", "surfaceVariant", "text", "textVariant", "accent", "onAccent", "outline",
+        "positive", "warning", "danger", "info", "series1", "series2", "series3", "series4"],
+      "properties": {
+        "background": { "description": "The opaque base every other colour is painted over.", "$ref": "#/$defs/Hex" },
+        "surface": { "$ref": "#/$defs/HexAlpha" },
+        "surfaceVariant": { "$ref": "#/$defs/HexAlpha" },
+        "text": { "$ref": "#/$defs/HexAlpha" },
+        "textVariant": { "$ref": "#/$defs/HexAlpha" },
+        "accent": { "$ref": "#/$defs/HexAlpha" },
+        "onAccent": { "description": "Text and icons on an accent-coloured button.", "$ref": "#/$defs/HexAlpha" },
+        "outline": { "$ref": "#/$defs/HexAlpha" },
+        "positive": { "$ref": "#/$defs/HexAlpha" },
+        "warning": { "$ref": "#/$defs/HexAlpha" },
+        "danger": { "$ref": "#/$defs/HexAlpha" },
+        "info": { "$ref": "#/$defs/HexAlpha" },
+        "series1": { "$ref": "#/$defs/HexAlpha" },
+        "series2": { "$ref": "#/$defs/HexAlpha" },
+        "series3": { "$ref": "#/$defs/HexAlpha" },
+        "series4": { "$ref": "#/$defs/HexAlpha" },
+        "highlight": { "description": "A second signal hue; derived from series4 when absent.", "$ref": "#/$defs/HexAlpha" },
+        "surfaceDisabled": { "$ref": "#/$defs/HexAlpha" },
+        "textDisabled": { "$ref": "#/$defs/HexAlpha" },
+        "onAccentVariant": { "$ref": "#/$defs/HexAlpha" },
+        "hover": { "$ref": "#/$defs/HexAlpha" },
+        "accentContainer": { "$ref": "#/$defs/HexAlpha" }
+      }
+    },
+    "Font": {
+      "type": "object", "additionalProperties": false, "required": ["generic"],
+      "properties": {
+        "name": { "description": "Font family name. On Android and iOS the Host must bundle the font; otherwise the generic family is used.", "type": "string", "minLength": 1, "maxLength": 80 },
+        "generic": { "enum": ["sans-serif", "serif"] }
+      }
+    },
+    "TypeRole": {
+      "type": "object", "additionalProperties": false, "required": ["size", "lineHeight", "weight"],
+      "properties": {
+        "size": { "type": "number", "minimum": 10, "maximum": 72 },
+        "lineHeight": { "type": "number", "minimum": 1.0, "maximum": 2.0 },
+        "weight": { "type": "integer", "minimum": 300, "maximum": 800 },
+        "font": { "enum": ["display", "text"], "default": "display" }
+      }
+    },
+    "Space": { "type": "number", "minimum": 0, "maximum": 64 },
+    "Radius": { "type": "number", "minimum": 0, "maximum": 999 },
+    "Shadow": {
+      "description": "Layers drawn bottom to top; an empty list means no shadow.",
+      "type": "array", "maxItems": 3,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["x", "y", "blur", "spread", "color"],
+        "properties": {
+          "x": { "type": "number", "minimum": -16, "maximum": 16 },
+          "y": { "type": "number", "minimum": -16, "maximum": 16 },
+          "blur": { "type": "number", "minimum": 0, "maximum": 48 },
+          "spread": { "type": "number", "minimum": -16, "maximum": 16 },
+          "color": { "$ref": "#/$defs/HexAlpha" }
+        }
+      }
+    },
+    "Controls": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "tabs": { "description": "underline: text tabs over a line; segmented: a track with one highlighted segment.", "enum": ["underline", "segmented"] },
+        "tabsFullWidth": { "description": "Tabs share the full row width equally.", "type": "boolean" },
+        "fields": { "description": "standard: the plain default fields; filled: inputs, choices and sliders drawn with the control values below.", "enum": ["standard", "filled"] },
+        "markRadius": { "type": "number", "minimum": 0, "maximum": 999 },
+        "trackHeight": { "type": "number", "minimum": 1, "maximum": 16 },
+        "thumbWidth": { "type": "number", "minimum": 4, "maximum": 40 },
+        "thumbHeight": { "type": "number", "minimum": 4, "maximum": 40 },
+        "thumbRadius": { "type": "number", "minimum": 0, "maximum": 999 },
+        "tabRadius": { "type": "number", "minimum": 0, "maximum": 999 },
+        "tabTrackPadding": { "type": "number", "minimum": 0, "maximum": 8 },
+        "tabSegmentRadius": { "type": "number", "minimum": 0, "maximum": 999 },
+        "tabPaddingX": { "type": "number", "minimum": 0, "maximum": 32 },
+        "tabGap": { "type": "number", "minimum": 0, "maximum": 16 },
+        "tabWeight": { "type": "integer", "minimum": 300, "maximum": 800 },
+        "tabActiveWeight": { "type": "integer", "minimum": 300, "maximum": 800 }
+      }
+    }
+  }
+}

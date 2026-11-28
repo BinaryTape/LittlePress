@@ -1,0 +1,1 @@
+<ui-surface><ui-form action="save" submit-label="Save"><ui-input field-id="v0" value="{$/items/0/value}" label="V" input="number" /></ui-form><ui-result-list source="{$/items}" title-path="title" meta-path="meta" action="open" /><ui-chart source="{$/items}" kind="bar" label-path="title" series-paths="value" /></ui-surface>

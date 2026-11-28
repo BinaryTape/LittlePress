@@ -1,0 +1,107 @@
+{
+  "id": "S40",
+  "componentType": "blocks",
+  "ref": "<b>Trust triad: AI summary bullets + source cards + provenance (Rule 10)</b>",
+  "desc": "来源面板：列出内容引用的来源。一个小标题，下面每行一条来源的名称和地址或文号。用于 AI 摘要下方、研报观点的逐条溯源、或播客金句的出处标注。",
+  "descEn": "A sources panel: lists the sources a piece of content cites. A small heading followed by one row per source with its name and address or reference number. Use it under an AI summary, to trace each claim in a research report, or to source a podcast quote.",
+  "bindings": "sources[]{source · ref(timestamp|document id|URL) · excerpt} · total <- /data/sources",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "sources",
+          "component": "SourcesPanel_Default",
+          "heading": "Sources",
+          "items": {
+            "path": "/sources"
+          }
+        }
+      ],
+      "data": {
+        "sources": [
+          {
+            "title": "City Transport Office, ridership report, Q2 2026",
+            "url": "https://example.com/ridership-q2-2026"
+          },
+          {
+            "title": "Household travel survey, 1,200 people, July 2026",
+            "url": "https://example.com/travel-survey-2026"
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "来源列表，每项一个对象：`title` 是出处名称，`url` 可为地址或文号，另可选 `site`、`faviconUrl`、`excerpt`、`id`、`index`。当 `url` 为合法的 `http(s)` 或 `mailto:` 地址时，三端均将整行作为可点击链接经 Host `openUrl` 打开（流式期间保持不可点）；当 `url` 是文号或非链接字符串时，保留为可读文本不提供链接入口。列表为空时按 `fallback` 处理。",
+        "en": "The sources, one object each: `title` names the source, `url` holds a URL or reference number, with optional `site`, `faviconUrl`, `excerpt`, `id`, and `index`. When `url` is a valid `http(s)` or `mailto:` URL, Web, Compose, and SwiftUI make the row clickable through the Host `openUrl` action (inert while streaming); when `url` is a reference number or non-URL string, it renders as readable plain text. Empty lists follow `fallback`."
+      },
+      "heading": {
+        "zh": "面板标题，比如 `Sources`。省略时按语言回落为默认标题（`来源` / `Sources`）。",
+        "en": "The panel heading, such as `Sources`. Falls back to a localized default heading (`来源` / `Sources`) when omitted."
+      },
+      "title": {
+        "zh": "定义在 contract 中，但目前不显示。",
+        "en": "Defined in the contract but not displayed."
+      },
+      "kicker": {
+        "zh": "定义在 contract 中，但目前不显示。",
+        "en": "Defined in the contract but not displayed."
+      },
+      "body": {
+        "zh": "定义在 contract 中，但目前不显示。",
+        "en": "Defined in the contract but not displayed."
+      },
+      "caption": {
+        "zh": "定义在 contract 中，但目前不显示。",
+        "en": "Defined in the contract but not displayed."
+      },
+      "media": {
+        "zh": "定义在 contract 中，但目前不显示。",
+        "en": "Defined in the contract but not displayed."
+      },
+      "label": {
+        "zh": "定义在 contract 中，但目前不显示。",
+        "en": "Defined in the contract but not displayed."
+      },
+      "itemAction": {
+        "zh": "按条执行的打开动作；LP-MDX 编译器为回答文末来源列表绑定 `openUrl`，三端均优先交由 Host `actionHandler` 处理，Host 未接管时安全打开有效链接。",
+        "en": "Per-item open action; the LP-MDX compiler binds `openUrl` for answer source panels, and Web, Compose, and SwiftUI dispatch through the Host `actionHandler` first before falling back to a safe platform open."
+      },
+      "tapAction": {
+        "zh": "定义在 contract 中，但目前不接入整卡点击动作。",
+        "en": "Defined in the contract but card-wide tap is not wired."
+      }
+    },
+    "limits": [
+      {
+        "zh": "Web、Compose（Android）和 SwiftUI（iOS）三端均已内置实现；favicon 仅使用宿主显式提供的图片或加载器，缺席或回放时降级为首字母圆标。",
+        "en": "Built into Web, Compose (Android), and SwiftUI (iOS); favicons use only Host-supplied images or loaders and fall back to a monogram initial when absent or replayed."
+      },
+      {
+        "zh": "仅对合法的 `http(s)` 与 `mailto:` 地址提供点击入口，旧报表里的文号（非链接文本）保持只读展示。",
+        "en": "Only valid `http(s)` and `mailto:` URLs are clickable; legacy reference strings remain readable non-link text."
+      },
+      {
+        "zh": "设计里的来源计数和 `View all sources` 链接不在 contract 里，渲染器仅展示标题与逐条来源。",
+        "en": "Source counts and a `View all sources` link are not in the contract; renderers display the heading and source rows."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "编辑来源卡",
+      "titleEn": "Editorial source card",
+      "note": "编辑型来源卡，显示播客时间戳和采访出处；View all 链接收口列表",
+      "noteEn": "Editorial source card showing podcast timestamps and interview sources; a View all link closes the list",
+      "htmlFile": "long-form/report/components/examples/S40-0-html.html",
+      "previewHtmlFile": "long-form/report/components/examples/S40-0-previewHtml.html"
+    },
+    {
+      "title": "金融溯源",
+      "titleEn": "Financial provenance",
+      "note": "金融溯源，每个数据点回溯到文件页码或市场数据快照；审阅链固定源的集合",
+      "noteEn": "Financial provenance tracing each data point back to a document page or market snapshot; the review chain pins the source collection",
+      "htmlFile": "long-form/report/components/examples/S40-1-html.html"
+    }
+  ]
+}

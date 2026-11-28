@@ -1,0 +1,155 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Intro."
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        },
+        "b2": {
+          "columns": [
+            "x",
+            "y"
+          ],
+          "component": "LPDownload_Default",
+          "data": {
+            "path": "/data/points"
+          },
+          "filename": "download.csv",
+          "format": "csv",
+          "id": "b2",
+          "label": "CSV"
+        },
+        "b3": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "More"
+            }
+          ],
+          "id": "b3",
+          "role": "body"
+        }
+      },
+      "data": {
+        "data": {
+          "points": [
+            {
+              "label": "A",
+              "x": 1,
+              "y": -2.5
+            },
+            {
+              "label": "B",
+              "x": 2,
+              "y": 0
+            }
+          ]
+        }
+      },
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1",
+        "b2",
+        "b3"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": {
+      "cells": [
+        [
+          "a"
+        ],
+        [
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "empty": [],
+      "mixed": [
+        {
+          "x": 1
+        },
+        [
+          1
+        ]
+      ],
+      "nested": [
+        {
+          "x": {
+            "deep": 1
+          }
+        }
+      ],
+      "points": [
+        {
+          "label": "A",
+          "x": 1,
+          "y": -2.5
+        },
+        {
+          "label": "B",
+          "x": 2,
+          "y": 0
+        }
+      ],
+      "report": {
+        "rows": [
+          [
+            "a"
+          ],
+          [
+            "b"
+          ]
+        ],
+        "secret": [
+          [
+            "s"
+          ]
+        ]
+      },
+      "scalar": 3,
+      "table": [
+        [
+          "city",
+          "temp"
+        ],
+        [
+          "Kyoto",
+          12.5
+        ],
+        [
+          "Oslo",
+          null
+        ]
+      ]
+    },
+    "exports": [
+      "/data/points",
+      "/data/table",
+      "/data/nested",
+      "/data/cells",
+      "/data/mixed",
+      "/data/scalar",
+      "/data/report/rows",
+      "/data/empty"
+    ],
+    "final": true,
+    "format": "lp-mdx",
+    "text": "Intro.\n\n<download data=\"/data/points\" columns=\"x,y\" label=\"CSV\"/>\n\nMore"
+  }
+}

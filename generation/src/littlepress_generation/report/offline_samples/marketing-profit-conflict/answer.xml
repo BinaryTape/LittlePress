@@ -1,0 +1,46 @@
+<ui-surface title="Sales rose, but paid ads pulled contribution profit down">
+<report-issue kind="missing_context" message="The data has no refund reasons and no order-level attribution, so this report cannot say that the paid ads caused the refunds; some refunds may belong to orders placed on earlier days." />
+<report-issue kind="missing_context" message="Only two days are compared, so the fall in contribution profit is not shown to be a trend." />
+<ui-column gap="sm">
+<ui-title id="summary" value="Summary" role="title" />
+<ui-text value="Compared with 23 Sep, sales before refunds on 24 Sep rose from SGD 10,000 to SGD 12,000, but contribution profit fell from SGD 3,000 to SGD 2,400." />
+<ui-text value="Paid ads explain the gap: contribution there went from SGD 300 to −SGD 620, while organic and affiliate both improved." />
+</ui-column>
+<ui-column gap="sm">
+<ui-title id="key-measures" value="Key measures on one basis" role="title" />
+<ui-comparison source="{$/0/result/measures}" label-path="measure" caption="Amounts in SGD. The smaller number under each amount is the previous day. Change rates use the previous day as the base.">
+<data-field path="current" label="24 Sep" previous="previous" />
+<data-field op="difference" current="current" baseline="previous" label="Change" />
+<data-field op="change_rate" current="current" baseline="previous" label="Change rate" />
+</ui-comparison>
+<ui-caption value="Net sales are sales before refunds minus refunds. Contribution profit is net sales minus cost of goods and marketing spend. It leaves out staff, rent and other costs, so it is not net profit." />
+</ui-column>
+<ui-column gap="sm">
+<ui-title id="channels" value="Which channel moved profit" role="title" />
+<ui-text value="Paid ads sold more than the day before, but refunds, cost of goods and marketing spend in that channel together grew by more than its sales did, so its contribution fell below zero. Organic and affiliate contribution both rose." />
+<ui-chart source="{$/1/result/channels}" kind="bar" variant="grouped" label-path="channel" series-paths="contribution_previous,contribution_current" series-labels="23 Sep,24 Sep" title="Contribution profit by channel" unit="SGD" summary="Contribution profit for each channel on 23 Sep and 24 Sep. Paid ads fell from SGD 300 to −SGD 620; organic and affiliate rose. The table below lists every value." />
+<ui-comparison source="{$/1/result/channels}" label-path="channel" caption="Amounts in SGD. The smaller number under each amount is the previous day.">
+<data-field path="sales_current" label="Sales before refunds" previous="sales_previous" />
+<data-field path="refunds_current" label="Refunds" previous="refunds_previous" />
+<data-field path="net_sales_current" label="Net sales" previous="net_sales_previous" />
+<data-field path="cost_of_goods_current" label="Cost of goods" previous="cost_of_goods_previous" />
+<data-field path="marketing_spend_current" label="Marketing spend" previous="marketing_spend_previous" />
+<data-field path="contribution_current" label="Contribution profit" previous="contribution_previous" />
+<data-highlight path="contribution_current" op="&lt;" value="0" />
+</ui-comparison>
+</ui-column>
+<ui-column gap="sm">
+<ui-title id="evidence" value="What looks unusual in paid ads" role="title" />
+<ui-text value="In paid ads, refunds took a larger share of sales than the day before, and marketing spend took a larger share of net sales. Both shares changed less in the other channels." />
+<ui-comparison source="{$/2/result/shares}" label-path="scope" caption="The smaller number under each share is the previous day.">
+<data-field path="refund_share_current_pct" label="Refunds as share of sales" previous="refund_share_previous_pct" />
+<data-field path="spend_share_current_pct" label="Marketing spend as share of net sales" previous="spend_share_previous_pct" />
+</ui-comparison>
+</ui-column>
+<ui-column gap="sm">
+<ui-title id="next-checks" value="What to check next" role="title" />
+<ui-text value="Ask for the refund reason and the order date behind each paid refund." />
+<ui-text value="Ask the ad platform which campaigns brought in the paid orders on the sample day." />
+<ui-text value="Confirm whether the paid marketing spend covers only the sample day or includes costs billed for several days." />
+</ui-column>
+</ui-surface>

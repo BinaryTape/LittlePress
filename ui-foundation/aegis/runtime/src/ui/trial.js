@@ -1,0 +1,107 @@
+// Runs a compiled program without a page: the same QuickJS session and the same operation
+// checks as the browser runtime, with a counting sink instead of real nodes. The service-side
+// checker uses it to try a generated program before delivery.
+import variant from '@jitl/quickjs-singlefile-browser-release-sync';
+import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten';
+import { UI_LIMITS, HTML_TAGS, SVG_TAGS, INERT_TAGS, STYLE_PROPERTIES, EVENTS, GLOBAL_EVENTS, CANVAS_METHODS, CANVAS_PROPERTIES, INPUT_TYPES } from './catalog.js';
+import * as components from './guest/components.js';
+import * as scene from './guest/scene.js';
+import { createUiSession } from './session.js';
+import { createProtocol, createCountingSink, ProtocolError } from './protocol.js';
+import { largeTextEnvironment } from './appearance.js';
+
+/* global __LP_UI_GUEST_SOURCE__ */
+const guestSource = __LP_UI_GUEST_SOURCE__;
+let modulePromise;
+
+/**
+ * @param programSource Compiled JavaScript (no JSX) that ends by calling `__lpMount`.
+ * @param options.frames Display frames to simulate after the first render (default 30, at most 240).
+ * @param options.budgetMs Time everything after the first render may take together (default
+ *   5000): settling Host requests, the frames and the click. Each step has its own limit, but
+ *   a program that stays just under it on every frame, or answers every Host reply with a new
+ *   request, would hold the caller without end; past this budget the trial ends as `trial_time`.
+ * @param options.interact Activate the first clickable control once (default true).
+ * @param options.actionResult What `lp.invoke` resolves with (default `{ status: "cancelled" }`).
+ * @param options.environment The Host environment, optionally with an `appearance` (see `largeTextEnvironment`).
+ */
+export async function trialRun(programSource, options = {}) {
+  modulePromise ??= newQuickJSWASMModuleFromVariant(variant);
+  const module = await modulePromise;
+  const state = options.state ?? { revision: 0, inputs: {} };
+  const environment = options.environment ?? { theme: 'light', locale: 'en', reducedMotion: false };
+  const viewport = options.viewport ?? { width: 390, height: 640 };
+  let clock = 0;
+  const requests = [], reports = [], logs = [], listeners = new Map();
+  const sink = createCountingSink();
+  const listen = sink.listen;
+  sink.listen = (id, type, on) => { listen(id, type, on); const key = `${id}:${type}`; if (on) listeners.set(key, { id, type }); else listeners.delete(key); };
+  const protocol = createProtocol(sink, UI_LIMITS, options.imageLimits ?? null);
+  const session = createUiSession(module, { guestSource, now: () => performance.now(), onRequest: message => requests.push(message), onReport: report => reports.push(report) });
+  const result = { status: 'ok', bootMs: 0, firstRenderMs: 0, nodes: 0, wantsFrame: false, frames: 0, maxTurnMs: 0, requests: [], reports, logs, unsupported: [], imageKeys: [], stats: sink.stats };
+  const finish = () => { result.nodes = protocol.size; result.unsupported = protocol.unsupported(); result.imageKeys = protocol.imageKeys(); session.dispose(); return result; };
+  const take = turn => {
+    if (turn.logs) logs.push(...turn.logs);
+    if (!turn.ok) { result.status = 'invalid'; result.failure = { code: turn.code, ...(turn.detail ?? {}) }; return false; }
+    try { protocol.applyAll(turn.ops); }
+    catch (error) { if (!(error instanceof ProtocolError)) throw error; result.status = 'invalid'; result.failure = { code: error.code, operation: error.operation }; return false; }
+    result.maxTurnMs = Math.max(result.maxTurnMs, turn.ms);
+    result.wantsFrame = turn.wants.frame;
+    result.wantsTimer = turn.wants.timer;
+    // Pending Host requests settle on the next turn, as they would after a Host reply.
+    for (const request of requests.splice(0)) {
+      result.requests.push({ kind: request.kind, name: request.payload?.name });
+      const payload = request.kind === 'invoke' ? { ok: true, value: options.actionResult ?? { status: 'cancelled' } } : request.kind === 'set_output' ? { ok: true, value: state } : { ok: true, value: null };
+      queue.push({ kind: 'result', token: request.token, payload });
+    }
+    return true;
+  };
+  const queue = [];
+  let deadline = Infinity;
+  const late = () => {
+    if (performance.now() <= deadline) return false;
+    result.status = 'invalid';
+    result.failure = { code: 'trial_time', message: 'The program was too slow to finish its trial.' };
+    return true;
+  };
+  // A reply may make the program ask again at once, so this loop is held to the budget too.
+  const drain = () => { while (queue.length) if (late() || !take(session.deliver(queue.shift()))) return false; return true; };
+
+  const started = performance.now();
+  const first = session.boot({ programSource, state, environment, viewport });
+  result.bootMs = performance.now() - started;
+  result.firstRenderMs = first.ms ?? 0;
+  deadline = performance.now() + (options.budgetMs ?? 5000);
+  if (!take(first) || !drain()) return finish();
+  if (sink.stats.elements === 0) { result.status = 'invalid'; result.failure = { code: 'empty_first_frame', message: 'The program rendered nothing visible.' }; return finish(); }
+  const frame = () => {
+    if (late()) return false;
+    clock += 16; result.frames++;
+    return take(session.deliver({ kind: 'frame', now: clock, animate: true })) && drain();
+  };
+  const frames = Math.min(options.frames ?? 30, 240);
+  for (let index = 0; index < frames; index++) {
+    if (!result.wantsFrame && !(result.wantsTimer >= 0)) break;
+    if (!result.wantsFrame) clock += Math.min(result.wantsTimer, 2000);
+    if (!frame()) return finish();
+  }
+  if (options.interact !== false) {
+    const click = [...listeners.values()].find(entry => entry.id !== 0 && entry.type === 'click');
+    if (click) {
+      if (late() || !take(session.deliver({ kind: 'event', path: [click.id], type: 'click', data: { clientX: 10, clientY: 10, offsetX: 10, offsetY: 10, button: 0, buttons: 0 }, nodes: {} })) || !drain()) return finish();
+      result.interacted = 'click';
+      for (let index = 0; index < 5 && (result.wantsFrame || result.wantsTimer >= 0); index++) if (!frame()) return finish();
+    }
+  }
+  return finish();
+}
+
+export { UI_LIMITS, largeTextEnvironment };
+/** What a program may use, as plain data. The authoring guide for models is generated from it. */
+export const UI_CATALOG = Object.freeze({
+  htmlTags: [...HTML_TAGS], svgTags: [...SVG_TAGS], inertTags: Object.keys(INERT_TAGS), inputTypes: [...INPUT_TYPES],
+  styleProperties: [...STYLE_PROPERTIES], events: [...EVENTS], globalEvents: [...GLOBAL_EVENTS],
+  canvasMethods: [...CANVAS_METHODS], canvasProperties: [...CANVAS_PROPERTIES],
+  components: Object.keys(components).filter(name => /^[A-Z]/.test(name)), hooks: Object.keys(components).filter(name => /^use/.test(name)),
+  sceneComponents: Object.keys(scene),
+});

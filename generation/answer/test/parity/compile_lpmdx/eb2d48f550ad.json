@@ -1,0 +1,36 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {},
+      "data": {},
+      "diagnostics": [
+        {
+          "code": "invalid_map_data",
+          "message": "line 1, column 1: <map> points at map place data its component cannot draw; its text is shown instead (data)",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": []
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {
+      "places": [
+        {
+          "extra": "nope",
+          "id": "p1",
+          "lat": 35.0,
+          "lng": 135.7,
+          "name": "Spot"
+        }
+      ]
+    },
+    "final": true,
+    "text": "<map data=\"/data/places\"/>"
+  }
+}

@@ -1,0 +1,114 @@
+/* Self-contained public renderer styles. Private Atlas packs override only
+   these tokens; Foundation does not load fonts or assets from sibling modules. */
+
+.a2ui-surface {
+  --sys-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sys-serif: Georgia, "Times New Roman", serif;
+  --sys-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --font-display: var(--sys-sans);
+  --font-text: var(--sys-sans);
+  --font-mono: var(--sys-mono);
+  --background: #f4f4f5;
+  --surface: #ffffff;
+  --surface-variant: #e8e8ea;
+  --surface-disabled: #dedee1;
+  --text: #171717;
+  --text-variant: #4a4a4f;
+  --text-disabled: #76767d;
+  --text-reverse: #ffffff;
+  --hover: #eeeeef;
+  --accent: #171717;
+  --accent-container: #e7e7e8;
+  --outline: #c9c9cd;
+  --pass: #236b43;
+  --caution: #8a4b08;
+  --error: #b42318;
+  --extend-blue: #245bb5;
+  --extend-red: #b4234f;
+  /* Ordered chart series colors. Series 1 follows the accent, so a single
+     mapped series looks exactly like the single-series charts; every pack
+     overrides the other three. */
+  --series-1: var(--accent);
+  --series-2: #0072f5;
+  --series-3: #c88200;
+  --series-4: #8e4ec6;
+  --bg: var(--background);
+  --surface-2: var(--surface-variant);
+  --ink: var(--text);
+  --ink-2: var(--text-variant);
+  --muted: var(--text-variant);
+  --hairline: var(--outline);
+  --accent-ink: var(--text-reverse);
+  --accent-soft: var(--accent-container);
+  --ok: var(--pass);
+  --warn: var(--caution);
+  --live: var(--error);
+  --team-a: var(--extend-red);
+  --team-b: var(--extend-blue);
+  --tone-info-fg: #174a91;
+  --tone-info-bg: #eaf1fc;
+  --tone-info-border: #9cb9e5;
+  --tone-success-fg: #175b37;
+  --tone-success-bg: #e9f5ee;
+  --tone-success-border: #91c7a6;
+  --tone-warning-fg: #754006;
+  --tone-warning-bg: #fff3df;
+  --tone-warning-border: #d8aa68;
+  --tone-danger-fg: #8f1b13;
+  --tone-danger-bg: #fff0ee;
+  --tone-danger-border: #df9a94;
+  --display: 600 32px/1.15 var(--font-display);
+  --headline: 600 26px/1.2 var(--font-display);
+  --title-large: 600 21px/1.28 var(--font-display);
+  --title-small: 600 18px/1.32 var(--font-display);
+  --body-large: 400 17px/1.5 var(--font-text);
+  --body-medium: 400 15px/1.5 var(--font-text);
+  --body-small: 400 13px/1.5 var(--font-text);
+  --label-large: 600 14px/1.2 var(--font-text);
+  --label-small: 500 12px/1.35 var(--font-text);
+  --overline-tracking: 0;
+  --meta-tracking: 0;
+  --title: var(--headline);
+  --heading: var(--title-small);
+  --dek: var(--body-large);
+  --body: var(--body-medium);
+  --caption: var(--label-small);
+  --overline: var(--label-small);
+  --meta: var(--label-small);
+  --stat: var(--display);
+  --btn: var(--label-large);
+  --radius-card: 8px;
+  --radius-media: 8px;
+  --radius-btn: 7px;
+  --radius-pill: 999px;
+  --shadow-card: none;
+}
+
+.a2ui-surface[data-mode="dark"] {
+  --background: #151515;
+  --surface: #202020;
+  --surface-variant: #2b2b2d;
+  --surface-disabled: #303034;
+  --text: #f4f4f5;
+  --text-variant: #c5c5ca;
+  --text-disabled: #929299;
+  --text-reverse: #111111;
+  --hover: #29292c;
+  --accent: #f2f2f3;
+  --accent-container: #343438;
+  --outline: #4a4a50;
+}
+
+@media (prefers-color-scheme: dark) {
+  .a2ui-surface[data-mode="system"] {
+    --background: #151515;
+    --surface: #202020;
+    --surface-variant: #2b2b2d;
+    --text: #f4f4f5;
+    --text-variant: #c5c5ca;
+    --text-reverse: #111111;
+    --accent: #f2f2f3;
+    --accent-container: #343438;
+    --outline: #4a4a50;
+  }
+}

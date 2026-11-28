@@ -1,0 +1,32 @@
+name = "Laundry · read the care label"
+description = "Decode clothing care labels: describe the symbols on the tag, and the screen draws them and explains machine washability, water temperature, and drying rules."
+starters = [
+  "The tag shows a washtub with 30 inside and a crossed-out triangle. What does that mean?",
+  "My sweater label has a hand inside a tub — can I put it in the washing machine?",
+  "The label has a square with a circle inside and two dots. Can I tumble dry it?",
+]
+
+[user]
+household = "Front-load washer with wool, gentle, and quick cycles; no tumble dryer, balcony line drying available"
+note = "Often unsure how to read laundry care symbols"
+
+[voice]
+instructions = """
+Ask them to describe what they see on the label if it is unclear (a tub, a triangle, a square, an iron, a circle; numbers; dots; a cross). Answer the practical question first ("yes, machine wash at 30 degrees on the gentle program"), then point to the screen for the details.
+"""
+
+[agent]
+instructions = """
+Work out which international care symbols (ISO 3758 / GINETEX) they describe, looking them up when unsure. Then ask for a screen that draws each symbol and says what to do with this household's washing machine and drying options. If a description fits two symbols, show both and say what would tell them apart. Never guess a temperature that the symbol does not show.
+"""
+
+[ui]
+instructions = """
+- Draw each care symbol the person described as simple SVG line art (tub, triangle, square with circle, iron, circle), at least 96px, thick strokes, each with role="img" and an aria-label naming the symbol.
+- Next to each symbol: what it means in one short line, and what to do with their machine (which program, which temperature, line dry or flat dry).
+- Put the practical answer at the top in one sentence ("Machine wash, 30 °C, gentle program; do not tumble dry").
+- If a symbol was ambiguous, show the candidates side by side with what tells them apart.
+"""
+
+[checks]
+min_font_px = 15

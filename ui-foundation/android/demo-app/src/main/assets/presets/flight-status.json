@@ -1,0 +1,227 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.a1362049b0154a323e35761e1e79996767d33643130b5f11c3f7986ef3eb51ce",
+  "request_id": "saved.request.a1362049b0154a323e35761e1e79996767d33643130b5f11c3f7986ef3eb51ce",
+  "run_id": "saved.run.a1362049b0154a323e35761e1e79996767d33643130b5f11c3f7986ef3eb51ce",
+  "surface_id": "widget.flight-status.9577a88060",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.flight-status.9577a88060",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Boarding starts in 18 minutes",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "chip_07",
+              "text_08",
+              "metric_group_09"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03",
+              "button_06"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_06",
+            "component": "LPButton_Default",
+            "label": "Open boarding pass",
+            "intent": "accent",
+            "leadingIcon": "ticket",
+            "tapAction": {
+              "event": {
+                "name": "flight.open_pass",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "flight-status"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_07",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "positive",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_08",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "metric_group_09",
+            "items": {
+              "path": "/data/v4"
+            },
+            "component": "MetricStrip_MetricRow",
+            "heading": "Flight details",
+            "caption": {
+              "path": "/data/v5"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "SQ 318 · Singapore to London",
+            "v1": "Boarding starts in 18 minutes",
+            "v2": "On time",
+            "v3": "Gate B7 is confirmed. The walk from security is about 9 minutes.",
+            "v4": [
+              {
+                "emphasis": "normal",
+                "icon": "map-pin",
+                "label": "Gate",
+                "value": "B7"
+              },
+              {
+                "emphasis": "primary",
+                "icon": "clock",
+                "label": "Boarding",
+                "value": "22:42"
+              },
+              {
+                "emphasis": "normal",
+                "icon": "user",
+                "label": "Seat",
+                "value": "18A"
+              }
+            ],
+            "v5": "Updated 2 minutes ago · Changi Airport"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "flight-status"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

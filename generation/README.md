@@ -1,0 +1,264 @@
+# Generation Core
+
+`generation` turns a question, an optional existing answer, and business JSON into validated UI surfaces. It handles model calls, LPML compilation, deterministic validation, and quality checks for three workflows:
+
+- **Chat Widget**: compact interactive cards compiled from `question`, optional `answer`, `data`, and `instructions`.
+- **Flow Report**: multi-section reports compiled from `ReportRequest` inputs (`question`, `locale`, optional `answer`, `data`, `instructions`, and `sources`).
+- **Answer Surface**: deterministic Markdown-to-surface compilation for full assistant responses, with optional attached widgets.
+
+Business execution, authentication, and authorization remain with the Host application and API server.
+
+## Generation flow
+
+Generation is a typed library. The API and Playground services own HTTP
+transport. An external harness sends requests through the service or its SDK.
+
+```text
+API server / Playground service
+  -> typed workflow input
+  -> authoring client + local supporting modules (Atlas catalog, icon matcher)
+  -> LPML -> Surface IR
+  -> deterministic compiler + validation + QA
+  -> SurfaceArtifact / ReportDocument / incremental messages + run trace
+```
+
+## Public Python API
+
+Other modules import only from the top-level `littlepress_generation` package. Internal modules are organized by workflow (`widget/`, `report/`, `answer/`) over shared building blocks (`core/`, `lpml/`, `providers/`, `ui-foundation/surface/`, `a2ui/`, `authoring/`, `pricing.py`).
+
+Key top-level entry points:
+
+- `CommercialSurfaceGenerator` and `ReportGenerator`: run live or offline generation, yield Foundation `GenerationEvent` / `ReportGenerationEvent` streams, and report model usage via a separate callback.
+- `installed_catalogs()` and `installed_themes()`: return installed renderable catalog and style pack descriptors without calling a model.
+- `offline_surface_generator()` and `offline_report_generator()`: run deterministic offline compilation from real inputs.
+- `compile_data_update(..., projection_plan=..., surface_messages=...)`: refreshes a Widget from new raw JSON using the server-side `projection_plan` frozen at generation time. Tool arrays are re-indexed by tool name, then revalidated for types, stable IDs, action payloads, and component capacities.
+- `compile_answer_artifact()` compiles an `AnswerCompileRequest` into a complete `SurfaceArtifact` without calling a model or holding state. See the [Answer guide](../playground/web/content/docs/en/answer/index.mdx).
+
+### Answer compiler
+
+Public behaviour is in the [Answer guide](../playground/web/content/docs/en/answer/index.mdx#lp-mdx); this is where it lives in `src/littlepress_generation/answer/`:
+
+- `markdown.py` compiles Markdown; `format: "markdown"` must stay byte-identical, which `tests/fixtures/answer/markdown-goldens.json` pins. `streaming.py` recompiles the whole text each step and sends only changed components and data writes.
+- `mdx.py` scans tags (`scan`, `parse_tag`), nests them (`build_tree`) and draws them (`_MdxBuilder`). `TAG_ATTRS` is the single list of tags and attributes; an attribute with `drawn=False` is accepted with an `ignored_attribute` note because its component has no property yet. `_REASONS` lists the diagnostic codes.
+- Data paths: `declared_paths` reads the paths controls bind from every complete tag in the text and marks the later of two conflicting binds by tag position; `compile_lpmdx` first leaves out every control that falls back on its own, found by running the same compile leniently (every path assumed declared, nothing conflicting: `lenient` in `_MdxBuilder`), then declares the rest in document order and recompiles from scratch, with each control that fails on a path made text for good, until every reserving control is drawn (`test_random_answers_compile_as_if_their_invalid_controls_were_text` checks 2,000 seeded answers against the same answers with their invalid controls as text); `_splice` tells a form when a submit button inside it was dropped unclosed; a tag that falls back restores one checkpoint of everything it may have changed (`checkpoint` / `roll_back`: components, ids, paths read, controls drawn, stored image addresses and choices, what it told its form), so the answer goes on exactly as if it had been its text; a checkpoint is O(1) (table lengths and a position in the undo `journal`, never a copy), which `test_a_checkpoint_copies_nothing_the_answer_already_holds` guards; the stream deletes (`null`) a data path no component reads any more; `read_path` checks each `/data/` path against `data` or those; `data_slice` copies the used top-level keys into the data model. A tag that draws nothing rolls back the paths it read. Written-out options and image addresses go under `/answer/`.
+- Carousels: `carousel_block` draws `LPPager_Default` with one child per item, up to `MAX_CAROUSEL_ITEMS` (12, as many as `LPTabs_Default` has tabs): a `carousel-item` becomes a vertical `LPStack_Default` of its blocks, a `carousel-media-item` an `LPImage_Default` with `preview` through the same `image` rules. `carousel` and `carousel_depth` on the builder keep items inside their carousel and carousels out of each other. An image's `preview` and its `action` (a Host event checked like a button's) exclude each other, and an image with `action` needs a non-empty `alt` or `caption` to name its button. The shared renderer fixture `ui-foundation/surface/contracts/fixtures/renderer/carousel.json` is this compiler's output for its `answer`, which `test_the_shared_carousel_fixture_is_what_the_compiler_sends_for_its_answer` checks.
+- A fallback (`_Degrade`) removes everything the tag began to draw and every path it read. A diagnostic names the attribute and rule, never a value from the answer or `data`.
+- Interaction waits for `done`, enforced by the renderers: while `answerState` is `streaming` they ignore every tap and hold every control and form, so the compiler sends them as written (`disabled` is the author's value or `false`, which the catalog requires on five control types) and a streamed block is already its final shape. `checkbox lineThrough` and `slider marks` are drawn; `slider_marks` reads marks from a JSON literal or a `/data/` path once, at compile time, because `LPSlider_Default.marks` is a literal array.
+- Script blocks: `scan` reads a `script-block` or `svg` as raw text up to its closing tag (`_raw_end`: a program up to the first `</script-block>`; an svg as XML, counting nested `svg` elements and skipping comments, CDATA sections, declarations and quoted attribute values; while streaming only this strict reading decides; once the answer is done, an svg whose quotes never balanced is read again in recovery mode, where a quote still open at a `<` is broken, so streaming still ends as one compile does) and, while that tag has not arrived, cuts the answer there (`Scan.raw_unclosed`), so a half-written program is never checked; `unfenced` removes a ```` ``` ````/```` ```jsx ````/```` ```tsx ```` fence that wraps a whole program. `scripts.py` runs the Aegis UI checker (`generation/aegis-check/scripts/ui-check.mjs`, which prints the runtime pin it checked against) in a child process with only `PATH` in its environment, a 20 s timeout and at most 2 checks at once, and caches verdicts (passed, refused, timed out) by the program's SHA-256 in the process; `CheckSession` asks once per compile whatever the answer, and checks the first three blocks side by side. `svg.py` turns an `svg` into a program that hands its parsed XML to `React.createElement` as a JSON literal, expanding `use` and `symbol`. `_MdxBuilder.aegis` enforces the 3-block limit with a counter the undo `journal` restores, so a block inside a tag that falls back gives its place back; `Compiled.scripts` keeps the compiled bytes of the blocks finally drawn, which `artifact.py` returns as `SurfaceArtifact.scripts`. A block that falls back is exactly its escaped fallback text (`test_a_block_that_falls_back_is_exactly_its_fallback_text`). Blocks are self-contained: the manifest declares no inputs, outputs, actions or effects. The checker is found through `LITTLEPRESS_AEGIS_CHECK_DIR`, then this checkout's `generation/aegis-check`, then `/app/generation/aegis-check` (the API image); `LITTLEPRESS_NODE` names Node.
+- Authoring guide: `guide.py` renders the model-facing guide (`authoring_guide()`, served as `GET /v1/answers/authoring-guide`) from `TAG_ATTRS`: every tag grouped in `SECTIONS`, every drawn attribute with its tokens (`Attr.values` keep their order; `Attr.ignored` values, `drawn=False` attributes and `Attr.alias` spellings such as `textAlign` for `align` are left out), plus the rules, the script-block section and `EXAMPLES`. `tests/test_answer_guide.py` reads the rendered text back and checks it lists exactly what the compiler accepts and draws, and compiles each example with no diagnostics (the program example also through the real checker when `generation/aegis-check` is built). It uses a few thousand tokens, with the exact size varying by compiler version. The test allows up to 12,000 characters; trimming it by enabled tags is not done yet.
+- Formulas: `typeset.py` keeps one Node worker (`generation/typeset/scripts/worker.mjs`, RaTeX via `ratex-wasm`) per process, started on first use, restarted when it exits or misses its 2 s deadline, with an LRU cache by `(tex, display)`. `inline_spans` turns each `$…$` into a span holding `{tex, display}`; `typeset_formulas` then typesets the settled components in document order, applies the per-answer limits and writes the glyph dictionary to `/answer/glyphs`. The worker wraps each `\frac` it can identify for certain in braces before layout (`generation/typeset/src/fractions.mjs`), so RaTeX spaces it as KaTeX does; labels keep the TeX as written. Before merging any change to typesetting, run `LITTLEPRESS_MATH_CJK_FONT=<file> node generation/typeset/scripts/gate.mjs`: it compares the 40 formulas in `generation/typeset/gate/formulas.json` with KaTeX 0.19.1 in headless Chromium against the pins in `generation/typeset/gate/baseline.json` and fails on any missing glyph, clipped ink or misplaced script. It needs Chromium and the Noto CJK font, so it is not in CI.
+- `download.py` holds what a `<download>` may save: `exported` (a path in the request's `exports` or below one), `table_shape` (a list of flat objects or a 2-D list) and `safe_filename`, which cleans a name exactly as the renderers do (`ui-foundation/surface/contracts/fixtures/renderer/download-export.json`). The renderers write the file; the compiler only checks the Host's `data`.
+- Tests: `tests/test_answer_lpmdx.py` (every tag, every fallback, streaming at every cut), `tests/test_answer_download.py` (downloads and `exports`), `tests/test_answer_math.py` (formulas, limits, worker failures), `tests/test_answer_scripts.py` (script blocks and svg with a stand-in checker process, plus one run of the real checker when `generation/aegis-check` is built) and `server/api/tests/test_answers_endpoint.py`; `scripts/ci/image.sh` compiles script blocks in the built image with no network.
+- TypeScript port: `generation/answer/` (`@littlepress/generation-answer`, used by the DSH plugin) follows this compiler and may lag it; nothing in CI checks the drift. Its goldens in `generation/answer/test/parity/` are recorded by `scripts/export_answer_parity.py`, which runs the answer tests with the six entry points wrapped and is rerun by whoever updates the port; Python changes do not need to regenerate them. The committed corpus stays under 3 MB, so it keeps a sample: every test's final compiles before any streaming prefix. `--full` keeps every recorded case (about 8,700, near 50 MB), which is why the drift check writes to `tmp/`. To see the drift, run `uv run --directory generation python scripts/export_answer_parity.py --full --out "$PWD/tmp/answer-parity"` and then `LITTLEPRESS_PARITY_DIR="$PWD/tmp/answer-parity" corepack pnpm --dir generation/answer test`. See [DSH model mode](../docs/architecture/dsh-model-mode.md).
+
+### Projection and Diagnostics Boundaries
+
+- **Projection metadata**: `CommercialSurfaceGenerator` and `offline_surface_generator` accept a `projection_sink` callback receiving `WidgetProjectionMetadata(request_id, run_id, plan)`. This metadata is stored server-side and never included in `GenerationEvent`, `SurfaceArtifact`, or client responses. Only leaf values read by rendered components and actions are projected into runtime data.
+- **Interactive calculations**: Fixed calculation functions and boundaries are specified in [Interactive Quote](../ui-foundation/surface/README.md#local-quotation-calculations). Calculation operands and currency must bind to Host data or named calculations; only `divide.right` permits the spec-declared divisors `100` and `10000`. Imported Surface IR checks argument types, depth limit (8), call budget, and constant divide-by-zero before permitting empty editable drafts. Price refresh validates integer bounds and returns `calculation_type` with the data path on overflow. The private refresh plan format is v1.
+- **Internal diagnostics**: `generate_with_diagnostics(...)` on `CommercialSurfaceGenerator` and `ReportGenerator` accepts a per-call `DiagnosticSink` recording `DiagnosticCheckpoint` snapshots (raw model text, LPML, deterministic checks, and timings) without exposing them in public events. Plain `generate(...)` skips diagnostic construction and serialization. Sink failures do not affect public results, event ordering, or usage reporting. The read-only `diagnostics_supported` property is `true` only when both sync and streaming factories accept `diagnostic_emit`. See [Internal Diagnostics](../server/README.md#internal-diagnostics).
+
+## Model configuration
+
+Set these values in the repository root's `.env` or the service environment:
+
+| Setting | Value |
+| --- | --- |
+| `LITTLEPRESS_MODEL_BASE_URL` | Base URL of an OpenAI-compatible API, without `/chat/completions` |
+| `LITTLEPRESS_MODEL_API_KEY` | Provider credential. Leave blank for a local endpoint that requires none. |
+| `LITTLEPRESS_MODEL` | Model ID accepted by the endpoint |
+| `LITTLEPRESS_MODEL_REASONING_EFFORT` | Optional. Sent as `reasoning_effort` when set. |
+| `LITTLEPRESS_REPORT_MODEL` | Optional Report model on the same endpoint |
+| `LITTLEPRESS_REPORT_REASONING_EFFORT` | Optional Report reasoning effort |
+
+For example, a Gemini model that supports `low` reasoning can use:
+
+```dotenv
+LITTLEPRESS_MODEL_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+LITTLEPRESS_MODEL_API_KEY=<your-provider-key>
+LITTLEPRESS_MODEL=gemini-3.6-flash
+LITTLEPRESS_MODEL_REASONING_EFFORT=low
+```
+
+The service reads process variables before dotenv values and mounted files in
+`LITTLEPRESS_SECRETS_DIR`. A mounted credential file is named
+`LITTLEPRESS_MODEL_API_KEY`. Report and reasoning options require both the
+base URL and the main model ID. For Widget and Report without a provider call,
+leave the model settings blank and use `engine=offline`.
+
+| Service | Base URL |
+| --- | --- |
+| OpenAI | `https://api.openai.com/v1` |
+| Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| DeepSeek | `https://api.deepseek.com` |
+| Moonshot | `https://api.moonshot.ai/v1` |
+| LM Studio | `http://127.0.0.1:1234/v1` |
+
+The OpenAI endpoint uses `max_completion_tokens`; the other endpoints use
+`max_tokens`. Reasoning levels depend on the model. Leaving the setting blank
+uses the provider's default, which can take much longer to respond. Report
+shares the main endpoint and key and uses the main model and reasoning unless
+overridden.
+
+In a local Playground started by `./scripts/dev.sh`, Settings configures the
+endpoint and `.env` is listed for compatibility; see
+[local key management](../server/README.md#local-key-management).
+`configured_provider_keys()` and `probe_provider_key()` back that page.
+
+Aegis uses the same model for text and program generation. The optional
+`OPENAI_API_KEY`, `GEMINI_API_KEY`, and `DEEPSEEK_API_KEY` enable the respective
+voice integrations. DeepSeek voice uses the configured chat model to compose
+replies. Gemini also enables web search when selected in Aegis.
+
+## Per-run model selection
+
+The API checks the idempotency key before resolving an optional model or the
+product default. A matching retry returns the existing run and preserves its
+original model even if the default changes. A new run records the selected
+model separately from the request and uses it for generation, retries and
+repair. Report raises timeout and output limits for its workload while keeping
+the selected model and reasoning settings.
+
+`GET /v1/models` lists configured IDs and product defaults. The unauthenticated
+`GET /health` reports `model_count` and `defaults`. Neither route calls a model.
+See the [API reference](../playground/web/content/docs/en/reference/api.mdx#models)
+for the response and selection errors.
+
+## Development
+
+Keep expected outputs under `tests/fixtures/` fixed when testing the compiler.
+
+Run checks from the `generation/` directory:
+
+```bash
+uv sync --frozen
+uv run pytest
+uv run mypy src tests
+uv run ruff check src tests
+```
+
+Run the deterministic end-to-end integration check from the repository root with `./scripts/ci/check-m3-integration.sh`. Standard test suites never invoke paid models.
+
+## Benchmarks
+
+`generation` does not expose its own HTTP server. Scripts under `scripts/` run offline verification and explicitly authorized live model benchmarks directly against internal workflows.
+
+### Widget Benchmark
+
+Run offline without reading `.env`:
+
+```bash
+uv run --directory generation python scripts/run-widget-benchmark.py \
+  --providers deterministic \
+  --scenario flight-status \
+  --workers 1 \
+  --output-dir /absolute/new/path/to/results
+```
+
+Omitting `--scenario` runs the fixed 20-scenario set; `--all` runs all scenarios. The script saves artifacts, latencies, and token usage per provider and supports `--resume-successes`. Live providers read normal model settings, incur cost, and keep failures as failure records without falling back to offline output.
+
+### Report Benchmark
+
+`scripts/run-report-benchmark.py` and `scripts/report_benchmark.py` invoke the private Report workflow, pricing table, and provider clients. Run offline with:
+
+```bash
+uv run --directory generation python scripts/run-report-benchmark.py \
+  --provider deterministic \
+  --all \
+  --sample
+```
+
+Live runs require explicit authorization and `--yes-spend`. A cross-run ledger enforces `--max-calls` and `--max-usd` before each call. Default output goes to `build/report-benchmark/`.
+
+### Aegis UI Benchmark
+
+`scripts/run-aegis-benchmark.py` and `scripts/aegis_benchmark.py` evaluate real models writing `aegis-quickjs-ui` programs against the 20 scenarios in [`scripts/aegis-scenarios.json`](scripts/aegis-scenarios.json).
+
+Each run follows four steps:
+1. The model writes a program using the authoring guide (`generation/aegis-check/src/aegis-ui/authoring-guide.md`).
+2. `generation/aegis-check/scripts/ui-check.mjs` compiles the program and trial-runs it in QuickJS, emitting JSON with `status` matching its exit code (`0` `ok`, `1` `invalid`, `2` `incomplete`). Checker crashes without a JSON result are recorded as `error` in `*.check.json` and do not trigger model repair.
+3. Programs marked `invalid` receive one repair pass with checker diagnostics.
+4. The first repeat of each scenario runs an additional single-change edit round.
+
+Calls stream to capture time-to-first-token, growth curves, token counts, and cost, while scanning for disallowed idioms (`import three`, network calls, `eval`, URLs).
+
+Build the checker before running:
+
+```bash
+cd generation/aegis-check && corepack pnpm install --frozen-lockfile && corepack pnpm run build
+```
+
+Every invocation (including `--dry-run` and `--recheck`) runs a fixed smoke program through the checker first and exits immediately if the checker does not return a verdict.
+
+Run offline with a canned program:
+
+```bash
+uv run --directory generation python scripts/run-aegis-benchmark.py --dry-run --scenario projectile
+```
+
+Live runs default to `gemini:gemini-3.8-flash` (`low` reasoning) and `deepseek:deepseek-flash` (thinking disabled). Paid runs require `--yes-spend`, refuse to run if the authoring guide is missing unless `--allow-placeholder-guide` is passed, and reserve worst-case cost per concurrent call against `build/aegis-benchmark/ledger.json` (`--max-calls`, `--max-usd`, default `$10`).
+
+Results are written to `build/aegis-benchmark/<run-id>/`:
+- `plan.json`: model settings, authoring guide SHA-256, checker command, and code version.
+- `scenarios.json`: scenario definitions used and file SHA-256.
+- `outcomes.json`, `summary.json`, `summary.md`: per-run records and summary tables.
+- `<model>/<scenario>/r<N>/`: prompt, raw output, extracted program, check result, and compiled output.
+
+Interrupting a run (Ctrl-C) or hitting a worker error stops scheduling new calls, waits for in-flight calls to finish, and writes partial `outcomes.json` and summaries marked `incomplete`. If budget refuses a repair, the paid first attempt is kept under `repair_refused`. Use `--recheck <run-id>` to re-evaluate saved programs with the current checker into `outcomes-recheck.json` and `summary-recheck.md` without calling models.
+
+#### Browser Verification
+
+Programs that pass the checker can be mounted in a browser via `ui-foundation/aegis/runtime/scripts/benchmark-browser.mjs` (sandboxed iframe to QuickJS), capturing before/after screenshots and a review gallery from the run directory alone:
+
+```bash
+cd ui-foundation/aegis/runtime
+node scripts/benchmark-browser.mjs --run ../../build/aegis-benchmark/<run-id>
+```
+
+Options:
+- `--tag recheck`: read `outcomes-recheck.json` and write `site-recheck/`, `review-recheck/`, and `browser-recheck.json`.
+- `--resume`: keep entries with `completed: true` and re-run timed-out or `harness_error` entries.
+- `--cdp <url>`: connect to an existing browser and open background tabs without closing it.
+- `--scenarios <file>`: supply a scenario file for older runs lacking `scenarios.json`.
+
+An automated `interaction yes` flag indicates only that content changed or a new report arrived after the probe action; human reviewers still verify scenario requirements in the gallery.
+
+## Report authoring
+
+The Report compiler binds chart, metric, and table values to the source data.
+It can compare two periods or align 2–10 named series by a unique integer or
+string key. It keeps first-source order and then appends new keys in source
+order. A missing match omits the corresponding calculation. Arithmetic
+records the input locations. The model writes narrative and chooses the
+locations, so those guarantees apply to projected values and calculations.
+Use [Report materials](../playground/web/content/docs/en/report/input.mdx)
+and the [API reference](../playground/web/content/docs/en/reference/api.mdx#report-api)
+to shape the request.
+
+## Aegis program checker
+
+Build and test the checker from the repository root:
+
+```bash
+./generation/aegis-check/scripts/build.sh
+corepack pnpm --dir generation/aegis-check run test
+```
+
+The UI checker validates single-file JSX, compiles it with Oxc, and runs
+ordinary and large-text QuickJS trials without invoking a real Host. Only
+`ok` supplies a deliverable compiled program. Trials check startup and
+bounded execution. A browser or device test is still needed for layout and
+interaction. Refresh the runtime-owned parts of the
+[authoring guide](../generation/aegis-check/src/aegis-ui/authoring-guide.md) with
+`node generation/aegis-check/scripts/ui-guide.mjs` after changing the catalog.
+
+The 2D checker uses a child process for source, contract, and compile-only
+checks. This bounds parser and engine failures for untrusted programs. Use
+the `AegisChecker` API or its CLI, close the checker when finished, and treat
+an `unchecked` result as incomplete. An `ok` result does not run program
+callbacks. See the [runtime package](../ui-foundation/aegis/runtime/README.md) for browser
+tests and the [Surface pipeline](../docs/architecture/surface-pipeline.md#2d-frames)
+for the execution limits.
+
+Checker tests use a manual deadline clock so a slow runner cannot change a
+verdict. Timeout tests advance that clock. The shipped checker uses real time
+and accepts deadlines from 1 to 10,000 ms.

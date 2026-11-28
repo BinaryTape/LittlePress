@@ -1,0 +1,29 @@
+{
+  "contract_version": "1.0",
+  "catalog": {
+    "id": "https://littlepress.ai/catalogs/base",
+    "version": "0.1"
+  },
+  "protocol": "a2ui",
+  "protocol_version": "1.0",
+  "components": [
+    {
+      "name": "lp.text",
+      "version": "0.1",
+      "props_schema": {
+        "type": "object"
+      },
+      "capabilities": [],
+      "fallback": "replace_with_text"
+    },
+    {
+      "name": "lp.text",
+      "version": "0.1",
+      "props_schema": {
+        "type": "object"
+      },
+      "capabilities": [],
+      "fallback": "replace_with_text"
+    }
+  ]
+}

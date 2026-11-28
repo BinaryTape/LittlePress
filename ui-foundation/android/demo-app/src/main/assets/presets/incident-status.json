@@ -1,0 +1,226 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.6eec07bb3e495e729c37a75e36c7080c03d48e3f96e5f91fdc11752b4c681d06",
+  "request_id": "saved.request.6eec07bb3e495e729c37a75e36c7080c03d48e3f96e5f91fdc11752b4c681d06",
+  "run_id": "saved.run.6eec07bb3e495e729c37a75e36c7080c03d48e3f96e5f91fdc11752b4c681d06",
+  "surface_id": "widget.incident-status.db4c438766",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.incident-status.db4c438766",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Latency is recovering",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_01",
+              "chip_06",
+              "text_07",
+              "timeline_08",
+              "caption_09"
+            ]
+          },
+          {
+            "id": "row_01",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "md",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_02",
+              "button_05"
+            ]
+          },
+          {
+            "id": "column_02",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_03",
+              "title_04"
+            ]
+          },
+          {
+            "id": "kicker_03",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_04",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_05",
+            "component": "LPButton_Default",
+            "label": "Open incident room",
+            "intent": "ghost",
+            "leadingIcon": "external-link",
+            "tapAction": {
+              "event": {
+                "name": "incident.open",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "incident-status"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_06",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "info",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_07",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "timeline_08",
+            "items": {
+              "path": "/data/v4"
+            },
+            "component": "BenefitList_StepFlow",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_09",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v5"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "INC-284 · API latency",
+            "v1": "Latency is recovering",
+            "v2": "Monitoring",
+            "v3": "p95 is back below 900 ms after routing traffic away from one unhealthy region.",
+            "v4": [
+              {
+                "detail": "16:08 · p95 above 3s",
+                "state": "done",
+                "title": "Alert triggered"
+              },
+              {
+                "detail": "16:12 · SEV-2",
+                "state": "done",
+                "title": "Incident declared"
+              },
+              {
+                "detail": "16:24 · 40% rerouted",
+                "state": "done",
+                "title": "Traffic shifted"
+              },
+              {
+                "detail": "Current · next update 17:00",
+                "state": "current",
+                "title": "Monitor recovery"
+              }
+            ],
+            "v5": "Source: incident timeline · last updated 16:47 SGT"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "incident-status"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

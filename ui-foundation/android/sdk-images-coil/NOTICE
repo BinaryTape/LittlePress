@@ -1,0 +1,5 @@
+Optional image adapter dependencies:
+Coil 3.3.0 — Apache-2.0 — https://github.com/coil-kt/coil/tree/3.3.0
+OkHttp 4.12.0 — Apache-2.0 — https://github.com/square/okhttp/tree/parent-4.12.0
+Okio 3.9.1 — Apache-2.0 — https://github.com/square/okio/tree/3.9.1
+Apache-2.0 license text: Coil-LICENSE.

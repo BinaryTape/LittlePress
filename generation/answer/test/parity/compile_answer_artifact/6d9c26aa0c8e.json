@@ -1,0 +1,113 @@
+{
+  "entry": "compile_answer_artifact",
+  "expected": {
+    "ok": {
+      "artifact_id": "answer.035b9d42c626fb0d89b77fc933b7def3",
+      "authoring": {
+        "id": "littlepress.answer-lp-mdx",
+        "version": "0.1"
+      },
+      "catalog": {
+        "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "version": "1.0.0"
+      },
+      "contract_version": "1.0",
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Fine."
+                  }
+                ],
+                "id": "b1",
+                "role": "body"
+              }
+            ],
+            "dataModel": {
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "ans_1"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "protocol": {
+        "media_type": "application/a2ui+json",
+        "schema": "agent_to_renderer",
+        "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+        "version": "v1.0"
+      },
+      "request_id": "req_1",
+      "revision": 1,
+      "run_id": "compile.035b9d42c626fb0d89b77fc933b7def3",
+      "source": {
+        "id": "littlepress.answer-compiler",
+        "version": "0.1"
+      },
+      "surface_id": "ans_1"
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      }
+    ],
+    "answer": "<text>Fine.</text>",
+    "contract_version": "1.0",
+    "data": {
+      "insecure": "http://example.com/a.png",
+      "plans": [
+        {
+          "chart": "https://example.com/chart.png",
+          "name": "A"
+        }
+      ]
+    },
+    "done": true,
+    "format": "lp-mdx",
+    "locale": "en-US",
+    "request_id": "req_1",
+    "revision": 1,
+    "surface_id": "ans_1",
+    "widget": null
+  }
+}

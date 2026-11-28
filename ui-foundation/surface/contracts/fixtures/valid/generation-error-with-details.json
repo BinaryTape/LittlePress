@@ -1,0 +1,16 @@
+{
+  "code": "validation",
+  "message": "The generated surface failed validation.",
+  "retryable": false,
+  "details": [
+    {
+      "code": "invalid_prop",
+      "path": "/components/0/value",
+      "message": "The value must be a finite number."
+    },
+    {
+      "code": "missing_binding",
+      "message": "The requested binding does not exist."
+    }
+  ]
+}

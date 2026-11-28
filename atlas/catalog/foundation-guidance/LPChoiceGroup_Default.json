@@ -1,0 +1,104 @@
+{
+  "id": "M25",
+  "componentType": "controls",
+  "desc": "一次展示所有的选项，用户可以选一个或多个。用在报名表单里让用户选择场次或偏好这样的场景。",
+  "descEn": "Shows all options at once for the user to choose one or several. Use it in registration forms where users pick sessions, preferences and similar choices.",
+  "bindings": "options binds choices; single-select value is string, multi-select is string[].",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "topic_choice",
+          "component": "LPChoiceGroup_Default",
+          "fieldId": "topics",
+          "valuePath": "/data/topics",
+          "label": "Topics to follow",
+          "options": {
+            "path": "/data/topicOptions"
+          },
+          "multiple": true,
+          "required": true,
+          "disabled": false
+        }
+      ],
+      "data": {
+        "data": {
+          "topics": [
+            "markets"
+          ],
+          "topicOptions": [
+            {
+              "value": "markets",
+              "label": "Markets"
+            },
+            {
+              "value": "tech",
+              "label": "Technology"
+            },
+            {
+              "value": "travel",
+              "label": "Travel"
+            }
+          ]
+        }
+      }
+    },
+    "props": {
+      "fieldId": {
+        "zh": "这个字段的唯一标识符，同一张表单里不能重复。Web 使用它作为 HTML `name` 属性，用户有输入变化时也会发送给 Host。",
+        "en": "A unique identifier for this field in the form. Web uses it as the HTML `name` and includes it when sending input changes to the Host."
+      },
+      "valuePath": {
+        "zh": "选择的值在数据中的位置，用 JSON Pointer 格式写，必须在 `/data/` 下面。单选时这里存一个字符串，多选时存字符串数组。",
+        "en": "Where in the data the selection lives, as a JSON Pointer under `/data/`. For single choice, stores a string; for multiple, stores an array of strings."
+      },
+      "label": {
+        "zh": "这组选项的标题。屏幕阅读器用这个作为组的名称。",
+        "en": "The title for this group of options. Screen readers use this as the group name."
+      },
+      "options": {
+        "zh": "要显示的选项列表。每个选项需要 `value` 和 `label`，都不能为空。可选择加 `disabled: true` 让某个选项变灰无法选。`value` 在整个列表中必须唯一。",
+        "en": "The list of options to show. Each needs `value` and `label`, both required and non-empty. Optionally add `disabled: true` to grey out an option. Values must be unique."
+      },
+      "multiple": {
+        "zh": "设为 `false` 是单选模式（用圆形单选按钮），设为 `true` 是多选模式（用勾选框）。",
+        "en": "Set `false` for single choice (radio buttons), `true` for multiple choices (checkboxes)."
+      },
+      "required": {
+        "zh": "是否必须至少选一项。设为必填时，标题后会加红色星号；用户没有选择时无法提交，会显示「Choose at least one option.」的错误信息。Web 总是显示，Compose 和 SwiftUI 只在首次提交被拦截后显示。",
+        "en": "Whether at least one option must be chosen. When required, a red asterisk appears after the title. If nothing is chosen, submission is blocked with \"Choose at least one option.\"; always shown on Web, and on Compose and SwiftUI after the first blocked submit."
+      },
+      "disabled": {
+        "zh": "设为 `true` 时整个组无法修改：所有选项变灰无法交互。表单的 `disabled` 也会有相同效果。另外，单个选项可以用自己的 `disabled` 属性单独禁用。",
+        "en": "When `true`, the entire group cannot be changed: all options appear dimmed and unresponsive. The form's `disabled` property has the same effect. Individual options can also be disabled with their own `disabled` property."
+      },
+      "variant": {
+        "zh": "外观样式：`default` 为单选/复选列表，`segmented`（单选时）画成原生分段选择条。",
+        "en": "Presentation style: `default` draws radio/checkbox rows, while `segmented` (for single choice) draws a native segmented control track."
+      }
+    },
+    "limits": [
+      {
+        "zh": "所有选项同时显示，适合选项不超过几个的场景。如果选项很多，使用 LPSelect 改成下拉菜单。",
+        "en": "All options display at once, which works for a few options. For longer lists, use LPSelect to show a dropdown instead."
+      },
+      {
+        "zh": "无论在哪个平台，Host 收到提交的值后都必须再次验证。不要仅依赖前端的验证。",
+        "en": "On all platforms, the Host must validate the submitted value again. Do not rely only on frontend validation."
+      },
+      {
+        "zh": "如果 `valuePath` 不在 `/data/` 下面，Web 不会绘制这个控件，只显示内容缺失提示；Compose 和 SwiftUI 上的可交互 Widget 会完全拒绝加载。",
+        "en": "If `valuePath` is not under `/data/`, Web does not draw the control and shows an empty-content message; interactive Widgets on Compose and SwiftUI refuse to load entirely."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "单选和多选样式",
+      "titleEn": "Single and multiple choice styles",
+      "note": "这个例子只展示外观。要看实际的用户输入、表单验证和提交行为，请在 Playground 中使用 Workshop registration preset。",
+      "noteEn": "This example shows the appearance only. To see real input, form validation and submission, try the Workshop registration preset in Playground.",
+      "htmlFile": "foundation-guidance/examples/M25-0-html.html"
+    }
+  ]
+}

@@ -1,0 +1,580 @@
+{
+  "entry": "compile_answer_artifact",
+  "expected": {
+    "ok": {
+      "artifact_id": "answer.937726d6300afbd885457fde2f79bd00",
+      "authoring": {
+        "id": "littlepress.answer-lp-mdx",
+        "version": "0.1"
+      },
+      "catalog": {
+        "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "version": "1.0.0"
+      },
+      "contract_version": "1.0",
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4",
+                  "b5",
+                  "b6",
+                  "b7",
+                  "b8",
+                  "b9"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Plan your trip"
+                  }
+                ],
+                "headingLevel": 2,
+                "id": "b1",
+                "role": "heading"
+              },
+              {
+                "children": [
+                  "b2.h1",
+                  "b2.y1",
+                  "b2.u1",
+                  "b2.s1"
+                ],
+                "component": "LPCard_Default",
+                "id": "b2",
+                "padding": "standard",
+                "radius": "lg",
+                "tone": "default",
+                "variant": "outline"
+              },
+              {
+                "align": "center",
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Trip"
+                  }
+                ],
+                "headingLevel": 2,
+                "id": "b2.h1",
+                "role": "heading",
+                "tone": "accent"
+              },
+              {
+                "component": "LPCheckbox_Default",
+                "disabled": false,
+                "fieldId": "passport",
+                "id": "b2.y1",
+                "label": "Renew passport",
+                "required": false,
+                "valuePath": "/data/todo/passport"
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "b2.u1",
+                "intent": "ghost",
+                "label": "Show details",
+                "size": "sm",
+                "tapAction": {
+                  "functionCall": {
+                    "args": {
+                      "path": "/data/showMore"
+                    },
+                    "call": "toggleLocalFlag"
+                  }
+                }
+              },
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "background": "muted",
+                "border": "subtle",
+                "children": [
+                  "b2.s1.p1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "b2.s1",
+                "justify": "start",
+                "padding": "sm",
+                "radius": "md",
+                "visible": {
+                  "path": "/data/showMore"
+                },
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Visa takes two weeks."
+                  }
+                ],
+                "id": "b2.s1.p1",
+                "role": "body",
+                "tone": "muted"
+              },
+              {
+                "children": [
+                  "b3.e1",
+                  "b3.e2",
+                  "b3.o1",
+                  "b3.r1",
+                  "b3.j1",
+                  "b3.e3"
+                ],
+                "component": "LPForm_Default",
+                "disabled": false,
+                "id": "b3",
+                "submitAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "container",
+                        "risk": "medium"
+                      },
+                      "city": {
+                        "path": "/data/trip/city"
+                      },
+                      "date": {
+                        "path": "/data/trip/date"
+                      },
+                      "name": {
+                        "path": "/data/trip/name"
+                      },
+                      "nights": {
+                        "path": "/data/trip/nights"
+                      },
+                      "notes": {
+                        "path": "/data/trip/notes"
+                      },
+                      "seat": {
+                        "path": "/data/trip/seat"
+                      },
+                      "source": "answer"
+                    },
+                    "name": "book_trip"
+                  }
+                },
+                "submitLabel": "Book trip",
+                "title": "Book"
+              },
+              {
+                "component": "LPInputField_Default",
+                "disabled": false,
+                "fieldId": "name",
+                "id": "b3.e1",
+                "inputType": "text",
+                "label": "Name",
+                "placeholder": "Your name",
+                "required": true,
+                "validation": "none",
+                "value": {
+                  "path": "/data/trip/name"
+                },
+                "valuePath": "/data/trip/name"
+              },
+              {
+                "component": "LPInputField_Default",
+                "disabled": false,
+                "fieldId": "date",
+                "id": "b3.e2",
+                "inputType": "date",
+                "label": "Date",
+                "max": "2027-06-30",
+                "min": "2026-12-01",
+                "required": false,
+                "validation": "iso-date",
+                "value": {
+                  "path": "/data/trip/date"
+                },
+                "valuePath": "/data/trip/date"
+              },
+              {
+                "component": "LPSelect_Default",
+                "disabled": false,
+                "fieldId": "city",
+                "id": "b3.o1",
+                "label": "City",
+                "options": {
+                  "path": "/data/cities"
+                },
+                "required": false,
+                "valuePath": "/data/trip/city"
+              },
+              {
+                "component": "LPChoiceGroup_Default",
+                "disabled": false,
+                "fieldId": "seat",
+                "id": "b3.r1",
+                "label": "Seat",
+                "multiple": false,
+                "options": {
+                  "path": "/answer/options/b3.r1"
+                },
+                "required": false,
+                "valuePath": "/data/trip/seat"
+              },
+              {
+                "component": "LPSlider_Default",
+                "disabled": false,
+                "fieldId": "nights",
+                "id": "b3.j1",
+                "label": "Nights",
+                "max": 14,
+                "min": 1,
+                "step": 1,
+                "valuePath": "/data/trip/nights"
+              },
+              {
+                "component": "LPInputField_Default",
+                "disabled": false,
+                "fieldId": "notes",
+                "id": "b3.e3",
+                "inputType": "textarea",
+                "label": "Notes",
+                "required": false,
+                "rows": 3,
+                "validation": "none",
+                "value": {
+                  "path": "/data/trip/notes"
+                },
+                "valuePath": "/data/trip/notes"
+              },
+              {
+                "component": "InsightChart_LineChart",
+                "id": "b4",
+                "items": {
+                  "path": "/data/prices"
+                },
+                "labelField": "month",
+                "seriesFields": [
+                  "fare",
+                  "hotel"
+                ],
+                "seriesLabels": [
+                  "Fare",
+                  "Hotel"
+                ],
+                "title": "Prices",
+                "unit": "USD"
+              },
+              {
+                "component": "InsightChart_PieChart",
+                "id": "b5",
+                "items": {
+                  "path": "/data/budget"
+                },
+                "labelField": "item",
+                "seriesFields": [
+                  "share"
+                ],
+                "title": "Budget",
+                "variant": "donut"
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "b6",
+                "intent": "accent",
+                "label": "Copy code",
+                "tapAction": {
+                  "functionCall": {
+                    "args": {
+                      "text": {
+                        "path": "/data/code"
+                      }
+                    },
+                    "call": "copyText"
+                  }
+                }
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "b7",
+                "intent": "accent",
+                "label": "Help",
+                "tapAction": {
+                  "functionCall": {
+                    "args": {
+                      "url": "https://example.com/help"
+                    },
+                    "call": "openUrl"
+                  }
+                }
+              },
+              {
+                "component": "LPButton_Default",
+                "fullWidth": true,
+                "id": "b8",
+                "intent": "accent",
+                "label": "Pick aisle",
+                "tapAction": {
+                  "functionCall": {
+                    "args": {
+                      "path": "/data/trip/seat",
+                      "value": "aisle"
+                    },
+                    "call": "setValue"
+                  }
+                }
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Done."
+                  }
+                ],
+                "id": "b9",
+                "role": "body",
+                "streaming": true
+              }
+            ],
+            "dataModel": {
+              "answer": {
+                "options": {
+                  "b3.r1": [
+                    {
+                      "label": "Window",
+                      "value": "window"
+                    },
+                    {
+                      "label": "Aisle",
+                      "value": "aisle"
+                    }
+                  ]
+                }
+              },
+              "data": {
+                "budget": [
+                  {
+                    "item": "Fare",
+                    "share": 60
+                  },
+                  {
+                    "item": "Hotel",
+                    "share": 40
+                  }
+                ],
+                "cities": [
+                  {
+                    "label": "Tokyo",
+                    "value": "tokyo"
+                  },
+                  {
+                    "label": "Osaka",
+                    "value": "osaka"
+                  }
+                ],
+                "code": "TRIP-42",
+                "prices": [
+                  {
+                    "fare": 300,
+                    "hotel": 120,
+                    "month": "Jan"
+                  },
+                  {
+                    "fare": 280,
+                    "hotel": 110,
+                    "month": "Feb"
+                  }
+                ],
+                "showMore": false,
+                "todo": {
+                  "passport": false
+                },
+                "trip": {
+                  "city": "",
+                  "date": "",
+                  "name": "",
+                  "nights": 3,
+                  "notes": "",
+                  "seat": "window"
+                }
+              },
+              "runtimeState": {
+                "answerState": "streaming"
+              }
+            },
+            "surfaceId": "ans_c"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "protocol": {
+        "media_type": "application/a2ui+json",
+        "schema": "agent_to_renderer",
+        "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+        "version": "v1.0"
+      },
+      "request_id": "req_c",
+      "revision": 1,
+      "run_id": "compile.937726d6300afbd885457fde2f79bd00",
+      "source": {
+        "id": "littlepress.answer-compiler",
+        "version": "0.1"
+      },
+      "surface_id": "ans_c"
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "container",
+        "name": "book_trip",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "city": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "nights": {
+              "type": "integer"
+            },
+            "notes": {
+              "type": "string"
+            },
+            "seat": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "date"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "book",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "guest": {
+              "type": "string"
+            },
+            "other": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "guest"
+          ],
+          "type": "object"
+        },
+        "risk": "low"
+      }
+    ],
+    "answer": "## Plan your trip\n\n<card variant=\"outline\" radius=\"lg\">\n  <title size=\"md\" color=\"accent\" align=\"center\">Trip</title>\n  <checkbox bind=\"/data/todo/passport\">Renew passport</checkbox>\n  <button toggle=\"/data/showMore\" variant=\"ghost\" size=\"sm\">Show details</button>\n  <box visible=\"/data/showMore\" padding=\"sm\" background=\"muted\" border=\"subtle\" radius=\"md\">\n    <text color=\"muted\">Visa takes two weeks.</text>\n  </box>\n</card>\n\n<form action=\"book_trip\" payload='{\"source\": \"answer\"}' title=\"Book\">\n  <input bind=\"/data/trip/name\" name=\"name\" label=\"Name\" placeholder=\"Your name\" required/>\n  <date-picker bind=\"/data/trip/date\" name=\"date\" label=\"Date\" min=\"2026-12-01\" max=\"2027-06-30\"/>\n  <select bind=\"/data/trip/city\" name=\"city\" label=\"City\" options=\"/data/cities\"/>\n  <radio-group bind=\"/data/trip/seat\" name=\"seat\" label=\"Seat\">\n    <radio value=\"window\">Window</radio>\n    <radio value=\"aisle\">Aisle</radio>\n  </radio-group>\n  <slider bind=\"/data/trip/nights\" name=\"nights\" label=\"Nights\" min=\"1\" max=\"14\" step=\"1\"/>\n  <textarea bind=\"/data/trip/notes\" name=\"notes\" label=\"Notes\" rows=\"3\"/>\n  <button submit>Book trip</button>\n</form>\n\n<chart type=\"line\" data=\"/data/prices\" xAxis=\"month\" series=\"fare,hotel\" seriesLabels=\"Fare,Hotel\" title=\"Prices\" unit=\"USD\"/>\n\n<pie-chart data=\"/data/budget\" xAxis=\"item\" donut title=\"Budget\"/>\n\n<button copy=\"/data/code\" label=\"Copy code\"/>\n\n<button href=\"https://example.com/help\">Help</button>\n\n<button set=\"/data/trip/seat\" value=\"aisle\" fullWidth>Pick aisle</button>\n\nDone.\n",
+    "contract_version": "1.0",
+    "data": {
+      "budget": [
+        {
+          "item": "Fare",
+          "share": 60
+        },
+        {
+          "item": "Hotel",
+          "share": 40
+        }
+      ],
+      "cities": [
+        {
+          "label": "Tokyo",
+          "value": "tokyo"
+        },
+        {
+          "label": "Osaka",
+          "value": "osaka"
+        }
+      ],
+      "code": "TRIP-42",
+      "count": 2,
+      "note": null,
+      "photo": "https://example.com/chart.png",
+      "prices": [
+        {
+          "fare": 300,
+          "hotel": 120,
+          "month": "Jan"
+        },
+        {
+          "fare": 280,
+          "hotel": 110,
+          "month": "Feb"
+        }
+      ],
+      "private": {
+        "card": "never shipped"
+      },
+      "showMore": false,
+      "todo": {
+        "passport": false
+      },
+      "trip": {
+        "name": "",
+        "nights": 3,
+        "seat": "window"
+      }
+    },
+    "done": false,
+    "format": "lp-mdx",
+    "locale": "en-US",
+    "request_id": "req_c",
+    "revision": 1,
+    "surface_id": "ans_c",
+    "widget": null
+  }
+}

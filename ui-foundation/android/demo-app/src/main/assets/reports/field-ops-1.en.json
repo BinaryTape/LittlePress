@@ -1,0 +1,426 @@
+{
+  "format_version": "0",
+  "title": "Expected revenue is $20,000 this week, with $11,000 confirmed and $5,400 collected",
+  "question": "How much revenue is expected this week? How much of it is already confirmed, and how much is already collected?",
+  "issues": [
+    {
+      "message": "Pricing for 6 scheduled diagnostic visits is not finalized and is excluded from expected revenue."
+    }
+  ],
+  "sections": [
+    {
+      "id": "revenue-status",
+      "title": "Current Week Revenue Overview",
+      "target": {
+        "surface_id": "widget.surface.6255f3ed55",
+        "component_id": "title_02"
+      }
+    },
+    {
+      "id": "breakdown-by-status",
+      "title": "Work Order Pipeline and Status Breakdown",
+      "target": {
+        "surface_id": "widget.surface.6255f3ed55",
+        "component_id": "title_08"
+      }
+    },
+    {
+      "id": "daily-timeline",
+      "title": "Daily Revenue: Completed vs. Scheduled",
+      "target": {
+        "surface_id": "widget.surface.6255f3ed55",
+        "component_id": "title_12"
+      }
+    }
+  ],
+  "body": {
+    "contract_version": "1.0",
+    "artifact_id": "artifact.widget.surface.6255f3ed55.0",
+    "request_id": "report.842da85d6d3092ce",
+    "run_id": "compile.widget.surface.6255f3ed55",
+    "surface_id": "widget.surface.6255f3ed55",
+    "revision": 0,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "widget.surface.6255f3ed55",
+          "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "sendDataModel": true,
+          "metadata": {
+            "extensions": {
+              "littlepress": {
+                "surfaceTitle": "Expected revenue is $20,000 this week, with $11,000 confirmed and $5,400 collected",
+                "surfaceType": "chat_widget",
+                "language": "en",
+                "stylePack": "neutral",
+                "mode": "system",
+                "flowModel": "widget",
+                "pageFormatPreset": "widget_wide",
+                "footprint": "wide",
+                "widgetState": "success",
+                "frame": "none",
+                "sectionDividers": "subtle",
+                "itemDividers": "inset"
+              }
+            }
+          },
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "column_01",
+                "column_07",
+                "column_11"
+              ]
+            },
+            {
+              "id": "column_01",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "title_02",
+                "metric_group_03",
+                "text_04",
+                "text_05",
+                "caption_06"
+              ]
+            },
+            {
+              "id": "title_02",
+              "component": "LPText_Default",
+              "role": "title",
+              "text": "Current Week Revenue Overview",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "metric_group_03",
+              "items": {
+                "path": "/data/views/s1_1/items"
+              },
+              "component": "MetricStrip_MetricRow",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "text_04",
+              "component": "LPText_Default",
+              "role": "body",
+              "text": "Total expected revenue for the week of September 21 to September 27 is $20,000. Of that total, $11,000 (55%) is confirmed from completed work as of Wednesday midday, and $5,400 (27%) has been collected.",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "text_05",
+              "component": "LPText_Default",
+              "role": "body",
+              "text": "The remaining $9,000 of expected revenue is scheduled and priced across Thursday through Sunday. Expected revenue excludes $7,500 in unapproved quotes and 6 diagnostic visits whose pricing will be set on site.",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "caption_06",
+              "component": "LPText_Default",
+              "role": "caption",
+              "text": "As of Wednesday, September 23, 2026 at 12:00 PM CDT. Expected revenue comprises completed jobs and priced scheduled work.",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "column_07",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "title_08",
+                "comparison_09",
+                "caption_10"
+              ]
+            },
+            {
+              "id": "title_08",
+              "component": "LPText_Default",
+              "role": "title",
+              "text": "Work Order Pipeline and Status Breakdown",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "comparison_09",
+              "items": {
+                "path": "/data/views/s2_1/rows"
+              },
+              "component": "ComparisonTable_Default",
+              "columns": {
+                "path": "/data/views/s2_1/columns"
+              },
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "caption_10",
+              "component": "LPText_Default",
+              "role": "caption",
+              "text": "Amounts with unfinalized pricing show as not provided. Unapproved quotes and visits with pricing to be determined are outside expected revenue.",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "column_11",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "title_12",
+                "chart_13",
+                "text_14"
+              ]
+            },
+            {
+              "id": "title_12",
+              "component": "LPText_Default",
+              "role": "title",
+              "text": "Daily Revenue: Completed vs. Scheduled",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "chart_13",
+              "items": {
+                "path": "/data/views/s3_1/rows"
+              },
+              "component": "InsightChart_BarChart",
+              "accessibility": {
+                "label": "Data chart"
+              },
+              "labelField": "label",
+              "seriesFields": [
+                "s1"
+              ],
+              "seriesLabels": [
+                "Revenue"
+              ],
+              "unit": "USD",
+              "orientation": "vertical",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "text_14",
+              "component": "LPText_Default",
+              "role": "body",
+              "text": "Completed work delivered $5,000 on Monday, $4,000 on Tuesday, and $2,000 through Wednesday noon. Scheduled work accounts for $3,000 each on Thursday and Friday, $2,000 on Saturday, and $1,000 on Sunday.",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "title": "Expected revenue is $20,000 this week, with $11,000 confirmed and $5,400 collected",
+              "views": {
+                "s1_1": {
+                  "items": [
+                    {
+                      "id": "s1_1-1",
+                      "label": "Expected Revenue",
+                      "value": 20000
+                    },
+                    {
+                      "id": "s1_1-2",
+                      "label": "Confirmed (Completed)",
+                      "value": 11000
+                    },
+                    {
+                      "id": "s1_1-3",
+                      "label": "Collected",
+                      "value": 5400
+                    },
+                    {
+                      "id": "s1_1-4",
+                      "label": "Scheduled & Priced",
+                      "value": 9000
+                    }
+                  ]
+                },
+                "s2_1": {
+                  "columns": [
+                    {
+                      "label": "Jobs"
+                    },
+                    {
+                      "label": "Amount",
+                      "unit": "USD"
+                    }
+                  ],
+                  "rows": [
+                    {
+                      "label": "Completed · invoiced · paid",
+                      "cells": [
+                        {
+                          "value": 12
+                        },
+                        {
+                          "value": 5400
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Completed · invoiced · unpaid",
+                      "cells": [
+                        {
+                          "value": 8
+                        },
+                        {
+                          "value": 3600
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Completed · not invoiced yet",
+                      "cells": [
+                        {
+                          "value": 5
+                        },
+                        {
+                          "value": 2000
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Scheduled Thu–Sun · priced",
+                      "cells": [
+                        {
+                          "value": 20
+                        },
+                        {
+                          "value": 9000
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Scheduled · price TBD (diagnostic visits)",
+                      "cells": [
+                        {
+                          "value": 6
+                        },
+                        {
+                          "value": "Not provided"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Quotes sent · not approved",
+                      "cells": [
+                        {
+                          "value": 10
+                        },
+                        {
+                          "value": 7500
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "s3_1": {
+                  "rows": [
+                    {
+                      "label": "Mon 9/21",
+                      "s1": 5000
+                    },
+                    {
+                      "label": "Tue 9/22",
+                      "s1": 4000
+                    },
+                    {
+                      "label": "Wed 9/23 (to 12:00)",
+                      "s1": 2000
+                    },
+                    {
+                      "label": "Thu 9/24",
+                      "s1": 3000
+                    },
+                    {
+                      "label": "Fri 9/25",
+                      "s1": 3000
+                    },
+                    {
+                      "label": "Sat 9/26",
+                      "s1": 2000
+                    },
+                    {
+                      "label": "Sun 9/27",
+                      "s1": 1000
+                    }
+                  ]
+                }
+              }
+            },
+            "runtimeState": {
+              "widgetState": "success"
+            },
+            "meta": {
+              "benchmarkId": null
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.generation-core",
+      "version": "0.1.5"
+    },
+    "authoring": {
+      "id": "littlepress.widget-lpml",
+      "version": "0.1"
+    }
+  }
+}

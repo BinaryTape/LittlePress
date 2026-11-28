@@ -1,0 +1,51 @@
+#!/usr/bin/env sh
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+
+fail() {
+  printf '[doctor] Failed: %s\n' "$1" >&2
+  exit 1
+}
+
+version_triplet() {
+  printf '%s\n' "$1" | sed -E 's/[^0-9]*([0-9]+)\.([0-9]+)\.([0-9]+).*/\1 \2 \3/'
+}
+
+require_command() {
+  command -v "$1" >/dev/null 2>&1 || fail "$1 is required but was not found."
+}
+
+require_command node
+require_command corepack
+require_command uv
+
+node_version=$(node -v)
+node_major=$(printf '%s\n' "$node_version" | sed -E 's/^v?([0-9]+).*/\1/')
+[ "$node_major" = "24" ] || fail "Node.js must satisfy >=24 <25, got $node_version"
+
+pnpm_version=$(cd "$REPO_ROOT/ui-foundation/surface/typescript" && corepack pnpm -v)
+[ "$pnpm_version" = "11.22.0" ] || fail "pnpm must be 11.22.0, got $pnpm_version"
+
+expected_python_minor=$(cat "$REPO_ROOT/.python-version")
+python_bin=$(uv python find "$expected_python_minor" 2>/dev/null) || \
+  fail "Python $expected_python_minor.x must be available through uv."
+python_version=$("$python_bin" --version)
+python_minor=$(printf '%s\n' "$python_version" | sed -E 's/[^0-9]*([0-9]+\.[0-9]+).*/\1/')
+[ "$python_minor" = "$expected_python_minor" ] || fail "Python must be $expected_python_minor.x, got $python_version"
+
+uv_version=$(uv --version)
+set -- $(version_triplet "$uv_version")
+uv_major=$1
+uv_minor=$2
+uv_patch=$3
+if [ "$uv_major" -lt 0 ] || { [ "$uv_major" -eq 0 ] && [ "$uv_minor" -lt 10 ]; } || { [ "$uv_major" -eq 0 ] && [ "$uv_minor" -eq 10 ] && [ "$uv_patch" -lt 10 ]; }; then
+  fail "uv must be at least 0.10.10, got $uv_version"
+fi
+
+printf '[doctor] Environment looks compatible.\n'
+printf -- '- node:   %s\n' "$node_version"
+printf -- '- pnpm:   %s\n' "$pnpm_version"
+printf -- '- uv:     %s\n' "$uv_version"
+printf -- '- python: %s\n' "$python_version"

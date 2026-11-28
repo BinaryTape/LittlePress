@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://littlepress.ai/schemas/aegis-contracts-v1.json",
+  "x-resource-limits": {
+    "json_bytes": 65536,
+    "container_depth": 32,
+    "source_bytes": 1048576,
+    "source_timeout_ms": 10000
+  },
+  "$defs": {
+    "AegisFallback": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "maxLength": 4096,
+          "minLength": 1,
+          "pattern": "[^\\u0000-\\u0020\\u007f-\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]",
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "AegisFallback",
+      "type": "object"
+    },
+    "AegisPort": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "string",
+            "number",
+            "boolean",
+            "json"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "nullable": {
+          "title": "Nullable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "nullable"
+      ],
+      "title": "AegisPort",
+      "type": "object"
+    },
+    "AegisRuntimeReference": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,159}(?![\\s\\S])",
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,159}(?![\\s\\S])",
+          "title": "Version",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "maxLength": 64,
+          "minLength": 64,
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "manifest_sha256"
+      ],
+      "title": "AegisRuntimeReference",
+      "type": "object"
+    },
+    "AegisSourceReference": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_key": {
+          "maxLength": 160,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,159}(?![\\s\\S])",
+          "title": "Asset Key",
+          "type": "string"
+        },
+        "media_type": {
+          "const": "text/javascript",
+          "enum": [
+            "text/javascript"
+          ],
+          "title": "Media Type",
+          "type": "string"
+        },
+        "size_bytes": {
+          "maximum": 1048576,
+          "minimum": 1,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "sha256": {
+          "maxLength": 64,
+          "minLength": 64,
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_key",
+        "media_type",
+        "size_bytes",
+        "sha256"
+      ],
+      "title": "AegisSourceReference",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "enum": [
+        "1.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "artifact_id": {
+      "maxLength": 160,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,159}(?![\\s\\S])",
+      "title": "Artifact Id",
+      "type": "string"
+    },
+    "artifact_revision": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "title": "Artifact Revision",
+      "type": "integer"
+    },
+    "runtime": {
+      "$ref": "#/$defs/AegisRuntimeReference"
+    },
+    "bridge_version": {
+      "const": 1,
+      "enum": [
+        1
+      ],
+      "title": "Bridge Version",
+      "type": "integer"
+    },
+    "source": {
+      "$ref": "#/$defs/AegisSourceReference"
+    },
+    "dependencies": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 0,
+      "title": "Dependencies",
+      "type": "array"
+    },
+    "inputs": {
+      "additionalProperties": false,
+      "maxProperties": 64,
+      "patternProperties": {
+        "^[A-Za-z][A-Za-z0-9_]{0,63}(?![\\s\\S])": {
+          "$ref": "#/$defs/AegisPort"
+        }
+      },
+      "title": "Inputs",
+      "type": "object"
+    },
+    "outputs": {
+      "additionalProperties": false,
+      "maxProperties": 64,
+      "patternProperties": {
+        "^[A-Za-z][A-Za-z0-9_]{0,63}(?![\\s\\S])": {
+          "$ref": "#/$defs/AegisPort"
+        }
+      },
+      "title": "Outputs",
+      "type": "object"
+    },
+    "required_actions": {
+      "items": {
+        "maxLength": 160,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,159}(?![\\s\\S])",
+        "type": "string"
+      },
+      "maxItems": 64,
+      "title": "Required Actions",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "client_effects": {
+      "items": {
+        "maxLength": 160,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,159}(?![\\s\\S])",
+        "type": "string"
+      },
+      "maxItems": 64,
+      "title": "Client Effects",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "fallback": {
+      "$ref": "#/$defs/AegisFallback"
+    }
+  },
+  "required": [
+    "schema_version",
+    "artifact_id",
+    "artifact_revision",
+    "runtime",
+    "bridge_version",
+    "source",
+    "dependencies",
+    "inputs",
+    "outputs",
+    "required_actions",
+    "client_effects",
+    "fallback"
+  ],
+  "title": "AegisArtifact",
+  "type": "object"
+}

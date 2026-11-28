@@ -1,0 +1,62 @@
+{
+  "contractVersion": "0.1",
+  "description": "How every Foundation renderer draws the tone of a chip and an icon once the value is resolved, whether it was written out or bound to data. A chip accepts default, accent, info, positive, warning and danger; an icon accepts default, muted, accent, info, positive, warning and danger. Anything else (an unknown word, neutral, a different case, a number, null for a missing field) is drawn in the plain colour, default. A chip without leadingIcon gets the default icon of its resolved tone; default, accent and unknown values get none, and a leadingIcon the author wrote always wins. `refresh` is one surface whose chip and icon bind their tone, and one updateDataModel that changes it: the colour and the chip's default icon follow the new value. See the tone section of ui-foundation/surface/README.md#generation-boundary.",
+  "chipDefaultIcons": { "info": "info", "positive": "circle-check", "warning": "triangle-alert", "danger": "circle-x" },
+  "cases": [
+    { "id": "chip-default", "component": "lp.chip", "tone": "default", "leadingIcon": null, "drawnTone": "default", "drawnIcon": null },
+    { "id": "chip-accent", "component": "lp.chip", "tone": "accent", "leadingIcon": null, "drawnTone": "accent", "drawnIcon": null },
+    { "id": "chip-info", "component": "lp.chip", "tone": "info", "leadingIcon": null, "drawnTone": "info", "drawnIcon": "info" },
+    { "id": "chip-positive", "component": "lp.chip", "tone": "positive", "leadingIcon": null, "drawnTone": "positive", "drawnIcon": "circle-check" },
+    { "id": "chip-warning", "component": "lp.chip", "tone": "warning", "leadingIcon": null, "drawnTone": "warning", "drawnIcon": "triangle-alert" },
+    { "id": "chip-danger", "component": "lp.chip", "tone": "danger", "leadingIcon": null, "drawnTone": "danger", "drawnIcon": "circle-x" },
+    { "id": "chip-author-icon-wins", "component": "lp.chip", "tone": "positive", "leadingIcon": "clock", "drawnTone": "positive", "drawnIcon": "clock" },
+    { "id": "chip-author-icon-on-default", "component": "lp.chip", "tone": "default", "leadingIcon": "clock", "drawnTone": "default", "drawnIcon": "clock" },
+    { "id": "chip-unknown-word", "component": "lp.chip", "tone": "good", "leadingIcon": null, "drawnTone": "default", "drawnIcon": null },
+    { "id": "chip-success-is-not-positive", "component": "lp.chip", "tone": "success", "leadingIcon": null, "drawnTone": "default", "drawnIcon": null },
+    { "id": "chip-error-is-not-danger", "component": "lp.chip", "tone": "error", "leadingIcon": null, "drawnTone": "default", "drawnIcon": null },
+    { "id": "chip-capitalised", "component": "lp.chip", "tone": "Warning", "leadingIcon": null, "drawnTone": "default", "drawnIcon": null },
+    { "id": "chip-neutral-is-not-a-tone", "component": "lp.chip", "tone": "neutral", "leadingIcon": null, "drawnTone": "default", "drawnIcon": null },
+    { "id": "chip-empty", "component": "lp.chip", "tone": "", "leadingIcon": null, "drawnTone": "default", "drawnIcon": null },
+    { "id": "chip-number", "component": "lp.chip", "tone": 3, "leadingIcon": null, "drawnTone": "default", "drawnIcon": null },
+    { "id": "chip-missing", "component": "lp.chip", "tone": null, "leadingIcon": null, "drawnTone": "default", "drawnIcon": null },
+    { "id": "icon-default", "component": "lp.icon", "tone": "default", "drawnTone": "default" },
+    { "id": "icon-muted", "component": "lp.icon", "tone": "muted", "drawnTone": "muted" },
+    { "id": "icon-accent", "component": "lp.icon", "tone": "accent", "drawnTone": "accent" },
+    { "id": "icon-info", "component": "lp.icon", "tone": "info", "drawnTone": "info" },
+    { "id": "icon-positive", "component": "lp.icon", "tone": "positive", "drawnTone": "positive" },
+    { "id": "icon-warning", "component": "lp.icon", "tone": "warning", "drawnTone": "warning" },
+    { "id": "icon-danger", "component": "lp.icon", "tone": "danger", "drawnTone": "danger" },
+    { "id": "icon-neutral-is-default", "component": "lp.icon", "tone": "neutral", "drawnTone": "default" },
+    { "id": "icon-unknown-word", "component": "lp.icon", "tone": "good", "drawnTone": "default" },
+    { "id": "icon-success-is-not-positive", "component": "lp.icon", "tone": "success", "drawnTone": "default" },
+    { "id": "icon-error-is-not-danger", "component": "lp.icon", "tone": "error", "drawnTone": "default" },
+    { "id": "icon-number", "component": "lp.icon", "tone": 3, "drawnTone": "default" },
+    { "id": "icon-missing", "component": "lp.icon", "tone": null, "drawnTone": "default" }
+  ],
+  "refresh": {
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "surface.status-tone",
+          "catalogId": "https://littlepress.ai/catalogs/base",
+          "components": [
+            { "id": "root", "component": "LPStack_Default", "axis": "vertical", "gap": "md", "align": "stretch", "justify": "start", "wrap": false, "children": ["status_row"] },
+            { "id": "status_row", "component": "LPStack_Default", "axis": "horizontal", "gap": "sm", "align": "center", "justify": "start", "wrap": true, "children": ["status_icon", "status_chip"] },
+            { "id": "status_icon", "component": "LPIcon_Default", "name": "plane", "size": "md", "tone": { "path": "/data/status_tone" }, "decorative": true },
+            { "id": "status_chip", "component": "LPChip_Default", "label": { "path": "/data/status" }, "tone": { "path": "/data/status_tone" } }
+          ],
+          "dataModel": { "data": { "status": "On time", "status_tone": "positive" } }
+        }
+      }
+    ],
+    "update": {
+      "version": "v1.0",
+      "updateDataModel": { "surfaceId": "surface.status-tone", "path": "/data", "value": { "status": "Delayed", "status_tone": "warning" } }
+    },
+    "chipId": "status_chip",
+    "iconId": "status_icon",
+    "before": { "chipLabel": "On time", "chipTone": "positive", "chipIcon": "circle-check", "iconTone": "positive" },
+    "after": { "chipLabel": "Delayed", "chipTone": "warning", "chipIcon": "triangle-alert", "iconTone": "warning" }
+  }
+}

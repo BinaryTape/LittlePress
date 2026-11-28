@@ -1,0 +1,58 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "artifact": {
+            "artifact_id": "answer-script-4eabc75a167e2d6c935be5e91bfd35b4",
+            "artifact_revision": 1,
+            "bridge_version": 1,
+            "client_effects": [],
+            "dependencies": [],
+            "fallback": {
+              "text": "A button that counts taps."
+            },
+            "inputs": {},
+            "outputs": {},
+            "required_actions": [],
+            "runtime": {
+              "id": "aegis-quickjs-ui",
+              "manifest_sha256": "48a0854df3247a563f8aa6c7774ece60582bb56bb99af50ae86bf4ba0b0091d5",
+              "version": "2.0.0"
+            },
+            "schema_version": "1.0",
+            "source": {
+              "asset_key": "answer-script-4eabc75a167e2d6c935be5e91bfd35b4.js",
+              "media_type": "text/javascript",
+              "sha256": "4eabc75a167e2d6c935be5e91bfd35b480557341bedf4a4bbd60ea4f5ac8b420",
+              "size_bytes": 267
+            }
+          },
+          "component": "LPAegisBlock_Default",
+          "fallback": {
+            "strategy": "replace_with_text",
+            "text": "A button that counts taps."
+          },
+          "id": "b1"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {
+        "answer-script-4eabc75a167e2d6c935be5e91bfd35b4.js": "KGZ1bmN0aW9uICgpIHsgInVzZSBzdHJpY3QiOyBmdW5jdGlvbiBBcHAoKSB7Cgljb25zdCBbbiwgc2V0Tl0gPSB1c2VTdGF0ZSgwKTsKCXJldHVybiAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KEJ1dHRvbiwgeyBvbkNsaWNrOiAoKSA9PiBzZXROKG4gKyAxKSB9LCBgVGFwcGVkICR7bn1gKTsKfQoKO2dsb2JhbFRoaXMuX19scE1vdW50KHR5cGVvZiBBcHAgPT09ICJ1bmRlZmluZWQiID8gdW5kZWZpbmVkIDogQXBwKTsKfSkoKTsK"
+      },
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": null,
+    "final": true,
+    "text": "<script-block fallback=\"A button that counts taps.\">\nfunction App() {\n  const [n, setN] = useState(0);\n  return <Button onClick={() => setN(n + 1)}>{`Tapped ${n}`}</Button>;\n}\n</script-block>"
+  }
+}

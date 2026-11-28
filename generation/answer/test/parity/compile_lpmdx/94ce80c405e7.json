@@ -1,0 +1,49 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "children": [
+            "b1.i1"
+          ],
+          "component": "LPList_Default",
+          "id": "b1",
+          "ordered": true,
+          "start": 1
+        },
+        "b1.i1": {
+          "children": [
+            "b1.i1.p1"
+          ],
+          "component": "LPListItem_Default",
+          "id": "b1.i1"
+        },
+        "b1.i1.p1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "A"
+            }
+          ],
+          "id": "b1.i1.p1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": null,
+    "final": true,
+    "text": "<list marker=\"number\"><list-item>A</list-item></list>"
+  }
+}

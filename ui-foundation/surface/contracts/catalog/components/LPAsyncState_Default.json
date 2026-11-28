@@ -1,0 +1,81 @@
+{
+  "id": "M21",
+  "role": "foundation",
+  "name": "LPAsyncState",
+  "cn": "异步状态面板",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "action",
+  "events": "visible_50 · retry",
+  "baseCatalog": {
+    "name": "lp.async-state",
+    "wire_name": "LPAsyncState_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "loading",
+            "empty",
+            "error"
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "data-binding",
+      "live-state"
+    ],
+    "fallback": "replace_with_text"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

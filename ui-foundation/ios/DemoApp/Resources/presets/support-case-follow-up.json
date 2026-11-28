@@ -1,0 +1,460 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.05a92fd71feafa1e0b7e0f85d61d1ad9dd37006f8e17a9199478260e1135b3e5",
+  "request_id": "saved.request.05a92fd71feafa1e0b7e0f85d61d1ad9dd37006f8e17a9199478260e1135b3e5",
+  "run_id": "saved.run.05a92fd71feafa1e0b7e0f85d61d1ad9dd37006f8e17a9199478260e1135b3e5",
+  "surface_id": "widget.support-case-follow-up.d4dfc5711d",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.support-case-follow-up.d4dfc5711d",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Your case is still open, with one missed promise",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "text_05",
+              "card_06",
+              "card_19",
+              "row_28"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "children": [
+              "kicker_03",
+              "title_04"
+            ]
+          },
+          {
+            "id": "kicker_03",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_04",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_05",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v2"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_06",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "standard",
+            "children": [
+              "column_07"
+            ]
+          },
+          {
+            "id": "column_07",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_08",
+              "divider_12",
+              "text_13",
+              "text_14",
+              "text_15",
+              "text_16",
+              "text_17",
+              "text_18"
+            ]
+          },
+          {
+            "id": "row_08",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "md",
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "children": [
+              "text_09",
+              "text_10",
+              "text_11"
+            ]
+          },
+          {
+            "id": "text_09",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_10",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v4"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_11",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v5"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "divider_12",
+            "component": "LPDivider_Default",
+            "emphasis": "normal"
+          },
+          {
+            "id": "text_13",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v6"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_14",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v7"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_15",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v8"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_16",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v9"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_17",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v10"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_18",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v11"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_19",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_20"
+            ]
+          },
+          {
+            "id": "column_20",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_21",
+              "text_22",
+              "text_23",
+              "text_24",
+              "text_25",
+              "text_26",
+              "text_27"
+            ]
+          },
+          {
+            "id": "title_21",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Promise review",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_22",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v12"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_23",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v13"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_24",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v14"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_25",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v15"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_26",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v16"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_27",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v17"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "row_28",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "md",
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "children": [
+              "stat_29",
+              "stat_30"
+            ]
+          },
+          {
+            "id": "stat_29",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "/data/v18"
+            },
+            "label": "Latest line test",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "stat_30",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "/data/v19"
+            },
+            "label": "Dropouts in last 7 days",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "CS-2026-0902-5531",
+            "v1": "Your case is still open, with one missed promise",
+            "v2": "A technician fixed the line on 9 Sep, but the promised service credit has not appeared and nobody closed the case.",
+            "v3": "Pending customer",
+            "v4": "P3",
+            "v5": "Home Broadband Tier 2",
+            "v6": "Outage reported; line test failed at the fibre terminal",
+            "v7": "Escalated to Tier 2",
+            "v8": "Technician booked for 9 Sep, 2-6pm",
+            "v9": "Replaced the fibre patch cord; line test passed",
+            "v10": "Told the customer a S$15 service credit would be applied",
+            "v11": "Status changed to Pending customer",
+            "v12": "Callback within 24 hours",
+            "v13": "No outbound call logged between 3 and 5 Sep",
+            "v14": "S$15 service credit on the next bill",
+            "v15": "No credit adjustment found; the September bill is issued on 25 Sep",
+            "v16": "Whether the credit request was submitted in the billing tool",
+            "v17": "Why the case is Pending customer when no customer action was requested",
+            "v18": "pass",
+            "v19": 0
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "support-case-follow-up"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

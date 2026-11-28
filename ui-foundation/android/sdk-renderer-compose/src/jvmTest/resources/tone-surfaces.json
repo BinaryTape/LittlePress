@@ -1,0 +1,184 @@
+{
+  "contractVersion": "1.0",
+  "description": "Tinted surfaces: an LPCard_Default `tone` or an LPStack_Default `background` of `info`, `positive`, `warning` or `danger`. The surface is the theme's colour for that status (`info`, `positive`, `warning`, `danger`; the Web variables `--extend-blue`, `--pass`, `--caution`, `--error`) mixed into the opaque surface colour in sRGB, `mix` of it (each channel rounded to the nearest integer here), and a card's border is the status colour at `edgeAlpha` opacity. A light theme gets a light tint and a dark theme a dark one, so the surface's own text keeps its contrast; the text keeps its usual colour. Web draws it with `color-mix(in srgb, \u2026)` (`--tone-*-surface`, `--tone-*-edge`), Compose and SwiftUI compute it. Without a Host appearance a native renderer uses the neutral theme's colours.",
+  "mix": 0.1,
+  "edgeAlpha": 0.4,
+  "toneSurfaces": [
+    {
+      "theme": "neutral",
+      "mode": "light",
+      "tone": "info",
+      "surface": "#FFFFFF",
+      "base": "#3B6FD4",
+      "expect": {
+        "background": "#EBF1FB",
+        "border": "#3B6FD466"
+      }
+    },
+    {
+      "theme": "neutral",
+      "mode": "light",
+      "tone": "positive",
+      "surface": "#FFFFFF",
+      "base": "#2E7D4F",
+      "expect": {
+        "background": "#EAF2ED",
+        "border": "#2E7D4F66"
+      }
+    },
+    {
+      "theme": "neutral",
+      "mode": "light",
+      "tone": "warning",
+      "surface": "#FFFFFF",
+      "base": "#B45309",
+      "expect": {
+        "background": "#F8EEE6",
+        "border": "#B4530966"
+      }
+    },
+    {
+      "theme": "neutral",
+      "mode": "light",
+      "tone": "danger",
+      "surface": "#FFFFFF",
+      "base": "#D92D20",
+      "expect": {
+        "background": "#FBEAE9",
+        "border": "#D92D2066"
+      }
+    },
+    {
+      "theme": "neutral",
+      "mode": "dark",
+      "tone": "info",
+      "surface": "#1D1D1D",
+      "base": "#6F9BE8",
+      "expect": {
+        "background": "#252A31",
+        "border": "#6F9BE866"
+      }
+    },
+    {
+      "theme": "neutral",
+      "mode": "dark",
+      "tone": "positive",
+      "surface": "#1D1D1D",
+      "base": "#2E7D4F",
+      "expect": {
+        "background": "#1F2722",
+        "border": "#2E7D4F66"
+      }
+    },
+    {
+      "theme": "neutral",
+      "mode": "dark",
+      "tone": "warning",
+      "surface": "#1D1D1D",
+      "base": "#B45309",
+      "expect": {
+        "background": "#2C221B",
+        "border": "#B4530966"
+      }
+    },
+    {
+      "theme": "neutral",
+      "mode": "dark",
+      "tone": "danger",
+      "surface": "#1D1D1D",
+      "base": "#D92D20",
+      "expect": {
+        "background": "#301F1D",
+        "border": "#D92D2066"
+      }
+    },
+    {
+      "theme": "companion",
+      "mode": "light",
+      "tone": "info",
+      "surface": "#F4F1EC",
+      "base": "#2F6690",
+      "expect": {
+        "background": "#E0E3E3",
+        "border": "#2F669066"
+      }
+    },
+    {
+      "theme": "companion",
+      "mode": "light",
+      "tone": "positive",
+      "surface": "#F4F1EC",
+      "base": "#3F7A3A",
+      "expect": {
+        "background": "#E2E5DA",
+        "border": "#3F7A3A66"
+      }
+    },
+    {
+      "theme": "companion",
+      "mode": "light",
+      "tone": "warning",
+      "surface": "#F4F1EC",
+      "base": "#9A6A12",
+      "expect": {
+        "background": "#EBE4D6",
+        "border": "#9A6A1266"
+      }
+    },
+    {
+      "theme": "companion",
+      "mode": "light",
+      "tone": "danger",
+      "surface": "#F4F1EC",
+      "base": "#B3261E",
+      "expect": {
+        "background": "#EEDDD7",
+        "border": "#B3261E66"
+      }
+    },
+    {
+      "theme": "companion",
+      "mode": "dark",
+      "tone": "info",
+      "surface": "#211E1B",
+      "base": "#8FB8DA",
+      "expect": {
+        "background": "#2C2D2E",
+        "border": "#8FB8DA66"
+      }
+    },
+    {
+      "theme": "companion",
+      "mode": "dark",
+      "tone": "positive",
+      "surface": "#211E1B",
+      "base": "#93C78C",
+      "expect": {
+        "background": "#2C2F26",
+        "border": "#93C78C66"
+      }
+    },
+    {
+      "theme": "companion",
+      "mode": "dark",
+      "tone": "warning",
+      "surface": "#211E1B",
+      "base": "#E0B45E",
+      "expect": {
+        "background": "#342D22",
+        "border": "#E0B45E66"
+      }
+    },
+    {
+      "theme": "companion",
+      "mode": "dark",
+      "tone": "danger",
+      "surface": "#211E1B",
+      "base": "#F2A39B",
+      "expect": {
+        "background": "#362B28",
+        "border": "#F2A39B66"
+      }
+    }
+  ]
+}

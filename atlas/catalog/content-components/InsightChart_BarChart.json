@@ -1,0 +1,160 @@
+{
+  "id": "S42",
+  "componentType": "content",
+  "ref": "Source: <b>LPChartElements(M20)</b> · bar / axis / legend / valueLabel",
+  "desc": "柱状图用柱子比较大小，回答「哪个更大」或「几个系列在各个类目上怎么比」。只有一个系列时每个类目一根柱子；有几个系列时可以分组并排，也可以堆叠成一根。比如按渠道看一个月的花费、本期和上期按渠道的对比，或者多个渠道的月度成交额。",
+  "descEn": "A bar chart compares sizes, answering which is larger or how several series compare across categories. With one series each category gets one bar; with several, the bars sit side by side in groups or stack into one. Use it for a month's spend by channel, a this-period-versus-last-period comparison by channel, or monthly sales across several channels.",
+  "bindings": "items[records](1-20) · labelField · seriesFields(1-4) · seriesLabels · variant · orientation · unit · title · summary · caption",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "channels",
+          "component": "InsightChart_BarChart",
+          "items": {
+            "path": "/channels"
+          },
+          "labelField": "channel",
+          "seriesFields": [
+            "thisWeek",
+            "lastWeek"
+          ],
+          "seriesLabels": [
+            "This week",
+            "Last week"
+          ],
+          "unit": "orders",
+          "title": "Orders by channel",
+          "summary": "Web and App grew this week; Email fell slightly.",
+          "accessibility": {
+            "label": "Orders by channel"
+          }
+        }
+      ],
+      "data": {
+        "channels": [
+          {
+            "channel": "Web",
+            "thisWeek": 420,
+            "lastWeek": 380
+          },
+          {
+            "channel": "App",
+            "thisWeek": 610,
+            "lastWeek": 540
+          },
+          {
+            "channel": "Email",
+            "thisWeek": 150,
+            "lastWeek": 170
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "图表的数据，一行一条记录，按给定顺序画。每条记录有一个名字字段（见 `labelField`）和数字字段（见 `seriesFields`）。数字必须是 JSON 数字，写成字符串的数字算缺值。",
+        "en": "The chart data: one record per row, drawn in the order given. Each record has a name field (see `labelField`) and number fields (see `seriesFields`). Values must be JSON numbers; a number written as a string counts as missing."
+      },
+      "labelField": {
+        "zh": "记录里当作类目名的字段名。这个字段为空时显示 `Row N`。",
+        "en": "The record field used as the category name. When that field is empty, `Row N` is shown.",
+        "default": "label"
+      },
+      "seriesFields": {
+        "zh": "要画的数字字段名，每个字段是一个系列，顺序决定颜色和虚线。必须写，至少一个：JSON 对象里字段的先后并不可靠（各平台、各种存储解析出来的顺序不一样），所以渲染器从不自己去找数字字段；没写或写成空列表时，三端都把整张图换成兜底内容。Widget 编译器总会写它。",
+        "en": "The number fields to draw; each field is one series, and the order picks its colour and dash. Required, with at least one entry: the order of keys in a JSON object is not reliable (platforms and storage parse it differently), so the renderers never look for number fields themselves. When it is missing or empty, all three platforms replace the whole chart with its fallback. The Widget compiler always writes it."
+      },
+      "seriesLabels": {
+        "zh": "图例里的系列名，和 `seriesFields` 一一对应。个数对不上时全部改用字段名。写了它，就算只有一个系列也会显示图例。",
+        "en": "The series names shown in the legend, one per entry in `seriesFields`. If the counts differ, the field names are shown instead. When present, a legend is drawn even for a single series."
+      },
+      "variant": {
+        "zh": "`grouped` 同一类目的几个系列并排；`stacked` 叠成一根。叠起来的柱子不在柱端标数值，改画数值轴，因为柱顶是合计，渲染器不替你算。",
+        "en": "`grouped` puts a category's series side by side; `stacked` piles them into one bar. Stacked bars never carry values on their ends and get a value axis instead, because the top of a stack is a total the renderer does not compute.",
+        "default": "grouped"
+      },
+      "orientation": {
+        "zh": "只有 `horizontal` 会强制横向。`vertical` 和不写一样，都是自动：类目超过 8 个，或类目名两行内放不下时，图仍会转成横向，每个类目占一行。",
+        "en": "Only `horizontal` forces a sideways chart. `vertical` means the same as leaving it out: automatic. With more than 8 categories, or names that do not fit in two lines, the chart still turns sideways with one row per category."
+      },
+      "unit": {
+        "zh": "单位，例如 `orders`。有图例时接在系列名后面，写成「名称 (单位)」。没有图例时，单位能不能在图上看到取决于版式和平台，例如横向图直接标数值时就看不到；所以需要单位时最好写 `seriesLabels`，让图例带上它。数值本身不带单位。",
+        "en": "The unit, such as `orders`. With a legend it follows the series names as “name (unit)”. Without one, whether the unit shows on the chart depends on layout and platform; a sideways chart with values on its bars, for example, never shows it. So when the unit matters, write `seriesLabels` so the legend carries it. Values never carry the unit."
+      },
+      "title": {
+        "zh": "图表上方的标题。不写就不显示。",
+        "en": "The heading above the chart. Nothing is drawn when it is absent."
+      },
+      "summary": {
+        "zh": "一句话说明这张图讲了什么。屏幕上不显示，只给屏幕阅读器：Web 放在隐藏数据表的标题里，Compose 和 SwiftUI 放在朗读文字的开头。",
+        "en": "One sentence on what the chart shows. It is not drawn on screen; it is for screen readers: Web puts it in the hidden data table's caption, Compose and SwiftUI at the start of the spoken text."
+      },
+      "caption": {
+        "zh": "图表下面的一行小字，比如数据来源或时间。不写就不显示。",
+        "en": "One small line under the chart, such as the data source or date. Nothing is drawn when it is absent."
+      },
+      "accessibility": {
+        "zh": "无障碍属性。三个平台都只读 `label`，作为整张图的读屏名称；不写时 Web 改用 `title`。Widget 总会写上（用标题，没有标题时是 `Data chart`）。图表换成兜底内容时，SwiftUI 不再带这个名字。",
+        "en": "Accessibility attributes. All three platforms read only `label`, as the whole chart's screen-reader name; when absent, Web uses `title`. The Widget always writes it (the title, or `Data chart` without one). When the chart falls back, SwiftUI drops this name."
+      }
+    },
+    "limits": [
+      {
+        "zh": "`grouped` 的数值能放下时直接标在柱子上：横向图总是标；竖向图只在最多 2 个系列、总共最多 8 根柱子时标；其他情况改画数值轴。",
+        "en": "`grouped` values sit directly on the bars when they fit: always on a sideways chart; on an upright one only with at most 2 series and 8 bars in all. Otherwise a value axis is drawn."
+      },
+      {
+        "zh": "某行缺某个值时，那根柱子不画，不会当成 0。",
+        "en": "A missing value draws no bar; it is never treated as 0."
+      },
+      {
+        "zh": "`stacked` 的值要 ≥ 0。Widget 编译时会拒绝负数，但数据格式本身不检查。",
+        "en": "`stacked` values must be >= 0. The Widget compiler rejects negatives, but the data shape itself does not check."
+      },
+      {
+        "zh": "Widget 怎么选图：按大小比较时默认用柱状图。各部分加起来是一个整体时用饼图，随时间看走势用折线图，部分随时间累加用面积图。只有一个系列时也用这个组件；不写 `seriesLabels` 时不画图例。",
+        "en": "How the Widget picks this chart: bar is the default for comparing sizes. Parts of one whole go to a pie, a measure over time to a line, parts adding up over time to an area. A single series also uses this component, with no legend unless `seriesLabels` is written."
+      },
+      {
+        "zh": "渲染器只画绑定进来的数值，不算百分比、合计或其他派生数；需要这些数时由接入方算好再传。",
+        "en": "The renderers draw only the bound values and never compute percentages, totals or other derived numbers; the integrator computes those and binds them."
+      },
+      {
+        "zh": "屏幕阅读器能读到每一行的全部数值：Web 用隐藏的数据表，Compose 和 SwiftUI 用一段朗读文字。行数不截断。",
+        "en": "Screen readers get every value of every row: Web through a hidden data table, Compose and SwiftUI through one spoken string. No row is cut."
+      },
+      {
+        "zh": "类目超过 8 个，或者名字太长、竖着放不下时，三个平台都把竖向柱状图改成横向，每个类目占一行。",
+        "en": "With more than 8 categories, or names too long to fit upright, all three platforms turn a vertical bar chart sideways, one row per category."
+      },
+      {
+        "zh": "类目数（`items` 的条数）按用在哪里分：Chat Widget 卡片里最多 16 个，超过时生成会要求模型把末尾几项合成一项或拆成两张图，数据刷新会被拒绝；Flow Report 里最多 20 个，也就是这里数据格式写的上限。",
+        "en": "How many categories (records in `items`) a bar chart takes depends on where it is used: a Chat Widget card shows at most 16, so generation asks the model to group the tail into one row or split the chart past that, and a data refresh is refused; a Flow Report shows up to 20, the limit this data shape states."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "单系列：三个品牌信号的强弱",
+      "titleEn": "Single series: the strength of three brand signals",
+      "note": "一个没有命名的系列，横向排列：每行一个类目、一条浅色轨道，数值标在条尾，不画图例。把方向写成横向，或者类目名太长、类目超过 8 个时，都是这个样子。",
+      "noteEn": "One unnamed series, drawn sideways: one row per category on a lightly tinted track, the value at the end of the bar, and no legend. This is how it looks when the orientation is set to horizontal, or when names are too long or there are more than 8 categories.",
+      "htmlFile": "content-components/examples/S42-0-html.html"
+    },
+    {
+      "title": "多系列分组：两个渠道的月度访问",
+      "titleEn": "Grouped series: monthly visits across two channels",
+      "note": "三行数据，两个系列；柱子贴着零线的一端是直角，只有远离零线的一端是小圆角，数值直接标在柱顶，图例写出系列名和单位。",
+      "noteEn": "Three rows, two series; each column is square where it meets the zero line and slightly rounded only at the end away from it, values sit right on top of each bar, and the legend names each series with its unit.",
+      "htmlFile": "content-components/examples/S42-1-html.html"
+    },
+    {
+      "title": "横向多系列：两个渠道按类目对比",
+      "titleEn": "Horizontal, several series: two channels side by side per category",
+      "note": "一行对应一个类目，每个系列各占一条浅色背景的轨道，数值标在轨道末尾，图例写出系列名和单位。",
+      "noteEn": "One row per category, each series on its own lightly tinted track with its value at the end; the legend names each series with its unit.",
+      "htmlFile": "content-components/examples/S42-2-html.html"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+<!DOCTYPE surface [<!ENTITY secret SYSTEM "file:///etc/passwd">]>
+<ui-surface recipe="result.summary">
+  <ui-title value="&secret;" />
+</ui-surface>

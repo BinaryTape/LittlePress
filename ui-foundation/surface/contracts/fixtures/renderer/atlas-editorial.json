@@ -1,0 +1,265 @@
+{
+  "contractVersion": "0.1",
+  "description": "Shared acceptance sample for seven Atlas editorial components, including chapter playback and a Host-controlled benefit list.",
+  "surface": {
+    "contract_version": "1.0",
+    "artifact_id": "artifact_atlas_editorial_001",
+    "request_id": "req_atlas_editorial_001",
+    "run_id": "run_atlas_editorial_001",
+    "surface_id": "atlas-editorial",
+    "revision": 0,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/littlepress-atlas",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "atlas-editorial",
+          "catalogId": "https://littlepress.ai/catalogs/littlepress-atlas",
+          "sendDataModel": true,
+          "metadata": {
+            "extensions": {
+              "littlepress": {
+                "footprint": "medium",
+                "frame": "none"
+              }
+            }
+          },
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "children": [
+                "checklist",
+                "terms",
+                "insight",
+                "chapters",
+                "sources"
+              ]
+            },
+            {
+              "id": "checklist",
+              "component": "BenefitList_ChecklistCard",
+              "heading": "Before the first trip",
+              "items": {
+                "path": "/data/checklist"
+              },
+              "summary": "Allow ten extra minutes on the last Friday of the month."
+            },
+            {
+              "id": "terms",
+              "component": "BenefitList_TermDeck",
+              "kicker": "Transit glossary",
+              "heading": "Three ways the route operates",
+              "items": {
+                "path": "/data/terms"
+              }
+            },
+            {
+              "id": "insight",
+              "component": "InsightCard_Default",
+              "variant": "warning",
+              "heading": "The last ferry still leaves first",
+              "body": "On weekdays the last ferry departs at 23:10, twenty minutes before the last N4 reaches the pier."
+            },
+            {
+              "id": "chapters",
+              "component": "LPListRow_ChapterTimeline",
+              "items": {
+                "path": "/data/chapters"
+              },
+              "showTimestamps": true,
+              "showProgress": true,
+              "progressPath": "/data/player/positionMs",
+              "itemAction": {
+                "event": {
+                  "name": "episode.seek",
+                  "context": {
+                    "episode": "night-routes",
+                    "index": -1,
+                    "chapterId": "stale",
+                    "_littlepress": {
+                      "risk": "low"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "sources",
+              "component": "SourcesPanel_Default",
+              "heading": "Sources and timetable",
+              "items": {
+                "path": "/data/sources"
+              }
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "benefits": {
+                "items": [
+                  "Buses run every thirty minutes after midnight.",
+                  "Tickets include transfers to the first morning train."
+                ],
+                "expanded": false
+              },
+              "checklist": [
+                {
+                  "label": "Save the weekday timetable",
+                  "owner": "Route planning"
+                },
+                {
+                  "label": "Check for weekend stop closures",
+                  "owner": "Service updates"
+                }
+              ],
+              "terms": [
+                {
+                  "title": "Limited stop",
+                  "body": "Stops only at the major transfer points."
+                },
+                {
+                  "title": "Request stop",
+                  "body": "Ask the driver before your stop."
+                },
+                {
+                  "title": "Timed transfer",
+                  "body": "The second bus waits for passengers from the first."
+                }
+              ],
+              "storyTerms": [
+                {
+                  "title": "Shift change",
+                  "body": "The dock crews hand over at 23:30."
+                }
+              ],
+              "storyTimeline": [
+                {
+                  "title": "First eastbound bus",
+                  "time": "23:40"
+                },
+                {
+                  "title": "Arrival at Pier 6",
+                  "time": "00:05"
+                }
+              ],
+              "chapters": [
+                {
+                  "id": "boarding",
+                  "title": "Boarding at Gantry Street",
+                  "startMs": 0
+                },
+                {
+                  "id": "shipyards",
+                  "title": "Why the shipyards needed a night bus",
+                  "startMs": 63000
+                },
+                {
+                  "title": "The ferry connection",
+                  "time": "3:11"
+                }
+              ],
+              "player": {
+                "positionMs": 41000
+              },
+              "sources": [
+                {
+                  "title": "Night Bus Service Map",
+                  "url": "transit.example/routes/night-bus"
+                },
+                {
+                  "title": "Waterfront shift schedule"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.foundation",
+      "version": "1.0.0"
+    },
+    "authoring": {
+      "id": "littlepress.atlas",
+      "version": "1.0.0"
+    }
+  },
+  "components": [
+    "BenefitList_ChecklistCard",
+    "BenefitList_TermDeck",
+    "InsightCard_Default",
+    "LPListRow_ChapterTimeline",
+    "SourcesPanel_Default"
+  ],
+  "expectedActions": [
+    {
+      "componentId": "chapters",
+      "actionKey": "itemAction",
+      "row": 0,
+      "buttonLabel": "Boarding at Gantry Street",
+      "name": "episode.seek",
+      "kind": "event",
+      "payload": {
+        "episode": "night-routes",
+        "index": 0,
+        "chapterId": "boarding"
+      },
+      "metadata": {
+        "risk": "low"
+      }
+    },
+    {
+      "componentId": "chapters",
+      "actionKey": "itemAction",
+      "row": 1,
+      "buttonLabel": "Why the shipyards needed a night bus",
+      "name": "episode.seek",
+      "kind": "event",
+      "payload": {
+        "episode": "night-routes",
+        "index": 1,
+        "chapterId": "shipyards"
+      },
+      "metadata": {
+        "risk": "low"
+      }
+    },
+    {
+      "componentId": "chapters",
+      "actionKey": "itemAction",
+      "row": 2,
+      "buttonLabel": "The ferry connection",
+      "name": "episode.seek",
+      "kind": "event",
+      "payload": {
+        "episode": "night-routes",
+        "index": 2
+      },
+      "metadata": {
+        "risk": "low"
+      }
+    }
+  ],
+  "expectedTimestamps": [
+    "0:00",
+    "1:03",
+    "3:11"
+  ],
+  "expectedProgress": [
+    true,
+    false,
+    false
+  ]
+}

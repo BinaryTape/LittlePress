@@ -1,0 +1,82 @@
+{
+  "id": "M18",
+  "componentType": "controls",
+  "ref": "Dual-mode action strip (inline / sticky footer) with themeable reactions",
+  "desc": "把几个按钮排成一行的容器。用在文末让读者分享、保存或评论，或者在卡片里放几个轻量的互动动作。",
+  "descEn": "A container that arranges several buttons in a row. Use it at the end of content to let readers share, save or comment, or place a few lightweight actions inside a card.",
+  "bindings": "actions[](enum) · counts",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "article_actions",
+          "component": "LPActionRow_Default",
+          "children": [
+            "save",
+            "share"
+          ]
+        },
+        {
+          "id": "save",
+          "component": "LPButton_Default",
+          "label": "Save",
+          "intent": "ghost",
+          "tapAction": {
+            "event": {
+              "name": "save_article",
+              "context": {
+                "articleId": {
+                  "path": "/article/id"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "share",
+          "component": "LPButton_Default",
+          "label": "Share",
+          "intent": "ink",
+          "tapAction": {
+            "event": {
+              "name": "share_article",
+              "context": {
+                "articleId": {
+                  "path": "/article/id"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "data": {
+        "article": {
+          "id": "story-381"
+        }
+      }
+    },
+    "props": {
+      "children": {
+        "zh": "这一行里的按钮，通常是几个 LPButton 组件。写出它们的子组件 id。",
+        "en": "The buttons in this row, usually several LPButton components. Write their child component ids."
+      }
+    },
+    "limits": [
+      {
+        "zh": "这个容器只负责排列按钮，本身没有动作；按钮的点按、计数和反应图标都由里面的按钮组件决定。",
+        "en": "This container only arranges buttons and has no behaviour of its own. The buttons inside decide what happens when tapped, and display their own counts and reaction icons."
+      },
+      {
+        "zh": "按钮的对齐方式按平台和场景而定：Compose 和 SwiftUI 总是靠右对齐；Web 在聊天 Widget 里靠右，其他地方靠左。宽度不超过 340 时，Web 和 Compose 把按钮竖着堆放并拉满宽度，SwiftUI 放不下时也竖排并靠右对齐。",
+        "en": "Button alignment depends on the platform and context. Compose and SwiftUI always align right; Web aligns right in a chat Widget but left elsewhere. At 340 wide or less, Web and Compose stack buttons vertically across the full width, and SwiftUI stacks them vertically aligned right when they do not fit."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "内联形态",
+      "titleEn": "Inline form",
+      "htmlFile": "foundation-guidance/examples/M18-0-html.html"
+    }
+  ]
+}

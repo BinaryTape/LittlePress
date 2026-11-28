@@ -1,0 +1,78 @@
+{
+  "id": "M33",
+  "role": "foundation",
+  "name": "LPCodeBlock",
+  "cn": "代码块",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "text_section",
+  "events": "visible_50",
+  "baseCatalog": {
+    "name": "lp.code-block",
+    "wire_name": "LPCodeBlock_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_+#.-]{1,32}$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "tokens": {
+          "type": "array",
+          "maxItems": 8000,
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "keyword",
+                  "string",
+                  "number",
+                  "comment",
+                  "function",
+                  "type",
+                  "variable",
+                  "operator",
+                  "punctuation",
+                  "plain"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "kind"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "streaming": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "scrollable-horizontal",
+      "text-selection",
+      "copy"
+    ],
+    "fallback": "replace_with_text"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

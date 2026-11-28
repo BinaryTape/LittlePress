@@ -1,0 +1,20 @@
+{
+  "upstream": "https://github.com/google/A2UI",
+  "commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+  "fetchedAt": "2026-08-27",
+  "protocolVersion": "1.0",
+  "mediaType": "application/a2ui+json",
+  "files": {
+    "agent_capabilities.json": "86318a04b2fda504bededba936880e1d9cd5bcbb856b6aac6377f60e0426fbe9",
+    "agent_to_renderer.json": "468c8e544dbe0b02d5d5586ebcdca399ecfa6d07a7b875d887089ce3bd2df160",
+    "agent_to_renderer_list.json": "3d3fef882fe5cc22932d3a91713defaeeb329126200954c06bf9f2c56df51c56",
+    "agent_to_renderer_list_wrapper.json": "e306af2521e731db673415115d55b3d0e66453945c071e34298b4cb1dff88014",
+    "catalog_definition.json": "a41e8b4dfa9a88377e6563f578222eee16642d22bbbc7e47d117dba8e9143be2",
+    "common_types.json": "169ff987a7f8fb93a040ca33352ae4aeb684ff9742bff8cf5925b5cd2612e7d8",
+    "renderer_capabilities.json": "923293ac283424ca08b68a951bc110f8885350baf4c8a9cb678c1647f0b22b3b",
+    "renderer_data_model.json": "be0890fce16c10f903bd30808e0ec012c7766212fb95c983319db73faac485eb",
+    "renderer_to_agent.json": "b23e1ca3e311f20d8a3b48620f4ca2e13a4188acd55de973075db421a0ed7e69",
+    "renderer_to_agent_list.json": "98899d7d16222207af3bfd9aab12aa7b8f68dc8b5267dcf76d867236235ec5d8",
+    "renderer_to_agent_list_wrapper.json": "a0dbcaf2340def4485c287c19888aa81041ddee75e5717129457d4a39fbcc593"
+  }
+}

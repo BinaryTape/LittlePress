@@ -1,0 +1,37 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "artifact_invalid_catalog_001",
+  "request_id": "req_invalid_catalog_001",
+  "run_id": "run_invalid_catalog_001",
+  "surface_id": "surface_invalid_catalog_001",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/catalogs/base",
+    "version": "0.1"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "surface_invalid_catalog_001",
+        "catalogId": "https://example.com/catalogs/other",
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.text"
+          }
+        ]
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.foundation",
+    "version": "0.0.1"
+  }
+}

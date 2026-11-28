@@ -1,0 +1,28 @@
+LittlePress UI Foundation
+Copyright 2026 The LittlePress Authors
+
+Licensed under the Apache License, Version 2.0; see LICENSE.
+
+Third-party material in this module keeps its own licence:
+
+- Lucide icons. The icon geometry generated into the Web renderer
+  (`typescript/packages/renderer-web/src/core/iconNodes.generated.ts`) and the icon
+  catalogue (`contracts/catalog/generated/icon-assets.json`) is derived from
+  lucide-react 1.33.0. Copyright (c) 2026 Lucide Icons and Contributors.
+  ISC License. 115 of the icons are derived from the Feather project,
+  Copyright (c) 2013-present Cole Bemis, MIT License. Both licences are in
+  typescript/packages/renderer-web/licenses/LUCIDE-LICENSE.txt.
+
+- A2UI (Agent-to-UI) protocol schema. The pinned v1.0 candidate schema and
+  protocol metadata under python/src/littlepress_foundation/contracts/a2ui/
+  (commit 05437cb7) are Copyright Google LLC, licensed under the Apache License,
+  Version 2.0; see licenses/APACHE-2.0.txt.
+
+- QuickJS (Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon),
+  quickjs-emscripten 0.32.0 (Copyright (c) 2019-2024 Jake Teton-Landis),
+  Preact 11.2.0 (Copyright (c) 2015-present Jason Miller) and three.js 0.187.0
+  (Copyright 2010-2026 three.js authors), all MIT License. They are bundled in
+  the program runtimes under ui-foundation/aegis/spec/runtime/ in the LittlePress repository,
+  whose NOTICE files reproduce
+  the licences, and QuickJS also in the Web renderer, whose licences are in
+  typescript/packages/renderer-web/licenses/.

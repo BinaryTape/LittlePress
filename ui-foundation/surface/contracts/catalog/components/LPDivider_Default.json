@@ -1,0 +1,44 @@
+{
+  "id": "M13",
+  "role": "foundation",
+  "name": "LPDivider",
+  "cn": "规则线",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "text_section",
+  "baseCatalog": {
+    "name": "lp.divider",
+    "wire_name": "LPDivider_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "emphasis": {
+          "enum": [
+            "normal",
+            "strong"
+          ]
+        },
+        "spacing": {
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ]
+        }
+      },
+      "required": [
+        "emphasis"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "layout"
+    ],
+    "fallback": "hide"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

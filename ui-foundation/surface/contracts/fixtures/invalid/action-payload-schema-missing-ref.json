@@ -1,0 +1,66 @@
+{
+  "contract_version": "1.0",
+  "request_id": "req_restaurant_001",
+  "actions": {
+    "allowed": [
+      {
+        "name": "reservation.slot.select",
+        "label": "Choose time",
+        "risk": "low",
+        "loading_behavior": "component",
+        "invokes_model": false,
+        "payload_schema": {
+          "type": "object",
+          "x-littlepress-validation": "host",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/missing"
+            }
+          },
+          "required": [
+            "item_id"
+          ],
+          "additionalProperties": false
+        },
+        "payload_bindings": {
+          "item_id": {
+            "source": "item",
+            "path": "/id"
+          }
+        }
+      }
+    ],
+    "required": [
+      "reservation.slot.select"
+    ]
+  },
+  "locale": "en-SG",
+  "footprint": "medium",
+  "state": "success",
+  "chrome": {
+    "frame": "card",
+    "section_dividers": "subtle",
+    "item_dividers": "inset"
+  },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/base",
+      "version": "0.1"
+    },
+    "capabilities": []
+  },
+  "question": "Show the available dinner times and let the user select one.",
+  "instructions": "Find a quiet table for two tomorrow night.",
+  "data": {
+    "title": "Three dinner times are available",
+    "items": [
+      {
+        "id": "slot_1945_main",
+        "title": "19:45",
+        "meta": "Dining room"
+      }
+    ]
+  }
+}

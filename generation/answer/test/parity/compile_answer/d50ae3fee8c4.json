@@ -1,0 +1,269 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [
+        {
+          "code": "invalid_attribute",
+          "message": "line 1, column 1: <button> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (toggle)",
+          "path": "/answer"
+        },
+        {
+          "code": "invalid_attribute",
+          "message": "line 3, column 1: <checkbox> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (name)",
+          "path": "/answer"
+        },
+        {
+          "code": "invalid_attribute",
+          "message": "line 5, column 1: <text> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (visible)",
+          "path": "/answer"
+        },
+        {
+          "code": "invalid_payload",
+          "message": "line 15, column 1: <form> has a payload its action's payload_schema refuses; its text is shown instead (payload: required)",
+          "path": "/answer"
+        },
+        {
+          "code": "invalid_attribute",
+          "message": "line 17, column 1: <checkbox> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (visible)",
+          "path": "/answer"
+        },
+        {
+          "code": "invalid_attribute",
+          "message": "line 19, column 1: <checkbox> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (name)",
+          "path": "/answer"
+        }
+      ],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4",
+                  "b5",
+                  "b6",
+                  "b7"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Toggle 1"
+                  }
+                ],
+                "id": "b1",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Field C"
+                  }
+                ],
+                "id": "b2",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Shown 0"
+                  }
+                ],
+                "id": "b3",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b4.e1"
+                ],
+                "component": "LPForm_Default",
+                "disabled": false,
+                "id": "b4",
+                "submitAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "guest": {
+                        "path": "/data/e"
+                      }
+                    },
+                    "name": "book"
+                  }
+                },
+                "submitLabel": "Send"
+              },
+              {
+                "component": "LPInputField_Default",
+                "disabled": false,
+                "fieldId": "guest",
+                "id": "b4.e1",
+                "inputType": "text",
+                "label": "Field D",
+                "required": false,
+                "validation": "none",
+                "value": {
+                  "path": "/data/e"
+                },
+                "valuePath": "/data/e"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Field A"
+                  }
+                ],
+                "id": "b5",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Field B"
+                  }
+                ],
+                "id": "b6",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Send"
+                  }
+                ],
+                "id": "b7",
+                "role": "body"
+              }
+            ],
+            "dataModel": {
+              "data": {
+                "e": ""
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "ans"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "container",
+        "name": "book_trip",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "city": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "nights": {
+              "type": "integer"
+            },
+            "notes": {
+              "type": "string"
+            },
+            "seat": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "date"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "book",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "guest": {
+              "type": "string"
+            },
+            "other": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "guest"
+          ],
+          "type": "object"
+        },
+        "risk": "low"
+      }
+    ],
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": {
+      "c": {}
+    },
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "<button toggle=\"/data/c\">Toggle 1</button>\n\n<checkbox bind=\"/data/e\" label=\"Field C\" name=\"1bad\"/>\n\n<text visible=\"/data/e\">Shown 0</text>\n\n<form action=\"book\">\n\n<input bind=\"/data/e\" name=\"guest\" label=\"Field D\"/>\n\n<button submit>Send</button>\n\n</form>\n\n<form action=\"book\" submitLabel=\"Book\">\n\n<checkbox bind=\"/data/c/d\" name=\"guest\" visible=\"/data/e\" label=\"Field A\"/>\n\n<checkbox bind=\"/data/a/b\" name=\"other\" label=\"Field B\" name=\"1bad\"/>\n\n<button submit>Send</button>\n\n</form>",
+    "surface_id": "ans",
+    "widget_messages": null
+  }
+}

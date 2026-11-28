@@ -1,0 +1,81 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "children": [
+            "b1.p1"
+          ],
+          "columns": 2,
+          "component": "LPGrid_Default",
+          "gap": "md",
+          "id": "b1",
+          "minItemWidth": "medium"
+        },
+        "b1.p1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "A"
+            }
+          ],
+          "id": "b1.p1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [
+        {
+          "code": "misplaced_tag",
+          "message": "line 2, column 1: <flow-item> is not allowed in this place; its text is shown instead",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      }
+    ],
+    "data": {
+      "insecure": "http://example.com/a.png",
+      "plans": [
+        {
+          "chart": "https://example.com/chart.png",
+          "name": "A"
+        }
+      ]
+    },
+    "final": true,
+    "format": "lp-mdx",
+    "text": "<grid>\n<flow-item><text>A</text></flow-item>\n</grid>"
+  }
+}

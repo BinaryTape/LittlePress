@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "atlas-business-sources-v3",
+  "navigation": "lab/navigation.json",
+  "widget": "widget/index.json",
+  "manifests": [
+    "foundation-guidance/sources.json",
+    "content-components/sources.json",
+    "long-form/content/sources.json",
+    "long-form/report/sources.json"
+  ],
+  "browseNavigation": "navigation.json"
+}

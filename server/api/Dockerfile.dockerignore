@@ -1,0 +1,26 @@
+# Paths here are relative to the repository root, because that is the build context.
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/*.pyc
+**/.DS_Store
+.git
+.env
+.env.*
+**/build/
+tmp/
+docs/
+playground/
+integrations/
+renderer-*/
+server/infra/
+**/tests/
+# Build outputs the aegis-check stage makes again. A copy from the host (built for another OS, or
+# stale) must never stand in for them or hide a build that fails in the image.
+generation/aegis-check/dist/
+ui-foundation/aegis/runtime/dist/
+ui-foundation/aegis/runtime/assets/
+ui-foundation/surface/typescript/packages/*/dist/

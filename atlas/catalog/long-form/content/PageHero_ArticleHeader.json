@@ -1,0 +1,131 @@
+{
+  "id": "S1",
+  "componentType": "blocks",
+  "ref": "Article title, introduction, byline, and optional media",
+  "desc": "长文的页头：标题上方的一行小字、一条细线、大标题、导语和署名，可以带音频入口和图片。一页最多用一个。可以用在品牌深度长文的开篇、研究报告或观点文章的页头，或者带音频入口的播客节目附注页头。",
+  "descEn": "The header of a long-form piece: a small line of text above the title, a thin divider line, a large title, a dek, and a byline, with an optional audio entry point and image. At most one per page. Use it for the opening of a branded in-depth article, the header of a research report or opinion piece, or a podcast show-notes header with an audio pill.",
+  "bindings": "kicker · title · dek · byline · audio? ← /data/hero",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "hero",
+          "component": "PageHero_ArticleHeader",
+          "kicker": "Weekly briefing",
+          "title": {
+            "path": "/hero/title"
+          },
+          "dek": {
+            "path": "/hero/dek"
+          },
+          "byline": {
+            "path": "/hero/byline"
+          },
+          "audioLabel": "18 min listen",
+          "playAction": {
+            "event": {
+              "name": "play_episode",
+              "context": {
+                "episodeId": "ep-42"
+              }
+            }
+          }
+        }
+      ],
+      "data": {
+        "hero": {
+          "title": "Why cities are rethinking parking",
+          "dek": "Three cities removed street spaces. Here is what happened next.",
+          "byline": "By Maya Chen"
+        }
+      }
+    },
+    "props": {
+      "title": {
+        "zh": "整页的大标题，用刊头专属的 display 字号。",
+        "en": "The page title, set in the display size only the masthead uses."
+      },
+      "kicker": {
+        "zh": "标题上方的一行小字，比如栏目名。不写就不显示。",
+        "en": "A small line of text above the title, such as the section name. Nothing is drawn when it is absent."
+      },
+      "dek": {
+        "zh": "标题下面的一两句导读。不写就不显示。",
+        "en": "One or two lines under the title that say what the piece is about. Nothing is drawn when it is absent."
+      },
+      "byline": {
+        "zh": "署名行，比如作者或主持人。",
+        "en": "The byline, such as the author or host."
+      },
+      "audioLabel": {
+        "zh": "署名旁边带 ▶ 的小胶囊，一般写时长。它只是文字，点不了；播放要用 `playAction`。",
+        "en": "A small ▶ pill beside the byline, usually the duration. It is text only and cannot be tapped; use `playAction` for playback."
+      },
+      "media": {
+        "zh": "署名下面的一张图，3:2 比例。要写 `alt`；没有 `url` 或图片加载失败时，显示带 `alt` 文字的色块。",
+        "en": "One image under the byline, at 3:2. It needs `alt`; without a `url`, or when the image fails to load, a tinted block with the `alt` text is shown."
+      },
+      "playAction": {
+        "zh": "写了就在底部显示「Play episode」按钮，点按时触发这个动作。",
+        "en": "When present, a “Play episode” button appears at the bottom and fires this action."
+      },
+      "shareAction": {
+        "zh": "写了就在底部显示「Share」按钮，点按时触发这个动作。",
+        "en": "When present, a “Share” button appears at the bottom and fires this action."
+      },
+      "primaryAction": {
+        "zh": "可以设置，但 Web 不读取它，写了也不会显示。",
+        "en": "You can set this, but Web does not read it, so nothing is drawn."
+      },
+      "tapAction": {
+        "zh": "可以设置，但 Web 不读取它，写了也不会显示。",
+        "en": "You can set this, but Web does not read it, so nothing is drawn."
+      },
+      "caption": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "label": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      }
+    },
+    "limits": [
+      {
+        "zh": "Web、Compose 和 SwiftUI 都能渲染文章页头。Atlas 的「全部」提供预览。当前生成流程不会输出这个组件。",
+        "en": "The article header renders on Web, Compose and SwiftUI. Preview it in Atlas under All. Current generation flows do not emit this component."
+      },
+      {
+        "zh": "两个按钮的文字固定是英文「Play episode」和「Share」，现在没有属性可以改。",
+        "en": "The two button labels are fixed English text, “Play episode” and “Share”; no property changes them today."
+      },
+      {
+        "zh": "设计上一页最多一个刊头，渲染器不会检查。",
+        "en": "By design a page has at most one masthead; the renderer does not check this."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "五段式刊头",
+      "titleEn": "Five-part masthead",
+      "note": "结合了一条细分隔线和一段导语；切换右上角的 Style 控件可以比较衬线字体和无衬线字体两种排版策略的差异。",
+      "noteEn": "Combines a single thin divider line with a dek; switch the Style control in the top right to compare the serif and sans-serif typography strategies.",
+      "htmlFile": "long-form/content/examples/S1-0-html.html"
+    },
+    {
+      "title": "简洁版本，带音频入口",
+      "titleEn": "Minimal variant, with an audio entry point",
+      "note": "省略了导语和细分隔线；带 ▶ 图标的小胶囊让页头同时兼作播客入口。",
+      "noteEn": "Drops the dek and the divider line; the small pill with a play icon lets the header double as a podcast entry point.",
+      "htmlFile": "long-form/content/examples/S1-1-html.html"
+    },
+    {
+      "title": "压力测试：超长标题加中英文混排",
+      "titleEn": "Stress test: an overlong title with mixed Chinese and English",
+      "note": "这是经过设计审核确认的做法：标题最多显示两行，超出会自动换行而不是被截断；音频胶囊缺失时，署名这一行的信息会跟着收缩。",
+      "noteEn": "Adopted after a design review: the title wraps within its two-line limit instead of being cut off; the byline row shrinks when the audio pill is absent.",
+      "htmlFile": "long-form/content/examples/S1-2-html.html"
+    }
+  ]
+}

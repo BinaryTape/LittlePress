@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "reports": [
+    {
+      "id": "field-ops-1",
+      "title": {
+        "en": "Field Service: Current Week Revenue Forecast",
+        "zh": "现场服务：本周营收预期"
+      }
+    },
+    {
+      "id": "marketing-profit-conflict",
+      "title": {
+        "en": "Sales rose, but paid ads pulled contribution profit down",
+        "zh": "销售增长，但付费广告拖低了贡献利润"
+      }
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "id": "S17",
+  "family": "InsightChart",
+  "role": "variant",
+  "name": "QuadrantMap",
+  "cn": "象限图",
+  "type": "semantic",
+  "cluster": "b",
+  "archetype": "data_viz",
+  "printSize": {
+    "mode": "fixed",
+    "footprints": [
+      {
+        "id": "w3r4",
+        "colSpan": 3,
+        "rowSpan": 4,
+        "textBudget": {
+          "axisLabel": 1,
+          "pointLabel": 1,
+          "zoneLabel": 1,
+          "caption": 2,
+          "totalLines": 5
+        }
+      },
+      {
+        "id": "w4r3",
+        "colSpan": 4,
+        "rowSpan": 3,
+        "textBudget": {
+          "axisLabel": 1,
+          "pointLabel": 1,
+          "zoneLabel": 1,
+          "caption": 2,
+          "totalLines": 5
+        }
+      },
+      {
+        "id": "w6r3",
+        "colSpan": 6,
+        "rowSpan": 3,
+        "textBudget": {
+          "axisLabel": 1,
+          "pointLabel": 1,
+          "zoneLabel": 1,
+          "caption": 2,
+          "totalLines": 5
+        }
+      },
+      {
+        "id": "w8r3",
+        "colSpan": 8,
+        "rowSpan": 3,
+        "textBudget": {
+          "axisLabel": 1,
+          "pointLabel": 1,
+          "zoneLabel": 1,
+          "caption": 2,
+          "totalLines": 5
+        }
+      },
+      {
+        "id": "w12r3",
+        "colSpan": 12,
+        "rowSpan": 3,
+        "textBudget": {
+          "axisLabel": 1,
+          "pointLabel": 1,
+          "zoneLabel": 1,
+          "caption": 2,
+          "totalLines": 5
+        }
+      }
+    ],
+    "clamp": {
+      "axisLabel": 1,
+      "pointLabel": 1,
+      "zoneLabel": 1,
+      "caption": 2
+    },
+    "note": "The quadrant map draws into the remaining height of its fixed box while reserving axis labels, point labels, target zone, and caption. 3 columns keep 4 module rows; 4-12 columns use 3 module rows. Up to 8 points share the same plot without growing height; point labels clamp to 1 line."
+  },
+  "events": "visible_50",
+  "contract": {
+    "properties": {
+      "accessibility": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "heading": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "labelField": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "series": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "seriesFields": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "seriesLabels": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "summary": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "unit": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "variant": {
+        "type": "string",
+        "enum": [
+          "scatter",
+          "quadrant"
+        ]
+      }
+    },
+    "required": [
+      "component",
+      "seriesFields"
+    ],
+    "dataShapes": {
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 24,
+        "items": {
+          "type": "object"
+        }
+      },
+      "seriesFields": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 3,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "seriesLabels": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 3,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "id": "M20",
+  "componentType": "content",
+  "desc": "用于展示图表数据。提供一组「标签 + 数值」的数据行，加上一句总结或结论。如何绘制图表由渲染器决定，数据本身只包含值，不能包含坐标、绘图路径或样式信息。",
+  "descEn": "For displaying chart data. Provides a set of \"label + value\" data rows plus a one-sentence summary or takeaway. The renderer decides how to draw the chart; the data contains only values, not coordinates, paths or styling.",
+  "bindings": "series[] · axisLabels? · valueLabels? · highlight? · summary · source/asOf",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "visits",
+          "component": "LPChartElements_Default",
+          "values": {
+            "path": "/visits"
+          },
+          "summary": "Visits peaked on Wednesday."
+        }
+      ],
+      "data": {
+        "visits": [
+          {
+            "label": "Mon",
+            "value": 120
+          },
+          {
+            "label": "Tue",
+            "value": 140
+          },
+          {
+            "label": "Wed",
+            "value": 210
+          }
+        ]
+      }
+    },
+    "props": {
+      "values": {
+        "zh": "数据行的绑定，每行一个对象，通常是 `label` 加 `value`。",
+        "en": "The binding for the data rows: one object per row, usually `label` and `value`."
+      },
+      "summary": {
+        "zh": "一句话结论，显示在数据上方，也是读不了图时的文字说明。",
+        "en": "A one-sentence takeaway shown above the data, and the text for anyone who cannot read a chart."
+      }
+    },
+    "limits": [
+      {
+        "zh": "三个平台目前都不画图形，只把每行列成「标签: 数值」文字。",
+        "en": "No platform draws a chart yet; each row is listed as \"label: value\" text."
+      },
+      {
+        "zh": "一行有多个数字字段时，Web 列成「字段=数值」；Compose 和 SwiftUI 只显示 `value`。",
+        "en": "When a row carries several numeric fields, Web lists them as \"field=value\"; Compose and SwiftUI show only `value`."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "全部元素 · 柱线组合",
+      "titleEn": "All elements · bar + line combo",
+      "note": "柱=实际值;线与点=目标值;横纵轴、刻度、分类与直接数值同时出现",
+      "noteEn": "Bars are the actual values; the line and dots are the targets. Axes, ticks, categories and direct values all appear together.",
+      "htmlFile": "foundation-guidance/examples/M20-0-html.html"
+    }
+  ]
+}

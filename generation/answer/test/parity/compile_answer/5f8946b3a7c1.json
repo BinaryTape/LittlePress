@@ -1,0 +1,217 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "sources"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Revenue rose 14% "
+                  },
+                  {
+                    "cite": {
+                      "index": 1,
+                      "sourceId": "s1",
+                      "sources": {
+                        "path": "/answer/sources"
+                      }
+                    },
+                    "text": "[1]"
+                  },
+                  {
+                    "text": " at "
+                  },
+                  {
+                    "entity": {
+                      "entities": {
+                        "path": "/answer/entities"
+                      },
+                      "entityId": "e1"
+                    },
+                    "text": "Acme Corp"
+                  }
+                ],
+                "id": "b1",
+                "role": "body",
+                "streaming": true
+              },
+              {
+                "component": "SourcesPanel_Default",
+                "id": "sources",
+                "itemAction": {
+                  "functionCall": {
+                    "args": {
+                      "url": {
+                        "path": "url"
+                      }
+                    },
+                    "call": "openUrl"
+                  }
+                },
+                "items": {
+                  "path": "/answer/sources"
+                }
+              }
+            ],
+            "dataModel": {
+              "answer": {
+                "entities": {
+                  "e1": {
+                    "category": "Company",
+                    "fields": [
+                      {
+                        "label": "HQ",
+                        "value": "San Francisco"
+                      },
+                      {
+                        "label": "Founded",
+                        "value": "2014"
+                      }
+                    ],
+                    "id": "e1",
+                    "imageUrl": "https://cdn.acme.example/logo.png",
+                    "name": "Acme Corp",
+                    "subtitle": "NASDAQ: ACME",
+                    "url": "https://acme.example/about"
+                  }
+                },
+                "sources": [
+                  {
+                    "excerpt": "Revenue grew 14% year over year.",
+                    "faviconUrl": "https://investor.acme.example/favicon.png",
+                    "id": "s1",
+                    "index": 1,
+                    "kind": "web",
+                    "site": "Acme IR",
+                    "title": "Q4 Earnings Report",
+                    "url": "https://investor.acme.example/q4"
+                  }
+                ]
+              },
+              "runtimeState": {
+                "answerState": "streaming"
+              }
+            },
+            "surfaceId": "surface.cite-test"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "data": null,
+    "done": false,
+    "entities": [
+      {
+        "category": "Company",
+        "fields": [
+          {
+            "label": "HQ",
+            "value": "San Francisco"
+          },
+          {
+            "label": "Founded",
+            "value": "2014"
+          }
+        ],
+        "id": "e1",
+        "image_url": "https://cdn.acme.example/logo.png",
+        "name": "Acme Corp",
+        "subtitle": "NASDAQ: ACME",
+        "url": "https://acme.example/about"
+      },
+      {
+        "category": "Transit",
+        "fields": null,
+        "id": "e2",
+        "image_url": null,
+        "name": "Kyoto Station",
+        "subtitle": "Central rail hub",
+        "url": null
+      },
+      {
+        "category": "Other",
+        "fields": null,
+        "id": "e3",
+        "image_url": null,
+        "name": "Unused Entity",
+        "subtitle": null,
+        "url": null
+      }
+    ],
+    "format": "lp-mdx",
+    "markdown": "Revenue rose 14% <cite source=\"s1\"/> at <entity id=\"e1\">Acme</entity> <cite source=\"s2,s1\"/",
+    "sources": [
+      {
+        "excerpt": "Revenue grew 14% year over year.",
+        "favicon_url": "https://investor.acme.example/favicon.png",
+        "file_name": null,
+        "id": "s1",
+        "kind": "web",
+        "line_end": null,
+        "line_start": null,
+        "path": null,
+        "preview": null,
+        "preview_start_line": null,
+        "site": "Acme IR",
+        "title": "Q4 Earnings Report",
+        "url": "https://investor.acme.example/q4"
+      },
+      {
+        "excerpt": null,
+        "favicon_url": null,
+        "file_name": null,
+        "id": "s2",
+        "kind": "web",
+        "line_end": null,
+        "line_start": null,
+        "path": null,
+        "preview": null,
+        "preview_start_line": null,
+        "site": "Market Wire",
+        "title": "Market Wire Brief",
+        "url": "https://wire.example/brief"
+      },
+      {
+        "excerpt": null,
+        "favicon_url": null,
+        "file_name": null,
+        "id": "s3",
+        "kind": "web",
+        "line_end": null,
+        "line_start": null,
+        "path": null,
+        "preview": null,
+        "preview_start_line": null,
+        "site": "Unused",
+        "title": "Unused Source",
+        "url": "https://unused.example/report"
+      }
+    ],
+    "surface_id": "surface.cite-test",
+    "widget_messages": null
+  }
+}

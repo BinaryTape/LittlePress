@@ -1,0 +1,207 @@
+{
+  "id": "M22",
+  "role": "foundation",
+  "name": "LPInputField",
+  "cn": "受控输入字段",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "action",
+  "events": "input_change(Host) · validation_error",
+  "baseCatalog": {
+    "name": "lp.input-field",
+    "wire_name": "LPInputField_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "fieldId": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,79}$"
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        },
+        "valuePath": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "inputType": {
+          "enum": [
+            "text",
+            "email",
+            "tel",
+            "url",
+            "number",
+            "date",
+            "textarea",
+            "time",
+            "datetime-local",
+            "password"
+          ]
+        },
+        "validation": {
+          "enum": [
+            "none",
+            "email",
+            "url",
+            "phone-e164",
+            "phone-sg",
+            "phone-cn",
+            "phone-us",
+            "phone-gb",
+            "iso-date",
+            "number",
+            "integer",
+            "host"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "placeholder": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "hint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "leadingIcon": {
+          "enum": [
+            "calendar",
+            "check",
+            "chevron-right",
+            "circle-check",
+            "circle-x",
+            "clock",
+            "info",
+            "link",
+            "mail",
+            "map-pin",
+            "phone",
+            "search",
+            "triangle-alert"
+          ]
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 12
+        },
+        "min": {
+          "type": "string"
+        },
+        "max": {
+          "type": "string"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "step": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "fieldId",
+        "value",
+        "valuePath",
+        "inputType",
+        "validation",
+        "required",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "data-binding",
+      "form-input"
+    ],
+    "fallback": "fail_surface"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

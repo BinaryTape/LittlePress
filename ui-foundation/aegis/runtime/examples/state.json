@@ -1,0 +1,11 @@
+{
+  "revision": 0,
+  "inputs": {
+    "devices": [
+      {"id": "device-A", "label": "Device A"},
+      {"id": "device-B", "label": "Device B"},
+      {"id": "device-C", "label": "Device C"}
+    ],
+    "selectedDeviceId": "device-A"
+  }
+}

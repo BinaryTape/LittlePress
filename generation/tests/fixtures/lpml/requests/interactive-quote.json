@@ -1,0 +1,48 @@
+{
+  "contract_version": "1.0",
+  "request_id": "req_interactive_quote_001",
+  "actions": {
+    "allowed": [],
+    "required": []
+  },
+  "locale": "zh-CN",
+  "footprint": "medium",
+  "state": "success",
+  "chrome": {
+    "frame": "card",
+    "section_dividers": "subtle",
+    "item_dividers": "none"
+  },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/base",
+      "version": "0.1"
+    },
+    "capabilities": [
+      "local-calculation-v1"
+    ]
+  },
+  "question": "按数量和折扣计算报价。",
+  "data": {
+    "quote": {
+      "unit_price_minor": 2900,
+      "currency": "CNY"
+    },
+    "form": {
+      "quantity": "10",
+      "discount_bps": "10000"
+    },
+    "discount_options": [
+      {
+        "value": "10000",
+        "label": "不打折"
+      },
+      {
+        "value": "9000",
+        "label": "九折"
+      }
+    ]
+  }
+}

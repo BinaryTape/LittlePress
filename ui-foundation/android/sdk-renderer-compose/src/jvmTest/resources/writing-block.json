@@ -1,0 +1,199 @@
+{
+  "description": "The rendered WritingBlock and its Copy action use the same subject, paragraphs and list. The copy contains the UTF-8 text below, with LF line endings.",
+  "answer": "<writing-block variant=\"email\" subject=\"差旅安排 ✈️\">\n\nHello **team**,\nHere is the plan.\n\n3. Book `Kyoto`\n4. Review the [schedule](https://example.test/calendar)\n\n<button copy=\"not a control\">Draft text</button>\n\n</writing-block>",
+  "copyText": "差旅安排 ✈️\n\nHello team,\nHere is the plan.\n\n3. Book Kyoto\n4. Review the schedule\n\n<button copy=\"not a control\">Draft text</button>",
+  "surface": {
+    "contract_version": "1.0",
+    "artifact_id": "answer.268fc1937dc9a9b705d99363fb4c036e",
+    "request_id": "writing-fixture",
+    "run_id": "compile.268fc1937dc9a9b705d99363fb4c036e",
+    "surface_id": "answer.writing",
+    "revision": 1,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "answer.writing",
+          "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "b1"
+              ]
+            },
+            {
+              "id": "b1",
+              "component": "LPCard_Default",
+              "tone": "default",
+              "padding": "standard",
+              "children": [
+                "b1.h1",
+                "b1.d1",
+                "b1.p1",
+                "b1.l1",
+                "b1.p2",
+                "b1.u1"
+              ]
+            },
+            {
+              "id": "b1.p1",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "Hello "
+                },
+                {
+                  "text": "team",
+                  "marks": [
+                    "bold"
+                  ]
+                },
+                {
+                  "text": ",\nHere is the plan."
+                }
+              ]
+            },
+            {
+              "id": "b1.l1",
+              "component": "LPList_Default",
+              "ordered": true,
+              "children": [
+                "b1.l1.i1",
+                "b1.l1.i2"
+              ],
+              "start": 3
+            },
+            {
+              "id": "b1.l1.i1",
+              "component": "LPListItem_Default",
+              "children": [
+                "b1.l1.i1.p1"
+              ]
+            },
+            {
+              "id": "b1.l1.i1.p1",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "Book "
+                },
+                {
+                  "text": "Kyoto",
+                  "marks": [
+                    "code"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "b1.l1.i2",
+              "component": "LPListItem_Default",
+              "children": [
+                "b1.l1.i2.p1"
+              ]
+            },
+            {
+              "id": "b1.l1.i2.p1",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "Review the "
+                },
+                {
+                  "text": "schedule",
+                  "action": {
+                    "functionCall": {
+                      "call": "openUrl",
+                      "args": {
+                        "url": "https://example.test/calendar"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "b1.p2",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "<button copy=\"not a control\">Draft text</button>"
+                }
+              ]
+            },
+            {
+              "id": "b1.h1",
+              "component": "LPRichText_Default",
+              "role": "heading",
+              "content": [
+                {
+                  "text": "差旅安排 ✈️"
+                }
+              ]
+            },
+            {
+              "id": "b1.d1",
+              "component": "LPDivider_Default",
+              "emphasis": "normal"
+            },
+            {
+              "id": "b1.u1",
+              "component": "LPButton_Default",
+              "intent": "ghost",
+              "label": "Copy",
+              "tapAction": {
+                "functionCall": {
+                  "call": "copyText",
+                  "args": {
+                    "text": {
+                      "path": "/data/__lp_writing/b1.u1"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "dataModel": {
+            "runtimeState": {
+              "answerState": "done"
+            },
+            "data": {
+              "__lp_writing": {
+                "b1.u1": "差旅安排 ✈️\n\nHello team,\nHere is the plan.\n\n3. Book Kyoto\n4. Review the schedule\n\n<button copy=\"not a control\">Draft text</button>"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.answer-compiler",
+      "version": "0.1"
+    },
+    "authoring": {
+      "id": "littlepress.answer-lp-mdx",
+      "version": "0.1"
+    }
+  }
+}

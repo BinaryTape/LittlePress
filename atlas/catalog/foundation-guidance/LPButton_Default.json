@@ -1,0 +1,95 @@
+{
+  "id": "M6",
+  "componentType": "controls",
+  "ref": "<b>Dual-primary button semantics</b>: ink = neutral confirmation, accent = conversion",
+  "desc": "一个发起动作的按钮，有四种样式可选。墨色用于普通操作，强调色只用在真正的购买或订阅，描边用于次要操作，危险样式用于删除等破坏性操作。",
+  "descEn": "A button that starts an action. Choose the right style for the action: ink for normal operations, accent only for real purchases or subscriptions, outline for secondary actions, and danger for destructive operations like delete.",
+  "bindings": "label · intent(ink|accent|ghost) · action(allowlist)",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "track",
+          "component": "LPButton_Default",
+          "label": "Track parcel",
+          "intent": "ink",
+          "trailingIcon": "chevron-right",
+          "tapAction": {
+            "event": {
+              "name": "track_order",
+              "context": {
+                "orderId": {
+                  "path": "/order/id"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "data": {
+        "order": {
+          "id": "A-1042"
+        }
+      }
+    },
+    "props": {
+      "label": {
+        "zh": "按钮上显示的文字。用动词表示用户点按后会发生什么，例如「查看订单」。可以直接写成文字，也可以绑定到数据。",
+        "en": "The text shown on the button. Use a verb to say what happens when the user taps it, such as \"View order\". Write it inline or bind it to data."
+      },
+      "intent": {
+        "zh": "按钮的外观样式。`ink` 是墨色填充，用于普通确认操作；`accent` 是强调色填充，只用在真正的购买或订阅；`ghost` 只有边框没有填充，用于次要动作；`danger` 是红色边框，用于删除或取消这类破坏性操作。",
+        "en": "The button's visual style. `ink` is filled in the ink colour, for normal confirmation; `accent` is filled in the accent colour, only for real purchases or subscriptions; `ghost` is outlined with no fill, for secondary actions; `danger` is red outlined, for destructive actions like delete or cancel."
+      },
+      "leadingIcon": {
+        "zh": "按钮文字前面的小图标。留空时不显示。",
+        "en": "A small icon before the button text. Not shown if left blank."
+      },
+      "trailingIcon": {
+        "zh": "按钮文字后面的小图标，通常是一个箭头表示「前往」。留空时不显示。",
+        "en": "A small icon after the button text, usually an arrow to show \"go here\". Not shown if left blank."
+      },
+      "tapAction": {
+        "zh": "用户点按按钮时触发的动作，支持 Host 事件（`event`）或本地函数调用（`functionCall`，如 `toggleLocalFlag`、`setValue`、`copyText`、`openUrl`）。",
+        "en": "Action triggered on tap: either a Host `event` or a local `functionCall` (`toggleLocalFlag`, `setValue`, `copyText`, `openUrl`)."
+      },
+      "disabled": {
+        "zh": "是否禁用按钮；流式输出期间按钮也会自动保持不可点击。",
+        "en": "Disables the button when true; buttons also stay inert while an answer is streaming."
+      },
+      "size": {
+        "zh": "按钮尺寸：`sm`、`md`（默认）或 `lg`。",
+        "en": "Button size: `sm`, `md` (default), or `lg`."
+      },
+      "fullWidth": {
+        "zh": "是否拉满父容器宽度。",
+        "en": "When true, stretches the button to the full container width."
+      }
+    },
+    "limits": [
+      {
+        "zh": "如果 Host 不认识这个动作名，按钮会显示为禁用状态；只读预览里也一样禁用。",
+        "en": "If the Host does not recognize the action, the button appears disabled; it is also disabled in a read-only preview."
+      },
+      {
+        "zh": "在 SwiftUI 上，`ink` 和 `accent` 都显示为强调色填充，因为 Neutral 风格包里这两个颜色本来就一样。如果切换到其他强调色，差别才会显现。",
+        "en": "On SwiftUI, both `ink` and `accent` appear as the accent colour because they are the same in the Neutral style pack. The difference only appears when you switch to a style pack with a different accent colour."
+      },
+      {
+        "zh": "在 Widget 里，按钮放在哪里、什么时候用 `danger`，只是给模型的建议，编译器不检查：低风险的打开、查看类按钮可以放在标题行末尾，其他按钮放在所有内容和披露信息之后；`danger` 留给删除、撤销这类破坏性操作。同一个动作有多个独立按钮时，页签和表单外面的只保留最后一个；页签和表单里的按钮不删，也不算作后面那个。",
+        "en": "In a Widget, where a button goes and when to use `danger` are suggestions to the model, not compiler checks: a low-risk open or view button can sit at the end of the header row, other buttons go after all content and disclosures, and `danger` is for destructive actions such as delete or revoke. When one action has several standalone buttons, only the last of those outside any tabs or form is kept; a button inside tabs or a form is never removed and never counts as the later copy."
+      },
+      {
+        "zh": "在 Atlas 生成的 Widget 里，`leadingIcon` 和 `trailingIcon` 可以用属性表里的 13 个图标，也可以用任意 Atlas 图标名或绑定。如果只用 Foundation 基础 catalog，就只能用这 13 个预设图标。",
+        "en": "In a Widget built with Atlas, `leadingIcon` and `trailingIcon` can use the 13 preset icons in the props table, or any Atlas icon name or binding. If you use only the Foundation base catalog, you are limited to the 13 preset icons."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "三个 intent",
+      "titleEn": "Three intents",
+      "htmlFile": "foundation-guidance/examples/M6-0-html.html"
+    }
+  ]
+}

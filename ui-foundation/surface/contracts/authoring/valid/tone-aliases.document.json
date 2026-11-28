@@ -1,0 +1,110 @@
+{
+  "format": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  },
+  "root": {
+    "tag": "ui-surface",
+    "attributes": {
+      "recipe": "result.summary"
+    },
+    "children": [
+      {
+        "tag": "ui-kicker",
+        "attributes": {
+          "value": "Booking",
+          "tone": "default"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-chip",
+        "attributes": {
+          "label": "Not booked",
+          "tone": "default"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-icon",
+        "attributes": {
+          "name": "plane",
+          "tone": "default",
+          "decorative": "true"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-card",
+        "attributes": {
+          "tone": "default"
+        },
+        "children": [
+          {
+            "tag": "ui-text",
+            "attributes": {
+              "value": "Two seats left"
+            },
+            "children": []
+          }
+        ]
+      },
+      {
+        "tag": "ui-kicker",
+        "attributes": {
+          "value": "Plain",
+          "tone": "default"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-chip",
+        "attributes": {
+          "label": "neutral",
+          "tone": "default"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-icon",
+        "attributes": {
+          "name": "clock",
+          "tone": "default",
+          "decorative": "true"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-card",
+        "attributes": {
+          "tone": "default"
+        },
+        "children": [
+          {
+            "tag": "ui-text",
+            "attributes": {
+              "value": "Neutral"
+            },
+            "children": []
+          }
+        ]
+      },
+      {
+        "tag": "ui-chip",
+        "attributes": {
+          "label": "On time",
+          "tone": "positive"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-chip",
+        "attributes": {
+          "label": "Pending",
+          "tone": "{$/status_tone}"
+        },
+        "children": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,325 @@
+{
+  "events": [
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.53a707f6534b019e69115f5b9dfe8388",
+        "request_id": "answer.appblock-host-image.zh.r1",
+        "run_id": "compile.53a707f6534b019e69115f5b9dfe8388",
+        "surface_id": "answer.appblock-host-image.zh",
+        "revision": 1,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.appblock-host-image.zh",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "可以直接在回答里切换查看两张已授权的酒店实图。"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-lp-mdx",
+          "version": "0.1"
+        }
+      }
+    },
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.d1b9d710d6f343f3726827ccf0f4bf5d",
+        "request_id": "answer.appblock-host-image.zh.r32",
+        "run_id": "compile.d1b9d710d6f343f3726827ccf0f4bf5d",
+        "surface_id": "answer.appblock-host-image.zh",
+        "revision": 32,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.appblock-host-image.zh",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "可以直接在回答里切换查看两张已授权的酒店实图。"
+                    }
+                  ]
+                },
+                {
+                  "id": "b2",
+                  "component": "LPAegisBlock_Default",
+                  "artifact": {
+                    "schema_version": "1.0",
+                    "artifact_id": "answer-script-ae4d77bc5a6f24fba635349ff3677dfa",
+                    "artifact_revision": 1,
+                    "runtime": {
+                      "id": "aegis-quickjs-ui",
+                      "version": "2.1.0",
+                      "manifest_sha256": "599c8d7ca0d78846276fa92f11813fd613b77d12bd422282273edc82d14e6e2a"
+                    },
+                    "bridge_version": 1,
+                    "source": {
+                      "asset_key": "answer-script-ae4d77bc5a6f24fba635349ff3677dfa.js",
+                      "media_type": "text/javascript",
+                      "size_bytes": 1029,
+                      "sha256": "ae4d77bc5a6f24fba635349ff3677dfaa566b644cdf508ff8d31835231ee2e5c"
+                    },
+                    "dependencies": [],
+                    "inputs": {},
+                    "outputs": {},
+                    "required_actions": [],
+                    "client_effects": [],
+                    "fallback": {
+                      "text": "用于对比旅馆入口与酒店大堂实图的互动切换卡片。"
+                    }
+                  },
+                  "fallback": {
+                    "strategy": "replace_with_text",
+                    "text": "用于对比旅馆入口与酒店大堂实图的互动切换卡片。"
+                  },
+                  "title": "酒店实图",
+                  "chrome": "none"
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-lp-mdx",
+          "version": "0.1"
+        },
+        "scripts": [
+          {
+            "asset_key": "answer-script-ae4d77bc5a6f24fba635349ff3677dfa.js",
+            "media_type": "text/javascript",
+            "size_bytes": 1029,
+            "sha256": "ae4d77bc5a6f24fba635349ff3677dfaa566b644cdf508ff8d31835231ee2e5c",
+            "content_base64": "KGZ1bmN0aW9uICgpIHsgInVzZSBzdHJpY3QiOyBmdW5jdGlvbiBBcHAoKSB7Cgljb25zdCBwaG90b3MgPSBbCgkJewoJCQlrZXk6ICJob3RlbF9lbnRyYW5jZSIsCgkJCWxhYmVsOiAi5peF6aaG5YWl5Y+jIiwKCQkJYWx0OiAi55+z5p2/5bCP5be35peB55qE5pyo6LSo5peF6aaG5YWl5Y+j5LiO5pqW6Imy54Gv56y8IgoJCX0sCgkJewoJCQlrZXk6ICJob3RlbF9sb2JieSIsCgkJCWxhYmVsOiAi6YWS5bqX5aSn5aCCIiwKCQkJYWx0OiAi6YeH5YWJ5YWF6Laz55qE546755KD5bmV5aKZ6YWS5bqX5aSn5aCC5LiO5YmN5Y+wIgoJCX0sCgkJewoJCQlrZXk6ICJ1bnNoYXJlZF9waG90byIsCgkJCWxhYmVsOiAi5pyq5o6I5p2D5Zu+IiwKCQkJYWx0OiAi6K+l5Zu+54mH5pyq5Zyo5pys5qyh5Zue562U5Lit5o6I5p2DIgoJCX0KCV07Cgljb25zdCBbaW5kZXgsIHNldEluZGV4XSA9IHVzZVN0YXRlKDApOwoJY29uc3QgY3VycmVudCA9IHBob3Rvc1tpbmRleF07CglyZXR1cm4gLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChDb2x1bW4sIHsgZ2FwOiAxMiB9LCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KEhvc3RJbWFnZSwgewoJCWltYWdlS2V5OiBjdXJyZW50LmtleSwKCQlhbHQ6IGN1cnJlbnQuYWx0LAoJCWZpdDogImNvdmVyIgoJfSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoUm93LCB7IHdyYXA6IHRydWUgfSwgcGhvdG9zLm1hcCgoaXRlbSwgaSkgPT4gLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChCdXR0b24sIHsKCQlrZXk6IGl0ZW0ua2V5LAoJCXZhcmlhbnQ6IGkgPT09IGluZGV4ID8gInByaW1hcnkiIDogImRlZmF1bHQiLAoJCW9uQ2xpY2s6ICgpID0+IHNldEluZGV4KGkpCgl9LCBpdGVtLmxhYmVsKSkpKTsKfQoKO2dsb2JhbFRoaXMuX19scE1vdW50KHR5cGVvZiBBcHAgPT09ICJ1bmRlZmluZWQiID8gdW5kZWZpbmVkIDogQXBwKTsKfSkoKTsK"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-host-image.zh",
+        "base_revision": 32,
+        "revision": 33,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-host-image.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3"
+                  ]
+                },
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "旅馆入口与酒店大堂图片仅对当前回答授权；切换"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-host-image.zh",
+        "base_revision": 33,
+        "revision": 34,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-host-image.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "旅馆入口与酒店大堂图片仅对当前回答授权；切换到未授权键时，会在同一固定尺寸容器中静默回退为说"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-host-image.zh",
+        "base_revision": 34,
+        "revision": 35,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-host-image.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "旅馆入口与酒店大堂图片仅对当前回答授权；切换到未授权键时，会在同一固定尺寸容器中静默回退为说明文字。"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-host-image.zh",
+        "base_revision": 35,
+        "revision": 36,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-host-image.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "旅馆入口与酒店大堂图片仅对当前回答授权；切换到未授权键时，会在同一固定尺寸容器中静默回退为说明文字。"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "version": "v1.0",
+            "updateDataModel": {
+              "surfaceId": "answer.appblock-host-image.zh",
+              "path": "/runtimeState/answerState",
+              "value": "done"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

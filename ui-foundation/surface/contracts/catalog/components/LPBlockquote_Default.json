@@ -1,0 +1,41 @@
+{
+  "id": "M34",
+  "role": "foundation",
+  "name": "LPBlockquote",
+  "cn": "引用块",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "text_section",
+  "events": "visible_50",
+  "baseCatalog": {
+    "name": "lp.blockquote",
+    "wire_name": "LPBlockquote_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "layout"
+    ],
+    "fallback": "replace_with_text"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

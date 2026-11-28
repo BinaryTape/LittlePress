@@ -1,0 +1,570 @@
+"""Write an Aegis program for a request, check it, repair once, and publish it by job id.
+
+The model is asked for two blocks: a ```json description of the program (title, two or three
+lines on how to use it, and the values the app may change from outside) and a ```jsx program
+that reads those values with ``useHostState()``. The checker (``ui-check.mjs``) compiles the
+program and runs it once in QuickJS with those starting values; a program it rejects gets one
+repair with its diagnostics. A ready program is kept in the session and announced twice: a
+``ui`` event for the page and a ``say`` event for the voice model, so it can explain it.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import errno
+from dataclasses import dataclass, field
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import tempfile
+from time import perf_counter
+from typing import Any
+
+import httpx
+import logging
+
+from littlepress_playground.aegis_live.config import ChatModel, Settings, chat_models
+from littlepress_playground.aegis_live.profiles import Profile, ui_addendum
+from littlepress_playground.aegis_live.session import Artifact, TurnContext
+
+log = logging.getLogger("uvicorn.error")
+
+REPO_ROOT = Path(__file__).resolve().parents[5]
+GUIDE_PATH = Path(os.environ.get("VOICE_UI_GUIDE", REPO_ROOT / "generation/aegis-check/src/aegis-ui/authoring-guide.md"))
+DEFAULT_CHECKER = REPO_ROOT / "generation/aegis-check/scripts/ui-check.mjs"
+CHECKER_PATH = Path(os.environ.get("VOICE_UI_CHECKER", DEFAULT_CHECKER))
+CHECKER_STATE = DEFAULT_CHECKER.parent / "build-state.mjs"
+BOOTSTRAP_HINT = "run ./scripts/bootstrap.sh"
+MAX_INPUTS = 6
+# The person's language (TurnContext.session.language) as the program must write it.
+LANGUAGES = {"en": "English", "zh": "Chinese"}
+INPUT_TYPES = {"number", "string", "boolean"}
+# Screens one session may be building at once, and all sessions together.
+MAX_JOBS_PER_SESSION = 2
+MAX_JOBS = 8
+# Checker runs at once (each is a Node process running QuickJS; the hosted machine has 2 CPUs).
+MAX_CHECKS = int(os.environ.get("AEGIS_LIVE_MAX_CHECKS", "2") or "2")
+
+DEMO_RULES = """
+
+## In this conversation
+
+The program appears in the middle of a voice conversation, right after the user asked for it. Write it so a person can use it at once.
+
+Answer with exactly two blocks and nothing else:
+
+1. A ```json block that describes the program:
+   {"title": "short title", "usage": ["one or two short sentences on how to use it"],
+    "inputs": {"name": {"type": "number" | "string" | "boolean", "value": <starting value>, "description": "what it is",
+               "min": <number>, "max": <number>, "step": <number>, "options": ["for a string with fixed choices"]}}}
+   Put in `inputs` the few values (at most 6) a person would most likely ask to change by voice: an angle, a speed, an amount, a count, a choice. Every value the request calls adjustable must be there, even when the program also has its own slider or drag for it. Leave `inputs` empty only when nothing at all on the screen can change. Name each input with an English identifier made of ASCII letters, digits and `_` (for example `length_m`, `angle_deg`), even when the request is in another language or suggests other names; put the human-readable name in `description`. `min`, `max`, `step` only for numbers; `options` only for strings with fixed choices.
+2. A ```jsx block with the program. Read every value listed in `inputs` with `useHostState()`, so a change from the app shows at once. When the program also has its own control for one of them (a slider for the angle, say), keep the shown value in `useState`, start it from the host value, and set it again in a `useEffect` whenever the host value changes: then both the control and a change from the app work.
+
+Accessibility (required for every program):
+- Controls: anything a person can press is a real <button> (or a ready component); never a clickable <div>, <span> or bare SVG shape. Every input has a visible <label for=…>. An icon-only button has aria-label.
+- Names and values: every control has a visible text name; a slider or number shows its current value with its unit as text next to it.
+- Structure: one heading for the title, headings in order (h2, then h3); lists as <ul>/<ol>; table headers as <th>.
+- Pictures: every <svg> or <canvas> that shows something has role="img" and an aria-label that says what it shows now (update the label when the picture changes). A purely decorative <svg> has aria-hidden="true". What a picture tells (the result, the numbers) is also written as text near it.
+- Text: keep the default body size (15px) or larger; nothing smaller than 13px on screen, text inside SVG included; line-height at least 1.4; write font sizes in px.
+- Contrast: text against its background at least 4.5:1; meaningful lines and shapes in a picture at least 3:1. Never use colour alone to tell things apart: add a label, a shape or a pattern.
+- Targets: every pressable thing is at least 44 by 44 CSS pixels, with at least 8px between neighbours.
+- Pointer: everything can be done by a single tap or click. If something can be dragged, a slider or buttons do the same. Nothing appears only on hover.
+- Keyboard: every control is reachable with Tab in reading order; no positive tabindex. A custom interactive <canvas> or <svg> has tabindex="0" and arrow-key handling, or an equivalent control beside it.
+- Motion: if matchMedia('(prefers-reduced-motion: reduce)').matches, nothing moves by itself: show the end state and let the person step through. Nothing flashes more than three times a second. An animation has a pause or stop control.
+- Updates: a result that changes after an action sits in one short element with aria-live="polite".
+- No time limits and nothing advances by itself.
+- Layout: works from 320px wide; no horizontal scrolling; text is never cut off by a fixed height.
+
+Styling: only the `style` prop on each element. There is no <style>, <script> or style sheet, no @keyframes and no `animation` property (their text would show on screen): animate with `transition` on a state change, or with useFrame.
+
+Language: every word the person sees (the title, the usage lines, and all text inside the program: labels, buttons, units, messages) is in the person's language, which the end of the request names, together with their own words. The request above it may be worded by an assistant in another language: the person's language wins. When the person's own words ask for something else, do that instead: another language, two languages side by side, or a word or text kept exactly as written (a character to learn, a name, a quote). With no language named, use the language of the request."""
+
+_FENCE = re.compile(r"```[ \t]*([A-Za-z0-9_+-]*)[^\n]*\n(.*?)(?:\n```|\Z)", re.DOTALL)
+_CODE = {"", "jsx", "tsx", "js", "javascript", "react"}
+_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,39}$")
+
+
+class GenerationError(RuntimeError):
+    pass
+
+
+NODE_MISSING = "the checker could not start; the service needs Node 24 on its PATH"
+# Set once the checker was found usable, so later screens skip the probe. A check that then finds
+# the checker's modules gone clears it again (see _check).
+_checker_ready = False
+
+
+def _ours() -> bool:
+    """Whether CHECKER_PATH is this repository's checker (not a VOICE_UI_CHECKER override)."""
+    return CHECKER_PATH.resolve() == DEFAULT_CHECKER.resolve()
+
+
+# What the checker's own probe (scripts/build-state.mjs --probe) says, as the person reads it.
+# "stale" and "fresh" are usable and absent here.
+BUILD_PROBLEMS = {
+    "missing": f"the checker is not built; {BOOTSTRAP_HINT}",
+    "failed": "the checker's last build failed; run ./generation/aegis-check/scripts/build.sh to see why",
+    "dependencies": f"the checker is missing a dependency; {BOOTSTRAP_HINT}",
+}
+
+
+async def _build_state() -> str | None:
+    """The checker's own verdict (scripts/build-state.mjs --probe): missing, failed, dependencies,
+    stale or fresh. The probe also loads the built checker, so a missing dependency shows here.
+
+    Raises FileNotFoundError or PermissionError when node cannot be started; None when the
+    verdict is unknown.
+    """
+    process = await asyncio.create_subprocess_exec(
+        "node", str(CHECKER_STATE), "--probe", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+    try:
+        stdout, _ = await asyncio.wait_for(process.communicate(), timeout=10)
+        state = json.loads(stdout).get("state")
+    except (TimeoutError, ValueError, AttributeError) as error:
+        log.warning("aegis live: checker build state unknown (%s)", type(error).__name__)
+        return None
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await asyncio.shield(process.wait())
+    return state if isinstance(state, str) else None
+
+
+async def checker_problem() -> str | None:
+    """A setup problem that would fail every check, found before any model is paid for.
+
+    The checker decides whether its build is current; this service does not look inside
+    ``generation/aegis-check``. Anything short of a known problem lets the screen go ahead: the check itself
+    still reports a broken checker.
+    """
+    global _checker_ready
+    if _checker_ready or not _ours():
+        return None  # A custom checker (VOICE_UI_CHECKER) manages its own build.
+    try:
+        state = await _build_state()
+    except (FileNotFoundError, PermissionError):
+        return NODE_MISSING
+    except OSError as error:  # out of processes or files: try again with the next screen
+        log.warning("aegis live: checker build state unknown (%s)", errno.errorcode.get(error.errno or 0, "OSError"))
+        return None
+    if state in BUILD_PROBLEMS:
+        return BUILD_PROBLEMS[state]
+    if state == "stale":
+        # Still usable, but it checks with older rules (dev.sh --client-manifest does not rebuild it).
+        log.warning("aegis live: the checker build is older than its sources; %s", BOOTSTRAP_HINT)
+    _checker_ready = True
+    return None
+
+
+@dataclass
+class Draft:
+    spec: dict[str, Any]
+    source: str
+    model: str
+    model_ms: int
+    output_tokens: int | None
+
+
+@dataclass
+class Timing:
+    started: float = field(default_factory=perf_counter)
+    steps: list[dict[str, Any]] = field(default_factory=list)
+
+    def mark(self, step: str, **extra: Any) -> None:
+        self.steps.append({"step": step, "ms": round((perf_counter() - self.started) * 1000), **extra})
+
+
+def _loads_lenient(body: str) -> Any:
+    """JSON as models write it: tolerate // comments and trailing commas."""
+    try:
+        return json.loads(body)
+    except json.JSONDecodeError:
+        stripped = re.sub(r"(^|[,{\[\s])//[^\n]*", r"\1", body)
+        stripped = re.sub(r",(\s*[}\]])", r"\1", stripped)
+        try:
+            return json.loads(stripped)
+        except json.JSONDecodeError:
+            return None
+
+
+def parse_answer(text: str) -> tuple[dict[str, Any], str]:
+    """The description and the program in a model answer. A fenced block that reads as a JSON
+    object describing the program is the description, whatever its language tag."""
+    spec: dict[str, Any] | None = None
+    programs: list[str] = []
+    for match in _FENCE.finditer(text):
+        language, body = match.group(1).lower(), match.group(2).strip()
+        if spec is None and (language in ("json", "json5", "jsonc") or body.startswith("{")):
+            parsed = _loads_lenient(body)
+            if isinstance(parsed, dict) and ("inputs" in parsed or "title" in parsed):
+                spec = parsed
+                continue
+        if language in _CODE and body:
+            programs.append(body)
+    if not programs:
+        raise GenerationError("the model wrote no program")
+    return spec or {}, max(programs, key=len)
+
+
+def clean_inputs(raw: Any) -> list[dict[str, Any]]:
+    """The declared inputs the page and the voice model may rely on, typed and bounded."""
+    if not isinstance(raw, dict):
+        return []
+    cleaned: list[dict[str, Any]] = []
+    for name, port in list(raw.items())[:MAX_INPUTS]:
+        if not isinstance(name, str) or not _NAME.match(name) or not isinstance(port, dict):
+            continue
+        kind = port.get("type")
+        value = port.get("value")
+        if kind not in INPUT_TYPES:
+            continue
+        if kind == "number" and (isinstance(value, bool) or not isinstance(value, (int, float))):
+            continue
+        if kind == "string" and not isinstance(value, str):
+            continue
+        if kind == "boolean" and not isinstance(value, bool):
+            continue
+        item: dict[str, Any] = {"name": name, "type": kind, "value": value, "description": str(port.get("description", ""))[:80]}
+        if kind == "number":
+            for key in ("min", "max", "step"):
+                bound = port.get(key)
+                if isinstance(bound, (int, float)) and not isinstance(bound, bool):
+                    item[key] = bound
+        if kind == "string" and isinstance(port.get("options"), list):
+            options = [option for option in port["options"] if isinstance(option, str)][:12]
+            if options:
+                item["type"] = "enum"
+                item["options"] = options
+        cleaned.append(item)
+    return cleaned
+
+
+def host_meta(inputs: list[dict[str, Any]]) -> dict[str, Any]:
+    """The run page's meta file: declared ports and starting state (enum travels as string)."""
+    return {
+        "inputs": {item["name"]: {"type": "string" if item["type"] == "enum" else item["type"], "nullable": False} for item in inputs},
+        "outputs": {},
+        "actions": {},
+        "state": {"revision": 0, "inputs": {item["name"]: item["value"] for item in inputs}},
+    }
+
+
+def describe_inputs(inputs: list[dict[str, Any]]) -> str:
+    parts = []
+    for item in inputs:
+        label = f"{item['name']} ({item['description']}" if item["description"] else f"{item['name']} ("
+        if item["type"] == "number" and "min" in item and "max" in item:
+            parts.append(f"{label}, {item['min']} to {item['max']}, now {item['value']})")
+        elif item["type"] == "enum":
+            parts.append(f"{label}, one of {' / '.join(item['options'])}, now {item['value']})")
+        else:
+            parts.append(f"{label}, now {json.dumps(item['value'], ensure_ascii=False)})")
+    return "; ".join(parts)
+
+
+def describe_diagnostic(item: dict[str, Any]) -> str:
+    where = f"line {item['line']}:" if item.get("line") else ""
+    hint = f"（{item['hint']}）" if item.get("hint") else ""
+    return " ".join(part for part in (where, f"{item.get('message', '')}{hint}") if part)
+
+
+DEFAULT_MIN_FONT_PX = 13
+_FONT_SIZE = re.compile(r"""(?:fontSize|font-size)\s*[:=]\s*\{?\s*['"]?(\d*\.?\d+)\s*(px|rem|em)?['"]?""")
+RUNTIME_BODY_PX = 15  # the runtime's default body size: 1rem / 1em at the top level
+_PICTURE_TAG = re.compile(r"<(svg|canvas)\b([^<>]*?)/?>", re.DOTALL)
+
+
+def lint_source(source: str, inputs: list[dict[str, Any]], checks: dict[str, Any] | None = None) -> list[str]:
+    """Accessibility problems that can be read from the program text, as sentences for a repair.
+
+    Rough on purpose: it reads literal font sizes and the opening tags of pictures; inherited sizes,
+    layout and real button heights are only measurable in a browser."""
+    checks = checks or {}
+    problems: list[str] = []
+    minimum = checks.get("min_font_px", DEFAULT_MIN_FONT_PX)
+    if isinstance(minimum, (int, float)) and not isinstance(minimum, bool):
+        sizes_px = [float(match.group(1)) * (RUNTIME_BODY_PX if match.group(2) in ("rem", "em") else 1) for match in _FONT_SIZE.finditer(source)]
+        small = sorted({round(value, 1) for value in sizes_px if value < minimum})
+        if small:
+            sizes = ", ".join(f"{value:g}px" for value in small[:5])
+            problems.append(f"Font sizes {sizes} are below the minimum of {minimum:g}px for this screen; make every text, including labels inside SVG and badges, at least {minimum:g}px, written in px.")
+    unlabeled = 0
+    for match in _PICTURE_TAG.finditer(source):
+        attributes = match.group(2)
+        if "aria-hidden" in attributes:
+            continue
+        if "role" not in attributes or "aria-label" not in attributes:
+            unlabeled += 1
+    if unlabeled:
+        problems.append(f"{unlabeled} <svg>/<canvas> picture(s) have no role=\"img\" with an aria-label saying what they show (or aria-hidden=\"true\" if purely decorative).")
+    max_steps = checks.get("max_steps")
+    if isinstance(max_steps, int) and not isinstance(max_steps, bool):
+        step = next((item for item in inputs if item["name"] == "step"), None)
+        if step is None:
+            problems.append("Declare the current step as an adjustable input named `step` (number, from 1).")
+        elif isinstance(step.get("max"), (int, float)) and step["max"] > max_steps:
+            problems.append(f"The guide has {step['max']:g} steps; use at most {max_steps}.")
+    return problems
+
+
+# Tags the display does not have hold code, not content: their text would be shown as text.
+_CODE_TAGS = ("style", "script")
+
+
+def unsupported_tags(check: dict[str, Any]) -> list[str]:
+    """The tags the trial run found the display does not have (each becomes an inert container)."""
+    found = {str(item.get("what", "")) for item in check.get("unsupported") or [] if isinstance(item, dict)}
+    return sorted(what[4:] for what in found if what.startswith("tag:"))
+
+
+def shows_code(check: dict[str, Any]) -> bool:
+    """The program writes <style> or <script>: their text would appear on screen."""
+    return any(tag in _CODE_TAGS for tag in unsupported_tags(check))
+
+
+def unsupported_problems(check: dict[str, Any]) -> list[str]:
+    tags = unsupported_tags(check)
+    code = [f"<{tag}>" for tag in tags if tag in _CODE_TAGS]
+    other = [f"<{tag}>" for tag in tags if tag not in _CODE_TAGS]
+    problems = []
+    if code:
+        problems.append(f"{' and '.join(code)} are not available: the text inside would appear on screen. Put CSS in each element's `style` prop; there is no style sheet, no @keyframes and no `animation`: animate with `transition` on a state change, or with useFrame.")
+    if other:
+        problems.append(f"{', '.join(other)} are not available and become empty containers: use the elements and components the guide lists.")
+    return problems
+
+
+class Generator:
+    def __init__(self, settings: Settings, *, guide: str | None = None, artifact_prefix: str = "/api") -> None:
+        self.settings = settings
+        self.artifact_prefix = artifact_prefix
+        self.models = chat_models(settings.primary, settings.fallback)
+        if guide is None:
+            # A missing guide stops only new screens, not the Playground around them.
+            try:
+                guide = GUIDE_PATH.read_text(encoding="utf-8")
+            except OSError as error:
+                log.error("aegis live: authoring guide %s unreadable (%s); screens are off", GUIDE_PATH, type(error).__name__)
+        self.system = guide + DEMO_RULES if guide is not None else None
+        self._tasks: set[asyncio.Task[None]] = set()
+        self._jobs: dict[str, int] = {}
+        self._checks: tuple[asyncio.AbstractEventLoop, asyncio.Semaphore] | None = None
+
+    def use_settings(self, settings: Settings) -> None:
+        """Write the next screens with these models (the studio changed its keys)."""
+        self.settings = settings
+        self.models = chat_models(settings.primary, settings.fallback)
+
+    async def start(self, ctx: TurnContext, request: str, context: str) -> str:
+        session_id = ctx.session.id
+        if self.system is None:
+            raise GenerationError("screens are not available on this server")
+        if self._jobs.get(session_id, 0) >= MAX_JOBS_PER_SESSION or sum(self._jobs.values()) >= MAX_JOBS:
+            raise GenerationError("still building earlier screens; ask the user to wait a moment")
+        job_id = secrets.token_urlsafe(9)
+        self._jobs[session_id] = self._jobs.get(session_id, 0) + 1  # before any await: counted at once
+
+        def done(task: asyncio.Task[None]) -> None:
+            self._tasks.discard(task)
+            left = self._jobs.get(session_id, 1) - 1
+            if left > 0:
+                self._jobs[session_id] = left
+            else:
+                self._jobs.pop(session_id, None)
+
+        task = asyncio.create_task(self._run(ctx, job_id, request, context))
+        self._tasks.add(task)
+        task.add_done_callback(done)
+        await ctx.session.emit({"type": "ui", "job_id": job_id, "status": "started", "request": request})
+        return job_id
+
+    async def _run(self, ctx: TurnContext, job_id: str, request: str, context: str) -> None:
+        timing = Timing()
+        try:
+            # Before any model call, and here rather than in start() so the page shows it too.
+            if (problem := await checker_problem()) is not None:
+                raise GenerationError(problem)
+            artifact, spec, inputs = await self._generate(ctx.session.profile, job_id, request, context, timing, language=ctx.session.language, words=ctx.session.last_words)
+        except Exception as error:  # noqa: BLE001 - the page and the voice model must hear about it
+            reason = str(error)[:200]
+            timing.mark("failed")
+            await ctx.session.emit({"type": "ui", "job_id": job_id, "status": "failed", "reason": reason, "timing": timing.steps})
+            await ctx.say(f"[UI] The screen could not be built this time ({reason}). Tell the user briefly and offer to try again.", job_id)
+            return
+        ctx.session.keep_program(artifact, inputs)
+        title = str(spec.get("title") or request)[:60]
+        raw_usage = spec.get("usage")
+        lines = [raw_usage] if isinstance(raw_usage, str) else raw_usage
+        usage = [line[:120] for line in lines if isinstance(line, str)][:3] if isinstance(lines, list) else []
+        timing.mark("ready")
+        log.info("ui %s ready in %s ms; inputs=%s", job_id, timing.steps[-1]["ms"], [item["name"] for item in inputs])
+        await ctx.session.emit({
+            "type": "ui", "job_id": job_id, "status": "ready", "title": title, "usage": usage, "inputs": inputs,
+            "artifact": f"{self.artifact_prefix}/artifacts/{job_id}?session={ctx.session.id}", "timing": timing.steps,
+        })
+        adjustable = describe_inputs(inputs)
+        ctx.session.remember("ui", f'Screen "{title}" is shown. {" ".join(usage)} Adjustable: {adjustable or "none"}')
+        note = f'[UI] "{title}" is on screen. How to use it: {" ".join(usage)}'
+        if adjustable:
+            note += f" Adjustable by voice: {adjustable}."
+        await ctx.say(note, job_id)
+
+    async def _generate(self, profile: Profile, job_id: str, request: str, context: str, timing: Timing, *, language: str | None = None, words: str = "") -> tuple[Artifact, dict[str, Any], list[dict[str, Any]]]:
+        prompt = request if not context else f"{request}\n\nContext: {context}"
+        # The request reaches here in the agent's words, which are sometimes not the person's
+        # language; name the person's language, and give their own words so that an explicit
+        # wish (another language, two languages, a word kept as written) can win over it.
+        if language in LANGUAGES:
+            prompt += f"\n\nThe person's language: {LANGUAGES[language]}."
+            if words.strip():
+                # Whole: a wish often comes last ("…, in English please"). /turn caps it at 2000.
+                prompt += f" Their own words: \"{words.strip()}\""
+        draft = await self._write(prompt, profile)
+        timing.mark("model", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens)
+        inputs = clean_inputs(draft.spec.get("inputs"))
+        if not inputs:
+            # Nothing the voice model could change: ask once more, naming the rule.
+            timing.mark("no_inputs", spec_keys=sorted(draft.spec))
+            draft = await self._write(profile=profile, prompt=f"{prompt}\n\nAnswer with both blocks. The ```json block must list in `inputs` the values a person may want to change by voice (at least one), named with English ASCII identifiers such as length_m, and the program must read them with useHostState() under those names.")
+            timing.mark("model_again", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens)
+            inputs = clean_inputs(draft.spec.get("inputs"))
+        check = await self._check(draft.source, inputs)
+        timing.mark("check", status=check["status"])
+        if check["status"] == "invalid":
+            problems = "\n".join(f"- {describe_diagnostic(item)}" for item in check.get("diagnostics", [])[:12]) or "- (the checker gave no reason)"
+            repair = f"{prompt}\n\nYour last program did not pass the check:\n{problems}\n\nYour last answer:\n```json\n{json.dumps(draft.spec, ensure_ascii=False)}\n```\n```jsx\n{draft.source}\n```\n\nFix it and answer again with both blocks."
+            draft = await self._write(repair, profile)
+            timing.mark("repair", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens)
+            inputs = clean_inputs(draft.spec.get("inputs")) or inputs
+            check = await self._check(draft.source, inputs)
+            timing.mark("recheck", status=check["status"])
+        if check["status"] == "ok":
+            lint = lint_source(draft.source, inputs, profile.checks) + unsupported_problems(check)
+            timing.mark("lint", problems=len(lint))
+            # One rewrite for rules; a second only when the program would show code as text.
+            if lint and (shows_code(check) or not any(step["step"] == "repair" for step in timing.steps)):
+                listed = "\n".join(f"- {item}" for item in lint)
+                fix = f"{prompt}\n\nYour program works, but breaks these rules for this screen:\n{listed}\n\nYour last answer:\n```json\n{json.dumps(draft.spec, ensure_ascii=False)}\n```\n```jsx\n{draft.source}\n```\n\nFix them and answer again with both blocks."
+                fixed = await self._write(fix, profile)
+                timing.mark("repair", reason="lint", model=fixed.model, model_ms=fixed.model_ms, output_tokens=fixed.output_tokens)
+                fixed_inputs = clean_inputs(fixed.spec.get("inputs")) or inputs
+                fixed_check = await self._check(fixed.source, fixed_inputs)
+                timing.mark("recheck", status=fixed_check["status"])
+                if fixed_check["status"] == "ok":  # keep the working first program if the fix breaks
+                    draft, inputs, check = fixed, fixed_inputs, fixed_check
+                    timing.mark("lint_again", problems=len(lint_source(draft.source, inputs, profile.checks) + unsupported_problems(check)))
+        if check["status"] == "ok" and shows_code(check):
+            # Never hand over a program whose CSS or script would be shown to the person as text.
+            raise GenerationError("the program writes <style> or <script>, whose text would show on screen")
+        if check["status"] == "error":
+            # No verdict on the program: a setup problem, or the checker process not finishing within
+            # 60 s. A program that is too slow or too big gets a verdict instead (CPU_LIMIT,
+            # SOURCE_BUDGET, ...), which is repaired above; this is not, so it is said plainly.
+            raise GenerationError(check.get("error") or "the checker failed")
+        if check["status"] != "ok" or not isinstance(check.get("compiled"), str):
+            first = (check.get("diagnostics") or [{}])[0]
+            raise GenerationError(f"the program did not pass the check: {describe_diagnostic(first) or check.get('error') or check['status']}")
+        program = check["compiled"]
+        artifact = Artifact(job_id=job_id, program=program, sha256=hashlib.sha256(program.encode("utf-8")).hexdigest(), host_meta=host_meta(inputs) if inputs else None)
+        return artifact, draft.spec, inputs
+
+    async def _write(self, prompt: str, profile: Profile | None = None) -> Draft:
+        if not self.models or self.system is None:
+            raise GenerationError("no model configured")
+        errors: list[str] = []
+        for model in self.models:
+            try:
+                return await self._call(model, prompt, self.system + (ui_addendum(profile) if profile else ""))
+            except GenerationError as error:
+                errors.append(f"{model.model}: {error}")
+        raise GenerationError("; ".join(errors)[:300])
+
+    async def _call(self, model: ChatModel, prompt: str, system: str) -> Draft:
+        body = model.request_body(
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+            max_tokens=9000,
+        )
+        started = perf_counter()
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(90, connect=10)) as client:
+                response = await client.post(model.completions_url, json=body, headers=model.headers)
+        except httpx.HTTPError as error:
+            raise GenerationError(f"request failed: {type(error).__name__}") from error
+        if response.status_code >= 400:
+            log.warning("generation model %s: HTTP %s", model.model, response.status_code)
+            raise GenerationError(f"the model service answered HTTP {response.status_code}")
+        data = response.json()
+        text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+        spec, source = parse_answer(text)
+        return Draft(spec=spec, source=source, model=model.model, model_ms=round((perf_counter() - started) * 1000),
+                     output_tokens=(data.get("usage") or {}).get("completion_tokens"))
+
+    def _check_slots(self) -> asyncio.Semaphore:
+        """The checker slots of the running event loop (tests run several loops)."""
+        loop = asyncio.get_running_loop()
+        if self._checks is None or self._checks[0] is not loop:
+            self._checks = (loop, asyncio.Semaphore(MAX_CHECKS))
+        return self._checks[1]
+
+    async def _missing_module(self) -> str:
+        """Why the checker could not load a module: its build gone or failed, or a dependency."""
+        if not _ours():
+            return "the checker is missing a dependency"  # a custom checker is not ours to fix
+        global _checker_ready
+        _checker_ready = False  # probe again before the next screen pays for a model
+        try:
+            state = await _build_state()
+        except OSError:
+            state = None
+        return BUILD_PROBLEMS.get(state or "", BUILD_PROBLEMS["dependencies"])
+
+    async def _check(self, source: str, inputs: list[dict[str, Any]]) -> dict[str, Any]:
+        with tempfile.TemporaryDirectory(prefix="voice-ui-") as folder:
+            directory = Path(folder)
+            (directory / "program.jsx").write_text(source + "\n", encoding="utf-8")
+            argv = ["node", str(CHECKER_PATH), str(directory / "program.jsx"), "--out", str(directory / "program.js")]
+            if inputs:
+                (directory / "state.json").write_text(json.dumps(host_meta(inputs)["state"], ensure_ascii=False), encoding="utf-8")
+                argv += ["--state", str(directory / "state.json")]
+            async with self._check_slots():
+                try:
+                    process = await asyncio.create_subprocess_exec(*argv, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+                except (FileNotFoundError, PermissionError) as error:  # node missing from PATH, or not executable
+                    log.warning("ui-check could not start: %s", type(error).__name__)
+                    return {"status": "error", "error": NODE_MISSING}
+                except OSError as error:  # out of processes, files or memory: not a setup problem
+                    code = errno.errorcode.get(error.errno or 0, type(error).__name__)
+                    log.warning("ui-check could not start: %s", code)
+                    return {"status": "error", "error": f"the checker could not start ({code})"}
+                try:
+                    stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=60)
+                except TimeoutError:
+                    return {"status": "error", "error": "the checker did not finish within 60 s"}
+                finally:
+                    # Timed out, or this job was cancelled (shutdown): never leave the process.
+                    if process.returncode is None:
+                        process.kill()
+                        await asyncio.shield(process.wait())
+            status = {0: "ok", 1: "invalid", 2: "incomplete"}.get(process.returncode if process.returncode is not None else -1, "error")
+            try:
+                payload = json.loads(stdout) if stdout.strip() else None
+            except json.JSONDecodeError:
+                payload = None
+            # A verdict needs the exit code and a printed result that agrees with it. A checker
+            # that crashed (a missing build, say) also exits 1: that is not the program's fault,
+            # so it is "error", which buys no repair.
+            if status == "error" or not isinstance(payload, dict) or payload.get("status") != status:
+                # Only the kind of error: the checker's output can quote the program, which can quote the user.
+                printed = stderr.decode("utf-8", "replace")
+                kind = re.search(r"\b(ERR_[A-Z_]+)\b", printed) or re.search(r"\b(\w*Error)\b", printed)
+                log.warning("ui-check exit %s: %s", process.returncode, kind.group(1) if kind else "no error name")
+                if kind and kind.group(1) == "ERR_MODULE_NOT_FOUND":
+                    return {"status": "error", "error": await self._missing_module()}
+                return {"status": "error", "error": f"the checker failed (exit {process.returncode})"}
+            compiled = directory / "program.js"
+            if status == "ok" and compiled.is_file():
+                payload["compiled"] = compiled.read_text(encoding="utf-8")
+            return {**payload, "status": status}

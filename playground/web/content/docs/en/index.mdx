@@ -1,0 +1,47 @@
+---
+title: "LittlePress Overview"
+description: "Open-source self-hosted architecture, product capabilities, and full-stack integration order."
+---
+
+LittlePress is an Apache-2.0 open-source UI generation service that turns agent tool outputs, streaming Markdown or LP-MDX replies, and interaction intents into structured interfaces: interactive Widget cards, compiled LP-MDX surfaces, and verified Report documents. It never executes your tools or exposes model credentials in the browser. Integration spans three layers: the self-hosted server, the backend SDK, and the frontend renderer package.
+
+From a source checkout, run `./scripts/dev.sh` at the repository root.
+Open the Playground address printed in the terminal to try the examples.
+
+## Product capabilities [#capabilities]
+
+| Capability | Purpose | Status | Endpoint & output |
+| --- | --- | --- | --- |
+| **Widget** | Generates interactive cards in chat with forms, buttons, and in-place data refreshes | Delivered | `POST /v1/widget-generations` (returns `artifact` as `SurfaceArtifact`) |
+| **LP-MDX** | Compiles your model's streaming Markdown or LP-MDX reply into a live surface with incremental updates, an optional trailing Widget, and embedded Aegis programs | Preview | `POST /v1/answers/compile` (returns `SurfaceArtifact`, diffed into updates by `AnswerStream`) |
+| **Report** | Generates multi-section reports with code-verified numbers, charts, tables, and review notices | Delivered | `POST /v1/report-generations` (returns `report` as `ReportDocument` and a chat `answer`) |
+| **Aegis** | Runs interactive Mini Apps inside a web sandbox on every platform (`iframe` on Web, `WebView` on Android, `WKWebView` on iOS) with QuickJS inside | Runtime delivered | Playground live assistant, fixed examples, and embedded `<script-block>` via LP-MDX; standalone generation API is not yet public |
+
+## Self-hosted architecture & responsibility boundary [#architecture]
+
+LittlePress runs locally as Playground or self-hosted in your network behind a single bearer token (`LITTLEPRESS_TOKEN`), keeping runs in process memory with no accounts, Console, or billing layer. Deployments split across three parts:
+
+1. **Frontend renderer (browser)**: Installs `@littlepress/renderer-web`, parses artifacts with `readA2uiSurfaceState` from `@littlepress/renderer-web`, and renders Widget `artifact`, LP-MDX stream, and Report `report.body` payloads with `<A2uiSurface>` from `@littlepress/renderer-web/react` (using `layout="flow"` for Report). When a user clicks a Widget button, `actionHandler` calls your backend rather than the LittlePress server directly.
+2. **Your backend / BFF**: Installs the Python SDK (`littlepress-harness-integrations`) or TypeScript SDK (`@littlepress/harness-integrations`), holds `LITTLEPRESS_TOKEN`, serves browser requests, runs business tool queries, calls LittlePress for generation, SSE streaming, or cancellation, and validates frontend button actions with `HostBridge`.
+3. **LittlePress server (`linux/amd64` container or local Playground)**: Deployed inside your network from `littlepress-server-<version>-linux-amd64.tar` (listening on `127.0.0.1:8080` by default) or run locally from source. It calls the configured OpenAI-compatible Chat Completions endpoint to generate and validate interfaces.
+
+| Responsibility | Your frontend + backend (Host) | LittlePress server + client packages |
+| --- | --- | --- |
+| Credentials & auth | Keep `LITTLEPRESS_TOKEN` on the backend and authenticate your end users | Verify `Authorization: Bearer <token>`; return `401` when missing or invalid |
+| Business data & tool execution | Run SQL, ERP/CRM queries, or agent tools and pass the results in `data` | Read only the supplied `question`, `answer`, and `data`; never call your databases |
+| Interface generation & number checks | Choose the Widget, LP-MDX, or Report endpoint and pass context | Call the configured model (or compile LP-MDX directly) and validate paths and calculations |
+| Button actions & mutations | Send actions via `<A2uiSurface actionHandler>` and verify permissions via `HostBridge` on the backend before committing | Validate form drafts and run local browser formulas (such as [Quote calculations](./calculations.mdx#flow)) without writing to your database |
+
+## Recommended integration order [#integration-order]
+
+Bring up the self-hosted service and full-stack loop first, then add the capabilities you need:
+
+1. **[Step 1: Deploy the Service & Install Packages](./self-hosted-setup.mdx#server-install)**: Extract `littlepress-server-<version>-linux-amd64.tar` on a `linux/amd64` host, run `./littlepress install` and `./littlepress check` for offline verification, export the service token, and install the 5 client packages.
+2. **[Step 2: Run the Full-Stack Example](./fullstack-example.mdx#layout)**: Run the bundled `examples/web-python-service/` project covering browser requests, Python BFF streaming, automatic cancellation on tab close, frontend rendering, and button action callbacks.
+3. **Integrate specific capabilities**:
+   - Interactive cards in chat with actions, forms, and live data refreshes: [Widget Overview](./widget/index.mdx#when-to-use), [Widget Quickstart](./widget/quickstart.mdx#setup), and [Widget API Reference](./reference/api.mdx#endpoints).
+   - Streaming Markdown or LP-MDX replies with native components, an optional trailing Widget, and embedded Aegis programs: [LP-MDX](./answer/index.mdx#how-it-works).
+   - Verified multi-section reports: [Report API](./report/index.mdx#why) and [Report Quickstart](./report/quickstart.mdx#setup).
+   - Instant integer and currency formulas in a card: [Widget quotation calculations](./calculations.mdx#flow).
+   - Host-controlled themes, dark mode, text scaling, and accessibility display settings across Web, Compose, SwiftUI, and Aegis: [Host Appearance](./host-appearance.mdx#design-principles).
+   - Existing LangChain / LangGraph agents: [LangChain and LangGraph](./report/langchain.mdx#overview).

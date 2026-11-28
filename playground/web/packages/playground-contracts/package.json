@@ -1,0 +1,28 @@
+{
+  "name": "@littlepress/playground-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "littlepress": {
+    "verifyGroups": [
+      "frontend-core"
+    ]
+  },
+  "exports": {
+    "./bundle-readers": "./src/bundle-readers.ts",
+    "./contracts": "./src/contracts.ts",
+    "./report-document": "./src/report-document.ts"
+  },
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "corepack pnpm exec tsc -p tsconfig.json --noEmit",
+    "build": "corepack pnpm run typecheck"
+  },
+  "dependencies": {
+    "@littlepress/ui-foundation-contracts": "1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
+  }
+}

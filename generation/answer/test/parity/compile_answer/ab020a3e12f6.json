@@ -1,0 +1,114 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "align": "center",
+                "axis": "horizontal",
+                "children": [
+                  "b1.u1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "sm",
+                "id": "b1",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "b1.u1",
+                "intent": "accent",
+                "label": "Choose",
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "medium"
+                      },
+                      "id": "A"
+                    },
+                    "name": "confirm_order"
+                  }
+                }
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "More text"
+                  }
+                ],
+                "id": "b2",
+                "role": "body",
+                "streaming": true
+              }
+            ],
+            "dataModel": {
+              "runtimeState": {
+                "answerState": "streaming"
+              }
+            },
+            "surfaceId": "ans"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      }
+    ],
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": null,
+    "done": false,
+    "format": "lp-mdx",
+    "markdown": "<row>\n<button action=\"confirm_order\" payload='{\"id\": \"A\"}'>Choose</button>\n</row>\n\nMore text",
+    "surface_id": "ans",
+    "widget_messages": null
+  }
+}

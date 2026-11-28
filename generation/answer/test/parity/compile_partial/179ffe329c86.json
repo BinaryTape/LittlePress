@@ -1,0 +1,40 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "marks": [
+                "bold"
+              ],
+              "text": "预算："
+            },
+            {
+              "text": "8000元"
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": null,
+    "final": true,
+    "format": "lp-mdx",
+    "text": "**预算：**8000元"
+  }
+}

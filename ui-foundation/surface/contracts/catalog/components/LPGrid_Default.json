@@ -1,0 +1,82 @@
+{
+  "id": "M10",
+  "role": "foundation",
+  "name": "LPGrid",
+  "cn": "网格",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "card_group",
+  "events": "tap(item)",
+  "baseCatalog": {
+    "name": "lp.grid",
+    "wire_name": "LPGrid_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "gap": {
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg"
+          ]
+        },
+        "minItemWidth": {
+          "enum": [
+            "compact",
+            "medium",
+            "wide"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "itemSpans": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "properties": {
+              "columns": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "rows": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "columns",
+        "gap",
+        "minItemWidth",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "layout"
+    ],
+    "fallback": "fail_surface"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

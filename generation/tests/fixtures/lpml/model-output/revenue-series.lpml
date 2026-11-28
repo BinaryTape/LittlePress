@@ -1,0 +1,9 @@
+<ui-surface recipe="result.chart" state="success">
+  <ui-column gap="sm">
+    <ui-title value="{$/title}" role="title" />
+    <ui-text value="{$/summary}" />
+    <ui-chart source="{$/traffic}" kind="bar" variant="grouped" orientation="vertical"
+              label-path="month" series-paths="web,app" series-labels="Web,App"
+              title="Revenue by channel" unit="SGD" caption="{$/chart_caption}" />
+  </ui-column>
+</ui-surface>

@@ -1,0 +1,50 @@
+{
+  "id": "M34",
+  "componentType": "layout",
+  "desc": "引用块：左侧一条竖线加缩进，里面放段落、列表等块。",
+  "descEn": "A quote: a side rule and an indent around paragraphs, lists or other blocks.",
+  "bindings": "children",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "note",
+          "component": "LPBlockquote_Default",
+          "children": [
+            "note.text"
+          ]
+        },
+        {
+          "id": "note.text",
+          "component": "LPRichText_Default",
+          "role": "body",
+          "content": [
+            {
+              "text": "Review the early-repayment penalty clause in the contract before paying down principal early."
+            }
+          ]
+        }
+      ],
+      "data": {}
+    },
+    "props": {
+      "children": {
+        "zh": "引用里的块。",
+        "en": "The blocks inside the quote."
+      }
+    },
+    "limits": [
+      {
+        "zh": "长文章里的大字引语用 `PullQuote`。",
+        "en": "For a large pull quote in long-form content, use `PullQuote`."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "引用块",
+      "titleEn": "A quote",
+      "htmlFile": "foundation-guidance/examples/M34-0-html.html"
+    }
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "children": [
+                  "b1.h1",
+                  "b1.d1",
+                  "b1.p1",
+                  "b1.l1",
+                  "b1.p2",
+                  "b1.u1"
+                ],
+                "component": "LPCard_Default",
+                "id": "b1",
+                "padding": "standard",
+                "tone": "default"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Hello "
+                  },
+                  {
+                    "marks": [
+                      "bold"
+                    ],
+                    "text": "team"
+                  },
+                  {
+                    "text": ",\nHere is the plan."
+                  }
+                ],
+                "id": "b1.p1",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b1.l1.i1",
+                  "b1.l1.i2"
+                ],
+                "component": "LPList_Default",
+                "id": "b1.l1",
+                "ordered": true,
+                "start": 3
+              },
+              {
+                "children": [
+                  "b1.l1.i1.p1"
+                ],
+                "component": "LPListItem_Default",
+                "id": "b1.l1.i1"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Book "
+                  },
+                  {
+                    "marks": [
+                      "code"
+                    ],
+                    "text": "Kyoto"
+                  }
+                ],
+                "id": "b1.l1.i1.p1",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b1.l1.i2.p1"
+                ],
+                "component": "LPListItem_Default",
+                "id": "b1.l1.i2"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Review the "
+                  },
+                  {
+                    "action": {
+                      "functionCall": {
+                        "args": {
+                          "url": "https://example.test/calendar"
+                        },
+                        "call": "openUrl"
+                      }
+                    },
+                    "text": "schedule"
+                  }
+                ],
+                "id": "b1.l1.i2.p1",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "<button copy=\"not a control\">Draft text</button>"
+                  }
+                ],
+                "id": "b1.p2",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "差旅安排 ✈️"
+                  }
+                ],
+                "id": "b1.h1",
+                "role": "heading"
+              },
+              {
+                "component": "LPDivider_Default",
+                "emphasis": "normal",
+                "id": "b1.d1"
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "b1.u1",
+                "intent": "ghost",
+                "label": "Copy",
+                "tapAction": {
+                  "functionCall": {
+                    "args": {
+                      "text": {
+                        "path": "/data/__lp_writing/b1.u1"
+                      }
+                    },
+                    "call": "copyText"
+                  }
+                }
+              }
+            ],
+            "dataModel": {
+              "data": {
+                "__lp_writing": {
+                  "b1.u1": "差旅安排 ✈️\n\nHello team,\nHere is the plan.\n\n3. Book Kyoto\n4. Review the schedule\n\n<button copy=\"not a control\">Draft text</button>"
+                }
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "answer.writing"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "data": null,
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "<writing-block variant=\"email\" subject=\"差旅安排 ✈️\">\n\nHello **team**,\nHere is the plan.\n\n3. Book `Kyoto`\n4. Review the [schedule](https://example.test/calendar)\n\n<button copy=\"not a control\">Draft text</button>\n\n</writing-block>",
+    "surface_id": "answer.writing",
+    "widget_messages": null
+  }
+}

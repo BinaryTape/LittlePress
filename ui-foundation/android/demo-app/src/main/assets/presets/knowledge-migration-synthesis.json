@@ -1,0 +1,515 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.71c870af8af527218734ebac7f2222ad750598e5a4efeba981a20aec39e50952",
+  "request_id": "saved.request.71c870af8af527218734ebac7f2222ad750598e5a4efeba981a20aec39e50952",
+  "run_id": "saved.run.71c870af8af527218734ebac7f2222ad750598e5a4efeba981a20aec39e50952",
+  "surface_id": "widget.knowledge-migration-synthesis.d1f5bdba03",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.knowledge-migration-synthesis.d1f5bdba03",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Plan the move in four stages; two things need manual work",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "text_05",
+              "caption_06",
+              "card_07",
+              "card_11",
+              "card_15",
+              "card_27"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "title_03",
+              "meta_04"
+            ]
+          },
+          {
+            "id": "title_03",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "meta_04",
+            "component": "LPMetaRow_Default",
+            "text": {
+              "path": "/data/v1"
+            },
+            "leadingIcon": "calendar",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_05",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v2"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_06",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_07",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_08"
+            ]
+          },
+          {
+            "id": "column_08",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_09",
+              "result_list_10"
+            ]
+          },
+          {
+            "id": "title_09",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Stages",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_10_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "stage"
+            },
+            "title": {
+              "path": "stage"
+            },
+            "subtitle": {
+              "path": "estimate"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_10",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_10_item",
+              "path": "/data/v4"
+            }
+          },
+          {
+            "id": "card_11",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "standard",
+            "children": [
+              "column_12"
+            ]
+          },
+          {
+            "id": "column_12",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_13",
+              "result_list_14"
+            ]
+          },
+          {
+            "id": "title_13",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Risks",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_14_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "risk"
+            },
+            "title": {
+              "path": "risk"
+            },
+            "subtitle": {
+              "path": "severity"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_14",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_14_item",
+              "path": "/data/v5"
+            }
+          },
+          {
+            "id": "card_15",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_16"
+            ]
+          },
+          {
+            "id": "column_16",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_17",
+              "text_18",
+              "text_19",
+              "text_20",
+              "text_21",
+              "text_22",
+              "text_23",
+              "text_24",
+              "text_25",
+              "text_26"
+            ]
+          },
+          {
+            "id": "title_17",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Key differences",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_18",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v6"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_19",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v7"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_20",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v8"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_21",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v9"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_22",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v10"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_23",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v11"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_24",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v12"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_25",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v13"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_26",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v14"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_27",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "standard",
+            "children": [
+              "column_28"
+            ]
+          },
+          {
+            "id": "column_28",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_29",
+              "text_30"
+            ]
+          },
+          {
+            "id": "title_29",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Open gap",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_30",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v15"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Plan the move in four stages; two things need manual work",
+            "v1": "Legacy Workspaces become read-only on 31 January 2027",
+            "v2": "Based on 5 documents. Pages move automatically, but API v1 automations and guest access need manual work.",
+            "v3": "D3",
+            "v4": [
+              {
+                "estimate": "1 day",
+                "stage": "Prepare"
+              },
+              {
+                "estimate": "2 hours",
+                "stage": "Dry run"
+              },
+              {
+                "estimate": "10-40 min per workspace",
+                "stage": "Migrate"
+              },
+              {
+                "estimate": "Depends on the number of automations",
+                "stage": "Clean up"
+              }
+            ],
+            "v5": [
+              {
+                "risk": "API v1 automations stop working after migration",
+                "severity": "high"
+              },
+              {
+                "risk": "Guests lose access and must be invited again",
+                "severity": "medium"
+              },
+              {
+                "risk": "Embedded spreadsheets over 50 MB become links",
+                "severity": "low"
+              }
+            ],
+            "v6": "Permissions",
+            "v7": "Per page",
+            "v8": "Per space, with page overrides",
+            "v9": "Search",
+            "v10": "Current workspace only",
+            "v11": "All spaces you can access",
+            "v12": "Page history",
+            "v13": "90 days",
+            "v14": "1 year on the Team plan",
+            "v15": "No document says whether comments keep their original timestamps"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "knowledge-migration-synthesis"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

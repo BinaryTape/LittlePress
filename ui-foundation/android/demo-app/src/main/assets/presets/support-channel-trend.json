@@ -1,0 +1,230 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.869b9be03b3120076e287bffa602a811a973c4eb8241874dc21e887d6fea2fc6",
+  "request_id": "saved.request.869b9be03b3120076e287bffa602a811a973c4eb8241874dc21e887d6fea2fc6",
+  "run_id": "saved.run.869b9be03b3120076e287bffa602a811a973c4eb8241874dc21e887d6fea2fc6",
+  "surface_id": "widget.support-channel-trend.4b4742a516",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.support-channel-trend.4b4742a516",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Chat is absorbing the volume email used to carry",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_02",
+              "row_03",
+              "text_06",
+              "chart_07"
+            ]
+          },
+          {
+            "id": "kicker_02",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "default",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "row_03",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "title_04",
+              "chip_05"
+            ]
+          },
+          {
+            "id": "title_04",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_05",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_06",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chart_07",
+            "items": {
+              "path": "/data/v4"
+            },
+            "component": "InsightChart_LineChart",
+            "title": {
+              "path": "/data/v5"
+            },
+            "caption": {
+              "path": "/data/v6"
+            },
+            "accessibility": {
+              "label": {
+                "path": "/data/v5"
+              }
+            },
+            "labelField": "label",
+            "seriesFields": [
+              "chat",
+              "email",
+              "phone"
+            ],
+            "seriesLabels": [
+              "Chat",
+              "Email",
+              "Phone"
+            ],
+            "unit": "contacts",
+            "summary": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Support desk · weeks 33-38",
+            "v1": "Chat is absorbing the volume email used to carry",
+            "v2": "Chat +48%",
+            "v3": "Total contacts barely moved, so this is routing rather than more demand.",
+            "v4": [
+              {
+                "chat": 610,
+                "email": 880,
+                "label": "W33",
+                "phone": 240
+              },
+              {
+                "chat": 690,
+                "email": 820,
+                "label": "W34",
+                "phone": 236
+              },
+              {
+                "chat": 742,
+                "email": 770,
+                "label": "W35",
+                "phone": 251
+              },
+              {
+                "chat": 806,
+                "email": 701,
+                "label": "W36",
+                "phone": 244
+              },
+              {
+                "chat": 863,
+                "email": 648,
+                "label": "W37",
+                "phone": 238
+              },
+              {
+                "chat": 902,
+                "email": 596,
+                "label": "W38",
+                "phone": 247
+              }
+            ],
+            "v5": "Weekly contacts by channel",
+            "v6": "Contacts opened per week · support desk · weeks 33-38 of 2026"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "support-channel-trend"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

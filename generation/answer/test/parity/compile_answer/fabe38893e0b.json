@@ -1,0 +1,295 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "children": [
+                  "b1.e1",
+                  "b1.e2",
+                  "b1.e3",
+                  "b1.o1",
+                  "b1.e4",
+                  "b1.y1",
+                  "b1.s1",
+                  "b1.e5",
+                  "b1.y2"
+                ],
+                "component": "LPForm_Default",
+                "disabled": false,
+                "id": "b1",
+                "progress": true,
+                "submitAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "company": {
+                        "path": "/data/signup/company"
+                      },
+                      "date": {
+                        "path": "/data/signup/date"
+                      },
+                      "email": {
+                        "path": "/data/signup/email"
+                      },
+                      "name": {
+                        "path": "/data/signup/name"
+                      },
+                      "site": {
+                        "path": "/data/signup/site"
+                      },
+                      "terms": {
+                        "path": "/data/signup/terms"
+                      },
+                      "track": {
+                        "path": "/data/signup/track"
+                      }
+                    },
+                    "name": "workshop.register"
+                  }
+                },
+                "submitLabel": "Register",
+                "title": "Workshop sign-up"
+              },
+              {
+                "component": "LPInputField_Default",
+                "disabled": false,
+                "fieldId": "name",
+                "id": "b1.e1",
+                "inputType": "text",
+                "label": "Name",
+                "required": true,
+                "validation": "none",
+                "value": {
+                  "path": "/data/signup/name"
+                },
+                "valuePath": "/data/signup/name"
+              },
+              {
+                "component": "LPInputField_Default",
+                "disabled": false,
+                "fieldId": "email",
+                "id": "b1.e2",
+                "inputType": "email",
+                "label": "Email",
+                "required": true,
+                "validation": "email",
+                "value": {
+                  "path": "/data/signup/email"
+                },
+                "valuePath": "/data/signup/email"
+              },
+              {
+                "component": "LPInputField_Default",
+                "disabled": false,
+                "fieldId": "date",
+                "id": "b1.e3",
+                "inputType": "date",
+                "label": "Date",
+                "required": true,
+                "validation": "iso-date",
+                "value": {
+                  "path": "/data/signup/date"
+                },
+                "valuePath": "/data/signup/date"
+              },
+              {
+                "component": "LPSelect_Default",
+                "disabled": false,
+                "fieldId": "track",
+                "id": "b1.o1",
+                "label": "Track",
+                "options": {
+                  "path": "/answer/options/b1.o1"
+                },
+                "placeholder": "Choose a track",
+                "required": true,
+                "valuePath": "/data/signup/track"
+              },
+              {
+                "component": "LPInputField_Default",
+                "disabled": false,
+                "fieldId": "site",
+                "id": "b1.e4",
+                "inputType": "url",
+                "label": "Website",
+                "required": false,
+                "validation": "url",
+                "value": {
+                  "path": "/data/signup/site"
+                },
+                "valuePath": "/data/signup/site"
+              },
+              {
+                "component": "LPCheckbox_Default",
+                "disabled": false,
+                "fieldId": "invoice",
+                "id": "b1.y1",
+                "label": "I need an invoice",
+                "required": false,
+                "valuePath": "/data/signup/invoice"
+              },
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1.s1.e1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "b1.s1",
+                "justify": "start",
+                "visible": {
+                  "path": "/data/signup/invoice"
+                },
+                "wrap": false
+              },
+              {
+                "component": "LPInputField_Default",
+                "disabled": false,
+                "fieldId": "company",
+                "id": "b1.s1.e1",
+                "inputType": "text",
+                "label": "Company",
+                "required": true,
+                "validation": "none",
+                "value": {
+                  "path": "/data/signup/company"
+                },
+                "valuePath": "/data/signup/company"
+              },
+              {
+                "component": "LPInputField_Default",
+                "disabled": true,
+                "fieldId": "code",
+                "id": "b1.e5",
+                "inputType": "text",
+                "label": "Referral code",
+                "required": true,
+                "validation": "none",
+                "value": {
+                  "path": "/data/signup/code"
+                },
+                "valuePath": "/data/signup/code"
+              },
+              {
+                "component": "LPCheckbox_Default",
+                "disabled": false,
+                "fieldId": "terms",
+                "id": "b1.y2",
+                "label": "I accept the terms",
+                "required": true,
+                "valuePath": "/data/signup/terms"
+              }
+            ],
+            "dataModel": {
+              "answer": {
+                "options": {
+                  "b1.o1": [
+                    {
+                      "label": "Design",
+                      "value": "design"
+                    },
+                    {
+                      "label": "Code",
+                      "value": "code"
+                    }
+                  ]
+                }
+              },
+              "data": {
+                "signup": {
+                  "code": "",
+                  "company": "",
+                  "date": "",
+                  "email": "",
+                  "invoice": false,
+                  "name": "",
+                  "site": "",
+                  "terms": false,
+                  "track": ""
+                }
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "surface.form-progress"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "workshop.register",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "company": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "site": {
+              "type": "string"
+            },
+            "terms": {
+              "type": "boolean"
+            },
+            "track": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "email"
+          ],
+          "type": "object"
+        },
+        "risk": "low"
+      }
+    ],
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": {},
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "<form action=\"workshop.register\" progress title=\"Workshop sign-up\">\n<input bind=\"/data/signup/name\" name=\"name\" label=\"Name\" required/>\n<input bind=\"/data/signup/email\" name=\"email\" label=\"Email\" inputType=\"email\" required/>\n<date-picker bind=\"/data/signup/date\" name=\"date\" label=\"Date\" required/>\n<select bind=\"/data/signup/track\" name=\"track\" label=\"Track\" placeholder=\"Choose a track\" required>\n<option value=\"design\">Design</option>\n<option value=\"code\">Code</option>\n</select>\n<input bind=\"/data/signup/site\" name=\"site\" label=\"Website\" inputType=\"url\"/>\n<checkbox bind=\"/data/signup/invoice\" name=\"invoice\">I need an invoice</checkbox>\n<box visible=\"/data/signup/invoice\">\n<input bind=\"/data/signup/company\" name=\"company\" label=\"Company\" required/>\n</box>\n<input bind=\"/data/signup/code\" name=\"code\" label=\"Referral code\" required disabled/>\n<checkbox bind=\"/data/signup/terms\" name=\"terms\" required>I accept the terms</checkbox>\n<button submit>Register</button>\n</form>\n",
+    "surface_id": "surface.form-progress",
+    "widget_messages": null
+  }
+}

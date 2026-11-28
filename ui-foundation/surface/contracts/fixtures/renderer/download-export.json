@@ -1,0 +1,849 @@
+{
+  "contractVersion": "1.0",
+  "description": "What `LPDownload_Default` writes. Web, Compose and SwiftUI turn each case's `data` (or the rows `generate` describes) into exactly the UTF-8 bytes of `expected`, or of `expectedBytes` bytes with `expectedSha256`, or refuse it with `error`. `generate` is a 2-D list: one header row holding `header.char` repeated `header.count` times, then `rows` rows each holding `cell.char` repeated `cell.count` times. Rows of objects whose names (keys of one row, `columns`, or a key and the column that names it) are the same text in different Unicode forms (equal once NFC-normalised, different code points) are refused, since platforms compare such names differently, and so is any key, value or column that starts with U+FEFF, which Swift's JSON decoding drops; U+FEFF inside a string is kept. `filenames` are each `input` written for a `format` and the name the file is saved under.",
+  "limitBytes": 1048576,
+  "mime": {
+    "csv": "text/csv;charset=utf-8",
+    "json": "application/json"
+  },
+  "cases": [
+    {
+      "name": "objects in column order",
+      "format": "csv",
+      "columns": [
+        "x",
+        "y",
+        "label"
+      ],
+      "data": [
+        {
+          "x": 1,
+          "y": -2.5,
+          "label": "A"
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "label": "B, the second"
+        },
+        {
+          "x": -3,
+          "y": 1e+21,
+          "label": null
+        },
+        {
+          "x": 0.1,
+          "label": "D"
+        }
+      ],
+      "expected": "﻿x,y,label\r\n1,-2.5,A\r\n2,0,\"B, the second\"\r\n-3,1e+21,\r\n0.1,,D\r\n"
+    },
+    {
+      "name": "objects as JSON: columns first, then the other keys in UTF-16 order",
+      "format": "json",
+      "columns": [
+        "label",
+        "x"
+      ],
+      "data": [
+        {
+          "x": 1,
+          "zeta": true,
+          "label": "A",
+          "Beta": null,
+          "y": -2
+        },
+        {
+          "x": 2
+        }
+      ],
+      "expected": "[\n  {\n    \"label\": \"A\",\n    \"x\": 1,\n    \"Beta\": null,\n    \"y\": -2,\n    \"zeta\": true\n  },\n  {\n    \"x\": 2\n  }\n]\n"
+    },
+    {
+      "name": "header row and rows",
+      "format": "csv",
+      "data": [
+        [
+          "city",
+          "temp"
+        ],
+        [
+          "Kyoto",
+          12.5
+        ],
+        [
+          "Oslo",
+          -4
+        ]
+      ],
+      "expected": "﻿city,temp\r\nKyoto,12.5\r\nOslo,-4\r\n"
+    },
+    {
+      "name": "Chinese text",
+      "format": "csv",
+      "columns": [
+        "城市",
+        "说明"
+      ],
+      "data": [
+        {
+          "城市": "北京",
+          "说明": "首都，人口多"
+        },
+        {
+          "城市": "上海",
+          "说明": "港口"
+        }
+      ],
+      "expected": "﻿城市,说明\r\n北京,首都，人口多\r\n上海,港口\r\n"
+    },
+    {
+      "name": "Chinese text as JSON",
+      "format": "json",
+      "data": [
+        [
+          "城市",
+          "说明"
+        ],
+        [
+          "北京",
+          "首都"
+        ]
+      ],
+      "expected": "[\n  [\n    \"城市\",\n    \"说明\"\n  ],\n  [\n    \"北京\",\n    \"首都\"\n  ]\n]\n"
+    },
+    {
+      "name": "negative and other numbers",
+      "format": "csv",
+      "data": [
+        [
+          "n"
+        ],
+        [
+          -1
+        ],
+        [
+          -0.5
+        ],
+        [
+          0
+        ],
+        [
+          -0.0
+        ],
+        [
+          100
+        ],
+        [
+          1.5e+300
+        ],
+        [
+          1e-07
+        ],
+        [
+          1e-06
+        ],
+        [
+          123456789012345680000
+        ],
+        [
+          1e+21
+        ],
+        [
+          2.5
+        ],
+        [
+          -1e-07
+        ]
+      ],
+      "expected": "﻿n\r\n-1\r\n-0.5\r\n0\r\n0\r\n100\r\n1.5e+300\r\n1e-7\r\n0.000001\r\n123456789012345680000\r\n1e+21\r\n2.5\r\n-1e-7\r\n"
+    },
+    {
+      "name": "numbers as JSON",
+      "format": "json",
+      "data": [
+        [
+          -1,
+          0.1,
+          1e+21,
+          1e-07,
+          100,
+          -0.0
+        ]
+      ],
+      "expected": "[\n  [\n    -1,\n    0.1,\n    1e+21,\n    1e-7,\n    100,\n    0\n  ]\n]\n"
+    },
+    {
+      "name": "quotes, commas and line breaks inside cells",
+      "format": "csv",
+      "data": [
+        [
+          "text"
+        ],
+        [
+          "say \"hi\""
+        ],
+        [
+          "a,b"
+        ],
+        [
+          "line one\nline two"
+        ],
+        [
+          "cr\rinside"
+        ],
+        [
+          "crlf\r\nend"
+        ],
+        [
+          "plain"
+        ]
+      ],
+      "expected": "﻿text\r\n\"say \"\"hi\"\"\"\r\n\"a,b\"\r\n\"line one\nline two\"\r\n\"cr\rinside\"\r\n\"crlf\r\nend\"\r\nplain\r\n"
+    },
+    {
+      "name": "null and missing values are empty cells",
+      "format": "csv",
+      "columns": [
+        "a",
+        "b",
+        "c"
+      ],
+      "data": [
+        {
+          "a": null,
+          "b": "x"
+        },
+        {
+          "c": false
+        },
+        {}
+      ],
+      "expected": "﻿a,b,c\r\n,x,\r\n,,false\r\n,,\r\n"
+    },
+    {
+      "name": "null and booleans as JSON",
+      "format": "json",
+      "columns": [
+        "a",
+        "b"
+      ],
+      "data": [
+        {
+          "a": null,
+          "b": true
+        },
+        {}
+      ],
+      "expected": "[\n  {\n    \"a\": null,\n    \"b\": true\n  },\n  {}\n]\n"
+    },
+    {
+      "name": "ragged rows are padded",
+      "format": "csv",
+      "data": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "1"
+        ],
+        [
+          "1",
+          "2",
+          "3"
+        ],
+        []
+      ],
+      "expected": "﻿a,b,\r\n1,,\r\n1,2,3\r\n,,\r\n"
+    },
+    {
+      "name": "ragged rows as JSON stay as they are",
+      "format": "json",
+      "data": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "1"
+        ],
+        []
+      ],
+      "expected": "[\n  [\n    \"a\",\n    \"b\"\n  ],\n  [\n    \"1\"\n  ],\n  []\n]\n"
+    },
+    {
+      "name": "formula injection guard on strings only",
+      "format": "csv",
+      "data": [
+        [
+          "cell"
+        ],
+        [
+          "=SUM(A1:A2)"
+        ],
+        [
+          "+1"
+        ],
+        [
+          "-1"
+        ],
+        [
+          "@cmd"
+        ],
+        [
+          "  =1+1"
+        ],
+        [
+          "\t=1"
+        ],
+        [
+          "\tplain"
+        ],
+        [
+          "\rplain"
+        ],
+        [
+          "\n-x"
+        ],
+        [
+          "a=b"
+        ],
+        [
+          -1
+        ],
+        [
+          "=1,2"
+        ],
+        [
+          "'quoted"
+        ],
+        [
+          " =1"
+        ]
+      ],
+      "expected": "﻿cell\r\n'=SUM(A1:A2)\r\n'+1\r\n'-1\r\n'@cmd\r\n'  =1+1\r\n'\t=1\r\n'\tplain\r\n\"'\rplain\"\r\n\"'\n-x\"\r\na=b\r\n-1\r\n\"'=1,2\"\r\n'quoted\r\n =1\r\n"
+    },
+    {
+      "name": "injection strings are written unchanged as JSON",
+      "format": "json",
+      "data": [
+        [
+          "=SUM(A1)",
+          "-1",
+          "@x",
+          "\t"
+        ]
+      ],
+      "expected": "[\n  [\n    \"=SUM(A1)\",\n    \"-1\",\n    \"@x\",\n    \"\\t\"\n  ]\n]\n"
+    },
+    {
+      "name": "control characters and escapes as JSON",
+      "format": "json",
+      "data": [
+        [
+          "a\"b\\c",
+          "\u0001\u001f",
+          "\b\f\n\r\t",
+          "/slash",
+          " "
+        ]
+      ],
+      "expected": "[\n  [\n    \"a\\\"b\\\\c\",\n    \"\\u0001\\u001f\",\n    \"\\b\\f\\n\\r\\t\",\n    \"/slash\",\n    \" \"\n  ]\n]\n"
+    },
+    {
+      "name": "empty rows",
+      "format": "csv",
+      "data": [],
+      "expected": "﻿"
+    },
+    {
+      "name": "empty objects with columns write the header",
+      "format": "csv",
+      "columns": [
+        "x",
+        "y"
+      ],
+      "data": [],
+      "expected": "﻿x,y\r\n"
+    },
+    {
+      "name": "empty as JSON",
+      "format": "json",
+      "data": [],
+      "expected": "[]\n"
+    },
+    {
+      "name": "exactly the size limit",
+      "format": "csv",
+      "generate": {
+        "header": {
+          "char": "h",
+          "count": 1019
+        },
+        "cell": {
+          "char": "a",
+          "count": 1022
+        },
+        "rows": 1023
+      },
+      "expectedBytes": 1048576,
+      "expectedSha256": "7fe13e170e90c050d03280edcadc244f9047fc62d3ec17478346ae539a450726"
+    },
+    {
+      "name": "one byte over the size limit",
+      "format": "csv",
+      "generate": {
+        "header": {
+          "char": "h",
+          "count": 1020
+        },
+        "cell": {
+          "char": "a",
+          "count": 1022
+        },
+        "rows": 1023
+      },
+      "error": "too_large"
+    },
+    {
+      "name": "far over the size limit in Chinese",
+      "format": "csv",
+      "generate": {
+        "header": {
+          "char": "注",
+          "count": 4
+        },
+        "cell": {
+          "char": "中",
+          "count": 1000
+        },
+        "rows": 2000
+      },
+      "error": "too_large"
+    },
+    {
+      "name": "over the size limit as JSON",
+      "format": "json",
+      "generate": {
+        "header": {
+          "char": "h",
+          "count": 10
+        },
+        "cell": {
+          "char": "a",
+          "count": 1000
+        },
+        "rows": 1100
+      },
+      "error": "too_large"
+    },
+    {
+      "name": "objects without columns",
+      "format": "csv",
+      "data": [
+        {
+          "x": 1
+        }
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "objects without columns as JSON",
+      "format": "json",
+      "data": [
+        {
+          "x": 1
+        }
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "a nested object cell",
+      "format": "csv",
+      "data": [
+        [
+          "a"
+        ],
+        [
+          {
+            "b": 1
+          }
+        ]
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "a nested list in an object",
+      "format": "json",
+      "columns": [
+        "a"
+      ],
+      "data": [
+        {
+          "a": [
+            1
+          ]
+        }
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "rows of mixed kinds",
+      "format": "csv",
+      "columns": [
+        "a"
+      ],
+      "data": [
+        {
+          "a": 1
+        },
+        [
+          1
+        ]
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "not a list",
+      "format": "csv",
+      "data": {
+        "a": 1
+      },
+      "error": "invalid_data"
+    },
+    {
+      "name": "keys that are the same text in two Unicode forms",
+      "format": "json",
+      "columns": [
+        "count"
+      ],
+      "data": [
+        {
+          "count": 2,
+          "café": "precomposed",
+          "café": "decomposed"
+        }
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "keys that are the same text in two Unicode forms as CSV",
+      "format": "csv",
+      "columns": [
+        "count",
+        "café"
+      ],
+      "data": [
+        {
+          "count": 2,
+          "café": "precomposed",
+          "café": "decomposed"
+        }
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "columns that are the same text in two Unicode forms",
+      "format": "csv",
+      "columns": [
+        "café",
+        "café"
+      ],
+      "data": [
+        {
+          "café": 1
+        }
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "a column that names a key only in another Unicode form",
+      "format": "csv",
+      "columns": [
+        "café"
+      ],
+      "data": [
+        {
+          "café": 1
+        }
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "a cell that starts with U+FEFF",
+      "format": "csv",
+      "data": [
+        [
+          "a"
+        ],
+        [
+          "﻿x"
+        ]
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "a value that starts with U+FEFF as JSON",
+      "format": "json",
+      "columns": [
+        "a"
+      ],
+      "data": [
+        {
+          "a": "﻿x"
+        }
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "a key that starts with U+FEFF",
+      "format": "json",
+      "columns": [
+        "a"
+      ],
+      "data": [
+        {
+          "a": 1,
+          "﻿b": 2
+        }
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "a column that starts with U+FEFF",
+      "format": "csv",
+      "columns": [
+        "﻿a"
+      ],
+      "data": [
+        {
+          "﻿a": 1
+        }
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "a header that starts with U+FEFF",
+      "format": "csv",
+      "data": [
+        [
+          "﻿a"
+        ],
+        [
+          "x"
+        ]
+      ],
+      "error": "invalid_data"
+    },
+    {
+      "name": "U+FEFF inside text is kept",
+      "format": "csv",
+      "columns": [
+        "a﻿b"
+      ],
+      "data": [
+        {
+          "a﻿b": "x﻿y"
+        }
+      ],
+      "expected": "﻿a﻿b\r\nx﻿y\r\n"
+    },
+    {
+      "name": "U+FEFF inside text is kept as JSON",
+      "format": "json",
+      "data": [
+        [
+          "x﻿y",
+          "z﻿"
+        ]
+      ],
+      "expected": "[\n  [\n    \"x﻿y\",\n    \"z﻿\"\n  ]\n]\n"
+    },
+    {
+      "name": "an empty list whose columns are the same text in two Unicode forms",
+      "format": "csv",
+      "columns": [
+        "café",
+        "café"
+      ],
+      "data": [],
+      "error": "invalid_data"
+    },
+    {
+      "name": "an empty list whose column starts with U+FEFF",
+      "format": "csv",
+      "columns": [
+        "﻿a"
+      ],
+      "data": [],
+      "error": "invalid_data"
+    },
+    {
+      "name": "decomposed names written the same way everywhere",
+      "format": "csv",
+      "columns": [
+        "café",
+        "n"
+      ],
+      "data": [
+        {
+          "café": "ok",
+          "n": 1
+        }
+      ],
+      "expected": "﻿café,n\r\nok,1\r\n"
+    },
+    {
+      "name": "decomposed names as JSON",
+      "format": "json",
+      "columns": [
+        "n"
+      ],
+      "data": [
+        {
+          "café": "ok",
+          "n": 1,
+          "cafè": "other"
+        }
+      ],
+      "expected": "[\n  {\n    \"n\": 1,\n    \"café\": \"ok\",\n    \"cafè\": \"other\"\n  }\n]\n"
+    },
+    {
+      "name": "a list of numbers",
+      "format": "csv",
+      "data": [
+        1,
+        2
+      ],
+      "error": "invalid_data"
+    }
+  ],
+  "filenames": [
+    {
+      "input": "scatter.csv",
+      "format": "csv",
+      "expected": "scatter.csv"
+    },
+    {
+      "input": "scatter",
+      "format": "csv",
+      "expected": "scatter.csv"
+    },
+    {
+      "input": "scatter.CSV",
+      "format": "csv",
+      "expected": "scatter.csv"
+    },
+    {
+      "input": "scatter.json",
+      "format": "csv",
+      "expected": "scatter.csv"
+    },
+    {
+      "input": "scatter.csv",
+      "format": "json",
+      "expected": "scatter.json"
+    },
+    {
+      "input": "report.txt",
+      "format": "csv",
+      "expected": "report.txt.csv"
+    },
+    {
+      "input": "../../etc/passwd",
+      "format": "csv",
+      "expected": "etcpasswd.csv"
+    },
+    {
+      "input": "..\\..\\boot.ini",
+      "format": "json",
+      "expected": "boot.ini.json"
+    },
+    {
+      "input": "/abs/path/data.csv",
+      "format": "csv",
+      "expected": "abspathdata.csv"
+    },
+    {
+      "input": ".hidden.csv",
+      "format": "csv",
+      "expected": "hidden.csv"
+    },
+    {
+      "input": "...",
+      "format": "csv",
+      "expected": "download.csv"
+    },
+    {
+      "input": "",
+      "format": "json",
+      "expected": "download.json"
+    },
+    {
+      "input": "   ",
+      "format": "csv",
+      "expected": "download.csv"
+    },
+    {
+      "input": "a\u0000b\u001fcd.csv",
+      "format": "csv",
+      "expected": "abcd.csv"
+    },
+    {
+      "input": "销售数据 2026.csv",
+      "format": "csv",
+      "expected": "销售数据 2026.csv"
+    },
+    {
+      "input": "名单",
+      "format": "json",
+      "expected": "名单.json"
+    },
+    {
+      "input": "q1: \"rev\" <final>|*?.csv",
+      "format": "csv",
+      "expected": "q1 rev final.csv"
+    },
+    {
+      "input": "tab\there.csv",
+      "format": "csv",
+      "expected": "tabhere.csv"
+    },
+    {
+      "input": "evil‮gnp.csv",
+      "format": "csv",
+      "expected": "evilgnp.csv"
+    },
+    {
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.csv",
+      "format": "csv",
+      "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.csv"
+    },
+    {
+      "input": "name. .csv",
+      "format": "csv",
+      "expected": "name.csv"
+    },
+    {
+      "input": "café (v2).json",
+      "format": "json",
+      "expected": "café (v2).json"
+    },
+    {
+      "input": "emoji 📈.csv",
+      "format": "csv",
+      "expected": "emoji 📈.csv"
+    },
+    {
+      "input": "data.csv.csv",
+      "format": "csv",
+      "expected": "data.csv.csv"
+    },
+    {
+      "input": "trailing.",
+      "format": "json",
+      "expected": "trailing.json"
+    }
+  ]
+}

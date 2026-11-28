@@ -1,0 +1,134 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "children": [
+                  "b1.p1",
+                  "b1.s1"
+                ],
+                "closeLabel": "Dismiss",
+                "component": "LPPopover_Default",
+                "id": "b1",
+                "label": "Fee breakdown",
+                "placement": "bottom",
+                "triggerIntent": "ink",
+                "triggerSize": "sm",
+                "triggerVariant": "outline"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "View fees"
+                  }
+                ],
+                "id": "b1.p1",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Origination fee: 0.5%"
+                  }
+                ],
+                "id": "b1.p2",
+                "role": "caption"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Escrow reserve: 2 months"
+                  }
+                ],
+                "id": "b1.p3",
+                "role": "caption"
+              },
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1.p2",
+                  "b1.p3"
+                ],
+                "component": "LPStack_Default",
+                "gap": "sm",
+                "id": "b1.s1",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "children": [
+                  "b2.p1",
+                  "b2.p2"
+                ],
+                "component": "LPPopover_Default",
+                "id": "b2",
+                "placement": "top"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Details"
+                  }
+                ],
+                "id": "b2.p1",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Simple note"
+                  }
+                ],
+                "id": "b2.p2",
+                "role": "body"
+              }
+            ],
+            "dataModel": {
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "ans.popover"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": null,
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "<popover placement=\"bottom\" label=\"Fee breakdown\" closeLabel=\"Dismiss\">\n<popover-trigger><button variant=\"outline\" intent=\"ink\" size=\"sm\">View fees</button></popover-trigger>\n<popover-content>\n<text size=\"sm\">Origination fee: 0.5%</text>\n<text size=\"sm\">Escrow reserve: 2 months</text>\n</popover-content>\n</popover>\n\n<popover placement=\"top\">\n<popover-trigger>Details</popover-trigger>\n<popover-content>\n<text>Simple note</text>\n</popover-content>\n</popover>",
+    "surface_id": "ans.popover",
+    "widget_messages": null
+  }
+}

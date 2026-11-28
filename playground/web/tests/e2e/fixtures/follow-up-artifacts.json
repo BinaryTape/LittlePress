@@ -1,0 +1,350 @@
+{
+ "first": {
+  "contract_version": "1.0",
+  "artifact_id": "artifact.widget.surface.a11033eaa2.0",
+  "request_id": "request.widget.followup",
+  "run_id": "run_followup_1",
+  "surface_id": "widget.surface.a11033eaa2",
+  "revision": 0,
+  "protocol": {
+   "version": "v1.0",
+   "schema": "agent_to_renderer",
+   "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+   "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+   "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+   "version": "1.0.0"
+  },
+  "messages": [
+   {
+    "version": "v1.0",
+    "createSurface": {
+     "surfaceId": "widget.surface.a11033eaa2",
+     "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+     "sendDataModel": true,
+     "metadata": {
+      "extensions": {
+       "littlepress": {
+        "surfaceTitle": "Four stays worth comparing",
+        "surfaceType": "chat_widget",
+        "language": "en",
+        "stylePack": "neutral",
+        "mode": "system",
+        "flowModel": "widget",
+        "pageFormatPreset": "widget_medium",
+        "footprint": "medium",
+        "widgetState": "success",
+        "frame": "card",
+        "sectionDividers": "subtle",
+        "itemDividers": "inset"
+       }
+      }
+     },
+     "components": [
+      {
+       "id": "root",
+       "component": "LPStack_Default",
+       "axis": "vertical",
+       "gap": "md",
+       "align": "stretch",
+       "justify": "start",
+       "wrap": false,
+       "children": [
+        "column_01"
+       ]
+      },
+      {
+       "id": "column_01",
+       "component": "LPStack_Default",
+       "axis": "vertical",
+       "gap": "md",
+       "align": "stretch",
+       "justify": "start",
+       "wrap": false,
+       "children": [
+        "title_02",
+        "text_03",
+        "result_list_04"
+       ]
+      },
+      {
+       "id": "title_02",
+       "component": "LPText_Default",
+       "role": "title",
+       "text": {
+        "path": "/data/v0"
+       },
+       "fallback": {
+        "strategy": "replace_with_text",
+        "text": "Content unavailable."
+       }
+      },
+      {
+       "id": "text_03",
+       "component": "LPText_Default",
+       "role": "body",
+       "text": {
+        "path": "/data/v1"
+       },
+       "fallback": {
+        "strategy": "replace_with_text",
+        "text": "Content unavailable."
+       }
+      },
+      {
+       "id": "result_list_04_item",
+       "component": "LPListRow_Default",
+       "itemId": {
+        "path": "id"
+       },
+       "title": {
+        "path": "label"
+       },
+       "tapAction": {
+        "event": {
+         "name": "followup.choose",
+         "context": {
+          "id": {
+           "path": "id"
+          },
+          "label": {
+           "path": "label"
+          },
+          "_littlepress": {
+           "handler": "host",
+           "risk": "low",
+           "loadingBehavior": "component",
+           "invokesModel": true
+          }
+         }
+        }
+       },
+       "fallback": {
+        "strategy": "replace_with_text",
+        "text": "Content unavailable."
+       }
+      },
+      {
+       "id": "result_list_04",
+       "component": "LPStack_Default",
+       "axis": "vertical",
+       "gap": "xs",
+       "align": "stretch",
+       "justify": "start",
+       "wrap": false,
+       "children": {
+        "componentId": "result_list_04_item",
+        "path": "/data/v2"
+       }
+      }
+     ],
+     "dataModel": {
+      "data": {
+       "v0": "Four stays worth comparing",
+       "v1": "Four stays fit your dates.",
+       "v2": [
+        {
+         "id": "cheapest",
+         "label": "The cheapest one"
+        },
+        {
+         "id": "near-station",
+         "label": "Near the station"
+        }
+       ]
+      },
+      "runtimeState": {
+       "widgetState": "success"
+      },
+      "meta": {
+       "benchmarkId": null
+      }
+     }
+    }
+   }
+  ],
+  "source": {
+   "id": "littlepress.generation-core",
+   "version": "0.1.5"
+  },
+  "authoring": {
+   "id": "littlepress.widget-lpml",
+   "version": "0.1"
+  }
+ },
+ "second": {
+  "contract_version": "1.0",
+  "artifact_id": "artifact.widget.surface.33e06d2e07.0",
+  "request_id": "request.widget.followup",
+  "run_id": "run_followup_2",
+  "surface_id": "widget.surface.33e06d2e07",
+  "revision": 0,
+  "protocol": {
+   "version": "v1.0",
+   "schema": "agent_to_renderer",
+   "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+   "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+   "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+   "version": "1.0.0"
+  },
+  "messages": [
+   {
+    "version": "v1.0",
+    "createSurface": {
+     "surfaceId": "widget.surface.33e06d2e07",
+     "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+     "sendDataModel": true,
+     "metadata": {
+      "extensions": {
+       "littlepress": {
+        "surfaceTitle": "The cheapest stay",
+        "surfaceType": "chat_widget",
+        "language": "en",
+        "stylePack": "neutral",
+        "mode": "system",
+        "flowModel": "widget",
+        "pageFormatPreset": "widget_medium",
+        "footprint": "medium",
+        "widgetState": "success",
+        "frame": "card",
+        "sectionDividers": "subtle",
+        "itemDividers": "inset"
+       }
+      }
+     },
+     "components": [
+      {
+       "id": "root",
+       "component": "LPStack_Default",
+       "axis": "vertical",
+       "gap": "md",
+       "align": "stretch",
+       "justify": "start",
+       "wrap": false,
+       "children": [
+        "column_01"
+       ]
+      },
+      {
+       "id": "column_01",
+       "component": "LPStack_Default",
+       "axis": "vertical",
+       "gap": "md",
+       "align": "stretch",
+       "justify": "start",
+       "wrap": false,
+       "children": [
+        "title_02",
+        "text_03",
+        "result_list_04"
+       ]
+      },
+      {
+       "id": "title_02",
+       "component": "LPText_Default",
+       "role": "title",
+       "text": {
+        "path": "/data/v0"
+       },
+       "fallback": {
+        "strategy": "replace_with_text",
+        "text": "Content unavailable."
+       }
+      },
+      {
+       "id": "text_03",
+       "component": "LPText_Default",
+       "role": "body",
+       "text": {
+        "path": "/data/v1"
+       },
+       "fallback": {
+        "strategy": "replace_with_text",
+        "text": "Content unavailable."
+       }
+      },
+      {
+       "id": "result_list_04_item",
+       "component": "LPListRow_Default",
+       "itemId": {
+        "path": "id"
+       },
+       "title": {
+        "path": "label"
+       },
+       "tapAction": {
+        "event": {
+         "name": "followup.choose",
+         "context": {
+          "id": {
+           "path": "id"
+          },
+          "label": {
+           "path": "label"
+          },
+          "_littlepress": {
+           "handler": "host",
+           "risk": "low",
+           "loadingBehavior": "component",
+           "invokesModel": true
+          }
+         }
+        }
+       },
+       "fallback": {
+        "strategy": "replace_with_text",
+        "text": "Content unavailable."
+       }
+      },
+      {
+       "id": "result_list_04",
+       "component": "LPStack_Default",
+       "axis": "vertical",
+       "gap": "xs",
+       "align": "stretch",
+       "justify": "start",
+       "wrap": false,
+       "children": {
+        "componentId": "result_list_04_item",
+        "path": "/data/v2"
+       }
+      }
+     ],
+     "dataModel": {
+      "data": {
+       "v0": "The cheapest stay",
+       "v1": "Riverside House is the cheapest at S$180 a night.",
+       "v2": [
+        {
+         "id": "two-people",
+         "label": "For two people"
+        },
+        {
+         "id": "cancel-rules",
+         "label": "Cancellation rules"
+        }
+       ]
+      },
+      "runtimeState": {
+       "widgetState": "success"
+      },
+      "meta": {
+       "benchmarkId": null
+      }
+     }
+    }
+   }
+  ],
+  "source": {
+   "id": "littlepress.generation-core",
+   "version": "0.1.5"
+  },
+  "authoring": {
+   "id": "littlepress.widget-lpml",
+   "version": "0.1"
+  }
+ }
+}

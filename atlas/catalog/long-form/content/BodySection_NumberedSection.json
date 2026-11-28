@@ -1,0 +1,113 @@
+{
+  "id": "S3",
+  "componentType": "typography",
+  "ref": "<b>Numbered editorial section header</b> · multi-part listicle pacing",
+  "desc": "榜单或分章长文的一节：大号编号、标题和正文，读者靠编号知道读到第几条。可以用来做编号榜单（例如前五名或十大），也可以用作报告的分章，或者播客节目附注的分段。",
+  "descEn": "A section of a numbered list or a chaptered long-form piece: a large number, a heading and body text, so the reader can tell which entry they're on by the number. Use it for numbered lists such as a top-5 or top-10, report chapters, or sections of podcast show notes.",
+  "bindings": "index · heading · body ← /data/sections/n",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "section-2",
+          "component": "BodySection_NumberedSection",
+          "number": "02",
+          "kicker": "Oslo",
+          "title": {
+            "path": "/sections/1/title"
+          },
+          "body": {
+            "path": "/sections/1/body"
+          }
+        }
+      ],
+      "data": {
+        "sections": [
+          {
+            "title": "Start with the shops",
+            "body": "The city asked shop owners first. Most worried about deliveries, not customers."
+          },
+          {
+            "title": "Give the space back",
+            "body": "Freed spaces became benches, bike racks and loading bays. Each block chose its own mix."
+          }
+        ]
+      }
+    },
+    "props": {
+      "title": {
+        "zh": "这一节的标题。",
+        "en": "The section title."
+      },
+      "number": {
+        "zh": "左边的大号编号，比如 `01`。它是文字，渲染器不会自动编号。不写就不显示。",
+        "en": "The large number on the left, such as `01`. It is text; the renderer never numbers sections for you. Nothing is drawn when it is absent."
+      },
+      "kicker": {
+        "zh": "标题上方的一行小字。不写就不显示。",
+        "en": "A small line of text above the title. Nothing is drawn when it is absent."
+      },
+      "body": {
+        "zh": "标题下面的正文段落。",
+        "en": "The paragraph under the title."
+      },
+      "attribution": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "caption": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "dropcap": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "emphasis": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "heading": {
+        "zh": "标题要写在 `title`。Web 不读取它，写了也不会显示。",
+        "en": "Put the heading in `title`; Web does not read it, so nothing is drawn."
+      },
+      "items": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "label": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "shareAction": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "tapAction": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "text": {
+        "zh": "正文要写在 `body`。Web 不读取它，写了也不会显示。",
+        "en": "Put the paragraph in `body`; Web does not read it, so nothing is drawn."
+      }
+    },
+    "limits": [
+      {
+        "zh": "这是长内容的设计候选，只有 Web 实现了。Compose 和 SwiftUI 没有实现，只显示一行「Unsupported component」提示，也不换成兜底内容。现在也没有生成路径会产出它：Chat Widget 不生成，Report 生成还没接入。",
+        "en": "A long-form design candidate that only Web implements. Compose and SwiftUI do not implement it: they show one “Unsupported component” line and do not switch to a fallback. No generation path produces it today: the Chat Widget never generates it, and Report generation is not wired up yet."
+      },
+      {
+        "zh": "这个组件和其他文字组件共用一份属性表。Web 只读 `number`、`kicker`、`title` 和 `body`，其余属性写了也不会显示。",
+        "en": "This component shares one property list with the other text components. Web reads only `number`, `kicker`, `title` and `body`; the others are never drawn."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "左侧编号章节",
+      "titleEn": "Left-aligned numbered section",
+      "htmlFile": "long-form/content/examples/S3-0-html.html"
+    }
+  ]
+}

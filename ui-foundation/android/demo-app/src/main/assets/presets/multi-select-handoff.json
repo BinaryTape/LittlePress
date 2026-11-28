@@ -1,0 +1,238 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "artifact.widget.surface.cd5de49f96.0",
+  "request_id": "preset-multi-select-handoff-33e8309e26734060abf9491303fab514",
+  "run_id": "run.30565f666340467280bd8325d373aea5",
+  "surface_id": "widget.surface.cd5de49f96",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.surface.cd5de49f96",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Choose up to three topics",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "form_07",
+              "caption_09"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "md",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03",
+              "chip_06"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_04",
+              "caption_05"
+            ]
+          },
+          {
+            "id": "title_04",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_05",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_06",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "default",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "form_07",
+            "component": "LPForm_Default",
+            "children": [
+              "checkbox_group_08"
+            ],
+            "submitLabel": "Save topics",
+            "submitAction": {
+              "event": {
+                "name": "preferences.edit",
+                "context": {
+                  "topics": {
+                    "path": "/data/v3"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "medium",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            },
+            "disabled": false,
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "checkbox_group_08",
+            "fieldId": "topics",
+            "valuePath": "/data/v3",
+            "label": "Notification topics",
+            "disabled": false,
+            "required": true,
+            "options": {
+              "path": "/data/v4"
+            },
+            "component": "LPChoiceGroup_Default",
+            "multiple": true,
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_09",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v5"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Choose up to three topics",
+            "v1": "Billing alerts count toward the three.",
+            "v2": "Not saved",
+            "v3": [
+              "item_263d9df77b",
+              "item_cf6d94acbc"
+            ],
+            "v4": [
+              {
+                "label": "Product updates",
+                "value": "item_263d9df77b"
+              },
+              {
+                "label": "Security alerts",
+                "value": "item_aa83dc15dc"
+              },
+              {
+                "disabled": true,
+                "label": "Billing alerts (always on)",
+                "value": "item_cf6d94acbc"
+              },
+              {
+                "label": "Weekly digest",
+                "value": "item_6a8cc4b1ec"
+              }
+            ],
+            "v5": "Save sends your selection to the host for confirmation; nothing changes before confirmation."
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": null
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.generation-core",
+    "version": "0.1.5"
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

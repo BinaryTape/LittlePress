@@ -1,0 +1,212 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.622c66ecab8de4a91cfdec7196579450174058b4e6876606c6f5ff072a62823a",
+  "request_id": "saved.request.622c66ecab8de4a91cfdec7196579450174058b4e6876606c6f5ff072a62823a",
+  "run_id": "saved.run.622c66ecab8de4a91cfdec7196579450174058b4e6876606c6f5ff072a62823a",
+  "surface_id": "widget.task-queue.b1bcde0322",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.task-queue.b1bcde0322",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Three tasks need attention",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "result_list_07"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03",
+              "chip_06"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_04",
+              "text_05"
+            ]
+          },
+          {
+            "id": "title_04",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_05",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_06",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "warning",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "result_list_07_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "id"
+            },
+            "title": {
+              "path": "title"
+            },
+            "subtitle": {
+              "path": "meta"
+            },
+            "tapAction": {
+              "event": {
+                "name": "task.open",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "task-queue"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_07",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_07_item",
+              "path": "/data/v3"
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Three tasks need attention",
+            "v1": "The legal review blocks publication. The other two tasks can proceed in parallel.",
+            "v2": "1 blocked",
+            "v3": [
+              {
+                "id": "item_4ef1303e2f",
+                "meta": "Blocked · Legal · due today",
+                "title": "Review partner terms"
+              },
+              {
+                "id": "item_bea82d8770",
+                "meta": "Ready · Mina · due 15:00",
+                "title": "Approve final screenshots"
+              },
+              {
+                "id": "item_b74dc29ed3",
+                "meta": "Ready · Alex · due tomorrow",
+                "title": "Schedule release note"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "task-queue"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

@@ -1,0 +1,192 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "columns": [
+            {
+              "align": "start"
+            }
+          ],
+          "component": "LPTable_Default",
+          "id": "b1",
+          "rows": [
+            [
+              {
+                "content": [
+                  {
+                    "text": "X"
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "content": [
+                  {
+                    "text": "a"
+                  }
+                ]
+              }
+            ]
+          ],
+          "sectionRows": [
+            0
+          ]
+        }
+      },
+      "data": {},
+      "diagnostics": [
+        {
+          "code": "ignored_attribute",
+          "message": "line 2, column 1: <table-section> has an attribute the renderers do not draw yet; it was ignored (rowDivider)",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "container",
+        "name": "book_trip",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "city": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "nights": {
+              "type": "integer"
+            },
+            "notes": {
+              "type": "string"
+            },
+            "seat": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "date"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "book",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "guest": {
+              "type": "string"
+            },
+            "other": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "guest"
+          ],
+          "type": "object"
+        },
+        "risk": "low"
+      }
+    ],
+    "data": {
+      "budget": [
+        {
+          "item": "Fare",
+          "share": 60
+        },
+        {
+          "item": "Hotel",
+          "share": 40
+        }
+      ],
+      "cities": [
+        {
+          "label": "Tokyo",
+          "value": "tokyo"
+        },
+        {
+          "label": "Osaka",
+          "value": "osaka"
+        }
+      ],
+      "code": "TRIP-42",
+      "count": 2,
+      "note": null,
+      "photo": "https://example.com/chart.png",
+      "prices": [
+        {
+          "fare": 300,
+          "hotel": 120,
+          "month": "Jan"
+        },
+        {
+          "fare": 280,
+          "hotel": 110,
+          "month": "Feb"
+        }
+      ],
+      "private": {
+        "card": "never shipped"
+      },
+      "showMore": false,
+      "todo": {
+        "passport": false
+      },
+      "trip": {
+        "name": "",
+        "nights": 3,
+        "seat": "window"
+      }
+    },
+    "final": true,
+    "format": "lp-mdx",
+    "text": "<table>\n<table-section label=\"X\" rowDivider><table-row><table-cell>a</table-cell></table-row></table-section>\n</table>"
+  }
+}

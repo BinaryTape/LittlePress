@@ -1,0 +1,247 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import test from 'node:test';
+import { trialRun } from '@littlepress/ui-foundation-aegis/trial';
+import { compileExample } from '../scripts/build-ui.mjs';
+
+const run = async (jsx, options) => trialRun(await compileExample(jsx), options);
+const example = name => fs.readFileSync(new URL(`../assets/aegis-quickjs-ui/example/${name}`, import.meta.url), 'utf8');
+
+test('every packaged example renders, animates and survives one click', async () => {
+  for (const id of ['projectile', 'bounce', 'budget', 'orbits', 'surface']) {
+    const state = JSON.parse(example(`${id}-state.json`));
+    const result = await trialRun(example(`${id}.js`), { state });
+    assert.equal(result.status, 'ok', `${id}: ${JSON.stringify(result.failure)}`);
+    assert.deepEqual(result.unsupported, [], id);
+    assert.ok(result.stats.elements > 5, id);
+    assert.equal(result.interacted, 'click', id);
+  }
+});
+
+test('standard page habits work: imports of hooks as globals, createRoot, timers and canvas', async () => {
+  const result = await run(`
+    function Clock() {
+      const [ticks, setTicks] = React.useState(0);
+      const ref = useRef(null);
+      useEffect(() => { const id = setInterval(() => setTicks(value => value + 1), 100); return () => clearInterval(id); }, []);
+      useEffect(() => { const ctx = ref.current.getContext('2d'); ctx.fillStyle = 'red'; ctx.fillRect(0, 0, ticks, 10); ctx.fillText(String(ctx.measureText('abc').width > 0), 0, 20); }, [ticks]);
+      return <div style={{ display: 'flex', gap: 8 }}><span>{ticks}</span><canvas ref={ref} width={100} height={30} /></div>;
+    }
+    ReactDOM.createRoot(document.getElementById('root')).render(<Clock />);
+  `, { frames: 10, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.ok(result.frames >= 5 && result.stats.canvasCommands > 5);
+});
+
+test('a runtime error reports its message and line, and stops the program', async () => {
+  const result = await run(`function App() {\n  const value = undefined;\n  return <p>{value.length}</p>;\n}`);
+  assert.equal(result.status, 'invalid');
+  assert.equal(result.failure.code, 'program_error');
+  assert.match(result.failure.message, /length|undefined/);
+  assert.equal(result.failure.line, 3);
+});
+
+test('a program without a component, or with an endless loop, fails with a stable code', async () => {
+  const none = await run('const x = 1;');
+  assert.equal(none.status, 'invalid');
+  assert.match(none.failure.message, /component named App/);
+  const loop = await run('function App() { while (true) {} }');
+  assert.equal(loop.status, 'invalid');
+  assert.equal(loop.failure.code, 'cpu_limit');
+});
+
+test('the network, pictures and sound are absent, with an explanation for the author', async () => {
+  for (const [source, pattern] of [['fetch("/x")', /network/], ['new Image()', /pictures/], ['new Audio("a.mp3")', /sound/], ['new WebSocket("wss://x")', /network/]]) {
+    const result = await run(`function App() { ${source}; return <p>x</p>; }`);
+    assert.equal(result.status, 'invalid', source);
+    assert.match(result.failure.message, pattern, source);
+  }
+  const globals = await run('function App() { return <p>{[typeof XMLHttpRequest, typeof importScripts, typeof postMessage, typeof indexedDB, typeof __lpEmit, typeof __lpHost].join(",")}</p>; }');
+  assert.equal(globals.status, 'ok');
+});
+
+test('unsupported tags are replaced and counted without failing the program', async () => {
+  const result = await run('function App() { return <div className="p-4 flex"><img src="https://example.com/a.png" /><a href="https://example.com">x</a><p>ok</p></div>; }');
+  assert.equal(result.status, 'ok');
+  assert.deepEqual(result.unsupported.map(entry => entry.what).sort(), ['attribute:className', 'attribute:href', 'attribute:src', 'tag:a', 'tag:img']);
+});
+
+test('a program may name its own variable h; the JSX factory is not a bare global', async () => {
+  const result = await run('function App() { const h = 40, Fragment = 1; return <><svg viewBox="0 0 10 50"><rect width={10} height={h + Fragment} /></svg></>; }');
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+});
+
+test('number and date formatting from habit works without Intl in the engine', async () => {
+  const result = await run(`function App() {
+    const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(1234.5);
+    const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 }).format(0.1234);
+    const plain = (1234567.891).toLocaleString();
+    const fixed = (8000).toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+    const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(2026, 10, 18));
+    lp.report('formatted', [money, percent, plain, fixed, date, (-0.0004).toLocaleString()]);
+    return <p>{money}</p>;
+  }`);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.deepEqual(result.reports[0].data, ['$1,234.50', '12.3%', '1,234,567.891', '8,000.00', '2026-11-18', '0']);
+});
+
+test('SVG glow filters, arrow markers and patterns are kept; vendor-prefixed styles are dropped quietly', async () => {
+  const result = await run(`function App() { return <svg viewBox="0 0 100 100">
+    <defs>
+      <filter id="glow"><feGaussianBlur stdDeviation="2" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+      <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6z" /></marker>
+      <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" /></pattern>
+    </defs>
+    <circle cx="50" cy="50" r="20" filter="url(#glow)" fill="url(#dots)" style={{ WebkitTapHighlightColor: 'transparent', paintOrder: 'stroke' }} />
+    <line x1="0" y1="0" x2="40" y2="40" stroke="black" markerEnd="url(#arrow)" />
+    <feImage href="https://example.com/a.png" />
+  </svg>; }`);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.deepEqual(result.unsupported.map(entry => entry.what).sort(), ['attribute:href', 'tag:feImage']);
+});
+
+test('a 3D scene is described with checked nodes and needs no WebGL to be tried', async () => {
+  const result = await run(`function App() {
+    const [spin, setSpin] = useState(0);
+    useFrame(delta => setSpin(value => value + delta));
+    return <Scene3D height={240} camera={{ position: [3, 2, 4] }}>
+      <DirectionalLight position={[2, 4, 3]} intensity={1.2} />
+      <Box size={[1, 1, 1]} rotation={[0, spin, 0]} color="#2f6fde" onClick={() => lp.report('box', { spin: spin > 0 })} />
+      <Sphere radius={0.4} position={[1.5, 0, 0]} />
+      <Line3D points={[[0, 0, 0], [1, 1, 1]]} dashed />
+      <Arrow3D from={[0, 0, 0]} to={[0, 2, 0]} />
+      <Label3D position={[0, 2.2, 0]}>up</Label3D>
+      <Surface3D values={[[0, 1], [1, 0]]} xRange={[-1, 1]} zRange={[-1, 1]} />
+      <Axes3D size={2} />
+      <Mesh geometry="teapot" href="https://example.com/model.glb" />
+    </Scene3D>;
+  }`);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.equal(result.stats.tags['lp-scene3d'], 1);
+  assert.ok(result.stats.tags['lp-mesh'] >= 2 && result.stats.tags['lp-line3d'] >= 5 && result.stats.tags['lp-label3d'] >= 4);
+  assert.equal(result.interacted, 'click');
+  assert.deepEqual(result.reports, [{ name: 'box', data: { spin: true } }]);
+  // A component passes on only the props it knows, so `href` never reaches the display.
+  assert.deepEqual(result.unsupported.map(entry => entry.what), ['attribute:lp-mesh geometry value']);
+});
+
+test('the largest promised surface and line reach the display, and a stray NaN does not empty them', async () => {
+  const result = await run(`function App() {
+    const values = useMemo(() => Array.from({ length: 128 }, (_, row) => Array.from({ length: 128 }, (_, col) => {
+      const r = Math.hypot(col - 64, row - 64) / 6;
+      return -Math.sin(r) / r * 3.14159265;   // NaN at the centre
+    })), []);
+    const points = useMemo(() => Array.from({ length: 4096 }, (_, i) => [Math.cos(i / 50) * -12.3456789, i / 1000, Math.sin(i / 50) * 9.87654321]), []);
+    return <Scene3D><Surface3D values={values} xRange={[-3, 3]} zRange={[-3, 3]} /><Line3D points={points} /><Sphere position={[NaN, 1, Infinity]} radius={0.3} /></Scene3D>;
+  }`, { interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.deepEqual(result.unsupported, []);
+});
+
+test('reports are rate limited instead of failing the program', async () => {
+  const result = await run('function App() { for (let i = 0; i < 200; i++) lp.report("tick", { i }); lp.report("bad name!", 1); lp.report("big", "x".repeat(5000)); return <p>x</p>; }');
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.equal(result.reports.length, 20);
+});
+
+test('a Host action called during the trial resolves as cancelled', async () => {
+  const result = await run(`function App() {
+    const [status, setStatus] = useState('idle');
+    return <Button onClick={async () => { const outcome = await lp.invoke('booking.create', { seats: 2 }); setStatus(outcome.status); lp.report('done', { status: outcome.status }); }}>{status}</Button>;
+  }`);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.deepEqual(result.requests, [{ kind: 'invoke', name: 'booking.create' }]);
+  assert.deepEqual(result.reports, [{ name: 'done', data: { status: 'cancelled' } }]);
+});
+
+test('memory beyond the heap limit fails the program, not the Host', async () => {
+  const result = await run('function App() { const keep = []; for (let i = 0; i < 4000; i++) keep.push(new Array(100000).fill(i)); return <p>{keep.length}</p>; }');
+  assert.equal(result.status, 'invalid');
+  assert.ok(['program_error', 'cpu_limit', 'engine_error'].includes(result.failure.code), result.failure.code);
+});
+
+test('a removed node can be put back, with what it had and what changed while it was away', async () => {
+  const result = await run(`
+    function App() {
+      const ref = useRef(null);
+      const [clicks, setClicks] = useState(0);
+      useEffect(() => {
+        const host = ref.current;
+        const box = document.createElement('div');
+        box.setAttribute('data-kind', 'box');
+        box.style.color = 'red';
+        const label = document.createElement('span');
+        label.textContent = 'first';
+        box.appendChild(label);
+        const button = document.createElement('button');
+        button.textContent = 'press';
+        button.addEventListener('click', () => setClicks(value => value + 1));
+        box.appendChild(button);
+        host.appendChild(box);
+        box.remove();
+        // Changes while it is away, including a new child and a child taken out.
+        label.textContent = 'second';
+        box.setAttribute('title', 'later');
+        box.style.color = 'blue';
+        const extra = document.createElement('em');
+        box.appendChild(extra);
+        extra.remove();
+        host.appendChild(box);
+        host.removeChild(box);
+        host.insertBefore(box, host.firstChild);
+        lp.report('restored', { connected: button.isConnected, text: host.textContent });
+      }, []);
+      return <div ref={ref}><p>{clicks}</p></div>;
+    }
+  `);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.deepEqual(result.reports[0].data, { connected: true, text: 'secondpress0' });
+  // The restored button still answers a click: the paragraph re-rendered with the new count.
+  assert.equal(result.interacted, 'click');
+  assert.deepEqual(result.unsupported, []);
+});
+
+test('a program that is slow on every frame ends the trial instead of holding the caller', async () => {
+  const slow = `
+    function App() {
+      const [tick, setTick] = useState(0);
+      useEffect(() => { const id = requestAnimationFrame(() => setTick(value => value + 1)); return () => cancelAnimationFrame(id); }, [tick]);
+      let sum = 0;
+      for (let index = 0; index < 150000; index++) sum += Math.sqrt(index);
+      return <p>{tick} {Math.round(sum)}</p>;
+    }
+  `;
+  // Each frame stays under the limit for one step, so only the total can stop it.
+  const stopped = await run(slow, { budgetMs: 40, interact: false });
+  assert.equal(stopped.status, 'invalid');
+  assert.equal(stopped.failure.code, 'trial_time');
+  assert.ok(stopped.frames < 30);
+  const finished = await run(slow, { interact: false });
+  assert.equal(finished.status, 'ok', JSON.stringify(finished.failure));
+  assert.equal(finished.frames, 30);
+  // A caller cannot ask for an unbounded number of frames.
+  const many = await run(`function App() { const [n, setN] = useState(0); useEffect(() => { requestAnimationFrame(() => setN(n + 1)); }, [n]); return <p>{n}</p>; }`, { frames: 100000, interact: false });
+  assert.equal(many.frames, 240);
+});
+
+test('a program that answers every Host reply with a new request cannot hold the trial', async () => {
+  const result = await run(`
+    function App() {
+      useEffect(() => { const again = () => lp.invoke('more', {}).then(again); again(); }, []);
+      return <p>asking</p>;
+    }
+  `, { budgetMs: 150, interact: false });
+  assert.equal(result.status, 'invalid');
+  assert.equal(result.failure.code, 'trial_time');
+  assert.ok(result.requests.length > 10);
+});
+
+test('CSS written in a style element is not shown as text', async () => {
+  const result = await run(`
+    function App() {
+      return <div><style>{'@keyframes pulse { 0% {opacity:1} 50% {opacity:0.45} 100% {opacity:1} }'}</style><h1>Unmute</h1><p style={{ animation: 'pulse 1s infinite' }}>Step 1</p></div>;
+    }
+  `);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.deepEqual(result.unsupported.map(entry => entry.what).sort(), ['style:animation', 'tag:style']);
+});

@@ -1,0 +1,6 @@
+# Packages scripts/ci/check-web-package-age.py lets in before they are 7 days old.
+#
+# Each entry is one npm package at one exact version, written name@version. A later version of
+# the same package waits 7 days like everything else; a whole scope or a version range cannot be
+# listed. Every group says who approved it and why. An entry stops mattering once its package is
+# 7 days old: the check then prints that it can be removed.

@@ -1,0 +1,191 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "sources"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Token checks live in "
+                  },
+                  {
+                    "cite": {
+                      "index": 1,
+                      "sourceId": "c1",
+                      "sources": {
+                        "path": "/answer/sources"
+                      }
+                    },
+                    "text": "[1]"
+                  },
+                  {
+                    "cite": {
+                      "index": 2,
+                      "sourceId": "c2",
+                      "sources": {
+                        "path": "/answer/sources"
+                      }
+                    },
+                    "text": "[2]"
+                  },
+                  {
+                    "text": " per "
+                  },
+                  {
+                    "cite": {
+                      "index": 3,
+                      "sourceId": "f1",
+                      "sources": {
+                        "path": "/answer/sources"
+                      }
+                    },
+                    "text": "[3]"
+                  },
+                  {
+                    "text": "."
+                  }
+                ],
+                "id": "b1",
+                "role": "body"
+              },
+              {
+                "component": "SourcesPanel_Default",
+                "id": "sources",
+                "itemAction": {
+                  "functionCall": {
+                    "args": {
+                      "url": {
+                        "path": "url"
+                      }
+                    },
+                    "call": "openUrl"
+                  }
+                },
+                "items": {
+                  "path": "/answer/sources"
+                }
+              }
+            ],
+            "dataModel": {
+              "answer": {
+                "sources": [
+                  {
+                    "id": "c1",
+                    "index": 1,
+                    "kind": "code",
+                    "lineEnd": 44,
+                    "lineStart": 42,
+                    "path": "src/auth/jwt.ts",
+                    "preview": "export function verifyExp(exp: number) {\n  return Date.now() < exp * 1000;\n}\n",
+                    "previewStartLine": 41,
+                    "title": "JWT expiry guard",
+                    "url": "https://xn--r8jz45g.jp/repo/jwt.ts#L42-L44"
+                  },
+                  {
+                    "id": "c2",
+                    "index": 2,
+                    "kind": "code",
+                    "lineStart": 12,
+                    "path": "pkg/fmt.go",
+                    "title": "Local formatter"
+                  },
+                  {
+                    "excerpt": "Rollout begins in November.",
+                    "fileName": "Q4-plan.pdf",
+                    "id": "f1",
+                    "index": 3,
+                    "kind": "file",
+                    "path": "docs/plans/Q4-plan.pdf",
+                    "title": "Q4 Launch Plan"
+                  }
+                ]
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "surface.cite-test"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "data": null,
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "Token checks live in <cite source=\"c1,c2\"/> per <cite source=\"f1\"/>.",
+    "sources": [
+      {
+        "excerpt": null,
+        "favicon_url": null,
+        "file_name": null,
+        "id": "c1",
+        "kind": "code",
+        "line_end": 44,
+        "line_start": 42,
+        "path": "src/auth/jwt.ts",
+        "preview": "export function verifyExp(exp: number) {\n  return Date.now() < exp * 1000;\n}\n",
+        "preview_start_line": 41,
+        "site": null,
+        "title": "JWT expiry guard",
+        "url": "https://例え。jp/repo/jwt.ts#L42-L44"
+      },
+      {
+        "excerpt": null,
+        "favicon_url": null,
+        "file_name": null,
+        "id": "c2",
+        "kind": "code",
+        "line_end": null,
+        "line_start": 12,
+        "path": "pkg/fmt.go",
+        "preview": null,
+        "preview_start_line": null,
+        "site": null,
+        "title": "Local formatter",
+        "url": null
+      },
+      {
+        "excerpt": "Rollout begins in November.",
+        "favicon_url": null,
+        "file_name": "Q4-plan.pdf",
+        "id": "f1",
+        "kind": "file",
+        "line_end": null,
+        "line_start": null,
+        "path": "docs/plans/Q4-plan.pdf",
+        "preview": null,
+        "preview_start_line": null,
+        "site": null,
+        "title": "Q4 Launch Plan",
+        "url": null
+      }
+    ],
+    "surface_id": "surface.cite-test",
+    "widget_messages": null
+  }
+}

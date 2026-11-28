@@ -1,0 +1,353 @@
+{
+  "events": [
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.a08984a5988ab210de38ddabdda1a6ab",
+        "request_id": "answer.appblock-layered-sketch.zh.r1",
+        "run_id": "compile.a08984a5988ab210de38ddabdda1a6ab",
+        "surface_id": "answer.appblock-layered-sketch.zh",
+        "revision": 1,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.appblock-layered-sketch.zh",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "在画布上拖动即可绘图。先在草图层勾勒轮廓，再切换"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-lp-mdx",
+          "version": "0.1"
+        }
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-layered-sketch.zh",
+        "base_revision": 1,
+        "revision": 2,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-layered-sketch.zh",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "在画布上拖动即可绘图。先在草图层勾勒轮廓，再切换到批注层，在草图上标记要修改的地方。"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.61b31cb24b60db7ce1d75a5da5f212e6",
+        "request_id": "answer.appblock-layered-sketch.zh.r168",
+        "run_id": "compile.61b31cb24b60db7ce1d75a5da5f212e6",
+        "surface_id": "answer.appblock-layered-sketch.zh",
+        "revision": 168,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.appblock-layered-sketch.zh",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "在画布上拖动即可绘图。先在草图层勾勒轮廓，再切换到批注层，在草图上标记要修改的地方。"
+                    }
+                  ]
+                },
+                {
+                  "id": "b2",
+                  "component": "LPAegisBlock_Default",
+                  "artifact": {
+                    "schema_version": "1.0",
+                    "artifact_id": "answer-script-eee030a79a7dd372331419b225dcd71f",
+                    "artifact_revision": 1,
+                    "runtime": {
+                      "id": "aegis-quickjs-ui",
+                      "version": "2.1.0",
+                      "manifest_sha256": "599c8d7ca0d78846276fa92f11813fd613b77d12bd422282273edc82d14e6e2a"
+                    },
+                    "bridge_version": 1,
+                    "source": {
+                      "asset_key": "answer-script-eee030a79a7dd372331419b225dcd71f.js",
+                      "media_type": "text/javascript",
+                      "size_bytes": 4302,
+                      "sha256": "eee030a79a7dd372331419b225dcd71f4432a3d53b46707cd697866f8feb53bc"
+                    },
+                    "dependencies": [],
+                    "inputs": {},
+                    "outputs": {},
+                    "required_actions": [],
+                    "client_effects": [],
+                    "fallback": {
+                      "text": "分层画板"
+                    }
+                  },
+                  "fallback": {
+                    "strategy": "replace_with_text",
+                    "text": "分层画板"
+                  },
+                  "title": "分层画板",
+                  "chrome": "none"
+                },
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "粗细调整会应用"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-lp-mdx",
+          "version": "0.1"
+        },
+        "scripts": [
+          {
+            "asset_key": "answer-script-eee030a79a7dd372331419b225dcd71f.js",
+            "media_type": "text/javascript",
+            "size_bytes": 4302,
+            "sha256": "eee030a79a7dd372331419b225dcd71f4432a3d53b46707cd697866f8feb53bc",
+            "content_base64": "KGZ1bmN0aW9uICgpIHsgInVzZSBzdHJpY3QiOyBjb25zdCBsYWJlbHMgPSB7CgkibGF5ZXJzIjogWyLojYnlm74iLCAi5om55rOoIl0sCgkidW5kbyI6ICLmkqTplIDkuIDnrJQiLAoJImV4cG9ydCI6ICLlr7zlh7ogUE5HIiwKCSJ3aWR0aCI6ICLnlLvnrJTnspfnu4YiLAoJImZ1bGwiOiAi5b2T5YmN5Zu+5bGC5bey5ruh44CC6K+35pKk6ZSA5LiA56yU5oiW5YiH5o2i5Zu+5bGC44CCIgp9Owpjb25zdCBtYXhTdHJva2VzID0gMTY7CmNvbnN0IG1heFBvaW50cyA9IDQ4Owpjb25zdCB3aWR0aCA9IDM2MDsKY29uc3QgaGVpZ2h0ID0gMjIwOwpmdW5jdGlvbiBwb2ludChldmVudCkgewoJcmV0dXJuIFtNYXRoLnJvdW5kKE1hdGgubWF4KDAsIE1hdGgubWluKHdpZHRoLCBldmVudC5vZmZzZXRYKSkpLCBNYXRoLnJvdW5kKE1hdGgubWF4KDAsIE1hdGgubWluKGhlaWdodCwgZXZlbnQub2Zmc2V0WSkpKV07Cn0KZnVuY3Rpb24gQXBwKCkgewoJY29uc3QgW2xheWVyLCBzZXRMYXllcl0gPSB1c2VTdGF0ZSgwKTsKCWNvbnN0IFticnVzaCwgc2V0QnJ1c2hdID0gdXNlU3RhdGUoNCk7Cgljb25zdCBbbGF5ZXJzLCBzZXRMYXllcnNdID0gdXNlU3RhdGUoW1tdLCBbXV0pOwoJY29uc3QgWywgcmVkcmF3XSA9IHVzZVN0YXRlKDApOwoJY29uc3QgYWN0aXZlID0gdXNlUmVmKG51bGwpOwoJY29uc3QgY29sb3JzID0gbHAuZW52aXJvbm1lbnQudGhlbWUgPT09ICJkYXJrIiA/IFsiIzkwYmNmZiIsICIjZmY5YTcwIl0gOiBbIiMxNzQ2OGYiLCAiI2FiNDMxZCJdOwoJZnVuY3Rpb24gc3RhcnQoZXZlbnQpIHsKCQlpZiAoIWV2ZW50LmlzUHJpbWFyeSB8fCBldmVudC5idXR0b24gIT09IDAgfHwgYWN0aXZlLmN1cnJlbnQgfHwgbGF5ZXJzW2xheWVyXS5sZW5ndGggPj0gbWF4U3Ryb2tlcykgcmV0dXJuOwoJCWFjdGl2ZS5jdXJyZW50ID0gewoJCQlwb2ludGVyOiBldmVudC5wb2ludGVySWQsCgkJCWxheWVyLAoJCQlicnVzaCwKCQkJcG9pbnRzOiBbcG9pbnQoZXZlbnQpXQoJCX07CgkJcmVkcmF3KCh2YWx1ZSkgPT4gdmFsdWUgKyAxKTsKCX0KCWZ1bmN0aW9uIGFwcGVuZChzdHJva2UsIGV2ZW50KSB7CgkJY29uc3QgbmV4dCA9IHBvaW50KGV2ZW50KTsKCQljb25zdCBsYXN0ID0gc3Ryb2tlLnBvaW50c1tzdHJva2UucG9pbnRzLmxlbmd0aCAtIDFdOwoJCWlmIChsYXN0WzBdID09PSBuZXh0WzBdICYmIGxhc3RbMV0gPT09IG5leHRbMV0pIHJldHVybjsKCQlpZiAoc3Ryb2tlLnBvaW50cy5sZW5ndGggPj0gbWF4UG9pbnRzKSB7CgkJCXN0cm9rZS5wb2ludHMgPSBzdHJva2UucG9pbnRzLmZpbHRlcigoXywgaW5kZXgpID0+IGluZGV4ICUgMiA9PT0gMCk7CgkJfQoJCXN0cm9rZS5wb2ludHMucHVzaChuZXh0KTsKCX0KCWZ1bmN0aW9uIG1vdmUoZXZlbnQpIHsKCQljb25zdCBzdHJva2UgPSBhY3RpdmUuY3VycmVudDsKCQlpZiAoc3Ryb2tlPy5wb2ludGVyICE9PSBldmVudC5wb2ludGVySWQpIHJldHVybjsKCQlhcHBlbmQoc3Ryb2tlLCBldmVudCk7CgkJcmVkcmF3KCh2YWx1ZSkgPT4gdmFsdWUgKyAxKTsKCX0KCWZ1bmN0aW9uIGZpbmlzaChldmVudCkgewoJCWNvbnN0IHN0cm9rZSA9IGFjdGl2ZS5jdXJyZW50OwoJCWlmIChzdHJva2U/LnBvaW50ZXIgIT09IGV2ZW50LnBvaW50ZXJJZCkgcmV0dXJuOwoJCWFwcGVuZChzdHJva2UsIGV2ZW50KTsKCQlhY3RpdmUuY3VycmVudCA9IG51bGw7CgkJc2V0TGF5ZXJzKChwcmV2aW91cykgPT4gcHJldmlvdXMubWFwKChzdHJva2VzLCBpbmRleCkgPT4gaW5kZXggPT09IHN0cm9rZS5sYXllciA/IFsuLi5zdHJva2VzLCBzdHJva2VdIDogc3Ryb2tlcykpOwoJfQoJZnVuY3Rpb24gY2FuY2VsKGV2ZW50KSB7CgkJaWYgKGFjdGl2ZS5jdXJyZW50Py5wb2ludGVyICE9PSBldmVudC5wb2ludGVySWQpIHJldHVybjsKCQlhY3RpdmUuY3VycmVudCA9IG51bGw7CgkJcmVkcmF3KCh2YWx1ZSkgPT4gdmFsdWUgKyAxKTsKCX0KCWZ1bmN0aW9uIGRyYXcoY3R4KSB7CgkJY3R4LmNsZWFyUmVjdCgwLCAwLCB3aWR0aCwgaGVpZ2h0KTsKCQljdHgubGluZUNhcCA9ICJyb3VuZCI7CgkJY3R4LmxpbmVKb2luID0gInJvdW5kIjsKCQlmb3IgKGxldCBpbmRleCA9IDA7IGluZGV4IDwgbGF5ZXJzLmxlbmd0aDsgaW5kZXgrKykgewoJCQljdHguc3Ryb2tlU3R5bGUgPSBjb2xvcnNbaW5kZXhdOwoJCQljdHguZmlsbFN0eWxlID0gY29sb3JzW2luZGV4XTsKCQkJY29uc3QgZHJhZnQgPSBhY3RpdmUuY3VycmVudDsKCQkJY29uc3Qgc3Ryb2tlcyA9IGRyYWZ0Py5sYXllciA9PT0gaW5kZXggPyBbLi4ubGF5ZXJzW2luZGV4XSwgZHJhZnRdIDogbGF5ZXJzW2luZGV4XTsKCQkJZm9yIChjb25zdCB7IGJydXNoLCBwb2ludHMgfSBvZiBzdHJva2VzKSB7CgkJCQljb25zdCBbW3gsIHldLCAuLi5yZXN0XSA9IHBvaW50czsKCQkJCWN0eC5iZWdpblBhdGgoKTsKCQkJCWlmIChyZXN0Lmxlbmd0aCA9PT0gMCkgewoJCQkJCWN0eC5hcmMoeCwgeSwgYnJ1c2ggLyAyLCAwLCBNYXRoLlBJICogMik7CgkJCQkJY3R4LmZpbGwoKTsKCQkJCX0gZWxzZSB7CgkJCQkJY3R4LmxpbmVXaWR0aCA9IGJydXNoOwoJCQkJCWN0eC5tb3ZlVG8oeCwgeSk7CgkJCQkJZm9yIChjb25zdCBbeCwgeV0gb2YgcmVzdCkgY3R4LmxpbmVUbyh4LCB5KTsKCQkJCQljdHguc3Ryb2tlKCk7CgkJCQl9CgkJCX0KCQl9Cgl9Cgljb25zdCB0b3RhbFN0cm9rZXMgPSBsYXllcnNbMF0ubGVuZ3RoICsgbGF5ZXJzWzFdLmxlbmd0aDsKCXJldHVybiAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KENvbHVtbiwgeyBnYXA6IDEwIH0sIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoUm93LCB7IHdyYXA6IHRydWUgfSwgbGFiZWxzLmxheWVycy5tYXAoKG5hbWUsIGluZGV4KSA9PiAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KEJ1dHRvbiwgewoJCWtleTogbmFtZSwKCQl2YXJpYW50OiBsYXllciA9PT0gaW5kZXggPyAicHJpbWFyeSIgOiAic2Vjb25kYXJ5IiwKCQkiYXJpYS1wcmVzc2VkIjogU3RyaW5nKGxheWVyID09PSBpbmRleCksCgkJb25DbGljazogKCkgPT4gc2V0TGF5ZXIoaW5kZXgpCgl9LCBuYW1lKSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQnV0dG9uLCB7CgkJZGlzYWJsZWQ6IGxheWVyc1tsYXllcl0ubGVuZ3RoID09PSAwLAoJCW9uQ2xpY2s6ICgpID0+IHNldExheWVycygocHJldmlvdXMpID0+IHByZXZpb3VzLm1hcCgoc3Ryb2tlcywgaW5kZXgpID0+IGluZGV4ID09PSBsYXllciA/IHN0cm9rZXMuc2xpY2UoMCwgLTEpIDogc3Ryb2tlcykpCgl9LCBsYWJlbHMudW5kbyksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQ2FudmFzRXhwb3J0LCB7CgkJdGFyZ2V0OiAic2tldGNoIiwKCQlmaWxlbmFtZTogImxheWVyZWQtc2tldGNoLnBuZyIsCgkJbGFiZWw6IGxhYmVscy5leHBvcnQsCgkJZGlzYWJsZWQ6IHRvdGFsU3Ryb2tlcyA9PT0gMAoJfSkpLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFNsaWRlciwgewoJCWxhYmVsOiBsYWJlbHMud2lkdGgsCgkJbWluOiAxLAoJCW1heDogMTIsCgkJc3RlcDogMSwKCQl2YWx1ZTogYnJ1c2gsCgkJb25DaGFuZ2U6IHNldEJydXNoCgl9KSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChDYW52YXMsIHsKCQlpZDogInNrZXRjaCIsCgkJd2lkdGgsCgkJaGVpZ2h0LAoJCWRyYXcsCgkJcm9sZTogImltZyIsCgkJImFyaWEtbGFiZWwiOiAi5YiG5bGC55S75p2/IiwKCQlzdHlsZTogewoJCQltYXhXaWR0aDogIjEwMCUiLAoJCQliYWNrZ3JvdW5kOiAidmFyKC0tbHAtc3VyZmFjZSkiLAoJCQlvdXRsaW5lOiAiMXB4IHNvbGlkIHZhcigtLWxwLWJvcmRlcikiLAoJCQlib3JkZXJSYWRpdXM6ICJ2YXIoLS1scC1yYWRpdXMtY29udHJvbCkiCgkJfSwKCQlvblBvaW50ZXJEb3duOiBzdGFydCwKCQlvblBvaW50ZXJNb3ZlOiBtb3ZlLAoJCW9uUG9pbnRlclVwOiBmaW5pc2gsCgkJb25Qb2ludGVyQ2FuY2VsOiBjYW5jZWwKCX0pLCBsYXllcnNbbGF5ZXJdLmxlbmd0aCA+PSBtYXhTdHJva2VzICYmIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoVGV4dCwgeyB2YXJpYW50OiAiY2FwdGlvbiIgfSwgbGFiZWxzLmZ1bGwpKTsKfQoKO2dsb2JhbFRoaXMuX19scE1vdW50KHR5cGVvZiBBcHAgPT09ICJ1bmRlZmluZWQiID8gdW5kZWZpbmVkIDogQXBwKTsKfSkoKTsK"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-layered-sketch.zh",
+        "base_revision": 168,
+        "revision": 169,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-layered-sketch.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "粗细调整会应用到下一笔。撤销只会移除当前图层的最后一笔，另一个"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-layered-sketch.zh",
+        "base_revision": 169,
+        "revision": 170,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-layered-sketch.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "粗细调整会应用到下一笔。撤销只会移除当前图层的最后一笔，另一个图层的笔画会保留。导出 PNG 会将合并后的两层"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-layered-sketch.zh",
+        "base_revision": 170,
+        "revision": 171,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-layered-sketch.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "粗细调整会应用到下一笔。撤销只会移除当前图层的最后一笔，另一个图层的笔画会保留。导出 PNG 会将合并后的两层画布交由宿主保存。"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-layered-sketch.zh",
+        "base_revision": 171,
+        "revision": 172,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-layered-sketch.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "粗细调整会应用到下一笔。撤销只会移除当前图层的最后一笔，另一个图层的笔画会保留。导出 PNG 会将合并后的两层画布交由宿主保存。"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "version": "v1.0",
+            "updateDataModel": {
+              "surfaceId": "answer.appblock-layered-sketch.zh",
+              "path": "/runtimeState/answerState",
+              "value": "done"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "id": "S12",
+  "componentType": "blocks",
+  "ref": "Source: TranscriptExcerpt(V)",
+  "desc": "播客或访谈的逐字稿片段：每段有时间戳、发言人和原话。和引文不同，它保留完整的对话上下文。可以用来回放播客里的关键对话、引用访谈实录，或者摘录发布会的问答环节。",
+  "descEn": "A transcript excerpt from a podcast or interview: each turn has a timestamp, speaker and their words. Unlike a pull quote, it keeps the full conversational context. Use it to replay a key podcast exchange, quote a full interview transcript, or excerpt the Q&A from a launch event.",
+  "bindings": "turns[]{timestamp · speaker · text} ← /data/transcript",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "transcript",
+          "component": "TranscriptExcerpt_Default",
+          "items": {
+            "path": "/turns"
+          },
+          "itemAction": {
+            "event": {
+              "name": "seek_turn",
+              "context": {
+                "episodeId": "ep-42"
+              }
+            }
+          }
+        }
+      ],
+      "data": {
+        "turns": [
+          {
+            "timestamp": "18:02",
+            "speaker": "Host",
+            "text": "Did anyone push back?"
+          },
+          {
+            "timestamp": "18:05",
+            "speaker": "Planner",
+            "text": "Every week. Then the benches went in, and the calls stopped."
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "对话的每一轮，每项是一个对象：`speaker` 写说话人，`text` 写他说的话；`timestamp` 可选，画成说话人前面的一个按钮。",
+        "en": "The turns of the conversation. Each item is an object with the `speaker` and their `text`; an optional `timestamp` is drawn as a button before the speaker."
+      },
+      "itemAction": {
+        "zh": "点按某一轮的时间戳时触发的动作，比如跳回音频里的那一刻。Web 会在动作的 context 里补上这一轮的 `index`。不写时时间戳照样显示，但是灰的，点不了。",
+        "en": "The action fired when a turn's timestamp is tapped, such as jumping to that moment in the audio. Web adds the turn's `index` to the action's context. Without it, the timestamp is still shown but disabled."
+      },
+      "attribution": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "body": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "caption": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "dropcap": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "emphasis": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "heading": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "kicker": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "label": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "number": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "shareAction": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "tapAction": {
+        "zh": "可以设置，但 Web 不读取它，写了也不会显示。",
+        "en": "You can set this, but Web does not read it, so nothing is drawn."
+      },
+      "text": {
+        "zh": "原话要写在 `items` 里。Web 不读取它，写了也不会显示。",
+        "en": "Put the words in `items`; Web does not read it, so nothing is drawn."
+      },
+      "title": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      }
+    },
+    "limits": [
+      {
+        "zh": "这是长内容的设计候选，只有 Web 实现了。Compose 和 SwiftUI 没有实现，只显示一行「Unsupported component」提示，也不换成兜底内容。现在也没有生成路径会产出它：Chat Widget 不生成，Report 生成还没接入。",
+        "en": "A long-form design candidate that only Web implements. Compose and SwiftUI do not implement it: they show one “Unsupported component” line and do not switch to a fallback. No generation path produces it today: the Chat Widget never generates it, and Report generation is not wired up yet."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "对话切片",
+      "titleEn": "Conversation slice",
+      "note": "点按时间戳可以让播放跳回到那个时刻。",
+      "noteEn": "Tapping the timestamp jumps playback back to that point.",
+      "htmlFile": "long-form/content/examples/S12-0-html.html"
+    }
+  ]
+}

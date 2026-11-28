@@ -1,0 +1,70 @@
+{
+  "id": "M3",
+  "role": "foundation",
+  "name": "LPMetaRow",
+  "cn": "元数据行",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "text_section",
+  "events": "visible_50",
+  "baseCatalog": {
+    "name": "lp.meta-row",
+    "wire_name": "LPMetaRow_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "leadingIcon": {
+          "enum": [
+            "calendar",
+            "check",
+            "chevron-right",
+            "circle-check",
+            "circle-x",
+            "clock",
+            "info",
+            "link",
+            "mail",
+            "map-pin",
+            "phone",
+            "search",
+            "triangle-alert"
+          ]
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "data-binding",
+      "accessible-icon"
+    ],
+    "fallback": "replace_with_text"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

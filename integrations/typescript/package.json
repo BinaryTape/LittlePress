@@ -1,0 +1,52 @@
+{
+  "name": "@littlepress/harness-integrations",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "homepage": "https://littlepress.ai",
+  "type": "module",
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./cloud": {
+      "types": "./dist/cloud.d.ts",
+      "import": "./dist/cloud.js"
+    },
+    "./dsh": {
+      "types": "./dist/dsh.d.ts",
+      "import": "./dist/dsh.js"
+    },
+    "./host": {
+      "types": "./dist/host.d.ts",
+      "import": "./dist/host.js"
+    }
+  },
+  "scripts": {
+    "prepack": "cp ../LICENSE LICENSE && cp ../NOTICE NOTICE",
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "check": "pnpm run typecheck && pnpm run test && pnpm run build"
+  },
+  "dependencies": {
+    "@littlepress/ui-foundation-contracts": "1.0.0"
+  },
+  "devDependencies": {
+    "@littlepress/renderer-web": "1.0.0",
+    "@types/node": "24.3.0",
+    "esbuild": "0.25.12",
+    "playwright": "1.62.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tsx": "4.20.5",
+    "typescript": "5.8.3"
+  },
+  "packageManager": "pnpm@11.22.0"
+}

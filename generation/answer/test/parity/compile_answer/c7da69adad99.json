@@ -1,0 +1,242 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [
+        {
+          "code": "undeclared_path",
+          "message": "line 1, column 1: <text> names a data path that neither the request's data nor a control in the answer declares; its text is shown instead (visible)",
+          "path": "/answer"
+        },
+        {
+          "code": "invalid_attribute",
+          "message": "line 3, column 1: <input> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (bogus)",
+          "path": "/answer"
+        },
+        {
+          "code": "undeclared_path",
+          "message": "line 5, column 1: <input> names a data path that neither the request's data nor a control in the answer declares; its text is shown instead (visible)",
+          "path": "/answer"
+        },
+        {
+          "code": "undeclared_path",
+          "message": "line 7, column 1: <text> names a data path that neither the request's data nor a control in the answer declares; its text is shown instead (visible)",
+          "path": "/answer"
+        },
+        {
+          "code": "undeclared_path",
+          "message": "line 9, column 1: <input> names a data path that neither the request's data nor a control in the answer declares; its text is shown instead (visible)",
+          "path": "/answer"
+        },
+        {
+          "code": "invalid_attribute",
+          "message": "line 11, column 1: <checkbox> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (name)",
+          "path": "/answer"
+        },
+        {
+          "code": "invalid_attribute",
+          "message": "line 13, column 1: <input> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (bogus)",
+          "path": "/answer"
+        }
+      ],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4",
+                  "b5",
+                  "b6",
+                  "b7"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Shown 0"
+                  }
+                ],
+                "id": "b1",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Field A"
+                  }
+                ],
+                "id": "b2",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Field D"
+                  }
+                ],
+                "id": "b3",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Shown 1"
+                  }
+                ],
+                "id": "b4",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Field B"
+                  }
+                ],
+                "id": "b5",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Field C"
+                  }
+                ],
+                "id": "b6",
+                "role": "body"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Field E"
+                  }
+                ],
+                "id": "b7",
+                "role": "body"
+              }
+            ],
+            "dataModel": {
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "ans"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "container",
+        "name": "book_trip",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "city": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "nights": {
+              "type": "integer"
+            },
+            "notes": {
+              "type": "string"
+            },
+            "seat": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "date"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "book",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "guest": {
+              "type": "string"
+            },
+            "other": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "guest"
+          ],
+          "type": "object"
+        },
+        "risk": "low"
+      }
+    ],
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": {
+      "c": {}
+    },
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "<text visible=\"/data/a\">Shown 0</text>\n\n<input bind=\"/data/c/d\" label=\"Field A\" bogus=\"1\"/>\n\n<input bind=\"/data/c/d\" visible=\"/data/e\" label=\"Field D\" name=\"1bad\"/>\n\n<text visible=\"/data/e\">Shown 1</text>\n\n<input bind=\"/data/c/d\" visible=\"/data/a/b\" label=\"Field B\"/>\n\n<checkbox bind=\"/data/e\" label=\"Field C\" name=\"1bad\"/>\n\n<input bind=\"/data/c/d\" label=\"Field E\" bogus=\"1\"/>",
+    "surface_id": "ans",
+    "widget_messages": null
+  }
+}

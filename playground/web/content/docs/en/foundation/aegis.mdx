@@ -1,0 +1,202 @@
+---
+title: "Validate and mount an Aegis program"
+description: "Check program permissions and source bytes before handing them to an execution container."
+---
+
+Aegis is how LittlePress carries generated Web content that the component library does not cover: the content runs in an iframe on the Web, a WebView on Android and a WKWebView on iOS, and is checked before it loads. Use admission to check the artifact and mount it with the installed runtime.
+
+<Callout title="Current scope">
+The TypeScript contracts entry validates program descriptions and source bytes. The optional `@littlepress/ui-foundation-aegis` package mounts a Web execution container with fixed drawing assets. An admission `ready` result means only that loading checks passed; the mounted program reports its first frame separately. Android and iOS Aegis modules are built from source in this repository and are not included in the default server bundle.
+</Callout>
+
+## Supply Host policy [#host-policy]
+
+The Host is your application. It owns the program switch, the list of installed runtimes, Surface authorization, registered actions and authenticated asset storage. Keep these settings separate from the received `AegisArtifact`. In particular, never build a runtime allowlist from the artifact's own runtime declaration.
+
+Import `prepareAegisArtifact` from `@littlepress/ui-foundation-contracts/aegis`. The following example uses `receivedArtifact`, `installedRuntimes`, `surfaceActionNames`, `registeredActionNames`, `allowedClientEffects` and `hostAssets` supplied by your application.
+
+```ts
+import { prepareAegisArtifact } from "@littlepress/ui-foundation-contracts/aegis";
+
+const controller = new AbortController();
+const result = await prepareAegisArtifact({
+  artifact: receivedArtifact,
+  policy: {
+    enabled: true,
+    runtimes: installedRuntimes,
+    surfaceActions: surfaceActionNames,
+    registeredActions: registeredActionNames,
+    clientEffects: allowedClientEffects,
+    maxSourceBytes: 1024 * 1024,
+    sourceTimeoutMs: 10_000,
+    fallbackText: "Program unavailable.",
+  },
+  readSource: (assetKey, { signal, maxBytes }) =>
+    hostAssets.read(assetKey, { signal, maxBytes }),
+  signal: controller.signal,
+});
+```
+
+Each runtime allowlist entry has `id`, an exact `version` and `manifest_sha256`. All three must match. Each required action must appear in both `surfaceActions` and `registeredActions`; every client effect must appear in `clientEffects`. These checks do not execute actions or validate their eventual business arguments.
+
+## Describe one bundled source asset [#artifact]
+
+`AegisArtifact` uses `schema_version: "1.0"` and `bridge_version: 1`. It is separate from `SurfaceArtifact` and the A2UI version used by ordinary cards. Unknown fields are refused.
+
+| Field | Meaning |
+| --- | --- |
+| `artifact_id`, `artifact_revision` | Program identity and a non-negative revision up to 9,007,199,254,740,991. |
+| `runtime` | Fixed runtime ID, exact version and manifest SHA-256. The Host must independently allow it. |
+| `source` | `asset_key`, `media_type: "text/javascript"`, `size_bytes` and `sha256` for the bundled source. |
+| `dependencies` | Must be `[]` in this version. Bundle dependencies into the single source asset. |
+| `inputs`, `outputs` | Named port maps. Each port declares `type` and `nullable`. |
+| `required_actions`, `client_effects` | Unique capability names, at most 64 per list. |
+| `fallback` | `{ "text": "…" }`, containing a non-blank text alternative of at most 4,096 characters. |
+
+An asset key starts with a letter or digit and contains only ASCII letters, digits, dot, underscore and hyphen, up to 160 characters. URLs, absolute paths and directory traversal are refused. Hashes are 64 lowercase hexadecimal digits. The description is limited to 64 KiB and 32 nested containers; the source is limited to 1 MiB. These are input limits, not measured program performance limits.
+
+There can be at most 64 inputs and 64 outputs. A port name starts with an ASCII letter and then uses ASCII letters, digits or underscore, up to 64 characters. Port types are `string`, `number`, `boolean` and `json`, with explicit boolean `nullable`. A JSON value must be finite JSON data; functions and platform objects are not supported. The Web program package uses these declarations to validate state updates and output delivery.
+
+```json
+{
+  "selectedDeviceId": { "type": "string", "nullable": true },
+  "devices": { "type": "json", "nullable": false }
+}
+```
+
+Python validates the same description using `from littlepress_foundation.contracts import parse_aegis_artifact, AegisArtifactError` followed by `parse_aegis_artifact(payload)`, where `payload` is a parsed JSON object. Limit transport size before parsing. Invalid input raises `AegisArtifactError`; its default `errors()` contains only field paths and rules, without the input values. The lower-level `AegisArtifact` model is available for schema tooling, but its Pydantic diagnostic errors can retain input and should not be forwarded to users.
+
+## Android admission [#android]
+
+To use Aegis on Android, add `ai.littlepress.foundation:sdk-aegis-android:<version>` at the release version of the SDK you built. It requires Android 10 (API 29) or later and uses the `sdk-export` contract types. Ordinary Compose Widgets can run with the renderer alone. Use `AegisArtifactDecoder` in `sdk-export` to read the artifact description before authorizing the program or reading its source.
+
+The example uses raw `receivedJsonBytes`, a trusted `AegisPolicy` named `aegisPolicy`, and your authenticated `hostAssets` reader. The reader returns `CompletionStage<ByteArray>` and must enforce the byte cap while reading.
+
+```kotlin
+import ai.littlepress.sdk.aegis.AegisAdmission
+import ai.littlepress.sdk.aegis.AegisCancellation
+import ai.littlepress.sdk.aegis.AegisSourceReader
+
+val cancellation = AegisCancellation()
+val preparation = AegisAdmission.prepareAegisArtifact(
+    rawJson = receivedJsonBytes,
+    policy = aegisPolicy,
+    reader = AegisSourceReader { assetKey, maxBytes, signal ->
+        hostAssets.read(assetKey, maxBytes, signal)
+    },
+    cancellation = cancellation,
+)
+
+// When the program or its authorization changes, call cancellation.cancel().
+```
+
+The returned `CompletionStage` yields `AegisPreparationResult.Ready`, `Fallback` or `Failed`. Dispatch any UI update to your application's main thread. Keep the cancellation handle with this admission call; cancellation or timeout completes its result even when the reader ignores the signal. The SDK uses the platform SHA-256 implementation and never evaluates the returned source text.
+
+## iOS admission [#ios]
+
+Select the optional `LittlePressAegis` Swift package product. It depends on the Foundation-only `LittlePressSurfaceSpec` decoder and the system CryptoKit framework; it does not add WebKit to the decoder or a program dependency to `LittlePressSwiftUI`. Admission keeps the package's iOS 15 minimum; the `AegisSurface` container requires iOS 18 or later.
+
+The example uses raw `receivedJSONBytes`, a trusted `AegisHostPolicy` named `aegisPolicy`, and your authenticated `hostAssets` reader. The reader returns `Data` and must enforce `context.maxBytes` while reading.
+
+```swift
+import LittlePressAegis
+
+let preparation = Task {
+    await AegisAdmission.prepare(
+        artifactBytes: receivedJSONBytes,
+        policy: aegisPolicy,
+        readSource: { assetKey, context in
+            try await hostAssets.read(assetKey, maxBytes: context.maxBytes)
+        }
+    )
+}
+
+// When the program or its authorization changes, call preparation.cancel().
+let result = await preparation.value
+```
+
+`AegisAdmissionResult` has `.ready`, `.fallback` and `.failed` cases. Task cancellation and the read timeout stop the SDK's wait and cancel the reader task; a reader can also inspect `context.isCancelled`. A reader that ignores cancellation may continue its transfer, and its late return is discarded. Decode-only clients can import `LittlePressSurfaceSpec` and use `AegisArtifactDecoder.decode` without the program product.
+
+Both native admission entries consume raw JSON bytes and validate them again for each call; constructing a typed `AegisArtifact` does not bypass admission. They apply the same version, runtime, capability and source rules described below.
+
+## Read bytes only after admission [#source-reader]
+
+The TypeScript `readSource(assetKey, { signal, maxBytes })` must return `Promise<Uint8Array>`. Resolve the key within the current authenticated delivery's asset set and enforce `maxBytes` while streaming the response. Artifact IDs and asset keys do not authorize access to another delivery or tenant. The SDK verifies returned bytes, but it cannot limit allocations inside your reader. Do not turn an arbitrary artifact field into a download URL or expose storage credentials to the program.
+
+Disabled programs, unsupported versions or runtimes, and missing permissions return before `readSource` is called. Approved programs read only the declared asset. The SDK checks its byte count, valid UTF-8 and SHA-256. The Host may lower `maxSourceBytes` and `sourceTimeoutMs`; raising their defaults, or supplying non-positive or non-integer values, produces `invalid_policy`.
+
+In TypeScript, SHA-256 uses Web Crypto, available on HTTPS and trusted local browser origins, and in Node 24. The validator ships as fixed JavaScript and works with `script-src 'self'` without enabling `unsafe-eval`. A hash match proves that the source bytes match the description. It does not make those bytes safe to execute. An isolated execution engine is still required; do not pass `sourceText` to browser `eval` or a script element.
+
+## Mount the optional Web program [#web-runtime]
+
+Install `@littlepress/ui-foundation-aegis` only in a Host that needs sandboxed programs. Import `mountAegis` from its package root. The package exports its fixed files through `assets/*`; use the files from the installed package, including its `manifest.json`, rather than a sibling source tree. The following values come from your Host: `programElement`, `receivedArtifact`, `installedRuntimes`, the permission lists, `hostAssets`, `installedRuntimeAssets`, `stateBinding` and `actions`.
+
+```ts
+import { mountAegis } from "@littlepress/ui-foundation-aegis";
+
+const handle = mountAegis(programElement, {
+  artifact: receivedArtifact,
+  policy: {
+    enabled: true,
+    runtimes: installedRuntimes,
+    surfaceActions: surfaceActionNames,
+    registeredActions: registeredActionNames,
+    clientEffects: allowedClientEffects,
+    fallbackText: "The diagram is unavailable. Use the device list.",
+  },
+  readSource: (key, { signal, maxBytes }) =>
+    hostAssets.read(key, { signal, maxBytes }),
+  readRuntimeAsset: (runtime, key, { signal, maxBytes }) =>
+    installedRuntimeAssets.read(runtime, key, { signal, maxBytes }),
+  stateBinding,
+  actions,
+});
+```
+
+`stateBinding.getSnapshot()` and `subscribe()` supply `{ revision, inputs }`. A snapshot may omit declared input ports; every supplied port must be declared and have the right type. For an output, `commitOutput(name, value, expectedRevision)` must atomically check the current revision and business ID, then return the committed snapshot. Keep form drafts, selection and details in the Host so `handle.retry()` cannot erase them. The handle also provides `pause()`, `resume()` and `dispose()`.
+
+Register each action with `consequence`, `decode`, `authorize`, `handle`,
+and `timeoutMs`. Use `consequence: "confirm"` for consequential operations and
+supply `describe(decoded)` so the SDK can show the user what will happen.
+Web, Android, and iOS display confirmation outside the program viewport
+before running the operation. The SDK checks authorization again after
+confirmation. If execution returns `unknown`, look up the business result
+before retrying.
+
+Omit `bootstrapUrl` to embed the manifest-verified fixed HTML and bootstrap script in an iframe with `sandbox="allow-scripts"`, without `allow-same-origin`. No separate bootstrap address is required. Supply the installed package's fixed files through `readRuntimeAsset`, with byte limits; same-origin readers may carry the Host's session cookie, which is never passed to the program. The Host must independently allow the exact installed manifest SHA-256. Programs may be delivered after the application is built through `readSource`; they run only in QuickJS and are never interpolated into the frame's HTML. The SDK does not generate programs.
+
+The embedded frame inherits the Host's Content Security Policy (CSP). A strict parent `script-src` must allow the exact `bootstrap.js` SHA-256 (`sha256-` plus its Base64 digest), `blob:` and `'wasm-unsafe-eval'`; `worker-src` must allow `blob:`, and `frame-src` must allow `'self'`. Obtain the bootstrap digest at build time with `openssl dgst -sha256 -binary bootstrap.js | openssl base64 -A`, and update it when changing runtime versions. No JavaScript `'unsafe-eval'` or blanket `'unsafe-inline'` script permission is needed. Missing or altered assets, or a blocking parent CSP, produce a local failure while ordinary Host controls remain usable. Use `bootstrapUrl` with a separate trusted HTTPS origin if the Host requires a separate origin or enforces Trusted Types. Preserve the fixed bootstrap script's integrity check and allow anonymous CORS in that mode.
+
+### Dual-version `aegis-quickjs-ui` and Host-authorized images & canvas export (`2.1.0`) [#host-images]
+
+`aegis-quickjs-ui` ships `2.0.0` (frozen default) and `2.1.0` (adds Host-authorized raster images via `<HostImage>` / `<lp-image>` and user-initiated canvas PNG export via `<CanvasExport>` / `<lp-canvas-export>`) side by side. A Host that supports both pins both exact tuples (`id`, `version`, `manifest_sha256`) in `policy.runtimes` and resolves `readRuntimeAsset` (or `installedRuntime` on Android and iOS) from the matching versioned directory (`aegis-quickjs-ui/2.0.0/` or `aegis-quickjs-ui/2.1.0/`). Runtime asset caches are isolated by `(id, version, manifest_sha256)` so both versions stay loaded without interfering.
+
+For `2.1.0` programs, supply `readImage` and `allowedImageKeys` scoped strictly to the current Answer on Web and Android, or `imageAccess: AegisImageAccess(scope:allowedKeys:read:)` on iOS (`AegisConfiguration` / `createAnswerAegisBuilder`, where `scope` is required whenever image reading is enabled so `AegisViewStore` disposes and replaces a cached controller across different authorization scopes). Keys must be opaque identifiers matching `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$` — never URLs or file paths. The Host SDK verifies PNG, JPEG and WebP magic bytes and header dimensions against `image_limits` in the `2.1.0` manifest before handing bytes to the trusted display layer over the independent resource channel; unauthorized keys, SVG/HTML payloads, decompression bombs and timed-out reads degrade silently to the `alt` text inside the same fixed-size box.
+
+To let users save a `<Canvas>` drawing as PNG from a `2.1.0` program, supply `saveImage` on Web (`MountAegisOptions` / `AnswerAegisHostOptions`) and Android (`AegisViewOptions` / `createAnswerAegisRenderer`), or `imageSaveAccess: AegisImageSaveAccess(scope:save:)` on iOS (`AegisConfiguration` / `createAnswerAegisBuilder`). When omitted, `<CanvasExport>` controls stay hidden. Saving is triggered only by a trusted user click or keyboard activation on the display-owned button; the trusted display encodes the PNG and sends bytes over the independent resource channel (`lp-image-save`), where the Host SDK re-verifies PNG headers and dimensions against `image_limits` (`image/png`, max 2 MiB, max 4096 px per side, max 4M pixels) and sanitizes the filename to `.png`. Neither file paths nor save outcomes are ever returned to the program.
+
+Inside the `2.1.0` embedded frame, `bootstrap.html` sets `img-src blob:` while keeping `connect-src 'none'`. Because an embedded `srcdoc` iframe inherits the parent page's CSP, a parent page with an explicit `img-src` policy must also include `blob:` when mounting `2.1.0` programs (no `data:` or remote image origins are required).
+
+If you register `openUrl`, supply exact origins through `allowedOpenUrlOrigins` and let the user activate the Host's confirmation link. The result `link_activated` means that the browser accepted link activation. It does not report whether the remote site loaded or its business action succeeded.
+
+Program generation and delivery are still separate future work. The current `HostBridge.attach` contract accepts `GenerateRequest` and `SurfaceArtifact`; it does not automatically deliver `AegisArtifact` or mount it.
+
+## Handle the result and cancellation [#results]
+
+The table uses the TypeScript field names; Android and iOS expose the corresponding result cases shown above.
+
+| Result | Host behavior |
+| --- | --- |
+| `status: "ready"` | Receive `artifact` and `sourceText`. No program or business action has run. |
+| `status: "fallback"` | Display `fallbackText` as text. `reason` is `disabled`, `unsupported_schema`, `unsupported_bridge`, `runtime_not_allowed`, `missing_action` or `missing_client_effect`. |
+| `status: "failed"` | Display `fallbackText` as text and handle `error.code`. Invalid descriptions include `error.issues` with field paths and rules, without echoing the invalid values. |
+
+Source failures are `source_too_large`, `source_length_mismatch`, `source_hash_mismatch`, `source_encoding` and `source_read_failed`. Other failures are `invalid_policy`, `invalid_artifact`, `source_timeout` and `cancelled`; TypeScript and Android can additionally report `crypto_unavailable` when the required SHA-256 implementation is unavailable.
+
+Before description validation, fallback text comes from the Host. After validation, it comes from the artifact. Render it through a text API, never as HTML. The SDK does not automatically retry a read.
+
+Call `controller.abort()` if the bound program or its authorization changes. Cancellation and the default 10-second timeout settle the operation once, abort the reader's signal and discard late returns. A reader that ignores the signal may continue its own transfer. Start a new call with current policy to retry; a previously returned `ready` object is not permission to bypass a new loading check.
+
+## Request animation frames [#animation]
+
+A program may set `animate: true` on an ordinary validated frame. The installed display then sends `tick` inputs with finite `elapsed_ms` values between 0 and 250 milliseconds. Missing, null or false stops animation; existing inputs may omit elapsed time, which defaults to 0. Evaluation remains serialized: busy frames are skipped instead of building a backlog. Hidden or paused containers stop scheduling, and resume resets the clock. The program still has no browser timer or Canvas object; it returns the same bounded JSON primitives.

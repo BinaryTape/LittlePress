@@ -1,0 +1,145 @@
+# LittlePress Cloud API.
+#
+# Build from the repository root, not from this directory: the service depends on three
+# sibling modules by path (surface, atlas, generation), so they have to be in
+# the build context.
+#
+#   docker build -f server/api/Dockerfile -t littlepress-api .
+#
+# This Dockerfile stays platform-neutral. The self-hosted package builds it for linux/amd64
+# (scripts/release/build-onprem-package.sh).
+#
+# Nothing about a managed provider is baked in; the model endpoint and keys arrive as
+# environment variables or secret files. The container listens on every interface
+# (LITTLEPRESS_HOST=0.0.0.0), so it refuses to start unless LITTLEPRESS_TOKEN is given, as an
+# environment variable or as the file LITTLEPRESS_TOKEN in LITTLEPRESS_SECRETS_DIR.
+
+FROM python:3.13-slim AS builder
+
+COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /usr/local/bin/uv
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never
+
+WORKDIR /build
+
+# Copied in dependency order so a change to the service alone does not rebuild the rest.
+COPY ui-foundation/surface/python ui-foundation/surface/python
+COPY atlas/retrieval atlas/retrieval
+COPY generation generation
+COPY server/api server/api
+
+WORKDIR /build/server/api
+
+# `--no-editable` puts real wheels in the virtualenv, so the runtime image does not need
+# the source trees to stay where the build left them. `--no-dev` keeps the test and lint
+# toolchain out of the image.
+#
+# The four local packages are reinstalled explicitly because their versions never change.
+# uv keys its build cache on name and version, so a warm cache happily serves a wheel built
+# from older source, and the image then starts with code nobody wrote. This was not
+# hypothetical: an unpinned run on the host installed a five-day-old Foundation and died on
+# `ImportError: cannot import name 'AuthoringLimits'`. Third-party wheels stay cached.
+RUN uv sync --frozen --no-dev --no-editable       --reinstall-package littlepress-ui-foundation       --reinstall-package littlepress-atlas       --reinstall-package littlepress-generation-core       --reinstall-package littlepress-cloud-platform
+
+
+# The Aegis UI checker (generation/aegis-check) compiles and checks script blocks in answers before
+# delivery. It is a Node program, so it is built here and copied into the runtime image with
+# the Node binary it was built with. Only the checker and the two packages it links to
+# (the Aegis runtime and the contracts) are kept.
+FROM node:24-slim AS aegis-check
+
+ENV CI=true \
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+
+WORKDIR /build
+COPY ui-foundation/surface/LICENSE ui-foundation/surface/NOTICE ui-foundation/surface/
+COPY ui-foundation/surface/licenses ui-foundation/surface/licenses
+COPY ui-foundation/surface/contracts ui-foundation/surface/contracts
+# The catalog validator generator reads the pinned A2UI schemas the Python contracts ship.
+COPY ui-foundation/surface/python/src/littlepress_foundation/contracts/a2ui ui-foundation/surface/python/src/littlepress_foundation/contracts/a2ui
+COPY ui-foundation/surface/typescript ui-foundation/surface/typescript
+COPY ui-foundation/aegis ui-foundation/aegis
+COPY generation/aegis-check generation/aegis-check
+
+RUN corepack enable \
+ && cd ui-foundation/surface/typescript \
+ && corepack pnpm install --frozen-lockfile \
+      --filter @littlepress/ui-foundation-contracts... --filter @littlepress/ui-foundation-aegis... \
+ && corepack pnpm --filter @littlepress/ui-foundation-contracts run build \
+ && corepack pnpm --filter @littlepress/ui-foundation-aegis run build \
+ && cd /build/generation/aegis-check && corepack pnpm install --frozen-lockfile --prod=false \
+ && corepack pnpm run build \
+ && node scripts/ui-check.mjs /build/ui-foundation/aegis/runtime/examples/ui/budget.jsx --out /tmp/budget.js >/dev/null \
+ && rm -rf node_modules && corepack pnpm install --frozen-lockfile --prod \
+ && cd /build/ui-foundation/surface/typescript && rm -rf node_modules packages/*/node_modules /build/ui-foundation/aegis/runtime/node_modules \
+ && corepack pnpm install --frozen-lockfile --prod \
+      --filter @littlepress/ui-foundation-contracts... --filter @littlepress/ui-foundation-aegis... \
+ && cd /build/generation/aegis-check && node scripts/ui-check.mjs /build/ui-foundation/aegis/runtime/examples/ui/budget.jsx --out /tmp/budget.js >/dev/null
+
+
+# The formula typesetter (generation/typeset): RaTeX (ratex-wasm) in a Node worker the answer
+# compiler keeps running for LP-MDX formulas. Only its production packages are kept. The CJK font
+# `\text{}` is drawn with, Noto Sans CJK SC (SIL OFL 1.1, licence beside it), is downloaded here and
+# checked against a pinned SHA-256; it is not stored in the repository. The last step typesets one
+# formula with CJK text, so an image that cannot draw it never gets built.
+FROM node:24-slim AS math-typeset
+
+ENV CI=true \
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+
+WORKDIR /build/generation/typeset
+COPY generation/typeset/package.json generation/typeset/pnpm-lock.yaml generation/typeset/pnpm-workspace.yaml ./
+RUN corepack enable && corepack pnpm install --frozen-lockfile --prod
+COPY generation/typeset/src src
+COPY generation/typeset/licenses fonts
+COPY generation/typeset/scripts/worker.mjs generation/typeset/scripts/fetch-cjk-font.mjs scripts/
+RUN node scripts/fetch-cjk-font.mjs fonts/NotoSansCJKsc-Regular.otf \
+ && printf '%s\n' '{"id":1,"tex":"\\text{面积}=\\pi r^2","display":false}' | node scripts/worker.mjs | grep -q '"id":1,"status":"ok"' \
+ && rm scripts/fetch-cjk-font.mjs
+
+
+FROM python:3.13-slim AS runtime
+
+# A shutdown that never finishes is worse than a slow one, so the service must receive
+# SIGTERM directly rather than through a shell.
+# LITTLEPRESS_AEGIS_CHECK_DIR is where the answer compiler finds the checker it runs (as a child
+# process, with `node` from PATH) for each LP-MDX script block; LITTLEPRESS_MATH_TYPESET_DIR the
+# worker that typesets LP-MDX formulas, and LITTLEPRESS_MATH_CJK_FONT the font it draws CJK with.
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    LITTLEPRESS_HOST=0.0.0.0 \
+    LITTLEPRESS_AEGIS_CHECK_DIR=/app/generation/aegis-check \
+    LITTLEPRESS_MATH_TYPESET_DIR=/app/generation/typeset \
+    LITTLEPRESS_MATH_CJK_FONT=/app/generation/typeset/fonts/NotoSansCJKsc-Regular.otf \
+    PORT=8080
+
+RUN useradd --create-home --uid 10001 littlepress
+WORKDIR /app
+
+COPY --from=builder --chown=littlepress:littlepress /build/server/api/.venv /app/.venv
+COPY --from=aegis-check /usr/local/bin/node /usr/local/bin/node
+# Only what the checker runs: its build output, scripts and production dependencies, and the
+# built packages it links to. Sources, examples and the runtime spec stay in the build stage.
+COPY --from=aegis-check /build/generation/aegis-check/package.json /app/generation/aegis-check/
+COPY --from=aegis-check /build/generation/aegis-check/dist /app/generation/aegis-check/dist
+COPY --from=aegis-check /build/generation/aegis-check/scripts /app/generation/aegis-check/scripts
+COPY --from=aegis-check /build/generation/aegis-check/node_modules /app/generation/aegis-check/node_modules
+COPY --from=aegis-check /build/ui-foundation/aegis/runtime/package.json /app/ui-foundation/aegis/runtime/
+COPY --from=aegis-check /build/ui-foundation/aegis/runtime/dist /app/ui-foundation/aegis/runtime/dist
+COPY --from=aegis-check /build/ui-foundation/aegis/runtime/assets /app/ui-foundation/aegis/runtime/assets
+COPY --from=aegis-check /build/ui-foundation/aegis/runtime/node_modules /app/ui-foundation/aegis/runtime/node_modules
+COPY --from=aegis-check /build/ui-foundation/surface/typescript/packages/contracts/package.json /app/ui-foundation/surface/typescript/packages/contracts/
+COPY --from=aegis-check /build/ui-foundation/surface/typescript/packages/contracts/dist /app/ui-foundation/surface/typescript/packages/contracts/dist
+COPY --from=aegis-check /build/ui-foundation/surface/typescript/packages/contracts/node_modules /app/ui-foundation/surface/typescript/packages/contracts/node_modules
+COPY --from=aegis-check /build/ui-foundation/surface/typescript/node_modules /app/ui-foundation/surface/typescript/node_modules
+COPY --from=math-typeset /build/generation/typeset /app/generation/typeset
+
+USER littlepress
+EXPOSE 8080
+
+# Call the same server entrypoint that starts application draining before Uvicorn drains connections.
+# See docs/backend-design.md §6.
+ENTRYPOINT ["python", "-c", "from littlepress_api.server import run; run()"]

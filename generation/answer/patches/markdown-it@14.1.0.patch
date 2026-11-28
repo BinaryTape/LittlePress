@@ -1,0 +1,182 @@
+diff --git a/lib/rules_block/blockquote.mjs b/lib/rules_block/blockquote.mjs
+index b61da02ec9603b04929246f6df0490bcc0a07c7b..77594f085056e5e0dc9e65a648658113fb62f99f 100644
+--- a/lib/rules_block/blockquote.mjs
++++ b/lib/rules_block/blockquote.mjs
+@@ -9,7 +9,7 @@ export default function blockquote (state, startLine, endLine, silent) {
+   const oldLineMax = state.lineMax
+ 
+   // if it's indented more than 3 spaces, it should be a code block
+-  if (state.sCount[startLine] - state.blkIndent >= 4) { return false }
++  if (state.isCodeBlock(startLine)) { return false }
+ 
+   // check the block quote marker
+   if (state.src.charCodeAt(pos) !== 0x3E/* > */) { return false }
+diff --git a/lib/rules_block/fence.mjs b/lib/rules_block/fence.mjs
+index 930f7b364e325b31c96685f04f91d956a93efb83..0babfa154afd66d2d8c2a041ee7857a46ee3eb5e 100644
+--- a/lib/rules_block/fence.mjs
++++ b/lib/rules_block/fence.mjs
+@@ -5,7 +5,7 @@ export default function fence (state, startLine, endLine, silent) {
+   let max = state.eMarks[startLine]
+ 
+   // if it's indented more than 3 spaces, it should be a code block
+-  if (state.sCount[startLine] - state.blkIndent >= 4) { return false }
++  if (state.isCodeBlock(startLine)) { return false }
+ 
+   if (pos + 3 > max) { return false }
+ 
+@@ -59,7 +59,7 @@ export default function fence (state, startLine, endLine, silent) {
+ 
+     if (state.src.charCodeAt(pos) !== marker) { continue }
+ 
+-    if (state.sCount[nextLine] - state.blkIndent >= 4) {
++    if (state.isCodeBlock(nextLine)) {
+       // closing fence should be indented less than 4 spaces
+       continue
+     }
+diff --git a/lib/rules_block/heading.mjs b/lib/rules_block/heading.mjs
+index d2f7b79f66fe38a67d1956e546a72745c94d9c48..7cad7d7388ef6958486e032546b0b17acac6df43 100644
+--- a/lib/rules_block/heading.mjs
++++ b/lib/rules_block/heading.mjs
+@@ -7,7 +7,7 @@ export default function heading (state, startLine, endLine, silent) {
+   let max = state.eMarks[startLine]
+ 
+   // if it's indented more than 3 spaces, it should be a code block
+-  if (state.sCount[startLine] - state.blkIndent >= 4) { return false }
++  if (state.isCodeBlock(startLine)) { return false }
+ 
+   let ch  = state.src.charCodeAt(pos)
+ 
+diff --git a/lib/rules_block/hr.mjs b/lib/rules_block/hr.mjs
+index d467b21497a07951a742889ea2ed74a26a38c3f8..b76140fd661425cc969bb7ef50c412763590faf3 100644
+--- a/lib/rules_block/hr.mjs
++++ b/lib/rules_block/hr.mjs
+@@ -5,7 +5,7 @@ import { isSpace } from '../common/utils.mjs'
+ export default function hr (state, startLine, endLine, silent) {
+   const max = state.eMarks[startLine]
+   // if it's indented more than 3 spaces, it should be a code block
+-  if (state.sCount[startLine] - state.blkIndent >= 4) { return false }
++  if (state.isCodeBlock(startLine)) { return false }
+ 
+   let pos = state.bMarks[startLine] + state.tShift[startLine]
+   const marker = state.src.charCodeAt(pos++)
+diff --git a/lib/rules_block/html_block.mjs b/lib/rules_block/html_block.mjs
+index 197520f67b15413733fc6b0fef7248fee1108086..7022ea471144565e64421e0b6979248613933bc5 100644
+--- a/lib/rules_block/html_block.mjs
++++ b/lib/rules_block/html_block.mjs
+@@ -21,7 +21,7 @@ export default function html_block (state, startLine, endLine, silent) {
+   let max = state.eMarks[startLine]
+ 
+   // if it's indented more than 3 spaces, it should be a code block
+-  if (state.sCount[startLine] - state.blkIndent >= 4) { return false }
++  if (state.isCodeBlock(startLine)) { return false }
+ 
+   if (!state.md.options.html) { return false }
+ 
+diff --git a/lib/rules_block/lheading.mjs b/lib/rules_block/lheading.mjs
+index ee3b9a303ea8bec384eef93d8c469f4658933e6a..2715b35424cee43fdd3e2b22b960c3720b77db9c 100644
+--- a/lib/rules_block/lheading.mjs
++++ b/lib/rules_block/lheading.mjs
+@@ -4,7 +4,7 @@ export default function lheading (state, startLine, endLine/*, silent */) {
+   const terminatorRules = state.md.block.ruler.getRules('paragraph')
+ 
+   // if it's indented more than 3 spaces, it should be a code block
+-  if (state.sCount[startLine] - state.blkIndent >= 4) { return false }
++  if (state.isCodeBlock(startLine)) { return false }
+ 
+   const oldParentType = state.parentType
+   state.parentType = 'paragraph' // use paragraph to match terminatorRules
+diff --git a/lib/rules_block/list.mjs b/lib/rules_block/list.mjs
+index fb53abd49ef04a2f7688e5435f523235f2a11fa2..a996455412df0af9c29917d20874e656da3d3df4 100644
+--- a/lib/rules_block/list.mjs
++++ b/lib/rules_block/list.mjs
+@@ -93,7 +93,7 @@ export default function list (state, startLine, endLine, silent) {
+   let tight = true
+ 
+   // if it's indented more than 3 spaces, it should be a code block
+-  if (state.sCount[nextLine] - state.blkIndent >= 4) { return false }
++  if (state.isCodeBlock(nextLine)) { return false }
+ 
+   // Special case:
+   //  - item 1
+@@ -284,7 +284,7 @@ export default function list (state, startLine, endLine, silent) {
+     if (state.sCount[nextLine] < state.blkIndent) { break }
+ 
+     // if it's indented more than 3 spaces, it should be a code block
+-    if (state.sCount[nextLine] - state.blkIndent >= 4) { break }
++    if (state.isCodeBlock(nextLine)) { break }
+ 
+     // fail if terminating block found
+     let terminate = false
+diff --git a/lib/rules_block/reference.mjs b/lib/rules_block/reference.mjs
+index 416628645a5fa0796aad19d902d7d1d8307b9a84..074a99afba96d32217e06f50c3b88ee6a235330f 100644
+--- a/lib/rules_block/reference.mjs
++++ b/lib/rules_block/reference.mjs
+@@ -6,7 +6,7 @@ export default function reference (state, startLine, _endLine, silent) {
+   let nextLine = startLine + 1
+ 
+   // if it's indented more than 3 spaces, it should be a code block
+-  if (state.sCount[startLine] - state.blkIndent >= 4) { return false }
++  if (state.isCodeBlock(startLine)) { return false }
+ 
+   if (state.src.charCodeAt(pos) !== 0x5B/* [ */) { return false }
+ 
+@@ -22,7 +22,7 @@ export default function reference (state, startLine, _endLine, silent) {
+ 
+     // this would be a code block normally, but after paragraph
+     // it's considered a lazy continuation regardless of what's there
+-    if (state.sCount[nextLine] - state.blkIndent > 3) { isContinuation = true }
++    if (state.isCodeBlock(nextLine)) { isContinuation = true }
+ 
+     // quirk for blockquotes, this line should already be checked by that rule
+     if (state.sCount[nextLine] < 0) { isContinuation = true }
+diff --git a/lib/rules_block/state_block.mjs b/lib/rules_block/state_block.mjs
+index 3c2a87663398f36d2d37bf0055c3cd6f96e61535..f4b3d13148845d1a40039d4f846332ce47621092 100644
+--- a/lib/rules_block/state_block.mjs
++++ b/lib/rules_block/state_block.mjs
+@@ -116,6 +116,15 @@ StateBlock.prototype.isEmpty = function isEmpty (line) {
+   return this.bMarks[line] + this.tShift[line] >= this.eMarks[line]
+ }
+ 
++// Patched for parity with markdown-it-py 4.x: an indented line is a code block only while the
++// `code` rule is enabled. Upstream markdown-it always stops block rules at four spaces.
++StateBlock.prototype.isCodeBlock = function isCodeBlock (line) {
++  if (this._codeEnabled === undefined) {
++    this._codeEnabled = this.md.block.ruler.getRules('').includes(this.md.block.ruler.__rules__.find((rule) => rule.name === 'code').fn)
++  }
++  return this._codeEnabled && this.sCount[line] - this.blkIndent >= 4
++}
++
+ StateBlock.prototype.skipEmptyLines = function skipEmptyLines (from) {
+   for (let max = this.lineMax; from < max; from++) {
+     if (this.bMarks[from] + this.tShift[from] < this.eMarks[from]) {
+diff --git a/lib/rules_block/table.mjs b/lib/rules_block/table.mjs
+index be0ba0a26a432c156fc02ce2c71fdc5743ca0a5d..444aca83d8063d43e8b02f4c6832e94beebf544d 100644
+--- a/lib/rules_block/table.mjs
++++ b/lib/rules_block/table.mjs
+@@ -61,7 +61,7 @@ export default function table (state, startLine, endLine, silent) {
+   if (state.sCount[nextLine] < state.blkIndent) { return false }
+ 
+   // if it's indented more than 3 spaces, it should be a code block
+-  if (state.sCount[nextLine] - state.blkIndent >= 4) { return false }
++  if (state.isCodeBlock(nextLine)) { return false }
+ 
+   // first character of the second line should be '|', '-', ':',
+   // and no other characters are allowed but spaces;
+@@ -119,7 +119,7 @@ export default function table (state, startLine, endLine, silent) {
+ 
+   lineText = getLine(state, startLine).trim()
+   if (lineText.indexOf('|') === -1) { return false }
+-  if (state.sCount[startLine] - state.blkIndent >= 4) { return false }
++  if (state.isCodeBlock(startLine)) { return false }
+   columns = escapedSplit(lineText)
+   if (columns.length && columns[0] === '') columns.shift()
+   if (columns.length && columns[columns.length - 1] === '') columns.pop()
+@@ -181,7 +181,7 @@ export default function table (state, startLine, endLine, silent) {
+     if (terminate) { break }
+     lineText = getLine(state, nextLine).trim()
+     if (!lineText) { break }
+-    if (state.sCount[nextLine] - state.blkIndent >= 4) { break }
++    if (state.isCodeBlock(nextLine)) { break }
+     columns = escapedSplit(lineText)
+     if (columns.length && columns[0] === '') columns.shift()
+     if (columns.length && columns[columns.length - 1] === '') columns.pop()

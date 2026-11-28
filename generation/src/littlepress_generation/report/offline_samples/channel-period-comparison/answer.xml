@@ -1,0 +1,16 @@
+<ui-surface title="两期渠道销售额对比">
+  <ui-column>
+    <ui-title id="channels" role="title" value="各渠道的两期变化" />
+    <ui-text value="两期数据按渠道编号匹配。付费广告销售额下降，自然搜索销售额上升；只有一期提供的渠道保留原值，不计算变化。" />
+    <ui-comparison source="{$/0/result/channels}" baseline-source="{$/1/result/channels}" match-path="channel_id" label-path="channel" caption="本期为十月十二日至十八日，上期为十月五日至十一日，均为七天。金额单位为元；缺一期时不计算变化，上期≤0 时变化率不适用。仅一期提供不代表渠道新建或停用。">
+      <data-field path="/current/revenue" label="本期" unit="元" />
+      <data-field path="/baseline/revenue" label="上期" unit="元" />
+      <data-field op="difference" current="/current/revenue" baseline="/baseline/revenue" label="差值" unit="元" />
+      <data-field op="change_rate" current="/current/revenue" baseline="/baseline/revenue" label="变化率" />
+    </ui-comparison>
+  </ui-column>
+  <ui-column>
+    <ui-title id="coverage" role="title" value="数据覆盖说明" />
+    <ui-text value="合作伙伴推荐渠道仅有本期记录，联盟推广仅有上期记录。邮件营销的上期销售额为零，退款调整的上期金额为负数，这两项不计算变化率。" />
+  </ui-column>
+</ui-surface>

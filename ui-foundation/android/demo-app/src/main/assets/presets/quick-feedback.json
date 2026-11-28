@@ -1,0 +1,239 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "artifact.widget.surface.320e9f9698.0",
+  "request_id": "preset-quick-feedback-7d1d587b6d8f4defb2862343527965eb",
+  "run_id": "run.23506c898932400a8afc05ec52ac131b",
+  "surface_id": "widget.surface.320e9f9698",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.surface.320e9f9698",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Was this answer useful?",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "card_07",
+              "caption_10"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "md",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03",
+              "chip_06"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_04",
+              "caption_05"
+            ]
+          },
+          {
+            "id": "title_04",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_05",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_06",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "default",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "card_07",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "form_08"
+            ]
+          },
+          {
+            "id": "form_08",
+            "component": "LPForm_Default",
+            "children": [
+              "radio_group_09"
+            ],
+            "submitLabel": "Submit feedback",
+            "submitAction": {
+              "event": {
+                "name": "feedback.open",
+                "context": {
+                  "item_id": {
+                    "path": "/data/v3"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            },
+            "disabled": false,
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "radio_group_09",
+            "fieldId": "item_id",
+            "valuePath": "/data/v3",
+            "label": "Your rating",
+            "disabled": false,
+            "required": true,
+            "options": {
+              "path": "/data/v4"
+            },
+            "component": "LPChoiceGroup_Default",
+            "multiple": false,
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_10",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v5"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Was this answer useful?",
+            "v1": "Your choice will improve this workspace's retrieval settings.",
+            "v2": "Not submitted",
+            "v3": "",
+            "v4": [
+              {
+                "label": "Yes, it solved my problem",
+                "value": "item_23c944cbe8"
+              },
+              {
+                "label": "Partly, but I needed more detail",
+                "value": "item_61c3e6d04d"
+              },
+              {
+                "label": "No, it missed the question",
+                "value": "item_5907b9bafb"
+              }
+            ],
+            "v5": "Selecting an option does not submit until you confirm."
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": null
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.generation-core",
+    "version": "0.1.5"
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

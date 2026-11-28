@@ -1,0 +1,110 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "align": "stretch",
+          "axis": "vertical",
+          "children": [
+            "b1.r1",
+            "b1.r2"
+          ],
+          "component": "LPStack_Default",
+          "gap": "xs",
+          "id": "b1",
+          "justify": "start",
+          "wrap": false
+        },
+        "b1.r1": {
+          "component": "LPListRow_Default",
+          "id": "b1.r1",
+          "itemId": {
+            "path": "/data/files/0/id"
+          },
+          "leadingIcon": "file-text",
+          "tapAction": {
+            "functionCall": {
+              "args": {
+                "url": {
+                  "path": "/data/files/0/url"
+                }
+              },
+              "call": "openUrl"
+            }
+          },
+          "title": {
+            "path": "/data/files/0/name"
+          }
+        },
+        "b1.r2": {
+          "component": "LPListRow_Default",
+          "id": "b1.r2",
+          "itemId": {
+            "path": "/data/files/1/id"
+          },
+          "leadingIcon": "file-text",
+          "tapAction": {
+            "functionCall": {
+              "args": {
+                "url": {
+                  "path": "/data/files/1/url"
+                }
+              },
+              "call": "openUrl"
+            }
+          },
+          "title": {
+            "path": "/data/files/1/name"
+          }
+        }
+      },
+      "data": {
+        "data": {
+          "files": [
+            {
+              "id": "f-intl",
+              "kind": "pdf",
+              "name": "Acme​Spec.pdf",
+              "url": "https://xn--mnchen-3ya.de/文档/spec.pdf?v=1#p2"
+            },
+            {
+              "id": "f-fw",
+              "kind": "doc",
+              "name": "Fullwidth.md",
+              "url": "https://example.test/files/readme.md"
+            }
+          ]
+        }
+      },
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {
+      "files": [
+        {
+          "id": "f-intl",
+          "kind": "pdf",
+          "name": "Acme​Spec.pdf",
+          "url": "https://münchen.de/文档/spec.pdf?v=1#p2"
+        },
+        {
+          "id": "f-fw",
+          "kind": "doc",
+          "name": "Fullwidth.md",
+          "url": "https://ｅxample.test/files/readme.md"
+        }
+      ]
+    },
+    "final": true,
+    "text": "<file-list data=\"/data/files\"/>"
+  }
+}

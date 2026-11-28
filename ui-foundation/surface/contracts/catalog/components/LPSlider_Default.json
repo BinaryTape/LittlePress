@@ -1,0 +1,101 @@
+{
+  "id": "M26",
+  "role": "foundation",
+  "name": "LPSlider",
+  "cn": "滑块",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "action",
+  "events": "Inputs update Host data via onInputChange; submissions use onAction, and tab switches do not submit.",
+  "baseCatalog": {
+    "name": "lp.slider",
+    "wire_name": "LPSlider_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "fieldId": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,79}$"
+        },
+        "valuePath": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "marks": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "disabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "fieldId",
+        "valuePath",
+        "label",
+        "min",
+        "max",
+        "step",
+        "disabled"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "data-binding",
+      "form-input",
+      "range-input"
+    ],
+    "fallback": "fail_surface"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

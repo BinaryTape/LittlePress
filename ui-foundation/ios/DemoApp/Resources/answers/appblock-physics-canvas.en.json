@@ -1,0 +1,872 @@
+{
+  "events": [
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.5c1d5bc349e1c62607ce9774c18f563f",
+        "request_id": "answer.appblock-physics-canvas.en.r1",
+        "run_id": "compile.5c1d5bc349e1c62607ce9774c18f563f",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "revision": 1,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "This interactive physics"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-lp-mdx",
+          "version": "0.1"
+        }
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 1,
+        "revision": 2,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "This interactive physics sandbox runs inside an"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 2,
+        "revision": 3,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "This interactive physics sandbox runs inside an isolated Aegis UI progra"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 3,
+        "revision": 4,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "This interactive physics sandbox runs inside an isolated Aegis UI program using a real"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 4,
+        "revision": 5,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "This interactive physics sandbox runs inside an isolated Aegis UI program using a real "
+                    },
+                    {
+                      "text": "<canvas>",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " and a continuous requ"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 5,
+        "revision": 6,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "This interactive physics sandbox runs inside an isolated Aegis UI program using a real "
+                    },
+                    {
+                      "text": "<canvas>",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " and a continuous "
+                    },
+                    {
+                      "text": "requestAnimationFrame",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " loop,"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 6,
+        "revision": 7,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "This interactive physics sandbox runs inside an isolated Aegis UI program using a real "
+                    },
+                    {
+                      "text": "<canvas>",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " and a continuous "
+                    },
+                    {
+                      "text": "requestAnimationFrame",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " loop, rather than an open web"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 7,
+        "revision": 8,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "This interactive physics sandbox runs inside an isolated Aegis UI program using a real "
+                    },
+                    {
+                      "text": "<canvas>",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " and a continuous "
+                    },
+                    {
+                      "text": "requestAnimationFrame",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " loop, rather than an open web container or native UI"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 8,
+        "revision": 9,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "This interactive physics sandbox runs inside an isolated Aegis UI program using a real "
+                    },
+                    {
+                      "text": "<canvas>",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " and a continuous "
+                    },
+                    {
+                      "text": "requestAnimationFrame",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " loop, rather than an open web container or native UI widgets."
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.7afe9c7be5aefe1e70c2d28a78d6daac",
+        "request_id": "answer.appblock-physics-canvas.en.r448",
+        "run_id": "compile.7afe9c7be5aefe1e70c2d28a78d6daac",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "revision": 448,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "This interactive physics sandbox runs inside an isolated Aegis UI program using a real "
+                    },
+                    {
+                      "text": "<canvas>",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " and a continuous "
+                    },
+                    {
+                      "text": "requestAnimationFrame",
+                      "marks": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "text": " loop, rather than an open web container or native UI widgets."
+                    }
+                  ]
+                },
+                {
+                  "id": "b2",
+                  "component": "LPAegisBlock_Default",
+                  "artifact": {
+                    "schema_version": "1.0",
+                    "artifact_id": "answer-script-56c7422fdb918286f3754923f555797e",
+                    "artifact_revision": 1,
+                    "runtime": {
+                      "id": "aegis-quickjs-ui",
+                      "version": "2.0.0",
+                      "manifest_sha256": "48a0854df3247a563f8aa6c7774ece60582bb56bb99af50ae86bf4ba0b0091d5"
+                    },
+                    "bridge_version": 1,
+                    "source": {
+                      "asset_key": "answer-script-56c7422fdb918286f3754923f555797e.js",
+                      "media_type": "text/javascript",
+                      "size_bytes": 11129,
+                      "sha256": "56c7422fdb918286f3754923f555797e2b87e67d7321d68f4d9748d5fe022008"
+                    },
+                    "dependencies": [],
+                    "inputs": {},
+                    "outputs": {},
+                    "required_actions": [],
+                    "client_effects": [],
+                    "fallback": {
+                      "text": "Interactive bouncing ball physics canvas with gravity, elastic collisions, impact particles, and live ball count controls."
+                    }
+                  },
+                  "fallback": {
+                    "strategy": "replace_with_text",
+                    "text": "Interactive bouncing ball physics canvas with gravity, elastic collisions, impact particles, and live ball count controls."
+                  },
+                  "title": "Bouncing ball physics lab",
+                  "chrome": "none"
+                },
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Tap anywhere ins"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-lp-mdx",
+          "version": "0.1"
+        },
+        "scripts": [
+          {
+            "asset_key": "answer-script-56c7422fdb918286f3754923f555797e.js",
+            "media_type": "text/javascript",
+            "size_bytes": 11129,
+            "sha256": "56c7422fdb918286f3754923f555797e2b87e67d7321d68f4d9748d5fe022008",
+            "content_base64": "KGZ1bmN0aW9uICgpIHsgInVzZSBzdHJpY3QiOyBjb25zdCBsYWJlbHMgPSB7CgkibGl2ZSI6ICJMaXZlIHNpbXVsYXRpb24iLAoJInBhdXNlZCI6ICJQYXVzZWQiLAoJIm1vZGUiOiAiR3Jhdml0eSArIGNvbGxpc2lvbnMiLAoJImFyZW5hIjogIkJvdW5jaW5nIGJhbGwgcGh5c2ljcyBhcmVuYSIsCgkiYmFsbHMiOiAiQmFsbHMiLAoJInBhcnRpY2xlcyI6ICJQYXJ0aWNsZXMiLAoJImltcGFjdHMiOiAiSW1wYWN0cyIsCgkiYmFsbENvdW50IjogIkJhbGwgY291bnQiLAoJImdyYXZpdHkiOiAiR3Jhdml0eSIsCgkic3BhcmtzIjogIkltcGFjdCBzcGFya3MiLAoJImNvbGxpZGUiOiAiQmFsbCBjb2xsaXNpb25zIiwKCSJwYXVzZSI6ICJQYXVzZSIsCgkicmVzdW1lIjogIlJlc3VtZSIsCgkicmVzZXQiOiAiUmVzZXQgYmFsbHMiLAoJImJ1cnN0IjogIkJ1cnN0Igp9OwpmdW5jdGlvbiBBcHAoKSB7Cgljb25zdCBXID0gNTYwLCBIID0gMzAwOwoJY29uc3QgY29sb3JzID0gWwoJCSIjNjdlOGY5IiwKCQkiI2E3OGJmYSIsCgkJIiNmYjcxODUiLAoJCSIjZmJiZjI0IiwKCQkiIzRhZGU4MCIsCgkJIiNmNDcyYjYiLAoJCSIjNjBhNWZhIiwKCQkiI2ZiOTIzYyIKCV07Cgljb25zdCBjYW52YXNSZWYgPSB1c2VSZWYobnVsbCk7Cgljb25zdCBzaW1SZWYgPSB1c2VSZWYobnVsbCk7Cgljb25zdCBbY291bnQsIHNldENvdW50XSA9IHVzZVN0YXRlKDE4KTsKCWNvbnN0IFtncmF2aXR5LCBzZXRHcmF2aXR5XSA9IHVzZVN0YXRlKDcyMCk7Cgljb25zdCBbc3BhcmtzLCBzZXRTcGFya3NdID0gdXNlU3RhdGUodHJ1ZSk7Cgljb25zdCBbY29sbGlkZSwgc2V0Q29sbGlkZV0gPSB1c2VTdGF0ZSh0cnVlKTsKCWNvbnN0IFtydW5uaW5nLCBzZXRSdW5uaW5nXSA9IHVzZVN0YXRlKHRydWUpOwoJY29uc3QgW3N0YXRzLCBzZXRTdGF0c10gPSB1c2VTdGF0ZSh7CgkJYmFsbHM6IDE4LAoJCXBhcnRpY2xlczogMCwKCQlpbXBhY3RzOiAwCgl9KTsKCWNvbnN0IGNmZ1JlZiA9IHVzZVJlZih7CgkJZ3Jhdml0eTogNzIwLAoJCXNwYXJrczogdHJ1ZSwKCQljb2xsaWRlOiB0cnVlLAoJCXJ1bm5pbmc6IHRydWUKCX0pOwoJY2ZnUmVmLmN1cnJlbnQgPSB7CgkJZ3Jhdml0eSwKCQlzcGFya3MsCgkJY29sbGlkZSwKCQlydW5uaW5nCgl9OwoJZnVuY3Rpb24gbWFrZUJhbGwoaSwgdG90YWwpIHsKCQljb25zdCBjb2xzID0gTWF0aC5tYXgoMSwgTWF0aC5mbG9vcihXIC8gNDYpKTsKCQljb25zdCByID0gOCArIGkgJSA1ICogMS40OwoJCWNvbnN0IHggPSBNYXRoLm1heChyICsgNCwgTWF0aC5taW4oVyAtIHIgLSA0LCAoaSAlIGNvbHMgKyAuNSkgKiAoVyAvIGNvbHMpICsgaSAqIDE5ICUgMTEgLSA1KSk7CgkJY29uc3QgeSA9IE1hdGgubWF4KHIgKyA2LCBNYXRoLm1pbihIICogLjY1LCAyOCArIE1hdGguZmxvb3IoaSAvIGNvbHMpICogMzAgKyBpICogMTMgJSA5KSk7CgkJY29uc3QgdnggPSAoaSAlIDIgPT09IDAgPyAxIDogLTEpICogKDgwICsgaSAqIDQ3ICUgMTMwKTsKCQljb25zdCB2eSA9IC0zNSArIGkgKiAyOSAlIDcwOwoJCXJldHVybiB7CgkJCXgsCgkJCXksCgkJCXIsCgkJCXZ4LAoJCQl2eSwKCQkJY29sb3I6IGNvbG9yc1tpICUgY29sb3JzLmxlbmd0aF0sCgkJCW1hc3M6IHIgKiByCgkJfTsKCX0KCWZ1bmN0aW9uIGFkZEJ1cnN0KHNpbSwgeCwgeSwgY29sb3IsIHBvd2VyKSB7CgkJaWYgKHNpbS5wYXJ0aWNsZXMubGVuZ3RoID4gMjIwKSBzaW0ucGFydGljbGVzLnNwbGljZSgwLCBzaW0ucGFydGljbGVzLmxlbmd0aCAtIDE2MCk7CgkJY29uc3QgbiA9IE1hdGgucm91bmQoMTAgKiBwb3dlcik7CgkJZm9yIChsZXQgaSA9IDA7IGkgPCBuOyBpKyspIHsKCQkJY29uc3QgYSA9IE1hdGguUEkgKiAyICogaSAvIG4gKyAoc2ltLnNlZWQgPSBzaW0uc2VlZCAqIDE2NjQ1MjUgKyAxMDEzOTA0MjIzID4+PiAwKSAlIDEwMCAqIC4wMDY7CgkJCWNvbnN0IHMgPSAoNDUgKyBzaW0uc2VlZCAlIDE2NSkgKiBwb3dlcjsKCQkJY29uc3QgbGlmZSA9IC4yOCArIChzaW0uc2VlZCA+Pj4gOCkgJSAzOCAqIC4wMTsKCQkJc2ltLnBhcnRpY2xlcy5wdXNoKHsKCQkJCXgsCgkJCQl5LAoJCQkJdng6IE1hdGguY29zKGEpICogcywKCQkJCXZ5OiBNYXRoLnNpbihhKSAqIHMsCgkJCQlsaWZlLAoJCQkJbWF4OiBsaWZlLAoJCQkJcjogMS41ICsgaSAlIDMgKiAuNywKCQkJCWNvbG9yCgkJCX0pOwoJCX0KCX0KCWZ1bmN0aW9uIHJlc2V0U2ltKG4pIHsKCQljb25zdCBiYWxscyA9IFtdOwoJCWZvciAobGV0IGkgPSAwOyBpIDwgbjsgaSsrKSBiYWxscy5wdXNoKG1ha2VCYWxsKGksIG4pKTsKCQljb25zdCBzaW0gPSB7CgkJCWJhbGxzLAoJCQlwYXJ0aWNsZXM6IFtdLAoJCQlpbXBhY3RzOiAwLAoJCQljbG9jazogMCwKCQkJc2VlZDogNDIgKyBuICogMTcKCQl9OwoJCWFkZEJ1cnN0KHNpbSwgVyAqIC4zNSwgSCAqIC40MiwgIiM2N2U4ZjkiLCAxLjIpOwoJCWFkZEJ1cnN0KHNpbSwgVyAqIC42OCwgSCAqIC4zNiwgIiNmYjcxODUiLCAxLjIpOwoJCXNpbVJlZi5jdXJyZW50ID0gc2ltOwoJCXNldFN0YXRzKHsKCQkJYmFsbHM6IGJhbGxzLmxlbmd0aCwKCQkJcGFydGljbGVzOiBzaW0ucGFydGljbGVzLmxlbmd0aCwKCQkJaW1wYWN0czogMAoJCX0pOwoJfQoJaWYgKCFzaW1SZWYuY3VycmVudCkgewoJCWNvbnN0IGJhbGxzID0gW107CgkJZm9yIChsZXQgaSA9IDA7IGkgPCAxODsgaSsrKSBiYWxscy5wdXNoKG1ha2VCYWxsKGksIDE4KSk7CgkJY29uc3Qgc2ltID0gewoJCQliYWxscywKCQkJcGFydGljbGVzOiBbXSwKCQkJaW1wYWN0czogMCwKCQkJY2xvY2s6IDAsCgkJCXNlZWQ6IDQyCgkJfTsKCQlhZGRCdXJzdChzaW0sIFcgKiAuMzUsIEggKiAuNDIsICIjNjdlOGY5IiwgMS4yKTsKCQlhZGRCdXJzdChzaW0sIFcgKiAuNjgsIEggKiAuMzYsICIjZmI3MTg1IiwgMS4yKTsKCQlzaW1SZWYuY3VycmVudCA9IHNpbTsKCX0KCWZ1bmN0aW9uIGRyYXcoY3R4LCBzaW0pIHsKCQljdHguY2xlYXJSZWN0KDAsIDAsIFcsIEgpOwoJCWN0eC5maWxsU3R5bGUgPSAiIzEwMTcyNyI7CgkJY3R4LmZpbGxSZWN0KDAsIDAsIFcsIEgpOwoJCWN0eC5zdHJva2VTdHlsZSA9ICJyZ2JhKDI1NSwyNTUsMjU1LDAuMDYpIjsKCQljdHgubGluZVdpZHRoID0gMTsKCQljdHguYmVnaW5QYXRoKCk7CgkJZm9yIChsZXQgeCA9IDI4OyB4IDwgVzsgeCArPSAyOCkgewoJCQljdHgubW92ZVRvKHgsIDApOwoJCQljdHgubGluZVRvKHgsIEgpOwoJCX0KCQlmb3IgKGxldCB5ID0gMjg7IHkgPCBIOyB5ICs9IDI4KSB7CgkJCWN0eC5tb3ZlVG8oMCwgeSk7CgkJCWN0eC5saW5lVG8oVywgeSk7CgkJfQoJCWN0eC5zdHJva2UoKTsKCQljb25zdCB0aW50ID0gY3R4LmNyZWF0ZUxpbmVhckdyYWRpZW50KDAsIDAsIFcsIEgpOwoJCXRpbnQuYWRkQ29sb3JTdG9wKDAsICJyZ2JhKDEzOSw5MiwyNDYsMC4wOSkiKTsKCQl0aW50LmFkZENvbG9yU3RvcCgxLCAicmdiYSg2LDE4MiwyMTIsMC4wOCkiKTsKCQljdHguZmlsbFN0eWxlID0gdGludDsKCQljdHguZmlsbFJlY3QoMCwgMCwgVywgSCk7CgkJZm9yIChjb25zdCBwIG9mIHNpbS5wYXJ0aWNsZXMpIHsKCQkJY3R4Lmdsb2JhbEFscGhhID0gTWF0aC5tYXgoMCwgcC5saWZlIC8gcC5tYXgpOwoJCQljdHguZmlsbFN0eWxlID0gcC5jb2xvcjsKCQkJY3R4LmJlZ2luUGF0aCgpOwoJCQljdHguYXJjKHAueCwgcC55LCBwLnIgKiBNYXRoLm1heCguMywgcC5saWZlIC8gcC5tYXgpLCAwLCBNYXRoLlBJICogMik7CgkJCWN0eC5maWxsKCk7CgkJfQoJCWN0eC5nbG9iYWxBbHBoYSA9IDE7CgkJZm9yIChjb25zdCBiIG9mIHNpbS5iYWxscykgewoJCQljdHguZ2xvYmFsQWxwaGEgPSAuMjI7CgkJCWN0eC5maWxsU3R5bGUgPSBiLmNvbG9yOwoJCQljdHguYmVnaW5QYXRoKCk7CgkJCWN0eC5hcmMoYi54LCBiLnksIGIuciAqIDEuMjgsIDAsIE1hdGguUEkgKiAyKTsKCQkJY3R4LmZpbGwoKTsKCQkJY3R4Lmdsb2JhbEFscGhhID0gMTsKCQkJY29uc3QgZ3JhZCA9IGN0eC5jcmVhdGVSYWRpYWxHcmFkaWVudChiLnggLSBiLnIgKiAuMzUsIGIueSAtIGIuciAqIC4zNSwgMSwgYi54LCBiLnksIGIuciAqIDEuMTUpOwoJCQlncmFkLmFkZENvbG9yU3RvcCgwLCAiI2ZmZmZmZiIpOwoJCQlncmFkLmFkZENvbG9yU3RvcCguMjQsIGIuY29sb3IpOwoJCQlncmFkLmFkZENvbG9yU3RvcCgxLCBiLmNvbG9yICsgIjk5Iik7CgkJCWN0eC5maWxsU3R5bGUgPSBncmFkOwoJCQljdHguYmVnaW5QYXRoKCk7CgkJCWN0eC5hcmMoYi54LCBiLnksIGIuciwgMCwgTWF0aC5QSSAqIDIpOwoJCQljdHguZmlsbCgpOwoJCQljdHguc3Ryb2tlU3R5bGUgPSAicmdiYSgyNTUsMjU1LDI1NSwwLjQ1KSI7CgkJCWN0eC5saW5lV2lkdGggPSAxOwoJCQljdHguc3Ryb2tlKCk7CgkJfQoJfQoJdXNlRWZmZWN0KCgpID0+IHsKCQljb25zdCBzaW0gPSBzaW1SZWYuY3VycmVudDsKCQl3aGlsZSAoc2ltLmJhbGxzLmxlbmd0aCA8IGNvdW50KSB7CgkJCWNvbnN0IGkgPSBzaW0uYmFsbHMubGVuZ3RoOwoJCQlzaW0uYmFsbHMucHVzaChtYWtlQmFsbChpLCBjb3VudCkpOwoJCX0KCQlzaW0uYmFsbHMubGVuZ3RoID0gY291bnQ7CgkJc2V0U3RhdHMoewoJCQliYWxsczogc2ltLmJhbGxzLmxlbmd0aCwKCQkJcGFydGljbGVzOiBzaW0ucGFydGljbGVzLmxlbmd0aCwKCQkJaW1wYWN0czogc2ltLmltcGFjdHMKCQl9KTsKCQljb25zdCBjdHggPSBjYW52YXNSZWYuY3VycmVudD8uZ2V0Q29udGV4dCgiMmQiKTsKCQlpZiAoY3R4KSBkcmF3KGN0eCwgc2ltKTsKCX0sIFtjb3VudF0pOwoJdXNlRnJhbWUoKGR0KSA9PiB7CgkJY29uc3Qgc2ltID0gc2ltUmVmLmN1cnJlbnQ7CgkJY29uc3QgY2ZnID0gY2ZnUmVmLmN1cnJlbnQ7CgkJY29uc3Qgc3RlcER0ID0gTWF0aC5taW4oZHQgfHwgLjAxNiwgLjAzMyk7CgkJaWYgKGNmZy5ydW5uaW5nKSB7CgkJCWNvbnN0IGcgPSBjZmcuZ3Jhdml0eTsKCQkJY29uc3QgaGl0ID0gKHgsIHksIGNvbG9yLCBlbmVyZ3kpID0+IHsKCQkJCXNpbS5pbXBhY3RzICs9IDE7CgkJCQlpZiAoY2ZnLnNwYXJrcykgYWRkQnVyc3Qoc2ltLCB4LCB5LCBjb2xvciwgTWF0aC5taW4oMS41LCAuNSArIGVuZXJneSAvIDQyMCkpOwoJCQl9OwoJCQlmb3IgKGNvbnN0IGIgb2Ygc2ltLmJhbGxzKSB7CgkJCQliLnZ5ICs9IGcgKiBzdGVwRHQ7CgkJCQliLnZ4ICo9IC45OTk7CgkJCQliLnggKz0gYi52eCAqIHN0ZXBEdDsKCQkJCWIueSArPSBiLnZ5ICogc3RlcER0OwoJCQkJaWYgKGIueCAtIGIuciA8IDApIHsKCQkJCQliLnggPSBiLnI7CgkJCQkJaWYgKGIudnggPCAwKSB7CgkJCQkJCWNvbnN0IGUgPSAtYi52eDsKCQkJCQkJYi52eCA9IGUgKiAuODg7CgkJCQkJCWlmIChlID4gNTUpIGhpdChiLngsIGIueSwgYi5jb2xvciwgZSk7CgkJCQkJfQoJCQkJfQoJCQkJaWYgKGIueCArIGIuciA+IFcpIHsKCQkJCQliLnggPSBXIC0gYi5yOwoJCQkJCWlmIChiLnZ4ID4gMCkgewoJCQkJCQljb25zdCBlID0gYi52eDsKCQkJCQkJYi52eCA9IC1lICogLjg4OwoJCQkJCQlpZiAoZSA+IDU1KSBoaXQoYi54LCBiLnksIGIuY29sb3IsIGUpOwoJCQkJCX0KCQkJCX0KCQkJCWlmIChiLnkgLSBiLnIgPCAwKSB7CgkJCQkJYi55ID0gYi5yOwoJCQkJCWlmIChiLnZ5IDwgMCkgewoJCQkJCQljb25zdCBlID0gLWIudnk7CgkJCQkJCWIudnkgPSBlICogLjg0OwoJCQkJCQlpZiAoZSA+IDY1KSBoaXQoYi54LCBiLnksIGIuY29sb3IsIGUpOwoJCQkJCX0KCQkJCX0KCQkJCWlmIChiLnkgKyBiLnIgPiBIKSB7CgkJCQkJYi55ID0gSCAtIGIucjsKCQkJCQlpZiAoYi52eSA+IDApIHsKCQkJCQkJY29uc3QgZSA9IGIudnk7CgkJCQkJCWIudnkgPSAtZSAqIC44MjsKCQkJCQkJaWYgKE1hdGguYWJzKGIudnkpIDwgMjIpIGIudnkgPSAwOwoJCQkJCQlpZiAoZSA+IDgwKSBoaXQoYi54LCBiLnksIGIuY29sb3IsIGUpOwoJCQkJCX0KCQkJCQliLnZ4ICo9IC45OTY7CgkJCQl9CgkJCX0KCQkJaWYgKGNmZy5jb2xsaWRlKSB7CgkJCQlmb3IgKGxldCBpID0gMDsgaSA8IHNpbS5iYWxscy5sZW5ndGg7IGkrKykgewoJCQkJCWZvciAobGV0IGogPSBpICsgMTsgaiA8IHNpbS5iYWxscy5sZW5ndGg7IGorKykgewoJCQkJCQljb25zdCBhID0gc2ltLmJhbGxzW2ldLCBiID0gc2ltLmJhbGxzW2pdOwoJCQkJCQljb25zdCBkeCA9IGIueCAtIGEueCwgZHkgPSBiLnkgLSBhLnksIG1pbiA9IGEuciArIGIuciwgZDIgPSBkeCAqIGR4ICsgZHkgKiBkeTsKCQkJCQkJaWYgKGQyID49IG1pbiAqIG1pbikgY29udGludWU7CgkJCQkJCWNvbnN0IGQgPSBNYXRoLnNxcnQoZDIpIHx8IC4wMDEsIG54ID0gZHggLyBkLCBueSA9IGR5IC8gZCwgb3ZlcmxhcCA9IG1pbiAtIGQsIHRvdGFsID0gYS5tYXNzICsgYi5tYXNzOwoJCQkJCQlhLnggLT0gbnggKiBvdmVybGFwICogKGIubWFzcyAvIHRvdGFsKTsKCQkJCQkJYi54ICs9IG54ICogb3ZlcmxhcCAqIChhLm1hc3MgLyB0b3RhbCk7CgkJCQkJCWEueSAtPSBueSAqIG92ZXJsYXAgKiAoYi5tYXNzIC8gdG90YWwpOwoJCQkJCQliLnkgKz0gbnkgKiBvdmVybGFwICogKGEubWFzcyAvIHRvdGFsKTsKCQkJCQkJY29uc3QgYWxvbmcgPSAoYi52eCAtIGEudngpICogbnggKyAoYi52eSAtIGEudnkpICogbnk7CgkJCQkJCWlmIChhbG9uZyA8IDApIHsKCQkJCQkJCWNvbnN0IGltcCA9IC0oMS45MSAqIGFsb25nKSAvICgxIC8gYS5tYXNzICsgMSAvIGIubWFzcyk7CgkJCQkJCQlhLnZ4IC09IGltcCAqIG54IC8gYS5tYXNzOwoJCQkJCQkJYS52eSAtPSBpbXAgKiBueSAvIGEubWFzczsKCQkJCQkJCWIudnggKz0gaW1wICogbnggLyBiLm1hc3M7CgkJCQkJCQliLnZ5ICs9IGltcCAqIG55IC8gYi5tYXNzOwoJCQkJCQkJaWYgKC1hbG9uZyA+IDYwKSBoaXQoKGEueCArIGIueCkgLyAyLCAoYS55ICsgYi55KSAvIDIsIGEuY29sb3IsIC1hbG9uZyk7CgkJCQkJCX0KCQkJCQl9CgkJCQl9CgkJCX0KCQkJZm9yIChsZXQgaSA9IHNpbS5wYXJ0aWNsZXMubGVuZ3RoIC0gMTsgaSA+PSAwOyBpLS0pIHsKCQkJCWNvbnN0IHAgPSBzaW0ucGFydGljbGVzW2ldOwoJCQkJcC5saWZlIC09IHN0ZXBEdDsKCQkJCWlmIChwLmxpZmUgPD0gMCkgewoJCQkJCXNpbS5wYXJ0aWNsZXMuc3BsaWNlKGksIDEpOwoJCQkJCWNvbnRpbnVlOwoJCQkJfQoJCQkJcC52eSArPSBnICogLjI0ICogc3RlcER0OwoJCQkJcC52eCAqPSAuOTg1OwoJCQkJcC52eSAqPSAuOTg1OwoJCQkJcC54ICs9IHAudnggKiBzdGVwRHQ7CgkJCQlwLnkgKz0gcC52eSAqIHN0ZXBEdDsKCQkJfQoJCQlzaW0uY2xvY2sgKz0gc3RlcER0OwoJCQlpZiAoc2ltLmNsb2NrID49IC4xNikgewoJCQkJc2ltLmNsb2NrID0gMDsKCQkJCXNldFN0YXRzKHsKCQkJCQliYWxsczogc2ltLmJhbGxzLmxlbmd0aCwKCQkJCQlwYXJ0aWNsZXM6IHNpbS5wYXJ0aWNsZXMubGVuZ3RoLAoJCQkJCWltcGFjdHM6IHNpbS5pbXBhY3RzCgkJCQl9KTsKCQkJfQoJCX0KCQljb25zdCBjdHggPSBjYW52YXNSZWYuY3VycmVudD8uZ2V0Q29udGV4dCgiMmQiKTsKCQlpZiAoY3R4KSBkcmF3KGN0eCwgc2ltKTsKCX0sIHRydWUpOwoJdXNlRWZmZWN0KCgpID0+IHsKCQljb25zdCBjdHggPSBjYW52YXNSZWYuY3VycmVudD8uZ2V0Q29udGV4dCgiMmQiKTsKCQlpZiAoY3R4KSBkcmF3KGN0eCwgc2ltUmVmLmN1cnJlbnQpOwoJfSwgW10pOwoJZnVuY3Rpb24gb25BcmVuYUNsaWNrKGV2ZW50KSB7CgkJY29uc3Qgc2ltID0gc2ltUmVmLmN1cnJlbnQ7CgkJY29uc3QgeCA9IE1hdGgubWF4KDAsIE1hdGgubWluKFcsIE51bWJlci5pc0Zpbml0ZShldmVudC5vZmZzZXRYKSA/IGV2ZW50Lm9mZnNldFggOiBXIC8gMikpOwoJCWNvbnN0IHkgPSBNYXRoLm1heCgwLCBNYXRoLm1pbihILCBOdW1iZXIuaXNGaW5pdGUoZXZlbnQub2Zmc2V0WSkgPyBldmVudC5vZmZzZXRZIDogSCAvIDIpKTsKCQlhZGRCdXJzdChzaW0sIHgsIHksIGNvbG9yc1tzaW0uaW1wYWN0cyAlIGNvbG9ycy5sZW5ndGhdLCAxLjUpOwoJCXNldFN0YXRzKHsKCQkJYmFsbHM6IHNpbS5iYWxscy5sZW5ndGgsCgkJCXBhcnRpY2xlczogc2ltLnBhcnRpY2xlcy5sZW5ndGgsCgkJCWltcGFjdHM6IHNpbS5pbXBhY3RzCgkJfSk7Cgl9CglmdW5jdGlvbiB0b2dnbGVSdW5uaW5nKCkgewoJCWNvbnN0IHNpbSA9IHNpbVJlZi5jdXJyZW50OwoJCXNldFJ1bm5pbmcoKHYpID0+ICF2KTsKCQlzZXRTdGF0cyh7CgkJCWJhbGxzOiBzaW0uYmFsbHMubGVuZ3RoLAoJCQlwYXJ0aWNsZXM6IHNpbS5wYXJ0aWNsZXMubGVuZ3RoLAoJCQlpbXBhY3RzOiBzaW0uaW1wYWN0cwoJCX0pOwoJfQoJZnVuY3Rpb24gdHJpZ2dlckJ1cnN0KCkgewoJCWNvbnN0IHNpbSA9IHNpbVJlZi5jdXJyZW50OwoJCWZvciAobGV0IGkgPSAwOyBpIDwgNDsgaSsrKSB7CgkJCWFkZEJ1cnN0KHNpbSwgVyAqICguMiArIGkgKiAuMiksIEggKiAoLjMgKyBpICUgMiAqIC4zKSwgY29sb3JzW2kgKiAyXSwgMS4zNSk7CgkJfQoJCWZvciAoY29uc3QgYiBvZiBzaW0uYmFsbHMpIHsKCQkJYi52eSAtPSAxODA7CgkJfQoJCXNldFN0YXRzKHsKCQkJYmFsbHM6IHNpbS5iYWxscy5sZW5ndGgsCgkJCXBhcnRpY2xlczogc2ltLnBhcnRpY2xlcy5sZW5ndGgsCgkJCWltcGFjdHM6IHNpbS5pbXBhY3RzCgkJfSk7Cgl9CglyZXR1cm4gLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChDb2x1bW4sIHsgZ2FwOiAxMiB9LCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFJvdywgewoJCWp1c3RpZnk6ICJiZXR3ZWVuIiwKCQl3cmFwOiB0cnVlCgl9LCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KEJhZGdlLCB7IHRvbmU6IHJ1bm5pbmcgPyAicG9zaXRpdmUiIDogIm11dGVkIiB9LCBydW5uaW5nID8gbGFiZWxzLmxpdmUgOiBsYWJlbHMucGF1c2VkKSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChCYWRnZSwgeyB0b25lOiAiYWNjZW50IiB9LCBsYWJlbHMubW9kZSkpLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KCJjYW52YXMiLCB7CgkJcmVmOiBjYW52YXNSZWYsCgkJd2lkdGg6IFcsCgkJaGVpZ2h0OiBILAoJCXJvbGU6ICJpbWciLAoJCW9uQ2xpY2s6IG9uQXJlbmFDbGljaywKCQkiYXJpYS1sYWJlbCI6IGxhYmVscy5hcmVuYSwKCQlzdHlsZTogewoJCQl3aWR0aDogIjEwMCUiLAoJCQloZWlnaHQ6ICJhdXRvIiwKCQkJYm9yZGVyUmFkaXVzOiAiMTJweCIsCgkJCXRvdWNoQWN0aW9uOiAibWFuaXB1bGF0aW9uIiwKCQkJY3Vyc29yOiAiY3Jvc3NoYWlyIgoJCX0KCX0pLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KEdyaWQsIHsKCQljb2x1bW5zOiAzLAoJCWdhcDogOAoJfSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChDYXJkLCB7IHBhZGRpbmc6IDEwIH0sIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoU3RhdCwgewoJCWxhYmVsOiBsYWJlbHMuYmFsbHMsCgkJdmFsdWU6IHN0YXRzLmJhbGxzCgl9KSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQ2FyZCwgeyBwYWRkaW5nOiAxMCB9LCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFN0YXQsIHsKCQlsYWJlbDogbGFiZWxzLnBhcnRpY2xlcywKCQl2YWx1ZTogc3RhdHMucGFydGljbGVzCgl9KSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQ2FyZCwgeyBwYWRkaW5nOiAxMCB9LCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFN0YXQsIHsKCQlsYWJlbDogbGFiZWxzLmltcGFjdHMsCgkJdmFsdWU6IHN0YXRzLmltcGFjdHMKCX0pKSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQ2FyZCwgbnVsbCwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChTbGlkZXIsIHsKCQlsYWJlbDogbGFiZWxzLmJhbGxDb3VudCwKCQltaW46IDIsCgkJbWF4OiA2MCwKCQlzdGVwOiAxLAoJCXZhbHVlOiBjb3VudCwKCQlvbkNoYW5nZTogc2V0Q291bnQKCX0pLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFNsaWRlciwgewoJCWxhYmVsOiBsYWJlbHMuZ3Jhdml0eSwKCQltaW46IDAsCgkJbWF4OiAxNDAwLAoJCXN0ZXA6IDUwLAoJCXZhbHVlOiBncmF2aXR5LAoJCW9uQ2hhbmdlOiBzZXRHcmF2aXR5Cgl9KSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChSb3csIHsKCQl3cmFwOiB0cnVlLAoJCWdhcDogMTYKCX0sIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQ2hlY2tib3gsIHsKCQlsYWJlbDogbGFiZWxzLnNwYXJrcywKCQljaGVja2VkOiBzcGFya3MsCgkJb25DaGFuZ2U6IHNldFNwYXJrcwoJfSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQ2hlY2tib3gsIHsKCQlsYWJlbDogbGFiZWxzLmNvbGxpZGUsCgkJY2hlY2tlZDogY29sbGlkZSwKCQlvbkNoYW5nZTogc2V0Q29sbGlkZQoJfSkpLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFJvdywgeyB3cmFwOiB0cnVlIH0sIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQnV0dG9uLCB7CgkJdmFyaWFudDogInByaW1hcnkiLAoJCW9uQ2xpY2s6IHRvZ2dsZVJ1bm5pbmcKCX0sIHJ1bm5pbmcgPyBsYWJlbHMucGF1c2UgOiBsYWJlbHMucmVzdW1lKSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChCdXR0b24sIHsgb25DbGljazogKCkgPT4gcmVzZXRTaW0oY291bnQpIH0sIGxhYmVscy5yZXNldCksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQnV0dG9uLCB7IG9uQ2xpY2s6IHRyaWdnZXJCdXJzdCB9LCBsYWJlbHMuYnVyc3QpKSkpOwp9Cgo7Z2xvYmFsVGhpcy5fX2xwTW91bnQodHlwZW9mIEFwcCA9PT0gInVuZGVmaW5lZCIgPyB1bmRlZmluZWQgOiBBcHApOwp9KSgpOwo="
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 448,
+        "revision": 449,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Tap anywhere inside the canvas to spawn"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 449,
+        "revision": 450,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Tap anywhere inside the canvas to spawn a particle burst, or sli"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 450,
+        "revision": 451,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Tap anywhere inside the canvas to spawn a particle burst, or slide the ball count betwee"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 451,
+        "revision": 452,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Tap anywhere inside the canvas to spawn a particle burst, or slide the ball count between 2 and 60 while the sim"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 452,
+        "revision": 453,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Tap anywhere inside the canvas to spawn a particle burst, or slide the ball count between 2 and 60 while the simulation runs. Every fram"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 453,
+        "revision": 454,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Tap anywhere inside the canvas to spawn a particle burst, or slide the ball count between 2 and 60 while the simulation runs. Every frame executes inside QuickJ"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 454,
+        "revision": 455,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Tap anywhere inside the canvas to spawn a particle burst, or slide the ball count between 2 and 60 while the simulation runs. Every frame executes inside QuickJS and replays checked 2D"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 455,
+        "revision": 456,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Tap anywhere inside the canvas to spawn a particle burst, or slide the ball count between 2 and 60 while the simulation runs. Every frame executes inside QuickJS and replays checked 2D canvas commands on the"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 456,
+        "revision": 457,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Tap anywhere inside the canvas to spawn a particle burst, or slide the ball count between 2 and 60 while the simulation runs. Every frame executes inside QuickJS and replays checked 2D canvas commands on the host display with no net"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 457,
+        "revision": 458,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Tap anywhere inside the canvas to spawn a particle burst, or slide the ball count between 2 and 60 while the simulation runs. Every frame executes inside QuickJS and replays checked 2D canvas commands on the host display with no network access."
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-physics-canvas.en",
+        "base_revision": 458,
+        "revision": 459,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Tap anywhere inside the canvas to spawn a particle burst, or slide the ball count between 2 and 60 while the simulation runs. Every frame executes inside QuickJS and replays checked 2D canvas commands on the host display with no network access."
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "version": "v1.0",
+            "updateDataModel": {
+              "surfaceId": "answer.appblock-physics-canvas.en",
+              "path": "/runtimeState/answerState",
+              "value": "done"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

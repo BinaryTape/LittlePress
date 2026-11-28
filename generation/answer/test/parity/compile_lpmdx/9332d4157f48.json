@@ -1,0 +1,67 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPMap_Default",
+          "id": "b1",
+          "places": {
+            "path": "/data/places"
+          },
+          "title": "Intl"
+        }
+      },
+      "data": {
+        "data": {
+          "places": [
+            {
+              "id": "p1",
+              "lat": 48.1351,
+              "lng": 11.582,
+              "name": "Acme​Cafe",
+              "url": "https://xn--mnchen-3ya.de/路径?q=café#节"
+            },
+            {
+              "id": "p2",
+              "lat": 35.6762,
+              "lng": 139.6503,
+              "name": "Fullwidth Stop",
+              "url": "https://example.test/stop"
+            }
+          ]
+        }
+      },
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {
+      "places": [
+        {
+          "id": "p1",
+          "lat": 48.1351,
+          "lng": 11.582,
+          "name": "Acme​Cafe",
+          "url": "https://münchen.de/路径?q=café#节"
+        },
+        {
+          "id": "p2",
+          "lat": 35.6762,
+          "lng": 139.6503,
+          "name": "Fullwidth Stop",
+          "url": "https://ｅxample.test/stop"
+        }
+      ]
+    },
+    "final": true,
+    "text": "<map data=\"/data/places\" title=\"Intl\"/>"
+  }
+}

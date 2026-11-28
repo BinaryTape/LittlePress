@@ -1,0 +1,136 @@
+{
+  "id": "S21",
+  "componentType": "blocks",
+  "ref": "<b>Story cover card: color block + monochrome illustration + serif title</b>",
+  "desc": "互动故事的封面：一张图、标题、一句导语和开始按钮，三秒内说清这是什么、值不值得看。可以用作互动故事或测验的入口封面、活动故事的第一页，或者专题合集的入口卡片。",
+  "descEn": "The cover of an interactive story: an image, a title, one line of dek and a start button — enough to say what it is and whether it's worth reading, in three seconds. Use it as the entry cover for an interactive story or quiz, the first page of an event story, or an entry card for a themed collection.",
+  "bindings": "kicker · title · art(preset|src) · cta ← /data/story",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "cover",
+          "component": "PageHero_StoryCover",
+          "kicker": "5-minute quiz",
+          "title": {
+            "path": "/story/title"
+          },
+          "dek": {
+            "path": "/story/dek"
+          },
+          "media": {
+            "path": "/story/art"
+          },
+          "cta": "Start the quiz",
+          "primaryAction": {
+            "event": {
+              "name": "start_story",
+              "context": {
+                "storyId": "parking-quiz"
+              }
+            }
+          },
+          "shareAction": {
+            "event": {
+              "name": "share_story",
+              "context": {
+                "storyId": "parking-quiz"
+              }
+            }
+          }
+        }
+      ],
+      "data": {
+        "story": {
+          "title": "Could your street lose its cars?",
+          "dek": "Five questions. Find out what your block would choose.",
+          "art": {
+            "url": "https://example.com/art/street-cover.jpg",
+            "alt": "Illustrated street with bikes and benches"
+          }
+        }
+      }
+    },
+    "props": {
+      "title": {
+        "zh": "故事的名字，用 display 大字号。",
+        "en": "The story's name, in the display size."
+      },
+      "kicker": {
+        "zh": "标题上方的一行小字。不写就不显示。",
+        "en": "A small line of text above the title. Nothing is drawn when it is absent."
+      },
+      "dek": {
+        "zh": "标题下面的一句话，说清这是什么。不写就不显示。",
+        "en": "One line under the title that says what this is. Nothing is drawn when it is absent."
+      },
+      "media": {
+        "zh": "封面图，画在最上方，4:5 竖版。要写 `alt`；没有 `url` 或图片加载失败时，显示带 `alt` 文字的色块。",
+        "en": "The cover image, drawn at the top in 4:5 portrait. It needs `alt`; without a `url`, or when the image fails to load, a tinted block with the `alt` text is shown."
+      },
+      "shareAction": {
+        "zh": "有它时出现一个「Share」按钮，点按触发这个动作。有开始按钮时它是旁边的次要按钮，没有时它就是主按钮。",
+        "en": "When present, a “Share” button appears and fires this action. It is the secondary button beside the start button, or the main one when there is no start action."
+      },
+      "primaryAction": {
+        "zh": "开始按钮的动作。有它时标题下面出现一个整行宽的开始按钮，文字来自 `cta`。不写就没有开始按钮。",
+        "en": "The start action. When present, a full-width start button appears under the title, with its text from `cta`. Without it there is no start button."
+      },
+      "cta": {
+        "zh": "开始按钮上的文字，只在有 `primaryAction` 时显示。",
+        "en": "The text on the start button, shown only when `primaryAction` is set.",
+        "default": "Start reading"
+      },
+      "playAction": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "tapAction": {
+        "zh": "可以设置，但 Web 不读取它，写了也不会显示。",
+        "en": "You can set this, but Web does not read it, so nothing is drawn."
+      },
+      "audioLabel": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "byline": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "caption": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "label": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      }
+    },
+    "limits": [
+      {
+        "zh": "这是长内容的设计候选，只有 Web 实现了。Compose 和 SwiftUI 没有实现，只显示一行「Unsupported component」提示，也不换成兜底内容。现在也没有生成路径会产出它：Chat Widget 不生成，Report 生成还没接入。",
+        "en": "A long-form design candidate that only Web implements. Compose and SwiftUI do not implement it: they show one “Unsupported component” line and do not switch to a fallback. No generation path produces it today: the Chat Widget never generates it, and Report generation is not wired up yet."
+      },
+      {
+        "zh": "「Share」按钮的文字固定是英文，现在没有属性可以改。",
+        "en": "The “Share” label is fixed English text; no property changes it today."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "故事封面",
+      "titleEn": "Story cover",
+      "note": "背景使用一张已收录的装饰艺术风格建筑摄影照片；照片上叠加一层深色渐变遮罩，让标题文字和 PLAY 按钮保持清晰可读。",
+      "noteEn": "The background uses an on-file piece of Art Deco architectural photography; a dark gradient overlay sits on top of it so the title and PLAY button stay legible.",
+      "htmlFile": "long-form/content/examples/S21-0-html.html"
+    },
+    {
+      "title": "以照片为背景的封面",
+      "titleEn": "Photo-backed cover",
+      "note": "背景是一张照片，底部叠加一层深色渐变遮罩；标题仍然是组件生成的文字，纯白色（#fff）只能用在图片和遮罩上。",
+      "noteEn": "A photo background with a dark gradient overlay at the bottom; the title stays as component-rendered text, and pure white (#fff) is only allowed on the image and the overlay.",
+      "htmlFile": "long-form/content/examples/S21-1-html.html"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "M25",
+  "role": "foundation",
+  "name": "LPChoiceGroup",
+  "cn": "单选与多选",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "action",
+  "events": "Inputs update Host data via onInputChange; submissions use onAction, and tab switches do not submit.",
+  "baseCatalog": {
+    "name": "lp.choice-group",
+    "wire_name": "LPChoiceGroup_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "fieldId": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,79}$"
+        },
+        "valuePath": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "options": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        },
+        "multiple": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "variant": {
+          "enum": [
+            "default",
+            "segmented"
+          ]
+        }
+      },
+      "required": [
+        "fieldId",
+        "valuePath",
+        "label",
+        "options",
+        "multiple",
+        "required",
+        "disabled"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "data-binding",
+      "form-input",
+      "choice-group"
+    ],
+    "fallback": "fail_surface"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

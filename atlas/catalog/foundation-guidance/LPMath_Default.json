@@ -1,0 +1,46 @@
+{
+  "id": "M35",
+  "componentType": "typography",
+  "desc": "一个块级公式，内容是 TeX；LP-MDX 回答里另带服务端排好的轮廓。TeX 原文同时是屏幕阅读器读的文字和降级文字。",
+  "descEn": "A block formula written in TeX; in an LP-MDX answer it also carries outlines the server typeset. The TeX source is also what screen readers read and what a client shows without the outlines.",
+  "bindings": "tex",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "formula",
+          "component": "LPMath_Default",
+          "tex": "M = P \\frac{r(1+r)^n}{(1+r)^n - 1}"
+        }
+      ],
+      "data": {}
+    },
+    "props": {
+      "tex": {
+        "zh": "TeX 公式。",
+        "en": "The TeX formula."
+      },
+      "geometry": {
+        "zh": "服务端（RaTeX）排好的公式：`width`、`height`、`depth`（em，基线在 `height` 处）和 `paths`。`paths` 用 `|` 分隔，`f M/L/C/Z …` 是填充路径（绝对坐标，原点在左上，y 向下），`g <字形 id> x y [缩放]` 引用 `glyphs.path`（`/answer/glyphs`）里这个字形的轮廓。用当前文字颜色填充，按字号缩放，不要按盒子裁切。",
+        "en": "The formula as the server (RaTeX) typeset it: `width`, `height`, `depth` (em, baseline at `height`) and `paths`. `paths` is `|`-separated: `f M/L/C/Z …` is a filled path (absolute coordinates, origin top left, y down) and `g <glyph id> x y [scale]` places the outline of that glyph from `glyphs.path` (`/answer/glyphs`). Fill with the text colour, scale with the font size, and never clip to the box."
+      }
+    },
+    "limits": [
+      {
+        "zh": "只有 LP-MDX 回答带 `geometry`；Markdown 回答和排版失败的公式只有 `tex`。Compose 和 SwiftUI 目前显示 TeX 原文。",
+        "en": "Only LP-MDX answers carry `geometry`; Markdown answers and formulas that could not be typeset have `tex` only. Compose and SwiftUI show the TeX source for now."
+      },
+      {
+        "zh": "带索引的根号（`\\sqrt[n]`）暂不排版，显示 TeX 原文。",
+        "en": "Indexed roots (`\\sqrt[n]`) are not typeset yet and show their TeX source."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "块级公式",
+      "titleEn": "A block formula",
+      "htmlFile": "foundation-guidance/examples/M35-0-html.html"
+    }
+  ]
+}

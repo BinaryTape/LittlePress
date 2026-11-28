@@ -1,0 +1,6 @@
+{
+  "code": "provider",
+  "message": "The authoring provider is temporarily unavailable.",
+  "retryable": true,
+  "retry_after_ms": 1000
+}

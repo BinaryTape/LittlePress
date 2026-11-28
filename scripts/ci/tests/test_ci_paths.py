@@ -1,0 +1,92 @@
+"""Regression checks for CI job gating and the light Cloud cascade."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+import yaml  # type: ignore[import-untyped]
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+CI_PATHS_FILE = REPO_ROOT / ".github/ci-paths.yml"
+WORKFLOW_FILE = REPO_ROOT / ".github/workflows/checks.yml"
+CORE_SCRIPT = REPO_ROOT / "scripts/ci/core.sh"
+CLOUD_SCRIPT = REPO_ROOT / "scripts/ci/cloud.sh"
+ANDROID_SCRIPT = REPO_ROOT / "scripts/ci/android.sh"
+
+
+def test_android_job_and_ci_scripts_gate_compose_preview_image_and_deps() -> None:
+    paths = yaml.safe_load(CI_PATHS_FILE.read_text(encoding="utf-8"))
+    workflow = yaml.safe_load(WORKFLOW_FILE.read_text(encoding="utf-8"))
+
+    changes_outputs = workflow["jobs"]["changes"]["outputs"]
+    android_job = workflow["jobs"]["android"]
+    android_if = android_job["if"]
+    android_env = android_job["env"]
+
+    assert "compose_preview_image" in changes_outputs
+    assert "scripts" in changes_outputs
+    assert "needs.changes.outputs.compose_preview_image == 'true'" in android_if
+    assert "&&" not in android_if
+    assert "CI_ANDROID" in android_env
+    assert "CI_COMPOSE_PREVIEW_IMAGE" in android_env
+
+    compose_rules = set(paths["compose_preview_image"])
+    assert {
+        "playground/service/Dockerfile",
+        "playground/service/Dockerfile.dockerignore",
+        "playground/scripts/fetch-preview-fonts.sh",
+        "ui-foundation/android/sdk-export/**/!(*.md|*.mdx)",
+        "ui-foundation/android/sdk-runtime/**/!(*.md|*.mdx)",
+        "ui-foundation/android/sdk-renderer-compose/**/!(*.md|*.mdx)",
+    } <= compose_rules
+
+    assert 'if wants "$RUN_CLOUD" || wants "$RUN_DEPS"; then' in CORE_SCRIPT.read_text(encoding="utf-8")
+    assert 'if [ "${CI_FULL:-true}" = "true" ] || [ "${CI_ANDROID:-true}" = "true" ]; then' in ANDROID_SCRIPT.read_text(
+        encoding="utf-8"
+    )
+
+
+def test_cloud_light_branch_executes_module_check_script_without_docker(tmp_path: Path) -> None:
+    (tmp_path / "scripts/ci").mkdir(parents=True)
+    (tmp_path / "server/scripts").mkdir(parents=True)
+    cloud_copy = tmp_path / "scripts/ci/cloud.sh"
+    shutil.copy2(CLOUD_SCRIPT, cloud_copy)
+    marker = tmp_path / "called.txt"
+    fake_check = tmp_path / "server/scripts/check.sh"
+    fake_check.write_text(f"#!/usr/bin/env bash\necho ok > {marker}\n", encoding="utf-8")
+    fake_check.chmod(0o755)
+
+    result = subprocess.run(
+        ["bash", str(cloud_copy)],
+        env={**os.environ, "CI_CLOUD_FULL": "false"},
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert marker.read_text(encoding="utf-8").strip() == "ok"
+
+
+def test_demo_sample_check_runs_when_any_of_its_sources_change() -> None:
+    """The recorded answers come from the answer compiler and the SDK's AnswerStream, so a PR
+    that changes only one of those must still check the demo apps' packaged files."""
+    core = CORE_SCRIPT.read_text(encoding="utf-8")
+    step = core.index("playground/scripts/export-demo-samples.py --check")
+    start = core.rindex("\nif ", 0, step)
+    condition = core[start : core.index("; then", start)]
+    paths = yaml.safe_load(CI_PATHS_FILE.read_text(encoding="utf-8"))
+    sources = {
+        "RUN_FOUNDATION": "foundation",
+        "RUN_ATLAS": "atlas",
+        "RUN_GENERATION": "generation",
+        "RUN_HARNESS": "harness",
+        "RUN_PLAYGROUND": "playground",
+        "RUN_ANDROID": "android",
+        "RUN_APPLE": "apple",
+    }
+    for flag, path_filter in sources.items():
+        assert f'wants "${flag}"' in condition, flag
+        assert path_filter in paths, path_filter

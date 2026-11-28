@@ -1,0 +1,44 @@
+{
+  "id": "M31",
+  "role": "foundation",
+  "name": "LPListItem",
+  "cn": "列表项",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "text_section",
+  "events": "visible_50",
+  "baseCatalog": {
+    "name": "lp.list-item",
+    "wire_name": "LPListItem_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "checked": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "layout"
+    ],
+    "fallback": "replace_with_text"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

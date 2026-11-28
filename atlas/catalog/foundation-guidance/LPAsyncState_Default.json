@@ -1,0 +1,67 @@
+{
+  "id": "M21",
+  "componentType": "content",
+  "desc": "显示数据加载、错误或空结果三种异步状态，例如 Widget 正在生成、工具调用失败或没有搜索结果这几种场景。每种状态有一句主消息和一句可选的说明。获得真实内容后，直接替换这个组件为内容本身，不要把内容嵌套在其中。",
+  "descEn": "Shows three async states: loading, error and empty results — for example while a Widget is being generated, when a tool call fails, or when there are no results. Each state has a main message and optional detail line. Once real content arrives, replace this component with the content rather than putting the content inside it.",
+  "bindings": "state(loading|error|empty) · message · hint? · skeleton(summary|list|metrics) · retryAction?",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "orders_state",
+          "component": "LPAsyncState_Default",
+          "state": "empty",
+          "title": {
+            "path": "/empty/title"
+          },
+          "detail": {
+            "path": "/empty/detail"
+          }
+        }
+      ],
+      "data": {
+        "empty": {
+          "title": "No orders yet",
+          "detail": "Orders you place will show up here."
+        }
+      }
+    },
+    "props": {
+      "state": {
+        "zh": "当前状态：`loading` 正在加载，`empty` 没有结果，`error` 出错了。拿到真实内容后直接换成内容，不用这个组件。",
+        "en": "The current state: `loading`, `empty` for no results, or `error`. Once real content arrives, replace this component with the content."
+      },
+      "title": {
+        "zh": "一句主提示，比如「还没有订单」。",
+        "en": "The main message, such as \"No orders yet\"."
+      },
+      "detail": {
+        "zh": "主提示下面的一句补充说明。不写就不显示。",
+        "en": "One supporting sentence under the main message. Nothing is drawn when it is absent."
+      }
+    },
+    "limits": [
+      {
+        "zh": "没有重试按钮，也没有占位骨架动画。`loading` 时 Compose 和 SwiftUI 在下方画一条静止的细条；Compose 另加一个状态图标，Web 和 SwiftUI 不加。",
+        "en": "There is no retry button and no skeleton animation. For `loading`, Compose and SwiftUI draw a static thin bar underneath; Compose also adds a state icon, which Web and SwiftUI do not."
+      },
+      {
+        "zh": "Web 把 `loading` 标成忙碌，`error` 用礼貌模式播报给屏幕阅读器。",
+        "en": "Web marks `loading` as busy and announces `error` politely to screen readers."
+      },
+      {
+        "zh": "在 Widget 里，它由生成流程自己放：生成中先显示 `loading`，失败时换成 `error`。模型写的界面里不会出现它。",
+        "en": "In a Widget the generation flow places it itself: `loading` while the Widget is built, replaced by `error` on failure. It never appears in the markup the model writes."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "Loading / Error",
+      "titleEn": "Loading / Error",
+      "note": "同一固定骨架切换状态,避免生成前后布局大跳动",
+      "noteEn": "The same fixed skeleton swaps states, so the layout doesn't jump before and after generation.",
+      "htmlFile": "foundation-guidance/examples/M21-0-html.html"
+    }
+  ]
+}

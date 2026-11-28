@@ -1,0 +1,42 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "children": [
+            "b1.p1"
+          ],
+          "component": "LPCard_Default",
+          "id": "b1",
+          "padding": "standard",
+          "tone": "positive"
+        },
+        "b1.p1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Hi"
+            }
+          ],
+          "id": "b1.p1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": null,
+    "final": true,
+    "text": "<card background=\"success\">Hi</card>"
+  }
+}

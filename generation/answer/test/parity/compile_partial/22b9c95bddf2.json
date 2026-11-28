@@ -1,0 +1,43 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "请看"
+            },
+            {
+              "marks": [
+                "bold"
+              ],
+              "text": "“重点”"
+            },
+            {
+              "text": "内容。"
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": null,
+    "final": true,
+    "format": "lp-mdx",
+    "text": "请看**“重点”**内容。"
+  }
+}

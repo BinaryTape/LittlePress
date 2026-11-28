@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "name": "standalone and inline images with absolute links",
+      "formats": ["markdown", "lp-mdx"],
+      "answer": "![HTTP image](http://127.0.0.1:5194/allowed.png)\n\n![Host declined image](http://127.0.0.1:5194/denied.png)\n\nVisit ![station](http://assets.example.test/station.png) or [call support](tel:+12025550123).\n\n| Route |\n| --- |\n| ![map](https://assets.example.test/map.png) |\n\n[Mail](mailto:help@example.test) · [Open app](littlepress:details/12) · [Inert target](javascript:void%280%29)",
+      "images": {
+        "HTTP image": "http://127.0.0.1:5194/allowed.png",
+        "Host declined image": "http://127.0.0.1:5194/denied.png"
+      },
+      "links": {
+        "station": "http://assets.example.test/station.png",
+        "call support": "tel:+12025550123",
+        "map": "https://assets.example.test/map.png",
+        "Mail": "mailto:help@example.test",
+        "Open app": "littlepress:details/12"
+      },
+      "plainText": ["Inert target"],
+      "diagnostics": []
+    },
+    {
+      "name": "image pointer and literal image data",
+      "formats": ["lp-mdx"],
+      "answer": "<image src=\"/plans/0/chart\" alt=\"Plan chart\"/>\n\n<image src=\"/plans/9/chart\" alt=\"Unavailable chart\"/>\n\n<image src=\"data:image/gif;base64,R0lGODlhAQABAPAAAP///wAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==\" alt=\"Inline GIF\"/>",
+      "data": {"plans": [{"chart": "http://assets.example.test/chart.png"}]},
+      "images": {
+        "Plan chart": "http://assets.example.test/chart.png",
+        "Inline GIF": "data:image/gif;base64,R0lGODlhAQABAPAAAP///wAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=="
+      },
+      "links": {},
+      "plainText": ["Unavailable chart"],
+      "diagnostics": ["image_source_not_allowed"]
+    }
+  ]
+}

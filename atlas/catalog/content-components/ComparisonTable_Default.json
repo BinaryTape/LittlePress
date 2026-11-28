@@ -1,0 +1,164 @@
+{
+  "id": "S19",
+  "componentType": "layout",
+  "ref": "Source: <b>ComparisonMiniTable / Matrix(V)</b> consolidation",
+  "desc": "紧凑对比表：行是维度，列是选项或指标；格子可以写判断词（低 / 高 / ✓）或数字，也可以带上期值。它回答「怎么选」或「差多少」，不是可排序、可筛选的数据网格。可以用来做租赁和自购的决策表、按等级列出的权益对比、两款产品的速览对照，或者带上期数据的渠道指标日报。",
+  "descEn": "A compact comparison table: rows are the dimensions, columns are the options or measures being compared. A cell can hold a judgement word (low / high / ✓) or a number, and can carry a prior-period value. It answers \"which one\" or \"how far apart\", not a sortable, filterable data grid. Use it for a lease-versus-buy decision table, a benefit comparison by tier, a quick side-by-side of two products, or a channel metrics report that includes the prior period.",
+  "bindings": "cols[label·unit?](1-10) · rows[label·cells[value·previous?·highlight?·tone?]](1-50) · highlight(cell-level)",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "compare",
+          "component": "ComparisonTable_Default",
+          "label": "Channels this week",
+          "columns": {
+            "path": "/columns"
+          },
+          "items": {
+            "path": "/items"
+          },
+          "caption": {
+            "path": "/caption"
+          }
+        }
+      ],
+      "data": {
+        "columns": [
+          {
+            "label": "Sessions"
+          },
+          {
+            "label": "Orders"
+          }
+        ],
+        "items": [
+          {
+            "label": "Search",
+            "cells": [
+              {
+                "value": 12400,
+                "previous": 11800
+              },
+              {
+                "value": 310,
+                "previous": 290
+              }
+            ]
+          },
+          {
+            "label": "Social",
+            "cells": [
+              {
+                "value": 8900,
+                "previous": 9600
+              },
+              {
+                "value": 140,
+                "previous": 175,
+                "highlight": true
+              }
+            ]
+          },
+          {
+            "label": "Email",
+            "cells": [
+              {
+                "value": 3100,
+                "previous": 2700
+              },
+              {
+                "value": 95,
+                "previous": 80
+              }
+            ]
+          }
+        ],
+        "caption": "Week of 15 September. The smaller line is the week before."
+      }
+    },
+    "props": {
+      "columns": {
+        "zh": "表头的列，也就是被比较的几个选项或指标。每列写一个 `label`；`unit` 可选，写这一列的单位（比如 `SGD`、`%`、`天`），用小一号的字画在列名下面一行，读屏软件把列名读成“销售额 (SGD)”。单位只用来显示，不会换算数值，也不影响这一列怎么对齐。",
+        "en": "The header columns: the options or measures being compared. Each column has a `label`. The optional `unit` names the column's unit (such as `SGD`, `%` or `days`); it is drawn as a smaller line under the column name, and screen readers read the name as \"Sales (SGD)\". The unit is only displayed: it never converts the values and does not change how the column lines up."
+      },
+      "items": {
+        "zh": "表格的行，也就是比较的维度。每行一个 `label`，加一组 `cells`，按列的顺序每列一格。格里的 `value` 可以是判断词（低 / 高 / ✓），也可以是数字；数字会像图表一样加千位逗号，一列里的值全是数字时，这一列靠右对齐、用等宽数字。`previous` 可选，写上一期的值，画在 `value` 下面一行，字小一号、颜色更淡。`highlight: true` 标出编辑认定的重点格。`tone` 可选，给表示状态的格子上色，取值和标签（chip）一样：`default`、`accent`、`info`、`positive`、`warning`、`danger`。",
+        "en": "The rows: the dimensions being compared. Each row has a `label` and `cells`, one per column in column order. A cell's `value` can be a judgement word (low / high / ✓) or a number; numbers get thousands commas the way charts print them, and when every value in a column is a number, that column is right-aligned with tabular figures. The optional `previous` holds the prior period's value and is drawn as a smaller, lighter line under `value`. `highlight: true` marks the cell the editor picked. The optional `tone` colours a status cell with the same values as a chip: `default`, `accent`, `info`, `positive`, `warning` or `danger`."
+      },
+      "caption": {
+        "zh": "表格下面的一句说明，比如口径或数据时间。不写就不显示。",
+        "en": "One line under the table, such as the basis or date of the data. Nothing is drawn when it is absent."
+      },
+      "label": {
+        "zh": "表格的名字，只给屏幕阅读器用，三个平台都不画出来：Web 用它命名横向滚动区域，Compose 和 SwiftUI 用它命名整张表。需要看得见的标题时，在表格前面放一个标题。",
+        "en": "The table's name, for screen readers only; no platform draws it. Web names the sideways scroll region with it, and Compose and SwiftUI name the whole table. For a visible title, put a title before the table."
+      },
+      "kicker": {
+        "zh": "表格上方的一行小字，用大写字母和强调色（高亮色，不是品牌色）显示。三个平台都会画。",
+        "en": "A small line of text above the table, shown in uppercase and the highlight colour (not a brand colour). All three platforms draw it."
+      },
+      "tapAction": {
+        "zh": "点按整张表时触发的动作。可以设置，但 Web、Compose、SwiftUI 目前都还没有接上点按事件。",
+        "en": "The action to run when the whole table is tapped. You can set this, but none of the renderers (Web, Compose, SwiftUI) currently detect taps on the table."
+      }
+    },
+    "limits": [
+      {
+        "zh": "行只往下长，表格永远不竖向滚动。列放不下时，三个平台都改为横向滚动：行标签列固定在左边不动，值的列在它右边滚动，下面画一条一直看得见的滚动条。列宽不再继续压窄，表格也不会转置或改成竖排。",
+        "en": "Rows only grow downwards and the table never scrolls vertically. When the columns do not fit, all three platforms scroll sideways: the row-label column stays pinned on the left, the value columns scroll beside it, and a scroll bar stays visible underneath. Columns are never squeezed further, and the table is never transposed or stacked."
+      },
+      {
+        "zh": "行数按用在哪里分：Chat Widget 卡片里最多 12 行，超过时生成会要求模型改绑更短的列表或改用结果列表，数据刷新会被拒绝；Flow Report 里最多 50 行，也就是这里数据格式写的上限。",
+        "en": "How many rows a table takes depends on where it is used: a Chat Widget card shows at most 12, so generation asks the model for a shorter list or a result list past that, and a data refresh is refused; a Flow Report shows up to 50, the limit this data shape states."
+      },
+      {
+        "zh": "`highlight` 是作者手动标记的，不是根据数值自动算出来的；渲染器只负责把标记过的格子用强调色（高亮色）画出来。",
+        "en": "`highlight` is marked by hand by the author, not computed from the values; the renderers only draw a marked cell in the highlight colour."
+      },
+      {
+        "zh": "`tone` 把格子里的字画成一个带颜色的小标签，适合“已提交 / 未提交 / 已退出”“实际 / 预测”这样多于两种的状态。颜色不能单独表达状态：格子里的文字必须写出状态本身，因为读屏软件、黑白打印和看不清颜色的读者都只能读到文字。`tone` 和 `highlight` 可以同时用。其他取值由服务端拒绝。",
+        "en": "`tone` draws the cell's words as a small coloured label, for states with more than two values such as \"Submitted / Missing / Exited\" or \"Actual / Forecast\". Colour must never be the only signal: the cell's words have to name the state, because screen readers, black-and-white prints and readers who cannot tell the colours apart only get the words. `tone` and `highlight` can be used together. The server refuses any other value."
+      },
+      {
+        "zh": "`unit` 最多 16 个字符，只写单位本身，不写说明；更长的服务端拒绝。一列一个单位，同一列里的数要用同一个单位。列头下面的单位行只占 1 行，放不下时截断，但读屏软件仍然读到完整的单位。",
+        "en": "`unit` holds at most 16 characters: the unit itself, not an explanation; the server refuses a longer one. One column has one unit, so every number in that column must use it. The unit line under the header takes one line and is cut when it does not fit, but screen readers still get the whole unit."
+      },
+      {
+        "zh": "格子里的 JSON 数字（包括 `previous`）由渲染器按图表的写法显示：整数部分每三位加一个逗号，负数用减号“−”，不四舍五入，所以 `12400` 显示成“12,400”，`-620` 显示成“−620”。文字照写的样子画，不换算单位，也不加逗号。只有 JSON 数字才算数字：整列都是数字时，这一列的值和表头一起靠行尾对齐（从右往左的页面里在左边）；`\"12,000\"`、`\"3.1%\"` 这样的文字照常居中，它上面的表头也居中，所以表头总是对着自己那一列。要让金额靠行尾对齐，并且和旁边的图表写法一致，就把它写成 JSON 数字。",
+        "en": "The renderers print a JSON number in a cell (`previous` included) the way charts print their values: the whole part grouped in threes with a comma, a true minus sign \"−\", and nothing rounded, so `12400` shows as \"12,400\" and `-620` as \"−620\". Text is drawn exactly as written, with no unit conversion and no commas added. Only JSON numbers count as numbers: when every value in a column is a number, the values and their header sit at the end of the line (on the left in a right-to-left page). Text such as `\"12,000\"` or `\"3.1%\"` stays centred like any other word, and so does the header above it, so a header always sits over its own column. To line amounts up at the end and match a chart beside the table, send them as JSON numbers."
+      },
+      {
+        "zh": "列数超过上限时，服务端拒绝这张表，渲染器不会悄悄截掉多出来的列。要比较更多指标，就拆成两张表，每张都写同样的行标签。",
+        "en": "The server refuses a table with more columns than the limit, and no renderer silently drops the extra ones. To compare more measures, split it into two tables that repeat the same row labels."
+      },
+      {
+        "zh": "每行的格数应与列数相同。SwiftUI 预览会把不一致报成 `invalid_table`；Web 照原样画。",
+        "en": "Each row should have exactly one cell per column. The SwiftUI preview reports a mismatch as `invalid_table`; Web draws what it gets."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "决策表，用判断词",
+      "titleEn": "Decision table, using judgement words",
+      "note": "强调色（高亮色）只用在作者手动标记的重点格上。",
+      "noteEn": "The highlight colour is used only on the cell marked by hand by the author.",
+      "htmlFile": "content-components/examples/S19-0-html.html"
+    },
+    {
+      "title": "按等级排列的矩阵，用勾选符号",
+      "titleEn": "Matrix by tier, using checkmarks",
+      "note": "用 ✓ 和 — 两种符号表示有没有这项权益；重点列只有列头会提亮显示。",
+      "noteEn": "Uses ✓ and — to show whether a benefit is included; only the featured column's header is highlighted.",
+      "htmlFile": "content-components/examples/S19-1-html.html"
+    },
+    {
+      "title": "渠道指标表，数字加上期值",
+      "titleEn": "Channel metrics table, numbers plus prior period",
+      "note": "3 个渠道对比 5 个指标；数字列靠右对齐，上期值显示在下一行；屏幕较窄时行标签列固定不动，指标列可以横向滚动。",
+      "noteEn": "3 channels compared across 5 metrics; number columns are right-aligned with the prior-period value on the line below; on narrow screens the row-label column stays fixed while the metric columns scroll sideways.",
+      "htmlFile": "content-components/examples/S19-2-html.html"
+    }
+  ]
+}

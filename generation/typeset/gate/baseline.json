@@ -1,0 +1,325 @@
+{
+  "description": "Pinned results of scripts/gate.mjs: each formula's status against KaTeX 0.19.1 and, for a known difference, the numbers it may not get worse than. Shares are of ink pixels within 1 CSS px of the other side's ink (both directions), distances in CSS px at 40 px, Δwidth in em.",
+  "tolerance": {
+    "share": 0.002,
+    "px": 0.5,
+    "em": 0.005,
+    "why": "Rendering noise between Chromium builds and machines: a share moves by up to about 0.001 when antialiasing shifts one row of edge pixels, and a distance by one device pixel (0.5 CSS px at DPR 2). Δwidth is rounded to 0.001 em and the outlines to 0.01 em."
+  },
+  "formulas": {
+    "x2": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": -0.5,
+      "widthDeltaEm": 0
+    },
+    "euler": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 0.5,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.001
+    },
+    "quadratic": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.001
+    },
+    "sum": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": 0.5,
+      "widthDeltaEm": -0.004
+    },
+    "integral": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": -0.5,
+      "widthDeltaEm": -0.002
+    },
+    "pmatrix": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 0.9998,
+      "farthestPx": 1,
+      "baselinePx": -0.5,
+      "widthDeltaEm": -0.001
+    },
+    "aligned": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": -0.5,
+      "widthDeltaEm": -0.003
+    },
+    "leftright": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.001
+    },
+    "cases": {
+      "status": "known-diff",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 0.5,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.125,
+      "reason": "RaTeX leaves out the null-delimiter space (0.12 em) KaTeX adds for `\\right.`; the ink matches."
+    },
+    "cjk": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 0.5,
+      "baselinePx": 0,
+      "widthDeltaEm": 0
+    },
+    "mathbb": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 0.5,
+      "baselinePx": -0.5,
+      "widthDeltaEm": -0.001
+    },
+    "cuberoot": {
+      "status": "degraded",
+      "code": "INDEXED_ROOT",
+      "reason": "RaTeX 0.1.16 places an indexed root's surd 0.33 em right of KaTeX's; refused until fixed upstream."
+    },
+    "braces": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": 0,
+      "widthDeltaEm": 0
+    },
+    "broken": {
+      "status": "refused",
+      "code": "PARSE_ERROR"
+    },
+    "bomb": {
+      "status": "refused",
+      "code": "EXPANSION_LIMIT"
+    },
+    "continued-fraction": {
+      "status": "known-diff",
+      "katexWithin1px": 0.9521,
+      "oursWithin1px": 0.9615,
+      "farthestPx": 3,
+      "baselinePx": -0.5,
+      "widthDeltaEm": -0.073,
+      "reason": "Nested fractions come out 0.07 em narrower than KaTeX's; the cause in RaTeX is not pinned down."
+    },
+    "binomial-theorem": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 0.5,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.002
+    },
+    "green": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": 0,
+      "widthDeltaEm": 0
+    },
+    "bmatrix": {
+      "status": "known-diff",
+      "katexWithin1px": 0.9954,
+      "oursWithin1px": 0.9935,
+      "farthestPx": 2,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.001,
+      "reason": "The ends of RaTeX's extensible brackets sit about 1 px from KaTeX's."
+    },
+    "maxwell-aligned": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 0.9999,
+      "farthestPx": 1,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.001
+    },
+    "cases-sin": {
+      "status": "known-diff",
+      "katexWithin1px": 1,
+      "oursWithin1px": 0.9999,
+      "farthestPx": 1,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.125,
+      "reason": "RaTeX leaves out the null-delimiter space (0.12 em) KaTeX adds for `\\right.`; the ink matches."
+    },
+    "accents": {
+      "status": "known-diff",
+      "katexWithin1px": 0.9916,
+      "oursWithin1px": 0.9881,
+      "farthestPx": 3.5,
+      "baselinePx": 0,
+      "widthDeltaEm": 0,
+      "reason": "RaTeX draws `\\bar` about 1.5 px higher than KaTeX."
+    },
+    "limit-e": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": 0,
+      "widthDeltaEm": 0
+    },
+    "operators": {
+      "status": "known-diff",
+      "katexWithin1px": 0.5372,
+      "oursWithin1px": 0.5393,
+      "farthestPx": 7,
+      "baselinePx": 0,
+      "widthDeltaEm": 0.127,
+      "reason": "RaTeX spaces `\\max`/`\\min` with limits under them wider than KaTeX (0.13 em over the formula)."
+    },
+    "greek": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": -0.5,
+      "widthDeltaEm": -0.001
+    },
+    "laplace-calligraphic": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 0.5,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.004
+    },
+    "blackboard": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": -0.5,
+      "widthDeltaEm": -0.002
+    },
+    "ams-symbols": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": -0.5,
+      "widthDeltaEm": -0.004
+    },
+    "big-delimiters": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 0.5,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.004
+    },
+    "floor-ceil": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.001
+    },
+    "inline-descenders": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": 0.5,
+      "widthDeltaEm": 0
+    },
+    "dirichlet-integral": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 0.5,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.002
+    },
+    "oscillator": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": 0,
+      "widthDeltaEm": 0
+    },
+    "norm-sqrt": {
+      "status": "known-diff",
+      "katexWithin1px": 0.6942,
+      "oursWithin1px": 0.7124,
+      "farthestPx": 10.5,
+      "baselinePx": 0.5,
+      "widthDeltaEm": -0.056,
+      "reason": "RaTeX picks a smaller radical sign than KaTeX for a tall radicand."
+    },
+    "cjk-text": {
+      "status": "known-diff",
+      "katexWithin1px": 0.9123,
+      "oursWithin1px": 0.906,
+      "farthestPx": 5.5,
+      "baselinePx": 1,
+      "widthDeltaEm": 0,
+      "reason": "RaTeX gives CJK text fixed metrics (height 0.92 em, depth 0), so fraction rows sit about 1 px from KaTeX's."
+    },
+    "geometry": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 0.9999,
+      "farthestPx": 1,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.003
+    },
+    "arrow-label": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 1,
+      "baselinePx": 0.5,
+      "widthDeltaEm": 0.001
+    },
+    "stackrel-mod": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 0.9998,
+      "farthestPx": 1,
+      "baselinePx": 0.5,
+      "widthDeltaEm": -0.001
+    },
+    "vmatrix": {
+      "status": "pass",
+      "katexWithin1px": 1,
+      "oursWithin1px": 1,
+      "farthestPx": 0.5,
+      "baselinePx": 0,
+      "widthDeltaEm": -0.001
+    },
+    "cube-root": {
+      "status": "degraded",
+      "code": "INDEXED_ROOT",
+      "reason": "RaTeX 0.1.16 places an indexed root's surd 0.33 em right of KaTeX's; refused until fixed upstream."
+    }
+  }
+}

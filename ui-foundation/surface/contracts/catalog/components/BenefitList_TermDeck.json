@@ -1,0 +1,90 @@
+{
+  "id": "S9",
+  "family": "BenefitList",
+  "role": "variant",
+  "name": "TermDeck",
+  "cn": "术语卡组",
+  "type": "semantic",
+  "cluster": "a",
+  "archetype": "card_group",
+  "printSize": {
+    "mode": "rows",
+    "itemCountPath": "/items",
+    "rowsPerItem": 6,
+    "headerLines": 2,
+    "clamp": {
+      "term": 1,
+      "brief": 2,
+      "detail": 6
+    },
+    "note": "Calibrated on bilingual English/Chinese samples: each card's term, 2-line definition, card gap, and double padding need 6 baseline rows; headerLines 2 covers the Key Concepts group header and container border. Flipped detail renders as an overlay clamped to 6 lines without changing deck height; overflow drops cards rather than clipping lines."
+  },
+  "events": "tap(term) · flip",
+  "contract": {
+    "properties": {
+      "body": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "heading": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "itemAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "media": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      }
+    },
+    "required": [
+      "component",
+      "items"
+    ],
+    "dataShapes": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "title"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "body": {
+              "type": "string"
+            },
+            "detail": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    }
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

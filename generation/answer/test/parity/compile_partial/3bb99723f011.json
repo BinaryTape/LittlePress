@@ -1,0 +1,67 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Before."
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        },
+        "b2": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Other block"
+            }
+          ],
+          "id": "b2",
+          "role": "body"
+        },
+        "b3": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "After."
+            }
+          ],
+          "id": "b3",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [
+        {
+          "code": "misplaced_tag",
+          "message": "line 3, column 1: <image-group> is not allowed in this place; its text is shown instead (text)",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1",
+        "b2",
+        "b3"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": {
+      "photos": [
+        "https://media.example.test/first.jpg",
+        "https://media.example.test/second.jpg"
+      ]
+    },
+    "final": true,
+    "format": "lp-mdx",
+    "text": "Before.\n\n<image-group><text>Other block</text></image-group>\n\nAfter."
+  }
+}

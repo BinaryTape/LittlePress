@@ -1,0 +1,4 @@
+interface:
+  display_name: "LittlePress Accessibility"
+  short_description: "Component accessibility and auxiliary UI usability"
+  default_prompt: "Use $littlepress-accessibility to verify affected real Surface components on the requested platform. For Playground, Atlas Lab, or other auxiliary interfaces, review interaction usability without mandatory accessibility testing."

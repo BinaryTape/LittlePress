@@ -1,0 +1,71 @@
+{
+  "id": "M30",
+  "componentType": "layout",
+  "desc": "有序或无序列表，条目直接写在回答里，不需要 Host 数据。圆点和编号由渲染器画，可以嵌套。",
+  "descEn": "An ordered or unordered list whose items are written in the answer, without Host data. The renderer draws bullets and numbers; lists can nest.",
+  "bindings": "ordered · start · children[LPListItem_Default]",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "steps",
+          "component": "LPList_Default",
+          "ordered": true,
+          "start": 1,
+          "children": [
+            "steps.1"
+          ]
+        },
+        {
+          "id": "steps.1",
+          "component": "LPListItem_Default",
+          "children": [
+            "steps.1.text"
+          ]
+        },
+        {
+          "id": "steps.1.text",
+          "component": "LPRichText_Default",
+          "role": "body",
+          "content": [
+            {
+              "text": "Upload income statement"
+            }
+          ]
+        }
+      ],
+      "data": {}
+    },
+    "props": {
+      "ordered": {
+        "zh": "`true` 画编号 `N.`，`false` 画圆点。",
+        "en": "`true` draws numbers `N.`, `false` draws bullets."
+      },
+      "start": {
+        "zh": "有序列表的起始编号，默认 1。",
+        "en": "The first number of an ordered list; 1 by default."
+      },
+      "children": {
+        "zh": "列表项 `LPListItem_Default` 的 ID。",
+        "en": "The IDs of its `LPListItem_Default` items."
+      }
+    },
+    "limits": [
+      {
+        "zh": "无序列表第 1 层 `•`、第 2 层 `◦`、第 3 层起 `▪`，层级按嵌套深度算。",
+        "en": "Unordered bullets are `•`, `◦`, then `▪` from the third level, counted by nesting depth."
+      },
+      {
+        "zh": "要列出 Host 数据里的对象，用 `ui-list` 等绑定数据的列表。",
+        "en": "To list objects from Host data, use a data-bound list such as `ui-list`."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "嵌套的有序列表",
+      "titleEn": "A nested ordered list",
+      "htmlFile": "foundation-guidance/examples/M30-0-html.html"
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "id": "S18",
+  "family": "InsightChart",
+  "role": "variant",
+  "name": "DivergingBarChart",
+  "cn": "发散条形图",
+  "type": "semantic",
+  "cluster": "b",
+  "archetype": "data_viz",
+  "printSize": {
+    "mode": "fixed",
+    "footprints": [
+      {
+        "id": "w4r3",
+        "colSpan": 4,
+        "rowSpan": 3,
+        "textBudget": {
+          "title": 2,
+          "poleLabel": 1,
+          "rowLabel": 1,
+          "caption": 2,
+          "totalLines": 6
+        }
+      },
+      {
+        "id": "w6r3",
+        "colSpan": 6,
+        "rowSpan": 3,
+        "textBudget": {
+          "title": 2,
+          "poleLabel": 1,
+          "rowLabel": 1,
+          "caption": 2,
+          "totalLines": 6
+        }
+      },
+      {
+        "id": "w8r3",
+        "colSpan": 8,
+        "rowSpan": 3,
+        "textBudget": {
+          "title": 2,
+          "poleLabel": 1,
+          "rowLabel": 1,
+          "caption": 2,
+          "totalLines": 6
+        }
+      },
+      {
+        "id": "w12r3",
+        "colSpan": 12,
+        "rowSpan": 3,
+        "textBudget": {
+          "title": 2,
+          "poleLabel": 1,
+          "rowLabel": 1,
+          "caption": 2,
+          "totalLines": 6
+        }
+      }
+    ],
+    "clamp": {
+      "title": 2,
+      "poleLabel": 1,
+      "rowLabel": 1,
+      "caption": 2
+    },
+    "note": "Calibration confirmed 3 columns cannot fit both opposing tracks and the center label, so the narrowest supported width is 4 columns. Bilingual title, 3 opposing bar pairs, and caption uniformly use 3 module rows; pole labels and side values stay 1 line and tighten spacing rather than wrapping."
+  },
+  "events": "visible_50",
+  "contract": {
+    "properties": {
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "heading": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "poles": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "left": {
+                "type": "string",
+                "minLength": 1
+              },
+              "right": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+          }
+        ]
+      },
+      "series": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "unit": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "value": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      }
+    },
+    "required": [
+      "component"
+    ],
+    "dataShapes": {}
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

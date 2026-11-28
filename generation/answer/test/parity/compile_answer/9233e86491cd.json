@@ -1,0 +1,102 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPSlider_Default",
+                "disabled": false,
+                "fieldId": "n",
+                "id": "b1",
+                "label": "Guests",
+                "marks": [
+                  {
+                    "label": "None",
+                    "value": 0
+                  },
+                  {
+                    "value": 4
+                  },
+                  {
+                    "label": "All",
+                    "value": 8
+                  }
+                ],
+                "max": 8,
+                "min": 0,
+                "step": 1,
+                "valuePath": "/data/n"
+              }
+            ],
+            "dataModel": {
+              "data": {
+                "n": 4,
+                "stops": [
+                  {
+                    "label": "None",
+                    "value": 0
+                  },
+                  {
+                    "value": 4
+                  },
+                  {
+                    "label": "All",
+                    "value": 8
+                  }
+                ]
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "ans"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": {
+      "n": 4,
+      "stops": [
+        {
+          "label": "None",
+          "value": 0
+        },
+        {
+          "value": 4
+        },
+        {
+          "label": "All",
+          "value": 8
+        }
+      ]
+    },
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "<slider bind=\"/data/n\" label=\"Guests\" min=\"0\" max=\"8\" marks=\"/data/stops\"/>",
+    "surface_id": "ans",
+    "widget_messages": null
+  }
+}

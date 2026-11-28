@@ -1,0 +1,64 @@
+{
+  "name": "@littlepress/renderer-web",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "homepage": "https://littlepress.ai",
+  "type": "module",
+  "files": [
+    "dist",
+    "licenses",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
+    },
+    "./internal/dsh": {
+      "types": "./dist/internal/dsh.d.ts",
+      "import": "./dist/internal/dsh.js"
+    },
+    "./styles.css": "./dist/styles/renderer.css",
+    "./licenses/LUCIDE-LICENSE.txt": "./licenses/LUCIDE-LICENSE.txt",
+    "./internal/relationship-graph": {
+      "types": "./dist/internal/relationship-graph.d.ts",
+      "import": "./dist/internal/relationship-graph.js"
+    }
+  },
+  "scripts": {
+    "generate:catalog": "node scripts/generate-catalog.mjs",
+    "check:catalog": "node scripts/generate-catalog.mjs --check",
+    "generate:assets": "node scripts/generate-renderer-assets.mjs",
+    "check:assets": "node scripts/generate-renderer-assets.mjs --check",
+    "typecheck": "corepack pnpm run check:catalog && corepack pnpm run check:icons && corepack pnpm run check:assets && corepack pnpm exec tsc -p tsconfig.json --noEmit && corepack pnpm exec tsc -p tsconfig.react19.json --noEmit",
+    "lint": "corepack pnpm run typecheck",
+    "build": "corepack pnpm run check:catalog && corepack pnpm run check:icons && corepack pnpm run check:assets && rm -rf dist && node scripts/graph-bridge-validator.mjs --check --copy && corepack pnpm exec tsc -p tsconfig.build.json && node scripts/build-program-runtime.mjs && mkdir -p dist/styles && cp src/styles/styles.css dist/styles/renderer.css",
+    "test": "corepack pnpm run typecheck && corepack pnpm run build && corepack pnpm run test:react18 && corepack pnpm run test:react19",
+    "test:react18": "node --test test/*.test.mjs",
+    "test:react19": "node --import ./scripts/use-react-19.mjs --test test/*.test.mjs",
+    "generate:icons": "node scripts/generate-icons.mjs",
+    "check:icons": "node scripts/generate-icons.mjs --check"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@littlepress/ui-foundation-contracts": "workspace:1.0.0",
+    "ajv": "8.17.1",
+    "@jitl/quickjs-singlefile-browser-release-sync": "0.32.0",
+    "@types/react": "18.3.12",
+    "esbuild": "0.28.2",
+    "quickjs-emscripten-core": "0.32.0",
+    "lucide-react": "1.33.0",
+    "react": "18.3.1",
+    "react-19": "npm:react@19.3.0",
+    "types-react-19": "npm:@types/react@19.3.0",
+    "typescript": "5.8.3"
+  }
+}

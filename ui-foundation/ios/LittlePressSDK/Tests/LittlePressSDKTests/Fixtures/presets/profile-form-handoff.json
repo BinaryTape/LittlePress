@@ -1,0 +1,275 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.2ab8ab840c667a79b8095ac26c812b418a0cbd32a9eafc9e87e4ba6a2d313336",
+  "request_id": "saved.request.2ab8ab840c667a79b8095ac26c812b418a0cbd32a9eafc9e87e4ba6a2d313336",
+  "run_id": "saved.run.2ab8ab840c667a79b8095ac26c812b418a0cbd32a9eafc9e87e4ba6a2d313336",
+  "surface_id": "widget.profile-form-handoff.beffbb71e9",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.profile-form-handoff.beffbb71e9",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Update your contact details",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "form_07",
+              "text_11"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03",
+              "chip_06"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_04",
+              "text_05"
+            ]
+          },
+          {
+            "id": "title_04",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_05",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_06",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "default",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "form_07",
+            "component": "LPForm_Default",
+            "children": [
+              "input_08",
+              "input_09",
+              "input_10"
+            ],
+            "submitLabel": "Save profile",
+            "submitAction": {
+              "event": {
+                "name": "profile.save",
+                "context": {
+                  "display_name": {
+                    "path": "/data/v3"
+                  },
+                  "email": {
+                    "path": "/data/v4"
+                  },
+                  "phone": {
+                    "path": "/data/v5"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "medium",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "profile-form-handoff"
+                  }
+                }
+              }
+            },
+            "disabled": false,
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "input_08",
+            "component": "LPInputField_Default",
+            "fieldId": "display_name",
+            "value": {
+              "path": "/data/v3"
+            },
+            "valuePath": "/data/v3",
+            "inputType": "text",
+            "validation": "none",
+            "required": true,
+            "label": "Display name",
+            "hint": "Shown to teammates",
+            "error": {
+              "path": "/data/v6"
+            },
+            "leadingIcon": "user",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "input_09",
+            "component": "LPInputField_Default",
+            "fieldId": "email",
+            "value": {
+              "path": "/data/v4"
+            },
+            "valuePath": "/data/v4",
+            "inputType": "email",
+            "validation": "email",
+            "required": true,
+            "label": "Work email",
+            "hint": "Used for account updates",
+            "error": {
+              "path": "/data/v7"
+            },
+            "leadingIcon": "mail",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "input_10",
+            "component": "LPInputField_Default",
+            "fieldId": "phone",
+            "value": {
+              "path": "/data/v5"
+            },
+            "valuePath": "/data/v5",
+            "inputType": "tel",
+            "validation": "phone-sg",
+            "required": true,
+            "label": "Singapore phone",
+            "hint": "Local or +65 format",
+            "error": {
+              "path": "/data/v8"
+            },
+            "leadingIcon": "phone",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_11",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v9"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Update your contact details",
+            "v1": "Common formatting is checked here. The authenticated host validates again before saving.",
+            "v2": "Unsaved",
+            "v3": "Mina Chen",
+            "v4": "mina@example.com",
+            "v5": "+65 9123 4567",
+            "v6": "",
+            "v7": "",
+            "v8": "",
+            "v9": "Saving is a Host action; the renderer never changes the account directly."
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "profile-form-handoff"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

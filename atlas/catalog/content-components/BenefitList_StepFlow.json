@@ -1,0 +1,136 @@
+{
+  "id": "S26",
+  "componentType": "content",
+  "ref": "Generalized UseCaseStack / SceneFlow · Register -> Check in -> Redeem",
+  "desc": "按顺序列出一段流程的步骤，例如报名→打卡→领奖，每一步标成已完成、当前、未开始或出错。也可以用来展示新用户的三步引导，或者预约、到店、核销这样的流程。",
+  "descEn": "Lists the steps of a process in order, such as Register → Check in → Collect reward, with each step marked done, current, not started, or error. It also works for a three-step onboarding sequence, or a flow like Book → Visit → Redeem.",
+  "bindings": "steps[](title · detail · state; titleField / detailField / stateField customize keys) · current <- /data/flow",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "onboarding",
+          "component": "BenefitList_StepFlow",
+          "items": {
+            "path": "/steps"
+          }
+        }
+      ],
+      "data": {
+        "steps": [
+          {
+            "title": "Create your account",
+            "detail": "Done on 12 Sep",
+            "state": "done"
+          },
+          {
+            "title": "Verify your email",
+            "detail": "Check your inbox for a link",
+            "state": "current"
+          },
+          {
+            "title": "Invite your team",
+            "state": "pending"
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "步骤列表，按顺序画。每步有标题、可选的一句说明和可选的状态，读哪个字段由下面三个 `…Field` 决定。",
+        "en": "The steps, drawn in order. Each step has a title, an optional one-line detail and an optional state; the three `…Field` properties below say which fields to read."
+      },
+      "titleField": {
+        "zh": "每步标题所在的字段名。不写时依次找 `label`、`title`、`name`。找不到标题时，三个平台都显示 `Step N`。",
+        "en": "The field holding each step's title. When absent, `label`, `title` and `name` are tried in turn. With no title found, all three platforms show `Step N`."
+      },
+      "detailField": {
+        "zh": "每步说明所在的字段名。不写时依次找 `detail`、`body`、`description`；都没有就不显示说明。",
+        "en": "The field holding each step's detail. When absent, `detail`, `body` and `description` are tried in turn; with none, no detail is shown."
+      },
+      "stateField": {
+        "zh": "每步状态所在的字段名。认得的状态是 `done` 已完成、`current` 进行中、`pending` 未开始和 `error` 出错；旧写法 `upcoming` 按 `pending` 画。没写状态的步骤按当前步推算：之前的算 `done`，之后的算 `pending`。其他值画成普通样式。",
+        "en": "The field holding each step's state. The recognised states are `done`, `current`, `pending` and `error`; the older word `upcoming` is drawn as `pending`. A step without a state is inferred from the current step: earlier ones are `done`, later ones `pending`. Any other value is drawn plainly.",
+        "default": "state"
+      },
+      "headline": {
+        "zh": "步骤流上方的标题，用 title 字号（21）。三个平台都会画；Widget 不会写它。",
+        "en": "A title above the steps, in the title text role (21). All three platforms draw it; the Widget never writes it."
+      },
+      "kicker": {
+        "zh": "标题上方的一行小字，用大写字母和强调色（高亮色，不是品牌色）显示。三个平台都会画。",
+        "en": "A small line of text above the title, shown in uppercase and the highlight colour (not a brand colour). All three platforms draw it."
+      },
+      "body": {
+        "zh": "标题下面的一段说明，用正文字号。三个平台都会画。",
+        "en": "A paragraph under the title, in the body text role. All three platforms draw it."
+      },
+      "caption": {
+        "zh": "步骤下面的一行小字。三个平台都会画。",
+        "en": "One small line under the steps. All three platforms draw it."
+      },
+      "intent": {
+        "zh": "这个字段用来设置颜色风格，但 Web、Compose、SwiftUI 都不读取它。",
+        "en": "This field sets a colour tone, but none of the renderers (Web, Compose, SwiftUI) read it."
+      },
+      "label": {
+        "zh": "Web、Compose、SwiftUI 都不读取这个字段。",
+        "en": "None of the renderers (Web, Compose, SwiftUI) read this field."
+      },
+      "primaryAction": {
+        "zh": "可以设置，但 Web、Compose、SwiftUI 都不读取或使用这个字段。",
+        "en": "You can set this, but none of the renderers (Web, Compose, SwiftUI) read or use it."
+      },
+      "shareAction": {
+        "zh": "可以设置，但 Web、Compose、SwiftUI 都不读取或使用这个字段。",
+        "en": "You can set this, but none of the renderers (Web, Compose, SwiftUI) read or use it."
+      },
+      "tapAction": {
+        "zh": "当用户点按整个组件时触发的动作。可以设置，但 Web、Compose、SwiftUI 目前都还没有接上点按事件。",
+        "en": "The action to run when the user taps the whole component. You can set this, but none of the renderers (Web, Compose, SwiftUI) currently detect taps on the component."
+      }
+    },
+    "limits": [
+      {
+        "zh": "「当前步」是指状态为 `current` 的第一个步骤。如果没有步骤被标成 `current`，当前步就是已完成的步骤之后的那一步。组件顶部会显示「Step x of n」的进度提示，这行字固定用英文。",
+        "en": "The current step is the first one whose state is `current`. If none is, the current step is the one right after the completed steps. A “Step x of n” progress line is shown at the top, always in English."
+      },
+      {
+        "zh": "还没开始的步骤要写成 `pending`。旧版本用的是 `upcoming`，已经保存的内容里可能还有这个值；Web、Compose、SwiftUI 都会把 `upcoming` 当作 `pending` 处理。",
+        "en": "Use `pending` for a step that has not started. Older content may still use `upcoming`; all three platforms (Web, Compose, SwiftUI) treat `upcoming` the same as `pending`."
+      },
+      {
+        "zh": "Widget 用 `ui-timeline` 生成这个组件时，只写 `items` 字段，以及作者指定的三个字段名。状态只能是 `done`、`current`、`pending`、`error` 之一；状态是 `error` 时，三个平台都会显示一个强调色（高亮色）的圆圈，把步骤序号换成「!」。",
+        "en": "When the Widget generates this component from `ui-timeline`, it only writes `items` and the three field names the author chose. The state must be one of `done`, `current`, `pending`, or `error`. When the state is `error`, all three platforms (Web, Compose, SwiftUI) show a highlight-coloured ring and replace the step number with “!”."
+      },
+      {
+        "zh": "设计上每完成一步都会有一次 `step_complete` 事件上报，但渲染器不会自动发出这个事件，需要 Host 自己检测并上报。",
+        "en": "The design reports a `step_complete` event each time a step finishes, but the renderers do not send it automatically; the Host has to detect and send it itself."
+      },
+      {
+        "zh": "步骤数超过 10 个时，请改用列表组件。",
+        "en": "With more than 10 steps, use a list component instead."
+      },
+      {
+        "zh": "设计上，当前这一步可以附加一个动作（例如打卡按钮），但三个平台都还没有实现这个功能。",
+        "en": "The design allows the current step to carry an action (such as a check-in button), but none of the three platforms implement this yet."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "横向三步，进行中",
+      "titleEn": "Three steps in a row, in progress",
+      "note": "展示已完成、进行中、未开始三种状态；步骤之间的连线按完成度着色。",
+      "noteEn": "Shows the three states done, current, and pending; the line connecting the steps is coloured based on how much of the flow is complete.",
+      "htmlFile": "content-components/examples/S26-0-html.html"
+    },
+    {
+      "title": "纵向明细版本",
+      "titleEn": "Vertical detail variant",
+      "note": "进行中的这一步右侧显示一个动作按钮，这个动作必须是允许列表里的动作。",
+      "noteEn": "An action button appears to the right of the current step; the action must be one from the allow list.",
+      "htmlFile": "content-components/examples/S26-1-html.html"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "M2",
+  "componentType": "typography",
+  "ref": "<b>High-frequency editorial kicker</b> · section overline",
+  "desc": "标题上方的一两个词的小标签。英文会自动大写显示。用强调色显示章节名、栏目名和宣传段落标，或者用灰色显示广告和赞助的披露信息。",
+  "descEn": "A small label of one or two words that appears above a title. English text is automatically shown in upper case. Use the accent colour for chapter names, section labels and campaign markers, or grey for ad and sponsor disclosures.",
+  "bindings": "text · tone(default|accent)",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "section",
+          "component": "LPKicker_Default",
+          "text": {
+            "path": "/section"
+          },
+          "tone": "accent"
+        }
+      ],
+      "data": {
+        "section": "Order update"
+      }
+    },
+    "props": {
+      "text": {
+        "zh": "眉题文字，放在标题上方，一两个词为宜。可以直接写，也可以绑定到数据。",
+        "en": "The kicker text that sits above a title; keep it to a word or two. Written inline or bound to data."
+      },
+      "tone": {
+        "zh": "颜色：`accent` 用强调色，`default` 用灰色；不写时是 `accent`。广告或赞助披露用 `default`。",
+        "en": "The colour: `accent` uses the accent colour, `default` uses grey; leaving it out gives `accent`. Use `default` for ad or sponsor disclosures."
+      }
+    },
+    "limits": [
+      {
+        "zh": "三个平台都把英文字母显示成大写，原文的大小写不影响显示。",
+        "en": "All three platforms show Latin letters in upper case, so the source casing does not change what is drawn."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "accent 与 default",
+      "titleEn": "Accent and default",
+      "htmlFile": "foundation-guidance/examples/M2-0-html.html"
+    }
+  ]
+}

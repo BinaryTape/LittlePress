@@ -1,0 +1,73 @@
+{
+  "id": "M4",
+  "componentType": "content",
+  "desc": "显示一张图片。图片会按固定的宽高比自动裁切并填满容器。必须写替代文字（用于屏幕阅读器和加载失败时），可以在图片下面加一行说明文字。用在文章配图或卡片封面。",
+  "descEn": "Shows an image. The image is automatically cropped to a fixed aspect ratio and fills the space. Alt text is required for screen readers and when loading fails, and a caption line can appear below. Use it for images in articles or card covers.",
+  "bindings": "src · alt · ratio · scrim · caption · credit ← /data/images/n",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "cover",
+          "component": "LPImage_Default",
+          "source": {
+            "path": "/photo"
+          },
+          "alt": {
+            "path": "/photo/alt"
+          },
+          "ratio": "feature"
+        }
+      ],
+      "data": {
+        "photo": {
+          "url": "https://images.example.com/lisbon-tram.jpg",
+          "alt": "A yellow tram on a steep street in Lisbon"
+        }
+      }
+    },
+    "props": {
+      "source": {
+        "zh": "图片的绑定。数据可以是一个网址字符串，也可以是带 `url`（可再带 `alt`）的对象。",
+        "en": "The image binding. The data is either a URL string or an object with `url` (and optionally `alt`)."
+      },
+      "alt": {
+        "zh": "给屏幕阅读器的图片描述，图片加载失败时也会显示出来。写清楚图里有什么。绑定的图片对象里如果自带 `alt`，三个平台都优先用对象里的。",
+        "en": "The image description for screen readers, also shown when the image fails to load. Say what the picture shows. If the bound image object carries its own `alt`, all three platforms use that one first."
+      },
+      "caption": {
+        "zh": "图下的说明文字，比如出处或地点，用小号灰字画在图片下方。可以是文字或绑定。",
+        "en": "A caption under the image, such as a credit or place, drawn in small grey text below it. Text or a binding."
+      },
+      "ratio": {
+        "zh": "图片框的宽高比，图片按比例裁切填满：`wide` 16:9、`feature` 3:2、`square` 1:1、`portrait` 4:5。三个平台相同。",
+        "en": "The frame's aspect ratio; the image is cropped to fill it: `wide` 16:9, `feature` 3:2, `square` 1:1, `portrait` 4:5. The same on all three platforms."
+      },
+      "preview": {
+        "zh": "为 `true` 时，点图片打开渲染器自带的全屏预览：深色背景上完整显示图片，下面是 caption（没有就用 alt），带关闭按钮。Web 按 Esc、Android 按返回、iOS 点关闭或用 VoiceOver 的退出手势关闭，焦点回到图片。答案还在流式输出时点了没反应。",
+        "en": "When `true`, tapping the image opens the renderer's own full-screen preview: the whole image on a dark backdrop, its caption (or else alt) under it, and a close button. Esc on Web, back on Android, and the close button or the VoiceOver escape gesture on iOS close it, and focus returns to the image. Taps do nothing while the answer streams."
+      },
+      "tapAction": {
+        "zh": "点图片时执行的动作，和卡片的 `tapAction` 一样（例如 LP-MDX 答案里的 Host 事件）。有它时不打开预览。答案还在流式输出时点了没反应。可点的图片用 alt 命名，没有就用 caption，再没有就叫「Open image」。",
+        "en": "The action a tap on the image runs, as a card's `tapAction` (for example a Host event from an LP-MDX answer). With it, the preview does not open. Taps do nothing while the answer streams. A tappable image is named by its alt, else its caption, else \"Open image\"."
+      }
+    },
+    "limits": [
+      {
+        "zh": "Compose 和 SwiftUI 渲染器按设计不联网：它们只显示 Host 事先下载、解码好并按网址交给渲染器的图片（Compose 是 `StaticRenderContext.images`，SwiftUI 是 `images:` 参数）；没有时画一个写着 alt 的占位框。要不要下载、从哪里下载、怎么缓存由 Host 决定。Web 直接按网址加载。",
+        "en": "By design the Compose and SwiftUI renderers make no network requests: they show only images the Host has already downloaded, decoded and handed over by URL (`StaticRenderContext.images` on Compose, the `images:` parameter on SwiftUI), and otherwise draw a placeholder with the alt text. Whether, where from and how to fetch and cache is the Host's call. Web loads the URL itself."
+      },
+      {
+        "zh": "Widget 要求图片网址是 HTTPS，否则编译失败。",
+        "en": "The Widget requires an HTTPS image URL; anything else fails to compile."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "16:9 + 图注",
+      "titleEn": "16:9 + caption",
+      "htmlFile": "foundation-guidance/examples/M4-0-html.html"
+    }
+  ]
+}

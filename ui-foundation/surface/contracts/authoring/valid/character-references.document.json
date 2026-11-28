@@ -1,0 +1,61 @@
+{
+  "format": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  },
+  "root": {
+    "tag": "ui-surface",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "ui-text",
+        "attributes": {
+          "value": "It's ready"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-text",
+        "attributes": {
+          "value": "A\u00a0B"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-text",
+        "attributes": {
+          "value": "中文"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-text",
+        "attributes": {
+          "value": "x &#39; y"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-text",
+        "attributes": {
+          "value": "keep &#39; as written"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-text",
+        "attributes": {
+          "value": "line break here"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-caption",
+        "attributes": {
+          "value": "It's 中文 &#39;"
+        },
+        "children": []
+      }
+    ]
+  }
+}

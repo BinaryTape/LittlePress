@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" sizes="16x16" href="%BASE_URL%brand/favicon-diagonal-16.png?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%brand/favicon-diagonal-32.png?v=3" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="%BASE_URL%brand/favicon-diagonal.svg?v=3" />
+    <title>LittlePress Playground</title>
+    <script>
+      // Settings → Appearance, applied before the first paint so a dark page does not flash white;
+      // src/shared/appearance.ts keeps it in step afterwards. The key is WORKSPACE_PREFERENCES_KEY.
+      try {
+        var saved = JSON.parse(localStorage.getItem("lp-workspace-preferences-v1") || "null");
+        var appearance = saved && saved.appearance;
+        if (appearance === "dark" || (appearance !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (error) { /* Blocked storage: the app applies the setting once it starts. */ }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

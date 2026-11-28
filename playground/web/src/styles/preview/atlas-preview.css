@@ -1,0 +1,84 @@
+/*
+ * Adopted inside the Atlas component previews' shadow roots only, after Atlas's own packs.css
+ * and demo.css (read from the Atlas service). These rules frame a demo the way the page shows
+ * it: a card thumbnail, or a generic device frame with a little made-up app around the demo.
+ */
+
+/* A card or device host has a fixed height; let the preview fill it. */
+.lp-preview-boundary,
+.lp-preview-boundary > [data-lang] { height: 100%; }
+
+/* A card thumbnail: the demo on the pack's canvas, clipped by the card. */
+.atlas-card-preview { height: 100%; overflow: hidden; }
+.atlas-card-preview.pv { min-height: 100%; padding: 20px; }
+
+/* ---------- Device frames ---------- */
+.device { position: relative; flex: none; background: transparent; filter: drop-shadow(0 22px 34px rgba(20, 15, 8, .18)); }
+.device .screen { position: relative; overflow: hidden; background: var(--background, #fff); }
+/* All previews share device-local coordinates; contain anchors fixed elements to the screen. */
+.preview-viewport { contain: layout paint; isolation: isolate; --atlas-preview-inline: 20px; --atlas-preview-end-clearance: 40px; }
+.device.tablet .preview-viewport { --atlas-preview-inline: 40px; --atlas-preview-end-clearance: 28px; }
+.preview-viewport > .preview-scroll,
+.preview-viewport > .preview-overlay { position: absolute; inset: 0; }
+.preview-scroll { min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+.preview-scroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.preview-scroll-padded { padding: var(--atlas-safe-area-top) var(--atlas-preview-inline) max(var(--atlas-preview-end-clearance), var(--atlas-safe-area-bottom));
+  scroll-padding-block: var(--atlas-safe-area-top) var(--atlas-safe-area-bottom); }
+.preview-overlay { overflow: hidden; overscroll-behavior: none; }
+/* The frame SVGs are drawn at these logical sizes; the screen openings below match them. */
+.device.phone { width: 450px; height: 920px; }
+.device.phone .screen { position: absolute; left: 24px; top: 23px; width: 402px; height: 874px; border-radius: 44px;
+  --atlas-safe-area-top: 62px; --atlas-safe-area-bottom: 34px; }
+.device.tablet { width: 1320px; height: 940px; }
+.device.tablet .screen { position: absolute; left: 55px; top: 53px; width: 1210px; height: 834px; border-radius: 28px;
+  --atlas-safe-area-top: 32px; --atlas-safe-area-bottom: 20px; }
+.system-bar { position: absolute; top: 0; left: 0; z-index: 7; display: block; width: 100%; height: var(--atlas-safe-area-top);
+  object-fit: fill; pointer-events: none; user-select: none; }
+.system-bar.sb-light,
+.preview-viewport[data-mode="dark"] .system-bar.sb-auto { filter: invert(1); }
+.system-bar.sb-dark,
+.preview-viewport[data-mode="light"] .system-bar.sb-auto { filter: none; }
+.device-art { position: absolute; inset: 0; z-index: 8; display: block; width: 100%; height: 100%; object-fit: contain;
+  pointer-events: none; user-select: none; }
+/* The frame is drawn at its real size and scaled to the space the page gives it. */
+.fit { position: relative; margin: 0 auto; }
+.fit > .device { position: absolute; top: 0; left: 50%; transform-origin: top center; transform: translateX(-50%) scale(var(--atlas-device-scale, 1)); }
+
+/* Tablet: the demo is a modal over a dimmed page. */
+.modal-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: max(44px, var(--atlas-safe-area-top)) var(--atlas-preview-inline) max(28px, var(--atlas-safe-area-bottom));
+  background: var(--surface-variant); }
+.pv-modal { position: relative; z-index: 2; width: min(520px, 100%); max-height: 100%;
+  background: var(--background); border: 1px solid var(--outline); border-radius: 18px; padding: 22px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .30); }
+.pv-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font: var(--title-small); color: var(--text-variant); padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--outline); }
+.pv-modal-head span { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; font-family: var(--sys-mono); }
+.pv-modal-head i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-variant);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-variant); }
+.modal-backdrop-page { position: absolute; inset: 0; padding: max(46px, var(--atlas-safe-area-top)) 220px max(20px, var(--atlas-safe-area-bottom)) 56px; opacity: .9; }
+.modal-backdrop-page .app-navbar { --appbar-bleed-start: 56px; --appbar-bleed-end: 220px; }
+.modal-backdrop-page .ctx { opacity: .8; }
+.modal-dim { position: absolute; inset: 0; background: rgba(15, 13, 10, .38); }
+
+/* The made-up app around a demo: a top bar, then faded content above and below the demo. */
+.app-navbar { --appbar-bleed-start: var(--atlas-preview-inline); --appbar-bleed-end: var(--atlas-preview-inline);
+  display: flex; align-items: center; min-height: 55px;
+  margin: 0 calc(-1 * var(--appbar-bleed-end)) 18px calc(-1 * var(--appbar-bleed-start));
+  padding: 0 16px 10px; border-bottom: 1px solid var(--outline); }
+.app-navbar .nav-action { display: grid; place-items: center; flex: none; width: 44px; height: 44px; color: var(--text); }
+.app-navbar .nav-title { min-width: 0; font: var(--title-small); color: var(--text); }
+.app-navbar .nav-more { margin-left: auto; color: var(--text-variant); }
+.ctx { opacity: .52; pointer-events: none; }
+.ctx-top { mask-image: linear-gradient(to bottom, transparent 0, #000 30%); margin-bottom: 22px; }
+.ctx-bottom { mask-image: linear-gradient(to top, transparent 0, #000 36%); margin-top: 22px; }
+.demo-zone { position: relative; }
+
+/* ---------- Token samples ---------- */
+.atlas-type-sample { min-width: 0; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atlas-alignment-sample { display: grid; gap: 7px; padding: 12px; border-radius: 8px; background: var(--surface-variant); }
+.atlas-alignment-sample span { display: block; height: 7px; line-height: 0; }
+.atlas-alignment-sample i { display: inline-block; height: 7px; border-radius: 999px; background: var(--outline); }
+.atlas-hierarchy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; background: var(--background); padding: 18px; border-radius: 10px; }
+.atlas-hierarchy .lh { min-height: 82px; display: flex; align-items: flex-start; }
+.atlas-hierarchy .lh b { font: 600 10px/1 var(--sys-mono); color: var(--text-variant); }

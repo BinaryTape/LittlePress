@@ -1,0 +1,73 @@
+{
+  "id": "M17",
+  "componentType": "content",
+  "ref": "Vertical video serif overlay pattern",
+  "desc": "显示 16:9 封面和标题。宿主可以接收播放请求，或提供可打开的视频链接。",
+  "descEn": "Shows a 16:9 poster and title. The Host can accept a playback request or provide a link to open the video.",
+  "bindings": "poster · duration · media_ref",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "episode",
+          "component": "LPMediaFrame_Default",
+          "media": {
+            "path": "/episode/poster"
+          },
+          "title": {
+            "path": "/episode/title"
+          }
+        }
+      ],
+      "data": {
+        "episode": {
+          "poster": {
+            "url": "https://images.example.com/episode-12.jpg",
+            "alt": "Two hosts at a studio microphone"
+          },
+          "title": "Episode 12: Saving for a first home, 38 min"
+        }
+      }
+    },
+    "props": {
+      "media": {
+        "zh": "16:9 封面的数据绑定。视频使用 HTTPS 图片地址。静态封面也接受带 `url` 和 `alt` 的对象。",
+        "en": "Binds the 16:9 poster. Use an HTTPS image URL for video. A static poster can also use an object with `url` and `alt`."
+      },
+      "title": {
+        "zh": "封面下的标题。视频需要非空标题，最多 200 个字符。静态封面可以省略标题。",
+        "en": "The title below the poster. A video needs a non-empty title of up to 200 characters. A static poster can omit it."
+      },
+      "tapAction": {
+        "zh": "可选的 `playVideo` 事件，`event.context.id` 绑定到视频 ID。宿主接受事件时显示「播放」，点击后只传视频 ID，由宿主播放。",
+        "en": "Optional `playVideo` event with `event.context.id` bound to the video ID. When the Host accepts it, Play sends only that ID and the Host handles playback."
+      },
+      "fallbackUrl": {
+        "zh": "可选的 HTTPS 视频地址绑定。宿主不接收播放请求时，卡片显示「打开」，通过 `openUrl` 打开地址。",
+        "en": "Optional binding to an HTTPS video URL. When playback is unavailable, Open uses `openUrl` with this address."
+      }
+    },
+    "limits": [
+      {
+        "zh": "回答流式生成时，播放和打开按钮不可点。没有可用动作时只显示封面和标题。",
+        "en": "Play and Open are disabled while the answer streams. The poster and title remain when neither action is available."
+      },
+      {
+        "zh": "视频封面作装饰，按钮通过标题命名。静态封面可以在绑定对象里提供 `alt`。没有 `alt` 时，Web 将图片视为装饰，Compose 和 SwiftUI 使用标题。",
+        "en": "Video posters are decorative and the title names the action. A static poster can provide `alt` in its bound object. Without it, Web treats the poster as decorative and Compose and SwiftUI use the title."
+      },
+      {
+        "zh": "Compose 和 SwiftUI 使用宿主预载的图片或宿主提供的图片加载器。封面不可用时显示占位框。Web 按网址加载图片。",
+        "en": "Compose and SwiftUI use preloaded images or a Host-provided image loader. They draw a placeholder when the poster is unavailable. Web loads the image by URL."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "视频位",
+      "titleEn": "Video slot",
+      "htmlFile": "foundation-guidance/examples/M17-0-html.html",
+      "previewHtmlFile": "foundation-guidance/examples/M17-0-previewHtml.html"
+    }
+  ]
+}

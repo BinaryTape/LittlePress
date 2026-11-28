@@ -1,0 +1,77 @@
+{
+  "version": "0.1",
+  "cases": [
+    {
+      "id": "restaurant-results-with-action",
+      "request": "../../../../ui-foundation/surface/contracts/fixtures/valid/generate-request-tool-result.json",
+      "model_output": "model-output/restaurant-results.lpml",
+      "expected_surface_ir": "expected/restaurant-results.surface-ir.json",
+      "expected_adjustments": []
+    },
+    {
+      "id": "revenue-stat-with-number-binding",
+      "request": "../../../../ui-foundation/surface/contracts/fixtures/valid/generate-request-prepared-data.json",
+      "model_output": "model-output/revenue-stat.lpml",
+      "expected_surface_ir": "expected/revenue-stat.surface-ir.json",
+      "expected_adjustments": []
+    },
+    {
+      "id": "revenue-series-with-named-fields",
+      "request": "requests/revenue-series.json",
+      "model_output": "model-output/revenue-series.lpml",
+      "expected_surface_ir": "expected/revenue-series.surface-ir.json",
+      "expected_adjustments": []
+    },
+    {
+      "id": "layout-adjustments",
+      "request": "requests/layout-adjustments.json",
+      "model_output": "model-output/layout-adjustments.lpml",
+      "expected_surface_ir": "expected/layout-adjustments.surface-ir.json",
+      "expected_adjustments": [
+        {
+          "code": "duplicate_kicker_removed",
+          "path": "/root/children/0/children/0",
+          "message": "Removed ui-kicker {$/title} because a title or chip already shows it."
+        },
+        {
+          "code": "duplicate_action_button_removed",
+          "path": "/root/children/0/children/4",
+          "message": "Removed standalone ui-button reservation.slot.select because a result list already carries it."
+        },
+        {
+          "code": "action_moved_to_footer",
+          "path": "/root/children/0/children/1",
+          "message": "Moved standalone action reservation.help after the content it preceded."
+        }
+      ]
+    },
+    {
+      "id": "form-controls",
+      "request": "requests/form-controls.json",
+      "model_output": "model-output/form-controls.lpml",
+      "expected_surface_ir": "expected/form-controls.surface-ir.json",
+      "expected_adjustments": []
+    },
+    {
+      "id": "form-list-overlap",
+      "request": "requests/form-list-overlap.json",
+      "model_output": "model-output/form-list-overlap.lpml",
+      "expected_surface_ir": "expected/form-list-overlap.surface-ir.json",
+      "expected_adjustments": []
+    },
+    {
+      "id": "list-chart-form-same-rows",
+      "request": "requests/list-chart-form-same-rows.json",
+      "model_output": "model-output/list-chart-form-same-rows.lpml",
+      "expected_surface_ir": "expected/list-chart-form-same-rows.surface-ir.json",
+      "expected_adjustments": []
+    },
+    {
+      "id": "select-options-as-list",
+      "request": "requests/select-options-as-list.json",
+      "model_output": "model-output/select-options-as-list.lpml",
+      "expected_surface_ir": "expected/select-options-as-list.surface-ir.json",
+      "expected_adjustments": []
+    }
+  ]
+}

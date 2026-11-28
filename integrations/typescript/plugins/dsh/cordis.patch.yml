@@ -1,0 +1,14 @@
+# Three components share this package; each has its own switch on the Plugins page.
+# `littlepress` (card rendering) provides the `littlepress` service the other two inject.
+# The LittlePress server starts disabled: DSH model works with no settings.
+- insert:
+    - id: littlepress
+      name: '@littlepress/dsh'
+      config: {}
+    - id: littlepress-local
+      name: '@littlepress/dsh/local'
+      config: {}
+    - id: littlepress-server
+      name: '@littlepress/dsh/server'
+      disabled: true
+      config: {}

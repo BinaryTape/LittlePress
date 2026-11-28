@@ -1,0 +1,202 @@
+{
+  "entry": "compile_answer_artifact",
+  "expected": {
+    "ok": {
+      "artifact_id": "answer.c31c10cbe4e908219f05653b5ded6c03",
+      "authoring": {
+        "id": "littlepress.answer-lp-mdx",
+        "version": "0.1"
+      },
+      "catalog": {
+        "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "version": "1.0.0"
+      },
+      "contract_version": "1.0",
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4",
+                  "b5"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "alt": "HTTP image",
+                "component": "LPImage_Default",
+                "id": "b1",
+                "ratio": "wide",
+                "source": "http://127.0.0.1:5194/allowed.png"
+              },
+              {
+                "alt": "Host declined image",
+                "component": "LPImage_Default",
+                "id": "b2",
+                "ratio": "wide",
+                "source": "http://127.0.0.1:5194/denied.png"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Visit "
+                  },
+                  {
+                    "action": {
+                      "functionCall": {
+                        "args": {
+                          "url": "http://assets.example.test/station.png"
+                        },
+                        "call": "openUrl"
+                      }
+                    },
+                    "text": "station"
+                  },
+                  {
+                    "text": " or "
+                  },
+                  {
+                    "action": {
+                      "functionCall": {
+                        "args": {
+                          "url": "tel:+12025550123"
+                        },
+                        "call": "openUrl"
+                      }
+                    },
+                    "text": "call support"
+                  },
+                  {
+                    "text": "."
+                  }
+                ],
+                "id": "b3",
+                "role": "body"
+              },
+              {
+                "columns": [
+                  {
+                    "align": "start"
+                  }
+                ],
+                "component": "LPTable_Default",
+                "header": [
+                  [
+                    {
+                      "content": [
+                        {
+                          "text": "Route"
+                        }
+                      ]
+                    }
+                  ]
+                ],
+                "id": "b4",
+                "rows": [
+                  [
+                    {
+                      "content": [
+                        {
+                          "action": {
+                            "functionCall": {
+                              "args": {
+                                "url": "https://assets.example.test/map.png"
+                              },
+                              "call": "openUrl"
+                            }
+                          },
+                          "text": "map"
+                        }
+                      ]
+                    }
+                  ]
+                ]
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "action": {
+                      "functionCall": {
+                        "args": {
+                          "url": "mailto:help@example.test"
+                        },
+                        "call": "openUrl"
+                      }
+                    },
+                    "text": "Mail"
+                  },
+                  {
+                    "text": " · "
+                  },
+                  {
+                    "action": {
+                      "functionCall": {
+                        "args": {
+                          "url": "littlepress:details/12"
+                        },
+                        "call": "openUrl"
+                      }
+                    },
+                    "text": "Open app"
+                  },
+                  {
+                    "text": " · Inert target"
+                  }
+                ],
+                "id": "b5",
+                "role": "body"
+              }
+            ],
+            "dataModel": {
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "host_display"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "protocol": {
+        "media_type": "application/a2ui+json",
+        "schema": "agent_to_renderer",
+        "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+        "version": "v1.0"
+      },
+      "request_id": "req_host_display",
+      "revision": 1,
+      "run_id": "compile.c31c10cbe4e908219f05653b5ded6c03",
+      "source": {
+        "id": "littlepress.answer-compiler",
+        "version": "0.1"
+      },
+      "surface_id": "host_display"
+    }
+  },
+  "input": {
+    "actions": null,
+    "answer": "![HTTP image](http://127.0.0.1:5194/allowed.png)\n\n![Host declined image](http://127.0.0.1:5194/denied.png)\n\nVisit ![station](http://assets.example.test/station.png) or [call support](tel:+12025550123).\n\n| Route |\n| --- |\n| ![map](https://assets.example.test/map.png) |\n\n[Mail](mailto:help@example.test) · [Open app](littlepress:details/12) · [Inert target](javascript:void%280%29)",
+    "contract_version": "1.0",
+    "data": {},
+    "done": true,
+    "format": "lp-mdx",
+    "locale": "en-US",
+    "request_id": "req_host_display",
+    "revision": 1,
+    "surface_id": "host_display",
+    "widget": null
+  }
+}

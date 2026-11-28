@@ -1,0 +1,22 @@
+{
+  "format": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  },
+  "root": {
+    "tag": "ui-surface",
+    "attributes": {
+      "recipe": "result.summary",
+      "state": "success"
+    },
+    "children": [
+      {
+        "tag": "ui-text",
+        "attributes": {
+          "value": "A & B"
+        },
+        "children": []
+      }
+    ]
+  }
+}

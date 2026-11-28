@@ -1,0 +1,90 @@
+{
+  "id": "M26",
+  "componentType": "controls",
+  "desc": "一个滑块，让用户在指定的范围内选择一个数值。用来选择人数、价格预算这样的数字。",
+  "descEn": "A slider for users to choose a number within a given range. Use it for choosing headcounts, budgets or other numeric values.",
+  "bindings": "valuePath binds number; min, max, and step define range and increment.",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "budget_slider",
+          "component": "LPSlider_Default",
+          "fieldId": "nightlyBudget",
+          "valuePath": "/data/nightlyBudget",
+          "label": "Nightly budget (USD)",
+          "min": 50,
+          "max": 400,
+          "step": 25,
+          "disabled": false
+        }
+      ],
+      "data": {
+        "data": {
+          "nightlyBudget": 150
+        }
+      }
+    },
+    "props": {
+      "fieldId": {
+        "zh": "字段名，同一张表单里不能重复。Web 把它当作控件的 `name`，输入变化时也会带给 Host。",
+        "en": "The field name; it must be unique within a form. Web uses it as the control's `name` and includes it in input-change events to the Host."
+      },
+      "valuePath": {
+        "zh": "值存在数据里的位置（JSON Pointer），必须在 `/data/` 下面。用户改动后，新值写回这里，值是一个数字；数据里没有值时从 `min` 开始。",
+        "en": "Where the value lives in the data (a JSON Pointer), which must sit under `/data/`. Edits are written back here; the value is a number, and it starts at `min` when the data has none."
+      },
+      "label": {
+        "zh": "滑块上方的名字，当前数值显示在它右边。",
+        "en": "The name above the slider; the current value is shown to its right."
+      },
+      "min": {
+        "zh": "能选的最小值。",
+        "en": "The smallest value that can be chosen."
+      },
+      "max": {
+        "zh": "能选的最大值，要比 `min` 大。",
+        "en": "The largest value that can be chosen; it must be greater than `min`."
+      },
+      "step": {
+        "zh": "每挪一格变多少。值要落在 `min` 加整数倍 `step` 上。",
+        "en": "How much one notch changes the value. Values land on `min` plus a whole number of steps."
+      },
+      "marks": {
+        "zh": "可选的刻度标记列表（最多 20 项），每项包含 `value`（落在 `[min, max]` 内的数值）与可选的 `label`（刻度文字）。三端会在滑轨下方按比例绘制刻度与标签；当前值命中某个带 `label` 的刻度时，数值读数会优先显示该标签。",
+        "en": "Optional tick marks (up to 20 items), each with a numeric `value` in `[min, max]` and an optional `label`. All three platforms draw the ticks and labels proportionally below the track; when the current value matches a labeled mark, the live value readout uses that label."
+      },
+      "disabled": {
+        "zh": "`true` 时不能修改：控件变灰，不能获得输入焦点，屏幕阅读器读作不可用。所在表单设了 `disabled` 时也一样。",
+        "en": "When `true` the value cannot be changed: the control is dimmed, cannot take input focus, and screen readers read it as unavailable. The same happens when its form sets `disabled`."
+      }
+    },
+    "limits": [
+      {
+        "zh": "未提供 `marks` 时，Compose 和 SwiftUI 在滑块下面标出最小值和最大值，Web 不标；提供 `marks` 时，三端都会绘制对应刻度与标签。",
+        "en": "Without `marks`, Compose and SwiftUI label the minimum and maximum under the track while Web does not; when `marks` is provided, all three platforms render the mark ticks and labels."
+      },
+      {
+        "zh": "值不在范围内或没对齐 `step` 时不能提交，并显示「Choose a value within the allowed range.」：Web 一直显示，Compose 和 SwiftUI 在第一次提交被拦下后显示。Compose 和 SwiftUI 的滑块把位置画在范围内。",
+        "en": "When the value is out of range or off a step, the form cannot be submitted and it shows \"Choose a value within the allowed range.\", always on Web, and on Compose and SwiftUI once a submit has been held back. Compose and SwiftUI draw the thumb within the range."
+      },
+      {
+        "zh": "无论哪个平台，Host 都要再校验提交上来的值。",
+        "en": "On every platform the Host must validate the submitted value again."
+      },
+      {
+        "zh": "`valuePath` 不在 `/data/` 下面时，Web 不画这个控件，只画一个无内容提示；可交互的 Compose 和 SwiftUI Widget 会整个拒绝加载。",
+        "en": "When `valuePath` is not under `/data/`, Web does not draw the control and shows an empty-content box instead; an interactive Compose or SwiftUI Widget refuses to load at all."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "滑块",
+      "titleEn": "Slider",
+      "note": "静态外观示例；实际输入、校验与提交请使用 Playground 的 Workshop registration preset。",
+      "noteEn": "A static appearance example; for real input, validation and submission, use the Playground's Workshop registration preset.",
+      "htmlFile": "foundation-guidance/examples/M26-0-html.html"
+    }
+  ]
+}

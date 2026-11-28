@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="940" viewBox="0 0 1320 940" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">Generic tablet frame</title>
+  <desc id="description">Drawn by LittlePress from basic shapes: a dark rounded landscape body with a thin gray edge, a small front camera in the top bezel, and a transparent 1210 × 834 screen opening at (55, 53) with a 28-unit corner radius. It does not depict a particular tablet model.</desc>
+  <path fill="#232428" fill-rule="evenodd" d="M81 1H1239A80 80 0 0 1 1319 81V859A80 80 0 0 1 1239 939H81A80 80 0 0 1 1 859V81A80 80 0 0 1 81 1ZM83 53A28 28 0 0 0 55 81V859A28 28 0 0 0 83 887H1237A28 28 0 0 0 1265 859V81A28 28 0 0 0 1237 53Z"/>
+  <rect x="1" y="1" width="1318" height="938" rx="80" stroke="#9AA0A6" stroke-width="2"/>
+  <circle cx="660" cy="27" r="5" fill="#3C4048"/>
+</svg>

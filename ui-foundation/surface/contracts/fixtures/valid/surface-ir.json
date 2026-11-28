@@ -1,0 +1,37 @@
+{
+  "contract_version": "1.0",
+  "surface_id": "surface_restaurant_001",
+  "catalog": {
+    "id": "https://littlepress.ai/catalogs/base",
+    "version": "0.1"
+  },
+  "renderer_hints": {
+    "footprint": "medium",
+    "frame": "card"
+  },
+  "components": [
+    {
+      "id": "root",
+      "component": "lp.stack",
+      "children": [
+        "title"
+      ]
+    },
+    {
+      "id": "title",
+      "component": "lp.text",
+      "text": {
+        "path": "/data/title"
+      }
+    }
+  ],
+  "data_model": {
+    "data": {
+      "title": "Three dinner times are available"
+    }
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "request": {
+    "contract_version": "1.0",
+    "request_id": "req_follow_up",
+    "surface_id": "answer.follow_up",
+    "revision": 1,
+    "locale": "en-US",
+    "format": "lp-mdx",
+    "done": true,
+    "answer": "# Weekend in Kyoto\n\nVisit the gardens in the morning, before the crowds arrive.\n\n<follow-up query=\"Can I reach the gardens by train from 京都駅?\">Show train options</follow-up>\n"
+  },
+  "event": {
+    "name": "followUp",
+    "payload": {
+      "query": "Can I reach the gardens by train from 京都駅?"
+    }
+  },
+  "surface": {
+    "contract_version": "1.0",
+    "artifact_id": "answer.59f5fe1d9cb985546380823e899da88e",
+    "request_id": "req_follow_up",
+    "run_id": "compile.59f5fe1d9cb985546380823e899da88e",
+    "surface_id": "answer.follow_up",
+    "revision": 1,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "answer.follow_up",
+          "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "b1",
+                "b2",
+                "b3"
+              ]
+            },
+            {
+              "id": "b1",
+              "component": "LPRichText_Default",
+              "role": "title",
+              "content": [
+                {
+                  "text": "Weekend in Kyoto"
+                }
+              ],
+              "headingLevel": 1
+            },
+            {
+              "id": "b2",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "Visit the gardens in the morning, before the crowds arrive."
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "component": "LPButton_Default",
+              "intent": "ghost",
+              "label": "Show train options",
+              "fullWidth": true,
+              "fallback": {
+                "strategy": "hide"
+              },
+              "tapAction": {
+                "event": {
+                  "name": "followUp",
+                  "context": {
+                    "query": "Can I reach the gardens by train from 京都駅?",
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low",
+                      "loadingBehavior": "component",
+                      "invokesModel": false
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "dataModel": {
+            "runtimeState": {
+              "answerState": "done"
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.answer-compiler",
+      "version": "0.1"
+    },
+    "authoring": {
+      "id": "littlepress.answer-lp-mdx",
+      "version": "0.1"
+    }
+  }
+}

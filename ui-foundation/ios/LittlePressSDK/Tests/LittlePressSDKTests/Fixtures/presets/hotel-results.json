@@ -1,0 +1,242 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.3ad5035bde1dfd2ba6c81d51aa11d2a37d821e565fcea0bbfcac798f0a7421a0",
+  "request_id": "saved.request.3ad5035bde1dfd2ba6c81d51aa11d2a37d821e565fcea0bbfcac798f0a7421a0",
+  "run_id": "saved.run.3ad5035bde1dfd2ba6c81d51aa11d2a37d821e565fcea0bbfcac798f0a7421a0",
+  "surface_id": "widget.hotel-results.6bc4f51022",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.hotel-results.6bc4f51022",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Four stays worth comparing",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "chip_07",
+              "text_08",
+              "result_list_09"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03",
+              "button_06"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_06",
+            "component": "LPButton_Default",
+            "label": "Open selected stay",
+            "intent": "accent",
+            "tapAction": {
+              "event": {
+                "name": "hotel.open",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "hotel-results"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_07",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "info",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_08",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_09_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "id"
+            },
+            "title": {
+              "path": "title"
+            },
+            "subtitle": {
+              "path": "meta"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_09",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_09_item",
+              "path": "/data/v4"
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Kyoto · 12–15 October",
+            "v1": "Four stays worth comparing",
+            "v2": "Best match first",
+            "v3": "All options have guest ratings above 8.7 and free cancellation for 24 hours.",
+            "v4": [
+              {
+                "id": "item_9245c022ee",
+                "meta": "9.2 · Kyoto Station · S$286/night",
+                "title": "The Gate Hotel Kyoto"
+              },
+              {
+                "id": "item_73bf94a046",
+                "meta": "9.0 · Karasuma · S$314/night",
+                "title": "Ace Hotel Kyoto"
+              },
+              {
+                "id": "item_341870bf4c",
+                "meta": "8.9 · Higashiyama · S$238/night",
+                "title": "Nohga Kiyomizu"
+              },
+              {
+                "id": "item_795e50f5cf",
+                "meta": "8.8 · Central · S$221/night",
+                "title": "Mitsui Garden Kawaramachi"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "hotel-results"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

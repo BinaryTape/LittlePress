@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "LittlePress service",
+    "description": "A LittlePress API compiles answers and creates cards. Needs an API URL and token; used instead of the DSH model when both are on."
+  }
+}

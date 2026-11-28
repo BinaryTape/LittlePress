@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "LittlePress 服务",
+    "description": "由 LittlePress API 编译回答并生成卡片。需要 API 地址和令牌；与 DSH 模型生成同时开启时优先使用。"
+  }
+}

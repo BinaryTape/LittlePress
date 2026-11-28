@@ -1,0 +1,26 @@
+{
+  "entry": "compile_markdown",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "code": "x = 1\n",
+          "component": "LPCodeBlock_Default",
+          "id": "b1",
+          "language": "no-such-language"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "text": "```no-such-language\nx = 1\n```\n"
+  }
+}

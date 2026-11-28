@@ -1,0 +1,491 @@
+name: Checks
+
+# See scripts/README.md "CI Path Filtering" for the plain-language version of this.
+#
+# `changes` decides what needs to run (via dorny/paths-filter + .github/ci-paths.yml) and
+# whether this is a "full" run. `core`, `android`, `apple` and `image` each run one of
+# scripts/ci/{core,android,apple,image}.sh, gated by that decision. `ci-ok` is the only required
+# status check: it runs with `if: always()` and fails on any real failure or cancellation, so a
+# job that was correctly skipped (reports "Skipped", which branch protection treats as passing)
+# never blocks a merge, but a job that failed or was cancelled always does.
+#
+# Normal jobs use repo-variable runners: `changes`/`core`/`android`/`image`/`ci-ok` read
+# `vars.LINUX_RUNS_ON` and `apple` reads `vars.MAC_RUNS_ON` -- see scripts/README.md
+# "Self-Hosted CI Runners". The opt-in offline-package rehearsal is different: it requires
+# Linux namespaces and real x64 hardware, so both of its jobs use GitHub's ubuntu-24.04 image.
+on:
+  pull_request:
+    branches: [main] # stacked PRs whose base isn't main run nothing here.
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      onprem_offline:
+        description: Build and exercise the private on-prem package in an offline x64 namespace
+        required: true
+        default: false
+        type: boolean
+  schedule:
+    - cron: "0 3 * * 1" # Monday 03:00 UTC: a quiet hour, and a weekly full run regardless of paths.
+
+permissions:
+  contents: read
+  # dorny/paths-filter lists a pull request's changed files through the API.
+  pull-requests: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Decide what to run
+    if: github.event_name != 'workflow_dispatch' || !inputs.onprem_offline
+    runs-on: ${{ fromJSON(vars.LINUX_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.mode.outputs.full }}
+      scripts: ${{ steps.filter.outputs.scripts }}
+      foundation: ${{ steps.filter.outputs.foundation }}
+      atlas: ${{ steps.filter.outputs.atlas }}
+      generation: ${{ steps.filter.outputs.generation }}
+      harness: ${{ steps.filter.outputs.harness }}
+      cloud: ${{ steps.filter.outputs.cloud }}
+      website: ${{ steps.filter.outputs.website }}
+      playground: ${{ steps.filter.outputs.playground }}
+      deps: ${{ steps.filter.outputs.deps }}
+      android: ${{ steps.filter.outputs.android }}
+      compose_preview_image: ${{ steps.filter.outputs.compose_preview_image }}
+      kn_ios: ${{ steps.filter.outputs.kn_ios }}
+      apple: ${{ steps.filter.outputs.apple }}
+      image: ${{ steps.filter.outputs.image }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      # push/pull_request are the only events with a meaningful diff to filter; schedule and
+      # workflow_dispatch go straight to a full run below without needing this step's output.
+      - name: Filter changed paths
+        id: filter
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: .github/ci-paths.yml
+          predicate-quantifier: some-with-excludes
+
+      - name: Decide full vs. filtered
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "full=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ steps.filter.outputs.infra }}" = "true" ]; then
+            echo "full=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "full=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  core:
+    name: Core checks (Linux)
+    needs: changes
+    if: >-
+      needs.changes.outputs.full == 'true' ||
+      needs.changes.outputs.scripts == 'true' ||
+      needs.changes.outputs.foundation == 'true' ||
+      needs.changes.outputs.atlas == 'true' ||
+      needs.changes.outputs.generation == 'true' ||
+      needs.changes.outputs.harness == 'true' ||
+      needs.changes.outputs.cloud == 'true' ||
+      needs.changes.outputs.website == 'true' ||
+      needs.changes.outputs.playground == 'true' ||
+      needs.changes.outputs.android == 'true' ||
+      needs.changes.outputs.apple == 'true'
+    runs-on: ${{ fromJSON(vars.LINUX_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 30
+    env:
+      CI_FULL: ${{ needs.changes.outputs.full }}
+      CI_SCRIPTS: ${{ needs.changes.outputs.scripts }}
+      CI_FOUNDATION: ${{ needs.changes.outputs.foundation }}
+      CI_ATLAS: ${{ needs.changes.outputs.atlas }}
+      CI_GENERATION: ${{ needs.changes.outputs.generation }}
+      CI_HARNESS: ${{ needs.changes.outputs.harness }}
+      CI_CLOUD: ${{ needs.changes.outputs.cloud }}
+      CI_WEBSITE: ${{ needs.changes.outputs.website }}
+      CI_PLAYGROUND: ${{ needs.changes.outputs.playground }}
+      CI_DEPS: ${{ needs.changes.outputs.deps }}
+      CI_ANDROID: ${{ needs.changes.outputs.android }}
+      CI_APPLE: ${{ needs.changes.outputs.apple }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24"
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Activate pinned pnpm
+        run: corepack prepare pnpm@11.22.0 --activate
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.10.10"
+          python-version: "3.13"
+          # "auto" uploads the uv cache only on GitHub-hosted runners; a self-hosted Mac keeps it in
+          # ~/.cache/uv already, and uploading it there cost ~2 minutes per job.
+          enable-cache: auto
+
+      # setup-uv only sets UV_PYTHON; it does not install Python. A GitHub-hosted runner has no
+      # Python 3.13 for the `uv python find` in scripts/ci/*.sh, so install the .python-version
+      # one here. On a self-hosted Mac that already has it, this does nothing.
+      - name: Install Python
+        run: uv python install
+
+      # mypy is the single biggest cold-start cost in this job (~100s across 6 venvs, plus ~150s
+      # for the web-python-service example the wheel matrix type-checks). Restore
+      # by uv.lock hash so an unrelated-lockfile change still gets a same-shape cache to diff
+      # against; save only from main so PR runs never write a cache other PRs would fight over.
+      - name: Restore mypy caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ui-foundation/surface/python/.mypy_cache
+            atlas/retrieval/.mypy_cache
+            generation/.mypy_cache
+            integrations/python/.mypy_cache
+            server/api/.mypy_cache
+            playground/service/.mypy_cache
+          key: mypy-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}-${{ github.sha }}
+          restore-keys: |
+            mypy-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}-
+
+      # The example keeps its own cache entry. actions/cache derives the cache version from the
+      # path list, so a seventh path in the step above stops every cache main has already saved
+      # from matching, and all the mypy runs in this job start cold until main saves a new one.
+      - name: Restore example mypy cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: integrations/examples/web-python-service/.mypy_cache
+          key: mypy-example-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}-${{ github.sha }}
+          restore-keys: |
+            mypy-example-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}-
+
+      - name: Run core checks
+        run: ./scripts/ci/core.sh
+
+      - name: Save mypy caches (main only)
+        if: github.ref == 'refs/heads/main' && success()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ui-foundation/surface/python/.mypy_cache
+            atlas/retrieval/.mypy_cache
+            generation/.mypy_cache
+            integrations/python/.mypy_cache
+            server/api/.mypy_cache
+            playground/service/.mypy_cache
+          key: mypy-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}-${{ github.sha }}
+
+      # Only the wheel matrix type-checks the example. When it did not run and nothing was
+      # restored, the directory is missing and this step warns instead of saving.
+      - name: Save example mypy cache (main only)
+        if: github.ref == 'refs/heads/main' && success()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: integrations/examples/web-python-service/.mypy_cache
+          key: mypy-example-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}-${{ github.sha }}
+
+  android:
+    name: Android + Compose preview (Linux)
+    needs: changes
+    if: >-
+      needs.changes.outputs.full == 'true' ||
+      needs.changes.outputs.android == 'true' ||
+      needs.changes.outputs.compose_preview_image == 'true'
+    runs-on: ${{ fromJSON(vars.LINUX_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 25
+    env:
+      CI_FULL: ${{ needs.changes.outputs.full }}
+      CI_ANDROID: ${{ needs.changes.outputs.android }}
+      CI_COMPOSE_PREVIEW_IMAGE: ${{ needs.changes.outputs.compose_preview_image }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.10.10"
+          python-version: "3.13"
+          # "auto" uploads the uv cache only on GitHub-hosted runners; a self-hosted Mac keeps it in
+          # ~/.cache/uv already, and uploading it there cost ~2 minutes per job.
+          enable-cache: auto
+
+      # setup-uv only sets UV_PYTHON; it does not install Python. A GitHub-hosted runner has no
+      # Python 3.13 for the `uv python find` in scripts/ci/*.sh, so install the .python-version
+      # one here. On a self-hosted Mac that already has it, this does nothing.
+      - name: Install Python
+        run: uv python install
+
+      # A self-hosted Mac brings its own JDK 21 through JAVA_HOME in the runner's .env:
+      # setup-java verifies Temurin downloads with gpg, which a plain Mac does not have.
+      - name: Set up Java
+        if: runner.environment == 'github-hosted'
+        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # On a self-hosted runner the Gradle home is the machine owner's own ~/.gradle. Its caching would
+      # upload ~2.5GB to GitHub on every main run and, worse, delete whatever that build did not use --
+      # including other projects' dependencies. GitHub-hosted runners keep the cache.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+        with:
+          cache-disabled: ${{ runner.environment != 'github-hosted' }}
+
+      # Cache Docker layers for the Compose preview + Playground container smoke check on
+      # GitHub-hosted runners so Ubuntu apt/uv layers do not re-download on every image check.
+      - name: Restore Compose preview Docker cache
+        if: >-
+          runner.environment == 'github-hosted' &&
+          (needs.changes.outputs.full == 'true' || needs.changes.outputs.compose_preview_image == 'true')
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/.buildx-cache-compose
+          key: compose-preview-buildx-${{ runner.os }}-${{ hashFiles('playground/compose-preview/Dockerfile', 'playground/service/Dockerfile', 'playground/service/uv.lock') }}-${{ github.sha }}
+          restore-keys: |
+            compose-preview-buildx-${{ runner.os }}-${{ hashFiles('playground/compose-preview/Dockerfile', 'playground/service/Dockerfile', 'playground/service/uv.lock') }}-
+            compose-preview-buildx-${{ runner.os }}-
+
+      - name: Set up Docker Buildx cache builder
+        if: >-
+          runner.environment == 'github-hosted' &&
+          (needs.changes.outputs.full == 'true' || needs.changes.outputs.compose_preview_image == 'true')
+        run: |
+          docker buildx create --name lp-compose-cache --driver docker-container --use
+          echo "CI_DOCKER_CACHE_DIR=/tmp/.buildx-cache-compose" >> "$GITHUB_ENV"
+
+      - name: Run Android checks
+        run: ./scripts/ci/android.sh
+
+      - name: Save Compose preview Docker cache (main only)
+        if: >-
+          runner.environment == 'github-hosted' &&
+          github.ref == 'refs/heads/main' &&
+          success() &&
+          (needs.changes.outputs.full == 'true' || needs.changes.outputs.compose_preview_image == 'true')
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/.buildx-cache-compose
+          key: compose-preview-buildx-${{ runner.os }}-${{ hashFiles('playground/compose-preview/Dockerfile', 'playground/service/Dockerfile', 'playground/service/uv.lock') }}-${{ github.sha }}
+
+  apple:
+    name: Apple checks (macOS)
+    needs: changes
+    if: >-
+      needs.changes.outputs.full == 'true' ||
+      needs.changes.outputs.apple == 'true' ||
+      needs.changes.outputs.kn_ios == 'true'
+    # The repo variable MAC_RUNS_ON picks a self-hosted Mac (a JSON array of runner labels, e.g.
+    # '["self-hosted","macOS","ARM64"]'); unset keeps the GitHub-hosted image below.
+    runs-on: ${{ fromJSON(vars.MAC_RUNS_ON || '"macos-latest"') }}
+    timeout-minutes: 25
+    env:
+      CI_FULL: ${{ needs.changes.outputs.full }}
+      CI_KN_IOS: ${{ needs.changes.outputs.kn_ios }}
+      CI_APPLE: ${{ needs.changes.outputs.apple }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.10.10"
+          python-version: "3.13"
+          # "auto" uploads the uv cache only on GitHub-hosted runners; a self-hosted Mac keeps it in
+          # ~/.cache/uv already, and uploading it there cost ~2 minutes per job.
+          enable-cache: auto
+
+      # setup-uv only sets UV_PYTHON; it does not install Python. A GitHub-hosted runner has no
+      # Python 3.13 for the `uv python find` in scripts/ci/*.sh, so install the .python-version
+      # one here. On a self-hosted Mac that already has it, this does nothing.
+      - name: Install Python
+        run: uv python install
+
+      # A self-hosted Mac brings its own JDK 21 through JAVA_HOME in the runner's .env:
+      # setup-java verifies Temurin downloads with gpg, which a plain Mac does not have.
+      - name: Set up Java
+        if: runner.environment == 'github-hosted'
+        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # On a self-hosted runner the Gradle home is the machine owner's own ~/.gradle. Its caching would
+      # upload ~2.5GB to GitHub on every main run and, worse, delete whatever that build did not use --
+      # including other projects' dependencies. GitHub-hosted runners keep the cache.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+        with:
+          cache-disabled: ${{ runner.environment != 'github-hosted' }}
+
+      - name: Run Apple checks
+        run: ./scripts/ci/apple.sh
+
+  # The image a customer installs on their own machine: build it from the Dockerfile and check
+  # that it starts and generates. Docker and jq come with GitHub's Ubuntu image, and nothing here
+  # needs Node or uv on the runner, because the build installs Python inside the image.
+  image:
+    name: On-prem image smoke (Linux)
+    needs: changes
+    if: needs.changes.outputs.full == 'true' || needs.changes.outputs.image == 'true'
+    runs-on: ${{ fromJSON(vars.LINUX_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Build the image and smoke-test it
+        run: ./scripts/ci/image.sh
+
+  onprem-offline-build:
+    name: Build offline on-prem package (Linux x64)
+    if: github.event_name == 'workflow_dispatch' && inputs.onprem_offline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.10.10"
+          python-version: "3.13"
+          enable-cache: false
+
+      - name: Install Python
+        run: uv python install
+
+      - name: Set up Node.js for the client artifacts
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24"
+
+      - name: Activate pinned pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.22.0 --activate
+
+      - name: Build the same-batch private package
+        run: |
+          version="ci-${GITHUB_SHA:0:12}"
+          clients="$RUNNER_TEMP/client-artifacts"
+          output="$RUNNER_TEMP/onprem-package"
+          ./scripts/release/build-client-artifacts.sh "$clients"
+          customer="$RUNNER_TEMP/customer-frontend-install"
+          mkdir -p "$customer/client" "$customer/examples/web-python-service"
+          cp -R "$clients/files" "$customer/client/"
+          cp -R integrations/examples/web-python-service/frontend \
+            "$customer/examples/web-python-service/"
+          CI=true corepack pnpm \
+            --dir "$customer/examples/web-python-service/frontend" \
+            install --frozen-lockfile
+          ./scripts/release/build-onprem-package.sh "$version" "$output" "$clients/client-manifest.json"
+          mkdir -p "$RUNNER_TEMP/onprem-acceptance-input"
+          cp "$output"/*.tar "$output"/*.tar.sha256 "$RUNNER_TEMP/onprem-acceptance-input/"
+          cp scripts/release/check-onprem-package-offline.sh "$RUNNER_TEMP/onprem-acceptance-input/"
+
+      - name: Upload package and isolation controller
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: onprem-offline-input-${{ github.sha }}
+          path: ${{ runner.temp }}/onprem-acceptance-input/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  onprem-offline-acceptance:
+    name: Accept offline on-prem package (Linux x64, ${{ matrix.image_store }} image store)
+    needs: onprem-offline-build
+    if: github.event_name == 'workflow_dispatch' && inputs.onprem_offline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        # Docker's classic store, and the containerd store that new Docker 29 installs use by default.
+        image_store: [classic, containerd]
+    steps:
+      # Deliberately no checkout: this job receives one package plus its generic controller,
+      # and cannot mount repository source into the acceptance daemon or application containers.
+      - name: Confirm the source workspace is empty
+        run: |
+          if find "$GITHUB_WORKSPACE" -mindepth 1 -print -quit | grep -q .; then
+            echo "The offline acceptance job must not contain a source checkout." >&2
+            exit 1
+          fi
+
+      - name: Download package and isolation controller
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: onprem-offline-input-${{ github.sha }}
+          path: ${{ runner.temp }}/onprem-acceptance-input
+
+      - name: Check host prerequisites
+        run: |
+          test "$(uname -s)" = Linux
+          test "$(uname -m)" = x86_64
+          for command in containerd docker dockerd ip jq setpriv unshare; do
+            command -v "$command"
+          done
+          docker compose version
+
+      - name: Run the disconnected installation and recovery rehearsal
+        run: |
+          input="$RUNNER_TEMP/onprem-acceptance-input"
+          tar_file="$(find "$input" -maxdepth 1 -type f -name '*.tar' -print -quit)"
+          sha_file="$(find "$input" -maxdepth 1 -type f -name '*.tar.sha256' -print -quit)"
+          test -n "$tar_file" && test -n "$sha_file"
+          chmod +x "$input/check-onprem-package-offline.sh"
+          mkdir -p "$RUNNER_TEMP/onprem-acceptance-evidence"
+          sudo LP_IMAGE_STORE=${{ matrix.image_store }} "$input/check-onprem-package-offline.sh" \
+            "$tar_file" "$sha_file" "$RUNNER_TEMP/onprem-acceptance-evidence"
+
+      - name: Upload non-sensitive acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: onprem-offline-evidence-${{ matrix.image_store }}-${{ github.sha }}
+          path: ${{ runner.temp }}/onprem-acceptance-evidence/
+          if-no-files-found: warn
+          retention-days: 3
+          compression-level: 6
+
+  ci-ok:
+    name: CI OK (required check)
+    needs: [changes, core, android, apple, image, onprem-offline-build, onprem-offline-acceptance]
+    if: always()
+    runs-on: ${{ fromJSON(vars.LINUX_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 2
+    steps:
+      - name: Fail if anything failed or was cancelled (skipped is fine)
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - name: Report
+        run: echo "all required work passed or was not needed"

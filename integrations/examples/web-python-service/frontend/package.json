@@ -1,0 +1,25 @@
+{
+  "name": "littlepress-web-python-service-example-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --pretty false"
+  },
+  "dependencies": {
+    "@littlepress/renderer-web": "1.0.0",
+    "@vitejs/plugin-react": "4.3.3",
+    "vite": "5.4.10",
+    "typescript": "5.8.3",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1"
+  },
+  "packageManager": "pnpm@11.22.0"
+}

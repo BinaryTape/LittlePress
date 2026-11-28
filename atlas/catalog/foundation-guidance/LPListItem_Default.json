@@ -1,0 +1,55 @@
+{
+  "id": "M31",
+  "componentType": "layout",
+  "desc": "列表里的一项，里面放段落、嵌套列表或代码块。带 `checked` 就是任务列表的一项，显示只读的勾选标记。",
+  "descEn": "One item of a list, holding paragraphs, a nested list or a code block. With `checked` it is a task-list item with a read-only tick.",
+  "bindings": "children · checked",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "todo.1",
+          "component": "LPListItem_Default",
+          "checked": true,
+          "children": [
+            "todo.1.text"
+          ]
+        },
+        {
+          "id": "todo.1.text",
+          "component": "LPRichText_Default",
+          "role": "body",
+          "content": [
+            {
+              "text": "Income verification checked"
+            }
+          ]
+        }
+      ],
+      "data": {}
+    },
+    "props": {
+      "children": {
+        "zh": "这一项里的块。只有一段文字也要套一层 `LPRichText_Default`。",
+        "en": "The blocks in this item. A single line still goes in an `LPRichText_Default`."
+      },
+      "checked": {
+        "zh": "任务列表的勾选状态，只读，第一期不能点。",
+        "en": "The task-list tick, read only; it cannot be tapped in this version."
+      }
+    },
+    "limits": [
+      {
+        "zh": "只能放在 `LPList_Default` 里。",
+        "en": "Only valid inside an `LPList_Default`."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "任务列表",
+      "titleEn": "A task list",
+      "htmlFile": "foundation-guidance/examples/M31-0-html.html"
+    }
+  ]
+}

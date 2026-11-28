@@ -1,0 +1,790 @@
+{
+  "contractVersion": "1.0",
+  "description": "How LPGrid_Default places its cells and LPFlow_Default its items, as pure functions of the width and each child's measured height, so every renderer can test them without fonts. Lengths are logical pixels (CSS px, dp, pt). Web gets the same results from CSS Grid and CSS multi-column layout; Compose and SwiftUI compute them. Children hidden by `visible` are left out first. Screen readers read the children in `children` order whatever their place.",
+  "grid": {
+    "description": "(1) The grid holds tracks = min(columns, max(1, floor((width + gap) / (minItemWidth + gap)))) equal columns. (2) A cell spans min(itemSpans[i].columns, tracks) columns and itemSpans[i].rows rows (default 1). (3) Cells are placed in order by CSS Grid sparse auto-placement: a cursor starts at row 0, column 0; a cell goes at the first position from the cursor, rightwards along the row and then from column 0 of each next row, where it fits inside the tracks and overlaps no placed cell; the cursor then moves just past it on its first row. (4) A cell is span * track + (span - 1) * gap wide, track = (width - (tracks - 1) * gap) / tracks, and is measured at that width. (5) A row is as tall as the tallest cell that spans only it (0 if none). Then, for row-spanning cells grouped by how many rows they span (fewest first), each cell taller than its rows plus the gaps between them plans that difference in equal shares on its rows; each row grows by the largest share planned on it in the group. (6) Every cell stretches to the height of its rows plus the gaps between them. `cells` gives each cell's first `row` and `column` (0-based) and its spans; `rowHeights` the height of each row.",
+    "cases": [
+      {
+        "id": "four-columns-desktop",
+        "width": 720,
+        "columns": 4,
+        "gap": 10,
+        "minItemWidth": 160,
+        "items": [
+          {
+            "columns": 2,
+            "rows": 2,
+            "height": 200
+          },
+          {
+            "height": 80
+          },
+          {
+            "height": 90
+          },
+          {
+            "height": 60
+          },
+          {
+            "height": 70
+          },
+          {
+            "height": 50
+          }
+        ],
+        "expect": {
+          "tracks": 4,
+          "cells": [
+            {
+              "column": 0,
+              "row": 0,
+              "columnSpan": 2,
+              "rowSpan": 2
+            },
+            {
+              "column": 2,
+              "row": 0,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 3,
+              "row": 0,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 2,
+              "row": 1,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 3,
+              "row": 1,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 0,
+              "row": 2,
+              "columnSpan": 1,
+              "rowSpan": 1
+            }
+          ],
+          "rowHeights": [
+            105.0,
+            85.0,
+            50.0
+          ]
+        }
+      },
+      {
+        "id": "four-columns-phone",
+        "width": 360,
+        "columns": 4,
+        "gap": 10,
+        "minItemWidth": 160,
+        "items": [
+          {
+            "columns": 2,
+            "rows": 2,
+            "height": 200
+          },
+          {
+            "height": 80
+          },
+          {
+            "height": 90
+          },
+          {
+            "height": 60
+          },
+          {
+            "height": 70
+          },
+          {
+            "height": 50
+          }
+        ],
+        "expect": {
+          "tracks": 2,
+          "cells": [
+            {
+              "column": 0,
+              "row": 0,
+              "columnSpan": 2,
+              "rowSpan": 2
+            },
+            {
+              "column": 0,
+              "row": 2,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 1,
+              "row": 2,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 0,
+              "row": 3,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 1,
+              "row": 3,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 0,
+              "row": 4,
+              "columnSpan": 1,
+              "rowSpan": 1
+            }
+          ],
+          "rowHeights": [
+            95.0,
+            95.0,
+            90.0,
+            70.0,
+            50.0
+          ]
+        }
+      },
+      {
+        "id": "one-column",
+        "width": 300,
+        "columns": 4,
+        "gap": 10,
+        "minItemWidth": 160,
+        "items": [
+          {
+            "columns": 2,
+            "rows": 2,
+            "height": 200
+          },
+          {
+            "height": 80
+          },
+          {
+            "height": 90
+          },
+          {
+            "height": 60
+          },
+          {
+            "height": 70
+          },
+          {
+            "height": 50
+          }
+        ],
+        "expect": {
+          "tracks": 1,
+          "cells": [
+            {
+              "column": 0,
+              "row": 0,
+              "columnSpan": 1,
+              "rowSpan": 2
+            },
+            {
+              "column": 0,
+              "row": 2,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 0,
+              "row": 3,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 0,
+              "row": 4,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 0,
+              "row": 5,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 0,
+              "row": 6,
+              "columnSpan": 1,
+              "rowSpan": 1
+            }
+          ],
+          "rowHeights": [
+            95.0,
+            95.0,
+            80.0,
+            90.0,
+            60.0,
+            70.0,
+            50.0
+          ]
+        }
+      },
+      {
+        "id": "full-row-leaves-a-gap",
+        "width": 600,
+        "columns": 3,
+        "gap": 16,
+        "minItemWidth": 160,
+        "items": [
+          {
+            "height": 60
+          },
+          {
+            "columns": 3,
+            "height": 40
+          },
+          {
+            "height": 50
+          }
+        ],
+        "expect": {
+          "tracks": 3,
+          "cells": [
+            {
+              "column": 0,
+              "row": 0,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 0,
+              "row": 1,
+              "columnSpan": 3,
+              "rowSpan": 1
+            },
+            {
+              "column": 0,
+              "row": 2,
+              "columnSpan": 1,
+              "rowSpan": 1
+            }
+          ],
+          "rowHeights": [
+            60,
+            40,
+            50
+          ]
+        }
+      },
+      {
+        "id": "tall-cell-grows-its-rows",
+        "width": 500,
+        "columns": 2,
+        "gap": 10,
+        "minItemWidth": 160,
+        "items": [
+          {
+            "rows": 2,
+            "height": 300
+          },
+          {
+            "height": 60
+          },
+          {
+            "height": 80
+          }
+        ],
+        "expect": {
+          "tracks": 2,
+          "cells": [
+            {
+              "column": 0,
+              "row": 0,
+              "columnSpan": 1,
+              "rowSpan": 2
+            },
+            {
+              "column": 1,
+              "row": 0,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 1,
+              "row": 1,
+              "columnSpan": 1,
+              "rowSpan": 1
+            }
+          ],
+          "rowHeights": [
+            135.0,
+            155.0
+          ]
+        }
+      },
+      {
+        "id": "span-wider-than-grid",
+        "width": 700,
+        "columns": 2,
+        "gap": 10,
+        "minItemWidth": 160,
+        "items": [
+          {
+            "columns": 4,
+            "height": 40
+          },
+          {
+            "height": 30
+          },
+          {
+            "height": 20
+          }
+        ],
+        "expect": {
+          "tracks": 2,
+          "cells": [
+            {
+              "column": 0,
+              "row": 0,
+              "columnSpan": 2,
+              "rowSpan": 1
+            },
+            {
+              "column": 0,
+              "row": 1,
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "column": 1,
+              "row": 1,
+              "columnSpan": 1,
+              "rowSpan": 1
+            }
+          ],
+          "rowHeights": [
+            40,
+            30
+          ]
+        }
+      }
+    ]
+  },
+  "flow": {
+    "description": "(1) The flow has tracks = min(columns, max(1, floor((width + gap) / (minItemWidth + gap)))) columns, each column = (width - (tracks - 1) * gap) / tracks wide. (2) An item with `fullWidth` is `width` wide, any other one column wide; it is measured at that width, and with an `aspectRatio` (width : height, square 1:1, portrait 4:5, wide 16:9, feature 3:2) it is at least width / ratio tall. (3) Full-width items split the other items into runs. Each run is balanced as CSS multi-column layout balances it: the smallest column height H for which filling columns in order (an item goes below the previous one, one gap apart, while the column stays within H; otherwise it starts the next column) uses at most `tracks` columns; then the columns are filled that way. (4) Runs and full-width items follow one another one gap apart, top to bottom; a run is as tall as its tallest column. `items` gives each item's 0-based `column` (0 for a full-width item), its top `y`, `width` and `height`; `height` is the whole flow's.",
+    "cases": [
+      {
+        "id": "three-columns-around-a-full-width-item",
+        "width": 680,
+        "columns": 3,
+        "gap": 10,
+        "minItemWidth": 160,
+        "items": [
+          {
+            "height": 133
+          },
+          {
+            "height": 88
+          },
+          {
+            "height": 200,
+            "aspectRatio": "portrait"
+          },
+          {
+            "height": 88
+          },
+          {
+            "height": 133
+          },
+          {
+            "height": 57,
+            "fullWidth": true
+          },
+          {
+            "height": 111
+          },
+          {
+            "height": 88
+          }
+        ],
+        "expect": {
+          "tracks": 3,
+          "items": [
+            {
+              "column": 0,
+              "y": 0.0,
+              "width": 220.0,
+              "height": 133
+            },
+            {
+              "column": 0,
+              "y": 143.0,
+              "width": 220.0,
+              "height": 88
+            },
+            {
+              "column": 1,
+              "y": 0.0,
+              "width": 220.0,
+              "height": 275.0
+            },
+            {
+              "column": 2,
+              "y": 0.0,
+              "width": 220.0,
+              "height": 88
+            },
+            {
+              "column": 2,
+              "y": 98.0,
+              "width": 220.0,
+              "height": 133
+            },
+            {
+              "column": 0,
+              "y": 285.0,
+              "width": 680,
+              "height": 57
+            },
+            {
+              "column": 0,
+              "y": 352.0,
+              "width": 220.0,
+              "height": 111
+            },
+            {
+              "column": 1,
+              "y": 352.0,
+              "width": 220.0,
+              "height": 88
+            }
+          ],
+          "height": 463.0
+        }
+      },
+      {
+        "id": "two-columns",
+        "width": 440,
+        "columns": 3,
+        "gap": 10,
+        "minItemWidth": 160,
+        "items": [
+          {
+            "height": 133
+          },
+          {
+            "height": 88
+          },
+          {
+            "height": 200,
+            "aspectRatio": "portrait"
+          },
+          {
+            "height": 88
+          },
+          {
+            "height": 133
+          },
+          {
+            "height": 57,
+            "fullWidth": true
+          },
+          {
+            "height": 111
+          },
+          {
+            "height": 88
+          }
+        ],
+        "expect": {
+          "tracks": 2,
+          "items": [
+            {
+              "column": 0,
+              "y": 0.0,
+              "width": 215.0,
+              "height": 133
+            },
+            {
+              "column": 0,
+              "y": 143.0,
+              "width": 215.0,
+              "height": 88
+            },
+            {
+              "column": 0,
+              "y": 241.0,
+              "width": 215.0,
+              "height": 268.75
+            },
+            {
+              "column": 1,
+              "y": 0.0,
+              "width": 215.0,
+              "height": 88
+            },
+            {
+              "column": 1,
+              "y": 98.0,
+              "width": 215.0,
+              "height": 133
+            },
+            {
+              "column": 0,
+              "y": 519.75,
+              "width": 440,
+              "height": 57
+            },
+            {
+              "column": 0,
+              "y": 586.75,
+              "width": 215.0,
+              "height": 111
+            },
+            {
+              "column": 1,
+              "y": 586.75,
+              "width": 215.0,
+              "height": 88
+            }
+          ],
+          "height": 697.75
+        }
+      },
+      {
+        "id": "one-column",
+        "width": 320,
+        "columns": 3,
+        "gap": 10,
+        "minItemWidth": 160,
+        "items": [
+          {
+            "height": 133
+          },
+          {
+            "height": 88
+          },
+          {
+            "height": 200,
+            "aspectRatio": "portrait"
+          },
+          {
+            "height": 88
+          },
+          {
+            "height": 133
+          },
+          {
+            "height": 57,
+            "fullWidth": true
+          },
+          {
+            "height": 111
+          },
+          {
+            "height": 88
+          }
+        ],
+        "expect": {
+          "tracks": 1,
+          "items": [
+            {
+              "column": 0,
+              "y": 0.0,
+              "width": 320.0,
+              "height": 133
+            },
+            {
+              "column": 0,
+              "y": 143.0,
+              "width": 320.0,
+              "height": 88
+            },
+            {
+              "column": 0,
+              "y": 241.0,
+              "width": 320.0,
+              "height": 400.0
+            },
+            {
+              "column": 0,
+              "y": 651.0,
+              "width": 320.0,
+              "height": 88
+            },
+            {
+              "column": 0,
+              "y": 749.0,
+              "width": 320.0,
+              "height": 133
+            },
+            {
+              "column": 0,
+              "y": 892.0,
+              "width": 320,
+              "height": 57
+            },
+            {
+              "column": 0,
+              "y": 959.0,
+              "width": 320.0,
+              "height": 111
+            },
+            {
+              "column": 0,
+              "y": 1080.0,
+              "width": 320.0,
+              "height": 88
+            }
+          ],
+          "height": 1168.0
+        }
+      },
+      {
+        "id": "fewer-items-than-columns",
+        "width": 720,
+        "columns": 4,
+        "gap": 16,
+        "minItemWidth": 160,
+        "items": [
+          {
+            "height": 100
+          },
+          {
+            "height": 50
+          }
+        ],
+        "expect": {
+          "tracks": 4,
+          "items": [
+            {
+              "column": 0,
+              "y": 0.0,
+              "width": 168.0,
+              "height": 100
+            },
+            {
+              "column": 1,
+              "y": 0.0,
+              "width": 168.0,
+              "height": 50
+            }
+          ],
+          "height": 100.0
+        }
+      },
+      {
+        "id": "full-width-first-and-last",
+        "width": 500,
+        "columns": 2,
+        "gap": 6,
+        "minItemWidth": 160,
+        "items": [
+          {
+            "height": 40,
+            "fullWidth": true
+          },
+          {
+            "height": 30
+          },
+          {
+            "height": 90
+          },
+          {
+            "height": 20
+          },
+          {
+            "height": 25,
+            "fullWidth": true
+          }
+        ],
+        "expect": {
+          "tracks": 2,
+          "items": [
+            {
+              "column": 0,
+              "y": 0.0,
+              "width": 500,
+              "height": 40
+            },
+            {
+              "column": 0,
+              "y": 46.0,
+              "width": 247.0,
+              "height": 30
+            },
+            {
+              "column": 1,
+              "y": 46.0,
+              "width": 247.0,
+              "height": 90
+            },
+            {
+              "column": 1,
+              "y": 142.0,
+              "width": 247.0,
+              "height": 20
+            },
+            {
+              "column": 0,
+              "y": 168.0,
+              "width": 500,
+              "height": 25
+            }
+          ],
+          "height": 193.0
+        }
+      },
+      {
+        "id": "aspect-ratio-is-a-minimum",
+        "width": 330,
+        "columns": 2,
+        "gap": 10,
+        "minItemWidth": 160,
+        "items": [
+          {
+            "height": 300,
+            "aspectRatio": "square"
+          },
+          {
+            "height": 10,
+            "aspectRatio": "wide"
+          },
+          {
+            "height": 40
+          }
+        ],
+        "expect": {
+          "tracks": 2,
+          "items": [
+            {
+              "column": 0,
+              "y": 0.0,
+              "width": 160.0,
+              "height": 300
+            },
+            {
+              "column": 1,
+              "y": 0.0,
+              "width": 160.0,
+              "height": 90.0
+            },
+            {
+              "column": 1,
+              "y": 100.0,
+              "width": 160.0,
+              "height": 40
+            }
+          ],
+          "height": 300.0
+        }
+      }
+    ]
+  }
+}

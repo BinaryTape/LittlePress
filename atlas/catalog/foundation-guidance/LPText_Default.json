@@ -1,0 +1,68 @@
+{
+  "id": "M1",
+  "componentType": "typography",
+  "desc": "显示一段文字，你选择它扮演的角色：`display` 用在大字标题和宣传，`title` 用在长文导语或卡片标题，`heading` 用在卡片内的小标题，`body` 用在正文段落，`caption` 用在注释和辅助文字。字号、字重和字体都由当前风格包决定。",
+  "descEn": "Shows a piece of text. Choose its role: `display` for large campaign headlines, `title` for article leads or card headlines, `heading` for subheadings inside a card, `body` for body paragraphs, `caption` for notes and supporting text. Size, weight and typeface are determined by the current style pack.",
+  "bindings": "role · text(rich) ← /data/*",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "headline",
+          "component": "LPText_Default",
+          "role": "title",
+          "text": {
+            "path": "/headline"
+          }
+        }
+      ],
+      "data": {
+        "headline": "Your order is on its way"
+      }
+    },
+    "props": {
+      "role": {
+        "zh": "文字的角色，决定字号和字重：`display` 大字、`title` 标题、`heading` 小标题、`body` 正文、`caption` 注释。具体字号由风格包决定。",
+        "en": "The text's role, which sets size and weight: `display` large type, `title` a title, `heading` a subheading, `body` body copy, `caption` a note. The style pack decides the actual sizes."
+      },
+      "text": {
+        "zh": "要显示的内容。可以直接写文字，也可以绑定到数据。",
+        "en": "The content to display. Write it inline or bind it to data."
+      },
+      "tone": {
+        "zh": "语义文字颜色：`default` 默认、`muted` 次要、`accent` 强调、`info`、`positive`、`warning`、`danger`。",
+        "en": "Semantic text colour: `default`, `muted`, `accent`, `info`, `positive`, `warning`, or `danger`."
+      },
+      "align": {
+        "zh": "文字对齐方式：`start` 起始对齐、`center` 居中、`end` 末尾对齐。",
+        "en": "Text alignment: `start`, `center`, or `end`."
+      }
+    },
+    "limits": [
+      {
+        "zh": "输入的内容按纯文本显示，不支持 Markdown、HTML 或其他格式标记。",
+        "en": "Text is always shown as plain text. Markdown, HTML and other formatting codes are not processed."
+      },
+      {
+        "zh": "不同平台的屏幕阅读器处理标题的方式不同。Web 只把 `title` 作为标题元素（HTML h2 标签）读给屏幕阅读器，而 Compose 和 SwiftUI 把 `display`、`title`、`heading` 都标记为标题。",
+        "en": "Different platforms announce headings to screen readers differently. On Web, only `title` is marked as a heading (HTML h2), but on Compose and SwiftUI, `display`, `title` and `heading` are all marked as headings."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "六角色阶梯",
+      "titleEn": "Six-role ladder",
+      "note": "同一组件的六个常用语义角色；完整九角色级阶见 Tokens 页",
+      "noteEn": "Six commonly used semantic roles of the same component; see the Tokens page for the full nine-role ladder.",
+      "htmlFile": "foundation-guidance/examples/M1-0-html.html"
+    },
+    {
+      "title": "首字下沉与富文本",
+      "titleEn": "Dropcap and rich text",
+      "note": "文章的首个大字字母下沉两行，字族和字重都继承自 body-medium。中文首字按照字面高度做了光学校正，让视觉上看起来更平衡。",
+      "noteEn": "The article's first letter is sunk two lines deep, inheriting body-medium's font family and weight. Chinese text has optical correction by glyph height so it looks visually balanced.",
+      "htmlFile": "foundation-guidance/examples/M1-1-html.html"
+    }
+  ]
+}

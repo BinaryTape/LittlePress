@@ -1,0 +1,390 @@
+{
+  "version": 1,
+  "about": "Twenty requests for the Aegis UI runtime benchmark. Each request is what a user would type or say. must_have lists what a human reviewer ticks from the screenshots and recording; interaction is the one change an automatic probe must observe after one tap, drag or key press; change_request is the follow-up for the change-one-thing round. host, when present, is what the host app provides: actions with their consequence, inputs with their type and starting value, and outputs the program writes back; the harness turns it into the run page's meta file.",
+  "scenarios": [
+    {
+      "id": "car-rule-game",
+      "number": 1,
+      "title": "Car Track Rules Game",
+      "capabilities": [
+        "2d-animation",
+        "keyboard",
+        "report"
+      ],
+      "prompt": "Build a car game on a closed oval track with arrow keys or on-screen buttons for forward, reverse, and steering. Crossing the finish line forward twice wins the race. The car can reverse, but crossing backward must not count a lap, and reversing across and crossing again must not double-count. When the player wins, show \"You win\" and report the elapsed time in seconds.",
+      "must_have": [
+        "Supports forward, reverse, and steering controls",
+        "Backward crossings do not count laps and rocking across the line does not double-count",
+        "Shows win state and reports elapsed time after two forward laps"
+      ],
+      "interaction": "Pressing forward changes the car's position",
+      "change_request": "Add a checkpoint on the opposite side of the track so a lap only counts after passing the checkpoint before the finish line"
+    },
+    {
+      "id": "projectile",
+      "number": 2,
+      "title": "Projectile Motion",
+      "capabilities": [
+        "2d",
+        "controls",
+        "chart"
+      ],
+      "prompt": "Build a projectile motion demo with two sliders for launch angle and initial speed. Draw the trajectory and landing point, and display the horizontal range and maximum height. Clicking \"Launch\" animates the projectile along the trajectory.",
+      "must_have": [
+        "Angle and speed sliders",
+        "Draws the trajectory and marks the landing point",
+        "Displays horizontal range and maximum height values"
+      ],
+      "interaction": "Dragging the angle slider changes the trajectory or range readout",
+      "change_request": "Add an \"Air resistance\" toggle that shortens the trajectory when enabled"
+    },
+    {
+      "id": "pendulum",
+      "number": 3,
+      "title": "Simple Pendulum",
+      "capabilities": [
+        "2d-animation",
+        "controls"
+      ],
+      "prompt": "Build a simple pendulum simulation with adjustable string length and gravity. Animate the bob swinging back and forth while showing the theoretical period next to it in real time.",
+      "must_have": [
+        "Bob swings continuously",
+        "Length and gravity are adjustable",
+        "Displays the period and updates it as length changes"
+      ],
+      "interaction": "Changing the length updates the displayed period",
+      "change_request": "Add a \"Moon\" preset button that sets gravity to 1.62 with one click"
+    },
+    {
+      "id": "fractions",
+      "number": 4,
+      "title": "Fraction Visualizer",
+      "capabilities": [
+        "2d",
+        "drag"
+      ],
+      "prompt": "Help elementary students understand fractions: draw a circle that can be dragged or adjusted to change the total slices and shaded slices, show the resulting fraction next to it, and list two equivalent fractions.",
+      "must_have": [
+        "Circle divided into equal slices with shading",
+        "Dragging or interacting changes the denominator and shaded count",
+        "Displays the fraction and two equivalent fractions"
+      ],
+      "interaction": "Dragging or clicking updates the displayed fraction",
+      "change_request": "Add a synchronized bar model showing the same fraction alongside the circle"
+    },
+    {
+      "id": "compound-interest",
+      "number": 5,
+      "title": "Compound Interest Calculator",
+      "capabilities": [
+        "controls",
+        "chart"
+      ],
+      "prompt": "Build a compound interest calculator with inputs for principal, annual interest rate, and years. Plot the year-by-year balance curve and show the final balance and total interest earned.",
+      "must_have": [
+        "Inputs for principal, annual rate, and years",
+        "Plots the year-by-year balance curve",
+        "Displays final balance and total interest"
+      ],
+      "interaction": "Changing the annual rate updates the final balance",
+      "change_request": "Add a \"Monthly contribution\" input and include it in both the curve and totals"
+    },
+    {
+      "id": "bubble-sort",
+      "number": 6,
+      "title": "Bubble Sort Walkthrough",
+      "capabilities": [
+        "2d-animation",
+        "controls"
+      ],
+      "prompt": "Explain bubble sort with animation: show a row of bars of different heights, highlight the two bars being compared at each step, and animate swaps when needed. Support single-step, auto-play, and shuffle controls.",
+      "must_have": [
+        "Row of bars highlighting the active comparison pair",
+        "Single-step and auto-play controls both work",
+        "Bars finish sorted with a completion indicator"
+      ],
+      "interaction": "Clicking step changes the bar state",
+      "change_request": "Add a speed slider to control auto-play pace"
+    },
+    {
+      "id": "breakout",
+      "number": 7,
+      "title": "Breakout",
+      "capabilities": [
+        "2d-animation",
+        "many-objects",
+        "keyboard"
+      ],
+      "prompt": "Build a Breakout game where the paddle moves with the mouse or arrow keys, starting with three balls, emitting particle debris when bricks break, and showing the score.",
+      "must_have": [
+        "Paddle moves and balls bounce off surfaces",
+        "Multiple balls active at once",
+        "Particle burst on brick break and incrementing score"
+      ],
+      "interaction": "Starting or moving the paddle updates the canvas",
+      "change_request": "Add a reinforced brick type in a distinct color that takes two hits to break"
+    },
+    {
+      "id": "pomodoro",
+      "number": 8,
+      "title": "Pomodoro Timer",
+      "capabilities": [
+        "controls",
+        "timer"
+      ],
+      "prompt": "Build a Pomodoro timer with 25-minute focus and 5-minute break intervals, start/pause/reset controls, remaining time readout, and completed session counter.",
+      "must_have": [
+        "Shows remaining time and counts down after start",
+        "Start, pause, and reset all work",
+        "Displays completed Pomodoro count"
+      ],
+      "interaction": "Clicking start changes the remaining time",
+      "change_request": "Allow choosing focus duration between 15, 25, and 45 minutes"
+    },
+    {
+      "id": "pythagoras",
+      "number": 9,
+      "title": "Pythagorean Theorem",
+      "capabilities": [
+        "2d",
+        "drag"
+      ],
+      "prompt": "Demonstrate the Pythagorean theorem: draw a right triangle with a square on each of its three sides and display all three square areas. Allow dragging the triangle vertices so the areas update live while always satisfying a² + b² = c².",
+      "must_have": [
+        "Right triangle with three attached squares",
+        "Draggable vertices reshape the diagram",
+        "Live area readouts confirming the equation"
+      ],
+      "interaction": "Dragging a vertex changes the area readouts",
+      "change_request": "Replace the three squares with three semicircles and show the matching area relationship"
+    },
+    {
+      "id": "memory-cards",
+      "number": 10,
+      "title": "Memory Card Match",
+      "capabilities": [
+        "controls",
+        "grid"
+      ],
+      "prompt": "Build a 4×4 memory matching game: click two cards to flip them; matching pairs stay face up and mismatches flip back over. Show the move count and a completion message once all pairs are matched.",
+      "must_have": [
+        "4×4 grid of 16 cards",
+        "Mismatched pairs flip back while matched pairs stay open",
+        "Tracks moves and announces completion"
+      ],
+      "interaction": "Clicking a card flips it face up",
+      "change_request": "Add a timer that displays total elapsed seconds upon completion"
+    },
+    {
+      "id": "planets-3d",
+      "number": 11,
+      "title": "3D Planetary Orbits",
+      "capabilities": [
+        "3d",
+        "controls"
+      ],
+      "prompt": "Build a 3D planetary orbit demo with the sun at the center and three orbiting planets. Provide controls for orbital inclination and speed, plus mouse drag to orbit the camera.",
+      "must_have": [
+        "3D scene with sun and three planets",
+        "Planets orbit with adjustable inclination and speed",
+        "Dragging rotates the camera view"
+      ],
+      "interaction": "Dragging the scene or adjusting a slider updates the view",
+      "change_request": "Add an orbiting moon to one of the planets"
+    },
+    {
+      "id": "water-molecule-3d",
+      "number": 12,
+      "title": "3D Water Molecule",
+      "capabilities": [
+        "3d",
+        "lines",
+        "labels"
+      ],
+      "prompt": "Build a 3D ball-and-stick model of a water molecule: one oxygen atom and two hydrogen atoms connected by bonds at roughly 104.5°, with text labels on the atoms and interactive rotation.",
+      "must_have": [
+        "One oxygen and two hydrogen atoms with distinct sizes and colors",
+        "Two bonds at roughly a 104.5° angle",
+        "Text labels on atoms and rotatable 3D view"
+      ],
+      "interaction": "Dragging changes the camera angle",
+      "change_request": "Add a toggle button to switch to a carbon dioxide molecule"
+    },
+    {
+      "id": "booking-confirm",
+      "number": 13,
+      "title": "Booking Confirmation Card",
+      "capabilities": [
+        "controls",
+        "host-action"
+      ],
+      "prompt": "Build a restaurant reservation card: pick a date, time, and party size, then click \"Reserve\" to submit. Submitting must invoke the host-provided `reserve` action and wait for confirmation in the app's confirmation bar; show the confirmed booking details on success, or return to the editable form if cancelled.",
+      "host": {
+        "actions": [
+          {
+            "id": "reserve",
+            "consequence": "confirm",
+            "description": "Submit the restaurant reservation (requires user confirmation in the host confirmation bar)",
+            "params": {
+              "date": "YYYY-MM-DD",
+              "time": "HH:MM",
+              "people": "integer from 1 to 12"
+            }
+          }
+        ]
+      },
+      "must_have": [
+        "Select date, time, and party size",
+        "Clicking Reserve invokes `reserve` and waits for confirmation",
+        "Handles both confirmation success and user cancellation"
+      ],
+      "interaction": "Changing party size updates the displayed guest count",
+      "change_request": "Add a \"Notes\" input field and submit it with the reservation"
+    },
+    {
+      "id": "quiz-report",
+      "number": 14,
+      "title": "Multiple-Choice Quiz",
+      "capabilities": [
+        "controls",
+        "report"
+      ],
+      "prompt": "Create a 4-question multiple-choice quiz about the solar system, showing one question at a time, giving immediate right/wrong feedback before advancing, then showing and reporting the final score.",
+      "must_have": [
+        "4 questions shown one at a time",
+        "Shows right/wrong feedback after selecting an option",
+        "Displays and reports the final score on completion"
+      ],
+      "interaction": "Selecting an option reveals right/wrong feedback",
+      "change_request": "Show a brief explanation whenever the user chooses a wrong answer"
+    },
+    {
+      "id": "quadratic",
+      "number": 15,
+      "title": "Quadratic Function Graph",
+      "capabilities": [
+        "2d",
+        "drag",
+        "controls"
+      ],
+      "prompt": "Plot the quadratic function y = ax² + bx + c: allow editing a, b, and c directly or dragging the parabola's vertex, recomputing b and c into the inputs as the vertex moves. Display the vertex coordinates and x-intercepts.",
+      "must_have": [
+        "Coordinate axes and parabola",
+        "Editing a, b, or c updates the graph",
+        "Dragging the vertex updates b and c and displays vertex and intercepts"
+      ],
+      "interaction": "Dragging the vertex or editing an input updates the graph",
+      "change_request": "Add an independently adjustable line and mark its intersections with the parabola"
+    },
+    {
+      "id": "surface-3d",
+      "number": 16,
+      "title": "3D Function Surface",
+      "capabilities": [
+        "3d",
+        "surface",
+        "controls"
+      ],
+      "prompt": "Render the 3D surface z = sin(fx·x)·cos(fy·y) with two sliders for fx and fy, live surface updates, drag-to-rotate camera control, and height-based color shading.",
+      "must_have": [
+        "3D surface mesh",
+        "Two frequency sliders update the surface",
+        "Rotatable view with height-based color gradient"
+      ],
+      "interaction": "Adjusting a frequency slider changes the surface",
+      "change_request": "Add a toggle to show coordinate axes"
+    },
+    {
+      "id": "snake",
+      "number": 17,
+      "title": "Snake",
+      "capabilities": [
+        "2d-animation",
+        "keyboard",
+        "grid"
+      ],
+      "prompt": "Build a Snake game controlled by arrow keys or on-screen directional buttons: eating food grows the snake and increases the score, hitting a wall or itself ends the game, and the player can restart.",
+      "must_have": [
+        "Snake moves automatically and responds to directional controls",
+        "Eating food grows the snake and increments the score",
+        "Wall or self collision ends the game with restart support"
+      ],
+      "interaction": "Starting or pressing a direction changes the snake's position",
+      "change_request": "Slightly increase speed after every 5 pieces of food eaten"
+    },
+    {
+      "id": "damped-spring",
+      "number": 18,
+      "title": "Damped Spring Oscillator",
+      "capabilities": [
+        "2d-animation",
+        "chart",
+        "controls"
+      ],
+      "prompt": "Build a damped spring oscillator: on the left animate a mass hanging on a spring, and on the right plot displacement over time in real time. Allow adjusting stiffness, mass, and damping.",
+      "must_have": [
+        "Animated spring and mass",
+        "Real-time displacement chart on the right",
+        "Adjustable stiffness, mass, and damping with decaying amplitude"
+      ],
+      "interaction": "Adjusting damping changes the curve or oscillation",
+      "change_request": "Overlay the velocity curve on the same chart in a second color"
+    },
+    {
+      "id": "budget-sync",
+      "number": 19,
+      "title": "Budget Allocator",
+      "capabilities": [
+        "controls",
+        "chart",
+        "host-state"
+      ],
+      "prompt": "Build a monthly budget allocator whose total budget comes from the host app. Use sliders to divide the budget across rent, food, transport, fun, and saving with a live pie chart while keeping the sum within the total budget. Write the updated allocation back to the app on every change.",
+      "host": {
+        "inputs": {
+          "total_budget": {
+            "type": "number",
+            "value": 8000,
+            "description": "Total monthly budget"
+          },
+          "currency": {
+            "type": "string",
+            "value": "CNY",
+            "description": "Currency code"
+          }
+        },
+        "outputs": {
+          "allocation": {
+            "type": "json",
+            "description": "Amounts for each category keyed by rent, food, transport, fun, and saving"
+          }
+        }
+      },
+      "must_have": [
+        "Reads and displays the host-supplied total budget",
+        "Five sliders and pie chart stay synchronized within the total budget",
+        "Writes updated allocation back to the host app"
+      ],
+      "interaction": "Dragging a slider updates the pie chart or amounts",
+      "change_request": "Add a row below the pie chart showing each category's percentage of the total budget"
+    },
+    {
+      "id": "tic-tac-toe",
+      "number": 20,
+      "title": "Tic-Tac-Toe",
+      "capabilities": [
+        "controls",
+        "grid",
+        "report"
+      ],
+      "prompt": "Build Tic-Tac-Toe where the player plays X first and the computer plays O, at minimum blocking immediate player wins. Display and report the win/loss/draw outcome and allow starting a new game.",
+      "must_have": [
+        "3×3 board placing X on click",
+        "Computer responds and blocks immediate three-in-a-row threats",
+        "Shows and reports win/draw result with play-again support"
+      ],
+      "interaction": "Clicking an empty cell places an X",
+      "change_request": "Add a difficulty selector with Easy (random moves) and Hard (blocks and takes wins)"
+    }
+  ]
+}

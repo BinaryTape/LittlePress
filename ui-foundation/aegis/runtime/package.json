@@ -1,0 +1,35 @@
+{
+  "name": "@littlepress/ui-foundation-aegis",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "files": ["dist", "assets", "LICENSE", "NOTICE", "licenses"],
+  "exports": {
+    ".": {"types": "./dist/index.d.ts", "import": "./dist/index.js"},
+    "./trial": {"types": "./dist/trial.d.ts", "import": "./dist/trial.js"},
+    "./react": {"types": "./dist/react.d.ts", "import": "./dist/react.js"},
+    "./assets/*": "./assets/*"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "generate:assets": "node scripts/build.mjs --write-assets",
+    "typecheck": "corepack pnpm exec tsc -p tsconfig.json --noEmit",
+    "test": "corepack pnpm run build && node --test test/*.test.mjs",
+    "prepack": "node scripts/licenses.mjs"
+  },
+  "dependencies": {"@littlepress/ui-foundation-contracts": "workspace:1.0.0"},
+  "peerDependencies": {"react": "^18.3.1 || ^19.0.0"},
+  "peerDependenciesMeta": {"react": {"optional": true}},
+  "devDependencies": {
+    "@jitl/quickjs-singlefile-browser-release-sync": "0.32.0",
+    "@types/react": "18.3.12",
+    "quickjs-emscripten": "0.32.0",
+    "esbuild": "0.28.2",
+    "preact": "11.2.0",
+    "react": "18.3.1",
+    "playwright": "1.62.0",
+    "three": "0.187.0",
+    "typescript": "5.8.3"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "id": "M37",
+  "role": "foundation",
+  "name": "LPDownload",
+  "cn": "下载",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "action",
+  "events": "visible_50",
+  "baseCatalog": {
+    "name": "lp.download",
+    "wire_name": "LPDownload_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 7,
+              "maxLength": 512,
+              "pattern": "^/data/"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        },
+        "format": {
+          "enum": [
+            "csv",
+            "json"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "minItems": 1,
+          "maxItems": 50,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "data",
+        "format",
+        "filename",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "data-binding",
+      "file-export"
+    ],
+    "fallback": "hide"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "contract_version": "1.0",
+  "invocation_id": "invoke_001",
+  "action_name": "reservation.slot.select",
+  "request_id": "req_restaurant_001",
+  "run_id": "run_restaurant_001",
+  "surface_id": "surface_restaurant_001",
+  "revision": 0,
+  "item_id": "slot_1945_main",
+  "payload": {
+    "item_id": "slot_1945_main"
+  }
+}

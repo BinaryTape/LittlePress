@@ -1,0 +1,64 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "children": [
+            "b1.v1",
+            "b1.v2"
+          ],
+          "component": "LPPager_Default",
+          "id": "b1"
+        },
+        "b1.v1": {
+          "alt": "First",
+          "component": "LPImage_Default",
+          "id": "b1.v1",
+          "preview": true,
+          "ratio": "square",
+          "source": {
+            "path": "/answer/images/b1.v1"
+          }
+        },
+        "b1.v2": {
+          "alt": "Second",
+          "component": "LPImage_Default",
+          "id": "b1.v2",
+          "preview": true,
+          "ratio": "portrait",
+          "source": {
+            "path": "/answer/images/b1.v2"
+          }
+        }
+      },
+      "data": {
+        "answer": {
+          "images": {
+            "b1.v1": "https://media.example.test/first.jpg",
+            "b1.v2": "https://media.example.test/second.jpg"
+          }
+        }
+      },
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": {
+      "photos": [
+        "https://media.example.test/first.jpg",
+        "https://media.example.test/second.jpg"
+      ]
+    },
+    "final": true,
+    "format": "lp-mdx",
+    "text": "<image-group layout=\"carousel\" ratio=\"square\"><image src=\"/photos/0\" alt=\"First\"/><image src=\"/photos/1\" alt=\"Second\" ratio=\"portrait\"/></image-group>"
+  }
+}

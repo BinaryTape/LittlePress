@@ -1,0 +1,49 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Save"
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [
+        {
+          "code": "invalid_attribute",
+          "message": "line 1, column 1: <download> has an attribute that is not supported here or a value outside its tokens; its text is shown instead (columns)",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": {
+      "rows": [
+        {
+          "café": 1
+        }
+      ]
+    },
+    "exports": [
+      "/data/rows"
+    ],
+    "final": true,
+    "format": "lp-mdx",
+    "text": "<download data=\"/data/rows\" format=\"json\" columns=\"café,café\" label=\"Save\"/>"
+  }
+}

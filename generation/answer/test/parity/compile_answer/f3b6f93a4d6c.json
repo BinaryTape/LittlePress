@@ -1,0 +1,137 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2",
+                  "b3"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Intro."
+                  }
+                ],
+                "id": "b1",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b2.p1",
+                  "b2.c1",
+                  "b2.p2",
+                  "b2.u1"
+                ],
+                "component": "LPCard_Default",
+                "id": "b2",
+                "padding": "standard",
+                "tone": "default"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "marks": [
+                      "code"
+                    ],
+                    "text": "</writing-block>"
+                  }
+                ],
+                "id": "b2.p1",
+                "role": "body"
+              },
+              {
+                "code": "</writing-block>\n",
+                "component": "LPCodeBlock_Default",
+                "id": "b2.c1",
+                "language": "text",
+                "tokens": [
+                  {
+                    "kind": "plain",
+                    "text": "</writing-block>\n"
+                  }
+                ]
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "<script-block fallback=\"Still text\">\n<input bind=\"/data/unsafe\"/>"
+                  }
+                ],
+                "id": "b2.p2",
+                "role": "body"
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "b2.u1",
+                "intent": "ghost",
+                "label": "Copy",
+                "tapAction": {
+                  "functionCall": {
+                    "args": {
+                      "text": {
+                        "path": "/data/__lp_writing/b2.u1"
+                      }
+                    },
+                    "call": "copyText"
+                  }
+                }
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Outro."
+                  }
+                ],
+                "id": "b3",
+                "role": "body"
+              }
+            ],
+            "dataModel": {
+              "data": {
+                "__lp_writing": {
+                  "b2.u1": "</writing-block>\n\n</writing-block>\n\n<script-block fallback=\"Still text\">\n<input bind=\"/data/unsafe\"/>"
+                }
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "answer.writing"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "data": null,
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "Intro.\n\n<writing-block>\n`</writing-block>`\n\n```text\n</writing-block>\n```\n\n<script-block fallback=\"Still text\">\n<input bind=\"/data/unsafe\"/>\n</writing-block>\n\nOutro.",
+    "surface_id": "answer.writing",
+    "widget_messages": null
+  }
+}

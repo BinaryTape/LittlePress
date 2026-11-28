@@ -1,0 +1,112 @@
+{
+  "id": "S33",
+  "componentType": "blocks",
+  "ref": "<b>Share as Gift</b> primary sharing CTA block",
+  "desc": "文末的分享区：一句标题、一句说明和一个分享按钮。可以用在文章末尾的分享区，或者长篇故事结尾的传播位置。",
+  "descEn": "The share block at the end of an article: one headline, one line of copy, and a share button. Use it for an end-of-article share block, or the distribution slot at the end of a long-form story.",
+  "bindings": "title · note? · gift_quota?",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "share",
+          "component": "CtaBlock_ShareCta",
+          "headline": {
+            "path": "/share/headline"
+          },
+          "body": {
+            "path": "/share/note"
+          },
+          "label": "Share this story",
+          "intent": "accent",
+          "shareAction": {
+            "event": {
+              "name": "share_story",
+              "context": {
+                "url": {
+                  "path": "/share/url"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "data": {
+        "share": {
+          "headline": "Know someone who drives into town?",
+          "note": "Send them the story. It takes one tap.",
+          "url": "https://example.com/stories/parking"
+        }
+      }
+    },
+    "props": {
+      "label": {
+        "zh": "分享按钮上的文字。",
+        "en": "The text on the share button."
+      },
+      "shareAction": {
+        "zh": "点按分享按钮时触发的动作。真正的分享由 Host 完成。",
+        "en": "The action fired when the share button is tapped. The Host does the actual sharing."
+      },
+      "headline": {
+        "zh": "按钮上方的一句召唤语。",
+        "en": "One line above the button that asks the reader to share."
+      },
+      "kicker": {
+        "zh": "召唤语上方的一行小字。不写就不显示。",
+        "en": "A small line of text above the headline. Nothing is drawn when it is absent."
+      },
+      "body": {
+        "zh": "召唤语下面的一行小字说明。没有 `body` 时，Web 改用 `caption`。",
+        "en": "One small line under the headline. When `body` is absent, Web shows `caption` instead."
+      },
+      "caption": {
+        "zh": "小字说明的备用来源：只有没写 `body` 时才显示。",
+        "en": "A fallback for the small line: shown only when `body` is absent."
+      },
+      "intent": {
+        "zh": "按钮的颜色风格：`ink` 是普通按钮，`accent` 是强调色（高亮色）按钮，`ghost` 是描边、不填充的按钮，`danger` 是警示色按钮。",
+        "en": "The button's colour style: `ink` is a plain button, `accent` is styled in the highlight colour, `ghost` has an outline and no fill, and `danger` uses a warning colour.",
+        "default": "accent"
+      },
+      "items": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "primaryAction": {
+        "zh": "可以设置，但 Web 不读取它，写了也不会显示。",
+        "en": "You can set this, but Web does not read it, so nothing is drawn."
+      },
+      "tapAction": {
+        "zh": "可以设置，但 Web 不读取它，写了也不会显示。",
+        "en": "You can set this, but Web does not read it, so nothing is drawn."
+      }
+    },
+    "limits": [
+      {
+        "zh": "这是长内容的设计候选，只有 Web 实现了。Compose 和 SwiftUI 没有实现，只显示一行「Unsupported component」提示，也不换成兜底内容。现在也没有生成路径会产出它：Chat Widget 不生成，Report 生成还没接入。",
+        "en": "A long-form design candidate that only Web implements. Compose and SwiftUI do not implement it: they show one “Unsupported component” line and do not switch to a fallback. No generation path produces it today: the Chat Widget never generates it, and Report generation is not wired up yet."
+      },
+      {
+        "zh": "组件说明里的赠阅（Gift）形态没有对应属性，现在画不出赠阅名额。",
+        "en": "The gift variant in the description has no property yet, so a gift quota cannot be shown."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "标准双动作",
+      "titleEn": "Standard, two actions",
+      "note": "分享按钮使用强调色（转化色）；赠阅按钮是次要动作，样式是描边、不填充。",
+      "noteEn": "The Share button uses the highlight (conversion) colour; Gift is the secondary action, styled as an outline button with no fill.",
+      "htmlFile": "long-form/content/examples/S33-0-html.html"
+    },
+    {
+      "title": "赠阅优先：付费文章变体",
+      "titleEn": "Gift-first: paywall variant",
+      "note": "把赠阅的名额显示出来；这个变体里强调色用在赠阅按钮上。",
+      "noteEn": "Shows the gift quota explicitly; in this variant, the highlight colour is used on the Gift button instead.",
+      "htmlFile": "long-form/content/examples/S33-1-html.html"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "id": "M39",
+  "role": "foundation",
+  "name": "LPFlow",
+  "cn": "瀑布流",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "card_group",
+  "baseCatalog": {
+    "name": "lp.flow",
+    "wire_name": "LPFlow_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "gap": {
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg"
+          ]
+        },
+        "minItemWidth": {
+          "enum": [
+            "compact",
+            "medium",
+            "wide"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "itemLayouts": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "properties": {
+              "fullWidth": {
+                "type": "boolean"
+              },
+              "aspectRatio": {
+                "enum": [
+                  "square",
+                  "portrait",
+                  "wide",
+                  "feature"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "columns",
+        "gap",
+        "minItemWidth",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "layout"
+    ],
+    "fallback": "fail_surface"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

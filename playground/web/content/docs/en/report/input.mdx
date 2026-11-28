@@ -1,0 +1,136 @@
+---
+title: "Prepare input"
+description: "What to put in each field, how to pass tool results to LittlePress, and what to leave out."
+---
+
+<Callout title="Field & payload validation">
+Requests are validated for field types and size limits before any model call. Invalid fields, missing materials, or oversized payloads immediately return `422` without calling a model.
+</Callout>
+
+## The four fields you send [#fields]
+
+| Field | Required | What to put in it |
+| --- | --- | --- |
+| `question` | Yes | The user's own words, or the goal of this report, for example "Store weekly report, week 4 of September". |
+| `answer` | No | The answer or analysis your agent has already written. Half-finished is fine. If there is none, leave it out. |
+| `data` | No | Tool call results. Any JSON structure works: objects, arrays, nesting. |
+| `instructions` | No | What you want from the report: who it's for, what comes first, how long it is, the order of sections. |
+
+You need at least one of `answer` and `data`. An empty string, empty object, or empty array doesn't count. If there's only a question and no material at all, LittlePress won't make up a report from general knowledge. It returns `422` right away.
+
+There are three more fixed fields: `contract_version` is `"1.0"`; `request_id` is a unique ID you generate; `locale` is the report language, for example `zh-CN` or `en`. Note that Report requests **do not accept** `render_target` (which is used only by Widget generation to negotiate host capabilities; passing it to Report returns `422 unknown_field`). See the [API reference](../reference/api.mdx#request-body) for full details.
+
+## Pass tool results in code [#pass-tool-results]
+
+**The most important rule: build `data` directly in your code. Don't have the agent write the numbers out again.**
+
+Your agent runs on a large language model, and it can make mistakes when it copies numbers. These mistakes happen before the data reaches LittlePress, so no later check can catch them. The JSON your tools return is already accurate. Passing it along as is is the safest choice.
+
+In your agent loop, keep the arguments and raw result of each tool call, and put them straight into `data` when you generate the report:
+
+```python tab="Python" tab-group="language"
+# In your agent loop, keep every tool call: one item per call, in order
+tool_runs = []
+for call in finished_tool_calls:      # the tool call records in your framework
+    tool_runs.append({
+        "tool": call.name,
+        "arguments": call.arguments,  # time ranges and filters often live only here
+        "result": call.result,        # the raw JSON the tool returned, unchanged
+    })
+
+body = {
+    "contract_version": "1.0",
+    "request_id": run_id,
+    "locale": "en",
+    "question": user_question,
+    "answer": agent_reply,            # the answer your agent has written; remove this line if there is none
+    "data": tool_runs,
+}
+```
+
+```ts tab="TypeScript"
+// In your agent loop, keep every tool call: one item per call, in order
+const toolRuns = [];
+for (const call of finishedToolCalls) {   // the tool call records in your framework
+  toolRuns.push({
+    tool: call.name,
+    arguments: call.arguments,            // time ranges and filters often live only here
+    result: call.result,                  // the raw JSON the tool returned, unchanged
+  });
+}
+
+const body = {
+  contract_version: "1.0",
+  request_id: runId,
+  locale: "en",
+  question: userQuestion,
+  answer: agentReply,                     // the answer your agent has written; remove this line if there is none
+  data: toolRuns,
+};
+```
+
+The `{tool, arguments, result}` shape is a recommendation, not a requirement. Here's why we suggest including `arguments`: tool results often contain only numbers, like `{"sales": 132600}`. Which week and which currency are in the call arguments. Without them, LittlePress can't tell which period the number belongs to, so the report can't say which period it covers.
+
+The list keeps the calls in order, one item each. When the same tool is called twice, for example once for this week and once for last week, both results stay. A plain object keyed by tool name would keep only the last call.
+
+## Include only the data the report needs [#minimize]
+
+Passing data as is doesn't mean passing all of it. Don't put these in `data`:
+
+- credentials, tokens, and internal endpoint URLs;
+- personal information unrelated to the question, such as phone numbers and email addresses;
+- data that belongs to other customers or other users.
+
+LittlePress puts only the values the report actually uses into `report.body`. It doesn't send the whole `data` to the frontend. But the model reads everything you send, so do the filtering on your side.
+
+## Make the data explain itself [#meaning]
+
+LittlePress doesn't guess units, currencies, time periods, or metric definitions. Any of the following works. Pick whichever is easiest for you:
+
+- field names that carry meaning: `sales_last_week`, `refund_rate`;
+- description fields alongside the values: `"currency": "USD"`, `"rate_scale": "0-1"`;
+- an explanation in `answer` or `instructions`: "Gross profit = sales − ingredient cost, excluding rent".
+
+What happens when the meaning is unclear:
+
+- If a rate like `0.18` doesn't say whether it's a 0-to-1 ratio or a percentage, the report shows the raw value `0.18`. It won't turn it into 18% on its own.
+- If neither the field names nor any description makes the meaning clear, for example only `{"a": 12, "b": 8}`, LittlePress does not guess what `a` and `b` mean. It can write a short report using the supplied values and list the unknown meaning or units in `report.issues`. See [Needs review](./numbers.mdx#needs-review).
+
+## How to use `answer` [#answer]
+
+- **Half-written is fine.** LittlePress uses `data` to fill in comparisons, key points, and limitations.
+- **`answer` without `data` also works.** The report will be mostly text. Numbers in `answer` are written as they are, but they won't become metric cards or charts, because they have no location in the data to check against.
+- **LittlePress checks `answer` against the data.** If they disagree, for example the answer says "profit went up" but the data shows a drop, the report won't build on the wrong claim. It states the conflict under "Needs review" instead.
+
+## How to write `instructions` [#instructions]
+
+Write editing requests the way you'd brief a colleague:
+
+- "For the shop manager. Keep jargon to a minimum."
+- "Start with the conclusion, then each shop, then the risks."
+- "Keep it short: three or four sections are enough."
+
+These are writing preferences. LittlePress follows them as far as it can, but it doesn't guarantee a page count, page breaks, or a fixed layout. `instructions` only affects how the report is written. It can't make LittlePress invent data. Text in `data` and `answer` is treated only as material for the report. Whatever that text says, a report can only use components built into LittlePress, and it can't call tools or trigger any action.
+
+The report language follows `locale`. If `instructions` asks for a language that differs from `locale`, the report is written in the `locale` language.
+
+## Optional: data sources [#sources]
+
+If you want the report to name its data sources, pass `sources`:
+
+```json title="sources"
+"sources": [
+  { "id": "pos", "label": "Store POS system", "mock": false },
+  { "id": "finance", "label": "Weekly finance report", "mock": false }
+]
+```
+
+Each entry requires three fields: `id` must be a unique lowercase slug matching `^[a-z0-9]+(?:-[a-z0-9]+)*$` (lowercase letters, digits, and single internal hyphens; cannot start or end with `-` or contain `--`, and uppercase letters, underscores, or spaces return `422`); `label` must contain non-empty text; and `mock` indicates whether the numbers from that source are sample data (`false` for real data) and must be a JSON boolean `true` or `false` (passing the string `"false"` returns `422`). If you don't pass `sources`, no sources are shown. LittlePress won't make up source names for you, and it doesn't check whether the sources are real.
+
+## When you have a lot of data [#large-data]
+
+In one report, a table has at most 50 rows and 10 columns, a bar chart has at most 20 categories, a line has at most 31 points, and a group of metric cards has at most 12. You can still send more data than this. When a report shows part of a long list, it filters and sorts the rows, then keeps the first few; the model is told to say so in the title or caption, for example "Top 10 shops by sales". If a list has more rows than the component holds and the report doesn't say to keep only the first few, LittlePress never cuts the extra rows silently: the model is asked to fix it once, and if it still doesn't fit, the generation fails.
+
+If the question really needs every detail, for example daily data for 365 days, summarize it by week or month in your tool first.
+
+`data` and `answer` have no separate size limit, but the whole request body can be at most 4 MiB (4,194,304 bytes). `data` can nest at most 200 levels, counting objects and arrays, and `instructions` can be at most 10,000 characters. A request over a limit gets `422` before generation starts, without calling a model.

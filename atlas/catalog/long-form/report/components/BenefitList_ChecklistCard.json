@@ -1,0 +1,115 @@
+{
+  "id": "S20",
+  "componentType": "blocks",
+  "ref": "Reference: <b>status widget with color + text dual encoding</b> (never color-only)",
+  "desc": "报告里的检查清单：每行一条结论，可带负责人，末尾一句总结。可以用在发布或交付前的就绪清单、风险盘点，或尽调结论的摘要。",
+  "descEn": "A checklist inside a report: each row is a finding, optionally with an owner, and one summary line at the end. Use it for a launch or delivery readiness checklist, a risk inventory, or a due-diligence findings summary.",
+  "bindings": "items[label·status(ok|warn|pending)·owner?] ← /data/checklist",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "checks",
+          "component": "BenefitList_ChecklistCard",
+          "heading": "Before the board review",
+          "items": {
+            "path": "/checks"
+          },
+          "summary": "2 of 3 owners have signed off"
+        }
+      ],
+      "data": {
+        "checks": [
+          {
+            "label": "Q3 figures reconciled",
+            "owner": "Finance"
+          },
+          {
+            "label": "Risk register updated",
+            "owner": "Operations"
+          },
+          {
+            "label": "Auditor sign-off",
+            "owner": "Legal"
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "清单条目。每项可以是一段文字，也可以是对象：`label` 是条目文字，`owner` 是负责人，画成旁边的小字。",
+        "en": "The checklist entries. Each is either a string or an object with `label` (the entry) and `owner` (who is responsible, shown in small type beside it)."
+      },
+      "heading": {
+        "zh": "清单标题。不写就不显示。",
+        "en": "The checklist heading. Nothing is drawn when it is absent."
+      },
+      "summary": {
+        "zh": "清单下面的一行小字小结，比如「3 项里完成 2 项」。不写就不画。",
+        "en": "A small summary line under the list, such as `2 of 3 done`. Nothing is drawn when it is absent."
+      },
+      "title": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "kicker": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "caption": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "series": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "value": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "unit": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "label": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "tapAction": {
+        "zh": "定义在 contract 中，但 Web 版本还没有接入这个动作。",
+        "en": "Defined in the contract but the Web version does not wire this action yet."
+      }
+    },
+    "limits": [
+      {
+        "zh": "只有 Web 版本实现了；Compose 扩展（Android）和 SwiftUI 扩展（iOS）都没有这个组件。",
+        "en": "Only the Web version implements it; the Compose extension (Android) and the SwiftUI extension (iOS) do not have this component."
+      },
+      {
+        "zh": "Report 的设计候选：来自 2026-09-19 封存的报告样张。Report 生成还没有接入，Widget 也不会输出它。",
+        "en": "A Report design candidate from the report samples archived on 2026-09-19. Report generation is not wired up yet, and Widgets never emit it."
+      },
+      {
+        "zh": "设计里的状态徽章（ok / warn / pending）目前画不出来：Web 不读条目的 `status`，每行前面都是同一个强调色小方块。",
+        "en": "The design's status badges (ok / warn / pending) cannot be drawn yet: Web ignores an entry's `status`, and every line gets the same small accent marker."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "页内清单",
+      "titleEn": "Inline checklist",
+      "note": "状态标签统一字号和间距；用色块加文字双重编码状态",
+      "noteEn": "Status labels share the same size and spacing; a colour block plus text gives dual encoding",
+      "htmlFile": "long-form/report/components/examples/S20-0-html.html"
+    },
+    {
+      "title": "卡片形态 + 汇总行",
+      "titleEn": "Card form + summary line",
+      "note": "汇总行 mono;卡内不嵌卡",
+      "noteEn": "The summary line is set in mono; cards are never nested inside cards",
+      "htmlFile": "long-form/report/components/examples/S20-1-html.html"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "contract_version": "1.0",
+  "request_id": "req_select_options_as_list",
+  "actions": {
+    "allowed": [
+      {
+        "name": "save",
+        "label": "save",
+        "risk": "low",
+        "loading_behavior": "component",
+        "invokes_model": false,
+        "payload_schema": {
+          "type": "object",
+          "properties": {
+            "plan": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "plan"
+          ],
+          "additionalProperties": false
+        },
+        "payload_bindings": {
+          "plan": {
+            "source": "data",
+            "path": "/plan"
+          }
+        }
+      },
+      {
+        "name": "pick",
+        "label": "pick",
+        "risk": "low",
+        "loading_behavior": "component",
+        "invokes_model": false,
+        "payload_schema": {
+          "type": "object",
+          "properties": {
+            "plan": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "plan"
+          ],
+          "additionalProperties": false
+        },
+        "payload_bindings": {
+          "plan": {
+            "source": "item",
+            "path": "/value"
+          }
+        }
+      }
+    ],
+    "required": [
+      "save",
+      "pick"
+    ]
+  },
+  "locale": "en",
+  "footprint": "narrow",
+  "state": "success",
+  "chrome": {
+    "frame": "none",
+    "section_dividers": "none",
+    "item_dividers": "none"
+  },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/base",
+      "version": "0.1"
+    },
+    "capabilities": []
+  },
+  "question": "Pick a plan.",
+  "data": {
+    "plan": "pro",
+    "plans": [
+      {
+        "value": "free",
+        "label": "Free"
+      },
+      {
+        "value": "pro",
+        "label": "Pro"
+      }
+    ]
+  }
+}

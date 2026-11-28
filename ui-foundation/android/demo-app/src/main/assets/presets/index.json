@@ -1,0 +1,467 @@
+{
+  "version": 1,
+  "sourceSha256": "0383b7d82676fb8ea2ef819a57bfdc7c17e9bc55140c1eec13dfd8578a6732fa",
+  "model": "gpt-5.6-luna",
+  "entries": [
+    {
+      "id": "flight-status",
+      "title": "Flight status",
+      "description": "Show the current flight outcome, critical timing, and the next safe action.",
+      "prompt": "Is SQ 318 still on time tonight? Show me the gate, boarding time, seat, and what I should do next.",
+      "assetPath": "presets/flight-status.json",
+      "sha256": "2a31ebca74cd624299ca1843ccf547aa8157f09f5c952892e46c14aada9bb4ed",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "restaurant-booking",
+      "title": "Restaurant booking",
+      "description": "Show dinner time as a real selection form and submit the selected IDs to the host only after the user confirms.",
+      "prompt": "Find a quiet table for two at Ember 27 tomorrow evening and let me choose one available time.",
+      "assetPath": "presets/restaurant-booking.json",
+      "sha256": "6dae011a27cda125f943c8e483a99c3af53d63798251574b6e3e724f09a49bf5",
+      "providerId": "public_api",
+      "model": "gemini/gemini-3.8-flash"
+    },
+    {
+      "id": "medical-appointment",
+      "title": "Medical appointment",
+      "description": "Show available vaccination appointments without implying that care is already booked.",
+      "prompt": "Find a nearby clinic with flu vaccination appointments this week and let me choose a real slot.",
+      "assetPath": "presets/medical-appointment.json",
+      "sha256": "23a3f445a46eea20808c0110d62587962b765504ba90eff4b6693a13e5ff04d4",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "package-tracking",
+      "title": "Package tracking",
+      "description": "Explain where a shipment is now, what already happened, and when it should arrive.",
+      "prompt": "Where is my package LP4920186 right now, and is it still expected to arrive today?",
+      "assetPath": "presets/package-tracking.json",
+      "sha256": "6123c42da3406540042cb342abbe514c7f094e69b77057f57b42717d9d5a8757",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "hotel-results",
+      "title": "Hotel options",
+      "description": "Rank a short hotel result set while keeping price, neighborhood, and trade-offs scannable.",
+      "prompt": "Find me a highly rated Kyoto hotel for 12-15 October near useful transport, with free cancellation.",
+      "assetPath": "presets/hotel-results.json",
+      "sha256": "7d9cf16577a46b9b21caa1387500ae136bfe47a57750e600e5990f4eea931637",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "sourced-answer",
+      "title": "Sourced answer",
+      "description": "Summarize a policy answer without separating the claims from source and freshness cues.",
+      "prompt": "Can I correct or transfer the passenger name on my ticket? Give me the current policy and its source.",
+      "assetPath": "presets/sourced-answer.json",
+      "sha256": "795eedf51b613ec7166f2934db1d60a6c3a52c4b64f6cb6e0487bf24f32fb20e",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "revenue-snapshot",
+      "title": "Revenue snapshot",
+      "description": "Show a compact operating snapshot with period, direction, and one accountable takeaway.",
+      "prompt": "How is August revenue tracking against plan? Give me the few numbers and takeaway I need for stand-up.",
+      "assetPath": "presets/revenue-snapshot.json",
+      "sha256": "4ea7c63d43ea41a2edf571f7a52868f9307c7674deac9c0b015c2af96248504d",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "task-queue",
+      "title": "Task queue",
+      "description": "Prioritize an agent task queue with ownership, deadline, and blockers visible before action.",
+      "prompt": "What needs my attention before launch today? Put blocked work and near deadlines first.",
+      "assetPath": "presets/task-queue.json",
+      "sha256": "64a2a92009a7a03ade409359d8b242ffc8eaae7abc7c25e3c7635eafe976832f",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "onboarding-progress",
+      "title": "Onboarding progress",
+      "description": "Make the current setup step and the one next requirement unmistakable.",
+      "prompt": "Where did we get to in workspace setup, and what is the one thing I need to do next?",
+      "assetPath": "presets/onboarding-progress.json",
+      "sha256": "ce5d6df92ba8cc18cba60777033bd36b4a0ac087b86ce8c5e22de2bbb76f7fc1",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "export-progress",
+      "title": "Export progress",
+      "description": "Keep a long-running export understandable without inventing progress or hiding the last good result.",
+      "prompt": "Check the customer CSV export I started. I need its real progress, elapsed time, and current ETA.",
+      "assetPath": "presets/export-progress.json",
+      "sha256": "9ea368bc28afe9765b492484244f6f67300dd9d7e654352a797682057870e9f2",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "plan-recommendation",
+      "title": "Plan recommendation",
+      "description": "Recommend one option while preserving enough alternatives and trade-offs to challenge it.",
+      "prompt": "Which plan fits our 18-person team if we need SSO and shared environments? Keep alternatives visible.",
+      "assetPath": "presets/plan-recommendation.json",
+      "sha256": "d611d2d26a44ab3541f2dac5a56b95dd985eb57369981aae24b3ff67f35d96aa",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "multi-select-handoff",
+      "title": "Constrained multi-select",
+      "description": "Show notification topics as a real selection form and submit the selected IDs to the host only after the user confirms.",
+      "prompt": "Show my notification topics and let me change them without breaking the required billing alerts.",
+      "assetPath": "presets/multi-select-handoff.json",
+      "sha256": "a0d8eccf953f073ac227099ce0f975029dbcd5a5af5187f0a3c54b785b23154c",
+      "providerId": "public_api",
+      "model": "gemini/gemini-3.8-flash"
+    },
+    {
+      "id": "quick-feedback",
+      "title": "Quick feedback",
+      "description": "Show your rating as a real selection form and submit the selected IDs to the host only after the user confirms.",
+      "prompt": "Let me rate whether the last answer helped, but do not submit anything until I confirm.",
+      "assetPath": "presets/quick-feedback.json",
+      "sha256": "9e261239503e672532eb74d16e0855a0892ff405434ead9f7c054708d93426e0",
+      "providerId": "public_api",
+      "model": "gemini/gemini-3.8-flash"
+    },
+    {
+      "id": "profile-form-handoff",
+      "title": "Short profile form",
+      "description": "Edit three common fields in a governed Widget, then submit typed values to the Host.",
+      "prompt": "Show my current profile details and let me update my display name, work email, and Singapore phone number.",
+      "assetPath": "presets/profile-form-handoff.json",
+      "sha256": "7584a60afa4e7b1e9141cd803643726f7dab4f9e05fc0d9282da8f9adf1a4536",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "meeting-slot-handoff",
+      "title": "Meeting slot",
+      "description": "Show meeting time as a real selection form and submit the selected IDs to the host only after the user confirms.",
+      "prompt": "Find a 30-minute overlap next week for everyone in Singapore time, then let me choose a slot.",
+      "assetPath": "presets/meeting-slot-handoff.json",
+      "sha256": "3f2c961ecd8d4e028d4db20fc7ada58a30d18ed6eb75363b1c4df2b6f32a6e4e",
+      "providerId": "public_api",
+      "model": "gemini/gemini-3.8-flash"
+    },
+    {
+      "id": "conditional-form-handoff",
+      "title": "Conditional request form",
+      "description": "Show current request state and server rejection before handing conditional fields back to the host.",
+      "prompt": "Why was my production access request rejected, and what exactly must I fix before resubmitting?",
+      "assetPath": "presets/conditional-form-handoff.json",
+      "sha256": "484b840c3767facc15abe2bcb04a99a9a9ac9be9c3dec7cfa5ac5dd96a684bce",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "model-comparison",
+      "title": "Model comparison",
+      "description": "Compare three model options on the few attributes that change this workload decision.",
+      "prompt": "Compare Luna, Flash, and Sol for support triage on latency, accuracy, and cost, then recommend one.",
+      "assetPath": "presets/model-comparison.json",
+      "sha256": "e5b4f6b747d6ca93e2105d9280b767f087b6973b14d6ba13e6ecba47500e14c3",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "interactive-quote",
+      "title": "Interactive quote",
+      "description": "Calculate subtotal, discount saving, and rounded CNY total from editable quote inputs.",
+      "prompt": "Calculate a CNY quote from the editable quantity and discount without submitting the form.",
+      "assetPath": "presets/interactive-quote.json",
+      "sha256": "d320893bccc746fd07d52d42fc77306163490c008ea720ad21bdbe4a1d489d08",
+      "providerId": "deterministic",
+      "model": "widget-recipes-v0"
+    },
+    {
+      "id": "pricing-comparison",
+      "title": "Pricing comparison",
+      "description": "Compare total recurring cost, limits, and terms without letting a discount hide the bill.",
+      "prompt": "Compare the real annual cost and limits of Starter, Team, and Enterprise for 18 seats.",
+      "assetPath": "presets/pricing-comparison.json",
+      "sha256": "2cf418e6eb4b0e391c22da28b855c492c0b6d2f80846fa075898cdc23a0be66a",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "retention-trend",
+      "title": "Retention trend",
+      "description": "Pair a compact trend chart with one sourced takeaway and readable values.",
+      "prompt": "Did retention improve after the onboarding changes? Show the six-month trend and the key evidence.",
+      "assetPath": "presets/retention-trend.json",
+      "sha256": "1df4b26aa78781779c66f57bce55db88b5dbca0e987951359ecf2abafc11352f",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "spend-breakdown",
+      "title": "Spend breakdown",
+      "description": "Show category spend with a clear denominator and no reliance on color alone.",
+      "prompt": "Where did our August cloud budget go? Show the category breakdown and what changed most.",
+      "assetPath": "presets/spend-breakdown.json",
+      "sha256": "afb9db7f9bc52618766b2ec19670b72fc5877879b17eb95f39224bc129c71c00",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "campaign-channel-compare",
+      "title": "Channel comparison",
+      "description": "Compare two periods across channels the tool returned, without deciding the shape in advance.",
+      "prompt": "Put together my Monday marketing report: how did each channel do this week against last week?",
+      "assetPath": "presets/campaign-channel-compare.json",
+      "sha256": "9aa8a5d274d934983b3497cc80022db12699d76a830f9df007a232d871999eea",
+      "providerId": "deterministic",
+      "model": "widget-recipes-v0"
+    },
+    {
+      "id": "support-channel-trend",
+      "title": "Contact channel trend",
+      "description": "Show how several contact channels moved together, leaving the reading to the person.",
+      "prompt": "Contact volume feels different lately. How have chat, email, and phone moved over the last six weeks?",
+      "assetPath": "presets/support-channel-trend.json",
+      "sha256": "3a012d2cb65892c83d9c79f4bd23845a0bb099573db5544a6354dc0e11bd890d",
+      "providerId": "deterministic",
+      "model": "widget-recipes-v0"
+    },
+    {
+      "id": "support-backlog-mix",
+      "title": "Backlog by severity",
+      "description": "Show how a running total built up out of parts the tool named, without deciding the shape in advance.",
+      "prompt": "The queue feels heavier this week. How has the open backlog built up by severity since Monday?",
+      "assetPath": "presets/support-backlog-mix.json",
+      "sha256": "f45e2a594d8376c325a347c8bed26bd12089c57a8924b408b2b2db7057989fff",
+      "providerId": "deterministic",
+      "model": "widget-recipes-v0"
+    },
+    {
+      "id": "refund-reason-mix",
+      "title": "Refund reasons",
+      "description": "Split one quarter's requests into the reasons the tool returned, leaving the totals to the caller.",
+      "prompt": "Refund requests are up this quarter. What are people actually asking to send back, and how many of each?",
+      "assetPath": "presets/refund-reason-mix.json",
+      "sha256": "ce685a8e5b27d6660217931ff2058b507be321aaa5ddee0fc8129c59ab6c59a1",
+      "providerId": "deterministic",
+      "model": "widget-recipes-v0"
+    },
+    {
+      "id": "vendor-fit-profile",
+      "title": "Vendor fit profile",
+      "description": "Compare two shortlisted vendors on scores the evaluation already produced, without ranking them for the reader.",
+      "prompt": "We have Northwind and Beacon left on the shortlist. How do they score against our five criteria?",
+      "assetPath": "presets/vendor-fit-profile.json",
+      "sha256": "db2bfed2d1024f7ed9ed8b8844108e9be1dbd8538190938c3ee77301e97eabf1",
+      "providerId": "deterministic",
+      "model": "widget-recipes-v0"
+    },
+    {
+      "id": "backlog-effort-impact",
+      "title": "Effort against impact",
+      "description": "Place open requests against two estimates the backlog already carries, leaving the call to the reader.",
+      "prompt": "Which of the open feature requests give us the most for the least work? Use the estimates we already have.",
+      "assetPath": "presets/backlog-effort-impact.json",
+      "sha256": "ca67eae2eae1d73d06c1e28e242f7186cc0d94412f2cb65a5863cd5c943a539e",
+      "providerId": "deterministic",
+      "model": "widget-recipes-v0"
+    },
+    {
+      "id": "metered-cost-rings",
+      "title": "Metered cost",
+      "description": "Compare a handful of amounts that share one unit, without inventing a limit the plan did not state.",
+      "prompt": "What did each metered line actually cost us this month? Just the three billed lines, in dollars.",
+      "assetPath": "presets/metered-cost-rings.json",
+      "sha256": "5d0133511fe64f4d6d265e667170b774a0145c13070079a1b56fdb5eea791dae",
+      "providerId": "deterministic",
+      "model": "widget-recipes-v0"
+    },
+    {
+      "id": "purchase-review",
+      "title": "Purchase review",
+      "description": "Review item, fees, destination, and cancellation terms before a host-owned purchase confirmation.",
+      "prompt": "Review the full price and renewal terms for 18 annual Team seats before I continue to payment.",
+      "assetPath": "presets/purchase-review.json",
+      "sha256": "b6a1ec2d348bb7f9e75433758a7c60801f1141983b16222cff560541759d0567",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "production-approval",
+      "title": "Production approval",
+      "description": "Expose scope, actor, impact, reversibility, and expiry before a trusted high-risk approval.",
+      "prompt": "Show me the exact scope and safeguards for the pending 10% production rollout before I approve it.",
+      "assetPath": "presets/production-approval.json",
+      "sha256": "4ddc6292dfac5ab3ea86f89a74614dbc116292c0ad08a01277a7c9b39f61308c",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "incident-status",
+      "title": "Incident status",
+      "description": "Keep an incident's impact, current mitigation, and next update visible under pressure.",
+      "prompt": "What is the current impact and mitigation for INC-284, and when should I expect the next update?",
+      "assetPath": "presets/incident-status.json",
+      "sha256": "ee4f450c795096cbe9e9d3a3c738cccb9f11940fd8956586415a1d77c4cc8bf7",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "meeting-brief",
+      "title": "Meeting brief",
+      "description": "Turn prepared meeting data into a concise brief with decisions and unresolved items.",
+      "prompt": "Brief me for the partner review in 25 minutes. Focus on decisions still open and who needs to act.",
+      "assetPath": "presets/meeting-brief.json",
+      "sha256": "87350ef49472b7419c3db17f5fd5342b1d1bc20bd327271b4871eb77bde18dbf",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "workshop-registration",
+      "title": "Workshop registration",
+      "description": "Complete a multi-tab form with typed controls and submit the latest values to the Host.",
+      "prompt": "Help me register for the workshop: add a note, choose a date and time, and set my attendance preferences before submitting.",
+      "assetPath": "presets/workshop-registration.json",
+      "sha256": "4468b8e4486cfcde879447a0c2492709510b298d7803cd0b901d79d3ee74a863",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "support-multi-issue",
+      "title": "Several account issues",
+      "description": "Explain several related account issues whose findings and resolution paths differ.",
+      "prompt": "Since I switched to Unlimited 5G, my bill, my data allowance, and my welcome coupon all look wrong. What happened, and what can you fix?",
+      "assetPath": "presets/support-multi-issue.json",
+      "sha256": "0d51ba0b2c32a1c516cd84db67602fce55fd0b7719774d34e2679f53569ba57d",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "support-return-exception",
+      "title": "Late return request",
+      "description": "Explain a request outside the standard policy and the conditional options that remain.",
+      "prompt": "My blender stopped working, but the 30-day return window closed 3 days ago. Can you still do something?",
+      "assetPath": "presets/support-return-exception.json",
+      "sha256": "1fc859e780643957dcfcd6fb30872089e215357d3ff1b5fc2ca21a2c19371d36",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "support-case-follow-up",
+      "title": "Open case follow-up",
+      "description": "Reconstruct an old case from scattered records, including promises that were not kept.",
+      "prompt": "What happened with the internet outage complaint I raised two weeks ago? Nobody got back to me.",
+      "assetPath": "presets/support-case-follow-up.json",
+      "sha256": "5a15ff556d121fdd6a72c353f0debdc0d4b01bafeb462c0ebb255ff3a94dcd1b",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "support-device-compatibility",
+      "title": "Device compatibility",
+      "description": "Judge compatibility across the customer's existing devices when evidence quality differs.",
+      "prompt": "Will your Aria mesh system work with the old routers and adapters I already have at home? Do I need to replace anything?",
+      "assetPath": "presets/support-device-compatibility.json",
+      "sha256": "8233b35cfac78a74c403348364c63d0cafd32982b406ac4697db7a4b4ecbc6f8",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "support-shared-fault-complaint",
+      "title": "Late and damaged delivery",
+      "description": "Separate responsibility across several parties and show which remedies are available now.",
+      "prompt": "My dinner came an hour late and the soup spilled all over the bag. Who is responsible, and what do I get back?",
+      "assetPath": "presets/support-shared-fault-complaint.json",
+      "sha256": "02364afabc1a12faefdfc30ff549046845cc4bd4810d759ef5dfa42df72eaa90",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "knowledge-policy-answer",
+      "title": "Policy answer with sources",
+      "description": "Answer a policy question with its conditions and the sources that support each one.",
+      "prompt": "What is the hotel limit for my business trip to Tokyo next month, and is there an exception for conference hotels?",
+      "assetPath": "presets/knowledge-policy-answer.json",
+      "sha256": "945ae6f94649a259d36cb9e7441b503ad63e2f025d09044a824f56877294fff3",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "knowledge-migration-synthesis",
+      "title": "Migration guidance",
+      "description": "Combine several documents into stages, risks, and differences without hiding gaps.",
+      "prompt": "We're moving our team from Legacy Workspaces to Spaces. What do we need to do, what could break, and what works differently?",
+      "assetPath": "presets/knowledge-migration-synthesis.json",
+      "sha256": "1487929b090044187efa27f3afa0e63aeb11aa3ff2eaf9beec77f2a608aa535f",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "knowledge-troubleshooting",
+      "title": "Troubleshooting diagnosis",
+      "description": "Rank likely causes from logs and documentation, with a check and fix for each.",
+      "prompt": "Our scheduled customer CSV export has failed every night since Friday. What's causing it, and how do we fix it?",
+      "assetPath": "presets/knowledge-troubleshooting.json",
+      "sha256": "4f6811acf0b33cba4900d6e7a7d3279fddcba27e813845e49979c65e0b9bdc72",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "knowledge-document-search",
+      "title": "Document search results",
+      "description": "Present many mixed documents so the user can find the right ones and notice disagreements.",
+      "prompt": "Find everything we have about customer data retention. I need to answer an auditor by Friday.",
+      "assetPath": "presets/knowledge-document-search.json",
+      "sha256": "a789b5e41b7d98080349fc686a92bba2366517a8fa90088b7a93bb8f439a1a79",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "knowledge-uncertain-answer",
+      "title": "Uncertain answer",
+      "description": "Show a partial answer honestly: what is likely, what conflicts, and what is still missing.",
+      "prompt": "I'm going to work from Lisbon for 8 months. Can I still use the wellness allowance and the medical plan?",
+      "assetPath": "presets/knowledge-uncertain-answer.json",
+      "sha256": "2836ab5fb9436d9e6d4bde83e10e1da08b7367e27ac8846f6a76e657a7fa54e2",
+      "providerId": "openai_responses",
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "id": "hotels-with-photos",
+      "title": "Compare stays with photos",
+      "description": "Help me compare these four fictional stays by photo, area, guest rating, nightly price and cancellation terms.",
+      "prompt": "Help me compare these four fictional stays by photo, area, guest rating, nightly price and cancellation terms.",
+      "assetPath": "presets/hotels-with-photos.json",
+      "sha256": "e5bd7f548bdbac68e2df66ade6498de8612bef3242ed7f25b0331d2b24a3241a",
+      "providerId": "public_api",
+      "model": "gemini/gemini-3.8-flash"
+    },
+    {
+      "id": "restaurant-with-photos",
+      "title": "Explore a bistro and its dishes",
+      "description": "Show this fictional bistro, its dining room and window table, and two signature dishes with photos and prices.",
+      "prompt": "Show this fictional bistro, its dining room and window table, and two signature dishes with photos and prices.",
+      "assetPath": "presets/restaurant-with-photos.json",
+      "sha256": "86cbff2b4e139c08a9ee22c31db4d4234381a6ddf8c4242341875900cc213fbc",
+      "providerId": "public_api",
+      "model": "gemini/gemini-3.8-flash"
+    },
+    {
+      "id": "headphones-with-photos",
+      "title": "Compare headphones with photos",
+      "description": "Compare these three fictional headphones by product photo, price, battery life and weight.",
+      "prompt": "Compare these three fictional headphones by product photo, price, battery life and weight.",
+      "assetPath": "presets/headphones-with-photos.json",
+      "sha256": "7adf36060f98e71147f38a37faaf671ab9658281ebd08a72a3dd3601fd6daaf7",
+      "providerId": "public_api",
+      "model": "gemini/gemini-3.8-flash"
+    }
+  ]
+}

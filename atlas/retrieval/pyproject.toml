@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "littlepress-atlas"
+version = "1.0.0"
+description = "LittlePress Atlas catalog and contextual icon provider"
+requires-python = ">=3.13"
+license = "Apache-2.0"
+dependencies = [
+  "fastembed==0.8.0",
+  "littlepress-ui-foundation==1.0.0",
+  "numpy==2.5.2",
+  "pydantic==2.9.0",
+]
+
+[tool.uv.sources]
+littlepress-ui-foundation = { path = "../../ui-foundation/surface/python", editable = true }
+
+[dependency-groups]
+dev = [
+  "pytest==8.3.0",
+  "ruff==0.6.0",
+  "mypy==1.11.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+
+[tool.pytest.ini_options]
+markers = [
+  "integration: loads pinned local assets and tests without network",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/littlepress_atlas"]

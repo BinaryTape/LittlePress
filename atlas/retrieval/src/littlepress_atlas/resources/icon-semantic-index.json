@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "icon-semantic-index-v0",
+  "source": "icon-authoring-index.json",
+  "iconCatalogVersion": "atlas-icons-v2",
+  "manifestHash": "76de5690f870c6fa40aadd9dd07017fa76c23bc7d34e554e65217b21ee5a2e64",
+  "documentsSha256": "a014d6d905e6de6063c1305c4c55cc958eefa5b494e9bcbcb14dd8eefbc7ed01",
+  "namesSha256": "4e265d07009c7b7dfd52cbec4f412b6ba431daed23c5e5065af82e501ddda300",
+  "rowCount": 1778,
+  "dimensions": 384,
+  "dtype": "float32",
+  "normalized": true,
+  "model": {
+    "provider": "fastembed-local",
+    "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "artifactRepo": "Qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q",
+    "revision": "faf4aa4225822f3bc6376869cb1164e8e3feedd0",
+    "artifactTreeSha256": "ada910bfaa9d4fb3456c466b6a29b998fc7124473e3a999138a52243df2f7d6a",
+    "license": "Apache-2.0",
+    "pooling": "mean"
+  },
+  "vectors": {
+    "file": "icon-semantic-vectors.npy",
+    "bytes": 2731136,
+    "sha256": "353a4ec22aebacb2021a0b46e1f41c2164d6ee11a6b4a5442425475fb85ff65b"
+  }
+}

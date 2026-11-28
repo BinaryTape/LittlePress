@@ -1,0 +1,87 @@
+"""Materialize a validated SurfaceIR as one pinned A2UI artifact."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from pydantic import ValidationError
+
+from littlepress_foundation.contracts import (
+    CONTRACT_VERSION,
+    ArtifactSource,
+    CatalogManifest,
+    SurfaceArtifact,
+    SurfaceIR,
+    pinned_protocol_descriptor,
+)
+from littlepress_foundation.contracts.a2ui import A2UI_PROTOCOL_VERSION
+from .catalog_validation import CatalogValidationError, validate_surface_ir_catalog
+
+
+class FoundationCompileError(ValueError):
+    def __init__(self, code: str, path: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.path = path
+
+
+def compile_surface_ir(
+    ir: SurfaceIR | Mapping[str, Any],
+    *,
+    request_id: str,
+    run_id: str,
+    artifact_id: str,
+    source: ArtifactSource,
+    revision: int = 0,
+    catalog: CatalogManifest | None = None,
+) -> SurfaceArtifact:
+    try:
+        validated_ir = ir if isinstance(ir, SurfaceIR) else SurfaceIR.model_validate(ir)
+    except ValidationError as exc:
+        path, error_message = _first_validation_issue(exc)
+        raise FoundationCompileError("invalid_surface_ir", path, error_message) from exc
+
+    if catalog is not None:
+        try:
+            validate_surface_ir_catalog(validated_ir, catalog)
+        except CatalogValidationError as exc:
+            raise FoundationCompileError("invalid_catalog_component", "", str(exc)) from exc
+
+    envelope_message: dict[str, Any] = {
+        "version": A2UI_PROTOCOL_VERSION,
+        "createSurface": {
+            "surfaceId": validated_ir.surface_id,
+            "catalogId": validated_ir.catalog.id,
+            "sendDataModel": True,
+            "metadata": {"extensions": {"littlepress": validated_ir.renderer_hints}},
+            "components": validated_ir.components,
+            "dataModel": validated_ir.data_model,
+        },
+    }
+    try:
+        return SurfaceArtifact(
+            contract_version=CONTRACT_VERSION,
+            artifact_id=artifact_id,
+            request_id=request_id,
+            run_id=run_id,
+            surface_id=validated_ir.surface_id,
+            revision=revision,
+            protocol=pinned_protocol_descriptor(),
+            catalog=validated_ir.catalog,
+            messages=[envelope_message],
+            source=source,
+            authoring=validated_ir.authoring,
+        )
+    except ValidationError as exc:
+        path, error_message = _first_validation_issue(exc)
+        raise FoundationCompileError("invalid_artifact", path, error_message) from exc
+
+
+def _first_validation_issue(exc: ValidationError) -> tuple[str, str]:
+    issue = exc.errors(include_url=False)[0]
+    path = "/".join(str(part) for part in issue["loc"]) or "<root>"
+    return path, str(issue["msg"])
+
+
+__all__ = ["FoundationCompileError", "compile_surface_ir"]

@@ -1,0 +1,3809 @@
+{
+  "components": {
+    "schemas": {
+      "ActionPayloadBinding": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "data",
+              "item"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "path"
+        ],
+        "title": "ActionPayloadBinding",
+        "type": "object"
+      },
+      "AnswerAction": {
+        "additionalProperties": false,
+        "description": "A Host action an LP-MDX answer may name on a button.\n\nThe same fields as a Widget's ``HostAction`` without ``label`` and ``payload_bindings``: in\nan answer the button's text is its label, and the tag writes the payload as a literal,\nwhich the compiler checks against ``payload_schema`` before the button is drawn. The Host\nstill validates every event it receives.",
+        "properties": {
+          "invokes_model": {
+            "title": "Invokes Model",
+            "type": "boolean"
+          },
+          "loading_behavior": {
+            "enum": [
+              "none",
+              "component",
+              "container",
+              "surface"
+            ],
+            "title": "Loading Behavior",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[a-z][a-z0-9_.-]{0,119}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "payload_schema": {
+            "title": "Payload Schema",
+            "type": "object"
+          },
+          "risk": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Risk",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "risk",
+          "loading_behavior",
+          "invokes_model",
+          "payload_schema"
+        ],
+        "title": "AnswerAction",
+        "type": "object"
+      },
+      "AnswerCompileRequest": {
+        "additionalProperties": false,
+        "description": "Compile the answer written so far into one whole-answer surface.\n\nStateless: ``answer`` is the whole text so far, so any request can be replayed on its own.\n``revision`` grows with every request for one ``surface_id`` and comes back on the artifact;\n``done`` is true only once the model has finished. ``widget`` is used only when ``done``.\n\n``format`` says how ``answer`` is written: ``markdown`` (CommonMark and GFM) or ``lp-mdx``\n(the same Markdown plus LittlePress component tags). ``actions``, ``data`` and ``exports``\nare read only for ``lp-mdx``: the Host actions its buttons and forms may name, and the\nHost's JSON, the only place an image address or chart rows may come from. Controls, local\nactions and ``visible`` name paths in it as ``/data/<key>\u2026``; each top-level key the answer\nuses is copied into the surface's data model, and the rest of ``data`` is not. ``exports``\nlists the ``/data/`` paths the Host lets the reader save as a file: a ``<download>`` tag\ndraws a button only for a path in it or below one, which reading a path does not allow.",
+        "properties": {
+          "actions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AnswerAction"
+                },
+                "maxItems": 16,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actions"
+          },
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "contract_version": {
+            "const": "1.0",
+            "enum": [
+              "1.0"
+            ],
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "entities": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AnswerEntity"
+                },
+                "maxItems": 64,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entities"
+          },
+          "exports": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 512,
+                  "pattern": "^/data(?:/(?:[^/~]|~[01])+)+$",
+                  "type": "string"
+                },
+                "maxItems": 16,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exports"
+          },
+          "format": {
+            "default": "markdown",
+            "enum": [
+              "markdown",
+              "lp-mdx"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "locale": {
+            "maxLength": 32,
+            "minLength": 2,
+            "title": "Locale",
+            "type": "string"
+          },
+          "request_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "revision": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AnswerSource"
+                },
+                "maxItems": 64,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sources"
+          },
+          "surface_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Surface Id",
+            "type": "string"
+          },
+          "widget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SurfaceArtifact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "contract_version",
+          "request_id",
+          "surface_id",
+          "revision",
+          "answer",
+          "done",
+          "locale"
+        ],
+        "title": "AnswerCompileRequest",
+        "type": "object"
+      },
+      "AnswerEntity": {
+        "additionalProperties": false,
+        "description": "A Host-supplied entity an LP-MDX ``<entity>`` tag may reference by ``id``.",
+        "properties": {
+          "category": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Category",
+            "type": "string"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AnswerEntityField"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category"
+        ],
+        "title": "AnswerEntity",
+        "type": "object"
+      },
+      "AnswerEntityField": {
+        "additionalProperties": false,
+        "description": "One key-value attribute shown inside an entity card.",
+        "properties": {
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "AnswerEntityField",
+        "type": "object"
+      },
+      "AnswerSource": {
+        "additionalProperties": false,
+        "description": "A Host-supplied grounding source an LP-MDX ``<cite>`` tag may reference by ``id``.",
+        "properties": {
+          "excerpt": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          },
+          "favicon_url": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Favicon Url"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "default": "web",
+            "enum": [
+              "web",
+              "code",
+              "file"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "line_end": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line End"
+          },
+          "line_start": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Start"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview"
+          },
+          "preview_start_line": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Start Line"
+          },
+          "site": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "AnswerSource",
+        "type": "object"
+      },
+      "ArtifactSource": {
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_.-]{0,119}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "ArtifactSource",
+        "type": "object"
+      },
+      "AuthoringFormat": {
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_.-]{0,119}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "AuthoringFormat",
+        "type": "object"
+      },
+      "AuthoringGuide": {
+        "additionalProperties": false,
+        "description": "What a model reads before it writes an LP-MDX answer.",
+        "properties": {
+          "format": {
+            "const": "lp-mdx",
+            "description": "The answer format the guide teaches.",
+            "enum": [
+              "lp-mdx"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "guide": {
+            "description": "The guide as Markdown, for the system prompt of the model that writes the answer. It names no action and no data key: append your own section with the actions and the keys of `data` this answer may use (the SDKs build it).",
+            "title": "Guide",
+            "type": "string"
+          },
+          "sha256": {
+            "description": "SHA-256 of `guide` in UTF-8; it changes only when the guide does.",
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "guide",
+          "sha256"
+        ],
+        "title": "AuthoringGuide",
+        "type": "object"
+      },
+      "CancellationResponse": {
+        "properties": {
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "accepted",
+              "running",
+              "completed",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "status"
+        ],
+        "title": "CancellationResponse",
+        "type": "object"
+      },
+      "CatalogListResponse": {
+        "properties": {
+          "catalogs": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogSummary"
+            },
+            "title": "Catalogs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "catalogs"
+        ],
+        "title": "CatalogListResponse",
+        "type": "object"
+      },
+      "CatalogReference": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "CatalogReference",
+        "type": "object"
+      },
+      "CatalogSummary": {
+        "description": "One catalog, named exactly as `GenerateRequest.render_target.catalog` must name it.",
+        "properties": {
+          "component_count": {
+            "title": "Component Count",
+            "type": "integer"
+          },
+          "components": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "protocol": {
+            "title": "Protocol",
+            "type": "string"
+          },
+          "protocol_version": {
+            "title": "Protocol Version",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "protocol",
+          "protocol_version",
+          "component_count",
+          "components"
+        ],
+        "title": "CatalogSummary",
+        "type": "object"
+      },
+      "DataUpdateRequest": {
+        "additionalProperties": false,
+        "description": "Replacement data for a surface that has already been generated.",
+        "properties": {
+          "data": {
+            "description": "Complete replacement original business JSON. The frozen projection reads only fields used by the existing surface and Host actions.",
+            "title": "Data"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "DataUpdateRequest",
+        "type": "object"
+      },
+      "DataUpdateResponse": {
+        "description": "One A2UI `updateDataModel` message for a surface the renderer already has.",
+        "properties": {
+          "catalog": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Catalog",
+            "type": "object"
+          },
+          "contract_version": {
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "type": "object"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "protocol": {
+            "title": "Protocol",
+            "type": "object"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "source": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Source",
+            "type": "object"
+          },
+          "surface_id": {
+            "title": "Surface Id",
+            "type": "string"
+          },
+          "update_id": {
+            "title": "Update Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_version",
+          "update_id",
+          "request_id",
+          "run_id",
+          "surface_id",
+          "revision",
+          "protocol",
+          "catalog",
+          "messages",
+          "source"
+        ],
+        "title": "DataUpdateResponse",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "description": "The body of every non-2xx JSON response.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/GenerationError"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "GenerateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/HostActions"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "chrome": {
+            "$ref": "#/components/schemas/RootChrome"
+          },
+          "contract_version": {
+            "const": "1.0",
+            "enum": [
+              "1.0"
+            ],
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "data": {
+            "title": "Data"
+          },
+          "footprint": {
+            "enum": [
+              "narrow",
+              "medium",
+              "wide"
+            ],
+            "title": "Footprint",
+            "type": "string"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "locale": {
+            "maxLength": 32,
+            "minLength": 2,
+            "title": "Locale",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "question": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "render_target": {
+            "$ref": "#/components/schemas/RenderTarget"
+          },
+          "request_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "loading",
+              "success",
+              "empty",
+              "error",
+              "approval"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_version",
+          "request_id",
+          "question",
+          "actions",
+          "locale",
+          "footprint",
+          "state",
+          "chrome",
+          "render_target"
+        ],
+        "title": "GenerateRequest",
+        "type": "object"
+      },
+      "GenerationError": {
+        "properties": {
+          "code": {
+            "enum": [
+              "validation",
+              "unsupported",
+              "auth",
+              "quota",
+              "timeout",
+              "provider",
+              "cancelled",
+              "internal"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/GenerationErrorDetail"
+            },
+            "maxItems": 32,
+            "title": "Details",
+            "type": "array"
+          },
+          "message": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "retry_after_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry After Ms"
+          },
+          "retryable": {
+            "title": "Retryable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "retryable"
+        ],
+        "title": "GenerationError",
+        "type": "object"
+      },
+      "GenerationErrorDetail": {
+        "description": "One specific reason a generation was refused, or one compiler note, in a shape a host can act on.\n\n`message` alone tells a person what went wrong; it does not tell a program where to\nlook. These carry the compiler's own verdict: a stable `code`, and the `path` into the\nrequest or the data that the rule was judging. A host can surface the path to whoever\nowns that field instead of asking them to read a sentence.\n\n`code` is a stable identifier, not an internal exception name: the same codes appear in\nthe Foundation compiler, so a Lite integration and a Cloud one read the\nsame vocabulary. Nothing here carries an exception object, a stack trace, an internal\npath, or any of the caller's own data.",
+        "properties": {
+          "code": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "path": {
+            "default": "",
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "GenerationErrorDetail",
+        "type": "object"
+      },
+      "GenerationEvent": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "event": {
+                  "enum": [
+                    "surface",
+                    "completed"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "artifact": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              },
+              "required": [
+                "artifact"
+              ]
+            }
+          },
+          {
+            "else": {
+              "properties": {
+                "error": {
+                  "type": "null"
+                }
+              }
+            },
+            "if": {
+              "properties": {
+                "event": {
+                  "const": "failed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "error": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "error"
+              ]
+            }
+          }
+        ],
+        "properties": {
+          "artifact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SurfaceArtifact"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "contract_version": {
+            "const": "1.0",
+            "enum": [
+              "1.0"
+            ],
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detail"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GenerationError"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "event": {
+            "enum": [
+              "started",
+              "progress",
+              "surface",
+              "completed",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Event",
+            "type": "string"
+          },
+          "request_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "run_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "sequence": {
+            "minimum": 0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "stage": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_version",
+          "event",
+          "request_id",
+          "run_id",
+          "sequence",
+          "stage"
+        ],
+        "title": "GenerationEvent",
+        "type": "object"
+      },
+      "GenerationOperationResponse": {
+        "properties": {
+          "artifact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SurfaceArtifact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GenerationError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_url": {
+            "title": "Event Url",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "accepted",
+              "running",
+              "completed",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_url": {
+            "title": "Status Url",
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageSummary"
+          }
+        },
+        "required": [
+          "run_id",
+          "request_id",
+          "status",
+          "event_url",
+          "status_url"
+        ],
+        "title": "GenerationOperationResponse",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "defaults": {
+            "$ref": "#/components/schemas/ModelDefaults"
+          },
+          "model_count": {
+            "minimum": 0.0,
+            "title": "Model Count",
+            "type": "integer"
+          },
+          "service": {
+            "const": "cloud-platform",
+            "default": "cloud-platform",
+            "enum": [
+              "cloud-platform"
+            ],
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "workflow_version": {
+            "title": "Workflow Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "workflow_version",
+          "model_count",
+          "defaults"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "HostAction": {
+        "additionalProperties": false,
+        "properties": {
+          "invokes_model": {
+            "title": "Invokes Model",
+            "type": "boolean"
+          },
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "loading_behavior": {
+            "enum": [
+              "none",
+              "component",
+              "container",
+              "surface"
+            ],
+            "title": "Loading Behavior",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[a-z][a-z0-9_.-]{0,119}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "payload_bindings": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ActionPayloadBinding"
+            },
+            "maxProperties": 16,
+            "title": "Payload Bindings",
+            "type": "object"
+          },
+          "payload_schema": {
+            "title": "Payload Schema",
+            "type": "object"
+          },
+          "risk": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Risk",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "risk",
+          "loading_behavior",
+          "invokes_model",
+          "payload_schema",
+          "payload_bindings"
+        ],
+        "title": "HostAction",
+        "type": "object"
+      },
+      "HostActions": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed": {
+            "items": {
+              "$ref": "#/components/schemas/HostAction"
+            },
+            "maxItems": 8,
+            "title": "Allowed",
+            "type": "array"
+          },
+          "required": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Required",
+            "type": "array"
+          }
+        },
+        "required": [
+          "allowed",
+          "required"
+        ],
+        "title": "HostActions",
+        "type": "object"
+      },
+      "ModelDefaults": {
+        "properties": {
+          "report": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report"
+          },
+          "widget": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Widget"
+          }
+        },
+        "title": "ModelDefaults",
+        "type": "object"
+      },
+      "ModelListResponse": {
+        "properties": {
+          "defaults": {
+            "$ref": "#/components/schemas/ModelDefaults"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelSummary"
+            },
+            "title": "Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "models",
+          "defaults"
+        ],
+        "title": "ModelListResponse",
+        "type": "object"
+      },
+      "ModelSummary": {
+        "description": "Public model metadata. Connection settings and reasoning stay private.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "model"
+        ],
+        "title": "ModelSummary",
+        "type": "object"
+      },
+      "ProtocolDescriptor": {
+        "additionalProperties": false,
+        "properties": {
+          "media_type": {
+            "const": "application/a2ui+json",
+            "enum": [
+              "application/a2ui+json"
+            ],
+            "title": "Media Type",
+            "type": "string"
+          },
+          "schema": {
+            "const": "agent_to_renderer",
+            "enum": [
+              "agent_to_renderer"
+            ],
+            "title": "Schema",
+            "type": "string"
+          },
+          "schema_commit": {
+            "const": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+            "enum": [
+              "05437cb7283a5f6e09eec4c4cd627d3f88072e48"
+            ],
+            "title": "Schema Commit",
+            "type": "string"
+          },
+          "version": {
+            "const": "v1.0",
+            "enum": [
+              "v1.0"
+            ],
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "schema",
+          "schema_commit",
+          "media_type"
+        ],
+        "title": "ProtocolDescriptor",
+        "type": "object"
+      },
+      "RenderTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Capabilities",
+            "type": "array"
+          },
+          "catalog": {
+            "$ref": "#/components/schemas/CatalogReference"
+          },
+          "protocol": {
+            "const": "a2ui",
+            "enum": [
+              "a2ui"
+            ],
+            "title": "Protocol",
+            "type": "string"
+          },
+          "protocol_version": {
+            "const": "1.0",
+            "enum": [
+              "1.0"
+            ],
+            "title": "Protocol Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "protocol",
+          "protocol_version",
+          "catalog",
+          "capabilities"
+        ],
+        "title": "RenderTarget",
+        "type": "object"
+      },
+      "ReportDataStatus": {
+        "description": "Which input the numbers came from. It never records generation time.",
+        "properties": {
+          "input_id": {
+            "description": "Identifies the one input every number came from.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Input Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "input_id"
+        ],
+        "title": "ReportDataStatus",
+        "type": "object"
+      },
+      "ReportDocument": {
+        "description": "One saved report: metadata, table of contents and the validated body.",
+        "properties": {
+          "body": {
+            "$ref": "#/components/schemas/SurfaceArtifact"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ReportDataStatus"
+          },
+          "format_version": {
+            "const": "0",
+            "enum": [
+              "0"
+            ],
+            "title": "Format Version",
+            "type": "string"
+          },
+          "issues": {
+            "description": "Conflicts and gaps the report found in the material, for the Host to show near the title or to hold the report back. Empty does not mean everything was checked.",
+            "items": {
+              "$ref": "#/components/schemas/ReportIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ReportProvenance"
+          },
+          "question": {
+            "description": "The question this report answers, in plain words.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "report_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Report Id",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSection"
+            },
+            "minItems": 1,
+            "title": "Sections",
+            "type": "array"
+          },
+          "sources": {
+            "description": "The sources the Host named. Empty when it named none; none is invented.",
+            "items": {
+              "$ref": "#/components/schemas/ReportSource"
+            },
+            "maxItems": 20,
+            "title": "Sources",
+            "type": "array"
+          },
+          "title": {
+            "description": "Rendered by the Host as the document H1; the body does not repeat it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format_version",
+          "report_id",
+          "title",
+          "question",
+          "data",
+          "sections",
+          "provenance",
+          "body"
+        ],
+        "title": "ReportDocument",
+        "type": "object"
+      },
+      "ReportGenerationEvent": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "event": {
+                  "enum": [
+                    "surface",
+                    "completed"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "answer": {
+                  "not": {
+                    "type": "null"
+                  }
+                },
+                "report": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              },
+              "required": [
+                "report",
+                "answer"
+              ]
+            }
+          },
+          {
+            "else": {
+              "properties": {
+                "error": {
+                  "type": "null"
+                }
+              }
+            },
+            "if": {
+              "properties": {
+                "event": {
+                  "const": "failed"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "error": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "error"
+              ]
+            }
+          }
+        ],
+        "description": "One event of a Report run. The shell matches Foundation's ``GenerationEvent``.\n\n- ``progress`` with stage ``streaming`` carries a partial ``report`` (the sections\n  written so far and every issue written so far), the provisional ``answer`` and\n  ``sections_written``. It is never the result; replace the previous partial whole.\n- ``surface`` and ``completed`` carry the checked ``report`` and its ``answer``.\n- ``failed`` carries ``error`` for technical failures.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A paragraph for a chat bubble, read from the report's first section. Provisional in a `progress` event; the one in `surface` and `completed` counts.",
+            "title": "Answer"
+          },
+          "contract_version": {
+            "const": "1.0",
+            "enum": [
+              "1.0"
+            ],
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detail"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GenerationError"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "event": {
+            "enum": [
+              "started",
+              "progress",
+              "surface",
+              "completed",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Event",
+            "type": "string"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportDocument"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "request_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "run_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "sections_written": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How many sections `report` holds. How many will follow is not known.",
+            "title": "Sections Written"
+          },
+          "sequence": {
+            "minimum": 0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "stage": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_version",
+          "event",
+          "request_id",
+          "run_id",
+          "sequence",
+          "stage"
+        ],
+        "title": "ReportGenerationEvent",
+        "type": "object"
+      },
+      "ReportGenerationRequest": {
+        "additionalProperties": false,
+        "description": "The body of ``POST /v1/report-generations`` with run shell and model selection.\n\n``request_id`` names one attempt, as in a Widget ``GenerateRequest``: the Host's\nclient also sends it as the ``Idempotency-Key``.\n\nA request with only a question parses here, so the route that receives it decides:\nCloud refuses it as ``missing_material`` on the partner API, and lets one through only\non the Playground path, where ``ReportGenerator`` asks the model for the material first\n(``workflows/report_surface/knowledge.py``) and hands ``with_material()`` to its\n``on_material`` sink. ``report_request()`` keeps the rule.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The answer the Host's agent already wrote, possibly unfinished. The report keeps its judgements and their qualifiers and completes what is missing from the data.",
+            "title": "Answer"
+          },
+          "contract_version": {
+            "const": "1.0",
+            "description": "Always \"1.0\".",
+            "enum": [
+              "1.0"
+            ],
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "data": {
+            "description": "The data the Host's tools returned, in any JSON shape. Charts, tables and metrics read their numbers from it by JSON Pointer; sentences are the model's.",
+            "title": "Data"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How to write the report: reader, emphasis, order, length.",
+            "title": "Instructions"
+          },
+          "locale": {
+            "description": "The language the report is written in.",
+            "maxLength": 32,
+            "minLength": 2,
+            "title": "Locale",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A model id returned by the deployment's authenticated model list.",
+            "title": "Model"
+          },
+          "question": {
+            "description": "The user's question or the report's goal, in plain words.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "request_id": {
+            "description": "A unique id for this attempt, carried by every event and the result.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "sources": {
+            "description": "The sources to name with the report. None given means none is shown.",
+            "items": {
+              "$ref": "#/components/schemas/ReportRequestSource"
+            },
+            "maxItems": 20,
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "question",
+          "locale",
+          "contract_version",
+          "request_id"
+        ],
+        "title": "ReportGenerationRequest",
+        "type": "object"
+      },
+      "ReportIssue": {
+        "description": "One thing a reader must check before trusting the report.\n\n``conflict``: the material contradicts itself, for example the Host's answer says profit\nrose while the data shows it fell. ``missing_context``: something the question needs is\nnot in the material. ``message`` is written for the reader, in the report's language.\nThe report found these in the material; an empty list does not mean every fact was\nchecked.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "conflict",
+              "missing_context"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "message"
+        ],
+        "title": "ReportIssue",
+        "type": "object"
+      },
+      "ReportModelRun": {
+        "description": "Which model call wrote the body, so its records can be found again.",
+        "properties": {
+          "model": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          },
+          "prompt_version": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Prompt Version",
+            "type": "string"
+          },
+          "provider": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "run_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "prompt_version",
+          "run_id"
+        ],
+        "title": "ReportModelRun",
+        "type": "object"
+      },
+      "ReportOperationResponse": {
+        "description": "A Report run: the same shell as a Widget run, with `report` and `answer` for `artifact`.\n\n`report` and `answer` stay `null` until the checked report exists; partial reports\n(`partial_ui=true`) arrive on the event stream only. A run that fails or is cancelled\nhas no report. Reports use the available material without a material-sufficiency outcome.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GenerationError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_url": {
+            "title": "Event Url",
+            "type": "string"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportDocument"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "accepted",
+              "running",
+              "completed",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_url": {
+            "title": "Status Url",
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageSummary"
+          }
+        },
+        "required": [
+          "run_id",
+          "request_id",
+          "status",
+          "event_url",
+          "status_url"
+        ],
+        "title": "ReportOperationResponse",
+        "type": "object"
+      },
+      "ReportProvenance": {
+        "description": "How the body was written.\n\n``hand_authored``: a person wrote the body markup. ``offline_compile``: an offline\nengine wrote it without a model. ``model``: a model wrote it and ``model_run`` names\nthe call. A model result that a person then fixed is ``hand_authored``.",
+        "properties": {
+          "compiler": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Compiler",
+            "type": "string"
+          },
+          "compiler_version": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Compiler Version",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "hand_authored",
+              "offline_compile",
+              "model"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "model_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportModelRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "method",
+          "compiler",
+          "compiler_version",
+          "model_run",
+          "note"
+        ],
+        "title": "ReportProvenance",
+        "type": "object"
+      },
+      "ReportRequestSource": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "mock": {
+            "description": "True when the numbers from this source are made up.",
+            "title": "Mock",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "mock"
+        ],
+        "title": "ReportRequestSource",
+        "type": "object"
+      },
+      "ReportSection": {
+        "description": "One table-of-contents entry, pointing at the heading that opens the section.",
+        "properties": {
+          "id": {
+            "description": "Stable within this document.",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/ReportSectionTarget"
+          },
+          "title": {
+            "description": "Must equal the literal text of the target heading component.",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "target"
+        ],
+        "title": "ReportSection",
+        "type": "object"
+      },
+      "ReportSectionTarget": {
+        "properties": {
+          "component_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Component Id",
+            "type": "string"
+          },
+          "surface_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Surface Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "surface_id",
+          "component_id"
+        ],
+        "title": "ReportSectionTarget",
+        "type": "object"
+      },
+      "ReportSource": {
+        "description": "A source the input really provided. Mock data says so.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "mock": {
+            "description": "True when the numbers from this source are made up.",
+            "title": "Mock",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "mock"
+        ],
+        "title": "ReportSource",
+        "type": "object"
+      },
+      "RootChrome": {
+        "additionalProperties": false,
+        "properties": {
+          "frame": {
+            "enum": [
+              "card",
+              "none"
+            ],
+            "title": "Frame",
+            "type": "string"
+          },
+          "item_dividers": {
+            "enum": [
+              "none",
+              "inset",
+              "full"
+            ],
+            "title": "Item Dividers",
+            "type": "string"
+          },
+          "section_dividers": {
+            "enum": [
+              "none",
+              "subtle",
+              "strong"
+            ],
+            "title": "Section Dividers",
+            "type": "string"
+          }
+        },
+        "required": [
+          "frame",
+          "section_dividers",
+          "item_dividers"
+        ],
+        "title": "RootChrome",
+        "type": "object"
+      },
+      "ScriptAsset": {
+        "description": "The compiled program of one LP-MDX script block, for the Host to keep with the answer.\n\n``asset_key``, ``media_type``, ``size_bytes`` and ``sha256`` equal the ``source`` of the\n``LPAegisBlock_Default`` artifact that runs it; ``content_base64`` is the program itself. The\nHost stores it with the message and serves it back to the renderer through its Aegis asset\nloader, by ``asset_key``; the renderer checks size and hash before anything runs.",
+        "properties": {
+          "asset_key": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$",
+            "title": "Asset Key",
+            "type": "string"
+          },
+          "content_base64": {
+            "maxLength": 1398104,
+            "minLength": 4,
+            "title": "Content Base64",
+            "type": "string"
+          },
+          "media_type": {
+            "const": "text/javascript",
+            "enum": [
+              "text/javascript"
+            ],
+            "title": "Media Type",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "maximum": 1048576.0,
+            "minimum": 1.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asset_key",
+          "media_type",
+          "size_bytes",
+          "sha256",
+          "content_base64"
+        ],
+        "title": "ScriptAsset",
+        "type": "object"
+      },
+      "SurfaceArtifact": {
+        "properties": {
+          "artifact_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "authoring": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthoringFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "catalog": {
+            "$ref": "#/components/schemas/CatalogReference"
+          },
+          "contract_version": {
+            "const": "1.0",
+            "enum": [
+              "1.0"
+            ],
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "diagnostics": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GenerationErrorDetail"
+                },
+                "maxItems": 32,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnostics"
+          },
+          "messages": {
+            "items": {
+              "type": "object"
+            },
+            "minItems": 1,
+            "title": "Messages",
+            "type": "array"
+          },
+          "protocol": {
+            "$ref": "#/components/schemas/ProtocolDescriptor"
+          },
+          "request_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "run_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scripts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ScriptAsset"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scripts"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ArtifactSource"
+          },
+          "surface_id": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+            "title": "Surface Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_version",
+          "artifact_id",
+          "request_id",
+          "run_id",
+          "surface_id",
+          "revision",
+          "protocol",
+          "catalog",
+          "messages",
+          "source"
+        ],
+        "title": "SurfaceArtifact",
+        "type": "object"
+      },
+      "ThemeListResponse": {
+        "properties": {
+          "default_theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Theme"
+          },
+          "themes": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeSummary"
+            },
+            "title": "Themes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "themes"
+        ],
+        "title": "ThemeListResponse",
+        "type": "object"
+      },
+      "ThemeSummary": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "is_default"
+        ],
+        "title": "ThemeSummary",
+        "type": "object"
+      },
+      "UsageSummary": {
+        "description": "Estimated usage of one run.\n\n`provider` and `model` are `null` until the run has called a model: a run that was just\naccepted, an `engine=offline` run, and a run that failed before its first provider call\nall report `null` rather than a placeholder string.\n\n`reasoning_tokens` is the part of `output_tokens` the model spent thinking, already\ncounted there and in the cost. `null` means the model reported no count (DeepSeek with\nthinking turned off, or a run that has not called a model); `0` means it reported zero.\n\n`model_calls` is how many calls the run sent to the model: the first one, a repair, a\nretry after a passing provider error, and calls that failed all count. `0` for\n`engine=offline`; `null` until the run has finished.",
+        "properties": {
+          "estimated_cost_usd": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Estimated Cost Usd",
+            "type": "number"
+          },
+          "input_tokens": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "model_calls": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Calls"
+          },
+          "output_tokens": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "reasoning_tokens": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoning Tokens"
+          }
+        },
+        "title": "UsageSummary",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Versioned generation API, served identically by a developer's local studio and by a self-hosted deployment.",
+    "title": "LittlePress Cloud API",
+    "version": "1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "description": "Liveness and readiness in one.\n\nThe service keeps its runs in its own memory and needs nothing else to answer, so it is\nready as soon as it answers. This is the only route that needs no credential.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/answers/authoring-guide": {
+      "get": {
+        "operationId": "get_authoring_guide_v1_answers_authoring_guide_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthoringGuide"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request does not match the contract; see `error.details`."
+          }
+        },
+        "summary": "Read the LP-MDX authoring guide for the model that writes the answer",
+        "tags": [
+          "answers"
+        ]
+      }
+    },
+    "/v1/answers/compile": {
+      "post": {
+        "operationId": "compile_answer_v1_answers_compile_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerCompileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurfaceArtifact"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request does not match the contract; see `error.details`."
+          }
+        },
+        "summary": "Compile the answer written so far (Markdown or LP-MDX) into one surface",
+        "tags": [
+          "answers"
+        ]
+      }
+    },
+    "/v1/catalogs": {
+      "get": {
+        "operationId": "list_catalogs_v1_catalogs_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request does not match the contract; see `error.details`."
+          }
+        },
+        "summary": "List the catalogs this project may render",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/models": {
+      "get": {
+        "operationId": "list_models_v1_models_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request does not match the contract; see `error.details`."
+          }
+        },
+        "summary": "List the models this deployment can use",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/report-generations": {
+      "post": {
+        "operationId": "create_report_generation_v1_report_generations_post",
+        "parameters": [
+          {
+            "description": "`offline` writes the report without a model: no provider call, no tokens, no cost. The report lists the values in `data` as they are and draws no conclusions. Use it in your own tests and CI.",
+            "in": "query",
+            "name": "engine",
+            "required": false,
+            "schema": {
+              "default": "live",
+              "description": "`offline` writes the report without a model: no provider call, no tokens, no cost. The report lists the values in `data` as they are and draws no conclusions. Use it in your own tests and CI.",
+              "enum": [
+                "live",
+                "offline"
+              ],
+              "title": "Engine",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Also emit a `progress` event (stage `streaming`) with a partial report each time a section is finished. Requires `Accept: text/event-stream` or `Prefer: respond-async`; a synchronous call is rejected with 400.",
+            "in": "query",
+            "name": "partial_ui",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also emit a `progress` event (stage `streaming`) with a partial report each time a section is finished. Requires `Accept: text/event-stream` or `Prefer: respond-async`; a synchronous call is rejected with 400.",
+              "title": "Partial Ui",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "description": "Explicitly asking for `text/event-stream` streams this run's events on the create response itself, with the same `id`/`event`/`data` framing as the events endpoint.",
+            "in": "header",
+            "name": "accept",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Explicitly asking for `text/event-stream` streams this run's events on the create response itself, with the same `id`/`event`/`data` framing as the events endpoint.",
+              "title": "Accept"
+            }
+          },
+          {
+            "description": "RFC 7240. `respond-async` answers 202 immediately; `wait=<seconds>` lowers how long a synchronous call blocks (300 seconds at most by default). Without this header the call waits for the terminal event and answers 200.",
+            "in": "header",
+            "name": "prefer",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "RFC 7240. `respond-async` answers 202 immediately; `wait=<seconds>` lowers how long a synchronous call blocks (300 seconds at most by default). Without this header the call waits for the terminal event and answers 200.",
+              "title": "Prefer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportGenerationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOperationResponse"
+                }
+              },
+              "text/event-stream": {
+                "example": "id: 0\nevent: started\ndata: {\"contract_version\":\"1.0\",\"event\":\"started\",\"request_id\":\"request.1\",\"run_id\":\"run.1\",\"sequence\":0,\"stage\":\"accepted\",\"detail\":null,\"error\":null,\"report\":null,\"answer\":null,\"sections_written\":null}\n\n",
+                "schema": {
+                  "type": "string"
+                },
+                "x-sse-data-schema": {
+                  "$ref": "#/components/schemas/ReportGenerationEvent"
+                }
+              }
+            },
+            "description": "Synchronous delivery finished within the wait limit (JSON), or the run's events are streamed on this response (`Accept: text/event-stream`)."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOperationResponse"
+                }
+              }
+            },
+            "description": "Run accepted and still in progress: `Prefer: respond-async` was sent, or the synchronous wait limit passed. Follow `event_url` or poll `status_url`."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing Idempotency-Key, bad Prefer value, partial_ui without a stream, or the upload ended before the complete body arrived (`invalid_body`), or a model was supplied with engine=offline."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Idempotency-Key reused with a different body, partial_ui value or engine, or already used for a Widget generation."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request does not match the contract; see `error.details`. `missing_material` when neither `answer` nor `data` carries anything, `data_too_deep` when `data` nests deeper than 200 levels of objects and arrays, `invalid_value` with an empty `path` when the complete request body exceeds 4 MiB (4,194,304 bytes). The size is checked while the body is read, after the credential and before parsing."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "engine=live on a deployment with no model configured (`details[].code: engine_not_configured`); nothing was created."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The service is draining for shutdown and is not accepting new generations. Retry against another instance; see Retry-After."
+          }
+        },
+        "summary": "Create Report Generation",
+        "tags": [
+          "report-generations"
+        ]
+      }
+    },
+    "/v1/report-generations/{run_id}": {
+      "get": {
+        "operationId": "get_report_generation_v1_report_generations__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOperationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Run not found, or it belongs to another project."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request does not match the contract; see `error.details`. `missing_material` when neither `answer` nor `data` carries anything, `data_too_deep` when `data` nests deeper than 200 levels of objects and arrays, `invalid_value` with an empty `path` when the complete request body exceeds 4 MiB (4,194,304 bytes). The size is checked while the body is read, after the credential and before parsing."
+          }
+        },
+        "summary": "Get Report Generation",
+        "tags": [
+          "report-generations"
+        ]
+      }
+    },
+    "/v1/report-generations/{run_id}/cancel": {
+      "post": {
+        "operationId": "cancel_report_generation_v1_report_generations__run_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Run not found, or it belongs to another project."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request does not match the contract; see `error.details`. `missing_material` when neither `answer` nor `data` carries anything, `data_too_deep` when `data` nests deeper than 200 levels of objects and arrays, `invalid_value` with an empty `path` when the complete request body exceeds 4 MiB (4,194,304 bytes). The size is checked while the body is read, after the credential and before parsing."
+          }
+        },
+        "summary": "Cancel Report Generation",
+        "tags": [
+          "report-generations"
+        ]
+      }
+    },
+    "/v1/report-generations/{run_id}/events": {
+      "get": {
+        "operationId": "report_generation_events_v1_report_generations__run_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Last-Event-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "example": "id: 0\nevent: started\ndata: {\"contract_version\":\"1.0\",\"event\":\"started\",\"request_id\":\"request.1\",\"run_id\":\"run.1\",\"sequence\":0,\"stage\":\"accepted\",\"detail\":null,\"error\":null,\"report\":null,\"answer\":null,\"sections_written\":null}\n\n",
+                "schema": {
+                  "type": "string"
+                },
+                "x-sse-data-schema": {
+                  "$ref": "#/components/schemas/ReportGenerationEvent"
+                }
+              }
+            },
+            "description": "Replay and follow events with the optional Last-Event-ID cursor."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Last-Event-ID is not an integer."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Run not found, or it belongs to another project."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request does not match the contract; see `error.details`. `missing_material` when neither `answer` nor `data` carries anything, `data_too_deep` when `data` nests deeper than 200 levels of objects and arrays, `invalid_value` with an empty `path` when the complete request body exceeds 4 MiB (4,194,304 bytes). The size is checked while the body is read, after the credential and before parsing."
+          }
+        },
+        "summary": "Report Generation Events",
+        "tags": [
+          "report-generations"
+        ]
+      }
+    },
+    "/v1/themes": {
+      "get": {
+        "operationId": "list_themes_v1_themes_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request does not match the contract; see `error.details`."
+          }
+        },
+        "summary": "List the themes this project may use",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/v1/widget-generations": {
+      "post": {
+        "operationId": "create_generation_v1_widget_generations_post",
+        "parameters": [
+          {
+            "description": "`offline` runs a deterministic workflow instead of a model: no provider call, no tokens, no cost, and a real compiled surface. Use it in your own tests and CI.",
+            "in": "query",
+            "name": "engine",
+            "required": false,
+            "schema": {
+              "default": "live",
+              "description": "`offline` runs a deterministic workflow instead of a model: no provider call, no tokens, no cost, and a real compiled surface. Use it in your own tests and CI.",
+              "enum": [
+                "live",
+                "offline"
+              ],
+              "title": "Engine",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Also emit a `progress` event (stage `streaming`) with a partial artifact each time a section of the widget is complete, so a renderer can show it while the model keeps writing. Partial artifact ids end in `.partial` and `revision` increases. Requires `Accept: text/event-stream` or `Prefer: respond-async`; a synchronous call has nowhere to deliver partials and is rejected with 400.",
+            "in": "query",
+            "name": "partial_ui",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also emit a `progress` event (stage `streaming`) with a partial artifact each time a section of the widget is complete, so a renderer can show it while the model keeps writing. Partial artifact ids end in `.partial` and `revision` increases. Requires `Accept: text/event-stream` or `Prefer: respond-async`; a synchronous call has nowhere to deliver partials and is rejected with 400.",
+              "title": "Partial Ui",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "description": "Explicitly asking for `text/event-stream` streams this run's events on the create response itself, with the same `id`/`event`/`data` framing as the events endpoint. Quality values are honoured, so `text/event-stream;q=0` refuses streaming, and a bare `*/*` is not treated as asking for it.",
+            "in": "header",
+            "name": "accept",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Explicitly asking for `text/event-stream` streams this run's events on the create response itself, with the same `id`/`event`/`data` framing as the events endpoint. Quality values are honoured, so `text/event-stream;q=0` refuses streaming, and a bare `*/*` is not treated as asking for it.",
+              "title": "Accept"
+            }
+          },
+          {
+            "description": "RFC 7240. `respond-async` answers 202 immediately; `wait=<seconds>` caps how long a synchronous call blocks (server maximum applies). Per-preference parameters (`respond-async; foo=bar`) are accepted and ignored. Without this header the call waits for the terminal event and answers 200.",
+            "in": "header",
+            "name": "prefer",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "RFC 7240. `respond-async` answers 202 immediately; `wait=<seconds>` caps how long a synchronous call blocks (server maximum applies). Per-preference parameters (`respond-async; foo=bar`) are accepted and ignored. Without this header the call waits for the terminal event and answers 200.",
+              "title": "Prefer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationOperationResponse"
+                }
+              },
+              "text/event-stream": {
+                "example": "id: 0\nevent: started\ndata: {\"contract_version\":\"1.0\",\"event\":\"started\",\"request_id\":\"request.1\",\"run_id\":\"run.1\",\"sequence\":0,\"stage\":\"accepted\",\"detail\":null,\"artifact\":null,\"error\":null}\n\n",
+                "schema": {
+                  "type": "string"
+                },
+                "x-sse-data-schema": {
+                  "$ref": "#/components/schemas/GenerationEvent"
+                }
+              }
+            },
+            "description": "Synchronous delivery finished within the wait limit (JSON), or the run's events are streamed on this response (`Accept: text/event-stream`)."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationOperationResponse"
+                }
+              }
+            },
+            "description": "Run accepted and still in progress: `Prefer: respond-async` was sent, or the synchronous wait limit passed. Follow `event_url` or poll `status_url`."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing Idempotency-Key, bad Prefer value, partial_ui without a stream, or a model supplied with engine=offline."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Project is not entitled to the requested catalog."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Idempotency-Key reused with a different body or partial_ui value."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request does not match the contract; see `error.details`."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "engine=live on a deployment with no model configured (`details[].code: engine_not_configured`); nothing was created."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The service is draining for shutdown and is not accepting new generations. Retry against another instance; see Retry-After."
+          }
+        },
+        "summary": "Create Generation",
+        "tags": [
+          "widget-generations"
+        ]
+      }
+    },
+    "/v1/widget-generations/{run_id}": {
+      "get": {
+        "operationId": "get_generation_v1_widget_generations__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationOperationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Run not found, or it belongs to another project."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request does not match the contract; see `error.details`."
+          }
+        },
+        "summary": "Get Generation",
+        "tags": [
+          "widget-generations"
+        ]
+      }
+    },
+    "/v1/widget-generations/{run_id}/cancel": {
+      "post": {
+        "operationId": "cancel_generation_v1_widget_generations__run_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Run not found, or it belongs to another project."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request does not match the contract; see `error.details`."
+          }
+        },
+        "summary": "Cancel Generation",
+        "tags": [
+          "widget-generations"
+        ]
+      }
+    },
+    "/v1/widget-generations/{run_id}/data-updates": {
+      "post": {
+        "description": "Send new values for a surface the renderer already drew.\n\nA ticket changes state, a parcel moves: the numbers are different but the card is the\nsame. Re-generating would spend a model call to arrive at the same components, and\nmight arrive at different ones, so this returns one A2UI `updateDataModel` message\ninstead. No model is called and nothing is metered.\n\nThe result is returned here rather than appended to the run's event stream. That stream\nalready ended with a terminal event, and clients are entitled to treat a terminal event\nas the last one they will ever see.",
+        "operationId": "update_generation_data_v1_widget_generations__run_id__data_updates_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataUpdateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Run not found, or it never produced a surface."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The run has not finished, so there is no surface to update."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The replacement source data cannot satisfy the frozen field projection, Host actions, form identities or component capacity. Complete JSON input is limited to 1 MiB and 200 container levels; projected runtime data is limited to 64 KiB and 32 levels. Input refusals occur before any update."
+          }
+        },
+        "summary": "Refresh a surface's data without generating it again",
+        "tags": [
+          "widget-generations"
+        ]
+      }
+    },
+    "/v1/widget-generations/{run_id}/events": {
+      "get": {
+        "operationId": "generation_events_v1_widget_generations__run_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Last-Event-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "example": "id: 0\nevent: started\ndata: {\"contract_version\":\"1.0\",\"event\":\"started\",\"request_id\":\"request.1\",\"run_id\":\"run.1\",\"sequence\":0,\"stage\":\"accepted\",\"detail\":null,\"artifact\":null,\"error\":null}\n\n",
+                "schema": {
+                  "type": "string"
+                },
+                "x-sse-data-schema": {
+                  "$ref": "#/components/schemas/GenerationEvent"
+                }
+              }
+            },
+            "description": "Replay and follow events with the optional Last-Event-ID cursor."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Last-Event-ID is not an integer."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bearer token missing or wrong."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Run not found, or it belongs to another project."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request does not match the contract; see `error.details`."
+          }
+        },
+        "summary": "Generation Events",
+        "tags": [
+          "widget-generations"
+        ]
+      }
+    }
+  }
+}

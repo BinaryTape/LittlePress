@@ -1,0 +1,313 @@
+{
+  "id": "M1",
+  "role": "foundation",
+  "name": "LPText",
+  "cn": "角色化文本",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "text_section",
+  "events": "visible_50 · dwell",
+  "baseCatalog": {
+    "name": "lp.text",
+    "wire_name": "LPText_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": [
+            "display",
+            "title",
+            "heading",
+            "body",
+            "caption"
+          ]
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "muted",
+            "accent",
+            "info",
+            "positive",
+            "warning",
+            "danger"
+          ]
+        },
+        "align": {
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "$ref": "#/$defs/functionCall"
+            }
+          ]
+        }
+      },
+      "required": [
+        "role",
+        "text"
+      ],
+      "additionalProperties": false,
+      "$defs": {
+        "dataBinding": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        },
+        "calculationValue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/dataBinding"
+            },
+            {
+              "$ref": "#/$defs/functionCall"
+            }
+          ]
+        },
+        "functionCall": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "call": {
+                  "const": "parseInteger"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "$ref": "#/$defs/calculationValue"
+                    }
+                  },
+                  "required": [
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "call",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "call": {
+                  "const": "add"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "left": {
+                      "$ref": "#/$defs/calculationValue"
+                    },
+                    "right": {
+                      "$ref": "#/$defs/calculationValue"
+                    }
+                  },
+                  "required": [
+                    "left",
+                    "right"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "call",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "call": {
+                  "const": "subtract"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "left": {
+                      "$ref": "#/$defs/calculationValue"
+                    },
+                    "right": {
+                      "$ref": "#/$defs/calculationValue"
+                    }
+                  },
+                  "required": [
+                    "left",
+                    "right"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "call",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "call": {
+                  "const": "multiply"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "left": {
+                      "$ref": "#/$defs/calculationValue"
+                    },
+                    "right": {
+                      "$ref": "#/$defs/calculationValue"
+                    }
+                  },
+                  "required": [
+                    "left",
+                    "right"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "call",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "call": {
+                  "const": "divide"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "left": {
+                      "$ref": "#/$defs/calculationValue"
+                    },
+                    "right": {
+                      "$ref": "#/$defs/calculationValue"
+                    }
+                  },
+                  "required": [
+                    "left",
+                    "right"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "call",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "call": {
+                  "const": "roundMinor"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "$ref": "#/$defs/calculationValue"
+                    }
+                  },
+                  "required": [
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "call",
+                "args"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "call": {
+                  "const": "formatMoney"
+                },
+                "args": {
+                  "type": "object",
+                  "properties": {
+                    "minor": {
+                      "$ref": "#/$defs/calculationValue"
+                    },
+                    "currency": {
+                      "$ref": "#/$defs/calculationValue"
+                    }
+                  },
+                  "required": [
+                    "minor",
+                    "currency"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "call",
+                "args"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      }
+    },
+    "capabilities": [
+      "data-binding"
+    ],
+    "fallback": "replace_with_text"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

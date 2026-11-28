@@ -1,0 +1,584 @@
+{
+  "about": "Shared AnswerCompileRequest sources and entities conformance cases verified identically in Python and TypeScript.",
+  "base_request": {
+    "contract_version": "1.0",
+    "request_id": "req_cite_entity_01",
+    "surface_id": "ans_cite_entity_01",
+    "revision": 1,
+    "answer": "Revenue rose 14% <cite source=\"s1\"/> at <entity id=\"e1\">Acme</entity>.",
+    "done": true,
+    "locale": "en-US",
+    "format": "lp-mdx"
+  },
+  "cases": [
+    {
+      "name": "valid sources and entities with optional fields",
+      "valid": true,
+      "patch": {
+        "sources": [
+          {
+            "id": "s1",
+            "title": "Q4 Earnings Report",
+            "url": "https://investor.acme.example/q4-report",
+            "site": "Acme IR",
+            "favicon_url": "https://investor.acme.example/favicon.png",
+            "excerpt": "Fourth-quarter revenue rose 14% year over year."
+          },
+          {
+            "id": "s2",
+            "title": "Analyst Note",
+            "url": "https://research.example/note-2",
+            "site": "Research Wire"
+          }
+        ],
+        "entities": [
+          {
+            "id": "e1",
+            "name": "Acme Corp",
+            "category": "Company",
+            "image_url": "https://cdn.acme.example/logo.png",
+            "subtitle": "NASDAQ: ACME",
+            "fields": [
+              {
+                "label": "Headquarters",
+                "value": "San Francisco"
+              },
+              {
+                "label": "Founded",
+                "value": "2014"
+              }
+            ],
+            "url": "https://acme.example/about"
+          },
+          {
+            "id": "e2",
+            "name": "Kyoto Station",
+            "category": "Transit"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepts a raster image data URL over 2048 characters",
+      "valid": true,
+      "patch": {
+        "sources": [
+          {
+            "id": "s1",
+            "title": "Site",
+            "site": "Site",
+            "url": "https://example.test/docs",
+            "favicon_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAMK0lEQVR4AQEgDN/zAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6jixUw9USJczQAAAABJRU5ErkJggg=="
+          }
+        ],
+        "entities": [
+          {
+            "id": "e1",
+            "name": "Place",
+            "category": "Place",
+            "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAMK0lEQVR4AQEgDN/zAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6jixUw9USJczQAAAABJRU5ErkJggg==",
+            "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAMK0lEQVR4AQEgDN/zAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gADF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oDF+oAAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAxfqAAMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6gMX6jixUw9USJczQAAAABJRU5ErkJggg=="
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects duplicate source ids",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "s1",
+            "title": "First",
+            "url": "https://a.example/1",
+            "site": "A"
+          },
+          {
+            "id": "s1",
+            "title": "Second",
+            "url": "https://b.example/2",
+            "site": "B"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects duplicate entity ids",
+      "valid": false,
+      "patch": {
+        "entities": [
+          {
+            "id": "e1",
+            "name": "Alpha",
+            "category": "Company"
+          },
+          {
+            "id": "e1",
+            "name": "Beta",
+            "category": "Company"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepts http source url",
+      "valid": true,
+      "patch": {
+        "sources": [
+          {
+            "id": "s1",
+            "title": "HTTP source",
+            "url": "http://a.example/1",
+            "site": "A"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects javascript source favicon_url",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "s1",
+            "title": "Bad icon",
+            "url": "https://a.example/1",
+            "site": "A",
+            "favicon_url": "javascript:alert(1)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepts image data entity image_url",
+      "valid": true,
+      "patch": {
+        "entities": [
+          {
+            "id": "e1",
+            "name": "Alpha",
+            "category": "Company",
+            "image_url": "data:image/png;base64,AAAA"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepts custom entity url",
+      "valid": true,
+      "patch": {
+        "entities": [
+          {
+            "id": "e1",
+            "name": "Alpha",
+            "category": "Company",
+            "url": "acme:entity/alpha"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects https url without host",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "s1",
+            "title": "No host",
+            "url": "https:///path",
+            "site": "A"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects https url with non-numeric port",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "s1",
+            "title": "Bad port",
+            "url": "https://example.test:abc/guide",
+            "site": "A"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects https url with out-of-range port",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "s1",
+            "title": "Port overflow",
+            "url": "https://example.test:65536/guide",
+            "site": "A"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepts uppercase HTTPS scheme",
+      "valid": true,
+      "patch": {
+        "sources": [
+          {
+            "id": "s1",
+            "title": "Uppercase scheme",
+            "url": "HTTPS://example.test/guide",
+            "site": "A"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepts https url with valid port",
+      "valid": true,
+      "patch": {
+        "sources": [
+          {
+            "id": "s1",
+            "title": "Custom port",
+            "url": "https://example.test:8443/guide",
+            "site": "A"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects source id with comma",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "s1,s2",
+            "title": "Bad id",
+            "url": "https://a.example/1",
+            "site": "A"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects entity fields above limit",
+      "valid": false,
+      "patch": {
+        "entities": [
+          {
+            "id": "e1",
+            "name": "Alpha",
+            "category": "Company",
+            "fields": [
+              {
+                "label": "F1",
+                "value": "V1"
+              },
+              {
+                "label": "F2",
+                "value": "V2"
+              },
+              {
+                "label": "F3",
+                "value": "V3"
+              },
+              {
+                "label": "F4",
+                "value": "V4"
+              },
+              {
+                "label": "F5",
+                "value": "V5"
+              },
+              {
+                "label": "F6",
+                "value": "V6"
+              },
+              {
+                "label": "F7",
+                "value": "V7"
+              },
+              {
+                "label": "F8",
+                "value": "V8"
+              },
+              {
+                "label": "F9",
+                "value": "V9"
+              },
+              {
+                "label": "F10",
+                "value": "V10"
+              },
+              {
+                "label": "F11",
+                "value": "V11"
+              },
+              {
+                "label": "F12",
+                "value": "V12"
+              },
+              {
+                "label": "F13",
+                "value": "V13"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects https url with empty userinfo",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "s1",
+            "title": "Empty userinfo",
+            "url": "https://@example.test/guide",
+            "site": "A"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepts 2048-code-point https url with supplementary unicode characters",
+      "valid": true,
+      "patch": {
+        "sources": [
+          {
+            "id": "s1",
+            "title": "Unicode boundary",
+            "url": "https://example.test/😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+            "site": "A"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepts code and file sources with and without urls",
+      "valid": true,
+      "patch": {
+        "sources": [
+          {
+            "id": "c1",
+            "kind": "code",
+            "title": "JWT expiry check",
+            "path": "src/auth/jwt.ts",
+            "line_start": 42,
+            "line_end": 44,
+            "preview": "export function verifyExp(exp: number) {\n  return Date.now() < exp * 1000;\n}\n",
+            "preview_start_line": 41,
+            "url": "https://git.example/repo/src/auth/jwt.ts#L42-L44"
+          },
+          {
+            "id": "c2",
+            "kind": "code",
+            "title": "Local helper without url",
+            "path": "pkg/util/format.go",
+            "line_start": 10
+          },
+          {
+            "id": "f1",
+            "kind": "file",
+            "title": "Q4 Launch Plan",
+            "file_name": "Q4-plan.pdf",
+            "path": "docs/plans/Q4-plan.pdf",
+            "excerpt": "Rollout begins in November."
+          },
+          {
+            "id": "f2",
+            "kind": "file",
+            "title": "External Spec",
+            "file_name": "spec.md",
+            "url": "https://docs.example/spec.md"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects code source missing path",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "c1",
+            "kind": "code",
+            "title": "Missing path",
+            "line_start": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects code source missing line_start",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "c1",
+            "kind": "code",
+            "title": "Missing line",
+            "path": "src/a.ts"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects code source with line_end before line_start",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "c1",
+            "kind": "code",
+            "title": "Inverted range",
+            "path": "src/a.ts",
+            "line_start": 20,
+            "line_end": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects code source preview without preview_start_line",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "c1",
+            "kind": "code",
+            "title": "Preview missing start line",
+            "path": "src/a.ts",
+            "line_start": 10,
+            "preview": "const x = 1;"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects code source preview_start_line without preview",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "c1",
+            "kind": "code",
+            "title": "Start line without preview",
+            "path": "src/a.ts",
+            "line_start": 10,
+            "preview_start_line": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects code source preview exceeding 40 lines",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "c1",
+            "kind": "code",
+            "title": "Too many preview lines",
+            "path": "src/a.ts",
+            "line_start": 1,
+            "preview_start_line": 1,
+            "preview": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects code source with file_name",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "c1",
+            "kind": "code",
+            "title": "Wrong field",
+            "path": "src/a.ts",
+            "line_start": 1,
+            "file_name": "a.ts"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepts code source with custom scheme url",
+      "valid": true,
+      "patch": {
+        "sources": [
+          {
+            "id": "c1",
+            "kind": "code",
+            "title": "Editor link",
+            "path": "src/a.ts",
+            "line_start": 1,
+            "url": "editor:src/a.ts"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects file source missing file_name",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "f1",
+            "kind": "file",
+            "title": "No filename",
+            "path": "docs/a.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects file source with code line_start",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "f1",
+            "kind": "file",
+            "title": "Line on file",
+            "file_name": "a.pdf",
+            "line_start": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects web source missing url",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "w1",
+            "kind": "web",
+            "title": "Web without url",
+            "site": "Example"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects web source with code path",
+      "valid": false,
+      "patch": {
+        "sources": [
+          {
+            "id": "w1",
+            "title": "Web with path",
+            "url": "https://example.test/doc",
+            "site": "Example",
+            "path": "src/a.ts"
+          }
+        ]
+      }
+    }
+  ]
+}

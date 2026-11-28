@@ -1,0 +1,108 @@
+{
+  "contract_version": "1.0",
+  "request_id": "req_list_chart_form_same_rows",
+  "actions": {
+    "allowed": [
+      {
+        "name": "save",
+        "label": "save",
+        "risk": "low",
+        "loading_behavior": "component",
+        "invokes_model": false,
+        "payload_schema": {
+          "type": "object",
+          "properties": {
+            "v": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "v"
+          ],
+          "additionalProperties": false
+        },
+        "payload_bindings": {
+          "v": {
+            "source": "data",
+            "path": "/items/0/value"
+          }
+        }
+      },
+      {
+        "name": "open",
+        "label": "open",
+        "risk": "low",
+        "loading_behavior": "component",
+        "invokes_model": false,
+        "payload_schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "id",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "payload_bindings": {
+          "id": {
+            "source": "item",
+            "path": "/id"
+          },
+          "value": {
+            "source": "item",
+            "path": "/value"
+          }
+        }
+      }
+    ],
+    "required": [
+      "save",
+      "open"
+    ]
+  },
+  "locale": "en",
+  "footprint": "narrow",
+  "state": "success",
+  "chrome": {
+    "frame": "none",
+    "section_dividers": "none",
+    "item_dividers": "none"
+  },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/base",
+      "version": "0.1"
+    },
+    "capabilities": []
+  },
+  "question": "Show the values and edit the first one.",
+  "data": {
+    "items": [
+      {
+        "id": "a",
+        "title": "A",
+        "meta": "m",
+        "value": 3,
+        "secret": "SECRET-r1",
+        "deep": {
+          "secret": "SECRET-d"
+        }
+      },
+      {
+        "id": "b",
+        "title": "B",
+        "value": 4,
+        "secret": "SECRET-r2"
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "counts": {
+    "authoring_guide": 1,
+    "compile_answer": 135,
+    "compile_answer_artifact": 79,
+    "compile_lpmdx": 81,
+    "compile_markdown": 4,
+    "compile_partial": 238
+  },
+  "dropped_for_size": {
+    "authoring_guide": 0,
+    "compile_answer": 1,
+    "compile_answer_artifact": 0,
+    "compile_lpmdx": 0,
+    "compile_markdown": 0,
+    "compile_partial": 8532
+  },
+  "max_corpus_bytes": 3000000,
+  "partial_budget_bytes": 1200000,
+  "python_packages": {
+    "markdown-it-py": "4.2.0",
+    "mdit-py-plugins": "0.6.1",
+    "pygments": "2.21.0"
+  },
+  "skipped": 3161,
+  "notes": "Goldens recorded from the Python answer compiler (generation/src/littlepress_generation/answer) by generation/scripts/export_answer_parity.py, which runs the Python answer tests and keeps the inputs of their calls; python_packages lists what it ran on. Whoever brings the TypeScript port up to date with the Python compiler regenerates them; Python PRs do not need to. Code-block tokens are pygments' and are not compared."
+}

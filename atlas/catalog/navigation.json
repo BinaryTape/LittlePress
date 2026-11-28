@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "atlas-navigation-scopes-v2",
+  "groups": [
+    {
+      "id": "flow",
+      "label": {
+        "en": "Flow Layout",
+        "zh": "流式布局"
+      }
+    }
+  ],
+  "destinations": [
+    {
+      "id": "all",
+      "label": {
+        "en": "All",
+        "zh": "全部"
+      },
+      "group": null
+    },
+    {
+      "id": "chat-widget",
+      "label": {
+        "en": "Chat Widget",
+        "zh": "对话组件"
+      },
+      "group": "flow",
+      "source": "flow/chat-widget/index.json"
+    },
+    {
+      "id": "chat-answer",
+      "label": {
+        "en": "LP-MDX",
+        "zh": "LP-MDX"
+      },
+      "group": "flow",
+      "source": "flow/chat-answer/index.json"
+    },
+    {
+      "id": "report",
+      "label": {
+        "en": "Report",
+        "zh": "报告"
+      },
+      "group": "flow",
+      "source": "flow/report/index.json"
+    }
+  ],
+  "componentTypes": [
+    {
+      "id": "controls",
+      "label": {
+        "en": "Controls",
+        "zh": "控件"
+      }
+    },
+    {
+      "id": "layout",
+      "label": {
+        "en": "Layout",
+        "zh": "布局"
+      }
+    },
+    {
+      "id": "typography",
+      "label": {
+        "en": "Typography",
+        "zh": "文字"
+      }
+    },
+    {
+      "id": "content",
+      "label": {
+        "en": "Content",
+        "zh": "内容"
+      }
+    },
+    {
+      "id": "blocks",
+      "label": {
+        "en": "Blocks",
+        "zh": "组合块"
+      }
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {chromium, webkit} from 'playwright';
+
+const base = process.argv[2] ?? 'http://127.0.0.1:48511/';
+const output = path.resolve(process.argv[3] ?? 'build/inline');
+fs.mkdirSync(output,{recursive:true});
+// Playwright's own Chromium unless LP_TEST_CHROME names another browser (never the user's Chrome by default).
+const chrome = process.env.LP_TEST_CHROME;
+const engine = process.argv[4] ?? 'chromium';
+assert.ok(['chromium','webkit'].includes(engine));
+const browser = await (engine==='webkit' ? webkit : chromium).launch({headless:true,...(engine==='chromium'&&chrome ?{executablePath:chrome}:{})});
+const page = await browser.newPage({viewport:{width:1440,height:1000}});
+const errors = [], consoleErrors = [], requests = [], checks = [];
+page.on('pageerror',error=>errors.push(String(error)));
+page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
+page.on('request',request=>requests.push(request.url()));
+try {
+  await page.goto(new URL('?inline',base).href);
+  await page.waitForFunction(()=>['ready','failed','fallback'].includes(globalThis.acceptance?.snapshot().statuses.at(-1)?.status));
+  const snapshot = await page.evaluate(()=>acceptance.snapshot());
+  assert.equal(snapshot.statuses.at(-1)?.status,'ready',JSON.stringify(snapshot.statuses));
+  checks.push('same-origin installed assets start without a bootstrap URL');
+  await page.frameLocator('iframe').getByRole('button',{name:'Device B',exact:true}).click();
+  await page.waitForFunction(()=>acceptance.snapshot().state.inputs.selectedDeviceId==='device-B');
+  checks.push('program output updates Host');
+  await page.getByLabel('Notes').fill('Keep my draft while the program changes');
+  await page.frameLocator('iframe').getByRole('button',{name:'Open selected device details',exact:true}).click();
+  await page.waitForFunction(()=>acceptance.snapshot().calls.length===1);
+  checks.push('registered Host action still executes');
+  const show = label => `(async()=>{let state=(await lp.ready()).state;let score=0;function draw(){lp.present({state_revision:state.revision,summary:${JSON.stringify(label)}+' '+score,primitives:[{type:'circle',x:70+score*10,y:70,radius:24,color:'accent'}],targets:[{id:'score',label:${JSON.stringify(label)},x:30,y:30,width:100,height:100,selected:false,movable:false}]})}lp.onInput(input=>{if(input.type==='activate'&&input.target_id==='score')score++;draw()});lp.onState(next=>{state=next;draw()});draw()})();`;
+  await page.evaluate(source=>acceptance.useSource(source),show('Catch the star'));
+  await page.waitForFunction(()=>acceptance.snapshot().statuses.at(-1)?.status==='ready');
+  const firstFrame = page.frames().find(item=>item.parentFrame());
+  const target = page.frameLocator('iframe').getByRole('button',{name:'Catch the star',exact:true});
+  await target.focus();
+  await target.press('Enter');
+  await page.frameLocator('iframe').getByRole('status').filter({hasText:'Catch the star 1'}).waitFor();
+  assert.equal(await target.evaluate(node=>document.activeElement===node),true);
+  checks.push('new source delivered in memory runs and supports keyboard activation');
+  await page.screenshot({path:path.join(output,'dynamic-program.png'),fullPage:true});
+  await page.evaluate(source=>acceptance.useSource(source),show('Catch two stars'));
+  await page.waitForFunction(()=>acceptance.snapshot().statuses.at(-1)?.status==='ready');
+  assert.equal(firstFrame.isDetached(),true);
+  assert.equal(page.frames().length,2);
+  await page.frameLocator('iframe').getByRole('button',{name:'Catch two stars',exact:true}).waitFor();
+  assert.equal(await page.getByLabel('Notes').inputValue(),'Keep my draft while the program changes');
+  checks.push('replacement removes the old frame and preserves Host draft');
+  const reads = await page.evaluate(()=>acceptance.snapshot().sourceReads);
+  await page.evaluate(()=>Promise.all([acceptance.retry(),acceptance.retry()]));
+  await page.waitForFunction(()=>acceptance.snapshot().statuses.at(-1)?.status==='ready');
+  assert.equal(await page.evaluate(()=>acceptance.snapshot().sourceReads),reads+1);
+  checks.push('parallel retry shares one execution attempt');
+  const isolation = show('Isolation').replace("let score=0;", "let score=0;if(typeof document!=='undefined'||typeof window!=='undefined'||typeof fetch!=='undefined'||typeof Worker!=='undefined')throw Error('browser globals exposed');");
+  await page.evaluate(source=>acceptance.useSource(source),isolation);
+  await page.waitForFunction(()=>acceptance.snapshot().statuses.at(-1)?.status==='ready');
+  await page.frameLocator('iframe').getByRole('button',{name:'Isolation',exact:true}).waitFor();
+  assert.equal(await page.locator('iframe').getAttribute('sandbox'),'allow-scripts');
+  checks.push('program stays in QuickJS without browser or network globals');
+  await page.evaluate(()=>acceptance.useSource("throw Error('private program error')"));
+  await page.waitForFunction(()=>acceptance.snapshot().statuses.at(-1)?.status==='failed');
+  assert.equal(await page.evaluate(()=>acceptance.snapshot().statuses.at(-1).code),'program_error');
+  assert.equal((await page.locator('body').innerText()).includes('private program error'),false);
+  await page.evaluate(source=>acceptance.useSource(source),show('Recovered game'));
+  await page.waitForFunction(()=>acceptance.snapshot().statuses.at(-1)?.status==='ready');
+  checks.push('failed program can be replaced without losing the Host');
+  await page.evaluate(()=>acceptance.tamper(true));
+  await page.waitForFunction(()=>acceptance.snapshot().statuses.at(-1)?.status==='failed');
+  assert.equal(await page.locator('iframe').count(),0);
+  await page.evaluate(()=>acceptance.tamper(false));
+  await page.waitForFunction(()=>acceptance.snapshot().statuses.at(-1)?.status==='ready');
+  checks.push('altered runtime is rejected before execution and can recover');
+  await page.evaluate(()=>acceptance.dispose());
+  assert.equal(await page.locator('iframe').count(),0);
+  assert.equal(await page.evaluate(()=>acceptance.snapshot().statuses.at(-1).status),'disposed');
+  assert.equal(requests.filter(url=>url.startsWith('http')&&new URL(url).origin!==new URL(base).origin).length,0);
+  checks.push('disposal removes execution and no other HTTP origin was requested');
+  const blocked = await browser.newPage();
+  try {
+    await blocked.route('**/?inline',async route=>{
+      const response = await route.fetch();
+      await route.fulfill({response,headers:{...response.headers(),'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'"}});
+    });
+    await blocked.goto(new URL('?inline',base).href);
+    await blocked.waitForFunction(()=>globalThis.acceptance?.snapshot().statuses.at(-1)?.status==='failed',null,{timeout:15000});
+    assert.equal(await blocked.evaluate(()=>acceptance.snapshot().statuses.at(-1).code),'first_frame_timeout');
+    await blocked.getByLabel('Notes').fill('The Host still works');
+    await blocked.getByRole('button',{name:'Retry',exact:true}).waitFor();
+    await blocked.screenshot({path:path.join(output,'csp-blocked.png'),fullPage:true});
+    checks.push('a restrictive parent CSP fails visibly and leaves Host controls usable');
+  } finally {await blocked.close();}
+} catch(error) {
+  errors.push(String(error));
+} finally {
+  await page.screenshot({path:path.join(output,'page.png'),fullPage:true});
+  const snapshot = await page.evaluate(()=>globalThis.acceptance?.snapshot()).catch(()=>null);
+  fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({engine,browser:browser.version(),checks,errors,consoleErrors,requests,snapshot},null,2));
+  console.log(JSON.stringify({checks,errors,consoleErrors,snapshot},null,2));
+  await browser.close();
+}
+if(errors.length) process.exitCode=1;

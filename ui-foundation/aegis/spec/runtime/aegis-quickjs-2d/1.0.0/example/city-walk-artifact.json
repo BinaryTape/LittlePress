@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "city-walk",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-2d",
+    "version": "1.0.0",
+    "manifest_sha256": "0c5cade7ce75f42faefbae8328fa234cc88cf83fa2a60f61d765eb61819763f1"
+  },
+  "source": {
+    "asset_key": "city-walk.js",
+    "media_type": "text/javascript",
+    "size_bytes": 4444,
+    "sha256": "ca2b49d3682cdf67db0557b5444563fc0e88de6a203c310666a067bebe6b5255"
+  },
+  "dependencies": [],
+  "inputs": {
+    "places": {
+      "type": "json",
+      "nullable": false
+    },
+    "selectedPlaceId": {
+      "type": "string",
+      "nullable": true
+    },
+    "itinerary": {
+      "type": "json",
+      "nullable": false
+    }
+  },
+  "outputs": {
+    "selectedPlaceId": {
+      "type": "string",
+      "nullable": true
+    }
+  },
+  "required_actions": [
+    "place.plan"
+  ],
+  "client_effects": [],
+  "fallback": {
+    "text": "The route is unavailable. Your itinerary is still here. / 路线暂不可用，行程仍然保留。"
+  }
+}

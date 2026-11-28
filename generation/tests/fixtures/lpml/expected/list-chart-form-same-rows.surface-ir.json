@@ -1,0 +1,138 @@
+{
+  "contract_version": "1.0",
+  "surface_id": "surface.req_list_chart_form_same_rows",
+  "catalog": {
+    "id": "https://littlepress.ai/catalogs/base",
+    "version": "0.1"
+  },
+  "renderer_hints": {
+    "footprint": "narrow",
+    "frame": "none",
+    "sectionDividers": "none",
+    "itemDividers": "none",
+    "locale": "en",
+    "widgetState": "success"
+  },
+  "components": [
+    {
+      "id": "root",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "md",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": [
+        "form_01",
+        "result_list_03",
+        "chart_04"
+      ]
+    },
+    {
+      "id": "form_01",
+      "component": "lp.form",
+      "children": [
+        "input_02"
+      ],
+      "submitLabel": "Save",
+      "submitAction": {
+        "event": {
+          "name": "save",
+          "context": {
+            "v": {
+              "path": "/data/v1/0/value"
+            }
+          }
+        }
+      },
+      "disabled": false
+    },
+    {
+      "id": "input_02",
+      "component": "lp.input-field",
+      "fieldId": "v0",
+      "value": {
+        "path": "/data/v1/0/value"
+      },
+      "valuePath": "/data/v1/0/value",
+      "inputType": "number",
+      "validation": "number",
+      "required": false,
+      "label": "V"
+    },
+    {
+      "id": "result_list_03_item",
+      "component": "lp.list-row",
+      "itemId": {
+        "path": "id"
+      },
+      "title": {
+        "path": "title"
+      },
+      "subtitle": {
+        "path": "meta"
+      },
+      "tapAction": {
+        "event": {
+          "name": "open",
+          "context": {
+            "id": {
+              "path": "id"
+            },
+            "value": {
+              "path": "value"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "result_list_03",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "xs",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": {
+        "componentId": "result_list_03_item",
+        "path": "/data/v1"
+      }
+    },
+    {
+      "id": "chart_04",
+      "component": "lp.chart-elements",
+      "values": {
+        "path": "/data/v1"
+      },
+      "summary": "Data chart",
+      "accessibility": {
+        "label": "Data chart"
+      }
+    }
+  ],
+  "data_model": {
+    "data": {
+      "v1": [
+        {
+          "id": "a",
+          "meta": "m",
+          "title": "A",
+          "value": 3
+        },
+        {
+          "id": "b",
+          "title": "B",
+          "value": 4
+        }
+      ]
+    },
+    "runtimeState": {
+      "widgetState": "success"
+    }
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

@@ -1,0 +1,258 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.189623cd8ae6c91c8e5b65d279e84dc5e9f45604d0fb6ccee12be169be1e78a4",
+  "request_id": "saved.request.189623cd8ae6c91c8e5b65d279e84dc5e9f45604d0fb6ccee12be169be1e78a4",
+  "run_id": "saved.run.189623cd8ae6c91c8e5b65d279e84dc5e9f45604d0fb6ccee12be169be1e78a4",
+  "surface_id": "widget.medical-appointment.94a4e40bfe",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.medical-appointment.94a4e40bfe",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Three clinic appointments are available",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "chip_06",
+              "text_07",
+              "result_list_08",
+              "card_09"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_06",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "info",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_07",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_08_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "id"
+            },
+            "title": {
+              "path": "title"
+            },
+            "subtitle": {
+              "path": "meta"
+            },
+            "leadingIcon": {
+              "path": "icon"
+            },
+            "tapAction": {
+              "event": {
+                "name": "clinic.slot.select",
+                "context": {
+                  "item_id": {
+                    "path": "id"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "medical-appointment"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_08",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_08_item",
+              "path": "/data/v4"
+            }
+          },
+          {
+            "id": "card_09",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "compact",
+            "children": [
+              "text_10"
+            ]
+          },
+          {
+            "id": "text_10",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v5"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Flu vaccination · within 4 km",
+            "v1": "Three clinic appointments are available",
+            "v2": "Not booked",
+            "v3": "All listed clinics accept adults; eligibility is checked again by the provider.",
+            "v4": [
+              {
+                "icon": "hospital",
+                "id": "clinic_slot_novena_0915",
+                "meta": "Thu 09:15 · 1.2 km",
+                "title": "Novena Medical Centre"
+              },
+              {
+                "icon": "hospital",
+                "id": "clinic_slot_orchard_1140",
+                "meta": "Thu 11:40 · 2.1 km",
+                "title": "Orchard Family Clinic"
+              },
+              {
+                "icon": "hospital",
+                "id": "clinic_slot_tanglin_1620",
+                "meta": "Fri 16:20 · 3.8 km",
+                "title": "Tanglin Health"
+              }
+            ],
+            "v5": "This is availability, not medical advice. The clinic confirms eligibility and booking."
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "medical-appointment"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

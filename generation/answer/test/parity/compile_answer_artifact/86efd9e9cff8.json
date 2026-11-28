@@ -1,0 +1,549 @@
+{
+  "entry": "compile_answer_artifact",
+  "expected": {
+    "ok": {
+      "artifact_id": "answer.035b9d42c626fb0d89b77fc933b7def3",
+      "authoring": {
+        "id": "littlepress.answer-lp-mdx",
+        "version": "0.1"
+      },
+      "catalog": {
+        "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "version": "1.0.0"
+      },
+      "contract_version": "1.0",
+      "diagnostics": [
+        {
+          "code": "unknown_tag",
+          "message": "line 28, column 1: <widget> is not an LP-MDX tag; its text is shown instead",
+          "path": "/answer"
+        }
+      ],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2",
+                  "b3",
+                  "b4",
+                  "b5",
+                  "b6",
+                  "b7",
+                  "b8",
+                  "b9",
+                  "b10",
+                  "b11",
+                  "b12"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Two plans"
+                  }
+                ],
+                "headingLevel": 1,
+                "id": "b1",
+                "role": "title"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Plan A is "
+                  },
+                  {
+                    "marks": [
+                      "bold"
+                    ],
+                    "text": "cheaper"
+                  },
+                  {
+                    "text": "; see "
+                  },
+                  {
+                    "action": {
+                      "functionCall": {
+                        "args": {
+                          "url": "https://example.com/plans"
+                        },
+                        "call": "openUrl"
+                      }
+                    },
+                    "text": "the "
+                  },
+                  {
+                    "action": {
+                      "functionCall": {
+                        "args": {
+                          "url": "https://example.com/plans"
+                        },
+                        "call": "openUrl"
+                      }
+                    },
+                    "marks": [
+                      "italic"
+                    ],
+                    "text": "full"
+                  },
+                  {
+                    "action": {
+                      "functionCall": {
+                        "args": {
+                          "url": "https://example.com/plans"
+                        },
+                        "call": "openUrl"
+                      }
+                    },
+                    "text": " terms"
+                  },
+                  {
+                    "text": "."
+                  }
+                ],
+                "id": "b2",
+                "role": "body"
+              },
+              {
+                "children": [
+                  "b3.h1",
+                  "b3.p1",
+                  "b3.s1",
+                  "b3.u1"
+                ],
+                "component": "LPCard_Default",
+                "id": "b3",
+                "padding": "spacious",
+                "tone": "tonal"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Plan A"
+                  }
+                ],
+                "headingLevel": 1,
+                "id": "b3.h1",
+                "role": "title"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Fixed monthly payment of "
+                  },
+                  {
+                    "marks": [
+                      "bold"
+                    ],
+                    "text": "$3,416"
+                  },
+                  {
+                    "text": "."
+                  }
+                ],
+                "id": "b3.p1",
+                "role": "body"
+              },
+              {
+                "align": "center",
+                "axis": "horizontal",
+                "children": [
+                  "b3.s1.x1",
+                  "b3.s1.n1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "sm",
+                "id": "b3.s1",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPChip_Default",
+                "id": "b3.s1.x1",
+                "label": "Recommended",
+                "tone": "positive"
+              },
+              {
+                "component": "LPIcon_Default",
+                "decorative": true,
+                "id": "b3.s1.n1",
+                "name": "circle-check",
+                "size": "md",
+                "tone": "positive"
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "b3.u1",
+                "intent": "accent",
+                "label": "Choose Plan A",
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "medium"
+                      },
+                      "id": "A",
+                      "qty": 1
+                    },
+                    "name": "confirm_order"
+                  }
+                }
+              },
+              {
+                "children": [
+                  "b4.k1",
+                  "b4.k2"
+                ],
+                "columns": 2,
+                "component": "LPGrid_Default",
+                "gap": "md",
+                "id": "b4",
+                "minItemWidth": "medium"
+              },
+              {
+                "children": [
+                  "b4.k1.p1",
+                  "b4.k1.p2"
+                ],
+                "component": "LPCard_Default",
+                "id": "b4.k1",
+                "padding": "standard",
+                "tone": "default"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Rate"
+                  }
+                ],
+                "id": "b4.k1.p1",
+                "role": "caption"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "3.1%"
+                  }
+                ],
+                "id": "b4.k1.p2",
+                "role": "heading"
+              },
+              {
+                "children": [
+                  "b4.k2.p1",
+                  "b4.k2.p2"
+                ],
+                "component": "LPCard_Default",
+                "id": "b4.k2",
+                "padding": "standard",
+                "tone": "default"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Term"
+                  }
+                ],
+                "id": "b4.k2.p1",
+                "role": "caption"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "30 years"
+                  }
+                ],
+                "id": "b4.k2.p2",
+                "role": "heading"
+              },
+              {
+                "children": [
+                  "b5.i1",
+                  "b5.i2"
+                ],
+                "component": "LPList_Default",
+                "id": "b5",
+                "ordered": true,
+                "start": 1
+              },
+              {
+                "children": [
+                  "b5.i1.p1"
+                ],
+                "component": "LPListItem_Default",
+                "id": "b5.i1"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Check your income"
+                  }
+                ],
+                "id": "b5.i1.p1",
+                "role": "body"
+              },
+              {
+                "checked": true,
+                "children": [
+                  "b5.i2.p1"
+                ],
+                "component": "LPListItem_Default",
+                "id": "b5.i2"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Sign the form"
+                  }
+                ],
+                "id": "b5.i2.p1",
+                "role": "body"
+              },
+              {
+                "columns": [
+                  {
+                    "align": "start"
+                  },
+                  {
+                    "align": "start"
+                  }
+                ],
+                "component": "LPTable_Default",
+                "header": [
+                  [
+                    {
+                      "content": [
+                        {
+                          "text": "Plan"
+                        }
+                      ]
+                    },
+                    {
+                      "content": [
+                        {
+                          "text": "Interest"
+                        }
+                      ]
+                    }
+                  ]
+                ],
+                "id": "b6",
+                "rows": [
+                  [
+                    {
+                      "content": [
+                        {
+                          "text": "A"
+                        }
+                      ]
+                    },
+                    {
+                      "content": [
+                        {
+                          "text": "$429,860"
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    {
+                      "colSpan": 2,
+                      "content": [
+                        {
+                          "text": "Rates as of today"
+                        }
+                      ]
+                    }
+                  ]
+                ]
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "An unknown tag keeps its words."
+                  }
+                ],
+                "id": "b7",
+                "role": "body"
+              },
+              {
+                "alt": "Payment chart",
+                "component": "LPImage_Default",
+                "id": "b8",
+                "ratio": "wide",
+                "source": {
+                  "path": "/answer/images/b8"
+                }
+              },
+              {
+                "component": "LPDivider_Default",
+                "emphasis": "normal",
+                "id": "b9"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "marks": [
+                      "code"
+                    ],
+                    "text": "<card>"
+                  },
+                  {
+                    "text": " in code and <card> escaped stay text."
+                  }
+                ],
+                "id": "b10",
+                "role": "body"
+              },
+              {
+                "code": "<card>inside a fence</card>\n",
+                "component": "LPCodeBlock_Default",
+                "id": "b11",
+                "language": "html",
+                "tokens": [
+                  {
+                    "kind": "punctuation",
+                    "text": "<"
+                  },
+                  {
+                    "kind": "variable",
+                    "text": "card"
+                  },
+                  {
+                    "kind": "punctuation",
+                    "text": ">"
+                  },
+                  {
+                    "kind": "plain",
+                    "text": "inside a fence"
+                  },
+                  {
+                    "kind": "punctuation",
+                    "text": "</"
+                  },
+                  {
+                    "kind": "variable",
+                    "text": "card"
+                  },
+                  {
+                    "kind": "punctuation",
+                    "text": ">"
+                  },
+                  {
+                    "kind": "plain",
+                    "text": "\n"
+                  }
+                ]
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "That is all."
+                  }
+                ],
+                "id": "b12",
+                "role": "body"
+              }
+            ],
+            "dataModel": {
+              "answer": {
+                "images": {
+                  "b8": "https://example.com/chart.png"
+                }
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "ans_1"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "protocol": {
+        "media_type": "application/a2ui+json",
+        "schema": "agent_to_renderer",
+        "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+        "version": "v1.0"
+      },
+      "request_id": "req_1",
+      "revision": 1,
+      "run_id": "compile.035b9d42c626fb0d89b77fc933b7def3",
+      "source": {
+        "id": "littlepress.answer-compiler",
+        "version": "0.1"
+      },
+      "surface_id": "ans_1"
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      }
+    ],
+    "answer": "# Two plans\n\nPlan A is **cheaper**; see <Link url=\"https://example.com/plans\">the <italic>full</italic> terms</Link>.\n\n<card padding=\"lg\" background=\"muted\">\n  <title size=\"lg\">Plan A</title>\n  <text>Fixed monthly payment of <bold>$3,416</bold>.</text>\n  <row gap=\"sm\"><badge color=\"success\">Recommended</badge><icon name=\"circle-check\" color=\"positive\"/></row>\n  <button action=\"confirm_order\" payload='{\"id\": \"A\", \"qty\": 1}' intent=\"accent\">Choose Plan A</button>\n</card>\n\n<grid columns=\"2\">\n  <card><caption>Rate</caption><text size=\"lg\">3.1%</text></card>\n  <card><caption>Term</caption><text size=\"lg\">30 years</text></card>\n</grid>\n\n<list ordered>\n  <list-item>Check your income</list-item>\n  <list-item checked=\"true\">Sign the form</list-item>\n</list>\n\n<table>\n  <table-row header><table-cell>Plan</table-cell><table-cell>Interest</table-cell></table-row>\n  <table-row><table-cell>A</table-cell><table-cell>$429,860</table-cell></table-row>\n  <table-row><table-cell colSpan=\"2\">Rates as of today</table-cell></table-row>\n</table>\n\n<widget>An unknown tag keeps its words.</widget>\n\n<image src=\"https://example.com/chart.png\" alt=\"Payment chart\" ratio=\"wide\"/>\n\n<divider/>\n\n`<card>` in code and \\<card> escaped stay text.\n\n```html\n<card>inside a fence</card>\n```\n\nThat is all.\n",
+    "contract_version": "1.0",
+    "data": {
+      "insecure": "http://example.com/a.png",
+      "plans": [
+        {
+          "chart": "https://example.com/chart.png",
+          "name": "A"
+        }
+      ]
+    },
+    "done": true,
+    "format": "lp-mdx",
+    "locale": "en-US",
+    "request_id": "req_1",
+    "revision": 1,
+    "surface_id": "ans_1",
+    "widget": null
+  }
+}

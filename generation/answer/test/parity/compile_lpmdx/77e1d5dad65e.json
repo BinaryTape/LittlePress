@@ -1,0 +1,41 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Files:"
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {
+      "files": [
+        {
+          "id": "f1",
+          "kind": "doc",
+          "name": "README.md"
+        }
+      ]
+    },
+    "final": false,
+    "text": "Files:\n\n<file-list data=\"/data/fil"
+  }
+}

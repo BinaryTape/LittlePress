@@ -1,0 +1,1673 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://littlepress.ai/schemas/foundation-contracts-v0.1.json",
+  "title": "LittlePress UI Foundation contracts v0.1",
+  "$defs": {
+    "ActionCancelled": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "cancelled",
+          "enum": [
+            "cancelled"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "ActionCancelled",
+      "type": "object"
+    },
+    "ActionEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "1.0",
+          "enum": [
+            "1.0"
+          ],
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "invocation_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Invocation Id",
+          "type": "string"
+        },
+        "action_name": {
+          "pattern": "^[a-z][a-z0-9_.-]{0,119}$",
+          "title": "Action Name",
+          "type": "string"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "surface_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Surface Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "item_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item Id"
+        },
+        "payload": {
+          "title": "Payload",
+          "type": "object"
+        }
+      },
+      "required": [
+        "contract_version",
+        "invocation_id",
+        "action_name",
+        "request_id",
+        "run_id",
+        "surface_id",
+        "revision",
+        "payload"
+      ],
+      "title": "ActionEvent",
+      "type": "object"
+    },
+    "ActionFailed": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "failed",
+          "enum": [
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "code": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "message",
+        "retryable"
+      ],
+      "title": "ActionFailed",
+      "type": "object"
+    },
+    "ActionOutcome": {
+      "description": "Only the executor can confirm failure or cancellation after taking over.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ActionSucceeded"
+        },
+        {
+          "$ref": "#/$defs/ActionFailed"
+        },
+        {
+          "$ref": "#/$defs/ActionCancelled"
+        },
+        {
+          "$ref": "#/$defs/ActionUnknown"
+        }
+      ],
+      "title": "ActionOutcome"
+    },
+    "ActionPayloadBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "data",
+            "item"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "path"
+      ],
+      "title": "ActionPayloadBinding",
+      "type": "object"
+    },
+    "ActionSucceeded": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "succeeded",
+          "enum": [
+            "succeeded"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "message"
+      ],
+      "title": "ActionSucceeded",
+      "type": "object"
+    },
+    "ActionUnknown": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "unknown",
+          "enum": [
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "ActionUnknown",
+      "type": "object"
+    },
+    "AnswerAction": {
+      "additionalProperties": false,
+      "description": "A Host action an LP-MDX answer may name on a button.\n\nThe same fields as a Widget's ``HostAction`` without ``label`` and ``payload_bindings``: in\nan answer the button's text is its label, and the tag writes the payload as a literal,\nwhich the compiler checks against ``payload_schema`` before the button is drawn. The Host\nstill validates every event it receives.",
+      "properties": {
+        "name": {
+          "pattern": "^[a-z][a-z0-9_.-]{0,119}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "risk": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Risk",
+          "type": "string"
+        },
+        "loading_behavior": {
+          "enum": [
+            "none",
+            "component",
+            "container",
+            "surface"
+          ],
+          "title": "Loading Behavior",
+          "type": "string"
+        },
+        "invokes_model": {
+          "title": "Invokes Model",
+          "type": "boolean"
+        },
+        "payload_schema": {
+          "title": "Payload Schema",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "risk",
+        "loading_behavior",
+        "invokes_model",
+        "payload_schema"
+      ],
+      "title": "AnswerAction",
+      "type": "object"
+    },
+    "AnswerCompileRequest": {
+      "additionalProperties": false,
+      "description": "Compile the answer written so far into one whole-answer surface.\n\nStateless: ``answer`` is the whole text so far, so any request can be replayed on its own.\n``revision`` grows with every request for one ``surface_id`` and comes back on the artifact;\n``done`` is true only once the model has finished. ``widget`` is used only when ``done``.\n\n``format`` says how ``answer`` is written: ``markdown`` (CommonMark and GFM) or ``lp-mdx``\n(the same Markdown plus LittlePress component tags). ``actions``, ``data`` and ``exports``\nare read only for ``lp-mdx``: the Host actions its buttons and forms may name, and the\nHost's JSON, the only place an image address or chart rows may come from. Controls, local\nactions and ``visible`` name paths in it as ``/data/<key>…``; each top-level key the answer\nuses is copied into the surface's data model, and the rest of ``data`` is not. ``exports``\nlists the ``/data/`` paths the Host lets the reader save as a file: a ``<download>`` tag\ndraws a button only for a path in it or below one, which reading a path does not allow.",
+      "properties": {
+        "contract_version": {
+          "const": "1.0",
+          "enum": [
+            "1.0"
+          ],
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "surface_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Surface Id",
+          "type": "string"
+        },
+        "revision": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "answer": {
+          "title": "Answer",
+          "type": "string"
+        },
+        "done": {
+          "title": "Done",
+          "type": "boolean"
+        },
+        "locale": {
+          "maxLength": 32,
+          "minLength": 2,
+          "title": "Locale",
+          "type": "string"
+        },
+        "widget": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SurfaceArtifact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "format": {
+          "default": "markdown",
+          "enum": [
+            "markdown",
+            "lp-mdx"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "actions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/AnswerAction"
+              },
+              "maxItems": 16,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actions"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data"
+        },
+        "exports": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 512,
+                "pattern": "^/data(?:/(?:[^/~]|~[01])+)+$",
+                "type": "string"
+              },
+              "maxItems": 16,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exports"
+        },
+        "sources": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/AnswerSource"
+              },
+              "maxItems": 64,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sources"
+        },
+        "entities": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/AnswerEntity"
+              },
+              "maxItems": 64,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entities"
+        }
+      },
+      "required": [
+        "contract_version",
+        "request_id",
+        "surface_id",
+        "revision",
+        "answer",
+        "done",
+        "locale"
+      ],
+      "title": "AnswerCompileRequest",
+      "type": "object"
+    },
+    "AnswerEntity": {
+      "additionalProperties": false,
+      "description": "A Host-supplied entity an LP-MDX ``<entity>`` tag may reference by ``id``.",
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "category": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Category",
+          "type": "string"
+        },
+        "image_url": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image Url"
+        },
+        "subtitle": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subtitle"
+        },
+        "fields": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/AnswerEntityField"
+              },
+              "maxItems": 12,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fields"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category"
+      ],
+      "title": "AnswerEntity",
+      "type": "object"
+    },
+    "AnswerEntityField": {
+      "additionalProperties": false,
+      "description": "One key-value attribute shown inside an entity card.",
+      "properties": {
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "AnswerEntityField",
+      "type": "object"
+    },
+    "AnswerSource": {
+      "additionalProperties": false,
+      "description": "A Host-supplied grounding source an LP-MDX ``<cite>`` tag may reference by ``id``.",
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "default": "web",
+          "enum": [
+            "web",
+            "code",
+            "file"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "site": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Site"
+        },
+        "favicon_url": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Favicon Url"
+        },
+        "excerpt": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Excerpt"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "maxLength": 400,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Path"
+        },
+        "line_start": {
+          "anyOf": [
+            {
+              "maximum": 1000000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Start"
+        },
+        "line_end": {
+          "anyOf": [
+            {
+              "maximum": 1000000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line End"
+        },
+        "preview": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preview"
+        },
+        "preview_start_line": {
+          "anyOf": [
+            {
+              "maximum": 1000000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preview Start Line"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "File Name"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "title": "AnswerSource",
+      "type": "object"
+    },
+    "ArtifactSource": {
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_.-]{0,119}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "title": "ArtifactSource",
+      "type": "object"
+    },
+    "AuthoringDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "#/$defs/AuthoringFormat"
+        },
+        "root": {
+          "$ref": "#/$defs/AuthoringNode"
+        }
+      },
+      "required": [
+        "format",
+        "root"
+      ],
+      "title": "AuthoringDocument",
+      "type": "object"
+    },
+    "AuthoringFormat": {
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_.-]{0,119}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "title": "AuthoringFormat",
+      "type": "object"
+    },
+    "AuthoringNode": {
+      "additionalProperties": false,
+      "properties": {
+        "tag": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Tag",
+          "type": "string"
+        },
+        "attributes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "maxProperties": 16,
+          "title": "Attributes",
+          "type": "object"
+        },
+        "children": {
+          "items": {
+            "$ref": "#/$defs/AuthoringNode"
+          },
+          "title": "Children",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tag",
+        "attributes",
+        "children"
+      ],
+      "title": "AuthoringNode",
+      "type": "object"
+    },
+    "CatalogComponent": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-z][a-z0-9_.-]{0,119}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "wire_name": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "title": "Wire Name",
+          "type": "string"
+        },
+        "props_schema": {
+          "title": "Props Schema",
+          "type": "object"
+        },
+        "capabilities": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "fallback": {
+          "enum": [
+            "hide",
+            "replace_with_text",
+            "fail_surface"
+          ],
+          "title": "Fallback",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "wire_name",
+        "props_schema",
+        "capabilities",
+        "fallback"
+      ],
+      "title": "CatalogComponent",
+      "type": "object"
+    },
+    "CatalogManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "1.0",
+          "enum": [
+            "1.0"
+          ],
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "catalog": {
+          "$ref": "#/$defs/CatalogReference"
+        },
+        "protocol": {
+          "const": "a2ui",
+          "enum": [
+            "a2ui"
+          ],
+          "title": "Protocol",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": "1.0",
+          "enum": [
+            "1.0"
+          ],
+          "title": "Protocol Version",
+          "type": "string"
+        },
+        "components": {
+          "items": {
+            "$ref": "#/$defs/CatalogComponent"
+          },
+          "minItems": 1,
+          "title": "Components",
+          "type": "array"
+        },
+        "extends": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatalogReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "contract_version",
+        "catalog",
+        "protocol",
+        "protocol_version",
+        "components"
+      ],
+      "title": "CatalogManifest",
+      "type": "object"
+    },
+    "CatalogReference": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "title": "CatalogReference",
+      "type": "object"
+    },
+    "GenerateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "1.0",
+          "enum": [
+            "1.0"
+          ],
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "question": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        },
+        "answer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Answer"
+        },
+        "data": {
+          "default": null,
+          "title": "Data"
+        },
+        "instructions": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Instructions"
+        },
+        "actions": {
+          "$ref": "#/$defs/HostActions"
+        },
+        "locale": {
+          "maxLength": 32,
+          "minLength": 2,
+          "title": "Locale",
+          "type": "string"
+        },
+        "footprint": {
+          "enum": [
+            "narrow",
+            "medium",
+            "wide"
+          ],
+          "title": "Footprint",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "loading",
+            "success",
+            "empty",
+            "error",
+            "approval"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "chrome": {
+          "$ref": "#/$defs/RootChrome"
+        },
+        "render_target": {
+          "$ref": "#/$defs/RenderTarget"
+        }
+      },
+      "required": [
+        "contract_version",
+        "request_id",
+        "question",
+        "actions",
+        "locale",
+        "footprint",
+        "state",
+        "chrome",
+        "render_target"
+      ],
+      "title": "GenerateRequest",
+      "type": "object"
+    },
+    "GenerationError": {
+      "properties": {
+        "code": {
+          "enum": [
+            "validation",
+            "unsupported",
+            "auth",
+            "quota",
+            "timeout",
+            "provider",
+            "cancelled",
+            "internal"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "retry_after_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retry After Ms"
+        },
+        "details": {
+          "items": {
+            "$ref": "#/$defs/GenerationErrorDetail"
+          },
+          "maxItems": 32,
+          "title": "Details",
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "title": "GenerationError",
+      "type": "object"
+    },
+    "GenerationErrorDetail": {
+      "description": "One specific reason a generation was refused, or one compiler note, in a shape a host can act on.\n\n`message` alone tells a person what went wrong; it does not tell a program where to\nlook. These carry the compiler's own verdict: a stable `code`, and the `path` into the\nrequest or the data that the rule was judging. A host can surface the path to whoever\nowns that field instead of asking them to read a sentence.\n\n`code` is a stable identifier, not an internal exception name: the same codes appear in\nthe Foundation compiler, so a Lite integration and a Cloud one read the\nsame vocabulary. Nothing here carries an exception object, a stack trace, an internal\npath, or any of the caller's own data.",
+      "properties": {
+        "code": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "path": {
+          "default": "",
+          "title": "Path",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "GenerationErrorDetail",
+      "type": "object"
+    },
+    "GenerationEvent": {
+      "properties": {
+        "contract_version": {
+          "const": "1.0",
+          "enum": [
+            "1.0"
+          ],
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "event": {
+          "enum": [
+            "started",
+            "progress",
+            "surface",
+            "completed",
+            "failed",
+            "cancelled"
+          ],
+          "title": "Event",
+          "type": "string"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "stage": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Stage",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "artifact": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SurfaceArtifact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GenerationError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "contract_version",
+        "event",
+        "request_id",
+        "run_id",
+        "sequence",
+        "stage"
+      ],
+      "title": "GenerationEvent",
+      "type": "object"
+    },
+    "HostAction": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-z][a-z0-9_.-]{0,119}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "risk": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Risk",
+          "type": "string"
+        },
+        "loading_behavior": {
+          "enum": [
+            "none",
+            "component",
+            "container",
+            "surface"
+          ],
+          "title": "Loading Behavior",
+          "type": "string"
+        },
+        "invokes_model": {
+          "title": "Invokes Model",
+          "type": "boolean"
+        },
+        "payload_schema": {
+          "title": "Payload Schema",
+          "type": "object"
+        },
+        "payload_bindings": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ActionPayloadBinding"
+          },
+          "maxProperties": 16,
+          "title": "Payload Bindings",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "label",
+        "risk",
+        "loading_behavior",
+        "invokes_model",
+        "payload_schema",
+        "payload_bindings"
+      ],
+      "title": "HostAction",
+      "type": "object"
+    },
+    "HostActions": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed": {
+          "items": {
+            "$ref": "#/$defs/HostAction"
+          },
+          "maxItems": 8,
+          "title": "Allowed",
+          "type": "array"
+        },
+        "required": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Required",
+          "type": "array"
+        }
+      },
+      "required": [
+        "allowed",
+        "required"
+      ],
+      "title": "HostActions",
+      "type": "object"
+    },
+    "ProtocolDescriptor": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": "v1.0",
+          "enum": [
+            "v1.0"
+          ],
+          "title": "Version",
+          "type": "string"
+        },
+        "schema": {
+          "const": "agent_to_renderer",
+          "enum": [
+            "agent_to_renderer"
+          ],
+          "title": "Schema",
+          "type": "string"
+        },
+        "schema_commit": {
+          "const": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "enum": [
+            "05437cb7283a5f6e09eec4c4cd627d3f88072e48"
+          ],
+          "title": "Schema Commit",
+          "type": "string"
+        },
+        "media_type": {
+          "const": "application/a2ui+json",
+          "enum": [
+            "application/a2ui+json"
+          ],
+          "title": "Media Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "schema",
+        "schema_commit",
+        "media_type"
+      ],
+      "title": "ProtocolDescriptor",
+      "type": "object"
+    },
+    "RenderTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": "a2ui",
+          "enum": [
+            "a2ui"
+          ],
+          "title": "Protocol",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": "1.0",
+          "enum": [
+            "1.0"
+          ],
+          "title": "Protocol Version",
+          "type": "string"
+        },
+        "catalog": {
+          "$ref": "#/$defs/CatalogReference"
+        },
+        "capabilities": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Capabilities",
+          "type": "array"
+        }
+      },
+      "required": [
+        "protocol",
+        "protocol_version",
+        "catalog",
+        "capabilities"
+      ],
+      "title": "RenderTarget",
+      "type": "object"
+    },
+    "RootChrome": {
+      "additionalProperties": false,
+      "properties": {
+        "frame": {
+          "enum": [
+            "card",
+            "none"
+          ],
+          "title": "Frame",
+          "type": "string"
+        },
+        "section_dividers": {
+          "enum": [
+            "none",
+            "subtle",
+            "strong"
+          ],
+          "title": "Section Dividers",
+          "type": "string"
+        },
+        "item_dividers": {
+          "enum": [
+            "none",
+            "inset",
+            "full"
+          ],
+          "title": "Item Dividers",
+          "type": "string"
+        }
+      },
+      "required": [
+        "frame",
+        "section_dividers",
+        "item_dividers"
+      ],
+      "title": "RootChrome",
+      "type": "object"
+    },
+    "ScriptAsset": {
+      "description": "The compiled program of one LP-MDX script block, for the Host to keep with the answer.\n\n``asset_key``, ``media_type``, ``size_bytes`` and ``sha256`` equal the ``source`` of the\n``LPAegisBlock_Default`` artifact that runs it; ``content_base64`` is the program itself. The\nHost stores it with the message and serves it back to the renderer through its Aegis asset\nloader, by ``asset_key``; the renderer checks size and hash before anything runs.",
+      "properties": {
+        "asset_key": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$",
+          "title": "Asset Key",
+          "type": "string"
+        },
+        "media_type": {
+          "const": "text/javascript",
+          "enum": [
+            "text/javascript"
+          ],
+          "title": "Media Type",
+          "type": "string"
+        },
+        "size_bytes": {
+          "maximum": 1048576,
+          "minimum": 1,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "content_base64": {
+          "maxLength": 1398104,
+          "minLength": 4,
+          "title": "Content Base64",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_key",
+        "media_type",
+        "size_bytes",
+        "sha256",
+        "content_base64"
+      ],
+      "title": "ScriptAsset",
+      "type": "object"
+    },
+    "SurfaceArtifact": {
+      "properties": {
+        "contract_version": {
+          "const": "1.0",
+          "enum": [
+            "1.0"
+          ],
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "artifact_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "request_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "surface_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Surface Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "protocol": {
+          "$ref": "#/$defs/ProtocolDescriptor"
+        },
+        "catalog": {
+          "$ref": "#/$defs/CatalogReference"
+        },
+        "messages": {
+          "items": {
+            "type": "object"
+          },
+          "minItems": 1,
+          "title": "Messages",
+          "type": "array"
+        },
+        "source": {
+          "$ref": "#/$defs/ArtifactSource"
+        },
+        "authoring": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuthoringFormat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "diagnostics": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/GenerationErrorDetail"
+              },
+              "maxItems": 32,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diagnostics"
+        },
+        "scripts": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ScriptAsset"
+              },
+              "maxItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scripts"
+        }
+      },
+      "required": [
+        "contract_version",
+        "artifact_id",
+        "request_id",
+        "run_id",
+        "surface_id",
+        "revision",
+        "protocol",
+        "catalog",
+        "messages",
+        "source"
+      ],
+      "title": "SurfaceArtifact",
+      "type": "object"
+    },
+    "SurfaceIR": {
+      "additionalProperties": false,
+      "properties": {
+        "contract_version": {
+          "const": "1.0",
+          "enum": [
+            "1.0"
+          ],
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "surface_id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Surface Id",
+          "type": "string"
+        },
+        "catalog": {
+          "$ref": "#/$defs/CatalogReference"
+        },
+        "renderer_hints": {
+          "title": "Renderer Hints",
+          "type": "object"
+        },
+        "components": {
+          "items": {
+            "type": "object"
+          },
+          "minItems": 1,
+          "title": "Components",
+          "type": "array"
+        },
+        "data_model": {
+          "title": "Data Model",
+          "type": "object"
+        },
+        "authoring": {
+          "$ref": "#/$defs/AuthoringFormat"
+        }
+      },
+      "required": [
+        "contract_version",
+        "surface_id",
+        "catalog",
+        "renderer_hints",
+        "components",
+        "data_model",
+        "authoring"
+      ],
+      "title": "SurfaceIR",
+      "type": "object"
+    },
+    "SurfaceUpdate": {
+      "additionalProperties": false,
+      "description": "The changes from one revision of a surface to the next, for an app that already holds it.\n\nA Host computes it from two artifacts and sends it instead of the whole snapshot. The app\napplies it only on top of ``base_revision`` of the same ``surface_id``; otherwise it asks for\na snapshot. It never creates or deletes the surface.",
+      "properties": {
+        "contract_version": {
+          "const": "1.0",
+          "enum": [
+            "1.0"
+          ],
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "surface_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$",
+          "title": "Surface Id",
+          "type": "string"
+        },
+        "base_revision": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Base Revision",
+          "type": "integer"
+        },
+        "revision": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "messages": {
+          "items": {
+            "type": "object"
+          },
+          "minItems": 1,
+          "title": "Messages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "contract_version",
+        "surface_id",
+        "base_revision",
+        "revision",
+        "messages"
+      ],
+      "title": "SurfaceUpdate",
+      "type": "object"
+    }
+  }
+}

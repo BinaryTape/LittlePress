@@ -1,0 +1,35 @@
+/*
+ * LittlePress Atlas embedded fonts: open-source substitutes, not proprietary brand fonts. Latin
+ * WOFF2 subsets from Google Fonts; see assets/fonts/README.md for licenses. Hanken Grotesk
+ * substitutes for Anthropic Sans; STIX Two Text for Anthropic Serif; Inter for OpenAI Sans. Google
+ * Sans/Roboto serve Material directly. The system and neutral packs use system stacks without embedded fonts.
+ */
+
+/* Hanken Grotesk: geometric sans substitute for Anthropic Sans. */
+@font-face { font-family: 'Hanken Grotesk'; font-style: normal; font-weight: 400; font-display: swap; src: url(../assets/fonts/hanken-400.woff2) format('woff2'); }
+@font-face { font-family: 'Hanken Grotesk'; font-style: normal; font-weight: 500; font-display: swap; src: url(../assets/fonts/hanken-500.woff2) format('woff2'); }
+@font-face { font-family: 'Hanken Grotesk'; font-style: normal; font-weight: 600; font-display: swap; src: url(../assets/fonts/hanken-600.woff2) format('woff2'); }
+@font-face { font-family: 'Hanken Grotesk'; font-style: normal; font-weight: 700; font-display: swap; src: url(../assets/fonts/hanken-700.woff2) format('woff2'); }
+@font-face { font-family: 'Hanken Grotesk'; font-style: normal; font-weight: 800; font-display: swap; src: url(../assets/fonts/hanken-800.woff2) format('woff2'); }
+
+/* STIX Two Text: serif substitute for Anthropic Serif, used only for body text. */
+@font-face { font-family: 'STIX Two Text'; font-style: normal; font-weight: 400; font-display: swap; src: url(../assets/fonts/stix-400.woff2) format('woff2'); }
+@font-face { font-family: 'STIX Two Text'; font-style: normal; font-weight: 500; font-display: swap; src: url(../assets/fonts/stix-500.woff2) format('woff2'); }
+@font-face { font-family: 'STIX Two Text'; font-style: normal; font-weight: 600; font-display: swap; src: url(../assets/fonts/stix-600.woff2) format('woff2'); }
+@font-face { font-family: 'STIX Two Text'; font-style: normal; font-weight: 700; font-display: swap; src: url(../assets/fonts/stix-700.woff2) format('woff2'); }
+
+/* Inter: neo-grotesque substitute for OpenAI Sans. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url(../assets/fonts/inter-400.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url(../assets/fonts/inter-500.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url(../assets/fonts/inter-600.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url(../assets/fonts/inter-700.woff2) format('woff2'); }
+
+/* Google Sans: open-source Material display font. */
+@font-face { font-family: 'Google Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url(../assets/fonts/googlesans-400.woff2) format('woff2'); }
+@font-face { font-family: 'Google Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url(../assets/fonts/googlesans-500.woff2) format('woff2'); }
+@font-face { font-family: 'Google Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url(../assets/fonts/googlesans-700.woff2) format('woff2'); }
+
+/* Roboto: Material text font. */
+@font-face { font-family: 'Roboto'; font-style: normal; font-weight: 400; font-display: swap; src: url(../assets/fonts/roboto-400.woff2) format('woff2'); }
+@font-face { font-family: 'Roboto'; font-style: normal; font-weight: 500; font-display: swap; src: url(../assets/fonts/roboto-500.woff2) format('woff2'); }
+@font-face { font-family: 'Roboto'; font-style: normal; font-weight: 700; font-display: swap; src: url(../assets/fonts/roboto-700.woff2) format('woff2'); }

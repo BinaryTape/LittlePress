@@ -1,0 +1,101 @@
+{
+  "id": "M15",
+  "role": "foundation",
+  "name": "LPProgress",
+  "cn": "进度",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "action",
+  "events": "segment_view / segment_complete",
+  "baseCatalog": {
+    "name": "lp.progress",
+    "wire_name": "LPProgress_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "total": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "variant": {
+          "enum": [
+            "bar",
+            "compact"
+          ]
+        }
+      },
+      "required": [
+        "value",
+        "total",
+        "variant"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "data-binding"
+    ],
+    "fallback": "replace_with_text"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

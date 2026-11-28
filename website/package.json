@@ -1,0 +1,29 @@
+{
+  "name": "@littlepress/website",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@11.22.0",
+  "scripts": {
+    "dev": "node scripts/render-sdk-previews.mjs && vite",
+    "build": "node scripts/render-sdk-previews.mjs && vite build && vite build --ssr site/server.tsx --outDir dist-server && node scripts/prerender.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "corepack pnpm typecheck && node --test ./tests/home-surface.test.mjs ./tests/site-seo.test.mjs ./tests/site-address.test.mjs"
+  },
+  "dependencies": {
+    "@littlepress/renderer-web": "1.0.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.3",
+    "@types/node": "22.20.4",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.8.3",
+    "vite": "7.3.6"
+  }
+}

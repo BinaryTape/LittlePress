@@ -1,0 +1,81 @@
+{
+  "id": "M8",
+  "componentType": "layout",
+  "desc": "把一组内容装进一张卡片里的容器。提供三种外观选择：默认白底、浅灰底或顶部有强调线。用来装优惠卡、权益卡、来源卡或数据面板这样的内容组。描边、填充颜色等细节由风格包决定。",
+  "descEn": "A container for a group of content on a card. Choose from three looks: default white background, light grey background, or accent line along the top. Use it for offers, benefit cards, source cards or data panels. Border and fill details are set by the style pack.",
+  "bindings": "level(1|2|3)",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "delivery",
+          "component": "LPCard_Default",
+          "tone": "default",
+          "padding": "standard",
+          "children": [
+            "delivery_title",
+            "delivery_body"
+          ]
+        },
+        {
+          "id": "delivery_title",
+          "component": "LPText_Default",
+          "role": "heading",
+          "text": "Delivery"
+        },
+        {
+          "id": "delivery_body",
+          "component": "LPText_Default",
+          "role": "body",
+          "text": {
+            "path": "/delivery"
+          }
+        }
+      ],
+      "data": {
+        "delivery": "Your parcel arrives on Thursday between 9 and 12."
+      }
+    },
+    "props": {
+      "tone": {
+        "zh": "卡片的外观。`default` 是白色背景加细细的边框；`tonal` 是浅灰背景没有边框；`accent` 是顶部有强调色的粗线；`info`、`positive`、`warning`、`danger` 是带状态色的浅色底，用主题里这个状态的颜色按比例混进卡片底色（和 Web 的 `--tone-*-bg` 一样，深色模式下也是深底），边框是同一颜色的半透明线，文字保持默认颜色。",
+        "en": "The card's appearance. `default` is white with a thin border; `tonal` is light grey with no border; `accent` has a thick accent-colour line along the top; `info`, `positive`, `warning` and `danger` are tinted: the theme's colour for that status mixed into the card surface (Web's `--tone-*-bg`, so the card stays dark in dark mode), with a translucent border of the same colour and the text in its usual colour."
+      },
+      "padding": {
+        "zh": "卡片内部边距。`compact` 是 12、`standard` 是 16、`spacious` 是 22（像素或点数）。",
+        "en": "The space between the card edge and its content. `compact` is 12, `standard` is 16, `spacious` is 22 (pixels or points)."
+      },
+      "children": {
+        "zh": "卡片内容由多个子组件组成，按顺序从上到下堆放。写出它们的组件 id。",
+        "en": "The content inside the card, made of child components stacked top to bottom. Write their component ids."
+      },
+      "tapAction": {
+        "zh": "只对列表模板里重复的那一行的最外层生效：整行变成一个可点的按钮，点按时发送这个事件（`event.name` 是 Host 已经支持的动作，`event.context` 绑定这一行的数据）。这样的行里不能再放按钮或其他可交互的组件。其他位置的 card 写了也不会生效。只有声明了 `list-row-tap` 的渲染器才会收到这种写法。",
+        "en": "Only takes effect on the outermost component of a repeated row in a list template: the whole row becomes one tappable button that sends this event (`event.name` is an action the Host supports; `event.context` binds that row's data). Such a row holds no button or other interactive component. On any other card it has no effect. Only renderers that declare `list-row-tap` receive it."
+      },
+      "variant": {
+        "zh": "卡片表面变体：`flat` 无边框扁平、`outline` 细边框（默认）、`elevated` 带轻微阴影。",
+        "en": "Surface variant: `flat` borderless, `outline` (default), or `elevated` with subtle shadow."
+      },
+      "radius": {
+        "zh": "圆角令牌：`none`、`sm`、`md`（默认）、`lg`、`full`。",
+        "en": "Corner radius token: `none`, `sm`, `md` (default), `lg`, or `full`."
+      }
+    },
+    "limits": [
+      {
+        "zh": "不能在卡片里嵌套另一张卡片。Widget 编译器会拒绝这种写法。如果需要在卡片内区分内容，改用 LPDivider 分隔。",
+        "en": "Do not nest cards inside cards. The Widget compiler will reject it. To separate content areas inside a card, use LPDivider instead."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "三个层级：L1 / L2 / L3",
+      "titleEn": "Three levels: L1 / L2 / L3",
+      "note": "卡片有三个层级，与 Tokens 页的模型保持一致。切换 Style 选项查看不同的风格包如何表达这三个层级。",
+      "noteEn": "Cards come in three levels, matching the Tokens page. Switch the Style option to see how different style packs express each level.",
+      "htmlFile": "foundation-guidance/examples/M8-0-html.html"
+    }
+  ]
+}

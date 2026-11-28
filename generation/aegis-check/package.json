@@ -1,0 +1,29 @@
+{
+  "name": "@littlepress/generation-aegis-check",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {"node": ">=24 <25"},
+  "exports": {
+    ".": {"types": "./dist/aegis/index.d.ts", "import": "./dist/aegis/index.js"},
+    "./ui": {"types": "./dist/aegis-ui/index.d.ts", "import": "./dist/aegis-ui/index.js"}
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "pnpm run build && node --test test/*.test.mjs",
+    "check": "node scripts/check.mjs",
+    "benchmark": "node scripts/benchmark.mjs"
+  },
+  "dependencies": {
+    "@littlepress/ui-foundation-aegis": "link:../../ui-foundation/aegis/runtime",
+    "@littlepress/ui-foundation-contracts": "link:../../ui-foundation/surface/typescript/packages/contracts",
+    "@jitl/quickjs-singlefile-browser-release-sync": "0.32.0",
+    "oxc-parser": "0.154.0",
+    "oxc-transform": "0.154.0",
+    "quickjs-emscripten": "0.32.0"
+  },
+  "devDependencies": {"@types/node": "24.3.0", "typescript": "5.8.3"}
+}

@@ -1,0 +1,53 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "marks": [
+                "bold"
+              ],
+              "text": "本段"
+            },
+            {
+              "marks": [
+                "bold",
+                "italic"
+              ],
+              "text": "「重点」"
+            },
+            {
+              "marks": [
+                "bold"
+              ],
+              "text": "在这里："
+            },
+            {
+              "text": "后文"
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": null,
+    "final": true,
+    "format": "lp-mdx",
+    "text": "**本段*「重点」*在这里：**后文"
+  }
+}

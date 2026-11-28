@@ -1,0 +1,6446 @@
+{
+  "schemaVersion": "littlepress-component-definitions-v1",
+  "catalog": {
+    "a2uiCatalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "a2uiCatalogVersion": "1.0.0",
+    "a2uiSpecVersion": "v1.0",
+    "idNotation": "Family.variant",
+    "a2uiNamePattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+    "a2uiNameNotation": "Family_variant"
+  },
+  "roleVocabulary": [
+    {
+      "key": "foundation",
+      "label": "Foundation"
+    },
+    {
+      "key": "core",
+      "label": "Core"
+    },
+    {
+      "key": "variant",
+      "label": "Variant"
+    },
+    {
+      "key": "recipe",
+      "label": "Recipe"
+    },
+    {
+      "key": "exp",
+      "label": "Explore"
+    }
+  ],
+  "icons": {
+    "iconCatalogVersion": "atlas-icons-v2",
+    "manifestHash": "76de5690f870c6fa40aadd9dd07017fa76c23bc7d34e554e65217b21ee5a2e64",
+    "coreNames": [
+      "audio-lines",
+      "arrow-down",
+      "arrow-left",
+      "arrow-right",
+      "arrow-up",
+      "arrow-up-right",
+      "badge-check",
+      "bell",
+      "bookmark",
+      "calendar",
+      "camera",
+      "check",
+      "chevron-down",
+      "chevron-left",
+      "chevron-right",
+      "circle-check",
+      "circle-x",
+      "clock",
+      "copy",
+      "download",
+      "ellipsis",
+      "external-link",
+      "eye",
+      "file-text",
+      "filter",
+      "flame",
+      "gift",
+      "globe",
+      "heart",
+      "home",
+      "info",
+      "link",
+      "lock",
+      "mail",
+      "map-pin",
+      "message-circle",
+      "moon",
+      "pencil",
+      "phone",
+      "plane",
+      "play",
+      "plus",
+      "refresh-cw",
+      "search",
+      "send",
+      "settings",
+      "share-2",
+      "shield-check",
+      "smartphone",
+      "sparkles",
+      "star",
+      "sun",
+      "tablet",
+      "thumbs-up",
+      "trash-2",
+      "triangle-alert",
+      "upload",
+      "user",
+      "utensils",
+      "x"
+    ],
+    "names": [
+      "audio-lines",
+      "arrow-down",
+      "arrow-left",
+      "arrow-right",
+      "arrow-up",
+      "arrow-up-right",
+      "badge-check",
+      "bell",
+      "bookmark",
+      "calendar",
+      "camera",
+      "check",
+      "chevron-down",
+      "chevron-left",
+      "chevron-right",
+      "circle-check",
+      "circle-x",
+      "clock",
+      "copy",
+      "download",
+      "ellipsis",
+      "external-link",
+      "eye",
+      "file-text",
+      "filter",
+      "flame",
+      "gift",
+      "globe",
+      "heart",
+      "home",
+      "info",
+      "link",
+      "lock",
+      "mail",
+      "map-pin",
+      "message-circle",
+      "moon",
+      "pencil",
+      "phone",
+      "plane",
+      "play",
+      "plus",
+      "refresh-cw",
+      "search",
+      "send",
+      "settings",
+      "share-2",
+      "shield-check",
+      "smartphone",
+      "sparkles",
+      "star",
+      "sun",
+      "tablet",
+      "thumbs-up",
+      "trash-2",
+      "triangle-alert",
+      "upload",
+      "user",
+      "utensils",
+      "x",
+      "a-arrow-down",
+      "a-arrow-up",
+      "a-large-small",
+      "accessibility",
+      "activity",
+      "ad",
+      "air-vent",
+      "airplay",
+      "alarm-clock",
+      "alarm-clock-check",
+      "alarm-clock-minus",
+      "alarm-clock-off",
+      "alarm-clock-plus",
+      "alarm-smoke",
+      "album",
+      "align-center-horizontal",
+      "align-center-vertical",
+      "align-end-horizontal",
+      "align-end-vertical",
+      "align-horizontal-distribute-center",
+      "align-horizontal-distribute-end",
+      "align-horizontal-distribute-start",
+      "align-horizontal-justify-center",
+      "align-horizontal-justify-end",
+      "align-horizontal-justify-start",
+      "align-horizontal-space-around",
+      "align-horizontal-space-between",
+      "align-start-horizontal",
+      "align-start-vertical",
+      "align-vertical-distribute-center",
+      "align-vertical-distribute-end",
+      "align-vertical-distribute-start",
+      "align-vertical-justify-center",
+      "align-vertical-justify-end",
+      "align-vertical-justify-start",
+      "align-vertical-space-around",
+      "align-vertical-space-between",
+      "ambulance",
+      "ampersand",
+      "ampersands",
+      "amphora",
+      "anchor",
+      "angle",
+      "antenna",
+      "anvil",
+      "aperture",
+      "app-window",
+      "app-window-mac",
+      "apple",
+      "archive",
+      "archive-restore",
+      "archive-x",
+      "armchair",
+      "arrow-big-down",
+      "arrow-big-down-dash",
+      "arrow-big-left",
+      "arrow-big-left-dash",
+      "arrow-big-right",
+      "arrow-big-right-dash",
+      "arrow-big-up",
+      "arrow-big-up-dash",
+      "arrow-down-0-1",
+      "arrow-down-1-0",
+      "arrow-down-a-z",
+      "arrow-down-from-line",
+      "arrow-down-left",
+      "arrow-down-narrow-wide",
+      "arrow-down-right",
+      "arrow-down-to-dot",
+      "arrow-down-to-line",
+      "arrow-down-up",
+      "arrow-down-wide-narrow",
+      "arrow-down-z-a",
+      "arrow-left-from-line",
+      "arrow-left-right",
+      "arrow-left-to-line",
+      "arrow-right-from-line",
+      "arrow-right-left",
+      "arrow-right-to-line",
+      "arrow-up-0-1",
+      "arrow-up-1-0",
+      "arrow-up-a-z",
+      "arrow-up-down",
+      "arrow-up-from-dot",
+      "arrow-up-from-line",
+      "arrow-up-left",
+      "arrow-up-narrow-wide",
+      "arrow-up-to-line",
+      "arrow-up-wide-narrow",
+      "arrow-up-z-a",
+      "arrows-up-from-line",
+      "asterisk",
+      "astroid",
+      "at-sign",
+      "atom",
+      "audio-lines-off",
+      "audio-lines-x",
+      "audio-waveform",
+      "award",
+      "axe",
+      "axis-3d",
+      "baby",
+      "backpack",
+      "badge",
+      "badge-alert",
+      "badge-cent",
+      "badge-dollar-sign",
+      "badge-euro",
+      "badge-indian-rupee",
+      "badge-info",
+      "badge-japanese-yen",
+      "badge-minus",
+      "badge-percent",
+      "badge-plus",
+      "badge-pound-sterling",
+      "badge-question-mark",
+      "badge-russian-ruble",
+      "badge-swiss-franc",
+      "badge-turkish-lira",
+      "badge-x",
+      "baggage-claim",
+      "balloon",
+      "ban",
+      "banana",
+      "bandage",
+      "banknote",
+      "banknote-arrow-down",
+      "banknote-arrow-up",
+      "banknote-check",
+      "banknote-x",
+      "barcode",
+      "barrel",
+      "baseline",
+      "bath",
+      "battery",
+      "battery-charging",
+      "battery-full",
+      "battery-low",
+      "battery-medium",
+      "battery-plus",
+      "battery-warning",
+      "beaker",
+      "bean",
+      "bean-off",
+      "bed",
+      "bed-double",
+      "bed-single",
+      "beef",
+      "beef-off",
+      "beer",
+      "beer-off",
+      "bell-check",
+      "bell-dot",
+      "bell-electric",
+      "bell-minus",
+      "bell-off",
+      "bell-plus",
+      "bell-ring",
+      "between-horizontal-end",
+      "between-horizontal-start",
+      "between-vertical-end",
+      "between-vertical-start",
+      "biceps-flexed",
+      "bike",
+      "binary",
+      "binoculars",
+      "biohazard",
+      "bird",
+      "birdhouse",
+      "bitcoin",
+      "blend",
+      "blender",
+      "blinds",
+      "blocks",
+      "bluetooth",
+      "bluetooth-connected",
+      "bluetooth-off",
+      "bluetooth-searching",
+      "bold",
+      "bolt",
+      "bomb",
+      "bone",
+      "bone-fracture",
+      "book",
+      "book-a",
+      "book-alert",
+      "book-audio",
+      "book-check",
+      "book-copy",
+      "book-dashed",
+      "book-down",
+      "book-headphones",
+      "book-heart",
+      "book-image",
+      "book-key",
+      "book-lock",
+      "book-marked",
+      "book-minus",
+      "book-open",
+      "book-open-check",
+      "book-open-text",
+      "book-plus",
+      "book-search",
+      "book-text",
+      "book-type",
+      "book-up",
+      "book-up-2",
+      "book-user",
+      "book-x",
+      "bookmark-check",
+      "bookmark-minus",
+      "bookmark-off",
+      "bookmark-plus",
+      "bookmark-x",
+      "boom-box",
+      "bot",
+      "bot-message-square",
+      "bot-off",
+      "bottle-wine",
+      "bow-arrow",
+      "box",
+      "boxes",
+      "braces",
+      "brackets",
+      "brain",
+      "brain-circuit",
+      "brain-cog",
+      "brick-wall",
+      "brick-wall-fire",
+      "brick-wall-shield",
+      "briefcase",
+      "briefcase-business",
+      "briefcase-conveyor-belt",
+      "briefcase-medical",
+      "bring-to-front",
+      "broccoli",
+      "broom",
+      "broom-sparkles",
+      "brush",
+      "brush-cleaning",
+      "bubbles",
+      "bug",
+      "bug-off",
+      "bug-play",
+      "building",
+      "building-2",
+      "bus",
+      "bus-front",
+      "cable",
+      "cable-car",
+      "cake",
+      "cake-slice",
+      "calculator",
+      "calendar-1",
+      "calendar-arrow-down",
+      "calendar-arrow-up",
+      "calendar-check",
+      "calendar-check-2",
+      "calendar-clock",
+      "calendar-cog",
+      "calendar-days",
+      "calendar-fold",
+      "calendar-heart",
+      "calendar-minus",
+      "calendar-minus-2",
+      "calendar-off",
+      "calendar-plus",
+      "calendar-plus-2",
+      "calendar-range",
+      "calendar-search",
+      "calendar-sync",
+      "calendar-x",
+      "calendar-x-2",
+      "calendars",
+      "camera-off",
+      "candy",
+      "candy-cane",
+      "candy-off",
+      "cannabis",
+      "cannabis-off",
+      "captions",
+      "captions-off",
+      "car",
+      "car-battery",
+      "car-front",
+      "car-taxi-front",
+      "caravan",
+      "card-sim",
+      "carrot",
+      "case-lower",
+      "case-sensitive",
+      "case-upper",
+      "cassette-tape",
+      "cast",
+      "castle",
+      "cat",
+      "cctv",
+      "cctv-off",
+      "chart-area",
+      "chart-bar",
+      "chart-bar-big",
+      "chart-bar-decreasing",
+      "chart-bar-increasing",
+      "chart-bar-stacked",
+      "chart-candlestick",
+      "chart-column",
+      "chart-column-big",
+      "chart-column-decreasing",
+      "chart-column-increasing",
+      "chart-column-stacked",
+      "chart-gantt",
+      "chart-line",
+      "chart-network",
+      "chart-no-axes-column",
+      "chart-no-axes-column-decreasing",
+      "chart-no-axes-column-increasing",
+      "chart-no-axes-combined",
+      "chart-no-axes-gantt",
+      "chart-pie",
+      "chart-scatter",
+      "chart-spline",
+      "check-check",
+      "check-line",
+      "chef-hat",
+      "cherry",
+      "chess-bishop",
+      "chess-king",
+      "chess-knight",
+      "chess-pawn",
+      "chess-queen",
+      "chess-rook",
+      "chevron-first",
+      "chevron-last",
+      "chevron-up",
+      "chevrons-down",
+      "chevrons-down-up",
+      "chevrons-left",
+      "chevrons-left-right",
+      "chevrons-left-right-ellipsis",
+      "chevrons-right",
+      "chevrons-right-left",
+      "chevrons-up",
+      "chevrons-up-down",
+      "church",
+      "cigarette",
+      "cigarette-off",
+      "circle",
+      "circle-alert",
+      "circle-arrow-down",
+      "circle-arrow-left",
+      "circle-arrow-out-down-left",
+      "circle-arrow-out-down-right",
+      "circle-arrow-out-up-left",
+      "circle-arrow-out-up-right",
+      "circle-arrow-right",
+      "circle-arrow-up",
+      "circle-check-big",
+      "circle-chevron-down",
+      "circle-chevron-left",
+      "circle-chevron-right",
+      "circle-chevron-up",
+      "circle-dashed",
+      "circle-divide",
+      "circle-dollar-sign",
+      "circle-dot",
+      "circle-dot-dashed",
+      "circle-ellipsis",
+      "circle-equal",
+      "circle-euro",
+      "circle-fading-arrow-up",
+      "circle-fading-plus",
+      "circle-gauge",
+      "circle-minus",
+      "circle-off",
+      "circle-parking",
+      "circle-parking-off",
+      "circle-pause",
+      "circle-percent",
+      "circle-pile",
+      "circle-play",
+      "circle-plus",
+      "circle-pound-sterling",
+      "circle-power",
+      "circle-question-mark",
+      "circle-slash",
+      "circle-slash-2",
+      "circle-small",
+      "circle-star",
+      "circle-stop",
+      "circle-user",
+      "circle-user-round",
+      "circuit-board",
+      "citrus",
+      "clapperboard",
+      "clipboard",
+      "clipboard-check",
+      "clipboard-clock",
+      "clipboard-copy",
+      "clipboard-list",
+      "clipboard-minus",
+      "clipboard-paste",
+      "clipboard-pen",
+      "clipboard-pen-line",
+      "clipboard-plus",
+      "clipboard-type",
+      "clipboard-x",
+      "clock-1",
+      "clock-10",
+      "clock-11",
+      "clock-12",
+      "clock-2",
+      "clock-3",
+      "clock-4",
+      "clock-5",
+      "clock-6",
+      "clock-7",
+      "clock-8",
+      "clock-9",
+      "clock-alert",
+      "clock-arrow-down",
+      "clock-arrow-left",
+      "clock-arrow-right",
+      "clock-arrow-up",
+      "clock-check",
+      "clock-fading",
+      "clock-plus",
+      "closed-caption",
+      "cloud",
+      "cloud-alert",
+      "cloud-backup",
+      "cloud-check",
+      "cloud-cog",
+      "cloud-download",
+      "cloud-drizzle",
+      "cloud-fog",
+      "cloud-hail",
+      "cloud-lightning",
+      "cloud-moon",
+      "cloud-moon-rain",
+      "cloud-off",
+      "cloud-rain",
+      "cloud-rain-wind",
+      "cloud-snow",
+      "cloud-sun",
+      "cloud-sun-rain",
+      "cloud-sync",
+      "cloud-upload",
+      "cloudy",
+      "clover",
+      "club",
+      "code",
+      "code-xml",
+      "coffee",
+      "cog",
+      "coins",
+      "columns-2",
+      "columns-3",
+      "columns-3-cog",
+      "columns-4",
+      "combine",
+      "command",
+      "compass",
+      "component",
+      "computer",
+      "concierge-bell",
+      "cone",
+      "construction",
+      "contact",
+      "contact-round",
+      "container",
+      "contrast",
+      "cookie",
+      "cooking-pot",
+      "copy-check",
+      "copy-minus",
+      "copy-plus",
+      "copy-slash",
+      "copy-x",
+      "copyleft",
+      "copyright",
+      "corner-down-left",
+      "corner-down-right",
+      "corner-left-down",
+      "corner-left-up",
+      "corner-right-down",
+      "corner-right-up",
+      "corner-up-left",
+      "corner-up-right",
+      "cpu",
+      "creative-commons",
+      "credit-card",
+      "croissant",
+      "crop",
+      "cross",
+      "crosshair",
+      "crown",
+      "cuboid",
+      "cup-soda",
+      "currency",
+      "cylinder",
+      "dam",
+      "database",
+      "database-arrow-down",
+      "database-arrow-up",
+      "database-backup",
+      "database-check",
+      "database-minus",
+      "database-plus",
+      "database-search",
+      "database-x",
+      "database-zap",
+      "decimals-arrow-left",
+      "decimals-arrow-right",
+      "delete",
+      "dessert",
+      "diameter",
+      "diamond",
+      "diamond-minus",
+      "diamond-percent",
+      "diamond-plus",
+      "dice-1",
+      "dice-2",
+      "dice-3",
+      "dice-4",
+      "dice-5",
+      "dice-6",
+      "dices",
+      "diff",
+      "disc",
+      "disc-2",
+      "disc-3",
+      "disc-album",
+      "divide",
+      "dna",
+      "dna-off",
+      "dock",
+      "dog",
+      "dollar-sign",
+      "donut",
+      "door-closed",
+      "door-closed-locked",
+      "door-open",
+      "dot",
+      "drafting-compass",
+      "drama",
+      "drill",
+      "drone",
+      "droplet",
+      "droplet-off",
+      "droplets",
+      "drum",
+      "drumstick",
+      "dumbbell",
+      "ear",
+      "ear-off",
+      "earth",
+      "earth-lock",
+      "eclipse",
+      "egg",
+      "egg-fried",
+      "egg-off",
+      "eject",
+      "ellipse",
+      "ellipsis-vertical",
+      "equal",
+      "equal-approximately",
+      "equal-not",
+      "eraser",
+      "ethernet-port",
+      "euro",
+      "ev-charger",
+      "expand",
+      "eye-closed",
+      "eye-dashed",
+      "eye-off",
+      "face-angry",
+      "face-expressionless",
+      "face-grinning",
+      "face-neutral",
+      "face-slightly-frowning",
+      "face-slightly-smiling",
+      "face-slightly-smiling-plus",
+      "factory",
+      "fan",
+      "fast-forward",
+      "feather",
+      "fence",
+      "ferris-wheel",
+      "file",
+      "file-archive",
+      "file-axis-3d",
+      "file-badge",
+      "file-box",
+      "file-braces",
+      "file-braces-corner",
+      "file-chart-column",
+      "file-chart-column-increasing",
+      "file-chart-line",
+      "file-chart-pie",
+      "file-check",
+      "file-check-corner",
+      "file-clock",
+      "file-code",
+      "file-code-corner",
+      "file-cog",
+      "file-diff",
+      "file-digit",
+      "file-down",
+      "file-exclamation-point",
+      "file-headphone",
+      "file-heart",
+      "file-image",
+      "file-input",
+      "file-key",
+      "file-lock",
+      "file-minus",
+      "file-minus-corner",
+      "file-music",
+      "file-output",
+      "file-pen",
+      "file-pen-line",
+      "file-play",
+      "file-plus",
+      "file-plus-corner",
+      "file-question-mark",
+      "file-scan",
+      "file-search",
+      "file-search-corner",
+      "file-signal",
+      "file-sliders",
+      "file-spreadsheet",
+      "file-stack",
+      "file-symlink",
+      "file-terminal",
+      "file-type",
+      "file-type-corner",
+      "file-up",
+      "file-user",
+      "file-video-camera",
+      "file-volume",
+      "file-x",
+      "file-x-corner",
+      "files",
+      "film",
+      "fingerprint-pattern",
+      "fire-extinguisher",
+      "fish",
+      "fish-off",
+      "fish-symbol",
+      "fishing-hook",
+      "fishing-rod",
+      "flag",
+      "flag-off",
+      "flag-triangle-left",
+      "flag-triangle-right",
+      "flame-kindling",
+      "flashlight",
+      "flashlight-off",
+      "flask-conical",
+      "flask-conical-off",
+      "flask-round",
+      "flip-horizontal-2",
+      "flip-vertical-2",
+      "flower",
+      "flower-2",
+      "focus",
+      "fold-horizontal",
+      "fold-vertical",
+      "folder",
+      "folder-archive",
+      "folder-bookmark",
+      "folder-check",
+      "folder-clock",
+      "folder-closed",
+      "folder-code",
+      "folder-cog",
+      "folder-dot",
+      "folder-down",
+      "folder-git",
+      "folder-git-2",
+      "folder-heart",
+      "folder-input",
+      "folder-kanban",
+      "folder-key",
+      "folder-lock",
+      "folder-minus",
+      "folder-open",
+      "folder-open-dot",
+      "folder-output",
+      "folder-pen",
+      "folder-plus",
+      "folder-root",
+      "folder-search",
+      "folder-search-2",
+      "folder-symlink",
+      "folder-sync",
+      "folder-tree",
+      "folder-up",
+      "folder-x",
+      "folders",
+      "footprints",
+      "forklift",
+      "form",
+      "forward",
+      "frame",
+      "fuel",
+      "fullscreen",
+      "funnel",
+      "funnel-plus",
+      "funnel-x",
+      "gallery-horizontal",
+      "gallery-horizontal-end",
+      "gallery-thumbnails",
+      "gallery-vertical",
+      "gallery-vertical-end",
+      "gamepad",
+      "gamepad-2",
+      "gamepad-directional",
+      "gauge",
+      "gavel",
+      "gem",
+      "georgian-lari",
+      "ghost",
+      "git-branch",
+      "git-branch-minus",
+      "git-branch-plus",
+      "git-commit-horizontal",
+      "git-commit-vertical",
+      "git-compare",
+      "git-compare-arrows",
+      "git-fork",
+      "git-graph",
+      "git-merge",
+      "git-merge-conflict",
+      "git-pull-request",
+      "git-pull-request-arrow",
+      "git-pull-request-closed",
+      "git-pull-request-create",
+      "git-pull-request-create-arrow",
+      "git-pull-request-draft",
+      "glass-water",
+      "glasses",
+      "globe-check",
+      "globe-lock",
+      "globe-off",
+      "globe-x",
+      "goal",
+      "gpu",
+      "graduation-cap",
+      "grape",
+      "grid-2x2",
+      "grid-2x2-check",
+      "grid-2x2-plus",
+      "grid-2x2-x",
+      "grid-3x2",
+      "grid-3x3",
+      "grip",
+      "grip-horizontal",
+      "grip-vertical",
+      "group",
+      "guitar",
+      "ham",
+      "hamburger",
+      "hammer",
+      "hand",
+      "hand-coins",
+      "hand-fist",
+      "hand-grab",
+      "hand-heart",
+      "hand-helping",
+      "hand-metal",
+      "hand-platter",
+      "handbag",
+      "handshake",
+      "hard-drive",
+      "hard-drive-download",
+      "hard-drive-upload",
+      "hard-hat",
+      "hash",
+      "hat-glasses",
+      "haze",
+      "hd",
+      "hdmi-port",
+      "heading",
+      "heading-1",
+      "heading-2",
+      "heading-3",
+      "heading-4",
+      "heading-5",
+      "heading-6",
+      "headphone-off",
+      "headphones",
+      "headset",
+      "heart-crack",
+      "heart-handshake",
+      "heart-minus",
+      "heart-off",
+      "heart-plus",
+      "heart-pulse",
+      "heart-x",
+      "heater",
+      "helicopter",
+      "hexagon",
+      "highlighter",
+      "hop",
+      "hop-off",
+      "hospital",
+      "hotel",
+      "hourglass",
+      "house",
+      "house-heart",
+      "house-plug",
+      "house-plus",
+      "house-wifi",
+      "ice-cream-bowl",
+      "ice-cream-cone",
+      "id-card",
+      "id-card-lanyard",
+      "image",
+      "image-down",
+      "image-minus",
+      "image-off",
+      "image-play",
+      "image-plus",
+      "image-up",
+      "image-upscale",
+      "images",
+      "import",
+      "inbox",
+      "indian-rupee",
+      "infinity",
+      "inspection-panel",
+      "italic",
+      "iteration-ccw",
+      "iteration-cw",
+      "japanese-yen",
+      "joystick",
+      "kanban",
+      "kayak",
+      "key",
+      "key-round",
+      "key-square",
+      "keyboard",
+      "keyboard-music",
+      "keyboard-off",
+      "lamp",
+      "lamp-ceiling",
+      "lamp-desk",
+      "lamp-floor",
+      "lamp-wall-down",
+      "lamp-wall-up",
+      "land-plot",
+      "landmark",
+      "languages",
+      "laptop",
+      "laptop-minimal",
+      "laptop-minimal-check",
+      "lasso",
+      "lasso-select",
+      "layer-arrow-down",
+      "layer-arrow-up",
+      "layers",
+      "layers-2",
+      "layers-arrow-down",
+      "layers-arrow-up",
+      "layers-minus",
+      "layers-plus",
+      "layout-dashboard",
+      "layout-freeform",
+      "layout-grid",
+      "layout-list",
+      "layout-panel-left",
+      "layout-panel-top",
+      "layout-template",
+      "leaf",
+      "leafy-green",
+      "lectern",
+      "lens-concave",
+      "lens-convex",
+      "library",
+      "library-big",
+      "life-buoy",
+      "ligature",
+      "lightbulb",
+      "lightbulb-off",
+      "line-dot-right-horizontal",
+      "line-squiggle",
+      "line-style",
+      "link-2",
+      "link-2-off",
+      "list",
+      "list-check",
+      "list-checks",
+      "list-chevrons-down-up",
+      "list-chevrons-up-down",
+      "list-clock",
+      "list-collapse",
+      "list-end",
+      "list-filter",
+      "list-filter-plus",
+      "list-indent-decrease",
+      "list-indent-increase",
+      "list-minus",
+      "list-music",
+      "list-ordered",
+      "list-plus",
+      "list-restart",
+      "list-sort-ascending",
+      "list-sort-descending",
+      "list-start",
+      "list-todo",
+      "list-tree",
+      "list-video",
+      "list-x",
+      "loader",
+      "loader-circle",
+      "loader-pinwheel",
+      "locate",
+      "locate-fixed",
+      "locate-off",
+      "lock-keyhole",
+      "lock-keyhole-open",
+      "lock-open",
+      "log-in",
+      "log-out",
+      "logs",
+      "lollipop",
+      "luggage",
+      "magnet",
+      "mail-badge",
+      "mail-check",
+      "mail-minus",
+      "mail-open",
+      "mail-plus",
+      "mail-question-mark",
+      "mail-search",
+      "mail-warning",
+      "mail-x",
+      "mailbox",
+      "mails",
+      "map",
+      "map-minus",
+      "map-pin-check",
+      "map-pin-check-inside",
+      "map-pin-house",
+      "map-pin-minus",
+      "map-pin-minus-inside",
+      "map-pin-off",
+      "map-pin-pen",
+      "map-pin-plus",
+      "map-pin-plus-inside",
+      "map-pin-search",
+      "map-pin-x",
+      "map-pin-x-inside",
+      "map-pinned",
+      "map-plus",
+      "mars",
+      "mars-stroke",
+      "martini",
+      "maximize",
+      "maximize-2",
+      "medal",
+      "megaphone",
+      "megaphone-off",
+      "memory-stick",
+      "menu",
+      "merge",
+      "message-circle-check",
+      "message-circle-code",
+      "message-circle-dashed",
+      "message-circle-heart",
+      "message-circle-more",
+      "message-circle-off",
+      "message-circle-plus",
+      "message-circle-question-mark",
+      "message-circle-reply",
+      "message-circle-warning",
+      "message-circle-x",
+      "message-square",
+      "message-square-check",
+      "message-square-code",
+      "message-square-dashed",
+      "message-square-diff",
+      "message-square-dot",
+      "message-square-heart",
+      "message-square-lock",
+      "message-square-more",
+      "message-square-off",
+      "message-square-plus",
+      "message-square-quote",
+      "message-square-reply",
+      "message-square-share",
+      "message-square-text",
+      "message-square-warning",
+      "message-square-x",
+      "messages-square",
+      "metronome",
+      "mic",
+      "mic-audio-lines",
+      "mic-off",
+      "mic-signal",
+      "mic-vocal",
+      "microchip",
+      "microscope",
+      "microwave",
+      "midi-port",
+      "milestone",
+      "milk",
+      "milk-off",
+      "minimize",
+      "minimize-2",
+      "minus",
+      "mirror-rectangular",
+      "mirror-round",
+      "monitor",
+      "monitor-check",
+      "monitor-cloud",
+      "monitor-cog",
+      "monitor-dot",
+      "monitor-down",
+      "monitor-off",
+      "monitor-pause",
+      "monitor-play",
+      "monitor-smartphone",
+      "monitor-speaker",
+      "monitor-stop",
+      "monitor-up",
+      "monitor-x",
+      "moon-star",
+      "mop",
+      "mop-sparkles",
+      "mosque",
+      "motorbike",
+      "mountain",
+      "mountain-snow",
+      "mouse",
+      "mouse-left",
+      "mouse-off",
+      "mouse-pointer",
+      "mouse-pointer-2",
+      "mouse-pointer-2-off",
+      "mouse-pointer-ban",
+      "mouse-pointer-click",
+      "mouse-right",
+      "move",
+      "move-3d",
+      "move-diagonal",
+      "move-diagonal-2",
+      "move-down",
+      "move-down-left",
+      "move-down-right",
+      "move-horizontal",
+      "move-left",
+      "move-right",
+      "move-up",
+      "move-up-left",
+      "move-up-right",
+      "move-vertical",
+      "music",
+      "music-2",
+      "music-3",
+      "music-4",
+      "navigation",
+      "navigation-2",
+      "navigation-2-off",
+      "navigation-off",
+      "network",
+      "newspaper",
+      "nfc",
+      "non-binary",
+      "notebook",
+      "notebook-pen",
+      "notebook-tabs",
+      "notebook-text",
+      "notepad-text",
+      "notepad-text-dashed",
+      "nut",
+      "nut-off",
+      "octagon",
+      "octagon-alert",
+      "octagon-minus",
+      "octagon-pause",
+      "octagon-x",
+      "omega",
+      "option",
+      "orbit",
+      "origami",
+      "package",
+      "package-2",
+      "package-check",
+      "package-minus",
+      "package-open",
+      "package-plus",
+      "package-search",
+      "package-x",
+      "paint-bucket",
+      "paint-roller",
+      "paintbrush",
+      "paintbrush-vertical",
+      "palette",
+      "panda",
+      "panel-bottom",
+      "panel-bottom-close",
+      "panel-bottom-dashed",
+      "panel-bottom-open",
+      "panel-left",
+      "panel-left-close",
+      "panel-left-dashed",
+      "panel-left-open",
+      "panel-left-right-dashed",
+      "panel-right",
+      "panel-right-close",
+      "panel-right-dashed",
+      "panel-right-open",
+      "panel-top",
+      "panel-top-bottom-dashed",
+      "panel-top-close",
+      "panel-top-dashed",
+      "panel-top-open",
+      "panels-left-bottom",
+      "panels-right-bottom",
+      "panels-top-left",
+      "paper-bag",
+      "paperclip",
+      "parasol",
+      "parentheses",
+      "parking-meter",
+      "party-popper",
+      "pause",
+      "paw-print",
+      "pc-case",
+      "pen",
+      "pen-line",
+      "pen-off",
+      "pen-tool",
+      "pencil-line",
+      "pencil-off",
+      "pencil-ruler",
+      "pencil-sparkles",
+      "pentagon",
+      "percent",
+      "person-standing",
+      "phi",
+      "philippine-peso",
+      "phone-call",
+      "phone-forwarded",
+      "phone-incoming",
+      "phone-missed",
+      "phone-off",
+      "phone-outgoing",
+      "pi",
+      "piano",
+      "pickaxe",
+      "picture-in-picture",
+      "picture-in-picture-2",
+      "piggy-bank",
+      "pilcrow",
+      "pilcrow-left",
+      "pilcrow-right",
+      "pill",
+      "pill-bottle",
+      "pin",
+      "pin-off",
+      "pipette",
+      "pizza",
+      "plane-landing",
+      "plane-takeoff",
+      "play-off",
+      "plug",
+      "plug-2",
+      "plug-zap",
+      "pocket-knife",
+      "podium",
+      "pointer",
+      "pointer-off",
+      "popcorn",
+      "popsicle",
+      "pound-sterling",
+      "power",
+      "power-off",
+      "presentation",
+      "printer",
+      "printer-check",
+      "printer-x",
+      "projector",
+      "proportions",
+      "puzzle",
+      "pyramid",
+      "qr-code",
+      "quote",
+      "rabbit",
+      "radar",
+      "radiation",
+      "radical",
+      "radio",
+      "radio-off",
+      "radio-receiver",
+      "radio-tower",
+      "radius",
+      "rainbow",
+      "rat",
+      "ratio",
+      "receipt",
+      "receipt-cent",
+      "receipt-euro",
+      "receipt-indian-rupee",
+      "receipt-japanese-yen",
+      "receipt-pound-sterling",
+      "receipt-russian-ruble",
+      "receipt-swiss-franc",
+      "receipt-text",
+      "receipt-turkish-lira",
+      "rectangle-circle",
+      "rectangle-ellipsis",
+      "rectangle-goggles",
+      "rectangle-horizontal",
+      "rectangle-vertical",
+      "recycle",
+      "redo",
+      "redo-2",
+      "redo-dot",
+      "refresh-ccw",
+      "refresh-ccw-dot",
+      "refresh-cw-off",
+      "refrigerator",
+      "regex",
+      "remove-formatting",
+      "repeat",
+      "repeat-1",
+      "repeat-2",
+      "repeat-off",
+      "replace",
+      "replace-all",
+      "reply",
+      "reply-all",
+      "rewind",
+      "ribbon",
+      "road",
+      "rocket",
+      "rocking-chair",
+      "roller-coaster",
+      "rose",
+      "rotate-3d",
+      "rotate-ccw",
+      "rotate-ccw-clock",
+      "rotate-ccw-key",
+      "rotate-ccw-square",
+      "rotate-cw",
+      "rotate-cw-fading-clock",
+      "rotate-cw-square",
+      "route",
+      "route-off",
+      "router",
+      "rows-2",
+      "rows-3",
+      "rows-4",
+      "rss",
+      "ruler",
+      "ruler-dimension-line",
+      "russian-ruble",
+      "sailboat",
+      "salad",
+      "sandwich",
+      "satellite",
+      "satellite-dish",
+      "saudi-riyal",
+      "save",
+      "save-all",
+      "save-check",
+      "save-off",
+      "save-pen",
+      "save-plus",
+      "scale",
+      "scale-3d",
+      "scaling",
+      "scan",
+      "scan-barcode",
+      "scan-box",
+      "scan-eye",
+      "scan-face",
+      "scan-heart",
+      "scan-line",
+      "scan-qr-code",
+      "scan-search",
+      "scan-square",
+      "scan-text",
+      "school",
+      "scissors",
+      "scissors-line-dashed",
+      "scooter",
+      "screen-share",
+      "screen-share-off",
+      "scroll",
+      "scroll-text",
+      "search-alert",
+      "search-check",
+      "search-code",
+      "search-slash",
+      "search-x",
+      "section",
+      "send-horizontal",
+      "send-to-back",
+      "separator-horizontal",
+      "separator-vertical",
+      "server",
+      "server-cog",
+      "server-crash",
+      "server-off",
+      "server-plus",
+      "settings-2",
+      "shapes",
+      "share",
+      "sheet",
+      "shell",
+      "shelving-unit",
+      "shield",
+      "shield-alert",
+      "shield-ban",
+      "shield-cog",
+      "shield-cog-corner",
+      "shield-ellipsis",
+      "shield-half",
+      "shield-keyhole",
+      "shield-lock",
+      "shield-minus",
+      "shield-off",
+      "shield-plus",
+      "shield-question-mark",
+      "shield-user",
+      "shield-x",
+      "ship",
+      "ship-wheel",
+      "shirt",
+      "shopping-bag",
+      "shopping-basket",
+      "shopping-cart",
+      "shovel",
+      "shower-head",
+      "shredder",
+      "shrimp",
+      "shrink",
+      "shrub",
+      "shuffle",
+      "sigma",
+      "signal",
+      "signal-high",
+      "signal-low",
+      "signal-medium",
+      "signal-zero",
+      "signature",
+      "signpost",
+      "signpost-big",
+      "siren",
+      "skip-back",
+      "skip-forward",
+      "skull",
+      "slash",
+      "slice",
+      "sliders-horizontal",
+      "sliders-vertical",
+      "smartphone-charging",
+      "smartphone-nfc",
+      "snail",
+      "snowflake",
+      "soap-dispenser-droplet",
+      "sofa",
+      "solar-panel",
+      "soup",
+      "space",
+      "spade",
+      "sparkle",
+      "speaker",
+      "speech",
+      "spell-check",
+      "spell-check-2",
+      "spline",
+      "spline-pointer",
+      "split",
+      "spool",
+      "sport-shoe",
+      "spotlight",
+      "spray-can",
+      "sprout",
+      "square",
+      "square-activity",
+      "square-arrow-down",
+      "square-arrow-down-left",
+      "square-arrow-down-right",
+      "square-arrow-left",
+      "square-arrow-out-down-left",
+      "square-arrow-out-down-right",
+      "square-arrow-out-up-left",
+      "square-arrow-out-up-right",
+      "square-arrow-right",
+      "square-arrow-right-enter",
+      "square-arrow-right-exit",
+      "square-arrow-up",
+      "square-arrow-up-left",
+      "square-arrow-up-right",
+      "square-asterisk",
+      "square-bottom-dashed-scissors",
+      "square-centerline-dashed-horizontal",
+      "square-centerline-dashed-vertical",
+      "square-chart-gantt",
+      "square-check",
+      "square-check-big",
+      "square-chevron-down",
+      "square-chevron-left",
+      "square-chevron-right",
+      "square-chevron-up",
+      "square-code",
+      "square-dashed",
+      "square-dashed-bottom",
+      "square-dashed-bottom-code",
+      "square-dashed-kanban",
+      "square-dashed-mouse-pointer",
+      "square-dashed-text",
+      "square-dashed-top-solid",
+      "square-dimensions",
+      "square-divide",
+      "square-dot",
+      "square-equal",
+      "square-function",
+      "square-kanban",
+      "square-library",
+      "square-m",
+      "square-menu",
+      "square-minus",
+      "square-mouse-pointer",
+      "square-off",
+      "square-parking",
+      "square-parking-off",
+      "square-pause",
+      "square-pen",
+      "square-percent",
+      "square-pi",
+      "square-pilcrow",
+      "square-play",
+      "square-plus",
+      "square-power",
+      "square-radical",
+      "square-round-corner",
+      "square-scissors",
+      "square-sigma",
+      "square-slash",
+      "square-split-horizontal",
+      "square-split-vertical",
+      "square-square",
+      "square-stack",
+      "square-star",
+      "square-stop",
+      "square-terminal",
+      "square-text",
+      "square-user",
+      "square-user-round",
+      "square-x",
+      "squares-exclude",
+      "squares-intersect",
+      "squares-subtract",
+      "squares-unite",
+      "squircle",
+      "squircle-dashed",
+      "squirrel",
+      "stamp",
+      "star-check",
+      "star-half",
+      "star-minus",
+      "star-off",
+      "star-plus",
+      "star-x",
+      "step-back",
+      "step-forward",
+      "stethoscope",
+      "sticker",
+      "sticky-note",
+      "sticky-note-check",
+      "sticky-note-minus",
+      "sticky-note-off",
+      "sticky-note-plus",
+      "sticky-note-x",
+      "sticky-notes",
+      "stone",
+      "store",
+      "stretch-horizontal",
+      "stretch-vertical",
+      "strikethrough",
+      "subscript",
+      "summary",
+      "sun-dim",
+      "sun-medium",
+      "sun-moon",
+      "sun-snow",
+      "sunrise",
+      "sunset",
+      "superscript",
+      "swatch-book",
+      "swiss-franc",
+      "switch-camera",
+      "sword",
+      "swords",
+      "syringe",
+      "table",
+      "table-2",
+      "table-cells-merge",
+      "table-cells-split",
+      "table-columns-split",
+      "table-of-contents",
+      "table-properties",
+      "table-rows-split",
+      "tablet-smartphone",
+      "tablets",
+      "tag",
+      "tag-plus",
+      "tag-x",
+      "tags",
+      "tally-1",
+      "tally-2",
+      "tally-3",
+      "tally-4",
+      "tally-5",
+      "tangent",
+      "target",
+      "telescope",
+      "tent",
+      "tent-tree",
+      "terminal",
+      "test-tube",
+      "test-tube-diagonal",
+      "test-tubes",
+      "text-align-center",
+      "text-align-end",
+      "text-align-justify",
+      "text-align-start",
+      "text-cursor",
+      "text-cursor-input",
+      "text-initial",
+      "text-quote",
+      "text-search",
+      "text-wrap",
+      "theater",
+      "thermometer",
+      "thermometer-snowflake",
+      "thermometer-sun",
+      "thumbs-down",
+      "ticket",
+      "ticket-check",
+      "ticket-minus",
+      "ticket-percent",
+      "ticket-plus",
+      "ticket-slash",
+      "ticket-x",
+      "tickets",
+      "tickets-plane",
+      "timeline",
+      "timer",
+      "timer-off",
+      "timer-reset",
+      "toggle-left",
+      "toggle-right",
+      "toilet",
+      "tool-case",
+      "toolbox",
+      "tornado",
+      "torus",
+      "touchpad",
+      "touchpad-off",
+      "towel-rack",
+      "tower-control",
+      "toy-brick",
+      "tractor",
+      "traffic-cone",
+      "train-front",
+      "train-front-tunnel",
+      "train-track",
+      "tram-front",
+      "transgender",
+      "trash",
+      "tree-deciduous",
+      "tree-palm",
+      "tree-pine",
+      "trees",
+      "trending-down",
+      "trending-up",
+      "trending-up-down",
+      "triangle",
+      "triangle-dashed",
+      "triangle-right",
+      "trophy",
+      "truck",
+      "truck-electric",
+      "turkish-lira",
+      "turntable",
+      "turtle",
+      "tv",
+      "tv-minimal",
+      "tv-minimal-play",
+      "type",
+      "type-outline",
+      "umbrella",
+      "umbrella-off",
+      "underline",
+      "undo",
+      "undo-2",
+      "undo-dot",
+      "unfold-horizontal",
+      "unfold-vertical",
+      "ungroup",
+      "university",
+      "unlink",
+      "unlink-2",
+      "unplug",
+      "usb",
+      "usb-c-port",
+      "user-check",
+      "user-cog",
+      "user-key",
+      "user-lock",
+      "user-minus",
+      "user-pen",
+      "user-plus",
+      "user-round",
+      "user-round-arrow-left",
+      "user-round-check",
+      "user-round-cog",
+      "user-round-key",
+      "user-round-minus",
+      "user-round-pen",
+      "user-round-plus",
+      "user-round-search",
+      "user-round-x",
+      "user-search",
+      "user-shield",
+      "user-star",
+      "user-x",
+      "users",
+      "users-round",
+      "utensils-crossed",
+      "utility-pole",
+      "van",
+      "variable",
+      "vault",
+      "vector-square",
+      "vegan",
+      "venetian-mask",
+      "venus",
+      "venus-and-mars",
+      "vibrate",
+      "vibrate-off",
+      "video",
+      "video-off",
+      "videotape",
+      "view",
+      "voicemail",
+      "volleyball",
+      "volume",
+      "volume-1",
+      "volume-2",
+      "volume-off",
+      "volume-x",
+      "vote",
+      "wallet",
+      "wallet-cards",
+      "wallet-minimal",
+      "wallpaper",
+      "wand",
+      "wand-sparkles",
+      "warehouse",
+      "washing-machine",
+      "watch",
+      "waves-arrow-down",
+      "waves-arrow-up",
+      "waves-horizontal",
+      "waves-ladder",
+      "waves-vertical",
+      "waypoints",
+      "webcam",
+      "webcam-off",
+      "webhook",
+      "webhook-off",
+      "weight",
+      "weight-tilde",
+      "wheat",
+      "wheat-off",
+      "whole-word",
+      "wifi",
+      "wifi-cog",
+      "wifi-high",
+      "wifi-low",
+      "wifi-off",
+      "wifi-pen",
+      "wifi-sync",
+      "wifi-zero",
+      "wind",
+      "wind-arrow-down",
+      "wine",
+      "wine-off",
+      "workflow",
+      "worm",
+      "wrench",
+      "wrench-off",
+      "x-line-top",
+      "zap",
+      "zap-off",
+      "zodiac-aquarius",
+      "zodiac-aries",
+      "zodiac-cancer",
+      "zodiac-capricorn",
+      "zodiac-gemini",
+      "zodiac-leo",
+      "zodiac-libra",
+      "zodiac-ophiuchus",
+      "zodiac-pisces",
+      "zodiac-sagittarius",
+      "zodiac-scorpio",
+      "zodiac-taurus",
+      "zodiac-virgo",
+      "zoom-in",
+      "zoom-out"
+    ]
+  },
+  "components": [
+    {
+      "id": "LPText.Default",
+      "a2uiComponent": "LPText_Default",
+      "atlasId": "M1",
+      "family": "LPText",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPText",
+      "nameCn": "角色化文本",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50",
+        "dwell"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPKicker.Default",
+      "a2uiComponent": "LPKicker_Default",
+      "atlasId": "M2",
+      "family": "LPKicker",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPKicker",
+      "nameCn": "眉题",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPMetaRow.Default",
+      "a2uiComponent": "LPMetaRow_Default",
+      "atlasId": "M3",
+      "family": "LPMetaRow",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPMetaRow",
+      "nameCn": "元数据行",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPImage.Default",
+      "a2uiComponent": "LPImage_Default",
+      "atlasId": "M4",
+      "family": "LPImage",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPImage",
+      "nameCn": "图像",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "media",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "impression"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPIcon.Default",
+      "a2uiComponent": "LPIcon_Default",
+      "atlasId": "M5",
+      "family": "LPIcon",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPIcon",
+      "nameCn": "受控图标",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPButton.Default",
+      "a2uiComponent": "LPButton_Default",
+      "atlasId": "M6",
+      "family": "LPButton",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPButton",
+      "nameCn": "按钮",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "cta_click"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPChip.Default",
+      "a2uiComponent": "LPChip_Default",
+      "atlasId": "M7",
+      "family": "LPChip",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPChip",
+      "nameCn": "徽章/胶囊",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "tap"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPCard.Default",
+      "a2uiComponent": "LPCard_Default",
+      "atlasId": "M8",
+      "family": "LPCard",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPCard",
+      "nameCn": "面板容器",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "card_group",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPStack.Default",
+      "a2uiComponent": "LPStack_Default",
+      "atlasId": "M9",
+      "family": "LPStack",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPStack",
+      "nameCn": "排布",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPGrid.Default",
+      "a2uiComponent": "LPGrid_Default",
+      "atlasId": "M10",
+      "family": "LPGrid",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPGrid",
+      "nameCn": "网格",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "card_group",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "tap(item)"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPPager.Default",
+      "a2uiComponent": "LPPager_Default",
+      "atlasId": "M11",
+      "family": "LPPager",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPPager",
+      "nameCn": "横滑容器",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "card_group",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "swipe(index)"
+      ],
+      "scrollability": {
+        "scrollable": true,
+        "axis": "horizontal",
+        "provenance": "declared"
+      },
+      "printSize": null
+    },
+    {
+      "id": "LPListRow.Default",
+      "a2uiComponent": "LPListRow_Default",
+      "atlasId": "M12",
+      "family": "LPListRow",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPListRow",
+      "nameCn": "万能列表行",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "card_group",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "tap"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPDivider.Default",
+      "a2uiComponent": "LPDivider_Default",
+      "atlasId": "M13",
+      "family": "LPDivider",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPDivider",
+      "nameCn": "规则线",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPStat.Default",
+      "a2uiComponent": "LPStat_Default",
+      "atlasId": "M14",
+      "family": "LPStat",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPStat",
+      "nameCn": "大数字",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPProgress.Default",
+      "a2uiComponent": "LPProgress_Default",
+      "atlasId": "M15",
+      "family": "LPProgress",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPProgress",
+      "nameCn": "进度",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "segment_view / segment_complete"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPAvatar.Default",
+      "a2uiComponent": "LPAvatar_Default",
+      "atlasId": "M16",
+      "family": "LPAvatar",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPAvatar",
+      "nameCn": "头像",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "card_group",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPMediaFrame.Default",
+      "a2uiComponent": "LPMediaFrame_Default",
+      "atlasId": "M17",
+      "family": "LPMediaFrame",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPMediaFrame",
+      "nameCn": "音视频框",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "media",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "tap(play)"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPActionRow.Default",
+      "a2uiComponent": "LPActionRow_Default",
+      "atlasId": "M18",
+      "family": "LPActionRow",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPActionRow",
+      "nameCn": "动作行",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "reaction(kind)",
+        "share",
+        "save",
+        "comment_open"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPAdContainer.Default",
+      "a2uiComponent": "LPAdContainer_Default",
+      "atlasId": "M19",
+      "family": "LPAdContainer",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPAdContainer",
+      "nameCn": "广告容器",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "card_group",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "impression",
+        "offer_view",
+        "tap"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPChartElements.Default",
+      "a2uiComponent": "LPChartElements_Default",
+      "atlasId": "M20",
+      "family": "LPChartElements",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPChartElements",
+      "nameCn": "图表基础元素",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPAsyncState.Default",
+      "a2uiComponent": "LPAsyncState_Default",
+      "atlasId": "M21",
+      "family": "LPAsyncState",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPAsyncState",
+      "nameCn": "异步状态面板",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50",
+        "retry"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPInputField.Default",
+      "a2uiComponent": "LPInputField_Default",
+      "atlasId": "M22",
+      "family": "LPInputField",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPInputField",
+      "nameCn": "受控输入字段",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "input_change(Host)",
+        "validation_error"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPSelect.Default",
+      "a2uiComponent": "LPSelect_Default",
+      "atlasId": "M23",
+      "family": "LPSelect",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPSelect",
+      "nameCn": "下拉选择",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "Inputs update Host data via onInputChange; submissions use onAction, and tab switches do not submit."
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPCheckbox.Default",
+      "a2uiComponent": "LPCheckbox_Default",
+      "atlasId": "M24",
+      "family": "LPCheckbox",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPCheckbox",
+      "nameCn": "复选框",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "Inputs update Host data via onInputChange; submissions use onAction, and tab switches do not submit."
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPChoiceGroup.Default",
+      "a2uiComponent": "LPChoiceGroup_Default",
+      "atlasId": "M25",
+      "family": "LPChoiceGroup",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPChoiceGroup",
+      "nameCn": "单选与多选",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "Inputs update Host data via onInputChange; submissions use onAction, and tab switches do not submit."
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPSlider.Default",
+      "a2uiComponent": "LPSlider_Default",
+      "atlasId": "M26",
+      "family": "LPSlider",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPSlider",
+      "nameCn": "滑块",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "Inputs update Host data via onInputChange; submissions use onAction, and tab switches do not submit."
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPForm.Default",
+      "a2uiComponent": "LPForm_Default",
+      "atlasId": "M27",
+      "family": "LPForm",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPForm",
+      "nameCn": "表单",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "Inputs update Host data via onInputChange; submissions use onAction, and tab switches do not submit."
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPTabs.Default",
+      "a2uiComponent": "LPTabs_Default",
+      "atlasId": "M28",
+      "family": "LPTabs",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPTabs",
+      "nameCn": "标签页",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "layout",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "Inputs update Host data via onInputChange; submissions use onAction, and tab switches do not submit."
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "PageHero.ArticleHeader",
+      "a2uiComponent": "PageHero_ArticleHeader",
+      "atlasId": "S1",
+      "family": "PageHero",
+      "variant": "ArticleHeader",
+      "variantSource": "explicit",
+      "name": "ArticleHeader",
+      "nameCn": "文章页头",
+      "role": "Core",
+      "roleKey": "core",
+      "layer": "semantic",
+      "cluster": "a",
+      "archetype": "hero",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "impression",
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "fill",
+        "clamp": {
+          "kicker": 1,
+          "title": 2,
+          "dek": 2,
+          "byline": 1
+        },
+        "crop": "cover",
+        "note": "Fill the available header area, crop the media to cover and clamp each text field to its specified line count."
+      },
+      "contract": {
+        "properties": {
+          "audioLabel": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "byline": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "dek": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "media": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "playAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "primaryAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "shareAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component",
+          "title"
+        ],
+        "dataShapes": {
+          "media": {
+            "type": "object",
+            "required": [
+              "alt"
+            ],
+            "properties": {
+              "url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "alt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fit": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    {
+      "id": "LedeParagraph.EditorialLede",
+      "a2uiComponent": "LedeParagraph_EditorialLede",
+      "atlasId": "S2",
+      "family": "LedeParagraph",
+      "variant": "EditorialLede",
+      "variantSource": "explicit",
+      "name": "EditorialLede",
+      "nameCn": "编辑导语",
+      "role": "Core",
+      "roleKey": "core",
+      "layer": "semantic",
+      "cluster": "a",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50",
+        "dwell"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "prose",
+        "clamp": {
+          "dropcap": 3,
+          "leadIn": 1
+        },
+        "note": "Editorial lede is elastic: the layout engine allocates height from remaining page rows rather than fixed tiers. Hard constraints apply only to ornament: drop cap stays 3 baseline rows (independent of font size), small-caps lead-in stays on the first line, and overflow truncates with an overset marker."
+      },
+      "contract": {
+        "properties": {
+          "attribution": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "body": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "dropcap": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicBoolean"
+          },
+          "emphasis": {
+            "type": "string",
+            "enum": [
+              "default",
+              "strong",
+              "quiet"
+            ],
+            "default": "default"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicStringList"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "number": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "shareAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "text": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component",
+          "text"
+        ],
+        "dataShapes": {}
+      }
+    },
+    {
+      "id": "BodySection.NumberedSection",
+      "a2uiComponent": "BodySection_NumberedSection",
+      "atlasId": "S3",
+      "family": "BodySection",
+      "variant": "NumberedSection",
+      "variantSource": "explicit",
+      "name": "NumberedSection",
+      "nameCn": "编号章节",
+      "role": "Variant",
+      "roleKey": "variant",
+      "layer": "semantic",
+      "cluster": "a",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50",
+        "dwell"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "fixed",
+        "footprints": [
+          {
+            "id": "w3r3",
+            "colSpan": 3,
+            "rowSpan": 3,
+            "textBudget": {
+              "kicker": 1,
+              "heading": 2,
+              "body": 4,
+              "totalLines": 7
+            }
+          },
+          {
+            "id": "w4r2",
+            "colSpan": 4,
+            "rowSpan": 2,
+            "textBudget": {
+              "kicker": 1,
+              "heading": 2,
+              "body": 4,
+              "totalLines": 7
+            }
+          },
+          {
+            "id": "w6r2",
+            "colSpan": 6,
+            "rowSpan": 2,
+            "textBudget": {
+              "kicker": 1,
+              "heading": 2,
+              "body": 4,
+              "totalLines": 7
+            }
+          },
+          {
+            "id": "w8r2",
+            "colSpan": 8,
+            "rowSpan": 2,
+            "textBudget": {
+              "kicker": 1,
+              "heading": 2,
+              "body": 4,
+              "totalLines": 7
+            }
+          },
+          {
+            "id": "w12r2",
+            "colSpan": 12,
+            "rowSpan": 2,
+            "textBudget": {
+              "kicker": 1,
+              "heading": 2,
+              "body": 4,
+              "totalLines": 7
+            }
+          }
+        ],
+        "clamp": {
+          "kicker": 1,
+          "heading": 2,
+          "body": 4
+        },
+        "note": "Calibrated on bilingual English/Chinese samples: 3 columns need 3 module rows; 4-12 columns need 2 module rows. A numbered section header sets pacing rather than carrying body prose (1-line kicker, 2-line title, up to 4-line intro); longer prose belongs in S4 BodyProse."
+      },
+      "contract": {
+        "properties": {
+          "attribution": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "body": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "dropcap": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicBoolean"
+          },
+          "emphasis": {
+            "type": "string",
+            "enum": [
+              "default",
+              "strong",
+              "quiet"
+            ],
+            "default": "default"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicStringList"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "number": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "shareAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "text": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component",
+          "title"
+        ],
+        "dataShapes": {}
+      }
+    },
+    {
+      "id": "PullQuote.QuoteWall",
+      "a2uiComponent": "PullQuote_QuoteWall",
+      "atlasId": "S6",
+      "family": "PullQuote",
+      "variant": "QuoteWall",
+      "variantSource": "explicit",
+      "name": "QuoteWall",
+      "nameCn": "金句墙",
+      "role": "Variant",
+      "roleKey": "variant",
+      "layer": "semantic",
+      "cluster": "a",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50",
+        "tap(quote)"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "rows",
+        "itemCountPath": "/items",
+        "rowsPerItem": 4,
+        "headerLines": 1,
+        "clamp": {
+          "text": 2,
+          "source": 1
+        },
+        "note": "Uses rows mode rather than fixed: quote count is determined at compile time from quotes[] and wall height scales linearly. Each tile measures 2 quote lines + 1 attribution line + ~1 row of padding = 4 baseline rows; headerLines 1 absorbs the outer border and trailing margin. Overflow drops tiles rather than clipping lines."
+      },
+      "contract": {
+        "properties": {
+          "attribution": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "body": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "dropcap": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicBoolean"
+          },
+          "emphasis": {
+            "type": "string",
+            "enum": [
+              "default",
+              "strong",
+              "quiet"
+            ],
+            "default": "default"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "itemAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "number": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "shareAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "text": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "type": "string"
+                },
+                "timestamp": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "MediaGallery.MediaGallery",
+      "a2uiComponent": "MediaGallery_MediaGallery",
+      "atlasId": "S8",
+      "family": "MediaGallery",
+      "variant": "MediaGallery",
+      "variantSource": "explicit",
+      "name": "MediaGallery",
+      "nameCn": "画廊",
+      "role": "Core",
+      "roleKey": "core",
+      "layer": "semantic",
+      "cluster": "a",
+      "archetype": "media",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "swipe(index)",
+        "tap(image)"
+      ],
+      "scrollability": {
+        "scrollable": true,
+        "axis": "horizontal",
+        "provenance": "declared"
+      },
+      "printSize": {
+        "mode": "fixed",
+        "footprints": [
+          {
+            "id": "w3r4",
+            "colSpan": 3,
+            "rowSpan": 4,
+            "textBudget": {
+              "caption": 2,
+              "counter": 1,
+              "totalLines": 3
+            }
+          },
+          {
+            "id": "w4r3",
+            "colSpan": 4,
+            "rowSpan": 3,
+            "textBudget": {
+              "caption": 2,
+              "counter": 1,
+              "totalLines": 3
+            }
+          },
+          {
+            "id": "w6r4",
+            "colSpan": 6,
+            "rowSpan": 4,
+            "textBudget": {
+              "caption": 2,
+              "counter": 1,
+              "totalLines": 3
+            }
+          },
+          {
+            "id": "w8r5",
+            "colSpan": 8,
+            "rowSpan": 5,
+            "textBudget": {
+              "caption": 2,
+              "counter": 1,
+              "totalLines": 3
+            }
+          },
+          {
+            "id": "w12r6",
+            "colSpan": 12,
+            "rowSpan": 6,
+            "textBudget": {
+              "caption": 2,
+              "counter": 1,
+              "totalLines": 3
+            }
+          }
+        ],
+        "clamp": {
+          "caption": 2,
+          "counter": 1
+        },
+        "crop": "cover",
+        "note": "Calibrated on bilingual English/Chinese samples: gallery height scales with column span from 3x4 up to 12x6 to preserve a 4:3 peek card frame and counter line. Images cover-crop; additional items paginate horizontally without increasing height."
+      },
+      "contract": {
+        "properties": {
+          "alt": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "media": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string"
+                },
+                "alt": {
+                  "type": "string"
+                },
+                "caption": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "BenefitList.TermDeck",
+      "a2uiComponent": "BenefitList_TermDeck",
+      "atlasId": "S9",
+      "family": "BenefitList",
+      "variant": "TermDeck",
+      "variantSource": "explicit",
+      "name": "TermDeck",
+      "nameCn": "术语卡组",
+      "role": "Variant",
+      "roleKey": "variant",
+      "layer": "semantic",
+      "cluster": "a",
+      "archetype": "card_group",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "tap(term)",
+        "flip"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "rows",
+        "itemCountPath": "/items",
+        "rowsPerItem": 6,
+        "headerLines": 2,
+        "clamp": {
+          "term": 1,
+          "brief": 2,
+          "detail": 6
+        },
+        "note": "Calibrated on bilingual English/Chinese samples: each card's term, 2-line definition, card gap, and double padding need 6 baseline rows; headerLines 2 covers the Key Concepts group header and container border. Flipped detail renders as an overlay clamped to 6 lines without changing deck height; overflow drops cards rather than clipping lines."
+      },
+      "contract": {
+        "properties": {
+          "body": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "itemAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "media": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component",
+          "items"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "title"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "body": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "LPListRow.ChapterTimeline",
+      "a2uiComponent": "LPListRow_ChapterTimeline",
+      "atlasId": "S10",
+      "family": "LPListRow",
+      "variant": "ChapterTimeline",
+      "variantSource": "explicit",
+      "name": "ChapterTimeline",
+      "nameCn": "章节时间线",
+      "role": "Recipe",
+      "roleKey": "recipe",
+      "layer": "semantic",
+      "cluster": "a",
+      "archetype": "card_group",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "tap(chapter)"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "rows",
+        "itemCountPath": "/items",
+        "rowsPerItem": 2,
+        "headerLines": 1,
+        "clamp": {
+          "timestamp": 1,
+          "title": 1
+        },
+        "note": "Row index is the most height-efficient layout: timestamp and 1-line clamped title share one line, measuring ~2 baseline rows with padding and hairline; headerLines 1 covers the group heading. The NOW pill attaches at row end without adding height; overflow drops chapters rather than clipping rows."
+      },
+      "contract": {
+        "properties": {
+          "body": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "itemAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "media": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "progressPath": {
+            "type": "string",
+            "description": "JSON Pointer into the surface data model."
+          },
+          "showProgress": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicBoolean"
+          },
+          "showTimestamps": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicBoolean"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component",
+          "items"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "title"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "time": {
+                  "type": "string"
+                },
+                "startMs": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "InsightCard.Default",
+      "a2uiComponent": "InsightCard_Default",
+      "atlasId": "S11",
+      "family": "InsightCard",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "InsightCard",
+      "nameCn": "观点卡",
+      "role": "Explore",
+      "roleKey": "exp",
+      "layer": "semantic",
+      "cluster": "a",
+      "archetype": "card_group",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "fixed",
+        "footprints": [
+          {
+            "id": "w3r3",
+            "colSpan": 3,
+            "rowSpan": 3,
+            "textBudget": {
+              "kicker": 1,
+              "heading": 2,
+              "body": 5,
+              "totalLines": 8
+            }
+          },
+          {
+            "id": "w4r3",
+            "colSpan": 4,
+            "rowSpan": 3,
+            "textBudget": {
+              "kicker": 1,
+              "heading": 2,
+              "body": 5,
+              "totalLines": 8
+            }
+          },
+          {
+            "id": "w6r2",
+            "colSpan": 6,
+            "rowSpan": 2,
+            "textBudget": {
+              "kicker": 1,
+              "heading": 2,
+              "body": 5,
+              "totalLines": 8
+            }
+          },
+          {
+            "id": "w8r2",
+            "colSpan": 8,
+            "rowSpan": 2,
+            "textBudget": {
+              "kicker": 1,
+              "heading": 2,
+              "body": 5,
+              "totalLines": 8
+            }
+          },
+          {
+            "id": "w12r2",
+            "colSpan": 12,
+            "rowSpan": 2,
+            "textBudget": {
+              "kicker": 1,
+              "heading": 2,
+              "body": 5,
+              "totalLines": 8
+            }
+          }
+        ],
+        "clamp": {
+          "kicker": 1,
+          "heading": 2,
+          "body": 5
+        },
+        "note": "Calibrated on bilingual English/Chinese samples: 3-4 columns need 3 module rows and 6-12 columns need 2 module rows to fit kicker, heading, and argument body. All five variants share the same skeleton tier and differ only in kicker wording and tone (heading clamps to 2 lines, body to 5 lines); the 1-row tier that cannot fit the minimum skeleton is no longer kept."
+      },
+      "contract": {
+        "properties": {
+          "body": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "finding",
+              "tension",
+              "takeaway",
+              "opportunity",
+              "warning"
+            ],
+            "default": "finding"
+          }
+        },
+        "required": [
+          "component",
+          "heading"
+        ],
+        "dataShapes": {}
+      }
+    },
+    {
+      "id": "TranscriptExcerpt.Default",
+      "a2uiComponent": "TranscriptExcerpt_Default",
+      "atlasId": "S12",
+      "family": "TranscriptExcerpt",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "TranscriptExcerpt",
+      "nameCn": "逐字稿摘录",
+      "role": "Explore",
+      "roleKey": "exp",
+      "layer": "semantic",
+      "cluster": "a",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "tap",
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "fixed",
+        "footprints": [
+          {
+            "id": "w3r4",
+            "colSpan": 3,
+            "rowSpan": 4,
+            "textBudget": {
+              "timestamp": 1,
+              "speaker": 1,
+              "text": 3,
+              "totalLines": 5
+            }
+          },
+          {
+            "id": "w4r4",
+            "colSpan": 4,
+            "rowSpan": 4,
+            "textBudget": {
+              "timestamp": 1,
+              "speaker": 1,
+              "text": 3,
+              "totalLines": 5
+            }
+          },
+          {
+            "id": "w6r4",
+            "colSpan": 6,
+            "rowSpan": 4,
+            "textBudget": {
+              "timestamp": 1,
+              "speaker": 1,
+              "text": 3,
+              "totalLines": 5
+            }
+          },
+          {
+            "id": "w8r4",
+            "colSpan": 8,
+            "rowSpan": 4,
+            "textBudget": {
+              "timestamp": 1,
+              "speaker": 1,
+              "text": 3,
+              "totalLines": 5
+            }
+          },
+          {
+            "id": "w12r3",
+            "colSpan": 12,
+            "rowSpan": 3,
+            "textBudget": {
+              "timestamp": 1,
+              "speaker": 1,
+              "text": 3,
+              "totalLines": 5
+            }
+          }
+        ],
+        "clamp": {
+          "timestamp": 1,
+          "speaker": 1,
+          "text": 3
+        },
+        "note": "Calibrated on bilingual English/Chinese samples: a full dialogue slice needs 4 module rows across 3-8 columns and 3 module rows at 12 columns. Transcript excerpts are fixed evidence blocks; overflow drops whole turns rather than clipping lines."
+      },
+      "contract": {
+        "properties": {
+          "attribution": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "body": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "dropcap": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicBoolean"
+          },
+          "emphasis": {
+            "type": "string",
+            "enum": [
+              "default",
+              "strong",
+              "quiet"
+            ],
+            "default": "default"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "itemAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "number": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "shareAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "text": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "speaker": {
+                  "type": "string"
+                },
+                "timestamp": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "BodySection.BodyProse",
+      "a2uiComponent": "BodySection_BodyProse",
+      "atlasId": "S4",
+      "family": "BodySection",
+      "variant": "BodyProse",
+      "variantSource": "explicit",
+      "name": "BodyProse",
+      "nameCn": "正文段落",
+      "role": "Core",
+      "roleKey": "core",
+      "layer": "semantic",
+      "cluster": "a",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "dwell",
+        "tap(link)"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "prose",
+        "note": "The only elastic component in the cluster and the only mode that allows overflow: paragraphs take no fixed tier and receive the remaining page rows after fixed components are placed. Page ends truncate with an overset marker; widow and orphan guards keep at least 2 lines at paragraph boundaries."
+      },
+      "contract": {
+        "properties": {
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "crosshead": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "emphasis": {
+            "type": "string",
+            "enum": [
+              "default",
+              "strong",
+              "quiet"
+            ],
+            "default": "default"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "paragraphs": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          }
+        },
+        "required": [
+          "component",
+          "paragraphs"
+        ],
+        "dataShapes": {
+          "paragraphs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "PullQuote.PullQuote",
+      "a2uiComponent": "PullQuote_PullQuote",
+      "atlasId": "S5",
+      "family": "PullQuote",
+      "variant": "PullQuote",
+      "variantSource": "explicit",
+      "name": "PullQuote",
+      "nameCn": "抽取引文",
+      "role": "Core",
+      "roleKey": "core",
+      "layer": "semantic",
+      "cluster": "a",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50",
+        "tap"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "fixed",
+        "footprints": [
+          {
+            "id": "w3r3",
+            "colSpan": 3,
+            "rowSpan": 3,
+            "textBudget": {
+              "quote": 3,
+              "attribution": 1,
+              "totalLines": 4
+            }
+          },
+          {
+            "id": "w4r2",
+            "colSpan": 4,
+            "rowSpan": 2,
+            "textBudget": {
+              "quote": 3,
+              "attribution": 1,
+              "totalLines": 4
+            }
+          },
+          {
+            "id": "w6r2",
+            "colSpan": 6,
+            "rowSpan": 2,
+            "textBudget": {
+              "quote": 3,
+              "attribution": 1,
+              "totalLines": 4
+            }
+          },
+          {
+            "id": "w8r2",
+            "colSpan": 8,
+            "rowSpan": 2,
+            "textBudget": {
+              "quote": 3,
+              "attribution": 1,
+              "totalLines": 4
+            }
+          },
+          {
+            "id": "w12r2",
+            "colSpan": 12,
+            "rowSpan": 2,
+            "textBudget": {
+              "quote": 3,
+              "attribution": 1,
+              "totalLines": 4
+            }
+          }
+        ],
+        "clamp": {
+          "quote": 3,
+          "attribution": 1
+        },
+        "note": "Calibrated on bilingual English/Chinese samples: 3 columns need 3 module rows; 4-12 columns need 2 module rows. Display quote clamps to 3 lines, attribution to 1 line, and share actions remain inside the fixed box."
+      },
+      "contract": {
+        "properties": {
+          "attribution": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "body": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "dropcap": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicBoolean"
+          },
+          "emphasis": {
+            "type": "string",
+            "enum": [
+              "default",
+              "strong",
+              "quiet"
+            ],
+            "default": "default"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicStringList"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "number": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "shareAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "text": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component",
+          "text"
+        ],
+        "dataShapes": {}
+      }
+    },
+    {
+      "id": "EditorialImage.FeatureImage",
+      "a2uiComponent": "EditorialImage_FeatureImage",
+      "atlasId": "S7",
+      "family": "EditorialImage",
+      "variant": "FeatureImage",
+      "variantSource": "explicit",
+      "name": "FeatureImage",
+      "nameCn": "特写图",
+      "role": "Core",
+      "roleKey": "core",
+      "layer": "semantic",
+      "cluster": "a",
+      "archetype": "media",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "impression"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "fixed",
+        "footprints": [
+          {
+            "id": "w3r4",
+            "colSpan": 3,
+            "rowSpan": 4,
+            "textBudget": {
+              "caption": 2,
+              "credit": 1,
+              "totalLines": 3
+            }
+          },
+          {
+            "id": "w4r3",
+            "colSpan": 4,
+            "rowSpan": 3,
+            "textBudget": {
+              "caption": 2,
+              "credit": 1,
+              "totalLines": 3
+            }
+          },
+          {
+            "id": "w6r3",
+            "colSpan": 6,
+            "rowSpan": 3,
+            "textBudget": {
+              "caption": 2,
+              "credit": 1,
+              "totalLines": 3
+            }
+          },
+          {
+            "id": "w8r2",
+            "colSpan": 8,
+            "rowSpan": 2,
+            "textBudget": {
+              "caption": 2,
+              "credit": 1,
+              "totalLines": 3
+            }
+          },
+          {
+            "id": "w12r2",
+            "colSpan": 12,
+            "rowSpan": 2,
+            "textBudget": {
+              "caption": 2,
+              "credit": 1,
+              "totalLines": 3
+            }
+          }
+        ],
+        "clamp": {
+          "caption": 2,
+          "credit": 1
+        },
+        "crop": "cover",
+        "note": "Calibrated on bilingual English/Chinese samples: narrow 3x4, half-width 4/6x3, wide 8/12x2. Images cover-crop to fit the fixed box; the 2-line caption and 1-line credit are included in the tier."
+      },
+      "contract": {
+        "properties": {
+          "alt": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "credit": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "media": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component"
+        ],
+        "dataShapes": {}
+      }
+    },
+    {
+      "id": "MetricStrip.MetricRow",
+      "a2uiComponent": "MetricStrip_MetricRow",
+      "atlasId": "S14",
+      "family": "MetricStrip",
+      "variant": "MetricRow",
+      "variantSource": "explicit",
+      "name": "MetricRow",
+      "nameCn": "指标条",
+      "role": "Core",
+      "roleKey": "core",
+      "layer": "semantic",
+      "cluster": "b",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "fixed",
+        "footprints": [
+          {
+            "id": "w3r3",
+            "colSpan": 3,
+            "rowSpan": 3,
+            "textBudget": {
+              "value": 1,
+              "label": 2,
+              "kicker": 1,
+              "caption": 2,
+              "totalLines": 6
+            }
+          },
+          {
+            "id": "w4r3",
+            "colSpan": 4,
+            "rowSpan": 3,
+            "textBudget": {
+              "value": 1,
+              "label": 2,
+              "kicker": 1,
+              "caption": 2,
+              "totalLines": 6
+            }
+          },
+          {
+            "id": "w6r3",
+            "colSpan": 6,
+            "rowSpan": 3,
+            "textBudget": {
+              "value": 1,
+              "label": 2,
+              "kicker": 1,
+              "caption": 2,
+              "totalLines": 6
+            }
+          },
+          {
+            "id": "w8r2",
+            "colSpan": 8,
+            "rowSpan": 2,
+            "textBudget": {
+              "value": 1,
+              "label": 2,
+              "kicker": 1,
+              "caption": 2,
+              "totalLines": 6
+            }
+          },
+          {
+            "id": "w12r2",
+            "colSpan": 12,
+            "rowSpan": 2,
+            "textBudget": {
+              "value": 1,
+              "label": 2,
+              "kicker": 1,
+              "caption": 2,
+              "totalLines": 6
+            }
+          }
+        ],
+        "clamp": {
+          "value": 1,
+          "label": 2,
+          "kicker": 1,
+          "caption": 2
+        },
+        "note": "Calibrated on bilingual English/Chinese samples: 3-6 columns need 3 module rows and 8-12 columns need 2 module rows to fit heading, 2-4 metrics, and footnote. Values stay single-line (wide figures such as 1,234,567 tighten tracking rather than wrapping), labels clamp to 2 lines, and the 1-row tier that cannot fit the full component skeleton is no longer kept."
+      },
+      "contract": {
+        "properties": {
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "series": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "unit": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "value": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          }
+        },
+        "required": [
+          "component",
+          "items"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "value"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                "emphasis": {
+                  "type": "string",
+                  "enum": [
+                    "primary",
+                    "normal"
+                  ]
+                },
+                "icon": {
+                  "$littlepressAtlasRef": "iconNameOrBinding"
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "InsightChart.DivergingBarChart",
+      "a2uiComponent": "InsightChart_DivergingBarChart",
+      "atlasId": "S18",
+      "family": "InsightChart",
+      "variant": "DivergingBarChart",
+      "variantSource": "explicit",
+      "name": "DivergingBarChart",
+      "nameCn": "发散条形图",
+      "role": "Variant",
+      "roleKey": "variant",
+      "layer": "semantic",
+      "cluster": "b",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "fixed",
+        "footprints": [
+          {
+            "id": "w4r3",
+            "colSpan": 4,
+            "rowSpan": 3,
+            "textBudget": {
+              "title": 2,
+              "poleLabel": 1,
+              "rowLabel": 1,
+              "caption": 2,
+              "totalLines": 6
+            }
+          },
+          {
+            "id": "w6r3",
+            "colSpan": 6,
+            "rowSpan": 3,
+            "textBudget": {
+              "title": 2,
+              "poleLabel": 1,
+              "rowLabel": 1,
+              "caption": 2,
+              "totalLines": 6
+            }
+          },
+          {
+            "id": "w8r3",
+            "colSpan": 8,
+            "rowSpan": 3,
+            "textBudget": {
+              "title": 2,
+              "poleLabel": 1,
+              "rowLabel": 1,
+              "caption": 2,
+              "totalLines": 6
+            }
+          },
+          {
+            "id": "w12r3",
+            "colSpan": 12,
+            "rowSpan": 3,
+            "textBudget": {
+              "title": 2,
+              "poleLabel": 1,
+              "rowLabel": 1,
+              "caption": 2,
+              "totalLines": 6
+            }
+          }
+        ],
+        "clamp": {
+          "title": 2,
+          "poleLabel": 1,
+          "rowLabel": 1,
+          "caption": 2
+        },
+        "note": "Calibration confirmed 3 columns cannot fit both opposing tracks and the center label, so the narrowest supported width is 4 columns. Bilingual title, 3 opposing bar pairs, and caption uniformly use 3 module rows; pole labels and side values stay 1 line and tighten spacing rather than wrapping."
+      },
+      "contract": {
+        "properties": {
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "poles": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "left": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "right": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
+              }
+            ]
+          },
+          "series": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "unit": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "value": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          }
+        },
+        "required": [
+          "component"
+        ],
+        "dataShapes": {}
+      }
+    },
+    {
+      "id": "ComparisonTable.Default",
+      "a2uiComponent": "ComparisonTable_Default",
+      "atlasId": "S19",
+      "family": "ComparisonTable",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "ComparisonTable",
+      "nameCn": "对比表",
+      "role": "Explore",
+      "roleKey": "exp",
+      "layer": "semantic",
+      "cluster": "b",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "rows",
+        "itemCountPath": "/items",
+        "rowsPerItem": 4,
+        "headerLines": 5,
+        "clamp": {
+          "colHeader": 2,
+          "colUnit": 1,
+          "rowLabel": 2,
+          "cell": 1,
+          "cellPrevious": 1,
+          "caption": 2
+        },
+        "note": "Calibrated on bilingual English/Chinese samples: each native table data row with cell padding and hairline needs 4 baseline rows; headerLines 5 covers a 2-line header, a 1-line unit row below column headers (colUnit clamps to 1 line), and a 2-line caption. Grows with row count up to 50 rows; cell values clamp to 1 line, and cells with previous add 1 clamped line below (cellPrevious). rowsPerItem is calibrated for rows without previous."
+      },
+      "contract": {
+        "properties": {
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "columns": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          }
+        },
+        "required": [
+          "component",
+          "items",
+          "columns"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "cells"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "cells": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 10,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "value"
+                    ],
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "previous": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "highlight": {
+                        "type": "boolean"
+                      },
+                      "tone": {
+                        "type": "string",
+                        "enum": [
+                          "default",
+                          "accent",
+                          "info",
+                          "positive",
+                          "warning",
+                          "danger"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "columns": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": [
+                "label"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "InsightChart.BarChart",
+      "a2uiComponent": "InsightChart_BarChart",
+      "atlasId": "S42",
+      "family": "InsightChart",
+      "variant": "BarChart",
+      "variantSource": "explicit",
+      "name": "BarChart",
+      "nameCn": "柱状图",
+      "role": "Core",
+      "roleKey": "core",
+      "layer": "semantic",
+      "cluster": "b",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50",
+        "dwell"
+      ],
+      "scrollability": null,
+      "printSize": null,
+      "contract": {
+        "properties": {
+          "accessibility": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "labelField": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "vertical",
+              "horizontal"
+            ]
+          },
+          "seriesFields": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "seriesLabels": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "summary": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "unit": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "grouped",
+              "stacked"
+            ]
+          }
+        },
+        "required": [
+          "component",
+          "items",
+          "seriesFields"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object"
+            }
+          },
+          "seriesFields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "seriesLabels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "InsightChart.LineChart",
+      "a2uiComponent": "InsightChart_LineChart",
+      "atlasId": "S43",
+      "family": "InsightChart",
+      "variant": "LineChart",
+      "variantSource": "explicit",
+      "name": "LineChart",
+      "nameCn": "折线图",
+      "role": "Core",
+      "roleKey": "core",
+      "layer": "semantic",
+      "cluster": "b",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50",
+        "dwell"
+      ],
+      "scrollability": null,
+      "printSize": null,
+      "contract": {
+        "properties": {
+          "accessibility": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "labelField": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "seriesFields": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "seriesLabels": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "summary": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "unit": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component",
+          "items",
+          "seriesFields"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 31,
+            "items": {
+              "type": "object"
+            }
+          },
+          "seriesFields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "seriesLabels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "InsightChart.AreaChart",
+      "a2uiComponent": "InsightChart_AreaChart",
+      "atlasId": "S44",
+      "family": "InsightChart",
+      "variant": "AreaChart",
+      "variantSource": "explicit",
+      "name": "AreaChart",
+      "nameCn": "面积图",
+      "role": "Core",
+      "roleKey": "core",
+      "layer": "semantic",
+      "cluster": "b",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50",
+        "dwell"
+      ],
+      "scrollability": null,
+      "printSize": null,
+      "contract": {
+        "properties": {
+          "accessibility": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "labelField": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "seriesFields": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "seriesLabels": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "summary": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "unit": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "overlay",
+              "stacked"
+            ]
+          }
+        },
+        "required": [
+          "component",
+          "items",
+          "seriesFields"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 31,
+            "items": {
+              "type": "object"
+            }
+          },
+          "seriesFields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "seriesLabels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "InsightChart.PieChart",
+      "a2uiComponent": "InsightChart_PieChart",
+      "atlasId": "S45",
+      "family": "InsightChart",
+      "variant": "PieChart",
+      "variantSource": "explicit",
+      "name": "PieChart",
+      "nameCn": "饼图 / 环形图",
+      "role": "Core",
+      "roleKey": "core",
+      "layer": "semantic",
+      "cluster": "b",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50",
+        "dwell"
+      ],
+      "scrollability": null,
+      "printSize": null,
+      "contract": {
+        "properties": {
+          "accessibility": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "labelField": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "seriesFields": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "seriesLabels": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "summary": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "unit": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "pie",
+              "donut"
+            ]
+          }
+        },
+        "required": [
+          "component",
+          "items",
+          "seriesFields"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 6,
+            "items": {
+              "type": "object"
+            }
+          },
+          "seriesFields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "seriesLabels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "InsightChart.ScatterChart",
+      "a2uiComponent": "InsightChart_ScatterChart",
+      "atlasId": "S47",
+      "family": "InsightChart",
+      "variant": "ScatterChart",
+      "variantSource": "explicit",
+      "name": "ScatterChart",
+      "nameCn": "散点图",
+      "role": "Core",
+      "roleKey": "core",
+      "layer": "semantic",
+      "cluster": "b",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50",
+        "dwell"
+      ],
+      "scrollability": null,
+      "printSize": null,
+      "contract": {
+        "properties": {
+          "accessibility": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "labelField": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "seriesFields": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "seriesLabels": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "summary": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "unit": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "xAxisLabel": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component",
+          "items",
+          "seriesFields"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 50,
+            "items": {
+              "type": "object"
+            }
+          },
+          "seriesFields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "seriesLabels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "InsightChart.RadialBarChart",
+      "a2uiComponent": "InsightChart_RadialBarChart",
+      "atlasId": "S46",
+      "family": "InsightChart",
+      "variant": "RadialBarChart",
+      "variantSource": "explicit",
+      "name": "RadialBarChart",
+      "nameCn": "径向进度图",
+      "role": "Core",
+      "roleKey": "core",
+      "layer": "semantic",
+      "cluster": "b",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null,
+      "contract": {
+        "properties": {
+          "accessibility": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "labelField": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "seriesFields": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "seriesLabels": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "summary": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "unit": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component",
+          "items",
+          "seriesFields"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "object"
+            }
+          },
+          "seriesFields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "seriesLabels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "InsightChart.RadarInsightChart",
+      "a2uiComponent": "InsightChart_RadarInsightChart",
+      "atlasId": "S16",
+      "family": "InsightChart",
+      "variant": "RadarInsightChart",
+      "variantSource": "explicit",
+      "name": "RadarInsightChart",
+      "nameCn": "雷达洞察图",
+      "role": "Variant",
+      "roleKey": "variant",
+      "layer": "semantic",
+      "cluster": "b",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50",
+        "dwell"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "fixed",
+        "footprints": [
+          {
+            "id": "w3r4",
+            "colSpan": 3,
+            "rowSpan": 4,
+            "textBudget": {
+              "axisLabel": 1,
+              "legend": 1,
+              "caption": 2,
+              "totalLines": 4
+            }
+          },
+          {
+            "id": "w4r4",
+            "colSpan": 4,
+            "rowSpan": 4,
+            "textBudget": {
+              "axisLabel": 1,
+              "legend": 1,
+              "caption": 2,
+              "totalLines": 4
+            }
+          },
+          {
+            "id": "w6r3",
+            "colSpan": 6,
+            "rowSpan": 3,
+            "textBudget": {
+              "axisLabel": 1,
+              "legend": 1,
+              "caption": 2,
+              "totalLines": 4
+            }
+          },
+          {
+            "id": "w8r3",
+            "colSpan": 8,
+            "rowSpan": 3,
+            "textBudget": {
+              "axisLabel": 1,
+              "legend": 1,
+              "caption": 2,
+              "totalLines": 4
+            }
+          },
+          {
+            "id": "w12r3",
+            "colSpan": 12,
+            "rowSpan": 3,
+            "textBudget": {
+              "axisLabel": 1,
+              "legend": 1,
+              "caption": 2,
+              "totalLines": 4
+            }
+          }
+        ],
+        "clamp": {
+          "axisLabel": 1,
+          "legend": 1,
+          "caption": 2
+        },
+        "note": "The radar chart fits its polygon into the remaining height of its fixed box after reserving axis labels, legend, and caption. 3-4 columns keep 4 module rows; 6-12 columns use 3 module rows. 5-6 axes are fixed (adding an axis tightens angles rather than height); axis labels sit outside vertices, shrink the polygon if cramped, and fall back to a single row below the chart rather than ever truncating."
+      },
+      "contract": {
+        "properties": {
+          "accessibility": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "labelField": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "seriesFields": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "seriesLabels": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "summary": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "unit": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component",
+          "seriesFields"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "minItems": 5,
+            "maxItems": 6,
+            "items": {
+              "type": "object"
+            }
+          },
+          "seriesFields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "seriesLabels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "InsightChart.QuadrantMap",
+      "a2uiComponent": "InsightChart_QuadrantMap",
+      "atlasId": "S17",
+      "family": "InsightChart",
+      "variant": "QuadrantMap",
+      "variantSource": "explicit",
+      "name": "QuadrantMap",
+      "nameCn": "象限图",
+      "role": "Variant",
+      "roleKey": "variant",
+      "layer": "semantic",
+      "cluster": "b",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "fixed",
+        "footprints": [
+          {
+            "id": "w3r4",
+            "colSpan": 3,
+            "rowSpan": 4,
+            "textBudget": {
+              "axisLabel": 1,
+              "pointLabel": 1,
+              "zoneLabel": 1,
+              "caption": 2,
+              "totalLines": 5
+            }
+          },
+          {
+            "id": "w4r3",
+            "colSpan": 4,
+            "rowSpan": 3,
+            "textBudget": {
+              "axisLabel": 1,
+              "pointLabel": 1,
+              "zoneLabel": 1,
+              "caption": 2,
+              "totalLines": 5
+            }
+          },
+          {
+            "id": "w6r3",
+            "colSpan": 6,
+            "rowSpan": 3,
+            "textBudget": {
+              "axisLabel": 1,
+              "pointLabel": 1,
+              "zoneLabel": 1,
+              "caption": 2,
+              "totalLines": 5
+            }
+          },
+          {
+            "id": "w8r3",
+            "colSpan": 8,
+            "rowSpan": 3,
+            "textBudget": {
+              "axisLabel": 1,
+              "pointLabel": 1,
+              "zoneLabel": 1,
+              "caption": 2,
+              "totalLines": 5
+            }
+          },
+          {
+            "id": "w12r3",
+            "colSpan": 12,
+            "rowSpan": 3,
+            "textBudget": {
+              "axisLabel": 1,
+              "pointLabel": 1,
+              "zoneLabel": 1,
+              "caption": 2,
+              "totalLines": 5
+            }
+          }
+        ],
+        "clamp": {
+          "axisLabel": 1,
+          "pointLabel": 1,
+          "zoneLabel": 1,
+          "caption": 2
+        },
+        "note": "The quadrant map draws into the remaining height of its fixed box while reserving axis labels, point labels, target zone, and caption. 3 columns keep 4 module rows; 4-12 columns use 3 module rows. Up to 8 points share the same plot without growing height; point labels clamp to 1 line."
+      },
+      "contract": {
+        "properties": {
+          "accessibility": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/AccessibilityAttributes"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "labelField": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "series": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "seriesFields": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "seriesLabels": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "summary": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "unit": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "scatter",
+              "quadrant"
+            ]
+          }
+        },
+        "required": [
+          "component",
+          "seriesFields"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 24,
+            "items": {
+              "type": "object"
+            }
+          },
+          "seriesFields": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "seriesLabels": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "BenefitList.ChecklistCard",
+      "a2uiComponent": "BenefitList_ChecklistCard",
+      "atlasId": "S20",
+      "family": "BenefitList",
+      "variant": "ChecklistCard",
+      "variantSource": "explicit",
+      "name": "ChecklistCard",
+      "nameCn": "状态清单卡",
+      "role": "Variant",
+      "roleKey": "variant",
+      "layer": "semantic",
+      "cluster": "b",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "rows",
+        "itemCountPath": "/items",
+        "rowsPerItem": 4,
+        "headerLines": 4,
+        "clamp": {
+          "title": 2,
+          "itemLabel": 2,
+          "owner": 1,
+          "summary": 2
+        },
+        "note": "Calibrated on bilingual English/Chinese samples: each status row with its badge, 2 lines of item text, and vertical padding needs 4 baseline rows; headerLines 4 covers the heading area and 2-line summary. Item text past line 2 clamps without growing height; badge and owner stay 1 line."
+      },
+      "contract": {
+        "properties": {
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "series": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "summary": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "unit": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "value": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          }
+        },
+        "required": [
+          "component"
+        ],
+        "dataShapes": {}
+      }
+    },
+    {
+      "id": "BenefitList.StepFlow",
+      "a2uiComponent": "BenefitList_StepFlow",
+      "atlasId": "S26",
+      "family": "BenefitList",
+      "variant": "StepFlow",
+      "variantSource": "explicit",
+      "name": "StepFlow",
+      "nameCn": "步骤流",
+      "role": "Variant",
+      "roleKey": "variant",
+      "layer": "semantic",
+      "cluster": "c",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50",
+        "step_complete"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "rows",
+        "itemCountPath": "/items",
+        "rowsPerItem": 3,
+        "headerLines": 2,
+        "clamp": {
+          "step": 1,
+          "detail": 1,
+          "progress": 1
+        },
+        "note": "Measured against the vertical detail demo: each step = 1 title line + 1 detail line + vertical padding = 3 baseline rows; headerLines 2 reserves the STEP n OF m progress bar. The horizontal 3-step layout shares the same height tier; adding steps narrows columns rather than growing height. Beyond 2-10 steps use a list instead of expanding the box."
+      },
+      "contract": {
+        "properties": {
+          "body": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "detailField": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$"
+          },
+          "headline": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "ink",
+              "accent",
+              "ghost",
+              "danger"
+            ],
+            "default": "ink"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "primaryAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "shareAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "stateField": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "titleField": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$"
+          }
+        },
+        "required": [
+          "component",
+          "items"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 10,
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "PageHero.StoryCover",
+      "a2uiComponent": "PageHero_StoryCover",
+      "atlasId": "S21",
+      "family": "PageHero",
+      "variant": "StoryCover",
+      "variantSource": "explicit",
+      "name": "StoryCover",
+      "nameCn": "故事封面",
+      "role": "Variant",
+      "roleKey": "variant",
+      "layer": "semantic",
+      "cluster": "c",
+      "archetype": "hero",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "impression",
+        "cta_click"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "fill",
+        "clamp": {
+          "kicker": 1,
+          "title": 2,
+          "sub": 2,
+          "cta": 1
+        },
+        "crop": "cover",
+        "note": "Cover fills the template's story-entry slot band (shared by illustrated color-block and photographic backgrounds) and never grows taller; artwork cover-crops to the frame. Clamps keep issue label and start button to 1 line, title to 2 lines, and subtitle to 2 lines across mixed scripts."
+      },
+      "contract": {
+        "properties": {
+          "audioLabel": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "byline": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "cta": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "dek": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "media": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "playAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "primaryAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "shareAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component",
+          "title"
+        ],
+        "dataShapes": {
+          "media": {
+            "type": "object",
+            "required": [
+              "alt"
+            ],
+            "properties": {
+              "url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "alt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fit": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    {
+      "id": "CtaBlock.StoryEndCard",
+      "a2uiComponent": "CtaBlock_StoryEndCard",
+      "atlasId": "S28",
+      "family": "CtaBlock",
+      "variant": "StoryEndCard",
+      "variantSource": "explicit",
+      "name": "StoryEndCard",
+      "nameCn": "收束卡",
+      "role": "Variant",
+      "roleKey": "variant",
+      "layer": "semantic",
+      "cluster": "c",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "page_complete",
+        "share"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "fixed",
+        "footprints": [
+          {
+            "id": "w3r3",
+            "colSpan": 3,
+            "rowSpan": 3,
+            "textBudget": {
+              "headline": 2,
+              "result": 1,
+              "sub": 2,
+              "cta": 1,
+              "totalLines": 6
+            }
+          },
+          {
+            "id": "w4r3",
+            "colSpan": 4,
+            "rowSpan": 3,
+            "textBudget": {
+              "headline": 2,
+              "result": 1,
+              "sub": 2,
+              "cta": 1,
+              "totalLines": 6
+            }
+          },
+          {
+            "id": "w6r3",
+            "colSpan": 6,
+            "rowSpan": 3,
+            "textBudget": {
+              "headline": 2,
+              "result": 1,
+              "sub": 2,
+              "cta": 1,
+              "totalLines": 6
+            }
+          },
+          {
+            "id": "w8r3",
+            "colSpan": 8,
+            "rowSpan": 3,
+            "textBudget": {
+              "headline": 2,
+              "result": 1,
+              "sub": 2,
+              "cta": 1,
+              "totalLines": 6
+            }
+          },
+          {
+            "id": "w12r3",
+            "colSpan": 12,
+            "rowSpan": 3,
+            "textBudget": {
+              "headline": 2,
+              "result": 1,
+              "sub": 2,
+              "cta": 1,
+              "totalLines": 6
+            }
+          }
+        ],
+        "clamp": {
+          "headline": 2,
+          "result": 1,
+          "sub": 2,
+          "cta": 1
+        },
+        "crop": "cover",
+        "note": "Calibrated on bilingual English/Chinese samples: the complete closing layout uniformly needs 3 module rows across 3-12 columns (2-line closing message, 1-line summary line, 2-line subnote, 1-line action; cover-cropped media). Compact tiers that clip actions are no longer kept."
+      },
+      "contract": {
+        "properties": {
+          "body": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "headline": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "ink",
+              "accent",
+              "ghost",
+              "danger"
+            ],
+            "default": "accent"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "primaryAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "replayAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "result": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "shareAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          }
+        },
+        "required": [
+          "component",
+          "headline"
+        ],
+        "dataShapes": {}
+      }
+    },
+    {
+      "id": "CtaBlock.ShareCta",
+      "a2uiComponent": "CtaBlock_ShareCta",
+      "atlasId": "S33",
+      "family": "CtaBlock",
+      "variant": "ShareCta",
+      "variantSource": "explicit",
+      "name": "ShareCta",
+      "nameCn": "分享召唤",
+      "role": "Variant",
+      "roleKey": "variant",
+      "layer": "semantic",
+      "cluster": "d",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "share(channel)",
+        "gift_share"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "fixed",
+        "footprints": [
+          {
+            "id": "w3r3",
+            "colSpan": 3,
+            "rowSpan": 3,
+            "textBudget": {
+              "kicker": 1,
+              "title": 2,
+              "note": 2,
+              "totalLines": 5
+            }
+          },
+          {
+            "id": "w4r3",
+            "colSpan": 4,
+            "rowSpan": 3,
+            "textBudget": {
+              "kicker": 1,
+              "title": 2,
+              "note": 2,
+              "totalLines": 5
+            }
+          },
+          {
+            "id": "w6r3",
+            "colSpan": 6,
+            "rowSpan": 3,
+            "textBudget": {
+              "kicker": 1,
+              "title": 2,
+              "note": 2,
+              "totalLines": 5
+            }
+          },
+          {
+            "id": "w8r3",
+            "colSpan": 8,
+            "rowSpan": 3,
+            "textBudget": {
+              "kicker": 1,
+              "title": 2,
+              "note": 2,
+              "totalLines": 5
+            }
+          },
+          {
+            "id": "w12r3",
+            "colSpan": 12,
+            "rowSpan": 3,
+            "textBudget": {
+              "kicker": 1,
+              "title": 2,
+              "note": 2,
+              "totalLines": 5
+            }
+          }
+        ],
+        "clamp": {
+          "kicker": 1,
+          "title": 2,
+          "note": 2
+        },
+        "note": "Calibrated on bilingual English/Chinese samples: a full share block uniformly needs 3 module rows across 3-12 columns. Use LPActionRow for a minimal button strip; ShareCta always retains kicker, title, note, and actions."
+      },
+      "contract": {
+        "properties": {
+          "body": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "headline": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "ink",
+              "accent",
+              "ghost",
+              "danger"
+            ],
+            "default": "accent"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "primaryAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "shareAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          }
+        },
+        "required": [
+          "component",
+          "label",
+          "shareAction"
+        ],
+        "dataShapes": {}
+      }
+    },
+    {
+      "id": "SourcesPanel.Default",
+      "a2uiComponent": "SourcesPanel_Default",
+      "atlasId": "S40",
+      "family": "SourcesPanel",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "SourcesPanel",
+      "nameCn": "来源溯源面板",
+      "role": "Explore",
+      "roleKey": "exp",
+      "layer": "semantic",
+      "cluster": "e",
+      "archetype": "card_group",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "impression",
+        "source_open",
+        "view_all"
+      ],
+      "scrollability": null,
+      "printSize": {
+        "mode": "rows",
+        "itemCountPath": "/items",
+        "rowsPerItem": 4,
+        "headerLines": 4,
+        "clamp": {
+          "source": 1,
+          "excerpt": 2
+        },
+        "note": "Calibrated on bilingual English/Chinese samples: each source card's citation line, 2-line excerpt, card gap, and border need 4 baseline rows; headerLines 4 covers the source count, trailing View all link, and group margins. Overflow drops items rather than clipping lines; excerpts clamp to 2 lines."
+      },
+      "contract": {
+        "properties": {
+          "body": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "caption": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "heading": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "itemAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "items": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "kicker": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "label": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          },
+          "media": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+          },
+          "tapAction": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+          },
+          "title": {
+            "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+          }
+        },
+        "required": [
+          "component"
+        ],
+        "dataShapes": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "title"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "web",
+                    "code",
+                    "file"
+                  ]
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "url": {
+                  "type": "string"
+                },
+                "site": {
+                  "type": "string"
+                },
+                "faviconUrl": {
+                  "type": "string"
+                },
+                "excerpt": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "lineStart": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "lineEnd": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "preview": {
+                  "type": "string"
+                },
+                "previewStartLine": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "fileName": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "LPRichText.Default",
+      "a2uiComponent": "LPRichText_Default",
+      "atlasId": "M29",
+      "family": "LPRichText",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPRichText",
+      "nameCn": "富文本段落",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPList.Default",
+      "a2uiComponent": "LPList_Default",
+      "atlasId": "M30",
+      "family": "LPList",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPList",
+      "nameCn": "列表",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPListItem.Default",
+      "a2uiComponent": "LPListItem_Default",
+      "atlasId": "M31",
+      "family": "LPListItem",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPListItem",
+      "nameCn": "列表项",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPTable.Default",
+      "a2uiComponent": "LPTable_Default",
+      "atlasId": "M32",
+      "family": "LPTable",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPTable",
+      "nameCn": "表格",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "data_viz",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPCodeBlock.Default",
+      "a2uiComponent": "LPCodeBlock_Default",
+      "atlasId": "M33",
+      "family": "LPCodeBlock",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPCodeBlock",
+      "nameCn": "代码块",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPBlockquote.Default",
+      "a2uiComponent": "LPBlockquote_Default",
+      "atlasId": "M34",
+      "family": "LPBlockquote",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPBlockquote",
+      "nameCn": "引用块",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPMath.Default",
+      "a2uiComponent": "LPMath_Default",
+      "atlasId": "M35",
+      "family": "LPMath",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPMath",
+      "nameCn": "公式",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "text_section",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPAegisBlock.Default",
+      "a2uiComponent": "LPAegisBlock_Default",
+      "atlasId": "M36",
+      "family": "LPAegisBlock",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPAegisBlock",
+      "nameCn": "内嵌脚本块",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPDownload.Default",
+      "a2uiComponent": "LPDownload_Default",
+      "atlasId": "M37",
+      "family": "LPDownload",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPDownload",
+      "nameCn": "下载",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "action",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPPopover.Default",
+      "a2uiComponent": "LPPopover_Default",
+      "atlasId": "M38",
+      "family": "LPPopover",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPPopover",
+      "nameCn": "锚定浮层",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "layout",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "Trigger toggles the popover open and closed; inputs inside use onInputChange and actions use onAction."
+      ],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPFlow.Default",
+      "a2uiComponent": "LPFlow_Default",
+      "atlasId": "M39",
+      "family": "LPFlow",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPFlow",
+      "nameCn": "瀑布流",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "card_group",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [],
+      "scrollability": null,
+      "printSize": null
+    },
+    {
+      "id": "LPMap.Default",
+      "a2uiComponent": "LPMap_Default",
+      "atlasId": "M40",
+      "family": "LPMap",
+      "variant": "Default",
+      "variantSource": "implicit",
+      "name": "LPMap",
+      "nameCn": "地点地图",
+      "role": "Foundation",
+      "roleKey": "foundation",
+      "layer": "meta",
+      "cluster": "meta",
+      "archetype": "list",
+      "platforms": [
+        "web",
+        "compose",
+        "swiftui"
+      ],
+      "events": [
+        "visible_50"
+      ],
+      "scrollability": null,
+      "printSize": null
+    }
+  ]
+}

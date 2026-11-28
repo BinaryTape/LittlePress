@@ -1,0 +1,10 @@
+{
+  "contract_version": "1.0",
+  "invocation_id": "contains spaces",
+  "action_name": "result.open",
+  "request_id": "req_001",
+  "run_id": "run_001",
+  "surface_id": "surface_001",
+  "revision": 0,
+  "payload": {}
+}

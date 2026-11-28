@@ -1,0 +1,84 @@
+name: LittlePressDemo
+options:
+  # The Widget sample renders through the SwiftUI renderer, which is iOS 18+. The SDK's decode
+  # layer still supports iOS 15; this floor belongs to the sample app, not to the SDK.
+  deploymentTarget:
+    iOS: "18.0"
+targets:
+  LittlePressDemo:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      # Owner-generated Widget snapshots, packaged as-is. A folder reference keeps them under
+      # presets/ in the bundle instead of flattening 26 files into its root.
+      - path: Resources/presets
+        type: folder
+        buildPhase: resources
+      # The web Playground's Answer samples, recorded as a Host streams them, and two of its
+      # Report presets: the root `playground/scripts/export-demo-samples.py` writes both folders.
+      - path: Resources/answers
+        type: folder
+        buildPhase: resources
+      - path: Resources/reports
+        type: folder
+        buildPhase: resources
+      # The same photos served by the website, copied into the app at build time.
+      - path: ../../../website/public/samples/images
+        type: folder
+        buildPhase: resources
+      # Installed versioned Foundation artifact, including its shared program example.
+      - path: ../../aegis/spec/runtime/aegis-quickjs-2d/1.0.0
+        type: folder
+        buildPhase: resources
+      # The second runtime (`aegis-quickjs-ui`) with its example programs, installed as dual-pin 2.0.0 and 2.1.0 folders.
+      - path: ../../aegis/spec/runtime/aegis-quickjs-ui/2.0.0
+        type: folder
+        buildPhase: resources
+      - path: ../../aegis/spec/runtime/aegis-quickjs-ui/2.1.0
+        type: folder
+        buildPhase: resources
+    dependencies:
+      # One renderer product: Foundation components plus the built-in Atlas compositions.
+      - package: LittlePressSDK
+        product: LittlePressSwiftUI
+      - package: LittlePressSDK
+        product: LittlePressAegis
+      - package: LittlePressKingfisher
+        product: LittlePressKingfisher
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: ai.littlepress.demo
+      INFOPLIST_FILE: Sources/Info.plist
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    scheme:
+      testTargets:
+        - LittlePressDemoUITests
+        - LittlePressDemoTests
+  # Taps real controls in the packaged presets on a Simulator: `xcodebuild test`.
+  LittlePressDemoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - Tests/UITests
+    dependencies:
+      - target: LittlePressDemo
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: ai.littlepress.demo.uitests
+      GENERATE_INFOPLIST_FILE: YES
+  LittlePressDemoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests/UnitTests
+      - path: ../../../server/contracts/fixtures/generation-stream-conformance.json
+        buildPhase: resources
+    dependencies:
+      - target: LittlePressDemo
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: ai.littlepress.demo.tests
+      GENERATE_INFOPLIST_FILE: YES
+packages:
+  LittlePressSDK:
+    path: ../LittlePressSDK
+  LittlePressKingfisher:
+    path: ../LittlePressKingfisher

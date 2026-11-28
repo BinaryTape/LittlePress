@@ -1,0 +1,109 @@
+{
+  "name": "@littlepress/dsh",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "LittlePress interactive answers (LP-MDX) and read-only cards inside DeepSeek Harness, as three components: card rendering, DSH model and LittlePress server.",
+  "type": "module",
+  "exports": {
+    ".": "./dist/tool.js",
+    "./local": "./dist/local.js",
+    "./server": "./dist/server.js",
+    "./client": "./dist/client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./local/locale/*.json": "./locale/local/*.json",
+    "./server/locale/*.json": "./locale/server/*.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-gateway",
+        "@deepseek-ai/dsh-client-ui-tool",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=24 <25",
+    "dsh": "0.2.2-rc.3 || 0.2.2-rc.5"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@littlepress/generation-answer": "1.0.0",
+    "@littlepress/harness-integrations": "1.0.0",
+    "@littlepress/renderer-web": "1.0.0",
+    "@littlepress/ui-foundation-aegis": "1.0.0",
+    "@littlepress/ui-foundation-contracts": "1.0.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-agent": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-api-gateway": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-chat": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-conversation": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-settings": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-slots": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-tool": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-session": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-session-projection": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-settings": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3 || 0.2.2-rc.5",
+    "@deepseek-ai/schemastery": "3.19.0",
+    "react": "^18.3.1 || ^19.0.0",
+    "react-dom": "^18.3.1 || ^19.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@littlepress/generation-aegis-check": "1.0.0",
+    "@oxc-parser/binding-wasm32-wasip1": "0.154.0",
+    "@oxc-transform/binding-wasm32-wasip1": "0.154.0",
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/cosmokit": "1.9.0",
+    "@deepseek-ai/dsh-agent": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-api-gateway": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-locale": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-store": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-chat": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-conversation": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-renderer": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-settings": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-slots": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-tool": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-session": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-session-projection": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-settings": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-tool-executor-native": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-typert-registry": "0.2.2-rc.3",
+    "@deepseek-ai/schemastery": "3.19.0",
+    "@types/node": "24.3.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.25.9",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tsx": "4.20.5",
+    "typescript": "5.8.3",
+    "zod": "4.6.6"
+  }
+}

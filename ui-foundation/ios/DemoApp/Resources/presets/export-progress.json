@@ -1,0 +1,288 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.1c262524da5bf9f3357b3b9955c14a555a81a2a84d9b3aed649a67b72251fae7",
+  "request_id": "saved.request.1c262524da5bf9f3357b3b9955c14a555a81a2a84d9b3aed649a67b72251fae7",
+  "run_id": "saved.run.1c262524da5bf9f3357b3b9955c14a555a81a2a84d9b3aed649a67b72251fae7",
+  "surface_id": "widget.export-progress.db9445e052",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.export-progress.db9445e052",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Preparing 84,210 records",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "progress_06",
+              "text_07",
+              "grid_08",
+              "caption_12",
+              "divider_13",
+              "row_14"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "progress_06",
+            "component": "LPProgress_Default",
+            "value": {
+              "path": "/data/v2"
+            },
+            "total": 100,
+            "label": {
+              "path": "/data/v3"
+            },
+            "variant": "bar",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_07",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v4"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "grid_08",
+            "component": "LPGrid_Default",
+            "columns": 3,
+            "gap": "md",
+            "minItemWidth": "compact",
+            "children": [
+              "stat_09",
+              "stat_10",
+              "stat_11"
+            ]
+          },
+          {
+            "id": "stat_09",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "/data/v5"
+            },
+            "label": {
+              "path": "/data/v6"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "stat_10",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "/data/v7"
+            },
+            "label": {
+              "path": "/data/v8"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "stat_11",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "/data/v9"
+            },
+            "label": {
+              "path": "/data/v10"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_12",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v11"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "divider_13",
+            "component": "LPDivider_Default",
+            "emphasis": "normal"
+          },
+          {
+            "id": "row_14",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "end",
+            "wrap": true,
+            "children": [
+              "button_15"
+            ]
+          },
+          {
+            "id": "button_15",
+            "component": "LPButton_Default",
+            "label": "Cancel export",
+            "intent": "ghost",
+            "tapAction": {
+              "event": {
+                "name": "export.cancel",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "medium",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "export-progress"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Customer export · CSV",
+            "v1": "Preparing 84,210 records",
+            "v2": 68,
+            "v3": "68% complete",
+            "v4": "Deduplication is complete. The exporter is writing the third of four files.",
+            "v5": "57,263",
+            "v6": "Processed",
+            "v7": "2m 14s",
+            "v8": "Elapsed",
+            "v9": "~1m",
+            "v10": "ETA",
+            "v11": "The download link will stay available for 24 hours"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "export-progress"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

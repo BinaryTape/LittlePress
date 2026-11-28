@@ -1,0 +1,122 @@
+{
+  "id": "S18",
+  "componentType": "content",
+  "ref": "Source: <b>DivergingBarChart(V)</b> · trade-offs / stance; editorial VersusCard",
+  "desc": "发散条形图用一条中轴分开左右两组条形，用来表达两者之间的取舍、一个命题上立场的分布，或者前后两个版本的对比。比如租房和买房的取舍在不同人群里的分布、一个命题上支持和反对两种立场的对比，或者两代产品参数的对照。",
+  "descEn": "A diverging bar chart splits bars into two groups on either side of a centre axis, used to show a trade-off between two options, how positions are distributed on one statement, or a before/after comparison. For example, how a rent-versus-buy trade-off splits across age groups, opposing positions on a single statement, or a spec comparison across two product generations.",
+  "bindings": "poles[left · right labels] · pairs[label · left · right]",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "rent-or-buy",
+          "component": "InsightChart_DivergingBarChart",
+          "title": "Rent or buy, by age group",
+          "poles": {
+            "left": "Rent",
+            "right": "Buy"
+          },
+          "items": {
+            "path": "/pairs"
+          },
+          "caption": "Share of respondents, %. Survey of 1,200 adults, August 2026."
+        }
+      ],
+      "data": {
+        "pairs": [
+          {
+            "label": "Under 30",
+            "left": 68,
+            "right": 32
+          },
+          {
+            "label": "30-44",
+            "left": 45,
+            "right": 55
+          },
+          {
+            "label": "45 and over",
+            "left": 28,
+            "right": 72
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "成对的数据，每项一行：`label` 行名，加左右两个数字 `left` 和 `right`。所有条按这批数字里最大的一个缩放，数字直接写在条的端头。",
+        "en": "The pairs, one row each: a `label` plus two numbers, `left` and `right`. Every bar is scaled to the largest number in the set, and the numbers are written at the bar ends."
+      },
+      "poles": {
+        "zh": "两端的名字，写成 `{ \"left\": \"租房\", \"right\": \"买房\" }`，左边的名字写在左侧条上方，右边的写在右侧。可以直接写，也可以绑定到数据里的同样一个对象。不写时显示英文 `Left` 和 `Right`；只写一边时，另一边也用这两个词。",
+        "en": "The names of the two ends, written as `{ \"left\": \"Rent\", \"right\": \"Buy\" }`: the left name sits above the left bars and the right name above the right ones. Write it directly or bind it to the same object in the data. Without it the ends read `Left` and `Right` in English, and a side left out falls back to its word."
+      },
+      "title": {
+        "zh": "图表上方的标题。不写就不显示。",
+        "en": "The heading above the chart. Nothing is drawn when it is absent."
+      },
+      "heading": {
+        "zh": "没写 `title` 时当标题用。",
+        "en": "Used as the heading when `title` is absent."
+      },
+      "caption": {
+        "zh": "图表下面的一行小字，比如口径和数据时间。不写就不显示。",
+        "en": "One small line under the chart, such as the basis and date of the data. Nothing is drawn when it is absent."
+      },
+      "kicker": {
+        "zh": "标题上方的一行小字，用大写字母和强调色（高亮色，不是品牌色）显示。",
+        "en": "A small line of text above the heading, shown in uppercase and the highlight colour (not a brand colour)."
+      },
+      "label": {
+        "zh": "Web 不读取它。",
+        "en": "Web does not read it."
+      },
+      "series": {
+        "zh": "Web 不读取它；成对的数据写在 `items` 里。",
+        "en": "Web does not read it; put the pairs in `items`."
+      },
+      "unit": {
+        "zh": "左右两边共用的一个单位，用小字靠右写在图的上方，不拼进数值。",
+        "en": "One unit for both sides, written small on the right above the chart and never joined to the values."
+      },
+      "value": {
+        "zh": "Web 不读取它。",
+        "en": "Web does not read it."
+      },
+      "tapAction": {
+        "zh": "可以设置，但 Web 目前还没有接上点按事件。",
+        "en": "You can set this, but Web currently does not detect taps."
+      }
+    },
+    "limits": [
+      {
+        "zh": "只有 Web 实现了。Compose 和 SwiftUI 只显示一行「Unsupported component」提示，也不换成兜底内容。",
+        "en": "Only Web implements it. Compose and SwiftUI show one “Unsupported component” line and do not switch to a fallback."
+      },
+      {
+        "zh": "Widget 不会生成它：`kind=\"diverging\"` 会被当成要修正的错误，因为这个组件还没有数据格式（`dataShapes`），也就没有东西检查它的数据。",
+        "en": "The Widget never generates it: `kind=\"diverging\"` is reported as an error to repair, because this component has no data shape (`dataShapes`) yet, so nothing checks its data."
+      },
+      {
+        "zh": "Web 最多画前 6 行，也没有给屏幕阅读器的隐藏数据表。",
+        "en": "Web draws at most the first 6 rows and has no hidden data table for screen readers."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "按组对比",
+      "titleEn": "Grouped comparison",
+      "note": "左侧条形用文字色，右侧条形用强调色（高亮色）；条形靠中轴的一端是直角，不是圆角。",
+      "noteEn": "The left bar uses the text colour and the right bar uses the highlight colour; the end of each bar that meets the centre axis is a square corner, not rounded.",
+      "htmlFile": "content-components/examples/S18-0-html.html"
+    },
+    {
+      "title": "单一命题对比",
+      "titleEn": "Single-statement comparison",
+      "note": "只放大显示一个命题，两侧的数值都必须标出来。",
+      "noteEn": "Shows a single statement enlarged; the value on each side is always labelled.",
+      "htmlFile": "content-components/examples/S18-1-html.html"
+    }
+  ]
+}

@@ -1,0 +1,286 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.f2a5536a8a846fe214451b94ee6b02c75c6ed4fbffce3848f72a97caba74fac4",
+  "request_id": "saved.request.f2a5536a8a846fe214451b94ee6b02c75c6ed4fbffce3848f72a97caba74fac4",
+  "run_id": "saved.run.f2a5536a8a846fe214451b94ee6b02c75c6ed4fbffce3848f72a97caba74fac4",
+  "surface_id": "widget.knowledge-policy-answer.e80e90905e",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.knowledge-policy-answer.e80e90905e",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "S$320 per night in Tokyo, with a conference exception",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_02",
+              "text_03",
+              "progress_04",
+              "card_05",
+              "card_09"
+            ]
+          },
+          {
+            "id": "title_02",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_03",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "progress_04",
+            "component": "LPProgress_Default",
+            "value": {
+              "path": "/data/v2"
+            },
+            "total": 1,
+            "label": "Answer confidence",
+            "variant": "compact",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_05",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_06"
+            ]
+          },
+          {
+            "id": "column_06",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_07",
+              "result_list_08"
+            ]
+          },
+          {
+            "id": "title_07",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Conditions",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_08_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "text"
+            },
+            "title": {
+              "path": "text"
+            },
+            "subtitle": {
+              "path": "source_id"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_08",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_08_item",
+              "path": "/data/v3"
+            }
+          },
+          {
+            "id": "card_09",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "standard",
+            "children": [
+              "column_10"
+            ]
+          },
+          {
+            "id": "column_10",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_11",
+              "result_list_12"
+            ]
+          },
+          {
+            "id": "title_11",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Supporting sources",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_12_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "source_id"
+            },
+            "title": {
+              "path": "document"
+            },
+            "subtitle": {
+              "path": "excerpt"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_12",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_12_item",
+              "path": "/data/v4"
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "S$320 per night in Tokyo, with a conference exception",
+            "v1": "Tokyo is a Tier 1 city. A conference hotel above the limit is allowed when it is in the event's hotel block and approved before booking.",
+            "v2": 0.86,
+            "v3": [
+              {
+                "source_id": "src_policy",
+                "text": "The nightly limit includes taxes and fees but not breakfast."
+              },
+              {
+                "source_id": "src_policy",
+                "text": "Grades G8 and above may book up to S$420."
+              },
+              {
+                "source_id": "src_faq",
+                "text": "The conference exception needs manager approval in Concur before booking."
+              }
+            ],
+            "v4": [
+              {
+                "document": "Global Travel & Expense Policy",
+                "excerpt": "Tier 1 cities (including Tokyo, London, New York): up to SGD 320 per night inclusive of taxes and fees. Employees at G8 and above: up to SGD 420.",
+                "source_id": "src_policy"
+              },
+              {
+                "document": "Travel FAQ",
+                "excerpt": "If the organiser's hotel block is above your limit, you may book it with manager pre-approval.",
+                "source_id": "src_faq"
+              },
+              {
+                "document": "APAC Travel Guidelines 2024",
+                "excerpt": "Tokyo: SGD 280 per night.",
+                "source_id": "src_archived"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "knowledge-policy-answer"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

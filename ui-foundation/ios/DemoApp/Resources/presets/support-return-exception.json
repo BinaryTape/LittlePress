@@ -1,0 +1,713 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.15ddf87e9e3ba5c4ae520d1553f061192a2434d00a9e5c2389a16969630d4b24",
+  "request_id": "saved.request.15ddf87e9e3ba5c4ae520d1553f061192a2434d00a9e5c2389a16969630d4b24",
+  "run_id": "saved.run.15ddf87e9e3ba5c4ae520d1553f061192a2434d00a9e5c2389a16969630d4b24",
+  "surface_id": "widget.support-return-exception.c7238321ea",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.support-return-exception.c7238321ea",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "A standard return is closed, but two paths may work",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "text_06",
+              "card_07",
+              "card_16",
+              "row_27",
+              "divider_45",
+              "row_46"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_06",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v2"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_07",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "standard",
+            "children": [
+              "column_08"
+            ]
+          },
+          {
+            "id": "column_08",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_09",
+              "text_10",
+              "row_11",
+              "text_15"
+            ]
+          },
+          {
+            "id": "title_09",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Order details",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_10",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "row_11",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "md",
+            "align": "start",
+            "justify": "start",
+            "wrap": true,
+            "children": [
+              "text_12",
+              "text_13",
+              "text_14"
+            ]
+          },
+          {
+            "id": "text_12",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v4"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_13",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v5"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_14",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v6"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_15",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v7"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_16",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_17"
+            ]
+          },
+          {
+            "id": "column_17",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_18",
+              "text_19",
+              "text_20",
+              "text_21",
+              "text_22",
+              "text_23",
+              "text_24",
+              "text_25",
+              "text_26"
+            ]
+          },
+          {
+            "id": "title_18",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Policy checks",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_19",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v8"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_20",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v9"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_21",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v10"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_22",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v11"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_23",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v12"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_24",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v13"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_25",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v14"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_26",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v15"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "row_27",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": true,
+            "children": [
+              "card_28",
+              "card_36"
+            ]
+          },
+          {
+            "id": "card_28",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "standard",
+            "children": [
+              "column_29"
+            ]
+          },
+          {
+            "id": "column_29",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_30",
+              "text_31",
+              "text_32",
+              "text_33",
+              "text_34",
+              "text_35"
+            ]
+          },
+          {
+            "id": "title_30",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": {
+              "path": "/data/v16"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_31",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v17"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_32",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v18"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_33",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v19"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_34",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v20"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_35",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v21"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_36",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_37"
+            ]
+          },
+          {
+            "id": "column_37",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_38",
+              "text_39",
+              "text_40",
+              "text_41",
+              "text_42",
+              "text_43",
+              "text_44"
+            ]
+          },
+          {
+            "id": "title_38",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": {
+              "path": "/data/v22"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_39",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v23"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_40",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v24"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_41",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v25"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_42",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v26"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_43",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v27"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_44",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v28"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "divider_45",
+            "component": "LPDivider_Default",
+            "emphasis": "normal"
+          },
+          {
+            "id": "row_46",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "end",
+            "wrap": true,
+            "children": [
+              "button_47",
+              "button_48"
+            ]
+          },
+          {
+            "id": "button_47",
+            "component": "LPButton_Default",
+            "label": "Start warranty claim",
+            "intent": "accent",
+            "tapAction": {
+              "event": {
+                "name": "returns.warranty.start",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "support-return-exception"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_48",
+            "component": "LPButton_Default",
+            "label": "Request goodwill refund",
+            "intent": "ghost",
+            "tapAction": {
+              "event": {
+                "name": "returns.exception.request",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "medium",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "support-return-exception"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "SO-5520-8841",
+            "v1": "A standard return is closed, but two paths may work",
+            "v2": "The order was delivered 33 days ago. The fault may be covered by warranty, and a goodwill refund needs a manual review.",
+            "v3": "Vortex Pro 1200W blender",
+            "v4": "S$189.00",
+            "v5": "Visa ending 4417",
+            "v6": "Vortex Official Store",
+            "v7": "Motor stops after about 5 seconds and smells hot",
+            "v8": "Standard return",
+            "v9": "Outside the 30-day window by 3 days",
+            "v10": "Manufacturer warranty",
+            "v11": "12-month motor warranty; overheating is a listed defect",
+            "v12": "Damage from running longer than 60 seconds is excluded, and usage is not confirmed.",
+            "v13": "Goodwill exception",
+            "v14": "Allowed up to 7 days late for a defective item at team lead discretion",
+            "v15": "62%",
+            "v16": "Warranty repair or replacement",
+            "v17": "Replacement unit if the service centre confirms the fault",
+            "v18": "7-12 business days",
+            "v19": "S$0 · free pickup",
+            "v20": "Proof of purchase (on file)",
+            "v21": "A short video of the fault",
+            "v22": "Goodwill refund",
+            "v23": "Full refund to Visa ending 4417 if approved",
+            "v24": "Decision in 1-2 business days; refund 5-7 days later",
+            "v25": "S$0",
+            "v26": "Team lead approval",
+            "v27": "Item returned, in the original box if possible",
+            "v28": "Not guaranteed"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "support-return-exception"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

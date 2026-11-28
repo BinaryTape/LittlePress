@@ -1,0 +1,83 @@
+{
+  "id": "M38",
+  "role": "foundation",
+  "name": "LPPopover",
+  "cn": "锚定浮层",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "layout",
+  "events": "Trigger toggles the popover open and closed; inputs inside use onInputChange and actions use onAction.",
+  "baseCatalog": {
+    "name": "lp.popover",
+    "wire_name": "LPPopover_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "placement": {
+          "enum": [
+            "top",
+            "bottom",
+            "start",
+            "end"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "closeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "triggerVariant": {
+          "enum": [
+            "solid",
+            "soft",
+            "outline",
+            "ghost"
+          ]
+        },
+        "triggerIntent": {
+          "enum": [
+            "ink",
+            "accent",
+            "ghost",
+            "danger"
+          ]
+        },
+        "triggerSize": {
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ]
+        }
+      },
+      "required": [
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "layout",
+      "popover"
+    ],
+    "fallback": "fail_surface"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

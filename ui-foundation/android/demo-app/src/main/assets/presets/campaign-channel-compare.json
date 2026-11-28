@@ -1,0 +1,244 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.91297fc439bd98f3ed13fb023f7d749c5c34de799205bfde4ba0a3b075b15a90",
+  "request_id": "saved.request.91297fc439bd98f3ed13fb023f7d749c5c34de799205bfde4ba0a3b075b15a90",
+  "run_id": "saved.run.91297fc439bd98f3ed13fb023f7d749c5c34de799205bfde4ba0a3b075b15a90",
+  "surface_id": "widget.campaign-channel-compare.6efe8b1216",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.campaign-channel-compare.6efe8b1216",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Paid search carried the week, referral gave ground back",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_02",
+              "row_03",
+              "text_06",
+              "chart_07",
+              "button_08"
+            ]
+          },
+          {
+            "id": "kicker_02",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "default",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "row_03",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "title_04",
+              "chip_05"
+            ]
+          },
+          {
+            "id": "title_04",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_05",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_06",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chart_07",
+            "items": {
+              "path": "/data/v4"
+            },
+            "component": "InsightChart_BarChart",
+            "title": {
+              "path": "/data/v5"
+            },
+            "caption": {
+              "path": "/data/v6"
+            },
+            "accessibility": {
+              "label": {
+                "path": "/data/v5"
+              }
+            },
+            "labelField": "label",
+            "seriesFields": [
+              "this_week",
+              "last_week"
+            ],
+            "seriesLabels": [
+              "This week",
+              "Last week"
+            ],
+            "unit": "sessions",
+            "summary": {
+              "path": "/data/v3"
+            },
+            "variant": "grouped",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_08",
+            "component": "LPButton_Default",
+            "label": "Open channel report",
+            "intent": "accent",
+            "trailingIcon": "arrow-right",
+            "tapAction": {
+              "event": {
+                "name": "analytics.channels.open",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "campaign-channel-compare"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Week 38 · marketing daily report",
+            "v1": "Paid search carried the week, referral gave ground back",
+            "v2": "+9% week over week",
+            "v3": "Search and social both grew; referral lost most of what it gained last week.",
+            "v4": [
+              {
+                "label": "Paid search",
+                "last_week": 4110,
+                "this_week": 4820
+              },
+              {
+                "label": "Organic",
+                "last_week": 3840,
+                "this_week": 3960
+              },
+              {
+                "label": "Social",
+                "last_week": 1980,
+                "this_week": 2570
+              },
+              {
+                "label": "Referral",
+                "last_week": 1710,
+                "this_week": 1240
+              },
+              {
+                "label": "Email",
+                "last_week": 940,
+                "this_week": 980
+              }
+            ],
+            "v5": "Sessions by channel",
+            "v6": "Sessions · 15-21 September 2026 against the week before · web analytics"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "campaign-channel-compare"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

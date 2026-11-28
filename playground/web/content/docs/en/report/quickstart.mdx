@@ -1,0 +1,268 @@
+---
+title: "Quickstart"
+description: "Walk through the whole flow with one example: send a request, read the result, and show the report on a page."
+---
+
+<Callout title="Default model & offline mode">
+The requests below omit `model`, so they use the deployment's configured Report default (`defaults.report`). Without that default, the service returns `501` (`engine_not_configured`) and creates no run. To test the flow before configuring a live model, append `?engine=offline` to the URL and omit `model`.
+</Callout>
+
+To choose a model, read the authenticated [`GET /v1/models` catalog](../reference/api.mdx#models) from your server, then add the returned ID as `model` in `request.json`. Model names can contain `/`; pass the full ID unchanged. A new run with an unknown ID returns `422 unknown_model`; specifying a model with `engine=offline` returns `400 unsupported_with_offline`. Neither refusal creates a run. Resend an unchanged request with the same key to recover its original run even after deployment defaults change.
+
+## Example: a weekly report for three coffee shops [#example]
+
+A shop manager asks the agent: "How did the three shops do this week? Anything I should watch?"
+
+The agent called two tools:
+
+- `get_store_sales`: this week's and last week's sales and orders for each shop, plus the total for all three shops;
+- `get_profit_summary`: gross profit and ad spend for this week and last week.
+
+After reading the results, the agent got only halfway through its answer: "Sales are up on last week, but gross profit fell. Still looking into why."
+
+You don't need to write a report template here. Pass the question, this partial answer, and both tool results to LittlePress as they are, and you get a complete weekly report.
+
+## 1. Set your API key and base URL [#setup]
+
+```bash tab="macOS / Linux" tab-group="os"
+export LITTLEPRESS_API_KEY="your-service-token"
+export LITTLEPRESS_BASE_URL="http://127.0.0.1:8080"
+```
+
+```powershell tab="Windows"
+$env:LITTLEPRESS_API_KEY = "your-service-token"
+$env:LITTLEPRESS_BASE_URL = "http://127.0.0.1:8080"
+```
+
+`LITTLEPRESS_API_KEY` holds the service token (`LITTLEPRESS_TOKEN`). Use it only on your server. Don't put it in a browser or an app. Set the base URL to your LittlePress address (such as `http://127.0.0.1:8080` or your internal reverse proxy) and export the token with `./littlepress export-credential`.
+
+## 2. Prepare the request [#request]
+
+Save the following as `request.json`. The four most important fields are:
+
+- `question`: the user's question;
+- `answer`: the answer your agent has already written. It can be incomplete;
+- `data`: tool call results, recommended as a `[{tool, arguments, result}]` array in call order (see [Prepare input](./input.mdx#pass-tool-results));
+- `instructions`: what you want from the report. Optional.
+
+```json title="request.json"
+{
+  "contract_version": "1.0",
+  "request_id": "weekly-2026-09-27",
+  "locale": "en",
+  "question": "How did the three shops do this week? Anything I should watch?",
+  "answer": "Sales are up on last week, but gross profit fell. Still looking into why.",
+  "instructions": "For the shop manager. Lead with the conclusion, then the data.",
+  "data": [
+    {
+      "tool": "get_store_sales",
+      "arguments": { "week": "2026-09-21/2026-09-27", "compare_to": "2026-09-14/2026-09-20" },
+      "result": {
+        "currency": "USD",
+        "stores": [
+          { "name": "Downtown", "sales": 58200, "sales_last_week": 51000, "orders": 2140, "orders_last_week": 1980 },
+          { "name": "Riverside", "sales": 46900, "sales_last_week": 44100, "orders": 1720, "orders_last_week": 1690 },
+          { "name": "Station Square", "sales": 27500, "sales_last_week": 24900, "orders": 1010, "orders_last_week": 1105 }
+        ],
+        "total": { "sales": 132600, "sales_last_week": 120000, "orders": 4870, "orders_last_week": 4775 }
+      }
+    },
+    {
+      "tool": "get_profit_summary",
+      "arguments": { "week": "2026-09-21/2026-09-27", "compare_to": "2026-09-14/2026-09-20" },
+      "result": {
+        "currency": "USD",
+        "this_week": { "gross_profit": 41800, "ad_spend": 9600 },
+        "last_week": { "gross_profit": 45600, "ad_spend": 5200 }
+      }
+    }
+  ]
+}
+```
+
+Each item in `data` preserves the raw `result` returned by the tool; LittlePress doesn't require you to reshape results into fixed tables. Each tool result comes with the call's `arguments`: the result contains only numbers, and which week it covers is in the arguments.
+
+## 3. Send the request [#send]
+
+```bash tab="curl" tab-group="language"
+curl "$LITTLEPRESS_BASE_URL/v1/report-generations" \
+  -H "Authorization: Bearer $LITTLEPRESS_API_KEY" \
+  -H "Idempotency-Key: weekly-2026-09-27" \
+  -H "Content-Type: application/json" \
+  -d @request.json
+```
+
+```python tab="Python"
+# pip install httpx
+import json
+import os
+import time
+
+import httpx
+
+base_url = os.environ["LITTLEPRESS_BASE_URL"]
+headers = {"Authorization": f"Bearer {os.environ['LITTLEPRESS_API_KEY']}"}
+
+with open("request.json", encoding="utf-8") as f:
+    body = json.load(f)
+
+
+def read_run(response):
+    run = response.json()
+    if response.is_error:  # the request itself was rejected, e.g. 401 or 422
+        raise SystemExit(f"{response.status_code}: {run['error']['message']}")
+    return run
+
+
+run = read_run(httpx.post(
+    f"{base_url}/v1/report-generations",
+    headers={**headers, "Idempotency-Key": body["request_id"]},
+    json=body,
+    timeout=330,  # a synchronous call waits up to 300 seconds
+))
+
+# Not finished within the wait (202): check status_url until it is
+while run["status"] in ("accepted", "running"):
+    time.sleep(5)
+    run = read_run(httpx.get(f"{base_url}{run['status_url']}", headers=headers))
+
+if run["status"] != "completed":  # failed or cancelled
+    raise SystemExit(f"{run['status']}: {run['error']['message']}")
+print(run["answer"])
+```
+
+```ts tab="TypeScript"
+import { readFile } from "node:fs/promises";
+
+const baseUrl = process.env.LITTLEPRESS_BASE_URL;
+const headers = { Authorization: `Bearer ${process.env.LITTLEPRESS_API_KEY}` };
+const body = JSON.parse(await readFile("request.json", "utf8"));
+
+async function readRun(response: Response) {
+  const run = await response.json();
+  // The request itself was rejected, e.g. 401 or 422
+  if (!response.ok) throw new Error(`${response.status}: ${run.error.message}`);
+  return run;
+}
+
+let run = await readRun(await fetch(`${baseUrl}/v1/report-generations`, {
+  method: "POST",
+  headers: {
+    ...headers,
+    "Idempotency-Key": body.request_id,
+    "Content-Type": "application/json",
+    // Node's fetch gives up after 300 seconds without a response; ask the server to answer sooner
+    Prefer: "wait=280",
+  },
+  body: JSON.stringify(body),
+}));
+
+// Not finished within the wait (202): check status_url until it is
+while (run.status === "accepted" || run.status === "running") {
+  await new Promise((resolve) => setTimeout(resolve, 5000));
+  run = await readRun(await fetch(`${baseUrl}${run.status_url}`, { headers }));
+}
+
+// failed or cancelled
+if (run.status !== "completed") throw new Error(`${run.status}: ${run.error.message}`);
+console.log(run.answer);
+```
+
+This is a synchronous call: it waits until the report is generated and returns the full result at once, which usually takes tens of seconds to a few minutes. The Python and TypeScript samples handle every outcome:
+
+- the request is rejected (for example `401` or `422`): stop and show `error.message`;
+- the report isn't ready within 300 seconds (or the time you set with `Prefer: wait`): you get `202` and a `status_url`, which the sample checks every 5 seconds until the generation ends;
+- Only `status: completed` has a report. A failed run includes an `error`. See [Needs review](./numbers.mdx#needs-review) and [Errors](../reference/api.mdx#errors).
+
+When a user is waiting on the page, use streaming and show the report one section at a time. See [Display reports](./display.mdx).
+
+`Idempotency-Key` prevents duplicate generations: if the network drops and you don't know whether the request got through, resend the same request with the same key. You get the result of the same generation without triggering a second model call. Sending a different request with a key you've already used returns `409`.
+
+To generate again after a run has failed, use a new key and a new `request_id`. The old key only returns that failed run. Generating again calls your configured model provider again.
+
+## 4. Read the result [#result]
+
+The response (some content omitted):
+
+```json title="200 OK"
+{
+  "run_id": "run.7c2e…",
+  "request_id": "weekly-2026-09-27",
+  "status": "completed",
+  "answer": "The three shops sold $132,600 this week, up from $120,000 last week; gross profit was $41,800, down from $45,600. Ad spend went up, but the data does not show whether it caused the drop in gross profit.",
+  "report": {
+    "title": "Three-shop weekly report: sales up, gross profit down",
+    "issues": [
+      {
+        "kind": "missing_context",
+        "message": "Gross profit and ad spend are not broken down by shop, so it is not possible to tell which shop the drop in gross profit came from."
+      },
+      {
+        "kind": "missing_context",
+        "message": "Ad spend rose, but the data does not show that it caused the drop in gross profit. It is listed as a factor to verify."
+      }
+    ],
+    "sections": [
+      { "id": "summary", "title": "Summary", "target": { "component_id": "…" } },
+      { "id": "sales", "title": "Sales and orders", "target": { "component_id": "…" } },
+      { "id": "profit", "title": "Gross profit and ad spend", "target": { "component_id": "…" } }
+    ],
+    "body": { "messages": ["…"] }
+  },
+  "error": null,
+  "usage": { "model_calls": 1, "…": "…" }
+}
+```
+
+- `answer`: a paragraph for a chat bubble. It's taken from the report's first section, so what the chat says matches the report. This holds even when you sent an `answer`: the report may have completed it or pointed out a problem with it.
+- `report`: the report itself. Pass `report.body` to the renderer; `report.sections` can be used as a table of contents.
+- `report.issues`: what the reader should check before trusting the conclusions. This weekly report only has total gross profit, not gross profit per shop, so it can't say which shop the drop came from. Show these items with the report, near the title, or hold the report back if your use case needs that. They are saved inside the report, so they come back whenever you show it again.
+
+Here's roughly what the user sees:
+
+<ReportPreview />
+
+## 5. Show it on a page [#display]
+
+Install the tarball built from the LittlePress repository (the deployment bundle includes it too):
+
+```bash
+npm install ./littlepress-renderer-web-1.0.0.tgz react react-dom
+```
+
+```tsx title="React"
+import { A2uiSurface } from "@littlepress/renderer-web/react";
+import { readA2uiSurfaceState } from "@littlepress/renderer-web";
+import "@littlepress/renderer-web/styles.css";
+
+export function WeeklyReport({ report }) {
+  const state = readA2uiSurfaceState(report.body);
+  if (!state) return null;
+  return (
+    <article>
+      <h1>{report.title}</h1>
+      {report.issues.length > 0 && (
+        <aside>
+          <strong>Needs review</strong>
+          <ul>{report.issues.map((issue, i) => <li key={i}>{issue.message}</li>)}</ul>
+        </aside>
+      )}
+      <A2uiSurface state={state} layout="flow" />
+      {report.sources?.length > 0 && (
+        <footer>
+          <strong>Sources: </strong>
+          {report.sources.map((s) => `${s.label}${s.mock ? " (sample data)" : ""}`).join(", ")}
+        </footer>
+      )}
+    </article>
+  );
+}
+```
+
+The renderer draws the report's metric cards, tables, and charts. Their values come from the data in `report.body`, so you don't need to process them. The web is the first supported platform; for iOS and Android, see [Display reports](./display.mdx#native).
+
+## Next steps [#next]
+
+- [Prepare input](./input.mdx): how to build `data` in your agent, and what to leave out.
+- [Where numbers come from](./numbers.mdx): locations, differences, and change rates; what code guarantees and what it doesn't.
+- [Needs review](./numbers.mdx#needs-review): how a report shows conflicts, unclear fields, and missing context.

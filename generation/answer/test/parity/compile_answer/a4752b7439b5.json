@@ -1,0 +1,111 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "b1",
+                "intent": "accent",
+                "label": "Copy Host text",
+                "tapAction": {
+                  "functionCall": {
+                    "args": {
+                      "text": {
+                        "path": "/data/__lp_writing"
+                      }
+                    },
+                    "call": "copyText"
+                  }
+                }
+              },
+              {
+                "children": [
+                  "b2.p1",
+                  "b2.u1"
+                ],
+                "component": "LPCard_Default",
+                "id": "b2",
+                "padding": "standard",
+                "tone": "default"
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. "
+                  },
+                  {
+                    "text": "Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text."
+                  }
+                ],
+                "id": "b2.p1",
+                "role": "body"
+              },
+              {
+                "component": "LPButton_Default",
+                "id": "b2.u1",
+                "intent": "ghost",
+                "label": "Copy",
+                "tapAction": {
+                  "functionCall": {
+                    "args": {
+                      "text": {
+                        "path": "/data/__lp_writing_/b2.u1"
+                      }
+                    },
+                    "call": "copyText"
+                  }
+                }
+              }
+            ],
+            "dataModel": {
+              "data": {
+                "__lp_writing": "Host text",
+                "__lp_writing_": {
+                  "b2.u1": "Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text."
+                }
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "answer.writing"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "data": {
+      "__lp_writing": "Host text"
+    },
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "<button copy=\"/data/__lp_writing\">Copy Host text</button>\n\n<writing-block>Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. Line of draft text. </writing-block>",
+    "surface_id": "answer.writing",
+    "widget_messages": null
+  }
+}

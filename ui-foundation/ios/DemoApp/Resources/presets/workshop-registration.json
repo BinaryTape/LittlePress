@@ -1,0 +1,393 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.291e019de9bb2b1826f3e512d2c0935ad28459d2c6f623acd851356e3290b897",
+  "request_id": "saved.request.291e019de9bb2b1826f3e512d2c0935ad28459d2c6f623acd851356e3290b897",
+  "run_id": "saved.run.291e019de9bb2b1826f3e512d2c0935ad28459d2c6f623acd851356e3290b897",
+  "surface_id": "widget.workshop-registration.177c1471e8",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.workshop-registration.177c1471e8",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Join the workshop",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_02",
+              "text_03",
+              "form_04"
+            ]
+          },
+          {
+            "id": "title_02",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_03",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "form_04",
+            "component": "LPForm_Default",
+            "children": [
+              "tabs_05"
+            ],
+            "submitLabel": "Submit registration",
+            "submitAction": {
+              "event": {
+                "name": "workshop.register",
+                "context": {
+                  "note": {
+                    "path": "/data/v2"
+                  },
+                  "date": {
+                    "path": "/data/v3"
+                  },
+                  "time": {
+                    "path": "/data/v4"
+                  },
+                  "language": {
+                    "path": "/data/v5"
+                  },
+                  "attendance": {
+                    "path": "/data/v6"
+                  },
+                  "topics": {
+                    "path": "/data/v7"
+                  },
+                  "experience": {
+                    "path": "/data/v8"
+                  },
+                  "consent": {
+                    "path": "/data/v9"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "workshop-registration"
+                  }
+                }
+              }
+            },
+            "disabled": false,
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "tabs_05",
+            "component": "LPTabs_Default",
+            "labels": [
+              "Session",
+              "Preferences"
+            ],
+            "initialIndex": 0,
+            "children": [
+              "tab_06",
+              "tab_11"
+            ],
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "tab_06",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "textarea_07",
+              "input_08",
+              "input_09",
+              "select_10"
+            ]
+          },
+          {
+            "id": "textarea_07",
+            "component": "LPInputField_Default",
+            "fieldId": "note",
+            "value": {
+              "path": "/data/v2"
+            },
+            "valuePath": "/data/v2",
+            "inputType": "textarea",
+            "validation": "none",
+            "required": false,
+            "label": "What would you like to learn?",
+            "placeholder": "Add a few details",
+            "disabled": false,
+            "rows": 4,
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "input_08",
+            "component": "LPInputField_Default",
+            "fieldId": "date",
+            "value": {
+              "path": "/data/v3"
+            },
+            "valuePath": "/data/v3",
+            "inputType": "date",
+            "validation": "iso-date",
+            "required": true,
+            "label": "Session date",
+            "min": "2026-10-01",
+            "max": "2026-10-31",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            },
+            "leadingIcon": "calendar"
+          },
+          {
+            "id": "input_09",
+            "component": "LPInputField_Default",
+            "fieldId": "time",
+            "value": {
+              "path": "/data/v4"
+            },
+            "valuePath": "/data/v4",
+            "inputType": "time",
+            "validation": "none",
+            "required": true,
+            "label": "Start time",
+            "min": "09:00",
+            "max": "18:00",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "select_10",
+            "fieldId": "language",
+            "valuePath": "/data/v5",
+            "label": "Language",
+            "disabled": false,
+            "required": true,
+            "options": {
+              "path": "/data/v10"
+            },
+            "component": "LPSelect_Default",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "tab_11",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "radio_group_12",
+              "checkbox_group_13",
+              "slider_14",
+              "checkbox_15"
+            ]
+          },
+          {
+            "id": "radio_group_12",
+            "fieldId": "attendance",
+            "valuePath": "/data/v6",
+            "label": "Attendance",
+            "disabled": false,
+            "required": true,
+            "options": {
+              "path": "/data/v11"
+            },
+            "component": "LPChoiceGroup_Default",
+            "multiple": false,
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "checkbox_group_13",
+            "fieldId": "topics",
+            "valuePath": "/data/v7",
+            "label": "Topics",
+            "disabled": false,
+            "required": true,
+            "options": {
+              "path": "/data/v12"
+            },
+            "component": "LPChoiceGroup_Default",
+            "multiple": true,
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "slider_14",
+            "fieldId": "experience",
+            "valuePath": "/data/v8",
+            "label": "Years of experience",
+            "disabled": false,
+            "component": "LPSlider_Default",
+            "min": 0,
+            "max": 10,
+            "step": 1,
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "checkbox_15",
+            "fieldId": "consent",
+            "valuePath": "/data/v9",
+            "label": "I agree to receive workshop updates",
+            "disabled": false,
+            "required": true,
+            "component": "LPCheckbox_Default",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Join the workshop",
+            "v1": "Choose a session and your preferences. Your registration is sent only when you submit.",
+            "v2": "",
+            "v3": "2026-10-12",
+            "v4": "09:30",
+            "v5": "en",
+            "v6": "online",
+            "v7": [
+              "ui"
+            ],
+            "v8": 2,
+            "v9": false,
+            "v10": [
+              {
+                "label": "English",
+                "value": "en"
+              },
+              {
+                "label": "简体中文",
+                "value": "zh"
+              }
+            ],
+            "v11": [
+              {
+                "label": "Online",
+                "value": "online"
+              },
+              {
+                "label": "In person",
+                "value": "in-person"
+              }
+            ],
+            "v12": [
+              {
+                "label": "UI design",
+                "value": "ui"
+              },
+              {
+                "label": "Accessible interfaces",
+                "value": "accessibility"
+              },
+              {
+                "label": "Native rendering",
+                "value": "native"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "workshop-registration"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

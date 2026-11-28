@@ -1,0 +1,15 @@
+# The toolchain this repository expects, so a checkout that has mise picks it up without a
+# separate reading of scripts/README.md.
+#
+# Node 24: scripts/doctor.sh fails on any other major, CI installs "24", and every
+# package.json engine range stops below 25. Node 25 dropped the bundled Corepack, and every
+# script here runs pnpm through it (`corepack pnpm ...`), so a newer default breaks the
+# documented commands rather than only warning.
+#
+# uv matches the CI version and the minimum required by scripts/doctor.sh.
+#
+# pnpm is deliberately absent: Corepack reads the version from each package.json
+# `packageManager` field, and pinning it here too would give two answers.
+[tools]
+node = "24"
+uv = "0.10.10"

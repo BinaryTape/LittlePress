@@ -1,0 +1,72 @@
+{
+  "id": "M19",
+  "componentType": "layout",
+  "ref": "<b>Editorial compliance triad</b> · Rule 9: font-family separation",
+  "desc": "广告和赞助内容的容器。顶部必须显示一个披露标签（如「广告」）来告知读者这是付费内容。品牌署名和独立性说明需要作为子组件放在容器内。用在信息流里的赞助内容或金融产品推广披露。",
+  "descEn": "A container for ads and sponsored content. It must show a disclosure label at the top (such as \"Ad\") to tell readers the content is paid. The brand credit and independence note go inside as child components. Use it for sponsored content in feeds or financial product promotion disclosures.",
+  "bindings": "label · brand · disclosure (all required)",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "sponsor",
+          "component": "LPAdContainer_Default",
+          "disclosureLabel": "Sponsored",
+          "children": [
+            "sponsor_title",
+            "sponsor_note"
+          ]
+        },
+        {
+          "id": "sponsor_title",
+          "component": "LPText_Default",
+          "role": "heading",
+          "text": {
+            "path": "/offer/title"
+          }
+        },
+        {
+          "id": "sponsor_note",
+          "component": "LPText_Default",
+          "role": "caption",
+          "text": {
+            "path": "/offer/disclosure"
+          }
+        }
+      ],
+      "data": {
+        "offer": {
+          "title": "Save 20% on travel insurance",
+          "disclosure": "Paid for by Northwind Insurance. Our editors were not involved."
+        }
+      }
+    },
+    "props": {
+      "disclosureLabel": {
+        "zh": "卡片顶部的披露标签，比如 `Sponsored` 或「广告」，告诉读者这是付费内容。Web 也把它用作这块区域给屏幕阅读器的名字。",
+        "en": "The disclosure label at the top, such as `Sponsored` or \"Ad\", telling readers the content is paid for. Web also uses it as the region's name for screen readers."
+      },
+      "children": {
+        "zh": "广告内容，按顺序竖着排，写子组件 id。品牌署名和独立性说明也要作为子组件放进来。",
+        "en": "The ad content, stacked in order, as child component ids. The brand credit and the independence note go in as children too."
+      }
+    },
+    "limits": [
+      {
+        "zh": "外壳只画一行披露标签，外观是一张普通卡片；品牌和「编辑未参与」这类说明不会自动生成。",
+        "en": "The shell draws only the one disclosure label and looks like a plain card; the brand and notes such as \"editors were not involved\" are not generated for you."
+      },
+      {
+        "zh": "标签样式各平台不同：Web 是灰色大写小字，Compose 是粗体小字，SwiftUI 是半粗的注释字。",
+        "en": "The label looks different per platform: small grey capitals on Web, small bold text on Compose, and semibold caption text on SwiftUI."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "合规外壳",
+      "titleEn": "Compliant shell",
+      "htmlFile": "foundation-guidance/examples/M19-0-html.html"
+    }
+  ]
+}

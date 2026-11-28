@@ -1,0 +1,265 @@
+{
+  "contract_version": "1.0",
+  "surface_id": "surface.req_controls_001",
+  "catalog": {
+    "id": "https://littlepress.ai/catalogs/base",
+    "version": "0.1"
+  },
+  "renderer_hints": {
+    "footprint": "medium",
+    "frame": "none",
+    "sectionDividers": "none",
+    "itemDividers": "none",
+    "locale": "en",
+    "widgetState": "success"
+  },
+  "components": [
+    {
+      "id": "root",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "md",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": [
+        "title_01",
+        "form_02"
+      ]
+    },
+    {
+      "id": "title_01",
+      "component": "lp.text",
+      "role": "title",
+      "text": "Registration"
+    },
+    {
+      "id": "form_02",
+      "component": "lp.form",
+      "children": [
+        "tabs_03"
+      ],
+      "submitLabel": "Register",
+      "submitAction": {
+        "event": {
+          "name": "registration.submit",
+          "context": {
+            "note": {
+              "path": "/data/v0"
+            },
+            "accepted": {
+              "path": "/data/v1"
+            },
+            "topics": {
+              "path": "/data/v2"
+            },
+            "level": {
+              "path": "/data/v3"
+            }
+          }
+        }
+      },
+      "disabled": false
+    },
+    {
+      "id": "tabs_03",
+      "component": "lp.tabs",
+      "labels": [
+        "Session",
+        "Preferences"
+      ],
+      "initialIndex": 0,
+      "children": [
+        "tab_04",
+        "tab_10"
+      ]
+    },
+    {
+      "id": "tab_04",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "md",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": [
+        "textarea_05",
+        "input_06",
+        "input_07",
+        "input_08",
+        "select_09"
+      ]
+    },
+    {
+      "id": "textarea_05",
+      "component": "lp.input-field",
+      "fieldId": "note",
+      "value": {
+        "path": "/data/v0"
+      },
+      "valuePath": "/data/v0",
+      "inputType": "textarea",
+      "validation": "none",
+      "required": true,
+      "label": "Your note",
+      "disabled": false,
+      "rows": 4
+    },
+    {
+      "id": "input_06",
+      "component": "lp.input-field",
+      "fieldId": "date",
+      "value": {
+        "path": "/data/v4"
+      },
+      "valuePath": "/data/v4",
+      "inputType": "date",
+      "validation": "iso-date",
+      "required": false,
+      "label": "Date",
+      "min": "2026-10-01",
+      "max": "2026-10-31"
+    },
+    {
+      "id": "input_07",
+      "component": "lp.input-field",
+      "fieldId": "time",
+      "value": {
+        "path": "/data/v5"
+      },
+      "valuePath": "/data/v5",
+      "inputType": "time",
+      "validation": "none",
+      "required": false,
+      "label": "Time"
+    },
+    {
+      "id": "input_08",
+      "component": "lp.input-field",
+      "fieldId": "meeting",
+      "value": {
+        "path": "/data/v6"
+      },
+      "valuePath": "/data/v6",
+      "inputType": "datetime-local",
+      "validation": "none",
+      "required": false,
+      "label": "Meeting"
+    },
+    {
+      "id": "select_09",
+      "fieldId": "language",
+      "valuePath": "/data/v7",
+      "label": "Language",
+      "disabled": false,
+      "required": false,
+      "options": {
+        "path": "/data/v8"
+      },
+      "component": "lp.select"
+    },
+    {
+      "id": "tab_10",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "md",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": [
+        "radio_group_11",
+        "checkbox_group_12",
+        "slider_13",
+        "checkbox_14"
+      ]
+    },
+    {
+      "id": "radio_group_11",
+      "fieldId": "radio",
+      "valuePath": "/data/v9",
+      "label": "Attendance",
+      "disabled": false,
+      "required": false,
+      "options": {
+        "path": "/data/v8"
+      },
+      "component": "lp.choice-group",
+      "multiple": false
+    },
+    {
+      "id": "checkbox_group_12",
+      "fieldId": "topics",
+      "valuePath": "/data/v2",
+      "label": "Topics",
+      "disabled": false,
+      "required": true,
+      "options": {
+        "path": "/data/v10"
+      },
+      "component": "lp.choice-group",
+      "multiple": true
+    },
+    {
+      "id": "slider_13",
+      "fieldId": "level",
+      "valuePath": "/data/v3",
+      "label": "Experience",
+      "disabled": false,
+      "component": "lp.slider",
+      "min": 0,
+      "max": 10,
+      "step": 1
+    },
+    {
+      "id": "checkbox_14",
+      "fieldId": "accepted",
+      "valuePath": "/data/v1",
+      "label": "Accept terms",
+      "disabled": false,
+      "required": true,
+      "component": "lp.checkbox"
+    }
+  ],
+  "data_model": {
+    "data": {
+      "v0": "",
+      "v1": false,
+      "v2": [
+        "ui"
+      ],
+      "v3": 2,
+      "v4": "2026-10-12",
+      "v5": "09:30",
+      "v6": "2026-10-12T09:30",
+      "v7": "en",
+      "v8": [
+        {
+          "label": "English",
+          "value": "en"
+        },
+        {
+          "label": "中文",
+          "value": "zh"
+        }
+      ],
+      "v9": "en",
+      "v10": [
+        {
+          "label": "UI design",
+          "value": "ui"
+        },
+        {
+          "label": "Native",
+          "value": "native"
+        }
+      ]
+    },
+    "runtimeState": {
+      "widgetState": "success"
+    }
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

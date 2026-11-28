@@ -1,0 +1,141 @@
+{
+  "id": "S28",
+  "componentType": "blocks",
+  "ref": "<b>Completion card</b> (serif congratulation + Share Results)",
+  "desc": "互动故事的最后一段：一句收束语、可选的结果数字、分享按钮和「Read again」按钮。可以用在故事读完后的收束加分享、测验的结果揭示，或者转化完成后的感谢页。",
+  "descEn": "The final beat of an interactive story: one closing line, an optional result, a share button, and a “Read again” button. Use it for a story's completion and share moment, a quiz result reveal, or a post-conversion thank-you page.",
+  "bindings": "headline · result? · share_payload ← /data/end",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "end",
+          "component": "CtaBlock_StoryEndCard",
+          "headline": {
+            "path": "/end/headline"
+          },
+          "result": {
+            "path": "/end/result"
+          },
+          "body": {
+            "path": "/end/body"
+          },
+          "label": "Share your result",
+          "shareAction": {
+            "event": {
+              "name": "share_result",
+              "context": {
+                "storyId": "parking-quiz"
+              }
+            }
+          },
+          "replayAction": {
+            "event": {
+              "name": "replay_story",
+              "context": {
+                "storyId": "parking-quiz"
+              }
+            }
+          }
+        }
+      ],
+      "data": {
+        "end": {
+          "headline": "Quiz complete.",
+          "result": "4 of 5 right",
+          "body": "Most readers missed the question about delivery vans."
+        }
+      }
+    },
+    "props": {
+      "headline": {
+        "zh": "结尾的一句收束语。",
+        "en": "The one closing line."
+      },
+      "result": {
+        "zh": "夹在结尾句和正文之间的一行大字结果，比如得分。不写就不画。",
+        "en": "A large result line between the closing line and the paragraph, such as a score. Nothing is drawn when it is absent."
+      },
+      "body": {
+        "zh": "收束语下面的一段说明。不写就不显示。",
+        "en": "A short paragraph under the closing line. Nothing is drawn when it is absent."
+      },
+      "label": {
+        "zh": "分享按钮上的文字。",
+        "en": "The text on the share button.",
+        "default": "Share"
+      },
+      "shareAction": {
+        "zh": "点按分享按钮时触发的动作。分享按钮总会显示；没有这个动作时按钮是灰的，点不了。",
+        "en": "The action fired by the share button. The share button is always drawn; without this action it is disabled."
+      },
+      "replayAction": {
+        "zh": "写了就多一个「Read again」按钮，点按时触发这个动作。",
+        "en": "When present, a second “Read again” button appears and fires this action."
+      },
+      "intent": {
+        "zh": "分享按钮的颜色风格：`ink` 是普通按钮，`accent` 是强调色（高亮色）按钮，`ghost` 是描边、不填充的按钮，`danger` 是警示色按钮。",
+        "en": "The share button's colour style: `ink` is a plain button, `accent` is styled in the highlight colour, `ghost` has an outline and no fill, and `danger` uses a warning colour.",
+        "default": "accent"
+      },
+      "kicker": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "caption": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "items": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "primaryAction": {
+        "zh": "可以设置，但 Web 不读取它，写了也不会显示。",
+        "en": "You can set this, but Web does not read it, so nothing is drawn."
+      },
+      "tapAction": {
+        "zh": "可以设置，但 Web 不读取它，写了也不会显示。",
+        "en": "You can set this, but Web does not read it, so nothing is drawn."
+      }
+    },
+    "limits": [
+      {
+        "zh": "这是长内容的设计候选，只有 Web 实现了。Compose 和 SwiftUI 没有实现，只显示一行「Unsupported component」提示，也不换成兜底内容。现在也没有生成路径会产出它：Chat Widget 不生成，Report 生成还没接入。",
+        "en": "A long-form design candidate that only Web implements. Compose and SwiftUI do not implement it: they show one “Unsupported component” line and do not switch to a fallback. No generation path produces it today: the Chat Widget never generates it, and Report generation is not wired up yet."
+      },
+      {
+        "zh": "「Read again」按钮的文字固定是英文，现在没有属性可以改。",
+        "en": "The “Read again” label is fixed English text; no property changes it today."
+      },
+      {
+        "zh": "设计要求在这里上报完读（`page_complete`），但渲染器不会自动上报，需要 Host 自己处理。",
+        "en": "The design reports reading completion (`page_complete`) here, but the renderer does not send it; the Host has to."
+      },
+      {
+        "zh": "装饰背景图和暗层在设计稿里有，但没有属性可以写，Web 也不画。",
+        "en": "The design's background art and dark overlay have no property, and Web does not draw them."
+      },
+      {
+        "zh": "设计上收束语只写一句，渲染器不检查。",
+        "en": "By design the closing line is one sentence; the renderer does not check."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "完成收束",
+      "titleEn": "Completion close",
+      "note": "背景图片铺满整个卡片，上面盖一层暗色遮罩；主要动作是“分享”，次要动作是“重玩”。",
+      "noteEn": "A full-bleed image with a dark overlay; the primary action is Share, the secondary is Replay",
+      "htmlFile": "long-form/content/examples/S28-0-html.html"
+    },
+    {
+      "title": "结果揭示变体",
+      "titleEn": "Result-reveal variant",
+      "note": "适合测验或游戏类互动故事的分数收束画面；用来分享结果的卡片由「分享召唤」组件生成。",
+      "noteEn": "The score close for a quiz- or game-style story; the share card is generated by the ShareCta component.",
+      "htmlFile": "long-form/content/examples/S28-1-html.html"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "id": "S2",
+  "componentType": "typography",
+  "ref": "<b>Editorial drop-cap opening lede</b>",
+  "desc": "长文的第一段，可以首字下沉。一页只用一次，后面的段落用正文组件。可以用作长文的第一段、编号章节之后重新开场的段落，或者专题策划内容的正文开头。",
+  "descEn": "The opening paragraph of a long-form piece, with an optional drop cap. Used once per page; later paragraphs use the body-text component. Use it for the first paragraph of a long article, a chapter re-opening after a numbered section, or the prose entry point for a campaign narrative.",
+  "bindings": "text(rich) ← /data/lede",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "lede",
+          "component": "LedeParagraph_EditorialLede",
+          "text": {
+            "path": "/lede"
+          },
+          "dropcap": true
+        }
+      ],
+      "data": {
+        "lede": "Last spring, Oslo removed 700 parking spaces from its centre. Shop owners expected the worst. A year later, foot traffic is up and nobody wants the cars back."
+      }
+    },
+    "props": {
+      "text": {
+        "zh": "导语正文，一整段。",
+        "en": "The opening paragraph, as one block of text."
+      },
+      "dropcap": {
+        "zh": "为 `true` 时首字下沉。只有第一个字是字母或汉字时才会下沉，数字和标点开头不下沉，免得看起来像错字。",
+        "en": "When `true`, the first letter drops. It only drops when the text starts with a letter or a Chinese character; a digit or punctuation mark never drops, so it cannot read like a typo.",
+        "default": false
+      },
+      "attribution": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "body": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "caption": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "emphasis": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "heading": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "items": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "kicker": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "label": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "number": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "shareAction": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "tapAction": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "title": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      }
+    },
+    "limits": [
+      {
+        "zh": "这是长内容的设计候选，只有 Web 实现了。Compose 和 SwiftUI 没有实现，只显示一行「Unsupported component」提示，也不换成兜底内容。现在也没有生成路径会产出它：Chat Widget 不生成，Report 生成还没接入。",
+        "en": "A long-form design candidate that only Web implements. Compose and SwiftUI do not implement it: they show one “Unsupported component” line and do not switch to a fallback. No generation path produces it today: the Chat Widget never generates it, and Report generation is not wired up yet."
+      },
+      {
+        "zh": "这个组件和其他文字组件共用一份属性表，所以列出的属性比它真正用到的多。Web 只读 `text` 和 `dropcap`，其余属性写了也不会显示。",
+        "en": "This component shares one property list with the other text components, so it lists more properties than it uses. Web reads only `text` and `dropcap`; the others are never drawn."
+      },
+      {
+        "zh": "设计上一页最多一段导语，渲染器不会检查。",
+        "en": "By design a page has at most one lede; the renderer does not check this."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "正文首字下沉",
+      "titleEn": "Body text with a drop cap",
+      "note": "复用了 LPText 组件的 `body-medium` 字号样式和首字下沉功能。",
+      "noteEn": "Reuses LPText's `body-medium` text style and its drop-cap feature.",
+      "htmlFile": "long-form/content/examples/S2-0-html.html"
+    }
+  ]
+}

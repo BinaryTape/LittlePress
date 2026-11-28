@@ -1,0 +1,682 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.96363f3621d6346fc34896ea82173c843a7fd0575880940f29ec166e8d4bd31d",
+  "request_id": "saved.request.96363f3621d6346fc34896ea82173c843a7fd0575880940f29ec166e8d4bd31d",
+  "run_id": "saved.run.96363f3621d6346fc34896ea82173c843a7fd0575880940f29ec166e8d4bd31d",
+  "surface_id": "widget.knowledge-troubleshooting.971b33a42d",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.knowledge-troubleshooting.971b33a42d",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Most likely an expired storage credential",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "text_06",
+              "card_07",
+              "title_14",
+              "card_15",
+              "card_23",
+              "card_31",
+              "card_39",
+              "divider_45",
+              "row_46"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_06",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v2"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_07",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "standard",
+            "children": [
+              "column_08"
+            ]
+          },
+          {
+            "id": "column_08",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_09",
+              "text_10",
+              "text_11",
+              "text_12",
+              "text_13"
+            ]
+          },
+          {
+            "id": "title_09",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Observed",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_10",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_11",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v4"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_12",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v5"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_13",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v6"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_14",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Check and fix in order",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_15",
+            "component": "LPCard_Default",
+            "tone": "accent",
+            "padding": "standard",
+            "children": [
+              "column_16"
+            ]
+          },
+          {
+            "id": "column_16",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_17",
+              "chip_18",
+              "text_19",
+              "text_20",
+              "text_21",
+              "meta_22"
+            ]
+          },
+          {
+            "id": "title_17",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Storage credential expired",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_18",
+            "component": "LPChip_Default",
+            "label": "High likelihood",
+            "tone": "warning",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_19",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v7"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_20",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v8"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_21",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v9"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "meta_22",
+            "component": "LPMetaRow_Default",
+            "text": {
+              "path": "/data/v10"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_23",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_24"
+            ]
+          },
+          {
+            "id": "column_24",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_25",
+              "chip_26",
+              "text_27",
+              "text_28",
+              "text_29",
+              "meta_30"
+            ]
+          },
+          {
+            "id": "title_25",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Export too large for the time limit",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_26",
+            "component": "LPChip_Default",
+            "label": "Medium likelihood",
+            "tone": "default",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_27",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v11"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_28",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v12"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_29",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v13"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "meta_30",
+            "component": "LPMetaRow_Default",
+            "text": {
+              "path": "/data/v14"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_31",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_32"
+            ]
+          },
+          {
+            "id": "column_32",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_33",
+              "chip_34",
+              "text_35",
+              "text_36",
+              "text_37",
+              "meta_38"
+            ]
+          },
+          {
+            "id": "title_33",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Bucket policy changed",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_34",
+            "component": "LPChip_Default",
+            "label": "Low likelihood",
+            "tone": "default",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_35",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v15"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_36",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v16"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_37",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v17"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "meta_38",
+            "component": "LPMetaRow_Default",
+            "text": {
+              "path": "/data/v18"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_39",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "standard",
+            "children": [
+              "column_40"
+            ]
+          },
+          {
+            "id": "column_40",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_41",
+              "text_42",
+              "text_43",
+              "meta_44"
+            ]
+          },
+          {
+            "id": "title_41",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Not explained",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_42",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v19"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_43",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v20"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "meta_44",
+            "component": "LPMetaRow_Default",
+            "text": {
+              "path": "/data/v21"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "divider_45",
+            "component": "LPDivider_Default",
+            "emphasis": "normal"
+          },
+          {
+            "id": "row_46",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "end",
+            "wrap": true,
+            "children": [
+              "button_47",
+              "button_48"
+            ]
+          },
+          {
+            "id": "button_47",
+            "component": "LPButton_Default",
+            "label": "It's fixed",
+            "intent": "accent",
+            "tapAction": {
+              "event": {
+                "name": "support.issue.resolved",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "knowledge-troubleshooting"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_48",
+            "component": "LPButton_Default",
+            "label": "Still failing, contact support",
+            "intent": "ghost",
+            "tapAction": {
+              "event": {
+                "name": "support.issue.escalate",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "knowledge-troubleshooting"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "nightly-customers-csv",
+            "v1": "Most likely an expired storage credential",
+            "v2": "Three causes match the errors. Check them in order; the first one also explains why the failures started on Friday.",
+            "v3": "s3://acme-exports/crm/",
+            "v4": "2026-09-12T02:00:00+08:00",
+            "v5": 5,
+            "v6": 1284420,
+            "v7": "4 of 5 failures report an expired token, and the integration key was created on 12 Mar with a 6-month expiry.",
+            "v8": "Settings → Integrations → S3 → Key status",
+            "v9": "Rotate the access key and run the job again",
+            "v10": "KB-EXP-044",
+            "v11": "Rows grew 18% last week, and one run timed out on part 14.",
+            "v12": "Compare the last successful file size with the 5 GB single-run limit",
+            "v13": "Split the export by region or switch to incremental export",
+            "v14": "KB-EXP-019",
+            "v15": "This also causes AccessDenied, but the message would not mention an expired token.",
+            "v16": "Ask your cloud admin whether the bucket policy changed on 11-12 Sep",
+            "v17": "Restore the PutObject permission for the export role",
+            "v18": "KB-EXP-051",
+            "v19": "Why the timeout happened on only one night",
+            "v20": "Export queue delays in ap-southeast-1",
+            "v21": "resolved"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "knowledge-troubleshooting"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

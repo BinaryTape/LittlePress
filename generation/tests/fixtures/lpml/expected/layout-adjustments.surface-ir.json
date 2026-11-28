@@ -1,0 +1,152 @@
+{
+  "contract_version": "1.0",
+  "surface_id": "surface.req_restaurant_layout_001",
+  "catalog": {
+    "id": "https://littlepress.ai/catalogs/base",
+    "version": "0.1"
+  },
+  "renderer_hints": {
+    "footprint": "medium",
+    "frame": "card",
+    "sectionDividers": "subtle",
+    "itemDividers": "inset",
+    "locale": "en-SG",
+    "widgetState": "success",
+    "recipe": "result.list"
+  },
+  "components": [
+    {
+      "id": "root",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "md",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": [
+        "column_01"
+      ]
+    },
+    {
+      "id": "column_01",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "md",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": [
+        "row_02",
+        "result_list_05",
+        "caption_06",
+        "button_07"
+      ]
+    },
+    {
+      "id": "row_02",
+      "component": "lp.stack",
+      "axis": "horizontal",
+      "gap": "sm",
+      "align": "center",
+      "justify": "between",
+      "wrap": true,
+      "children": [
+        "title_03",
+        "chip_04"
+      ]
+    },
+    {
+      "id": "title_03",
+      "component": "lp.text",
+      "role": "title",
+      "text": {
+        "path": "/data/v0"
+      }
+    },
+    {
+      "id": "chip_04",
+      "component": "lp.chip",
+      "label": {
+        "path": "/data/v1"
+      },
+      "tone": "accent"
+    },
+    {
+      "id": "result_list_05_item",
+      "component": "lp.list-row",
+      "itemId": {
+        "path": "id"
+      },
+      "title": {
+        "path": "title"
+      },
+      "subtitle": {
+        "path": "meta"
+      },
+      "tapAction": {
+        "event": {
+          "name": "reservation.slot.select",
+          "context": {
+            "item_id": {
+              "path": "id"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "result_list_05",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "xs",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": {
+        "componentId": "result_list_05_item",
+        "path": "/data/v2"
+      }
+    },
+    {
+      "id": "caption_06",
+      "component": "lp.text",
+      "role": "caption",
+      "text": {
+        "path": "/data/v3"
+      }
+    },
+    {
+      "id": "button_07",
+      "component": "lp.button",
+      "label": "Ask the restaurant",
+      "intent": "ghost",
+      "tapAction": {
+        "event": {
+          "name": "reservation.help",
+          "context": {}
+        }
+      }
+    }
+  ],
+  "data_model": {
+    "data": {
+      "v0": "Three dinner times are available",
+      "v1": "Held for 10 minutes",
+      "v2": [
+        {
+          "id": "slot_1945_main",
+          "meta": "Dining room",
+          "title": "19:45"
+        }
+      ],
+      "v3": "The restaurant confirms the booking by SMS."
+    },
+    "runtimeState": {
+      "widgetState": "success"
+    }
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

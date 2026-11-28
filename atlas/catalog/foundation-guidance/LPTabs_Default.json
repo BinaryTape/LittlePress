@@ -1,0 +1,80 @@
+{
+  "id": "M28",
+  "componentType": "layout",
+  "desc": "在同一区域内切换几组不同的内容。用户每次点标签页就会切换显示的内容，之前填入的数据会被保留。用在分步填写的表单或同一区域切换几组内容。",
+  "descEn": "Switches between groups of content in the same area. User selections are saved as they switch between tabs. Use it for multi-step forms or to show different content groups in one area.",
+  "bindings": "children map 1-to-1 with labels; initialIndex selects the starting tab.",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "plan_tabs",
+          "component": "LPTabs_Default",
+          "labels": [
+            "Monthly",
+            "Yearly"
+          ],
+          "initialIndex": 0,
+          "children": [
+            "monthly_price",
+            "yearly_price"
+          ]
+        },
+        {
+          "id": "monthly_price",
+          "component": "LPStat_Default",
+          "value": "$12",
+          "label": "per month"
+        },
+        {
+          "id": "yearly_price",
+          "component": "LPStat_Default",
+          "value": "$120",
+          "label": "per year, two months free"
+        }
+      ],
+      "data": {}
+    },
+    "props": {
+      "children": {
+        "zh": "每个标签页的内容，一页一个子组件 id，顺序和 `labels` 一致。一页要放多样东西时，用 LPStack 包起来。",
+        "en": "The content of each tab, one child id per tab, in the same order as `labels`. Wrap several things for one tab in an LPStack."
+      },
+      "labels": {
+        "zh": "标签上的文字，和 `children` 一一对应。只能写死的文字，不能绑定。",
+        "en": "The tab names, one per child in the same order. They are fixed text and cannot be bound."
+      },
+      "initialIndex": {
+        "zh": "一开始显示第几页，从 0 数起。超出范围时三个平台都显示第一页。",
+        "en": "Which tab shows first, counting from 0. Out of range, all three platforms show the first tab."
+      },
+      "variant": {
+        "zh": "外观样式：`underline` 跟随主题默认标签栏，`segmented` 强制使用原生分段选择条样式。",
+        "en": "Presentation style: `underline` follows the theme default tabs, while `segmented` draws a native segmented control track."
+      }
+    },
+    "limits": [
+      {
+        "zh": "`labels` 和 `children` 的数量要相同。不同时 Web 只画一个无内容提示；Compose 和 SwiftUI 照画标签，缺内容的页显示「Content unavailable」。",
+        "en": "`labels` and `children` must have the same count. When they differ, Web draws only an empty-content box; Compose and SwiftUI still draw the tabs and show \"Content unavailable\" for a tab with no content."
+      },
+      {
+        "zh": "切换标签不写数据，也不通知 Host；已填的表单值会保留。",
+        "en": "Switching tabs writes no data and tells the Host nothing; values already entered in a form are kept."
+      },
+      {
+        "zh": "Web 支持方向键、Home、End 切换，隐藏的页不参与 Tab 键焦点；Compose 和 SwiftUI 在标签放不下时横向滚动。",
+        "en": "Web switches tabs with the arrow keys, Home and End, and hidden tabs are skipped by Tab-key focus; Compose and SwiftUI scroll the tab strip sideways when the labels do not fit."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "标签页",
+      "titleEn": "Tabs",
+      "note": "静态外观示例；实际输入、校验与提交请使用 Playground 的 Workshop registration preset。",
+      "noteEn": "A static appearance example; for real input, validation and submission, use the Playground's Workshop registration preset.",
+      "htmlFile": "foundation-guidance/examples/M28-0-html.html"
+    }
+  ]
+}

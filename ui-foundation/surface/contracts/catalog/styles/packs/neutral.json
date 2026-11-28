@@ -1,0 +1,1230 @@
+{
+  "schemaVersion": "atlas-style-source-v1",
+  "id": "neutral",
+  "status": "canonical",
+  "businessScope": [
+    "widget",
+    "long-form"
+  ],
+  "description": "LittlePress default neutral visual style pack.",
+  "provenance": [
+    "LittlePress baseline neutral style with no external brand source.",
+    "Typography range aligns with the other four canonical packs on a 4/8 spacing baseline."
+  ],
+  "notes": [
+    "============ neutral (default unstyled wireframe) ============",
+    "neutral uses the system sans stack for both font groups.",
+    "============ Color model v2: semantic roles ============",
+    "Surfaces: background/surface are opaque bases; variant/disabled are light gray overlays made\nfrom black plus alpha.",
+    "Text on surfaces: black plus alpha composites onto any surface; alpha is calculated from the\nprevious hex values.",
+    "Inverse text on strong backgrounds uses the opposite mode's text (dark text here).",
+    "Overlay.",
+    "Accent: opaque colors.",
+    "Subtle outlines: black plus alpha.",
+    "Semantic colors; live reuses error.",
+    "Registered extension colors with established meanings.",
+    "Compatibility aliases from old roles to the new model, for Hi-fi samples awaiting migration.\n--surface/--accent names are unchanged.",
+    "Type model v2: nine roles, two family groups, a shared size scale, and pack-specific weights.",
+    "neutral has no external reference: its default scale matches the size range of the other four\npacks, avoiding smaller, heavier type.",
+    "Compatibility aliases from old type roles to new roles, for Hi-fi samples awaiting migration.",
+    "Scale: neutral's own baseline uses a 4/8 grid and small radii for the unstyled default.",
+    "Four radius roles: button, small container, large container, pill. Nested radius = large\ncontainer radius minus inset.",
+    "Legacy radius aliases for Hi-fi samples awaiting migration.",
+    "Override only new-role values; live compatibility aliases follow automatically.\npass/caution/error reuse light-mode values.",
+    "Dark mode: black canvas and white ink. Surfaces, text, and lines use white plus alpha calculated\nfrom previous hex values.",
+    "Inverse text uses the opposite mode's text (light text here).",
+    "Chart series colors follow Geist: series 1 references the pack's own accent (gray-1000), the rest are Geist\nscale step 700 (blue / amber / purple), which is theme-invariant; amber is stepped down in light mode\nto clear 3:1 on white. https://vercel.com/geist/colors"
+  ],
+  "blocks": [
+    {
+      "selector": "[data-pack=\"neutral\"]",
+      "declarations": [
+        {
+          "property": "--font-display",
+          "name": "font-display",
+          "css": "var(--sys-sans)",
+          "references": [
+            "sys-sans"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "sys-sans",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--font-text",
+          "name": "font-text",
+          "css": "var(--sys-sans)",
+          "references": [
+            "sys-sans"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "sys-sans",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--alignment",
+          "name": "alignment",
+          "css": "start",
+          "references": [],
+          "type": "keyword",
+          "unit": "none",
+          "value": "start"
+        },
+        {
+          "property": "--background",
+          "name": "background",
+          "css": "#f4f4f5",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#f4f4f5"
+        },
+        {
+          "property": "--surface",
+          "name": "surface",
+          "css": "#ffffff",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#ffffff"
+        },
+        {
+          "property": "--surface-variant",
+          "name": "surface-variant",
+          "css": "rgba(0,0,0,.043)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(0,0,0,.043)"
+        },
+        {
+          "property": "--surface-disabled",
+          "name": "surface-disabled",
+          "css": "rgba(0,0,0,.075)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(0,0,0,.075)"
+        },
+        {
+          "property": "--text",
+          "name": "text",
+          "css": "rgba(0,0,0,.910)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(0,0,0,.910)"
+        },
+        {
+          "property": "--text-variant",
+          "name": "text-variant",
+          "css": "rgba(0,0,0,.733)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(0,0,0,.733)"
+        },
+        {
+          "property": "--text-disabled",
+          "name": "text-disabled",
+          "css": "rgba(0,0,0,.459)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(0,0,0,.459)"
+        },
+        {
+          "property": "--text-reverse",
+          "name": "text-reverse",
+          "css": "rgba(255,255,255,.923)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(255,255,255,.923)"
+        },
+        {
+          "property": "--text-reverse-variant",
+          "name": "text-reverse-variant",
+          "css": "rgba(255,255,255,.719)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(255,255,255,.719)"
+        },
+        {
+          "property": "--hover",
+          "name": "hover",
+          "css": "rgba(0,0,0,.045)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(0,0,0,.045)"
+        },
+        {
+          "property": "--accent",
+          "name": "accent",
+          "css": "#171717",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#171717"
+        },
+        {
+          "property": "--accent-container",
+          "name": "accent-container",
+          "css": "rgba(23,23,23,.06)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(23,23,23,.06)"
+        },
+        {
+          "property": "--outline",
+          "name": "outline",
+          "css": "rgba(0,0,0,.106)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(0,0,0,.106)"
+        },
+        {
+          "property": "--pass",
+          "name": "pass",
+          "css": "#2e7d4f",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#2e7d4f"
+        },
+        {
+          "property": "--caution",
+          "name": "caution",
+          "css": "#b45309",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#b45309"
+        },
+        {
+          "property": "--error",
+          "name": "error",
+          "css": "#d92d20",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#d92d20"
+        },
+        {
+          "property": "--extend-blue",
+          "name": "extend-blue",
+          "css": "#3b6fd4",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#3b6fd4"
+        },
+        {
+          "property": "--extend-red",
+          "name": "extend-red",
+          "css": "#d64550",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#d64550"
+        },
+        {
+          "property": "--series-1",
+          "name": "series-1",
+          "css": "var(--accent)",
+          "references": [
+            "accent"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "accent",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--series-2",
+          "name": "series-2",
+          "css": "#0072f5",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#0072f5"
+        },
+        {
+          "property": "--series-3",
+          "name": "series-3",
+          "css": "#c88200",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#c88200"
+        },
+        {
+          "property": "--series-4",
+          "name": "series-4",
+          "css": "#8e4ec6",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#8e4ec6"
+        },
+        {
+          "property": "--bg",
+          "name": "bg",
+          "css": "var(--background)",
+          "references": [
+            "background"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "background",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--surface-2",
+          "name": "surface-2",
+          "css": "var(--surface-variant)",
+          "references": [
+            "surface-variant"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "surface-variant",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--ink",
+          "name": "ink",
+          "css": "var(--text)",
+          "references": [
+            "text"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "text",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--ink-2",
+          "name": "ink-2",
+          "css": "var(--text-variant)",
+          "references": [
+            "text-variant"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "text-variant",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--muted",
+          "name": "muted",
+          "css": "var(--text-variant)",
+          "references": [
+            "text-variant"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "text-variant",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--hairline",
+          "name": "hairline",
+          "css": "var(--outline)",
+          "references": [
+            "outline"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "outline",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--accent-ink",
+          "name": "accent-ink",
+          "css": "var(--text-reverse)",
+          "references": [
+            "text-reverse"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "text-reverse",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--accent-soft",
+          "name": "accent-soft",
+          "css": "var(--accent-container)",
+          "references": [
+            "accent-container"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "accent-container",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--ok",
+          "name": "ok",
+          "css": "var(--pass)",
+          "references": [
+            "pass"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "pass",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--warn",
+          "name": "warn",
+          "css": "var(--caution)",
+          "references": [
+            "caution"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "caution",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--live",
+          "name": "live",
+          "css": "var(--error)",
+          "references": [
+            "error"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "error",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--team-a",
+          "name": "team-a",
+          "css": "var(--extend-red)",
+          "references": [
+            "extend-red"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "extend-red",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--team-b",
+          "name": "team-b",
+          "css": "var(--extend-blue)",
+          "references": [
+            "extend-blue"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "extend-blue",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--display",
+          "name": "display",
+          "css": "500 32px/1.15 var(--font-display)",
+          "references": [
+            "font-display"
+          ],
+          "type": "typography",
+          "unit": "structured",
+          "value": {
+            "weight": 500,
+            "size": {
+              "type": "dimension",
+              "value": 32,
+              "unit": "px"
+            },
+            "lineHeight": {
+              "value": 1.15,
+              "unit": "number"
+            },
+            "family": {
+              "type": "reference",
+              "token": "font-display"
+            }
+          }
+        },
+        {
+          "property": "--headline",
+          "name": "headline",
+          "css": "500 26px/1.20 var(--font-display)",
+          "references": [
+            "font-display"
+          ],
+          "type": "typography",
+          "unit": "structured",
+          "value": {
+            "weight": 500,
+            "size": {
+              "type": "dimension",
+              "value": 26,
+              "unit": "px"
+            },
+            "lineHeight": {
+              "value": 1.2,
+              "unit": "number"
+            },
+            "family": {
+              "type": "reference",
+              "token": "font-display"
+            }
+          }
+        },
+        {
+          "property": "--title-large",
+          "name": "title-large",
+          "css": "500 21px/1.28 var(--font-display)",
+          "references": [
+            "font-display"
+          ],
+          "type": "typography",
+          "unit": "structured",
+          "value": {
+            "weight": 500,
+            "size": {
+              "type": "dimension",
+              "value": 21,
+              "unit": "px"
+            },
+            "lineHeight": {
+              "value": 1.28,
+              "unit": "number"
+            },
+            "family": {
+              "type": "reference",
+              "token": "font-display"
+            }
+          }
+        },
+        {
+          "property": "--title-small",
+          "name": "title-small",
+          "css": "500 18px/1.32 var(--font-display)",
+          "references": [
+            "font-display"
+          ],
+          "type": "typography",
+          "unit": "structured",
+          "value": {
+            "weight": 500,
+            "size": {
+              "type": "dimension",
+              "value": 18,
+              "unit": "px"
+            },
+            "lineHeight": {
+              "value": 1.32,
+              "unit": "number"
+            },
+            "family": {
+              "type": "reference",
+              "token": "font-display"
+            }
+          }
+        },
+        {
+          "property": "--body-large",
+          "name": "body-large",
+          "css": "400 17px/1.50 var(--font-text)",
+          "references": [
+            "font-text"
+          ],
+          "type": "typography",
+          "unit": "structured",
+          "value": {
+            "weight": 400,
+            "size": {
+              "type": "dimension",
+              "value": 17,
+              "unit": "px"
+            },
+            "lineHeight": {
+              "value": 1.5,
+              "unit": "number"
+            },
+            "family": {
+              "type": "reference",
+              "token": "font-text"
+            }
+          }
+        },
+        {
+          "property": "--body-medium",
+          "name": "body-medium",
+          "css": "400 15px/1.50 var(--font-text)",
+          "references": [
+            "font-text"
+          ],
+          "type": "typography",
+          "unit": "structured",
+          "value": {
+            "weight": 400,
+            "size": {
+              "type": "dimension",
+              "value": 15,
+              "unit": "px"
+            },
+            "lineHeight": {
+              "value": 1.5,
+              "unit": "number"
+            },
+            "family": {
+              "type": "reference",
+              "token": "font-text"
+            }
+          }
+        },
+        {
+          "property": "--body-small",
+          "name": "body-small",
+          "css": "400 13px/1.50 var(--font-text)",
+          "references": [
+            "font-text"
+          ],
+          "type": "typography",
+          "unit": "structured",
+          "value": {
+            "weight": 400,
+            "size": {
+              "type": "dimension",
+              "value": 13,
+              "unit": "px"
+            },
+            "lineHeight": {
+              "value": 1.5,
+              "unit": "number"
+            },
+            "family": {
+              "type": "reference",
+              "token": "font-text"
+            }
+          }
+        },
+        {
+          "property": "--label-large",
+          "name": "label-large",
+          "css": "500 14px/1.20 var(--font-text)",
+          "references": [
+            "font-text"
+          ],
+          "type": "typography",
+          "unit": "structured",
+          "value": {
+            "weight": 500,
+            "size": {
+              "type": "dimension",
+              "value": 14,
+              "unit": "px"
+            },
+            "lineHeight": {
+              "value": 1.2,
+              "unit": "number"
+            },
+            "family": {
+              "type": "reference",
+              "token": "font-text"
+            }
+          }
+        },
+        {
+          "property": "--label-small",
+          "name": "label-small",
+          "css": "500 12px/1.35 var(--font-text)",
+          "references": [
+            "font-text"
+          ],
+          "type": "typography",
+          "unit": "structured",
+          "value": {
+            "weight": 500,
+            "size": {
+              "type": "dimension",
+              "value": 12,
+              "unit": "px"
+            },
+            "lineHeight": {
+              "value": 1.35,
+              "unit": "number"
+            },
+            "family": {
+              "type": "reference",
+              "token": "font-text"
+            }
+          }
+        },
+        {
+          "property": "--dek-style",
+          "name": "dek-style",
+          "css": "normal",
+          "references": [],
+          "type": "keyword",
+          "unit": "none",
+          "value": "normal"
+        },
+        {
+          "property": "--overline-tracking",
+          "name": "overline-tracking",
+          "css": ".12em",
+          "references": [],
+          "type": "tracking",
+          "value": 0.12,
+          "unit": "em"
+        },
+        {
+          "property": "--meta-tracking",
+          "name": "meta-tracking",
+          "css": ".06em",
+          "references": [],
+          "type": "tracking",
+          "value": 0.06,
+          "unit": "em"
+        },
+        {
+          "property": "--title",
+          "name": "title",
+          "css": "var(--headline)",
+          "references": [
+            "headline"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "headline",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--heading",
+          "name": "heading",
+          "css": "var(--title-small)",
+          "references": [
+            "title-small"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "title-small",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--dek",
+          "name": "dek",
+          "css": "var(--body-large)",
+          "references": [
+            "body-large"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "body-large",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--body",
+          "name": "body",
+          "css": "var(--body-medium)",
+          "references": [
+            "body-medium"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "body-medium",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--caption",
+          "name": "caption",
+          "css": "var(--label-small)",
+          "references": [
+            "label-small"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "label-small",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--overline",
+          "name": "overline",
+          "css": "var(--label-small)",
+          "references": [
+            "label-small"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "label-small",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--meta",
+          "name": "meta",
+          "css": "var(--label-small)",
+          "references": [
+            "label-small"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "label-small",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--stat",
+          "name": "stat",
+          "css": "var(--display)",
+          "references": [
+            "display"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "display",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--btn",
+          "name": "btn",
+          "css": "var(--label-large)",
+          "references": [
+            "label-large"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "label-large",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--space-2xs",
+          "name": "space-2xs",
+          "css": "4px",
+          "references": [],
+          "type": "dimension",
+          "value": 4,
+          "unit": "px"
+        },
+        {
+          "property": "--space-xs",
+          "name": "space-xs",
+          "css": "8px",
+          "references": [],
+          "type": "dimension",
+          "value": 8,
+          "unit": "px"
+        },
+        {
+          "property": "--space-sm",
+          "name": "space-sm",
+          "css": "12px",
+          "references": [],
+          "type": "dimension",
+          "value": 12,
+          "unit": "px"
+        },
+        {
+          "property": "--space-md",
+          "name": "space-md",
+          "css": "16px",
+          "references": [],
+          "type": "dimension",
+          "value": 16,
+          "unit": "px"
+        },
+        {
+          "property": "--space-lg",
+          "name": "space-lg",
+          "css": "24px",
+          "references": [],
+          "type": "dimension",
+          "value": 24,
+          "unit": "px"
+        },
+        {
+          "property": "--space-xl",
+          "name": "space-xl",
+          "css": "32px",
+          "references": [],
+          "type": "dimension",
+          "value": 32,
+          "unit": "px"
+        },
+        {
+          "property": "--space-2xl",
+          "name": "space-2xl",
+          "css": "48px",
+          "references": [],
+          "type": "dimension",
+          "value": 48,
+          "unit": "px"
+        },
+        {
+          "property": "--block-gap",
+          "name": "block-gap",
+          "css": "28px",
+          "references": [],
+          "type": "dimension",
+          "value": 28,
+          "unit": "px"
+        },
+        {
+          "property": "--size-control",
+          "name": "size-control",
+          "css": "44px",
+          "references": [],
+          "type": "dimension",
+          "value": 44,
+          "unit": "px"
+        },
+        {
+          "property": "--size-row",
+          "name": "size-row",
+          "css": "52px",
+          "references": [],
+          "type": "dimension",
+          "value": 52,
+          "unit": "px"
+        },
+        {
+          "property": "--size-avatar",
+          "name": "size-avatar",
+          "css": "40px",
+          "references": [],
+          "type": "dimension",
+          "value": 40,
+          "unit": "px"
+        },
+        {
+          "property": "--size-icon",
+          "name": "size-icon",
+          "css": "24px",
+          "references": [],
+          "type": "dimension",
+          "value": 24,
+          "unit": "px"
+        },
+        {
+          "property": "--radius-control",
+          "name": "radius-control",
+          "css": "8px",
+          "references": [],
+          "type": "dimension",
+          "value": 8,
+          "unit": "px"
+        },
+        {
+          "property": "--radius-surface",
+          "name": "radius-surface",
+          "css": "8px",
+          "references": [],
+          "type": "dimension",
+          "value": 8,
+          "unit": "px"
+        },
+        {
+          "property": "--radius-surface-lg",
+          "name": "radius-surface-lg",
+          "css": "12px",
+          "references": [],
+          "type": "dimension",
+          "value": 12,
+          "unit": "px"
+        },
+        {
+          "property": "--radius-pill",
+          "name": "radius-pill",
+          "css": "999px",
+          "references": [],
+          "type": "dimension",
+          "value": 999,
+          "unit": "px"
+        },
+        {
+          "property": "--radius-card",
+          "name": "radius-card",
+          "css": "var(--radius-surface-lg)",
+          "references": [
+            "radius-surface-lg"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "radius-surface-lg",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--radius-media",
+          "name": "radius-media",
+          "css": "var(--radius-surface)",
+          "references": [
+            "radius-surface"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "radius-surface",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--radius-btn",
+          "name": "radius-btn",
+          "css": "var(--radius-control)",
+          "references": [
+            "radius-control"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "radius-control",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--shadow-card",
+          "name": "shadow-card",
+          "css": "none",
+          "references": [],
+          "type": "shadow",
+          "unit": "css-shadow",
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "selector": "[data-pack=\"neutral\"][data-mode=\"dark\"]",
+      "declarations": [
+        {
+          "property": "--background",
+          "name": "background",
+          "css": "#141414",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#141414"
+        },
+        {
+          "property": "--surface",
+          "name": "surface",
+          "css": "#1d1d1d",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#1d1d1d"
+        },
+        {
+          "property": "--surface-variant",
+          "name": "surface-variant",
+          "css": "rgba(255,255,255,.077)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(255,255,255,.077)"
+        },
+        {
+          "property": "--surface-disabled",
+          "name": "surface-disabled",
+          "css": "rgba(255,255,255,.094)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(255,255,255,.094)"
+        },
+        {
+          "property": "--text",
+          "name": "text",
+          "css": "rgba(255,255,255,.923)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(255,255,255,.923)"
+        },
+        {
+          "property": "--text-variant",
+          "name": "text-variant",
+          "css": "rgba(255,255,255,.719)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(255,255,255,.719)"
+        },
+        {
+          "property": "--text-disabled",
+          "name": "text-disabled",
+          "css": "rgba(255,255,255,.447)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(255,255,255,.447)"
+        },
+        {
+          "property": "--text-reverse",
+          "name": "text-reverse",
+          "css": "rgba(0,0,0,.910)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(0,0,0,.910)"
+        },
+        {
+          "property": "--text-reverse-variant",
+          "name": "text-reverse-variant",
+          "css": "rgba(0,0,0,.733)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(0,0,0,.733)"
+        },
+        {
+          "property": "--hover",
+          "name": "hover",
+          "css": "rgba(255,255,255,.06)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(255,255,255,.06)"
+        },
+        {
+          "property": "--accent",
+          "name": "accent",
+          "css": "#ededed",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#ededed"
+        },
+        {
+          "property": "--accent-container",
+          "name": "accent-container",
+          "css": "rgba(237,237,237,.08)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(237,237,237,.08)"
+        },
+        {
+          "property": "--outline",
+          "name": "outline",
+          "css": "rgba(255,255,255,.123)",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "rgba(255,255,255,.123)"
+        },
+        {
+          "property": "--extend-blue",
+          "name": "extend-blue",
+          "css": "#6f9be8",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#6f9be8"
+        },
+        {
+          "property": "--extend-red",
+          "name": "extend-red",
+          "css": "#e0707a",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#e0707a"
+        },
+        {
+          "property": "--series-1",
+          "name": "series-1",
+          "css": "var(--accent)",
+          "references": [
+            "accent"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "accent",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--series-2",
+          "name": "series-2",
+          "css": "#0072f5",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#0072f5"
+        },
+        {
+          "property": "--series-3",
+          "name": "series-3",
+          "css": "#ffb224",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#ffb224"
+        },
+        {
+          "property": "--series-4",
+          "name": "series-4",
+          "css": "#8e4ec6",
+          "references": [],
+          "type": "color",
+          "unit": "css-color",
+          "value": "#8e4ec6"
+        }
+      ]
+    }
+  ]
+}

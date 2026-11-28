@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "littlepress-ui-foundation"
+version = "1.0.0"
+description = "Portable contracts and UI foundation for LittlePress"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "licenses/*"]
+dependencies = [
+  "idna>=3.10,<4",
+  "jsonschema>=4.23.0,<5",
+  "pydantic>=2.9.0,<3",
+  "referencing>=0.37.0,<0.38",
+]
+
+[project.urls]
+Homepage = "https://littlepress.ai"
+
+[dependency-groups]
+dev = [
+  "pytest==8.3.0",
+  "ruff==0.6.0",
+  "mypy==1.11.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["jsonschema"]
+ignore_missing_imports = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/littlepress_foundation"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"LICENSE" = "littlepress_foundation/LICENSE"
+"NOTICE" = "littlepress_foundation/NOTICE"
+"licenses/APACHE-2.0.txt" = "littlepress_foundation/licenses/APACHE-2.0.txt"
+"src/littlepress_foundation/catalog/base-catalog.json" = "littlepress_foundation/catalog/base-catalog.json"
+"src/littlepress_foundation/catalog/calculation-functions.json" = "littlepress_foundation/catalog/calculation-functions.json"
+"src/littlepress_foundation/catalog/littlepress-atlas-catalog.json" = "littlepress_foundation/catalog/littlepress-atlas-catalog.json"
+"src/littlepress_foundation/catalog/icon-runtime-manifest.json" = "littlepress_foundation/catalog/icon-runtime-manifest.json"
+"src/littlepress_foundation/catalog/style-tokens.json" = "littlepress_foundation/catalog/style-tokens.json"

@@ -1,0 +1,19 @@
+{
+  "name": "littlepress-ui-foundation-typescript",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=22 <25",
+    "pnpm": "11.22.0"
+  },
+  "scripts": {
+    "test": "corepack pnpm --recursive test",
+    "typecheck": "corepack pnpm --recursive typecheck",
+    "build": "corepack pnpm --recursive build"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
+  }
+}

@@ -1,0 +1,314 @@
+package ai.littlepress.demo.live
+
+import ai.littlepress.sdk.aegis.AegisStateSnapshot
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+class AegisLiveLogicTest {
+    @Test
+    fun findUiInputMatchesExactNormalizedDescriptionAndUniquePartial() {
+        val inputs = listOf(
+            UiInput(name = "length_m", type = "number", description = "摆长（米）", min = 0.2, max = 5.0),
+            UiInput(name = "gravity", type = "number", description = "重力加速度", min = 1.0, max = 25.0),
+            UiInput(name = "show_trail", type = "boolean", description = "显示轨迹"),
+        )
+        assertEquals("length_m", findUiInput(inputs, "length_m")?.name)
+        assertEquals("length_m", findUiInput(inputs, "lengthM")?.name)
+        assertEquals("length_m", findUiInput(inputs, "length")?.name)
+        assertEquals("length_m", findUiInput(inputs, "摆长")?.name)
+        assertEquals("show_trail", findUiInput(inputs, "轨迹")?.name)
+        assertNull(findUiInput(inputs, ""))
+
+        val ambiguous = listOf(
+            UiInput(name = "speed_x", type = "number", description = "水平速度"),
+            UiInput(name = "speed_y", type = "number", description = "垂直速度"),
+        )
+        assertNull(findUiInput(ambiguous, "speed"))
+        assertNull(findUiInput(ambiguous, "速度"))
+    }
+
+    @Test
+    fun parseUiInputValueValidatesNumberBooleanAndEnum() {
+        val length = UiInput(name = "length_m", type = "number", min = 0.5, max = 3.0)
+        val okNum = parseUiInputValue(length, JsonPrimitive("2.0"))
+        assertNull(okNum.error)
+        assertEquals(2.0, okNum.value!!.jsonPrimitive.double, 1e-6)
+
+        val badNum = parseUiInputValue(length, JsonPrimitive(10.0))
+        assertNotNull(badNum.error)
+        assertEquals("out of range", badNum.error!!["reason"]?.jsonPrimitive?.content)
+
+        val flag = UiInput(name = "paused", type = "boolean")
+        assertTrue(parseUiInputValue(flag, JsonPrimitive("开")).value!!.jsonPrimitive.boolean)
+        assertFalse(parseUiInputValue(flag, JsonPrimitive("关")).value!!.jsonPrimitive.boolean)
+        assertNotNull(parseUiInputValue(flag, JsonPrimitive("maybe")).error)
+
+        val mode = UiInput(name = "mode", type = "enum", options = listOf(JsonPrimitive("earth"), JsonPrimitive("moon")))
+        assertEquals("moon", parseUiInputValue(mode, JsonPrimitive("moon")).value!!.jsonPrimitive.content)
+        assertNotNull(parseUiInputValue(mode, JsonPrimitive("mars")).error)
+    }
+
+    @Test
+    fun liveStateBindingPushesSetInputAndCommitsOutputs() {
+        val observedOutputs = mutableListOf<Pair<String, JsonElement>>()
+        val snapshots = mutableListOf<AegisStateSnapshot>()
+        val binding = LiveStateBinding(
+            declaredInputs = setOf("length_m"),
+            initial = AegisStateSnapshot(0L, JsonObject(mapOf("length_m" to JsonPrimitive(1.0)))),
+            onOutput = { name, value -> observedOutputs += name to value },
+        )
+        val sub = binding.subscribe { snapshots += it }
+        try {
+            assertFalse(binding.setInput("unknown", JsonPrimitive(2.0)))
+            assertTrue(binding.setInput("length_m", JsonPrimitive(2.0)))
+            assertEquals(1L, binding.current().revision)
+            assertEquals(2.0, binding.current().inputs["length_m"]!!.jsonPrimitive.double, 1e-6)
+            assertEquals(1, snapshots.size)
+
+            val committed = binding.commit("length_m", JsonPrimitive(2.5), expectedRevision = 1L).get()
+            assertEquals(2L, committed.revision)
+            assertEquals(1, observedOutputs.size)
+            assertEquals("length_m", observedOutputs[0].first)
+        } finally {
+            sub.close()
+        }
+    }
+
+    @Test
+    fun geminiHelpersNormalizeModelDurationAndPcmLevel() {
+        assertEquals("models/gemini-2.5-flash", geminiModelPath("gemini-2.5-flash"))
+        assertEquals("models/gemini-2.5-flash", geminiModelPath("models/gemini-2.5-flash"))
+        assertEquals(57.5, geminiDurationSeconds("57.5s"), 1e-6)
+        assertEquals(30.0, geminiDurationSeconds(null), 1e-6)
+
+        val silence = ByteArray(640)
+        assertEquals(0f, pcm16Level(silence), 1e-6f)
+
+        val loud = ByteArray(640)
+        val buf = ByteBuffer.wrap(loud).order(ByteOrder.LITTLE_ENDIAN)
+        repeat(320) { buf.putShort(12000) }
+        assertTrue(pcm16Level(loud) > 0.8f)
+    }
+
+    @Test
+    fun bareNewlineInsertionDetectsSingleEnterButAllowsPasteAndNormalTyping() {
+        assertTrue(isBareNewlineInsertion("Make a 3D model", "Make a 3D model\n"))
+        assertTrue(isBareNewlineInsertion("hello world", "hello\n world"))
+        assertFalse(isBareNewlineInsertion("hello", "hello!"))
+        assertFalse(isBareNewlineInsertion("hello", "hello\nline 2"))
+        assertFalse(isBareNewlineInsertion("hello\n", "hello"))
+    }
+
+    @Test
+    fun usableOriginAcceptsOnlyHttpAddressesWithAHost() {
+        assertEquals("https://studio.example.com", usableOrigin(" https://studio.example.com/ "))
+        assertEquals("http://10.0.2.2:8200", usableOrigin("http://10.0.2.2:8200"))
+        assertNull(usableOrigin("10.0.2.2:8200"))
+        assertNull(usableOrigin("studio.example.com"))
+        assertNull(usableOrigin("ftp://example.com"))
+        assertNull(usableOrigin("https://"))
+        assertNull(usableOrigin(""))
+    }
+
+    @Test
+    fun aTokenIsKeptPerSchemeHostAndPort() {
+        assertEquals("https://studio.example.com:443", tokenKey("https://studio.example.com"))
+        assertEquals("https://studio.example.com:443", tokenKey(" https://Studio.Example.com:443/ "))
+        assertEquals("http://10.0.2.2:8200", tokenKey("http://10.0.2.2:8200"))
+        assertEquals("http://10.0.2.2:80", tokenKey("http://10.0.2.2"))
+        assertEquals("http://[::1]:8200", tokenKey("http://[::1]:8200"))
+        // Another scheme or port is another service.
+        assertFalse(tokenKey("http://studio.example.com") == tokenKey("https://studio.example.com"))
+        assertFalse(tokenKey("http://10.0.2.2:8201") == tokenKey("http://10.0.2.2:8200"))
+        assertNull(tokenKey("studio.example.com"))
+        assertNull(tokenKey(""))
+    }
+
+    @Test
+    fun usableTokenKeepsOnlyWhatAHeaderCanCarry() {
+        assertEquals("abc-DEF_123.~", LiveClient.usableToken("  abc-DEF_123.~\n"))
+        assertEquals("", LiveClient.usableToken("   "))
+        assertNull(LiveClient.usableToken("two words"))
+        assertNull(LiveClient.usableToken("口令"))
+        assertEquals("", LiveClient("http://10.0.2.2:8200", "口令").token)
+    }
+
+    @Test
+    fun isAndroidEmulatorDistinguishesEmulatorsFromPhysicalAndUnknownDevices() {
+        assertTrue(
+            isAndroidEmulator(
+                fingerprint = "google/sdk_gphone64_arm64/emu64a:15/AE3A/123:userdebug/dev-keys",
+                hardware = "ranchu",
+                model = "sdk_gphone64_arm64",
+                product = "sdk_gphone64_arm64",
+                manufacturer = "Google",
+            )
+        )
+        assertTrue(
+            isAndroidEmulator(
+                fingerprint = "generic/aosp/generic:14/UP1A/1:eng/test-keys",
+                hardware = "goldfish",
+                model = "Android SDK built for arm64",
+                product = "emulator",
+                manufacturer = "unknown",
+            )
+        )
+        assertFalse(
+            isAndroidEmulator(
+                fingerprint = "google/caiman/caiman:15/AP3A.241005.015/12366759:user/release-keys",
+                hardware = "caiman",
+                model = "Pixel 9 Pro",
+                product = "caiman",
+                manufacturer = "Google",
+            )
+        )
+        // Unknown or placeholder Build fields must fail closed so physical devices never hold the mic.
+        assertFalse(
+            isAndroidEmulator(
+                fingerprint = "unknown",
+                hardware = "caiman",
+                model = "Pixel 9 Pro",
+                product = "caiman",
+                manufacturer = "Google",
+            )
+        )
+        assertFalse(
+            isAndroidEmulator(
+                fingerprint = "unknown",
+                hardware = "unknown",
+                model = "unknown",
+                product = "unknown",
+                manufacturer = "unknown",
+            )
+        )
+        assertFalse(
+            isAndroidEmulator(
+                fingerprint = "generic/custom_device/custom:15/AP3A/1:user/release-keys",
+                hardware = "qcom",
+                model = "Custom Phone",
+                product = "custom_device",
+                manufacturer = "OEM",
+            )
+        )
+    }
+
+    @Test
+    fun controllerBackgroundBlocksStandbyUntilForegroundAndDisposeClosesBeforeStoppingVoice() {
+        val events = mutableListOf<String>()
+        val keepAlive = object : MicKeepAlive {
+            var closed = false
+            var inForeground = true
+            var holding = false
+            override fun onCallMicActive() {
+                holding = false
+                events += "call_active"
+            }
+            override fun holdBetweenCalls() {
+                if (!closed && inForeground && !holding) {
+                    holding = true
+                    events += "hold_between_calls"
+                }
+            }
+            override fun setForeground(foreground: Boolean) {
+                inForeground = foreground
+                events += if (foreground) "foreground" else "background"
+                if (!foreground) releaseStandby()
+            }
+            override fun releaseStandby() {
+                if (holding) {
+                    holding = false
+                    events += "release_standby"
+                }
+            }
+            override fun close() {
+                closed = true
+                events += "keepalive_close"
+                releaseStandby()
+            }
+        }
+        val fakeVoice = object : VoiceSession {
+            override val provider = VoiceProvider.GEMINI
+            override fun start() {
+                events += "voice_start"
+                keepAlive.onCallMicActive()
+            }
+            override fun stop() {
+                keepAlive.holdBetweenCalls()
+                events += "voice_stop"
+            }
+            override fun respondTool(id: String, result: JsonObject) = Unit
+            override fun say(text: String) = Unit
+            override fun setMuted(muted: Boolean) = Unit
+            override fun levels() = VoiceLevels(0f, 0f)
+        }
+        val controller = AegisLiveController(
+            isChinese = { false },
+            voiceFactories = mapOf(VoiceProvider.GEMINI to { fakeVoice }),
+            micKeepAlive = keepAlive,
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+        )
+        val voiceField = AegisLiveController::class.java.getDeclaredField("voice").apply { isAccessible = true }
+
+        // 1. Call 1 ends in foreground -> standby holds. Call 2 is still connecting (voice != null)
+        //    when the user backgrounds the app -> standby MUST release immediately.
+        keepAlive.holdBetweenCalls()
+        assertTrue(keepAlive.holding)
+        events.clear()
+        voiceField.set(controller, fakeVoice)
+        controller.onHostBackgrounded()
+        assertFalse(keepAlive.holding)
+        assertEquals(listOf("background", "release_standby"), events)
+
+        // 2. While backgrounded, the active call ends (e.g., remote hangup) -> MUST NOT re-open standby.
+        events.clear()
+        fakeVoice.stop()
+        assertFalse(keepAlive.holding)
+        assertEquals(listOf("voice_stop"), events)
+
+        // 3. Returning to foreground re-enables standby for future call hangups.
+        events.clear()
+        controller.onHostForegrounded()
+        fakeVoice.stop()
+        assertTrue(keepAlive.holding)
+        assertEquals(listOf("foreground", "hold_between_calls", "voice_stop"), events)
+
+        // 4. Screen disposal closes keep-alive BEFORE stopping the voice session so hangup during
+        //    exit releases any standby and never opens a new one.
+        events.clear()
+        keepAlive.onCallMicActive()
+        controller.dispose()
+        assertFalse(keepAlive.holding)
+        assertEquals(listOf("call_active", "keepalive_close", "voice_stop"), events)
+    }
+
+    @Test
+    fun aFailedProgramShowsAShortBannerAndLogsTheReason() {
+        val logged = mutableListOf<String>()
+        val controller = AegisLiveController(
+            isChinese = { false },
+            voiceFactories = emptyMap(),
+            logWarning = { logged += it },
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+        )
+
+        controller.onSurfaceStatus("job-1", "failed:runtime_digest_mismatch")
+
+        val banner = controller.ui.value.banner
+        assertNotNull(banner)
+        assertTrue(banner!!.bad)
+        assertFalse("runtime_digest_mismatch" in banner.text)
+        assertEquals(listOf("program job-1: failed:runtime_digest_mismatch"), logged)
+    }
+}

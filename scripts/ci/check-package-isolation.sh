@@ -1,0 +1,248 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+WORK_DIR="$(mktemp -d)"
+trap 'rm -rf "$WORK_DIR"' EXIT
+
+mkdir -p "$WORK_DIR/python/foundation" "$WORK_DIR/python/atlas" \
+  "$WORK_DIR/python/generation" "$WORK_DIR/python/integrations"
+
+(
+  cd "$REPO_ROOT/ui-foundation/surface/python"
+  uv build --out-dir "$WORK_DIR/python/foundation"
+)
+(
+  cd "$REPO_ROOT/atlas/retrieval"
+  uv build --out-dir "$WORK_DIR/python/atlas"
+)
+(
+  cd "$REPO_ROOT/generation"
+  uv build --out-dir "$WORK_DIR/python/generation"
+)
+(
+  cd "$REPO_ROOT/integrations/python"
+  uv build --out-dir "$WORK_DIR/python/integrations"
+)
+
+FOUNDATION_WHEEL=$(find "$WORK_DIR/python/foundation" -name '*.whl' -print -quit)
+FOUNDATION_SDIST=$(find "$WORK_DIR/python/foundation" -name '*.tar.gz' -print -quit)
+ATLAS_WHEEL=$(find "$WORK_DIR/python/atlas" -name '*.whl' -print -quit)
+GENERATION_WHEEL=$(find "$WORK_DIR/python/generation" -name '*.whl' -print -quit)
+INTEGRATIONS_WHEEL=$(find "$WORK_DIR/python/integrations" -name '*.whl' -print -quit)
+INTEGRATIONS_SDIST=$(find "$WORK_DIR/python/integrations" -name '*.tar.gz' -print -quit)
+
+for artifact in "$FOUNDATION_WHEEL" "$FOUNDATION_SDIST" "$ATLAS_WHEEL" \
+  "$GENERATION_WHEEL" "$INTEGRATIONS_WHEEL" "$INTEGRATIONS_SDIST"; do
+  test -n "$artifact"
+  test -f "$artifact"
+done
+
+uv run --isolated --no-project python "$SCRIPT_DIR/check-contract-wheel-boundary.py" \
+  "$FOUNDATION_WHEEL" "$INTEGRATIONS_WHEEL"
+
+(
+  cd "$WORK_DIR"
+  uv run --isolated --no-project --with "$FOUNDATION_WHEEL" python -c \
+    'import importlib.util; from importlib.metadata import distribution; from littlepress_foundation.catalog import base_catalog_manifest, catalog_schema, catalog_icon_names, style_pack_choices; assert len(base_catalog_manifest().components) == 43; assert len(catalog_schema()["components"]) == 72; assert len(catalog_icon_names()) == 1778; assert style_pack_choices(); assert importlib.util.find_spec("littlepress_foundation.compiler") is None; assert importlib.util.find_spec("littlepress_foundation.authoring") is None; assert importlib.util.find_spec("littlepress_foundation.generator") is None; assert all(entry.name != "littlepress-lite" for entry in distribution("littlepress-ui-foundation").entry_points)'
+  uv run --isolated --no-project --python 3.11 --with "$FOUNDATION_SDIST" python -c \
+    'import importlib.util; from importlib.metadata import distribution; from littlepress_foundation.catalog import base_catalog_manifest, catalog_schema, catalog_icon_names, style_pack_choices; assert len(base_catalog_manifest().components) == 43; assert len(catalog_schema()["components"]) == 72; assert len(catalog_icon_names()) == 1778; assert style_pack_choices(); assert importlib.util.find_spec("littlepress_foundation.compiler") is None; assert importlib.util.find_spec("littlepress_foundation.authoring") is None; assert importlib.util.find_spec("littlepress_foundation.generator") is None; assert all(entry.name != "littlepress-lite" for entry in distribution("littlepress-ui-foundation").entry_points)'
+  env -u LITTLEPRESS_ICON_MODEL_PATH uv run --isolated --no-project \
+    --with "$FOUNDATION_WHEEL" --with "$ATLAS_WHEEL" python -c \
+    'from littlepress_atlas import atlas_export, prewarm_icon_subsystem; assert prewarm_icon_subsystem().vector_status == "unavailable"; assert atlas_export()["components"]'
+  uv run --isolated --no-project --with "$FOUNDATION_WHEEL" --with "$ATLAS_WHEEL" \
+    --with "$GENERATION_WHEEL" python -c \
+    'from littlepress_generation import CommercialSurfaceGenerator, ReportGenerator, DiagnosticCheckpoint, installed_catalogs; assert installed_catalogs()'
+  for python_version in 3.11 3.13; do
+    uv run --isolated --no-project --python "$python_version" \
+      --with "$FOUNDATION_WHEEL" --with "$INTEGRATIONS_WHEEL" python -c \
+      'import importlib.util; from littlepress_integrations import CatalogTarget, CloudGenerator, CloudReportClient; assert CatalogTarget and CloudGenerator and CloudReportClient; assert importlib.util.find_spec("littlepress_integrations.mode") is None; assert importlib.util.find_spec("littlepress_generation") is None; assert importlib.util.find_spec("littlepress_atlas") is None; assert importlib.util.find_spec("littlepress_api") is None'
+  done
+  uv run --isolated --no-project --python 3.13 \
+    --with "$FOUNDATION_WHEEL" --with "$INTEGRATIONS_WHEEL[langchain]" python -c \
+    'from littlepress_integrations.langchain import widget_node, report_node; assert widget_node and report_node'
+  uv run --isolated --no-project --python 3.11 --with "$FOUNDATION_WHEEL" \
+    --with "$INTEGRATIONS_SDIST" python -c \
+    'import importlib.util; import littlepress_integrations; assert littlepress_integrations.__all__; assert importlib.util.find_spec("littlepress_integrations.mode") is None'
+)
+
+FOUNDATION_PACKS="$WORK_DIR/typescript/foundation"
+HARNESS_PACKS="$WORK_DIR/typescript/integrations"
+INSTALL_DIR="$WORK_DIR/typescript/install"
+mkdir -p "$FOUNDATION_PACKS" "$HARNESS_PACKS" "$INSTALL_DIR"
+
+(
+  cd "$REPO_ROOT/ui-foundation/surface/typescript"
+  corepack pnpm build
+  corepack pnpm --filter @littlepress/ui-foundation-contracts pack --pack-destination "$FOUNDATION_PACKS" >/dev/null
+  corepack pnpm --filter @littlepress/renderer-web pack --pack-destination "$FOUNDATION_PACKS" >/dev/null
+)
+(
+  cd "$REPO_ROOT/integrations/typescript"
+  corepack pnpm run build
+  corepack pnpm pack --pack-destination "$HARNESS_PACKS" >/dev/null
+)
+
+for package_file in "$FOUNDATION_PACKS"/*.tgz "$HARNESS_PACKS"/*.tgz; do
+  if tar -xOf "$package_file" package/package.json | grep -Eq '"(workspace:|link:|file:)'; then
+    echo "path-based dependency leaked into $package_file" >&2
+    exit 1
+  fi
+done
+
+CONTRACTS_PACK="$FOUNDATION_PACKS/littlepress-ui-foundation-contracts-1.0.0.tgz"
+RENDERER_PACK="$FOUNDATION_PACKS/littlepress-renderer-web-1.0.0.tgz"
+TYPESCRIPT_SDK_PACK="$HARNESS_PACKS/littlepress-harness-integrations-1.0.0.tgz"
+
+# Existing checkout builds must not ship retired implementation files left in dist.
+for package_file in "$CONTRACTS_PACK" "$TYPESCRIPT_SDK_PACK"; do
+  if tar -tf "$package_file" | grep -E '^package/dist/(authoring|compiler|projection|mode)\.|^package/dist/generated/widgetLpmlSpec\.' >/dev/null; then
+    echo "retired generation implementation leaked into $package_file" >&2
+    exit 1
+  fi
+done
+
+# A TypeScript backend receives only its contracts and SDK tarballs. Installing extra
+# packages here would hide a missing SDK dependency.
+(
+  mkdir -p "$INSTALL_DIR/typescript-sdk"
+  cd "$INSTALL_DIR/typescript-sdk"
+  npm install --ignore-scripts --no-audit --no-fund --no-package-lock \
+    "$CONTRACTS_PACK" "$TYPESCRIPT_SDK_PACK" >/dev/null
+  node --input-type=module <<'NODE'
+import assert from "node:assert/strict";
+import { CloudGenerator } from "@littlepress/harness-integrations/cloud";
+import { validateContract } from "@littlepress/ui-foundation-contracts";
+
+const request = {
+  contract_version: "1.0",
+  request_id: "package_widget_001",
+  question: "Show today's queue.",
+  data: { waiting: 7 },
+  actions: { allowed: [], required: [] },
+  locale: "en",
+  footprint: "medium",
+  state: "success",
+  chrome: { frame: "card", section_dividers: "subtle", item_dividers: "inset" },
+  render_target: {
+    protocol: "a2ui",
+    protocol_version: "1.0",
+    catalog: { id: "https://littlepress.ai/catalogs/base", version: "0.1" },
+    capabilities: [],
+  },
+};
+assert.deepEqual(validateContract("GenerateRequest", request), []);
+
+function operation() {
+  return Response.json({
+    run_id: "package_run_001",
+    request_id: request.request_id,
+    event_url: "/v1/widget-generations/package_run_001/events",
+    status_url: "/v1/widget-generations/package_run_001",
+  }, { status: 202 });
+}
+
+function stream(events) {
+  const body = events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("");
+  return new Response(body, {
+    headers: { "Content-Type": "text/event-stream" },
+  });
+}
+
+async function collect(events) {
+  const collected = [];
+  for await (const event of events) collected.push(event);
+  return collected;
+}
+
+const completed = {
+  contract_version: "1.0",
+  event: "completed",
+  request_id: request.request_id,
+  run_id: "package_run_001",
+  sequence: 0,
+  stage: "completed",
+  artifact: {
+    contract_version: "1.0",
+    artifact_id: "package_artifact_001",
+    request_id: request.request_id,
+    run_id: "package_run_001",
+    surface_id: "package_surface_001",
+    revision: 0,
+    protocol: {
+      version: "v1.0",
+      schema: "agent_to_renderer",
+      schema_commit: "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      media_type: "application/a2ui+json",
+    },
+    catalog: request.render_target.catalog,
+    messages: [{
+      version: "v1.0",
+      createSurface: {
+        surfaceId: "package_surface_001",
+        catalogId: request.render_target.catalog.id,
+        sendDataModel: true,
+        components: [{ id: "root", component: "lp.text", text: "Queue ready" }],
+      },
+    }],
+    source: { id: "littlepress.package-check", version: "1" },
+  },
+};
+
+const generated = await collect(new CloudGenerator({
+  baseUrl: "https://cloud.example.test",
+  fetch: async (_url, init) => init.method === "POST" ? operation() : stream([completed]),
+}).generate(request));
+assert.deepEqual(generated.map((event) => event.event), ["completed"]);
+
+const controller = new AbortController();
+let enterEventFetch;
+const eventFetchStarted = new Promise((resolve) => { enterEventFetch = resolve; });
+let cancelled = false;
+const cancelling = collect(new CloudGenerator({
+  baseUrl: "https://cloud.example.test",
+  fetch: async (url, init) => {
+    if (url.endsWith("/cancel")) {
+      cancelled = true;
+      return Response.json({ status: "cancelled" });
+    }
+    if (init.method === "POST") return operation();
+    enterEventFetch();
+    return new Promise((_resolve, reject) => {
+      init.signal?.addEventListener("abort", () => reject(init.signal.reason), { once: true });
+    });
+  },
+}).generate(request, controller.signal));
+await eventFetchStarted;
+const reason = new DOMException("package consumer cancelled", "AbortError");
+controller.abort(reason);
+await assert.rejects(cancelling, (error) => error === reason);
+assert.equal(cancelled, true);
+NODE
+  test ! -e node_modules/@littlepress/renderer-web
+)
+
+# A Web Host receives only the renderer tarball and React. Test both supported React majors and
+# every public renderer entry point without installing contracts or SDK packages.
+for react_version in 18.3.1 19.3.0; do
+  (
+    mkdir -p "$INSTALL_DIR/react-$react_version"
+    cd "$INSTALL_DIR/react-$react_version"
+    npm install --ignore-scripts --no-audit --no-fund --no-package-lock \
+      "$RENDERER_PACK" "react@$react_version" >/dev/null
+    REACT_VERSION="$react_version" node --input-type=module -e \
+      'const { version } = await import("react"); if (version !== process.env.REACT_VERSION) throw new Error(`installed react ${version}`); await import("@littlepress/renderer-web"); await import("@littlepress/renderer-web/react")'
+    test ! -e node_modules/@littlepress/ui-foundation-contracts
+    test ! -e node_modules/@littlepress/harness-integrations
+    test -f node_modules/@littlepress/renderer-web/dist/styles/renderer.css
+    test -f node_modules/@littlepress/renderer-web/LICENSE
+    test -f node_modules/@littlepress/renderer-web/NOTICE
+    test -f node_modules/@littlepress/renderer-web/licenses/LUCIDE-LICENSE.txt
+  )
+done
+
+"$REPO_ROOT/ui-foundation/surface/typescript/packages/renderer-web/test/package-host/run.sh" \
+  "$FOUNDATION_PACKS/littlepress-renderer-web-1.0.0.tgz"
+
+echo "Package isolation: Python wheel/sdist and TypeScript tarball checks passed."

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: plain HTTP to any host, so a tablet on the same Wi-Fi can reach a studio
+     running on a laptop (http://<laptop-ip>:8200). Release builds use src/main's file: plain HTTP
+     only to the emulator's view of this computer and to loopback, HTTPS everywhere else. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

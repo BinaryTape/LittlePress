@@ -1,0 +1,3 @@
+<ui-surface recipe="result.summary">
+  <ui-text value="{$/summary}">Hello</ui-text>
+</ui-surface>

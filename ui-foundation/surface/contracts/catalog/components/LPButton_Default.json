@@ -1,0 +1,386 @@
+{
+  "id": "M6",
+  "role": "foundation",
+  "name": "LPButton",
+  "cn": "按钮",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "action",
+  "events": "cta_click",
+  "baseCatalog": {
+    "name": "lp.button",
+    "wire_name": "LPButton_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "intent": {
+          "enum": [
+            "ink",
+            "accent",
+            "ghost",
+            "danger"
+          ]
+        },
+        "leadingIcon": {
+          "enum": [
+            "calendar",
+            "check",
+            "chevron-right",
+            "circle-check",
+            "circle-x",
+            "clock",
+            "info",
+            "link",
+            "mail",
+            "map-pin",
+            "phone",
+            "search",
+            "triangle-alert"
+          ]
+        },
+        "trailingIcon": {
+          "enum": [
+            "calendar",
+            "check",
+            "chevron-right",
+            "circle-check",
+            "circle-x",
+            "clock",
+            "info",
+            "link",
+            "mail",
+            "map-pin",
+            "phone",
+            "search",
+            "triangle-alert"
+          ]
+        },
+        "disabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "size": {
+          "enum": [
+            "sm",
+            "md",
+            "lg"
+          ]
+        },
+        "fullWidth": {
+          "type": "boolean"
+        },
+        "tapAction": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "event": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "context": {
+                      "type": "object",
+                      "properties": {
+                        "_littlepress": {
+                          "type": "object",
+                          "properties": {
+                            "handler": {
+                              "enum": [
+                                "host",
+                                "agent"
+                              ]
+                            },
+                            "risk": {
+                              "enum": [
+                                "low",
+                                "medium",
+                                "high"
+                              ]
+                            },
+                            "loadingBehavior": {
+                              "enum": [
+                                "none",
+                                "component",
+                                "container",
+                                "surface"
+                              ]
+                            },
+                            "invokesModel": {
+                              "type": "boolean"
+                            },
+                            "benchmarkId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "handler",
+                            "risk",
+                            "loadingBehavior",
+                            "invokesModel"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean",
+                              "null"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "context"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "event"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "functionCall": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "call": {
+                          "const": "openUrl"
+                        },
+                        "args": {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "path": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "path"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "url"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "call",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "call": {
+                          "const": "copyText"
+                        },
+                        "args": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 4096
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "path": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "^/data/"
+                                    }
+                                  },
+                                  "required": [
+                                    "path"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "text"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "call",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "call": {
+                          "const": "toggleLocalFlag"
+                        },
+                        "args": {
+                          "type": "object",
+                          "properties": {
+                            "path": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "^/data/"
+                            }
+                          },
+                          "required": [
+                            "path"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "call",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "call": {
+                          "const": "setValue"
+                        },
+                        "args": {
+                          "type": "object",
+                          "properties": {
+                            "path": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "^/data/"
+                            },
+                            "value": {
+                              "type": [
+                                "string",
+                                "number",
+                                "boolean",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "path",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "call",
+                        "args"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "functionCall"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "intent",
+        "tapAction"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "data-binding",
+      "host-action"
+    ],
+    "fallback": "replace_with_text"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

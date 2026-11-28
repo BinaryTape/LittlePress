@@ -1,0 +1,141 @@
+{
+  "id": "S43",
+  "componentType": "content",
+  "ref": "Source: <b>LPChartElements(M20)</b> · line / point / axis / legend",
+  "desc": "折线图把按顺序排好的记录连成一条或几条线，回答「走势怎么变化」和「几条线之间怎么拉开差距」。比如一个指标八周的留存走势、两三个渠道的留存对比，或者本期和上期按天的对照。",
+  "descEn": "A line chart joins records, given in order, into one or more lines, answering how a trend moves and how several lines pull apart. Use it for eight weeks of one retention figure, retention across two or three channels, or a day-by-day comparison of this period against last period.",
+  "bindings": "items[records](2-31) · labelField · seriesFields(1-4) · seriesLabels · unit · title · summary · caption",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "reply-time",
+          "component": "InsightChart_LineChart",
+          "items": {
+            "path": "/months"
+          },
+          "labelField": "month",
+          "seriesFields": [
+            "chat",
+            "email"
+          ],
+          "seriesLabels": [
+            "Chat",
+            "Email"
+          ],
+          "unit": "hours",
+          "title": "First reply time",
+          "summary": "Chat replies got faster every month; email stayed near nine hours.",
+          "accessibility": {
+            "label": "First reply time by channel"
+          }
+        }
+      ],
+      "data": {
+        "months": [
+          {
+            "month": "Apr",
+            "chat": 3.2,
+            "email": 9.1
+          },
+          {
+            "month": "May",
+            "chat": 2.6,
+            "email": 8.8
+          },
+          {
+            "month": "Jun",
+            "chat": 2.1,
+            "email": 9.4
+          },
+          {
+            "month": "Jul",
+            "chat": 1.7,
+            "email": 9.0
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "图表的数据，一行一条记录，按给定顺序画。每条记录有一个名字字段（见 `labelField`）和数字字段（见 `seriesFields`）。数字必须是 JSON 数字，写成字符串的数字算缺值。",
+        "en": "The chart data: one record per row, drawn in the order given. Each record has a name field (see `labelField`) and number fields (see `seriesFields`). Values must be JSON numbers; a number written as a string counts as missing."
+      },
+      "labelField": {
+        "zh": "记录里当作横轴上每个点的名字（比如月份）的字段名。这个字段为空时显示 `Row N`。",
+        "en": "The record field used as the name of each point along the axis (a month, say). When that field is empty, `Row N` is shown.",
+        "default": "label"
+      },
+      "seriesFields": {
+        "zh": "要画的数字字段名，每个字段是一个系列，顺序决定颜色和虚线。必须写，至少一个：JSON 对象里字段的先后并不可靠（各平台、各种存储解析出来的顺序不一样），所以渲染器从不自己去找数字字段；没写或写成空列表时，三端都把整张图换成兜底内容。Widget 编译器总会写它。",
+        "en": "The number fields to draw; each field is one series, and the order picks its colour and dash. Required, with at least one entry: the order of keys in a JSON object is not reliable (platforms and storage parse it differently), so the renderers never look for number fields themselves. When it is missing or empty, all three platforms replace the whole chart with its fallback. The Widget compiler always writes it."
+      },
+      "seriesLabels": {
+        "zh": "图例里的系列名，和 `seriesFields` 一一对应。个数对不上时全部改用字段名。写了它，就算只有一个系列也会显示图例。",
+        "en": "The series names shown in the legend, one per entry in `seriesFields`. If the counts differ, the field names are shown instead. When present, a legend is drawn even for a single series."
+      },
+      "unit": {
+        "zh": "单位，例如 `hours`。只接在图例的系列名后面，写成「名称 (单位)」。只有一个没命名的系列时没有图例，单位在屏幕上看不到，只在读屏文字里。数值本身不带单位。",
+        "en": "The unit, such as `hours`. It is shown only after the series names in the legend, as “name (unit)”. With one unnamed series there is no legend, so the unit is not visible and only reaches screen readers. Values never carry the unit."
+      },
+      "title": {
+        "zh": "图表上方的标题。不写就不显示。",
+        "en": "The heading above the chart. Nothing is drawn when it is absent."
+      },
+      "summary": {
+        "zh": "一句话说明这张图讲了什么。屏幕上不显示，只给屏幕阅读器：Web 放在隐藏数据表的标题里，Compose 和 SwiftUI 放在朗读文字的开头。",
+        "en": "One sentence on what the chart shows. It is not drawn on screen; it is for screen readers: Web puts it in the hidden data table's caption, Compose and SwiftUI at the start of the spoken text."
+      },
+      "caption": {
+        "zh": "图表下面的一行小字，比如数据来源或时间。不写就不显示。",
+        "en": "One small line under the chart, such as the data source or date. Nothing is drawn when it is absent."
+      },
+      "accessibility": {
+        "zh": "无障碍属性。三个平台都只读 `label`，作为整张图的读屏名称；不写时 Web 改用 `title`。Widget 总会写上（用标题，没有标题时是 `Data chart`）。图表换成兜底内容时，SwiftUI 不再带这个名字。",
+        "en": "Accessibility attributes. All three platforms read only `label`, as the whole chart's screen-reader name; when absent, Web uses `title`. The Widget always writes it (the title, or `Data chart` without one). When the chart falls back, SwiftUI drops this name."
+      }
+    },
+    "limits": [
+      {
+        "zh": "纵向范围贴着数据的最小值和最大值，不从 0 开始：它看的是走势的形状，不是大小。",
+        "en": "The vertical range hugs the data's own minimum and maximum instead of starting at 0: the chart shows the shape of a trend, not sizes."
+      },
+      {
+        "zh": "点按记录顺序连线，缺值处线会断开，不补 0。",
+        "en": "Points are joined in record order; a missing value breaks the line instead of being filled with 0."
+      },
+      {
+        "zh": "超过 18 个点时，每条线只保留首尾两个圆点，线和数据都不变。首尾数值直接标在图下；超过两条线时只标第一条。",
+        "en": "Past 18 points, each line keeps only its first and last dot; the line and the data are unchanged. First and last values are written under the chart; with more than two lines only the first is labelled."
+      },
+      {
+        "zh": "Widget 怎么选图：随时间看一个量（或几个量）的走势用折线图；部分随时间累加成总量时用面积图。",
+        "en": "How the Widget picks this chart: a line shows one measure (or a few) over time; parts adding up to a total over time go to an area chart."
+      },
+      {
+        "zh": "屏幕阅读器能读到每一行的全部数值：Web 用隐藏的数据表，Compose 和 SwiftUI 用一段朗读文字。行数不截断。",
+        "en": "Screen readers get every value of every row: Web through a hidden data table, Compose and SwiftUI through one spoken string. No row is cut."
+      },
+      {
+        "zh": "第二个起的系列各用一种虚线，不只靠颜色区分。",
+        "en": "From the second series on, each line uses its own dash pattern, so colour is not the only difference."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "单系列：八周留存走势",
+      "titleEn": "Single series: eight weeks of retention",
+      "note": "一个没有命名的系列：一条实线，首尾两个点稍大，首尾数值标在图下，不画图例。",
+      "noteEn": "One unnamed series: a single solid line with slightly larger first and last points, the first and last values written under the chart, and no legend.",
+      "htmlFile": "content-components/examples/S43-0-html.html"
+    },
+    {
+      "title": "多系列：三个渠道的六期走势",
+      "titleEn": "Several series: six periods across three channels",
+      "note": "三条线分别用实线、长虚线和点线区分，不只靠颜色；超过两条线时，只直接标出第一条线的首尾数值。",
+      "noteEn": "The three lines use solid, long-dash and dotted strokes, so colour is not the only difference; with more than two lines, only the first line's first and last values are written out.",
+      "htmlFile": "content-components/examples/S43-1-html.html"
+    }
+  ]
+}

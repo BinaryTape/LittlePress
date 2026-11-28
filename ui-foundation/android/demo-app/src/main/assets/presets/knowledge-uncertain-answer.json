@@ -1,0 +1,451 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.7cd7c79f2efe2bb459207c1c6ba43eab126936d56e57671e216e15599905dddb",
+  "request_id": "saved.request.7cd7c79f2efe2bb459207c1c6ba43eab126936d56e57671e216e15599905dddb",
+  "run_id": "saved.run.7cd7c79f2efe2bb459207c1c6ba43eab126936d56e57671e216e15599905dddb",
+  "surface_id": "widget.knowledge-uncertain-answer.15db4ac991",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.knowledge-uncertain-answer.15db4ac991",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "No reliable answer yet for an 8-month stay",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "text_04",
+              "progress_05",
+              "card_06",
+              "card_10",
+              "card_14",
+              "caption_18",
+              "text_19",
+              "caption_20",
+              "text_21",
+              "divider_22",
+              "row_23"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "title_03"
+            ]
+          },
+          {
+            "id": "title_03",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_04",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "progress_05",
+            "component": "LPProgress_Default",
+            "value": {
+              "path": "/data/v2"
+            },
+            "total": 1,
+            "label": {
+              "path": "/data/v2"
+            },
+            "variant": "bar",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_06",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_07"
+            ]
+          },
+          {
+            "id": "column_07",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_08",
+              "result_list_09"
+            ]
+          },
+          {
+            "id": "title_08",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "What is likely",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_09_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "topic"
+            },
+            "title": {
+              "path": "topic"
+            },
+            "subtitle": {
+              "path": "answer"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_09",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_09_item",
+              "path": "/data/v3"
+            }
+          },
+          {
+            "id": "card_10",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "standard",
+            "children": [
+              "column_11"
+            ]
+          },
+          {
+            "id": "column_11",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_12",
+              "result_list_13"
+            ]
+          },
+          {
+            "id": "title_12",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "What conflicts",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_13_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "about"
+            },
+            "title": {
+              "path": "about"
+            },
+            "subtitle": {
+              "path": "note"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_13",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_13_item",
+              "path": "/data/v4"
+            }
+          },
+          {
+            "id": "card_14",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_15"
+            ]
+          },
+          {
+            "id": "column_15",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_16",
+              "result_list_17"
+            ]
+          },
+          {
+            "id": "title_16",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "What is still missing",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_17_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "what"
+            },
+            "title": {
+              "path": "what"
+            },
+            "subtitle": {
+              "path": "why"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_17",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_17_item",
+              "path": "/data/v5"
+            }
+          },
+          {
+            "id": "caption_18",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": "Documents read:",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_19",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v6"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_20",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": "Most recent:",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_21",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v7"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "divider_22",
+            "component": "LPDivider_Default",
+            "emphasis": "normal"
+          },
+          {
+            "id": "row_23",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "start",
+            "wrap": true,
+            "children": [
+              "button_24"
+            ]
+          },
+          {
+            "id": "button_24",
+            "component": "LPButton_Default",
+            "label": "Ask the People team",
+            "intent": "accent",
+            "tapAction": {
+              "event": {
+                "name": "people.expert.ask",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "knowledge-uncertain-answer"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "No reliable answer yet for an 8-month stay",
+            "v1": "The wellness allowance probably continues. Medical cover is unclear: two documents set different limits for time abroad, and your employing entity matters.",
+            "v2": 0.38,
+            "v3": [
+              {
+                "answer": "Likely yes",
+                "topic": "Wellness allowance"
+              },
+              {
+                "answer": "Unclear",
+                "topic": "Medical plan"
+              }
+            ],
+            "v4": [
+              {
+                "about": "Longest time abroad with medical cover",
+                "note": "The insurer's schedule is the contract. The internal policy may rely on a top-up that is not in the documents found."
+              }
+            ],
+            "v5": [
+              {
+                "what": "Your employing entity (Singapore or the Portugal branch)",
+                "why": "Portugal branch employees use a different medical plan"
+              },
+              {
+                "what": "Whether your remote work request is approved",
+                "why": "The 12-month rule applies only after approval"
+              }
+            ],
+            "v6": 11,
+            "v7": "2026-06-30"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "knowledge-uncertain-answer"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

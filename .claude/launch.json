@@ -1,0 +1,42 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "playground-web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "playground/web/node_modules/vite/bin/vite.js",
+        "playground/web",
+        "--port",
+        "5175",
+        "--strictPort"
+      ],
+      "port": 5175
+    },
+    {
+      "name": "website",
+      "runtimeExecutable": "corepack",
+      "runtimeArgs": [
+        "pnpm",
+        "--dir",
+        "website",
+        "dev"
+      ],
+      "port": 5176
+    },
+    {
+      "name": "playground-web-attach",
+      "url": "http://localhost:5175",
+      "port": 5175
+    },
+    {
+      "name": "atlas-lab",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "atlas/catalog/server/server.mjs",
+        "8123"
+      ],
+      "port": 8123
+    }
+  ]
+}

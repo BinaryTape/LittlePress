@@ -1,0 +1,99 @@
+{
+  "id": "S8",
+  "componentType": "content",
+  "ref": "<b>Peek carousel (85-90% card width) with half-visible trailing card</b>",
+  "desc": "一组图片的画廊：每张可带图注，下面显示张数。设计上横向滑动浏览。可以用来展示一组档案照片、产品的多角度图，或者活动回顾的照片集。",
+  "descEn": "A gallery of images: each one can carry a caption, with the count shown below. Designed to be browsed by swiping sideways. Use it for a set of archival photos, multi-angle product shots, or an event recap photo set.",
+  "bindings": "images[]{src · alt · caption?} · peek ← /data/gallery",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "gallery",
+          "component": "MediaGallery_MediaGallery",
+          "items": {
+            "path": "/gallery"
+          }
+        }
+      ],
+      "data": {
+        "gallery": [
+          {
+            "url": "https://example.com/photos/oslo-1.jpg",
+            "alt": "Benches where cars used to park",
+            "caption": "Karl Johans gate, June"
+          },
+          {
+            "url": "https://example.com/photos/oslo-2.jpg",
+            "alt": "Bike racks outside a bakery",
+            "caption": "Grünerløkka, July"
+          },
+          {
+            "url": "https://example.com/photos/oslo-3.jpg",
+            "alt": "A loading bay with a delivery van",
+            "caption": "Deliveries before 11 a.m."
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "图片列表。每项写 `url` 和 `alt`，可以加一行 `caption` 图注；也可以把图放在每项的 `media` 或 `image` 里。没有 `url` 或加载失败时，显示带 `alt` 文字的色块。",
+        "en": "The images. Each item has a `url` and `alt`, and may add a one-line `caption`; the image may also sit in the item's `media` or `image`. Without a `url`, or when an image fails to load, a tinted block with the `alt` text is shown."
+      },
+      "media": {
+        "zh": "图片列表的备用来源：只有没写 `items` 时，Web 才把它当成图片列表读。",
+        "en": "A fallback for the image list: Web reads it as the list only when `items` is absent."
+      },
+      "alt": {
+        "zh": "组件级别的 `alt`，Web 不读取它，写了也不会显示。",
+        "en": "The component-level `alt`: Web does not read it, so nothing is drawn."
+      },
+      "caption": {
+        "zh": "组件级别的图注，每张图的图注写在 `items` 里。Web 不读取它，写了也不会显示。",
+        "en": "The component-level caption; put each caption in `items`. Web does not read it, so nothing is drawn."
+      },
+      "heading": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "kicker": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "label": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "tapAction": {
+        "zh": "可以设置，但 Web 不读取它，写了也不会显示。",
+        "en": "You can set this, but Web does not read it, so nothing is drawn."
+      },
+      "title": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      }
+    },
+    "limits": [
+      {
+        "zh": "这是长内容的设计候选，只有 Web 实现了。Compose 和 SwiftUI 没有实现，只显示一行「Unsupported component」提示，也不换成兜底内容。现在也没有生成路径会产出它：Chat Widget 不生成，Report 生成还没接入。",
+        "en": "A long-form design candidate that only Web implements. Compose and SwiftUI do not implement it: they show one “Unsupported component” line and do not switch to a fallback. No generation path produces it today: the Chat Widget never generates it, and Report generation is not wired up yet."
+      },
+      {
+        "zh": "Web 最多画前 4 张图，下面的计数写的是总数。",
+        "en": "Web draws at most the first 4 images; the counter below still shows the full count."
+      },
+      {
+        "zh": "Web 现在还不能横向滑动：第二张只露出一条边，计数器一直停在「1 / N」。",
+        "en": "Web cannot swipe yet: the second image only peeks in, and the counter always reads “1 / N”."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "露出下一张的预览，加计数器",
+      "titleEn": "Partial peek of the next image, plus a counter",
+      "htmlFile": "long-form/content/examples/S8-0-html.html"
+    }
+  ]
+}

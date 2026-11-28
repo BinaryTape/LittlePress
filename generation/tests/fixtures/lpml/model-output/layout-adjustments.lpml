@@ -1,0 +1,13 @@
+<ui-surface recipe="result.list" state="success">
+  <ui-column gap="md">
+    <ui-kicker value="{$/title}" tone="default" />
+    <ui-row gap="sm" align="center" justify="between" wrap="true">
+      <ui-title value="{$/title}" role="title" />
+      <ui-chip label="{$/status}" tone="accent" />
+    </ui-row>
+    <ui-button label="Ask the restaurant" action="reservation.help" intent="ghost" />
+    <ui-result-list source="{$/items}" id-path="id" title-path="title" meta-path="meta" action="reservation.slot.select" />
+    <ui-button label="Choose a time" action="reservation.slot.select" intent="ink" />
+    <ui-caption value="{$/note}" />
+  </ui-column>
+</ui-surface>

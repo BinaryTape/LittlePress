@@ -1,0 +1,111 @@
+{
+  "id": "M7",
+  "role": "foundation",
+  "name": "LPChip",
+  "cn": "徽章/胶囊",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "text_section",
+  "events": "tap",
+  "baseCatalog": {
+    "name": "lp.chip",
+    "wire_name": "LPChip_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "tone": {
+          "anyOf": [
+            {
+              "enum": [
+                "default",
+                "accent",
+                "info",
+                "positive",
+                "warning",
+                "danger"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "leadingIcon": {
+          "enum": [
+            "calendar",
+            "check",
+            "chevron-right",
+            "circle-check",
+            "circle-x",
+            "clock",
+            "info",
+            "link",
+            "mail",
+            "map-pin",
+            "phone",
+            "search",
+            "triangle-alert"
+          ]
+        },
+        "variant": {
+          "enum": [
+            "soft",
+            "solid",
+            "outline"
+          ]
+        },
+        "size": {
+          "enum": [
+            "sm",
+            "md"
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "tone"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "data-binding",
+      "accessible-icon"
+    ],
+    "fallback": "hide"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "contractVersion": "0.1",
+  "description": "Text bindings display nonempty strings, finite numbers and booleans as scalar text. A string is drawn as written: a line break in it starts a new line. Boolean values use true or false, never 1 or 0. Arrays, objects, null and missing values use fallback. Refresh preserves the binding and displays its new scalar value.",
+  "cases": [
+    {
+      "id": "false",
+      "value": false,
+      "drawnText": "false"
+    },
+    {
+      "id": "true",
+      "value": true,
+      "drawnText": "true"
+    },
+    {
+      "id": "zero",
+      "value": 0,
+      "drawnText": "0"
+    },
+    {
+      "id": "one",
+      "value": 1,
+      "drawnText": "1"
+    },
+    {
+      "id": "number",
+      "value": 82.4,
+      "drawnText": "82.4"
+    },
+    {
+      "id": "string",
+      "value": "ready",
+      "drawnText": "ready"
+    },
+    {
+      "id": "line-break",
+      "value": "The courier left the depot at 09:12.\nSignature is not required.",
+      "drawnText": "The courier left the depot at 09:12.\nSignature is not required."
+    },
+    {
+      "id": "object",
+      "value": {
+        "unused": "PRIVATE"
+      },
+      "drawnText": null
+    },
+    {
+      "id": "array",
+      "value": [
+        false
+      ],
+      "drawnText": null
+    },
+    {
+      "id": "null",
+      "value": null,
+      "drawnText": null
+    }
+  ],
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "surface.scalar-text",
+        "catalogId": "https://littlepress.ai/catalogs/base",
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "children": [
+              "title",
+              "false-label",
+              "false-value",
+              "true-label",
+              "true-value"
+            ]
+          },
+          {
+            "id": "title",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": "Boolean values"
+          },
+          {
+            "id": "false-label",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": "Supplied false"
+          },
+          {
+            "id": "false-value",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "true-label",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": "Supplied true"
+          },
+          {
+            "id": "true-value",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": false,
+            "v1": true
+          }
+        }
+      }
+    }
+  ],
+  "update": {
+    "version": "v1.0",
+    "updateDataModel": {
+      "surfaceId": "surface.scalar-text",
+      "path": "/data",
+      "value": {
+        "v0": true,
+        "v1": false
+      }
+    }
+  },
+  "before": {
+    "false-value": "false",
+    "true-value": "true"
+  },
+  "after": {
+    "false-value": "true",
+    "true-value": "false"
+  }
+}

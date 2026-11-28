@@ -1,0 +1,348 @@
+import { parseSync, visitorKeys, type Node } from "oxc-parser";
+import { transformSync } from "oxc-transform";
+import { findNestingProblem, UI_CHAIN_LIMIT, UI_NESTING_LIMIT } from "./nesting.js";
+import type { UiDiagnostic } from "./types.js";
+
+/**
+ * Modules a model imports from habit. Their exports already exist inside the runtime, so an
+ * import becomes a local constant read from the named object. Nothing is loaded.
+ */
+const MODULES: Readonly<Record<string, string>> = {
+  react: "globalThis.React",
+  "react-dom": "globalThis.ReactDOM",
+  "react-dom/client": "globalThis.ReactDOM",
+  preact: "globalThis",
+  "preact/hooks": "globalThis",
+  "preact/compat": "globalThis.React",
+  littlepress: "globalThis",
+  "@littlepress/ui": "globalThis",
+};
+/** Names that would fail at run time. Reported with their position so one repair can fix all. */
+const UNAVAILABLE: Readonly<Record<string, string>> = {
+  fetch: "Programs cannot use the network. Put the data in the program, or read Host data with useHostState().",
+  XMLHttpRequest: "Programs cannot use the network.",
+  WebSocket: "Programs cannot use the network.",
+  EventSource: "Programs cannot use the network.",
+  Image: "Programs cannot load pictures. Draw with shapes, paths, gradients and text.",
+  Audio: "Programs cannot play sound.",
+  AudioContext: "Programs cannot play sound.",
+  Worker: "Run the work inside the program.",
+  THREE: "three.js cannot be used directly. Describe the scene with <Scene3D>, <Mesh>, <Sphere>, <Line3D> and the other 3D components.",
+  d3: "d3 is not available. Use the LineChart, BarChart and PieChart components, or draw with <svg>.",
+  indexedDB: "Programs cannot store data. Keep it in component state.",
+};
+/**
+ * Member names that fail at run time, and when a use of the name is that failing use:
+ * `write` when assigned or called, `document` only as `document.cookie`, `prop` also as an
+ * object key (a JSX attribute compiles to one). Other objects may use these names freely.
+ */
+const UNAVAILABLE_MEMBERS: Readonly<Record<string, { message: string; when: "write" | "document" | "any" | "prop" }>> = {
+  innerHTML: { message: "innerHTML is not available. Return JSX elements instead.", when: "write" },
+  outerHTML: { message: "outerHTML is not available. Return JSX elements instead.", when: "write" },
+  dangerouslySetInnerHTML: { message: "dangerouslySetInnerHTML is not available. Return JSX elements instead.", when: "prop" },
+  insertAdjacentHTML: { message: "insertAdjacentHTML is not available. Return JSX elements instead.", when: "any" },
+  cookie: { message: "Programs cannot read or write cookies.", when: "document" },
+};
+export const UI_SOURCE_BYTES = 262_144;
+
+export interface UiCompileResult {
+  ok: boolean;
+  /** Plain JavaScript for the runtime; present only when `ok`. */
+  compiled?: string;
+  /** Whether the authored program references the runtime's `HostImage` / `<lp-image>` node (`2.1.0`). */
+  usesHostImage?: boolean;
+  /** Whether the authored program references the runtime's `CanvasExport` / `<lp-canvas-export>` node (`2.1.0`). */
+  usesCanvasExport?: boolean;
+  diagnostics: UiDiagnostic[];
+  /** Maps a one-based line and column of `compiled` to the authored source. */
+  locate(line: number, column: number): { line: number; column: number };
+}
+
+type Loc = { line: number; column: number };
+type AnyNode = Node & { start: number; end: number; [key: string]: unknown };
+
+function positions(text: string): (offset: number) => Loc {
+  const starts = [0];
+  for (let index = 0; index < text.length; index++) if (text.charCodeAt(index) === 10) starts.push(index + 1);
+  return offset => {
+    let low = 0, high = starts.length - 1;
+    while (low < high) { const middle = (low + high + 1) >> 1; if (starts[middle] <= offset) low = middle; else high = middle - 1; }
+    return { line: low + 1, column: offset - starts[low] + 1 };
+  };
+}
+
+const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+/** Decodes source-map mappings into, per generated line, `[generatedColumn, sourceLine, sourceColumn]`. */
+function decodeMappings(mappings: string): number[][][] {
+  const lines: number[][][] = [];
+  let sourceLine = 0, sourceColumn = 0;
+  for (const group of mappings.split(";")) {
+    const segments: number[][] = [];
+    let generatedColumn = 0;
+    for (const segment of group.split(",")) {
+      if (!segment) continue;
+      const fields: number[] = [];
+      let value = 0, shift = 0;
+      for (const char of segment) {
+        const digit = BASE64.indexOf(char);
+        value += (digit & 31) << shift;
+        if (digit & 32) { shift += 5; continue; }
+        fields.push(value & 1 ? -(value >> 1) : value >> 1);
+        value = 0; shift = 0;
+      }
+      generatedColumn += fields[0];
+      if (fields.length >= 4) { sourceLine += fields[2]; sourceColumn += fields[3]; segments.push([generatedColumn, sourceLine, sourceColumn]); }
+    }
+    lines.push(segments);
+  }
+  return lines;
+}
+
+/** Visits every node in source order. Iterative: a deeply nested program must not overflow the stack. */
+function walk(root: unknown, visit: (node: AnyNode, parent: AnyNode | null) => void): void {
+  const pending: [unknown, AnyNode | null][] = [[root, null]];
+  while (pending.length) {
+    const [node, parent] = pending.pop()!;
+    if (!node || typeof node !== "object") continue;
+    if (Array.isArray(node)) { for (let index = node.length - 1; index >= 0; index--) pending.push([node[index], parent]); continue; }
+    const current = node as AnyNode;
+    if (typeof current.type !== "string") continue;
+    visit(current, parent);
+    const keys = (visitorKeys as Record<string, readonly string[]>)[current.type] ?? [];
+    for (let index = keys.length - 1; index >= 0; index--) pending.push([current[keys[index]], current]);
+  }
+}
+
+/** Whether a use of an unavailable member name is the use that fails at run time. */
+function failingMember(node: AnyNode, parent: AnyNode | null): string | undefined {
+  if (node.type === "Property" && !node.computed) {
+    const name = (node.key as { name?: string }).name;
+    return name && Object.hasOwn(UNAVAILABLE_MEMBERS, name) && UNAVAILABLE_MEMBERS[name].when === "prop" ? name : undefined;
+  }
+  if (node.type !== "MemberExpression" || node.computed) return undefined;
+  const name = (node.property as { name?: string }).name;
+  if (!name || !Object.hasOwn(UNAVAILABLE_MEMBERS, name)) return undefined;
+  const { when } = UNAVAILABLE_MEMBERS[name];
+  if (when === "any" || when === "prop") return name;
+  if (when === "write") {
+    const assigned = parent?.type === "AssignmentExpression" && parent.left === node;
+    const called = parent?.type === "CallExpression" && parent.callee === node;
+    return assigned || called ? name : undefined;
+  }
+  const object = node.object as AnyNode;
+  const isDocument = (object.type === "Identifier" && object.name === "document")
+    || (object.type === "MemberExpression" && !object.computed && (object.property as { name?: string }).name === "document");
+  return isDocument ? name : undefined;
+}
+
+/**
+ * Turns one authored file (JSX, optionally with TypeScript annotations and `import`/`export`
+ * statements) into the plain script the runtime evaluates. Line numbers are preserved from the
+ * transformed code, and `locate` maps them back to the authored source.
+ */
+export function compileUiProgram(source: string): UiCompileResult {
+  const diagnostics: UiDiagnostic[] = [];
+  const sourceAt = positions(source);
+  const identity = (line: number, column: number) => ({ line, column });
+  const fail = (): UiCompileResult => ({ ok: false, diagnostics, locate: identity });
+  if (typeof source !== "string" || !source.trim()) {
+    diagnostics.push({ severity: "error", phase: "source", code: "SOURCE_EMPTY", line: 1, column: 1, message: "The program is empty." });
+    return fail();
+  }
+  if (Buffer.byteLength(source, "utf8") > UI_SOURCE_BYTES) {
+    diagnostics.push({ severity: "error", phase: "source", code: "SOURCE_BUDGET", line: 1, column: 1, message: `The program is larger than ${UI_SOURCE_BYTES} bytes.` });
+    return fail();
+  }
+  const nesting = findNestingProblem(source);
+  if (nesting) {
+    diagnostics.push({ severity: "error", phase: "source", code: "SOURCE_BUDGET", ...sourceAt(nesting.offset), message: nesting.kind === "nesting"
+      ? `Brackets or elements are nested more than ${UI_NESTING_LIMIT} levels deep.`
+      : `More than ${UI_CHAIN_LIMIT} operators, calls or unbraced statements are chained without a break.`,
+    hint: "Split the expression, or build deep structures with a loop at run time." });
+    return fail();
+  }
+  try {
+    return compileChecked(source, diagnostics, sourceAt, fail);
+  } catch (error) {
+    // The JavaScript side of the parser and this file's own passes can still run out of stack.
+    if (!(error instanceof RangeError)) throw error;
+    diagnostics.push({ severity: "error", phase: "source", code: "SOURCE_BUDGET", line: 1, column: 1, message: "The program is nested too deeply to compile." });
+    return fail();
+  }
+}
+
+function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (offset: number) => Loc, fail: () => UiCompileResult): UiCompileResult {
+  const transformed = transformSync("program.tsx", source, {
+    lang: "tsx", sourceType: "module", sourcemap: true,
+    // Spelled out in full: a program is free to name its own variables `h`, `Fragment` or `React`.
+    jsx: { runtime: "classic", pragma: "globalThis.React.createElement", pragmaFrag: "globalThis.React.Fragment" },
+  });
+  if (transformed.errors.length) {
+    for (const error of transformed.errors.slice(0, 20)) {
+      const at = sourceAt(error.labels?.[0]?.start ?? 0);
+      diagnostics.push({ severity: "error", phase: "parse", code: "PARSE_ERROR", ...at, message: error.message, ...(error.helpMessage ? { hint: error.helpMessage } : {}) });
+    }
+    return fail();
+  }
+  const code = transformed.code;
+  const map = transformed.map ? decodeMappings(transformed.map.mappings) : [];
+  const codeAt = positions(code);
+  const locate = (line: number, column: number): Loc => {
+    const segments = map[line - 1];
+    if (!segments?.length) return { line, column };
+    let best = segments[0];
+    for (const segment of segments) { if (segment[0] <= column - 1) best = segment; else break; }
+    return { line: best[1] + 1, column: best[2] + 1 };
+  };
+  const original = (offset: number): Loc => { const at = codeAt(offset); return locate(at.line, at.column); };
+
+  const parsed = parseSync("program.js", code, { lang: "js", sourceType: "module" });
+  if (parsed.errors.length) {
+    for (const error of parsed.errors.slice(0, 20)) {
+      diagnostics.push({ severity: "error", phase: "parse", code: "PARSE_ERROR", ...original(error.labels?.[0]?.start ?? 0), message: error.message });
+    }
+    return fail();
+  }
+
+  // Each edit replaces one statement head with text that keeps the same number of lines.
+  const edits: { start: number; end: number; text: string }[] = [];
+  const replace = (start: number, end: number, text: string) => {
+    const removed = code.slice(start, end).split("\n").length - 1;
+    edits.push({ start, end, text: text + "\n".repeat(Math.max(0, removed - (text.split("\n").length - 1))) });
+  };
+  let entry: string | null = null;
+  const declared = new Set<string>();
+  const importedHostImageNames = new Set<string>();
+  const importedCanvasExportNames = new Set<string>();
+  for (const statement of (parsed.program.body as unknown as AnyNode[])) {
+    if (statement.type === "ImportDeclaration") {
+      const name = String((statement.source as { value: unknown }).value);
+      const specifiers = (statement.specifiers ?? []) as AnyNode[];
+      if (/\.(css|scss|less)$/.test(name)) {
+        diagnostics.push({ severity: "warning", phase: "policy", code: "STYLE_IMPORT_IGNORED", ...original(statement.start), message: `"${name}" was ignored. Programs cannot load style sheets; use the style prop.` });
+        replace(statement.start, statement.end, "");
+        continue;
+      }
+      // Own entries only: `import x from "toString"` is an unknown package, not a prototype member.
+      const base = Object.hasOwn(MODULES, name) ? MODULES[name] : undefined;
+      if (!base) {
+        // One report per import: uses of its names are not reported again as missing globals.
+        for (const specifier of specifiers) declared.add((specifier.local as { name: string }).name);
+        const scene = /^(three|@react-three\/)/.test(name);
+        diagnostics.push({ severity: "error", phase: "policy", code: "MODULE_UNAVAILABLE", ...original(statement.start), message: `Cannot import "${name}". Programs cannot load packages.`, hint: scene ? "For 3D, use <Scene3D> with <Mesh>, <Sphere>, <Box>, <Line3D>, <Label3D> and <Surface3D>. They need no import." : "Use React hooks, the built-in components, <svg> and <canvas>. They need no import." });
+        replace(statement.start, statement.end, "");
+        continue;
+      }
+      const bindings: string[] = [];
+      for (const specifier of specifiers) {
+        const local = (specifier.local as { name: string }).name;
+        declared.add(local);
+        if (specifier.type === "ImportSpecifier") {
+          const imported = specifier.imported as { name?: string; value?: string };
+          const key = imported.name ?? imported.value ?? local;
+          if (key === "HostImage") importedHostImageNames.add(local);
+          if (key === "CanvasExport") importedCanvasExportNames.add(local);
+          // A hook or component imported by name is read from the module object, or from the
+          // global of the same name when the module object does not carry it.
+          bindings.push(key === "default" ? `${local} = ${base}` : `${local} = ${base === "globalThis" ? `globalThis[${JSON.stringify(key)}]` : `(${base}[${JSON.stringify(key)}] ?? globalThis[${JSON.stringify(key)}])`}`);
+        } else bindings.push(`${local} = ${base}`);
+      }
+      replace(statement.start, statement.end, bindings.length ? `const ${bindings.join(", ")};` : "");
+    } else if (statement.type === "ExportDefaultDeclaration") {
+      const declaration = statement.declaration as AnyNode;
+      const named = (declaration.type === "FunctionDeclaration" || declaration.type === "ClassDeclaration") && declaration.id;
+      if (named) { entry = (declaration.id as { name: string }).name; replace(statement.start, declaration.start, ""); }
+      else { entry = "__lpDefault"; replace(statement.start, declaration.start, "const __lpDefault = "); }
+    } else if (statement.type === "ExportNamedDeclaration") {
+      const declaration = statement.declaration as AnyNode | null;
+      if (declaration) replace(statement.start, declaration.start, "");
+      else {
+        if (statement.source) diagnostics.push({ severity: "error", phase: "policy", code: "MODULE_UNAVAILABLE", ...original(statement.start), message: "Programs cannot re-export from another module." });
+        for (const specifier of (statement.specifiers ?? []) as AnyNode[]) {
+          const exported = specifier.exported as { name?: string; value?: string };
+          if ((exported.name ?? exported.value) === "default") entry = (specifier.local as { name: string }).name;
+        }
+        replace(statement.start, statement.end, "");
+      }
+    } else if (statement.type === "ExportAllDeclaration") {
+      diagnostics.push({ severity: "error", phase: "policy", code: "MODULE_UNAVAILABLE", ...original(statement.start), message: "Programs cannot re-export from another module." });
+      replace(statement.start, statement.end, "");
+    }
+  }
+
+  // Names the program declares anywhere. A reference to an unavailable global is reported only
+  // when the program did not declare that name itself.
+  const isElementFactoryCall = (call: AnyNode | null): boolean => {
+    if (!call || call.type !== "CallExpression") return false;
+    const callee = call.callee as AnyNode | undefined;
+    if (!callee) return false;
+    if (callee.type === "Identifier") return callee.name === "createElement" || callee.name === "h";
+    if (callee.type === "MemberExpression" && !callee.computed) {
+      const prop = (callee.property as { name?: string } | undefined)?.name;
+      return prop === "createElement" || prop === "h";
+    }
+    return false;
+  };
+  const references: AnyNode[] = [];
+  let hostImageReferenced = false;
+  let hostImageImportedUsed = false;
+  let hostImageTagUsed = false;
+  let canvasExportReferenced = false;
+  let canvasExportImportedUsed = false;
+  let canvasExportTagUsed = false;
+  walk(parsed.program, (node, parent) => {
+    if (node.type === "ImportExpression") diagnostics.push({ severity: "error", phase: "policy", code: "MODULE_UNAVAILABLE", ...original(node.start), message: "import() is not available. Programs cannot load packages." });
+    if (node.type === "VariableDeclarator" || node.type === "FunctionDeclaration" || node.type === "FunctionExpression" || node.type === "ClassDeclaration" || node.type === "ArrowFunctionExpression" || node.type === "CatchClause") {
+      const targets: unknown[] = node.type === "VariableDeclarator" ? [node.id] : node.type === "CatchClause" ? [node.param] : [node.id, ...((node.params as unknown[]) ?? [])];
+      for (const target of targets) walk(target, inner => { if (inner.type === "Identifier") declared.add(inner.name as string); });
+    }
+    if (node.type === "Identifier" && (node.name === "HostImage" || importedHostImageNames.has(node.name as string))) {
+      const key = parent?.type === "MemberExpression" && parent.property === node && !parent.computed;
+      const property = parent?.type === "Property" && parent.key === node && !parent.computed && !parent.shorthand;
+      const importSpec = parent?.type === "ImportSpecifier";
+      if (!key && !property && !importSpec) {
+        if (importedHostImageNames.has(node.name as string)) hostImageImportedUsed = true;
+        else hostImageReferenced = true;
+      }
+    }
+    if (node.type === "Identifier" && (node.name === "CanvasExport" || importedCanvasExportNames.has(node.name as string))) {
+      const key = parent?.type === "MemberExpression" && parent.property === node && !parent.computed;
+      const property = parent?.type === "Property" && parent.key === node && !parent.computed && !parent.shorthand;
+      const importSpec = parent?.type === "ImportSpecifier";
+      if (!key && !property && !importSpec) {
+        if (importedCanvasExportNames.has(node.name as string)) canvasExportImportedUsed = true;
+        else canvasExportReferenced = true;
+      }
+    }
+    if (node.type === "Literal" && node.value === "lp-image" && isElementFactoryCall(parent) && Array.isArray(parent?.arguments) && parent.arguments[0] === node) {
+      hostImageTagUsed = true;
+    }
+    if (node.type === "Literal" && node.value === "lp-canvas-export" && isElementFactoryCall(parent) && Array.isArray(parent?.arguments) && parent.arguments[0] === node) {
+      canvasExportTagUsed = true;
+    }
+    if (node.type === "Identifier" && Object.hasOwn(UNAVAILABLE, node.name as string)) {
+      const key = parent?.type === "MemberExpression" && parent.property === node && !parent.computed;
+      const property = parent?.type === "Property" && parent.key === node && !parent.computed && !parent.shorthand;
+      if (!key && !property) references.push(node);
+    }
+    const member = failingMember(node, parent);
+    if (member) diagnostics.push({ severity: "error", phase: "policy", code: "API_UNAVAILABLE", ...original(node.start), message: UNAVAILABLE_MEMBERS[member].message });
+  });
+  for (const node of references) {
+    const name = node.name as string;
+    if (!declared.has(name)) diagnostics.push({ severity: "error", phase: "policy", code: "API_UNAVAILABLE", ...original(node.start), message: `${name} is not available. ${UNAVAILABLE[name]}` });
+  }
+  if (diagnostics.some(item => item.severity === "error")) return { ok: false, diagnostics, locate };
+
+  let body = "", cursor = 0;
+  for (const edit of edits.sort((a, b) => a.start - b.start)) { body += code.slice(cursor, edit.start) + edit.text; cursor = edit.end; }
+  body += code.slice(cursor);
+  // One function scope: the program's names cannot collide with the runtime's globals, and the
+  // opening stays on line 1 so run-time line numbers match the transformed code.
+  const root = entry ?? 'typeof App === "undefined" ? undefined : App';
+  const compiled = `(function () { "use strict"; ${body}\n;globalThis.__lpMount(${root});\n})();\n`;
+  const prefix = '(function () { "use strict"; '.length;
+  const usesHostImage = (hostImageReferenced && !declared.has("HostImage")) || hostImageImportedUsed || hostImageTagUsed;
+  const usesCanvasExport = (canvasExportReferenced && !declared.has("CanvasExport")) || canvasExportImportedUsed || canvasExportTagUsed;
+  return { ok: true, compiled, usesHostImage, usesCanvasExport, diagnostics, locate: (line, column) => locate(line, line === 1 ? Math.max(1, column - prefix) : column) };
+}

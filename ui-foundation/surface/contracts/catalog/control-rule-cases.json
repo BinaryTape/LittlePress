@@ -1,0 +1,2909 @@
+{
+  "schemaVersion": "littlepress.control-rule-cases-v1",
+  "description": "Shared cases for the rules a control must satisfy beyond its props schema: what an input, checkbox, choice, slider, tabs or form may bind and how its values relate. Python (generation: lpml/catalog_controls.py) and TypeScript (contracts: validation.ts) run this same file. They must agree on whether a surface is accepted and, when error.component is given, on which component is at fault. What each reports for a refusal differs and is recorded per language in error.reports: Python raises the code invalid_component_props; TypeScript returns an issue with a path and a message and no code. The path below the component and the wording also differ and are not compared.",
+  "cases": [
+    {
+      "id": "input-text",
+      "note": "A text input bound to a string.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "note",
+            "value": {
+              "path": "/data/note"
+            },
+            "valuePath": "/data/note",
+            "inputType": "text",
+            "validation": "none",
+            "required": false,
+            "label": "Note"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "note": "hello"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "input-number-value",
+      "note": "An input may bind a finite number.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "note",
+            "value": {
+              "path": "/data/note"
+            },
+            "valuePath": "/data/note",
+            "inputType": "text",
+            "validation": "none",
+            "required": false,
+            "label": "Note"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "note": 12
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "input-boolean-value",
+      "note": "An input cannot bind a boolean.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "note",
+            "value": {
+              "path": "/data/note"
+            },
+            "valuePath": "/data/note",
+            "inputType": "text",
+            "validation": "none",
+            "required": false,
+            "label": "Note"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "note": true
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "input-missing-value",
+      "note": "The bound path must exist.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "note",
+            "value": {
+              "path": "/data/note"
+            },
+            "valuePath": "/data/note",
+            "inputType": "text",
+            "validation": "none",
+            "required": false,
+            "label": "Note"
+          }
+        ],
+        "data_model": {
+          "data": {},
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "input-binding-mismatch",
+      "note": "value and valuePath must name the same path.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "note",
+            "value": {
+              "path": "/data/other"
+            },
+            "valuePath": "/data/note",
+            "inputType": "text",
+            "validation": "none",
+            "required": false,
+            "label": "Note"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "note": "x",
+            "other": "y"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "input-rows-on-text",
+      "note": "rows belongs to a textarea.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "note",
+            "value": {
+              "path": "/data/note"
+            },
+            "valuePath": "/data/note",
+            "inputType": "text",
+            "validation": "none",
+            "required": false,
+            "label": "Note",
+            "rows": 3
+          }
+        ],
+        "data_model": {
+          "data": {
+            "note": "x"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "input-textarea-rows",
+      "note": "A textarea may declare rows.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "note",
+            "value": {
+              "path": "/data/note"
+            },
+            "valuePath": "/data/note",
+            "inputType": "textarea",
+            "validation": "none",
+            "required": false,
+            "label": "Note",
+            "rows": 3
+          }
+        ],
+        "data_model": {
+          "data": {
+            "note": "x"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "input-step-without-integer",
+      "note": "step needs the integer profile.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "note",
+            "value": {
+              "path": "/data/note"
+            },
+            "valuePath": "/data/note",
+            "inputType": "text",
+            "validation": "none",
+            "required": false,
+            "label": "Note",
+            "step": "1"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "note": "x"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "input-bounds-on-text",
+      "note": "min and max need a date/time input or the integer profile.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "note",
+            "value": {
+              "path": "/data/note"
+            },
+            "valuePath": "/data/note",
+            "inputType": "text",
+            "validation": "none",
+            "required": false,
+            "label": "Note",
+            "min": "1"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "note": "x"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "integer-bounds",
+      "note": "The integer profile with whole-number bounds written as text.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {
+          "requiredCapabilities": [
+            "local-calculation-v1"
+          ]
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "quantity",
+            "value": {
+              "path": "/data/quantity"
+            },
+            "valuePath": "/data/quantity",
+            "inputType": "text",
+            "validation": "integer",
+            "required": false,
+            "label": "Quantity",
+            "min": "1",
+            "max": "9999",
+            "step": "1"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "quantity": "20"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "integer-on-date-input",
+      "note": "The integer profile needs a text input.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {
+          "requiredCapabilities": [
+            "local-calculation-v1"
+          ]
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "quantity",
+            "value": {
+              "path": "/data/quantity"
+            },
+            "valuePath": "/data/quantity",
+            "inputType": "date",
+            "validation": "integer",
+            "required": false,
+            "label": "Quantity"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "quantity": "20"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "integer-fractional-bound",
+      "note": "An integer bound must be a whole number.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {
+          "requiredCapabilities": [
+            "local-calculation-v1"
+          ]
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "quantity",
+            "value": {
+              "path": "/data/quantity"
+            },
+            "valuePath": "/data/quantity",
+            "inputType": "text",
+            "validation": "integer",
+            "required": false,
+            "label": "Quantity",
+            "min": "1.5"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "quantity": "20"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "integer-zero-step",
+      "note": "An integer step must be above zero.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {
+          "requiredCapabilities": [
+            "local-calculation-v1"
+          ]
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "quantity",
+            "value": {
+              "path": "/data/quantity"
+            },
+            "valuePath": "/data/quantity",
+            "inputType": "text",
+            "validation": "integer",
+            "required": false,
+            "label": "Quantity",
+            "step": "0"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "quantity": "20"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "integer-min-above-max",
+      "note": "An integer minimum cannot exceed the maximum.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {
+          "requiredCapabilities": [
+            "local-calculation-v1"
+          ]
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "quantity",
+            "value": {
+              "path": "/data/quantity"
+            },
+            "valuePath": "/data/quantity",
+            "inputType": "text",
+            "validation": "integer",
+            "required": false,
+            "label": "Quantity",
+            "min": "10",
+            "max": "5"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "quantity": "20"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "date-bounds",
+      "note": "A date input with canonical bounds.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "date",
+            "value": {
+              "path": "/data/date"
+            },
+            "valuePath": "/data/date",
+            "inputType": "date",
+            "validation": "iso-date",
+            "required": false,
+            "label": "Date",
+            "min": "2026-01-01",
+            "max": "2026-12-31"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "date": "2026-02-28"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "date-bound-not-a-date",
+      "note": "30 February is not a date.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "date",
+            "value": {
+              "path": "/data/date"
+            },
+            "valuePath": "/data/date",
+            "inputType": "date",
+            "validation": "iso-date",
+            "required": false,
+            "label": "Date",
+            "min": "2026-02-30"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "date": "2026-02-28"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "date-min-above-max",
+      "note": "A date minimum cannot exceed the maximum.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "date",
+            "value": {
+              "path": "/data/date"
+            },
+            "valuePath": "/data/date",
+            "inputType": "date",
+            "validation": "iso-date",
+            "required": false,
+            "label": "Date",
+            "min": "2026-12-31",
+            "max": "2026-01-01"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "date": "2026-02-28"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "time-bounds",
+      "note": "A time input with canonical bounds.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.input-field",
+            "fieldId": "time",
+            "value": {
+              "path": "/data/time"
+            },
+            "valuePath": "/data/time",
+            "inputType": "time",
+            "validation": "none",
+            "required": false,
+            "label": "Time",
+            "min": "09:00",
+            "max": "17:30"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "time": "10:00"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "checkbox",
+      "note": "A checkbox bound to a boolean.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.checkbox",
+            "fieldId": "accepted",
+            "valuePath": "/data/accepted",
+            "label": "Accept",
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "accepted": false
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "checkbox-string-value",
+      "note": "A checkbox cannot bind text.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.checkbox",
+            "fieldId": "accepted",
+            "valuePath": "/data/accepted",
+            "label": "Accept",
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "accepted": "yes"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "choice",
+      "note": "A single choice with a selected option.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": false,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": "a",
+            "options": [
+              {
+                "value": "a",
+                "label": "A"
+              },
+              {
+                "value": "b",
+                "label": "B"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "choice-empty-selection",
+      "note": "An empty selection is allowed.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": false,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": "",
+            "options": [
+              {
+                "value": "a",
+                "label": "A"
+              },
+              {
+                "value": "b",
+                "label": "B"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "choice-options-missing",
+      "note": "options must resolve to an array.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": false,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": "a"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "choice-no-options",
+      "note": "At least one option.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": false,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": "",
+            "options": []
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "choice-too-many-options",
+      "note": "At most 50 options.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": false,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": "v0",
+            "options": [
+              {
+                "value": "v0",
+                "label": "L0"
+              },
+              {
+                "value": "v1",
+                "label": "L1"
+              },
+              {
+                "value": "v2",
+                "label": "L2"
+              },
+              {
+                "value": "v3",
+                "label": "L3"
+              },
+              {
+                "value": "v4",
+                "label": "L4"
+              },
+              {
+                "value": "v5",
+                "label": "L5"
+              },
+              {
+                "value": "v6",
+                "label": "L6"
+              },
+              {
+                "value": "v7",
+                "label": "L7"
+              },
+              {
+                "value": "v8",
+                "label": "L8"
+              },
+              {
+                "value": "v9",
+                "label": "L9"
+              },
+              {
+                "value": "v10",
+                "label": "L10"
+              },
+              {
+                "value": "v11",
+                "label": "L11"
+              },
+              {
+                "value": "v12",
+                "label": "L12"
+              },
+              {
+                "value": "v13",
+                "label": "L13"
+              },
+              {
+                "value": "v14",
+                "label": "L14"
+              },
+              {
+                "value": "v15",
+                "label": "L15"
+              },
+              {
+                "value": "v16",
+                "label": "L16"
+              },
+              {
+                "value": "v17",
+                "label": "L17"
+              },
+              {
+                "value": "v18",
+                "label": "L18"
+              },
+              {
+                "value": "v19",
+                "label": "L19"
+              },
+              {
+                "value": "v20",
+                "label": "L20"
+              },
+              {
+                "value": "v21",
+                "label": "L21"
+              },
+              {
+                "value": "v22",
+                "label": "L22"
+              },
+              {
+                "value": "v23",
+                "label": "L23"
+              },
+              {
+                "value": "v24",
+                "label": "L24"
+              },
+              {
+                "value": "v25",
+                "label": "L25"
+              },
+              {
+                "value": "v26",
+                "label": "L26"
+              },
+              {
+                "value": "v27",
+                "label": "L27"
+              },
+              {
+                "value": "v28",
+                "label": "L28"
+              },
+              {
+                "value": "v29",
+                "label": "L29"
+              },
+              {
+                "value": "v30",
+                "label": "L30"
+              },
+              {
+                "value": "v31",
+                "label": "L31"
+              },
+              {
+                "value": "v32",
+                "label": "L32"
+              },
+              {
+                "value": "v33",
+                "label": "L33"
+              },
+              {
+                "value": "v34",
+                "label": "L34"
+              },
+              {
+                "value": "v35",
+                "label": "L35"
+              },
+              {
+                "value": "v36",
+                "label": "L36"
+              },
+              {
+                "value": "v37",
+                "label": "L37"
+              },
+              {
+                "value": "v38",
+                "label": "L38"
+              },
+              {
+                "value": "v39",
+                "label": "L39"
+              },
+              {
+                "value": "v40",
+                "label": "L40"
+              },
+              {
+                "value": "v41",
+                "label": "L41"
+              },
+              {
+                "value": "v42",
+                "label": "L42"
+              },
+              {
+                "value": "v43",
+                "label": "L43"
+              },
+              {
+                "value": "v44",
+                "label": "L44"
+              },
+              {
+                "value": "v45",
+                "label": "L45"
+              },
+              {
+                "value": "v46",
+                "label": "L46"
+              },
+              {
+                "value": "v47",
+                "label": "L47"
+              },
+              {
+                "value": "v48",
+                "label": "L48"
+              },
+              {
+                "value": "v49",
+                "label": "L49"
+              },
+              {
+                "value": "v50",
+                "label": "L50"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "choice-duplicate-values",
+      "note": "Option values must be unique.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": false,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": "a",
+            "options": [
+              {
+                "value": "a",
+                "label": "A"
+              },
+              {
+                "value": "a",
+                "label": "Again"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "choice-blank-label",
+      "note": "An option label cannot be blank.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": false,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": "a",
+            "options": [
+              {
+                "value": "a",
+                "label": " "
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "choice-unknown-option-field",
+      "note": "An option has value, label and disabled only.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": false,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": "a",
+            "options": [
+              {
+                "value": "a",
+                "label": "A",
+                "hint": "x"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "choice-disabled-not-boolean",
+      "note": "disabled must be a boolean.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": false,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": "a",
+            "options": [
+              {
+                "value": "a",
+                "label": "A",
+                "disabled": "no"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "choice-selection-not-offered",
+      "note": "The selection must be one of the options.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": false,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": "z",
+            "options": [
+              {
+                "value": "a",
+                "label": "A"
+              },
+              {
+                "value": "b",
+                "label": "B"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "select",
+      "note": "A select follows the same option rules.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.select",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": "b",
+            "options": [
+              {
+                "value": "a",
+                "label": "A"
+              },
+              {
+                "value": "b",
+                "label": "B"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "multiple-choice",
+      "note": "A multiple choice bound to a list of offered values.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": true,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": [
+              "a",
+              "b"
+            ],
+            "options": [
+              {
+                "value": "a",
+                "label": "A"
+              },
+              {
+                "value": "b",
+                "label": "B"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "multiple-choice-string-value",
+      "note": "A multiple choice binds a list.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": true,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": "a",
+            "options": [
+              {
+                "value": "a",
+                "label": "A"
+              },
+              {
+                "value": "b",
+                "label": "B"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "multiple-choice-unknown-value",
+      "note": "Every chosen value must be offered.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": true,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": [
+              "a",
+              "z"
+            ],
+            "options": [
+              {
+                "value": "a",
+                "label": "A"
+              },
+              {
+                "value": "b",
+                "label": "B"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "multiple-choice-repeated-value",
+      "note": "A value is chosen once.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.choice-group",
+            "fieldId": "choice",
+            "valuePath": "/data/choice",
+            "label": "Choice",
+            "options": {
+              "path": "/data/options"
+            },
+            "multiple": true,
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "choice": [
+              "a",
+              "a"
+            ],
+            "options": [
+              {
+                "value": "a",
+                "label": "A"
+              },
+              {
+                "value": "b",
+                "label": "B"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "slider",
+      "note": "A slider value on a step inside the range.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.slider",
+            "fieldId": "volume",
+            "valuePath": "/data/volume",
+            "label": "Volume",
+            "min": 0,
+            "max": 10,
+            "step": 2,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "volume": 4
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "slider-min-not-below-max",
+      "note": "min must be below max.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.slider",
+            "fieldId": "volume",
+            "valuePath": "/data/volume",
+            "label": "Volume",
+            "min": 10,
+            "max": 10,
+            "step": 2,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "volume": 10
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "slider-zero-step",
+      "note": "step must be above zero.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.slider",
+            "fieldId": "volume",
+            "valuePath": "/data/volume",
+            "label": "Volume",
+            "min": 0,
+            "max": 10,
+            "step": 0,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "volume": 4
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "slider-text-value",
+      "note": "A slider binds a number.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.slider",
+            "fieldId": "volume",
+            "valuePath": "/data/volume",
+            "label": "Volume",
+            "min": 0,
+            "max": 10,
+            "step": 2,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "volume": "4"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "slider-off-step",
+      "note": "The value must sit on a step.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.slider",
+            "fieldId": "volume",
+            "valuePath": "/data/volume",
+            "label": "Volume",
+            "min": 0,
+            "max": 10,
+            "step": 3,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "volume": 5
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "slider-out-of-range",
+      "note": "The value must be inside the range.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.slider",
+            "fieldId": "volume",
+            "valuePath": "/data/volume",
+            "label": "Volume",
+            "min": 0,
+            "max": 10,
+            "step": 2,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "volume": 12
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "tabs",
+      "note": "One label per panel.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.tabs",
+            "children": [
+              "one",
+              "two"
+            ],
+            "labels": [
+              "One",
+              "Two"
+            ],
+            "initialIndex": 0
+          },
+          {
+            "id": "one",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": []
+          },
+          {
+            "id": "two",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": []
+          }
+        ],
+        "data_model": {
+          "data": {},
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "tabs-label-count",
+      "note": "Labels and panels must match in number.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.tabs",
+            "children": [
+              "one"
+            ],
+            "labels": [
+              "One",
+              "Two"
+            ],
+            "initialIndex": 0
+          },
+          {
+            "id": "one",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": []
+          }
+        ],
+        "data_model": {
+          "data": {},
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "tabs-initial-out-of-range",
+      "note": "initialIndex must name a panel.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.tabs",
+            "children": [
+              "one",
+              "two"
+            ],
+            "labels": [
+              "One",
+              "Two"
+            ],
+            "initialIndex": 2
+          },
+          {
+            "id": "one",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": []
+          },
+          {
+            "id": "two",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": []
+          }
+        ],
+        "data_model": {
+          "data": {},
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "form",
+      "note": "A form with two distinct fields.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.form",
+            "children": [
+              "a",
+              "b"
+            ],
+            "submitAction": {
+              "event": {
+                "name": "save",
+                "context": {}
+              }
+            },
+            "submitLabel": "Save",
+            "disabled": false
+          },
+          {
+            "id": "a",
+            "component": "lp.checkbox",
+            "fieldId": "first",
+            "valuePath": "/data/a",
+            "label": "first",
+            "required": false,
+            "disabled": false
+          },
+          {
+            "id": "b",
+            "component": "lp.checkbox",
+            "fieldId": "second",
+            "valuePath": "/data/b",
+            "label": "second",
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "a": false,
+            "b": true
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "form-duplicate-field-id",
+      "note": "Two fields of a form cannot share a field id.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.form",
+            "children": [
+              "a",
+              "b"
+            ],
+            "submitAction": {
+              "event": {
+                "name": "save",
+                "context": {}
+              }
+            },
+            "submitLabel": "Save",
+            "disabled": false
+          },
+          {
+            "id": "a",
+            "component": "lp.checkbox",
+            "fieldId": "same",
+            "valuePath": "/data/a",
+            "label": "same",
+            "required": false,
+            "disabled": false
+          },
+          {
+            "id": "b",
+            "component": "lp.checkbox",
+            "fieldId": "same",
+            "valuePath": "/data/b",
+            "label": "same",
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "a": false,
+            "b": false
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "form-duplicate-value-path",
+      "note": "Two fields of a form cannot write the same path.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.form",
+            "children": [
+              "a",
+              "b"
+            ],
+            "submitAction": {
+              "event": {
+                "name": "save",
+                "context": {}
+              }
+            },
+            "submitLabel": "Save",
+            "disabled": false
+          },
+          {
+            "id": "a",
+            "component": "lp.checkbox",
+            "fieldId": "first",
+            "valuePath": "/data/a",
+            "label": "first",
+            "required": false,
+            "disabled": false
+          },
+          {
+            "id": "b",
+            "component": "lp.checkbox",
+            "fieldId": "second",
+            "valuePath": "/data/a",
+            "label": "second",
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "a": false
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    },
+    {
+      "id": "form-nested",
+      "note": "A form cannot contain a form.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.form",
+            "children": [
+              "inner"
+            ],
+            "submitAction": {
+              "event": {
+                "name": "save",
+                "context": {}
+              }
+            },
+            "submitLabel": "Save",
+            "disabled": false
+          },
+          {
+            "id": "inner",
+            "component": "lp.form",
+            "children": [
+              "field"
+            ],
+            "submitAction": {
+              "event": {
+                "name": "save",
+                "context": {}
+              }
+            },
+            "submitLabel": "Save",
+            "disabled": false
+          },
+          {
+            "id": "field",
+            "component": "lp.checkbox",
+            "fieldId": "accepted",
+            "valuePath": "/data/accepted",
+            "label": "accepted",
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "accepted": false
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        }
+      }
+    },
+    {
+      "id": "form-fields-below-a-stack",
+      "note": "Fields are found through layout containers.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.controls",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.form",
+            "children": [
+              "group"
+            ],
+            "submitAction": {
+              "event": {
+                "name": "save",
+                "context": {}
+              }
+            },
+            "submitLabel": "Save",
+            "disabled": false
+          },
+          {
+            "id": "group",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "id": "a",
+            "component": "lp.checkbox",
+            "fieldId": "first",
+            "valuePath": "/data/a",
+            "label": "first",
+            "required": false,
+            "disabled": false
+          },
+          {
+            "id": "b",
+            "component": "lp.checkbox",
+            "fieldId": "first",
+            "valuePath": "/data/b",
+            "label": "first",
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "a": false,
+            "b": false
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "reports": {
+          "python": {
+            "code": "invalid_component_props"
+          },
+          "typescript": {
+            "code": null
+          }
+        },
+        "component": 0
+      }
+    }
+  ]
+}

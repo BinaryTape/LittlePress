@@ -1,0 +1,4580 @@
+/* GENERATED FILE — do not edit by hand.
+   Generator: ui-foundation/surface/typescript/packages/renderer-web/scripts/generate-renderer-assets.mjs
+   Regenerate: corepack pnpm --filter @littlepress/renderer-web generate:assets
+   Order: base runtime styles, style-pack tokens, semantic component styles. */
+
+/* ---- renderer.css ---- */
+/* Self-contained neutral styles for the public Foundation primitives. */
+@keyframes lp-content-enter {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.a2ui-surface .lp-content-enter {
+  animation: lp-content-enter 320ms ease-out var(--lp-enter-delay, 0ms) backwards;
+}
+@media (prefers-reduced-motion: reduce), print {
+  .a2ui-surface .lp-content-enter { animation: none; }
+}
+/* A Host that turns motion off (appearance reducedMotion) gets the same result as the system setting. */
+.a2ui-surface[data-reduced-motion="true"],
+.a2ui-surface[data-reduced-motion="true"] *,
+.a2ui-surface[data-reduced-motion="true"] *::before,
+.a2ui-surface[data-reduced-motion="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+.a2ui-surface {
+  color-scheme: light;
+  --bg: #f4f4f5;
+  --surface: #ffffff;
+  --surface-2: #e8e8ea;
+  --ink: #171717;
+  --ink-2: #4a4a4f;
+  --muted: #65656c;
+  --hairline: #c9c9cd;
+  --accent: #171717;
+  --accent-ink: #ffffff;
+  --accent-soft: #e7e7e8;
+  --tone-info-fg: #174a91;
+  --tone-info-bg: #eaf1fc;
+  --tone-info-border: #9cb9e5;
+  --tone-success-fg: #175b37;
+  --tone-success-bg: #e9f5ee;
+  --tone-success-border: #91c7a6;
+  --tone-warning-fg: #754006;
+  --tone-warning-bg: #fff3df;
+  --tone-warning-border: #d8aa68;
+  --tone-danger-fg: #8f1b13;
+  --tone-danger-bg: #fff0ee;
+  --tone-danger-border: #df9a94;
+  /* The -fg/-bg/-border colours above draw a pill (a chip, or an extension's status pill), which
+     stays light in every mode. Words and icons drawn straight on the surface (icons, the danger
+     button, field errors) use -text instead, which dark mode lightens. */
+  --tone-info-text: var(--tone-info-fg);
+  --tone-success-text: var(--tone-success-fg);
+  --tone-warning-text: var(--tone-warning-fg);
+  --tone-danger-text: var(--tone-danger-fg);
+  --tone-danger-hover-bg: var(--tone-danger-bg);
+  /* A surface tinted by a status (a tinted card or box): the theme's status colour mixed into the
+     surface, so it is light in light mode and dark in dark mode and keeps the surface's text
+     readable. Compose and SwiftUI mix the same amounts (contracts/fixtures/renderer/tone-surfaces.json). */
+  --tone-info-surface: color-mix(in srgb, var(--extend-blue, #3b6fd4) 10%, var(--surface));
+  --tone-success-surface: color-mix(in srgb, var(--pass, #2e7d4f) 10%, var(--surface));
+  --tone-warning-surface: color-mix(in srgb, var(--caution, #b45309) 10%, var(--surface));
+  --tone-danger-surface: color-mix(in srgb, var(--error, #d92d20) 10%, var(--surface));
+  --tone-info-edge: color-mix(in srgb, var(--extend-blue, #3b6fd4) 40%, transparent);
+  --tone-success-edge: color-mix(in srgb, var(--pass, #2e7d4f) 40%, transparent);
+  --tone-warning-edge: color-mix(in srgb, var(--caution, #b45309) 40%, transparent);
+  --tone-danger-edge: color-mix(in srgb, var(--error, #d92d20) 40%, transparent);
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --display: 600 32px/1.15 var(--font-sans);
+  --title: 600 26px/1.2 var(--font-sans);
+  --heading: 600 18px/1.32 var(--font-sans);
+  --dek: 400 17px/1.5 var(--font-sans);
+  --body: 400 15px/1.5 var(--font-sans);
+  --caption: 500 12px/1.35 var(--font-sans);
+  --overline: 600 12px/1.35 var(--font-sans);
+  --meta: 500 12px/1.35 var(--font-sans);
+  --stat: var(--display);
+  --btn: 600 14px/1.2 var(--font-sans);
+  --radius-card: 8px;
+  --radius-media: 8px;
+  --radius-btn: 7px;
+  --radius-pill: 999px;
+  --shadow-card: none;
+  /* The width includes the padding on any Host page, not only on pages with a global
+     border-box reset; without it the surface is 40px wider than its container. */
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: 20px;
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--body);
+  letter-spacing: 0;
+}
+
+.a2ui-surface[data-mode="dark"] {
+  color-scheme: dark;
+  /* Each is at least 8.2:1 on --bg, --surface and --surface-2 below. */
+  --tone-info-text: #a8c7fa;
+  --tone-success-text: #8fd6b0;
+  --tone-warning-text: #f6bd72;
+  --tone-danger-text: #ffb4ab;
+  --tone-danger-hover-bg: color-mix(in srgb, var(--tone-danger-text) 12%, transparent);
+  --bg: #151515;
+  --surface: #202020;
+  --surface-2: #2b2b2d;
+  --ink: #f4f4f5;
+  --ink-2: #c5c5ca;
+  --muted: #b2b2b8;
+  --hairline: #4a4a50;
+  --accent: #f2f2f3;
+  --accent-ink: #111111;
+  --accent-soft: #343438;
+}
+
+@media (prefers-color-scheme: dark) {
+  .a2ui-surface[data-mode="system"] {
+    color-scheme: dark;
+    --tone-info-text: #a8c7fa;
+    --tone-success-text: #8fd6b0;
+    --tone-warning-text: #f6bd72;
+    --tone-danger-text: #ffb4ab;
+    --tone-danger-hover-bg: color-mix(in srgb, var(--tone-danger-text) 12%, transparent);
+    --bg: #151515;
+    --surface: #202020;
+    --surface-2: #2b2b2d;
+    --ink: #f4f4f5;
+    --ink-2: #c5c5ca;
+    --muted: #b2b2b8;
+    --hairline: #4a4a50;
+    --accent: #f2f2f3;
+    --accent-ink: #111111;
+    --accent-soft: #343438;
+  }
+}
+
+.a2ui-surface *,
+.a2ui-surface *::before,
+.a2ui-surface *::after { box-sizing: border-box; }
+
+.a2ui-surface :is(p, h1, h2, h3, h4, figure, dl, dd) { margin: 0; }
+.a2ui-surface ul { margin: 0; padding: 0; list-style: none; }
+.a2ui-surface img { display: block; max-width: 100%; }
+.a2ui-surface button,
+.a2ui-surface input,
+.a2ui-surface select,
+.a2ui-surface textarea { font: inherit; letter-spacing: 0; }
+.a2ui-surface button { cursor: pointer; }
+.a2ui-surface button:disabled { cursor: default; opacity: 0.55; }
+.a2ui-surface :is(button, a, input, select, textarea, .lp-choice-group[tabindex="-1"]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+/* A heading that locateComponent focused. */
+.a2ui-surface h2[tabindex="-1"]:focus { outline: none; }
+.a2ui-surface h2[tabindex="-1"]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Text shows as written: a line break in a bound string starts a new line, as in Compose and SwiftUI. */
+.a2ui-surface :is(.lp-display, .lp-title, .lp-heading, .lp-dek, .lp-body, .lp-caption, .lp-kicker, .lp-meta) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.a2ui-surface .lp-display { font: var(--display); }
+.a2ui-surface .lp-title { font: var(--title); }
+.a2ui-surface .lp-heading { font: var(--heading); }
+.a2ui-surface .lp-dek { font: var(--dek); color: var(--ink-2); }
+.a2ui-surface .lp-body { font: var(--body); color: var(--ink-2); }
+.a2ui-surface .lp-caption { font: var(--caption); color: var(--muted); }
+.a2ui-surface .lp-kicker { font: var(--overline); text-transform: uppercase; color: var(--accent); }
+.a2ui-surface .lp-kicker.default,
+.a2ui-surface .lp-meta { color: var(--muted); }
+.a2ui-surface .lp-meta { font: var(--meta); text-transform: uppercase; }
+
+.a2ui-surface .lp-stack,
+.a2ui-surface .lp-section,
+.a2ui-surface .lp-list { display: grid; gap: 16px; min-width: 0; }
+.a2ui-surface .lp-stack[data-rhythm="tight"] { gap: 10px; }
+.a2ui-surface .lp-stack[data-rhythm="loose"] { gap: 24px; }
+.a2ui-surface .lp-stack[data-axis] { display: flex; }
+.a2ui-surface .lp-stack[data-axis="vertical"] { flex-direction: column; }
+.a2ui-surface .lp-stack[data-axis="horizontal"] { flex-direction: row; }
+.a2ui-surface .lp-stack[data-wrap="true"] { flex-wrap: wrap; }
+/* Large text (appearance text scale 1.5 or more): side-by-side rows and metric groups wrap onto
+   more lines instead of squeezing their text (docs/architecture/host-appearance.md §5.2). */
+.a2ui-surface[data-text-scale="large"] .lp-stack[data-axis="horizontal"],
+.a2ui-surface[data-text-scale="large"] .lp-metric-row { flex-wrap: wrap; }
+.a2ui-surface .lp-stack[data-gap="xs"] { gap: 6px; }
+.a2ui-surface .lp-stack[data-gap="sm"] { gap: 10px; }
+.a2ui-surface .lp-stack[data-gap="lg"] { gap: 24px; }
+.a2ui-surface .lp-stack[data-align="center"] { align-items: center; }
+.a2ui-surface .lp-stack[data-align="end"] { align-items: flex-end; }
+.a2ui-surface .lp-stack[data-align="stretch"] { align-items: stretch; }
+.a2ui-surface .lp-stack[data-justify="center"] { justify-content: center; }
+.a2ui-surface .lp-stack[data-justify="end"] { justify-content: flex-end; }
+.a2ui-surface .lp-stack[data-justify="between"] { justify-content: space-between; }
+
+/* Section headings.
+
+   A section boundary must separate more strongly than anything inside a section.
+   Inside a vertical stack at the default rhythm (gap md or no gap, rhythm neither
+   tight nor loose), a child that opens a new section gets extra space above it, so
+   the total distance is `--lp-section-gap` (36px unless a style extension sets it;
+   it must stay at least 8px above the largest space the extension puts above a data
+   block). A child opens a section when it is a title or headline, or a vertical
+   stack whose first child opens one (checked two nested stacks deep).
+
+   The first child of a stack is never pushed down, so a card or surface that starts
+   with its title is unchanged. A heading right after a kicker stays with its kicker.
+   Stacks the author tightened or loosened keep exactly the gap they asked for.
+   `--lp-block-base` is the stack's own gap when an extension changes it, and setting
+   `--lp-block-lead` on an ancestor switches this space off, as a Fixed Layout print
+   page does. */
+.a2ui-surface .lp-stack:is([data-gap="md"], :not([data-gap])):not([data-axis="horizontal"]):not([data-rhythm="tight"]):not([data-rhythm="loose"])
+  > :is(
+    h2:is(.lp-title, .lp-headline),
+    .lp-stack:not([data-axis="horizontal"]):has(> h2:first-child:is(.lp-title, .lp-headline)),
+    .lp-stack:not([data-axis="horizontal"]):has(> .lp-stack:first-child:not([data-axis="horizontal"]) > h2:first-child:is(.lp-title, .lp-headline))
+  ):not(:first-child):not(.lp-kicker + *) {
+  margin-block-start: var(--lp-block-lead, calc(var(--lp-section-gap, 36px) - var(--lp-block-base, 16px)));
+}
+
+.a2ui-surface .lp-grid {
+  --lp-columns: 2;
+  --lp-grid-gap: 10px;
+  --lp-grid-min: 160px;
+  --lp-grid-track: calc((100% - (var(--lp-columns) - 1) * var(--lp-grid-gap)) / var(--lp-columns));
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--lp-grid-min), var(--lp-grid-track))), 1fr));
+  gap: var(--lp-grid-gap);
+  min-width: 0;
+}
+.a2ui-surface .lp-grid[data-columns="1"] { --lp-columns: 1; }
+.a2ui-surface .lp-grid[data-columns="3"] { --lp-columns: 3; }
+.a2ui-surface .lp-grid[data-min-item-width="compact"] { --lp-grid-min: 80px; }
+.a2ui-surface .lp-grid[data-min-item-width="wide"] { --lp-grid-min: 240px; }
+.a2ui-surface .lp-grid[data-gap="xs"] { --lp-grid-gap: 6px; }
+.a2ui-surface .lp-grid[data-gap="md"] { --lp-grid-gap: 16px; }
+.a2ui-surface .lp-grid[data-gap="lg"] { --lp-grid-gap: 24px; }
+.a2ui-surface .lp-grid[data-columns="4"] { --lp-columns: 4; }
+/* A cell spans columns and rows (LPGrid_Default `itemSpans`). Placement is CSS Grid's own
+   auto-placement, which Compose and SwiftUI follow (contracts/fixtures/renderer/grid-flow-layout.json).
+   A span never exceeds the columns the width leaves: the grid holds min(columns,
+   floor((width + gap) / (minItemWidth + gap))) tracks, so below each width where a track is lost the
+   wider spans are cut to the tracks left. The grid is a size container only when it has spans. */
+.a2ui-surface .lp-grid[data-spans="true"] { container: lp-grid / inline-size; }
+.a2ui-surface .lp-grid-item { display: grid; min-width: 0; }
+/* A card stretched to its cell keeps its content at the top, as Compose and SwiftUI draw it. */
+.a2ui-surface :is(.lp-grid-item, .lp-flow-item) > .lp-card { align-content: start; }
+.a2ui-surface .lp-grid-item[data-column-span="2"] { grid-column: span 2; }
+.a2ui-surface .lp-grid-item[data-column-span="3"] { grid-column: span 3; }
+.a2ui-surface .lp-grid-item[data-column-span="4"] { grid-column: span 4; }
+.a2ui-surface .lp-grid-item[data-row-span="2"] { grid-row: span 2; }
+.a2ui-surface .lp-grid-item[data-row-span="3"] { grid-row: span 3; }
+.a2ui-surface .lp-grid-item[data-row-span="4"] { grid-row: span 4; }
+@container lp-grid (width < 166px) { .a2ui-surface .lp-grid[data-min-item-width="compact"][data-gap="xs"] > .lp-grid-item { grid-column: span 1; } }
+@container lp-grid (166px <= width < 252px) { .a2ui-surface .lp-grid[data-min-item-width="compact"][data-gap="xs"] > .lp-grid-item:is([data-column-span="3"], [data-column-span="4"]) { grid-column: span 2; } }
+@container lp-grid (252px <= width < 338px) { .a2ui-surface .lp-grid[data-min-item-width="compact"][data-gap="xs"] > .lp-grid-item[data-column-span="4"] { grid-column: span 3; } }
+@container lp-grid (width < 170px) { .a2ui-surface .lp-grid[data-min-item-width="compact"][data-gap="sm"] > .lp-grid-item { grid-column: span 1; } }
+@container lp-grid (170px <= width < 260px) { .a2ui-surface .lp-grid[data-min-item-width="compact"][data-gap="sm"] > .lp-grid-item:is([data-column-span="3"], [data-column-span="4"]) { grid-column: span 2; } }
+@container lp-grid (260px <= width < 350px) { .a2ui-surface .lp-grid[data-min-item-width="compact"][data-gap="sm"] > .lp-grid-item[data-column-span="4"] { grid-column: span 3; } }
+@container lp-grid (width < 176px) { .a2ui-surface .lp-grid[data-min-item-width="compact"][data-gap="md"] > .lp-grid-item { grid-column: span 1; } }
+@container lp-grid (176px <= width < 272px) { .a2ui-surface .lp-grid[data-min-item-width="compact"][data-gap="md"] > .lp-grid-item:is([data-column-span="3"], [data-column-span="4"]) { grid-column: span 2; } }
+@container lp-grid (272px <= width < 368px) { .a2ui-surface .lp-grid[data-min-item-width="compact"][data-gap="md"] > .lp-grid-item[data-column-span="4"] { grid-column: span 3; } }
+@container lp-grid (width < 184px) { .a2ui-surface .lp-grid[data-min-item-width="compact"][data-gap="lg"] > .lp-grid-item { grid-column: span 1; } }
+@container lp-grid (184px <= width < 288px) { .a2ui-surface .lp-grid[data-min-item-width="compact"][data-gap="lg"] > .lp-grid-item:is([data-column-span="3"], [data-column-span="4"]) { grid-column: span 2; } }
+@container lp-grid (288px <= width < 392px) { .a2ui-surface .lp-grid[data-min-item-width="compact"][data-gap="lg"] > .lp-grid-item[data-column-span="4"] { grid-column: span 3; } }
+@container lp-grid (width < 326px) { .a2ui-surface .lp-grid[data-min-item-width="medium"][data-gap="xs"] > .lp-grid-item { grid-column: span 1; } }
+@container lp-grid (326px <= width < 492px) { .a2ui-surface .lp-grid[data-min-item-width="medium"][data-gap="xs"] > .lp-grid-item:is([data-column-span="3"], [data-column-span="4"]) { grid-column: span 2; } }
+@container lp-grid (492px <= width < 658px) { .a2ui-surface .lp-grid[data-min-item-width="medium"][data-gap="xs"] > .lp-grid-item[data-column-span="4"] { grid-column: span 3; } }
+@container lp-grid (width < 330px) { .a2ui-surface .lp-grid[data-min-item-width="medium"][data-gap="sm"] > .lp-grid-item { grid-column: span 1; } }
+@container lp-grid (330px <= width < 500px) { .a2ui-surface .lp-grid[data-min-item-width="medium"][data-gap="sm"] > .lp-grid-item:is([data-column-span="3"], [data-column-span="4"]) { grid-column: span 2; } }
+@container lp-grid (500px <= width < 670px) { .a2ui-surface .lp-grid[data-min-item-width="medium"][data-gap="sm"] > .lp-grid-item[data-column-span="4"] { grid-column: span 3; } }
+@container lp-grid (width < 336px) { .a2ui-surface .lp-grid[data-min-item-width="medium"][data-gap="md"] > .lp-grid-item { grid-column: span 1; } }
+@container lp-grid (336px <= width < 512px) { .a2ui-surface .lp-grid[data-min-item-width="medium"][data-gap="md"] > .lp-grid-item:is([data-column-span="3"], [data-column-span="4"]) { grid-column: span 2; } }
+@container lp-grid (512px <= width < 688px) { .a2ui-surface .lp-grid[data-min-item-width="medium"][data-gap="md"] > .lp-grid-item[data-column-span="4"] { grid-column: span 3; } }
+@container lp-grid (width < 344px) { .a2ui-surface .lp-grid[data-min-item-width="medium"][data-gap="lg"] > .lp-grid-item { grid-column: span 1; } }
+@container lp-grid (344px <= width < 528px) { .a2ui-surface .lp-grid[data-min-item-width="medium"][data-gap="lg"] > .lp-grid-item:is([data-column-span="3"], [data-column-span="4"]) { grid-column: span 2; } }
+@container lp-grid (528px <= width < 712px) { .a2ui-surface .lp-grid[data-min-item-width="medium"][data-gap="lg"] > .lp-grid-item[data-column-span="4"] { grid-column: span 3; } }
+@container lp-grid (width < 486px) { .a2ui-surface .lp-grid[data-min-item-width="wide"][data-gap="xs"] > .lp-grid-item { grid-column: span 1; } }
+@container lp-grid (486px <= width < 732px) { .a2ui-surface .lp-grid[data-min-item-width="wide"][data-gap="xs"] > .lp-grid-item:is([data-column-span="3"], [data-column-span="4"]) { grid-column: span 2; } }
+@container lp-grid (732px <= width < 978px) { .a2ui-surface .lp-grid[data-min-item-width="wide"][data-gap="xs"] > .lp-grid-item[data-column-span="4"] { grid-column: span 3; } }
+@container lp-grid (width < 490px) { .a2ui-surface .lp-grid[data-min-item-width="wide"][data-gap="sm"] > .lp-grid-item { grid-column: span 1; } }
+@container lp-grid (490px <= width < 740px) { .a2ui-surface .lp-grid[data-min-item-width="wide"][data-gap="sm"] > .lp-grid-item:is([data-column-span="3"], [data-column-span="4"]) { grid-column: span 2; } }
+@container lp-grid (740px <= width < 990px) { .a2ui-surface .lp-grid[data-min-item-width="wide"][data-gap="sm"] > .lp-grid-item[data-column-span="4"] { grid-column: span 3; } }
+@container lp-grid (width < 496px) { .a2ui-surface .lp-grid[data-min-item-width="wide"][data-gap="md"] > .lp-grid-item { grid-column: span 1; } }
+@container lp-grid (496px <= width < 752px) { .a2ui-surface .lp-grid[data-min-item-width="wide"][data-gap="md"] > .lp-grid-item:is([data-column-span="3"], [data-column-span="4"]) { grid-column: span 2; } }
+@container lp-grid (752px <= width < 1008px) { .a2ui-surface .lp-grid[data-min-item-width="wide"][data-gap="md"] > .lp-grid-item[data-column-span="4"] { grid-column: span 3; } }
+@container lp-grid (width < 504px) { .a2ui-surface .lp-grid[data-min-item-width="wide"][data-gap="lg"] > .lp-grid-item { grid-column: span 1; } }
+@container lp-grid (504px <= width < 768px) { .a2ui-surface .lp-grid[data-min-item-width="wide"][data-gap="lg"] > .lp-grid-item:is([data-column-span="3"], [data-column-span="4"]) { grid-column: span 2; } }
+@container lp-grid (768px <= width < 1032px) { .a2ui-surface .lp-grid[data-min-item-width="wide"][data-gap="lg"] > .lp-grid-item[data-column-span="4"] { grid-column: span 3; } }
+
+/* A masonry (LPFlow_Default). Multi-column layout uses min(columns, floor((width + gap) /
+   (minItemWidth + gap))) columns, fills each in order and balances their heights; Compose and
+   SwiftUI compute the same (contracts/fixtures/renderer/grid-flow-layout.json). The space between
+   items is a top margin, which a column break truncates, so each column starts flush. */
+.a2ui-surface .lp-flow {
+  --lp-columns: 2;
+  --lp-flow-gap: 10px;
+  --lp-flow-min: 160px;
+  columns: var(--lp-flow-min) var(--lp-columns);
+  column-gap: var(--lp-flow-gap);
+  min-width: 0;
+}
+.a2ui-surface .lp-flow[data-columns="1"] { --lp-columns: 1; }
+.a2ui-surface .lp-flow[data-columns="3"] { --lp-columns: 3; }
+.a2ui-surface .lp-flow[data-columns="4"] { --lp-columns: 4; }
+.a2ui-surface .lp-flow[data-min-item-width="compact"] { --lp-flow-min: 80px; }
+.a2ui-surface .lp-flow[data-min-item-width="wide"] { --lp-flow-min: 240px; }
+.a2ui-surface .lp-flow[data-gap="xs"] { --lp-flow-gap: 6px; }
+.a2ui-surface .lp-flow[data-gap="md"] { --lp-flow-gap: 16px; }
+.a2ui-surface .lp-flow[data-gap="lg"] { --lp-flow-gap: 24px; }
+.a2ui-surface .lp-flow-item { display: grid; min-width: 0; break-inside: avoid; }
+.a2ui-surface .lp-flow-item + .lp-flow-item { margin-block-start: var(--lp-flow-gap); }
+/* A full-width item spans every column; the columns after it start one gap below it. */
+.a2ui-surface .lp-flow-item[data-full-width="true"] { column-span: all; margin-block-end: var(--lp-flow-gap); }
+.a2ui-surface .lp-flow-item[data-full-width="true"] + .lp-flow-item { margin-block-start: 0; }
+.a2ui-surface .lp-flow-item[data-full-width="true"]:last-child { margin-block-end: 0; }
+.a2ui-surface .lp-flow-item[data-aspect-ratio="square"] { aspect-ratio: 1 / 1; }
+.a2ui-surface .lp-flow-item[data-aspect-ratio="portrait"] { aspect-ratio: 4 / 5; }
+.a2ui-surface .lp-flow-item[data-aspect-ratio="wide"] { aspect-ratio: 16 / 9; }
+.a2ui-surface .lp-flow-item[data-aspect-ratio="feature"] { aspect-ratio: 3 / 2; }
+
+.a2ui-surface .lp-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.a2ui-surface .lp-card.tonal { background: var(--surface-2); border-color: transparent; }
+.a2ui-surface .lp-container-card[data-padding="compact"] { padding: 12px; }
+.a2ui-surface .lp-container-card[data-padding="spacious"] { padding: 22px; }
+.a2ui-surface .lp-container-card.accent { border-top: 3px solid var(--accent); }
+/* A tinted card (--tone-*-surface), with the text in its usual colour. */
+.a2ui-surface .lp-container-card.info { background: var(--tone-info-surface); border-color: var(--tone-info-edge); }
+.a2ui-surface .lp-container-card.positive { background: var(--tone-success-surface); border-color: var(--tone-success-edge); }
+.a2ui-surface .lp-container-card.warning { background: var(--tone-warning-surface); border-color: var(--tone-warning-edge); }
+.a2ui-surface .lp-container-card.danger { background: var(--tone-danger-surface); border-color: var(--tone-danger-edge); }
+
+.a2ui-surface .lp-row {
+  display: flex;
+  width: 100%;
+  min-height: var(--lp-min-touch, 44px);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.a2ui-surface .lp-row-main,
+.a2ui-surface .lp-row-copy { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.a2ui-surface .lp-row-main.is-actionable { grid-template-columns: minmax(0, 1fr) auto; }
+.a2ui-surface .lp-row-leading { flex: none; display: inline-flex; align-items: center; }
+.a2ui-surface .lp-row-trailing { flex: none; display: inline-flex; align-items: center; }
+.a2ui-surface button.lp-row:not([aria-disabled="true"]) { cursor: pointer; }
+.a2ui-surface button.lp-row[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+.a2ui-surface .lp-row[aria-busy="true"] { opacity: 0.6; }
+.a2ui-surface .lp-row-spinner { animation: lp-row-spin 1s linear infinite; }
+@keyframes lp-row-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .a2ui-surface .lp-row-spinner { animation: none; } }
+
+.a2ui-surface .lp-icon-slot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+.a2ui-surface .lp-icon-slot[data-size="sm"] { width: 16px; height: 16px; }
+.a2ui-surface .lp-icon-slot[data-size="md"] { width: 20px; height: 20px; }
+.a2ui-surface .lp-icon-slot[data-size="lg"] { width: 24px; height: 24px; }
+.a2ui-surface .lp-icon-slot svg { width: 100%; height: 100%; }
+.a2ui-surface .lp-icon-slot[data-tone="muted"] { color: var(--muted); }
+.a2ui-surface .lp-icon-slot[data-tone="accent"] { color: var(--accent); }
+.a2ui-surface .lp-icon-slot[data-tone="info"] { color: var(--tone-info-text); }
+.a2ui-surface .lp-icon-slot[data-tone="positive"] { color: var(--tone-success-text); }
+.a2ui-surface .lp-icon-slot[data-tone="warning"] { color: var(--tone-warning-text); }
+.a2ui-surface .lp-icon-slot[data-tone="danger"] { color: var(--tone-danger-text); }
+.a2ui-surface .lp-icon-fallback { width: auto; height: auto; font: var(--caption); }
+.a2ui-surface .lp-meta-row { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.a2ui-surface .lp-meta-row > .lp-meta { flex: 1; }
+.a2ui-surface .lp-action-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.a2ui-surface .lp-btn {
+  display: inline-flex;
+  min-width: 24px;
+  min-height: var(--lp-min-touch, 44px);
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
+  background: var(--ink);
+  color: var(--bg);
+  font: var(--btn);
+  text-align: center;
+}
+.a2ui-surface .lp-btn.accent { background: var(--accent); color: var(--accent-ink); }
+.a2ui-surface .lp-btn.ghost { border-color: var(--hairline); background: transparent; color: var(--ink); }
+.a2ui-surface .lp-btn.danger { border-color: var(--tone-danger-border); background: transparent; color: var(--tone-danger-text); }
+.a2ui-surface .lp-btn.danger:hover { background: var(--tone-danger-hover-bg); }
+
+.a2ui-surface .lp-pill {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  color: var(--ink-2);
+  font: var(--meta);
+}
+/* A chip hugs short labels and can give way beside prose; long labels wrap without enlarging the corners. */
+.a2ui-surface .lp-chip {
+  flex: 0 1 auto;
+  align-self: flex-start;
+  width: fit-content;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  /* Half one line plus the existing block padding and border; scales with the font. */
+  border-radius: min(var(--radius-pill), calc(0.5lh + 6px));
+}
+.a2ui-surface .lp-chip > span:not(.lp-icon-slot) { min-width: 0; }
+/* A chip's tone, written out or resolved from data; default and any other value keep the pill above.
+   A toned chip is a light pill in every mode, as the native SDKs draw it. */
+.a2ui-surface .lp-chip.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.a2ui-surface .lp-chip.info { color: var(--tone-info-fg); border-color: var(--tone-info-border); background: var(--tone-info-bg); }
+.a2ui-surface .lp-chip.positive { color: var(--tone-success-fg); border-color: var(--tone-success-border); background: var(--tone-success-bg); }
+.a2ui-surface .lp-chip.warning { color: var(--tone-warning-fg); border-color: var(--tone-warning-border); background: var(--tone-warning-bg); }
+.a2ui-surface .lp-chip.danger { color: var(--tone-danger-fg); border-color: var(--tone-danger-border); background: var(--tone-danger-bg); }
+
+.a2ui-surface .lp-media {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-media);
+  background: var(--surface-2);
+}
+.a2ui-surface .lp-media img { width: 100%; height: 100%; object-fit: cover; }
+.a2ui-surface .lp-media-alt { padding: 12px; color: var(--ink-2); }
+.a2ui-surface .lp-figure { display: grid; gap: 8px; }
+
+/* A tappable image: `preview` opens the viewer below, `tapAction` runs its action. */
+.a2ui-surface .lp-image-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-media);
+  background: none;
+  color: inherit;
+  text-align: inherit;
+}
+.a2ui-surface .lp-image-button[data-preview="true"]:not(:disabled) { cursor: zoom-in; }
+/* Locked while the answer streams: the image looks as it will, it just does not answer taps yet. */
+.a2ui-surface .lp-image-button:disabled { opacity: 1; }
+.a2ui-surface .lp-image-button:not(:disabled):hover .lp-media img { filter: brightness(0.94); }
+
+/* The image viewer: a modal <dialog> over a dimmed page. */
+.a2ui-surface .lp-image-preview {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 56px 16px 24px;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+}
+.a2ui-surface .lp-image-preview[open] { display: grid; place-items: center; }
+.a2ui-surface .lp-image-preview::backdrop { background: rgb(0 0 0 / 0.9); }
+.a2ui-surface .lp-image-preview-body {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+  min-height: 0;
+}
+.a2ui-surface .lp-image-preview-body img {
+  max-width: min(100%, 1200px);
+  max-height: calc(100dvh - 140px);
+  object-fit: contain;
+  border-radius: var(--radius-media);
+}
+.a2ui-surface .lp-image-preview-caption { font: var(--body); color: #f2f2f3; text-align: center; max-width: 60ch; }
+.a2ui-surface .lp-image-preview-close {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.16);
+  color: #ffffff;
+}
+.a2ui-surface .lp-image-preview-close:hover { background: rgb(255 255 255 / 0.26); }
+.a2ui-surface .lp-image-preview-close:focus-visible { outline-color: #ffffff; }
+
+/* lp.pager as a carousel: one row that scrolls sideways and snaps to an item, the next item
+   peeking at the edge (Carousel.tsx sets each item's width), and below it the count between
+   the previous and next buttons, which never cover an item. */
+.a2ui-surface .lp-carousel { display: grid; gap: 8px; min-width: 0; }
+.a2ui-surface .lp-carousel-viewport { min-width: 0; }
+.a2ui-surface .lp-carousel-track {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.a2ui-surface .lp-carousel-track::-webkit-scrollbar { display: none; }
+/* No rounded corners on the row: they would clip a caption's first or last letter where it
+   meets the row's bottom corner. The items keep their own radius. */
+.a2ui-surface .lp-carousel-track:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.a2ui-surface .lp-carousel-item {
+  flex: 0 0 auto;
+  /* Before the row is measured: as many items as asked, with a tenth of the width left to peek. */
+  width: calc((90% - 10px * var(--lp-carousel-per-view, 1)) / var(--lp-carousel-per-view, 1));
+  min-width: 0;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+}
+/* An item's column, and a card alone in it, fill the item, so the cards of one carousel share a
+   height; a shorter card keeps its content at the top. */
+.a2ui-surface .lp-carousel-item > .lp-stack { flex: 1 1 auto; }
+.a2ui-surface .lp-carousel-item > .lp-stack > .lp-card:only-child { flex: 1 1 auto; align-content: start; }
+.a2ui-surface .lp-carousel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.a2ui-surface .lp-carousel-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: var(--lp-min-touch, 44px);
+  height: var(--lp-min-touch, 44px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink);
+}
+/* A 32 px disc inside the 44 px target, as Compose and SwiftUI draw it. */
+.a2ui-surface .lp-carousel-arrow-disc {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+}
+.a2ui-surface .lp-carousel-arrow:disabled { opacity: 0.35; }
+.a2ui-surface .lp-carousel-count { margin: 0 8px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Composed list rows (a ui-list row whose template is not lp.list-row); see
+   docs/architecture/renderer-visual-contract.md. Nothing here applies outside such a row. */
+/* In a horizontal row that holds text, the text side shares the spare width and wraps; chips,
+   figures, buttons and images keep their own width on one line and follow the row's alignment. */
+.a2ui-surface .lp-stack[data-row-split="true"] { flex-wrap: wrap; }
+.a2ui-surface .lp-stack[data-row-split="true"] > * { flex: none; min-width: auto; }
+/* The text side never gets narrower than its longest word: when the fixed parts and the
+   longest words do not fit on one line, the fixed parts move to the next line instead. A word
+   wider than the whole row is the exception: the automatic minimum width is capped at the row
+   width, so that word breaks instead of pushing the text out of the card. */
+.a2ui-surface .lp-stack[data-row-split="true"] > :is(.lp-stack, .lp-body, .lp-caption, .lp-heading, .lp-title, .lp-display, .lp-headline, .lp-meta-row, .lp-kicker, .lp-progress-meter) {
+  flex: 1 1 0;
+  min-width: auto;
+  max-width: 100%;
+}
+.a2ui-surface .lp-stack[data-row-split="true"] > .lp-chip { align-self: auto; white-space: nowrap; overflow-wrap: normal; }
+.a2ui-surface .lp-stack[data-row-split="true"] > .lp-stat strong { white-space: nowrap; }
+/* R2b: a row of text parts alone wraps like text; each part keeps its natural width. */
+.a2ui-surface .lp-stack[data-row-flow="true"] { flex-wrap: wrap; }
+.a2ui-surface .lp-stack[data-row-flow="true"] > * { flex: 0 1 auto; max-width: 100%; }
+/* In a composed row, text breaks inside a word only when the word alone is wider than the
+   whole line, so a column is never squeezed below its longest word. */
+.a2ui-surface .lp-stack[data-composed-row="true"] :is(.lp-display, .lp-title, .lp-heading, .lp-body, .lp-caption, .lp-kicker, .lp-meta) {
+  overflow-wrap: break-word;
+}
+/* R8: in a title row (the item's title beside a stat), the stat is one line at the title's size:
+   value and unit, then its label, on a shared baseline. It wraps rather than clips. */
+.a2ui-surface .lp-stack[data-title-row="true"] > .lp-stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 0;
+}
+.a2ui-surface .lp-stack[data-title-row="true"] > .lp-stat > p { margin: 0; }
+.a2ui-surface .lp-stack[data-title-row="true"] > .lp-stat strong { font: var(--heading); white-space: nowrap; }
+/* An image beside other parts of a composed row is a 56 px square thumbnail. */
+.a2ui-surface .lp-stack[data-composed-row="true"][data-axis="horizontal"] > :is(.lp-media, .lp-figure) {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+.a2ui-surface .lp-stack[data-composed-row="true"][data-axis="horizontal"] > .lp-media,
+.a2ui-surface .lp-stack[data-composed-row="true"][data-axis="horizontal"] > .lp-figure > .lp-media {
+  width: 56px;
+  height: 56px;
+  aspect-ratio: 1 / 1 !important;
+}
+.a2ui-surface .lp-stack[data-composed-row="true"][data-axis="horizontal"] > .lp-figure > figcaption,
+.a2ui-surface .lp-stack[data-composed-row="true"][data-axis="horizontal"] .lp-media-alt { display: none; }
+/* R7: a tappable composed row is one button; a chevron at its trailing edge, a spinner while its
+   action runs (dimmed, as a running list row is), and a visible focus ring. */
+.a2ui-surface [data-row-tap="true"] {
+  position: relative;
+  padding-right: 28px;
+  cursor: pointer;
+}
+.a2ui-surface .lp-card[data-row-tap="true"][data-padding] { padding-right: 40px; }
+.a2ui-surface [data-row-tap="true"][aria-disabled="true"] { cursor: default; }
+.a2ui-surface [data-row-tap="true"][aria-busy="true"] { opacity: .6; }
+.a2ui-surface [data-row-tap="true"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-card);
+}
+.a2ui-surface .lp-row-tap-trailing {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: inline-flex;
+  transform: translateY(-50%);
+  color: var(--ink-3, var(--ink-2));
+}
+.a2ui-surface .lp-card[data-row-tap="true"] > .lp-row-tap-trailing { right: 14px; }
+.a2ui-surface [data-row-tap="true"][aria-busy="true"] .lp-row-tap-trailing svg { animation: lp-row-tap-spin 1s linear infinite; }
+@keyframes lp-row-tap-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .a2ui-surface [data-row-tap="true"][aria-busy="true"] .lp-row-tap-trailing svg { animation: none; }
+}
+/* Plain composed rows are separated like list rows, unless the surface turns item dividers off. */
+.a2ui-surface .lp-stack[data-row-dividers="true"] > .lp-stack:not(:last-child) {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.a2ui-surface .lp-avatar {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.a2ui-surface .lp-avatar-fallback { display: inline-flex; align-items: center; justify-content: center; background: var(--surface-2); }
+.a2ui-surface .lp-stat { display: grid; gap: 4px; }
+.a2ui-surface .lp-stat strong { font: var(--stat); }
+.a2ui-surface .lp-progress-meter { display: grid; gap: 8px; min-width: 0; }
+.a2ui-surface .lp-progress-meter.compact { gap: 6px; }
+.a2ui-surface .lp-progress-meter-head { display: flex; gap: 8px; align-items: baseline; }
+.a2ui-surface .lp-progress-meter-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.a2ui-surface .lp-progress-meter-value { flex: none; margin-inline-start: auto; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.a2ui-surface .lp-progress-meter-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.a2ui-surface .lp-progress-meter-row .lp-progress-meter-track { flex: 1 1 auto; min-width: 0; }
+/* compact reserves the width of "100%" so stacked rows keep equal tracks and one value column. */
+.a2ui-surface .lp-progress-meter.compact .lp-progress-meter-value { display: inline-grid; justify-items: end; }
+.a2ui-surface .lp-progress-meter.compact .lp-progress-meter-value::before { content: "100%"; visibility: hidden; grid-area: 1 / 1; }
+.a2ui-surface .lp-progress-meter.compact .lp-progress-meter-value > span { grid-area: 1 / 1; }
+.a2ui-surface .lp-progress-meter-track { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: var(--surface-2); }
+.a2ui-surface .lp-progress-meter-track i { display: block; height: 100%; background: var(--accent); }
+.a2ui-surface .lp-rule { height: 1px; margin: 0; border: 0; background: var(--hairline); }
+.a2ui-surface .lp-rule.strong { height: 2px; background: var(--ink); }
+
+.a2ui-surface .lp-field { display: grid; gap: 6px; min-width: 0; }
+.a2ui-surface .lp-field-label { color: var(--ink); font-weight: 600; }
+.a2ui-surface .lp-field-shell {
+  display: flex;
+  min-height: var(--lp-min-touch, 44px);
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+}
+.a2ui-surface .lp-field-shell:focus-within { border-color: var(--accent); }
+.a2ui-surface .lp-field-shell > :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+}
+.a2ui-surface .lp-field-shell textarea { min-height: 88px; padding: 10px 0; resize: vertical; }
+.a2ui-surface .lp-field-shell select { appearance: auto; }
+@media (max-width: 600px), (pointer: coarse) {
+  .a2ui-surface .lp-field .lp-field-shell > :is(input, select):enabled {
+    min-height: max(var(--lp-min-touch, 44px), calc(var(--size-control, 46px) - 2px));
+    font-size: max(16px, 1em);
+  }
+}
+/* Shows or hides a password; it sits inside the field, at the end. */
+.a2ui-surface .lp-field-reveal {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-inline-end: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.a2ui-surface .lp-field-reveal:hover:enabled { color: var(--ink); }
+.a2ui-surface .lp-field-reveal:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.a2ui-surface .lp-field-reveal:disabled { cursor: default; opacity: 0.5; }
+@media (max-width: 600px), (pointer: coarse) {
+  .a2ui-surface .lp-field-reveal { width: 44px; height: 44px; margin-inline-end: -12px; }
+}
+.a2ui-surface .lp-field[data-invalid="true"] .lp-field-shell { border-color: var(--tone-danger-border); }
+.a2ui-surface .lp-field-hint { color: var(--muted); font: var(--caption); }
+.a2ui-surface .lp-field-error { color: var(--tone-danger-text); font: var(--caption); }
+.a2ui-surface .lp-draft-status { display: grid; justify-items: start; gap: 8px; margin-bottom: 16px; }
+/* Read by assistive technology only. */
+.a2ui-surface .lp-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
+}
+.a2ui-surface .lp-check-field,
+.a2ui-surface .lp-choice-group { margin: 0; padding: 0; border: 0; }
+.a2ui-surface .lp-check-option {
+  display: flex;
+  min-height: var(--lp-min-touch, 44px);
+  align-items: center;
+  gap: 10px;
+}
+.a2ui-surface .lp-check-option input { width: 20px; min-height: 20px; height: 20px; flex: none; margin: 0; padding: 0; accent-color: var(--accent); }
+.a2ui-surface .lp-check-option label { display: block; min-width: 0; padding: 10px 0; color: var(--ink); overflow-wrap: anywhere; }
+.a2ui-surface .lp-check-option[data-line-through="true"] label { text-decoration: line-through; color: var(--muted); }
+.a2ui-surface .lp-choice-options { display: grid; gap: 2px; }
+.a2ui-surface .lp-slider-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.a2ui-surface .lp-slider-label-row output { color: var(--ink-2); font: var(--meta); font-variant-numeric: tabular-nums; }
+.a2ui-surface .lp-slider { width: 100%; min-height: var(--lp-min-touch, 44px); margin: 0; padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
+.a2ui-surface .lp-slider-marks { position: relative; margin-top: -6px; }
+.a2ui-surface .lp-slider-mark-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-start;
+}
+.a2ui-surface .lp-slider-mark-probe-item {
+  flex: none;
+  font: var(--caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.a2ui-surface .lp-slider-mark-ticks { position: relative; height: 4px; }
+.a2ui-surface .lp-slider-mark-tick {
+  position: absolute;
+  top: 0;
+  left: calc(9px + (100% - 18px) * var(--lp-mark-ratio, 0));
+  display: block;
+  width: 1px;
+  height: 4px;
+  background: var(--hairline);
+  transform: translateX(-50%);
+}
+.a2ui-surface .lp-slider-mark-tick[data-active="true"] { background: var(--ink); }
+.a2ui-surface .lp-slider-mark-labels { position: relative; min-height: 16px; margin-top: 2px; }
+.a2ui-surface .lp-slider-mark-label {
+  position: absolute;
+  top: 0;
+  left: calc(9px + (100% - 18px) * var(--lp-mark-ratio, 0));
+  transform: translateX(-50%);
+  color: var(--muted);
+  font: var(--caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.a2ui-surface .lp-slider-mark-label[data-edge="start"] { left: 0; transform: none; }
+.a2ui-surface .lp-slider-mark-label[data-edge="end"] { left: 100%; transform: translateX(-100%); }
+.a2ui-surface .lp-slider-mark-label[data-placed="true"] { transform: none; }
+.a2ui-surface .lp-slider-mark-label[data-active="true"] { color: var(--ink); font-weight: 600; }
+.a2ui-surface .lp-form,
+.a2ui-surface .lp-form-fields { display: grid; gap: 16px; min-width: 0; }
+.a2ui-surface .lp-form-fields { margin: 0; padding: 0; border: 0; }
+.a2ui-surface .lp-form-fields > .lp-btn { justify-self: start; }
+.a2ui-surface .lp-form-progress { margin: 0; color: var(--muted); font: var(--caption); font-variant-numeric: tabular-nums; }
+.a2ui-surface .lp-form-progress[data-complete="true"] { color: var(--tone-success-text); }
+/* Required fields are missing: the submit stays a working button, drawn quieter until they are done. */
+.a2ui-surface .lp-form-fields > .lp-btn[data-incomplete="true"] { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); }
+.a2ui-surface .lp-tabs { display: grid; gap: 16px; min-width: 0; }
+/* Neutral tabs follow Geist: text tabs, a 2px ink underline, and one hairline under the row.
+   Compose and SwiftUI draw the same metrics. Lines are inset shadows so Host button styles
+   (radius, borders) cannot bend them. */
+.a2ui-surface .lp-tab-list {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: inset 0 -1px 0 var(--hairline);
+}
+.a2ui-surface .lp-tab-list::-webkit-scrollbar { display: none; }
+.a2ui-surface .lp-tab {
+  flex: 0 0 auto;
+  min-width: var(--lp-min-touch, 44px);
+  min-height: max(48px, var(--lp-min-touch, 44px));
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-2);
+  font: 400 calc(14px * var(--lp-text-zoom, 1))/calc(20px * var(--lp-text-zoom, 1)) var(--font-sans);
+  white-space: nowrap;
+}
+.a2ui-surface .lp-tab:hover { color: var(--ink); }
+.a2ui-surface .lp-tab[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.a2ui-surface .lp-tab:focus-visible { outline-offset: -3px; }
+.a2ui-surface .lp-tab-panel { min-width: 0; }
+.a2ui-surface .lp-tab-panel[hidden] { display: none; }
+
+/* Explicit segmented variant for tabs and single-choice segmented controls (works in neutral and themed surfaces). */
+.a2ui-surface .lp-tabs[data-variant="segmented"] .lp-tab-list,
+.a2ui-surface .lp-choice-group[data-variant="segmented"] .lp-segmented-options {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: var(--control-tab-gap, 2px);
+  padding: var(--control-tab-track-padding, 3px);
+  border-radius: var(--control-tab-radius, 10px);
+  background: var(--control-tab-surface, color-mix(in srgb, var(--ink) 7%, transparent));
+  box-shadow: none;
+}
+.a2ui-surface .lp-choice-group[data-variant="segmented"] .lp-segmented-options::-webkit-scrollbar { display: none; }
+.a2ui-surface .lp-tabs[data-variant="segmented"] .lp-tab,
+.a2ui-surface .lp-choice-group[data-variant="segmented"] .lp-segmented-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: var(--lp-min-touch, 44px);
+  min-height: calc(max(44px, var(--lp-min-touch, 44px)) - 2 * var(--control-tab-track-padding, 3px));
+  padding: 0 var(--control-tab-padding-x, 14px);
+  border: 0;
+  border-radius: var(--control-tab-segment-radius, 7px);
+  background: transparent;
+  box-shadow: none;
+  color: var(--control-tab-text, var(--ink-2));
+  font: 500 calc(14px * var(--lp-text-zoom, 1))/calc(20px * var(--lp-text-zoom, 1)) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.a2ui-surface .lp-tabs[data-variant="segmented"] .lp-tab[aria-selected="true"],
+.a2ui-surface .lp-choice-group[data-variant="segmented"] .lp-segmented-option[data-selected="true"] {
+  background: var(--control-tab-active-surface, var(--surface));
+  box-shadow: var(--control-tab-shadow, 0 0 0 1px var(--hairline), 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent));
+  color: var(--control-tab-active-text, var(--ink));
+  font-weight: 600;
+}
+.a2ui-surface .lp-tabs[data-variant="segmented"] .lp-tab:disabled,
+.a2ui-surface .lp-choice-group[data-variant="segmented"] .lp-segmented-option[data-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.a2ui-surface .lp-choice-group[data-variant="segmented"] .lp-segmented-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
+.a2ui-surface .lp-choice-group[data-variant="segmented"] .lp-segmented-option:has(.lp-segmented-input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Anchored popover: dismissible panel with focus return to trigger. */
+.a2ui-surface .lp-popover {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.a2ui-surface .lp-popover-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.a2ui-surface .lp-popover-trigger[data-variant="outline"] {
+  background: var(--surface, var(--bg));
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  box-shadow: none;
+}
+.a2ui-surface .lp-popover-trigger[data-variant="outline"]:hover:not(:disabled) {
+  background: var(--surface-subtle, rgba(0, 0, 0, 0.04));
+}
+.a2ui-surface .lp-popover-trigger[data-variant="outline"][data-intent="accent"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.a2ui-surface .lp-popover-trigger[data-variant="soft"] {
+  background: var(--surface-subtle, rgba(0, 0, 0, 0.06));
+  color: var(--ink);
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+.a2ui-surface .lp-popover-trigger[data-variant="soft"][data-intent="accent"] {
+  color: var(--accent);
+}
+.a2ui-surface .lp-popover-trigger[data-variant="ghost"] {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  box-shadow: none;
+}
+.a2ui-surface .lp-popover-trigger[data-variant="ghost"][data-intent="accent"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.a2ui-surface .lp-popover-trigger[data-intent="danger"] {
+  background: transparent;
+  color: var(--tone-danger-text);
+  border: 1px solid var(--tone-danger-border);
+  box-shadow: none;
+}
+.a2ui-surface .lp-popover-trigger[data-intent="danger"]:hover:not(:disabled) {
+  background: var(--tone-danger-hover-bg);
+}
+.a2ui-surface .lp-popover-trigger[data-size="sm"] {
+  min-height: 36px;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.a2ui-surface .lp-popover-trigger[data-size="lg"] {
+  min-height: 48px;
+  padding: 13px 20px;
+  font-size: 15px;
+}
+.a2ui-surface .lp-popover-trigger-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.a2ui-surface .lp-popover-trigger-body > .lp-rich-text,
+.a2ui-surface .lp-popover-trigger-body > .lp-body {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
+.a2ui-surface .lp-popover-panel {
+  position: absolute;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 220px;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  padding: 12px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card, 12px);
+  background: var(--surface, var(--bg));
+  color: var(--ink);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 14%, transparent), 0 2px 6px color-mix(in srgb, var(--ink) 6%, transparent);
+  outline: none;
+}
+.a2ui-surface .lp-popover-panel[data-placement="bottom"] { top: calc(100% + 8px); left: 0; }
+.a2ui-surface .lp-popover-panel[data-placement="top"] { bottom: calc(100% + 8px); left: 0; }
+.a2ui-surface .lp-popover-panel[data-placement="start"] { top: 0; right: calc(100% + 8px); }
+.a2ui-surface .lp-popover-panel[data-placement="end"] { top: 0; left: calc(100% + 8px); }
+.a2ui-surface .lp-popover-panel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.a2ui-surface .lp-popover-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.a2ui-surface .lp-popover-title {
+  font: 600 calc(13px * var(--lp-text-zoom, 1))/calc(18px * var(--lp-text-zoom, 1)) var(--font-sans);
+  color: var(--ink);
+}
+.a2ui-surface .lp-popover-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  margin: -4px -6px -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.a2ui-surface .lp-popover-close:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.a2ui-surface .lp-popover-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.a2ui-surface .lp-popover-body {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.a2ui-surface .a2ui-surface-notice,
+.a2ui-surface .a2ui-empty,
+.a2ui-surface .a2ui-unsupported { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--hairline); border-radius: 8px; }
+.a2ui-surface .a2ui-unsupported-data { display: grid; gap: 8px; overflow-wrap: anywhere; }
+.a2ui-surface .a2ui-unsupported-data div { display: grid; grid-template-columns: minmax(90px, auto) 1fr; gap: 12px; }
+.a2ui-surface .a2ui-degraded-container,
+.a2ui-surface .a2ui-flow-page,
+.a2ui-surface .a2ui-flow-slot { display: grid; gap: 16px; min-width: 0; }
+.a2ui-surface .a2ui-flow-grid { display: grid; grid-template-columns: 1fr; gap: 16px; min-width: 0; }
+
+.a2ui-surface .a2ui-print-page { position: relative; max-width: 100%; overflow: hidden; background: var(--bg); }
+.a2ui-surface .a2ui-print-textarea,
+.a2ui-surface .a2ui-print-slot { position: absolute; min-width: 0; min-height: 0; overflow: hidden; }
+.a2ui-surface .a2ui-print-grid { position: absolute; inset: 0; }
+.a2ui-surface .a2ui-print-sized { min-width: 0; min-height: 0; overflow: hidden; }
+.a2ui-surface .a2ui-print-slot[data-overset="true"] { outline: 2px solid var(--tone-danger-text); outline-offset: -2px; }
+.a2ui-surface .a2ui-print-unplaced { position: absolute; inset: auto 8px 8px; max-height: 35%; overflow: auto; padding: 8px; background: var(--tone-danger-bg); }
+.a2ui-surface .a2ui-print-fit-summary { position: absolute; top: 8px; right: 8px; padding: 4px 7px; background: var(--tone-danger-bg); color: var(--tone-danger-fg); font: var(--caption); }
+
+.a2ui-page-frame { display: grid; gap: 8px; width: 100%; min-width: 0; }
+.a2ui-page { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--hairline, #c9c9cd); background: var(--bg, #fff); }
+.a2ui-page-clip { position: absolute; inset: 0; overflow: hidden; }
+.a2ui-page-scroll { position: absolute; inset: 0; overflow-y: auto; }
+.a2ui-page-overflow-badge { position: absolute; right: 8px; bottom: 8px; padding: 4px 7px; background: #fff0ee; color: #8f1b13; font: 500 12px/1.35 system-ui; }
+.a2ui-page-caption { color: var(--muted, #65656c); font: 500 12px/1.35 system-ui; }
+
+@container (max-width: 340px) {
+  .a2ui-surface .lp-action-row .lp-btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a2ui-surface *,
+  .a2ui-surface *::before,
+  .a2ui-surface *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* Action feedback keeps business labels and unrelated controls intact. */
+.lp-action-feedback { margin-block: 0.5rem; overflow-wrap: anywhere; }
+.lp-action-feedback > p { margin-block: 0.35rem; }
+.lp-action-feedback .lp-btn { min-height: var(--lp-min-touch, 44px); }
+
+/* Whole-answer blocks (contracts/fixtures/renderer/answer-blocks.json). */
+.a2ui-surface .lp-rich-text { margin: 0; overflow-wrap: anywhere; }
+.a2ui-surface .lp-rich-text :is(strong) { font-weight: 650; color: inherit; }
+/* Inline code gets a background and no side padding, the same as Compose and SwiftUI. */
+.a2ui-surface .lp-inline-code { font: inherit; font-family: var(--font-mono); font-size: 1em; color: inherit; background: var(--surface-2); border-radius: 3px; }
+.a2ui-surface .lp-answer-link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.a2ui-surface button.lp-answer-link { display: inline; padding: 0; border: 0; background: none; font: inherit; text-align: inherit; }
+.a2ui-surface .lp-answer-link[aria-disabled="true"], .a2ui-surface .lp-answer-link[data-pending-link="true"] { cursor: default; }
+.a2ui-surface .lp-answer-link[aria-busy="true"] { opacity: 0.6; }
+.a2ui-surface .lp-answer-list { margin: 0; padding-inline-start: 1.5em; display: grid; gap: 6px; font: var(--body); color: var(--ink-2); }
+.a2ui-surface .lp-answer-list .lp-answer-list { margin-top: 6px; }
+.a2ui-surface .lp-answer-list-item { padding-inline-start: 2px; }
+.a2ui-surface .lp-answer-list-item > .lp-answer-list-item-body { display: grid; gap: 6px; min-width: 0; }
+.a2ui-surface .lp-answer-list-item[data-task="true"] { list-style: none; display: flex; gap: 8px; align-items: flex-start; margin-inline-start: -1.5em; }
+/* A read-only tick drawn the same way on every platform: an outlined box, filled when done. */
+.a2ui-surface .lp-task-mark { flex: none; display: inline-grid; place-items: center; width: 1.1em; height: 1.1em; margin-top: 0.2em; border: 1.5px solid var(--hairline); border-radius: 4px; box-sizing: border-box; }
+.a2ui-surface .lp-task-mark[data-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.a2ui-surface .lp-table-shell { overflow-x: auto; max-width: 100%; border: 1px solid var(--hairline); border-radius: var(--radius-card); background: var(--surface); }
+.a2ui-surface .lp-table { border-collapse: collapse; font: var(--body); color: var(--ink-2); }
+.a2ui-surface .lp-table :is(th, td) { padding-block: 8px; border-bottom: 1px solid var(--hairline); vertical-align: top; overflow-wrap: anywhere; }
+.a2ui-surface .lp-table th { font-weight: 600; color: var(--ink); background: var(--surface-2); }
+/* The last line of the table needs no rule: the cells that end on it, row-spanning ones included. */
+.a2ui-surface .lp-table [data-last-row="true"] { border-bottom: 0; }
+/* A section row titles the rows below it; footer rows sum up the table below a heavier rule. */
+.a2ui-surface .lp-table .lp-table-section th { background: transparent; }
+.a2ui-surface .lp-table .lp-table-footer :is(th, td) { font-weight: 600; color: var(--ink); }
+.a2ui-surface .lp-table tfoot tr:first-child :is(th, td) { border-top: 2px solid var(--hairline); }
+/* While measuring, every cell lays out on one line at its natural width. */
+.a2ui-surface .lp-table[data-measuring="true"] { table-layout: auto !important; width: max-content !important; }
+.a2ui-surface .lp-table[data-measuring="true"] .lp-table-cell-content { white-space: nowrap; display: inline-block; }
+.a2ui-surface .lp-code-block { margin: 0; border-radius: var(--radius-card); background: var(--surface-2); overflow: hidden; }
+.a2ui-surface .lp-code-header { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; font: var(--caption); color: var(--muted); }
+.a2ui-surface .lp-code-copy { display: inline-grid; place-items: center; color: var(--ink-2); background: none; border: 0; border-radius: 6px; padding: 4px; cursor: pointer; }
+.a2ui-surface .lp-code-body { margin: 0; padding: 0 12px 12px; overflow-x: auto; font-family: var(--font-mono); font-size: calc(13px * var(--lp-text-zoom, 1)); line-height: 1.55; color: var(--ink); white-space: pre; }
+/* Code colours reuse the style pack's text colours until style packs carry a code palette. */
+.a2ui-surface .lp-token-keyword { color: var(--accent); }
+.a2ui-surface .lp-token-comment { color: var(--muted); font-style: italic; }
+.a2ui-surface .lp-token-punctuation { color: var(--muted); }
+.a2ui-surface .lp-blockquote { margin: 0; padding-inline-start: 12px; border-inline-start: 3px solid var(--hairline); display: grid; gap: 8px; }
+.a2ui-surface .lp-math { overflow-x: auto; font: var(--body); color: var(--ink); background: var(--surface-2); border-radius: var(--radius-card); padding: 12px; }
+.a2ui-surface .lp-math code { font: inherit; font-family: var(--font-mono); color: inherit; }
+.a2ui-surface .lp-math[data-typeset] { overflow: visible; background: none; border-radius: 0; padding: 0.5em 0; text-align: center; line-height: normal; }
+.a2ui-surface .lp-math-formula { box-sizing: content-box; white-space: nowrap; }
+.a2ui-surface .lp-code-body code { font: inherit; color: inherit; }
+
+/* LP-MDX token props and inline Aegis placeholder. */
+.a2ui-surface :is(.lp-display, .lp-title, .lp-heading, .lp-body, .lp-caption)[data-tone="muted"] { color: var(--muted); }
+.a2ui-surface :is(.lp-display, .lp-title, .lp-heading, .lp-body, .lp-caption)[data-tone="accent"] { color: var(--accent); }
+.a2ui-surface :is(.lp-display, .lp-title, .lp-heading, .lp-body, .lp-caption)[data-tone="info"] { color: var(--tone-info-text); }
+.a2ui-surface :is(.lp-display, .lp-title, .lp-heading, .lp-body, .lp-caption)[data-tone="positive"] { color: var(--tone-success-text); }
+.a2ui-surface :is(.lp-display, .lp-title, .lp-heading, .lp-body, .lp-caption)[data-tone="warning"] { color: var(--tone-warning-text); }
+.a2ui-surface :is(.lp-display, .lp-title, .lp-heading, .lp-body, .lp-caption)[data-tone="danger"] { color: var(--tone-danger-text); }
+.a2ui-surface :is(.lp-display, .lp-title, .lp-heading, .lp-body, .lp-caption)[data-align="center"] { text-align: center; }
+.a2ui-surface :is(.lp-display, .lp-title, .lp-heading, .lp-body, .lp-caption)[data-align="end"] { text-align: end; }
+
+.a2ui-surface .lp-stack[data-padding="none"] { padding: 0; }
+.a2ui-surface .lp-stack[data-padding="sm"] { padding: 8px; }
+.a2ui-surface .lp-stack[data-padding="md"] { padding: 12px; }
+.a2ui-surface .lp-stack[data-padding="lg"] { padding: 16px; }
+.a2ui-surface .lp-stack[data-background="surface"] { background: var(--surface); }
+.a2ui-surface .lp-stack[data-background="muted"] { background: var(--surface-2); }
+.a2ui-surface .lp-stack[data-background="accent"] { background: var(--accent-soft); }
+.a2ui-surface .lp-stack[data-background="info"] { background: var(--tone-info-surface); }
+.a2ui-surface .lp-stack[data-background="positive"] { background: var(--tone-success-surface); }
+.a2ui-surface .lp-stack[data-background="warning"] { background: var(--tone-warning-surface); }
+.a2ui-surface .lp-stack[data-background="danger"] { background: var(--tone-danger-surface); }
+.a2ui-surface .lp-stack[data-border="subtle"] { border: 1px solid var(--hairline); }
+.a2ui-surface .lp-stack[data-border="strong"] { border: 1.5px solid var(--ink); }
+.a2ui-surface .lp-stack[data-radius="none"], .a2ui-surface .lp-card[data-radius="none"] { border-radius: 0; }
+.a2ui-surface .lp-stack[data-radius="sm"], .a2ui-surface .lp-card[data-radius="sm"] { border-radius: 6px; }
+.a2ui-surface .lp-stack[data-radius="md"], .a2ui-surface .lp-card[data-radius="md"] { border-radius: 8px; }
+.a2ui-surface .lp-stack[data-radius="lg"], .a2ui-surface .lp-card[data-radius="lg"] { border-radius: 12px; }
+.a2ui-surface .lp-stack[data-radius="full"], .a2ui-surface .lp-card[data-radius="full"] { border-radius: 999px; }
+
+.a2ui-surface .lp-card[data-variant="flat"] { border-color: transparent; box-shadow: none; }
+.a2ui-surface .lp-card[data-variant="outline"] { box-shadow: none; }
+.a2ui-surface .lp-card[data-variant="elevated"] { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); }
+
+.a2ui-surface .lp-chip[data-size="sm"] { padding: 3px 7px; font-size: 11px; }
+.a2ui-surface .lp-chip[data-variant="outline"] { background: transparent; }
+.a2ui-surface .lp-chip[data-variant="solid"] { background: var(--ink); color: var(--bg); border-color: transparent; }
+.a2ui-surface .lp-chip.accent[data-variant="solid"] { background: var(--accent); color: var(--accent-ink); }
+.a2ui-surface .lp-chip.info[data-variant="solid"] { background: var(--tone-info-fg); color: #ffffff; }
+.a2ui-surface .lp-chip.positive[data-variant="solid"] { background: var(--tone-success-fg); color: #ffffff; }
+.a2ui-surface .lp-chip.warning[data-variant="solid"] { background: var(--tone-warning-fg); color: #ffffff; }
+.a2ui-surface .lp-chip.danger[data-variant="solid"] { background: var(--tone-danger-fg); color: #ffffff; }
+
+.a2ui-surface .lp-btn[data-size="sm"] { min-height: 36px; padding: 7px 12px; font-size: 13px; }
+.a2ui-surface .lp-btn[data-size="lg"] { min-height: 48px; padding: 13px 20px; font-size: 15px; }
+.a2ui-surface .lp-btn[data-full-width="true"] { width: 100%; }
+
+.a2ui-surface .lp-rule[data-spacing="sm"] { margin-block: 4px; }
+.a2ui-surface .lp-rule[data-spacing="md"] { margin-block: 12px; }
+.a2ui-surface .lp-rule[data-spacing="lg"] { margin-block: 20px; }
+
+.a2ui-surface .lp-aegis-block-placeholder {
+  padding: 12px 14px;
+  border: 1px dashed var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  color: var(--muted);
+  font: var(--caption);
+}
+
+
+.a2ui-surface .lp-aegis-block-frame[data-chrome="default"] {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  padding: 12px;
+}
+.a2ui-surface .lp-aegis-block-title {
+  font: var(--body);
+  font-weight: 600;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.a2ui-surface .lp-aegis-block-frame .lp-aegis-block-placeholder {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.a2ui-surface .lp-download { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.a2ui-surface .lp-download .lp-btn[aria-busy="true"] { cursor: progress; opacity: 0.72; }
+
+.a2ui-surface .lp-inline-popover-anchor {
+  position: relative;
+  display: inline-block;
+  vertical-align: baseline;
+}
+.a2ui-surface .lp-cite-pill,
+.a2ui-surface .lp-entity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: baseline;
+  white-space: nowrap;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  margin-inline: 2px;
+  padding: 1px 7px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 500 calc(12px * var(--lp-text-zoom, 1))/calc(18px * var(--lp-text-zoom, 1)) var(--font-sans);
+  cursor: pointer;
+  text-decoration: none;
+}
+.a2ui-surface .lp-entity-pill {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--hairline));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+  color: var(--accent);
+}
+.a2ui-surface .lp-cite-pill[data-streaming="true"],
+.a2ui-surface .lp-entity-pill[data-streaming="true"] {
+  cursor: default;
+  opacity: 0.75;
+}
+.a2ui-surface .lp-cite-pill:hover:not([data-streaming="true"]),
+.a2ui-surface .lp-entity-pill:hover:not([data-streaming="true"]) {
+  border-color: var(--accent);
+}
+.a2ui-surface .lp-cite-pill:focus-visible,
+.a2ui-surface .lp-entity-pill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.a2ui-surface .lp-cite-favicon,
+.a2ui-surface .lp-source-favicon {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  min-height: 14px;
+  max-width: 14px;
+  max-height: 14px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.a2ui-surface .lp-source-favicon {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  max-width: 18px;
+  max-height: 18px;
+  margin-top: 2px;
+}
+.a2ui-surface .lp-cite-initial,
+.a2ui-surface .lp-source-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--ink);
+  font: 600 9px/1 var(--font-sans);
+}
+.a2ui-surface .lp-source-initial {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+.a2ui-surface .lp-cite-pill[data-source-kind="code"] .lp-cite-label {
+  font-family: var(--font-mono);
+  font-size: calc(11.5px * var(--lp-text-zoom, 1));
+}
+.a2ui-surface .lp-cite-kind-icon,
+.a2ui-surface .lp-source-kind-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--ink-2);
+}
+.a2ui-surface .lp-cite-kind-icon {
+  width: 14px;
+  height: 14px;
+}
+.a2ui-surface .lp-cite-kind-icon svg {
+  width: 13px;
+  height: 13px;
+}
+.a2ui-surface .lp-source-kind-icon {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.a2ui-surface .lp-source-kind-icon svg {
+  width: 15px;
+  height: 15px;
+}
+.a2ui-surface .lp-source-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.a2ui-surface button.lp-source-row {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+}
+.a2ui-surface a.lp-source-row:hover .lp-heading,
+.a2ui-surface button.lp-source-row:hover .lp-heading {
+  text-decoration: underline;
+}
+.a2ui-surface .lp-source-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.a2ui-surface .lp-inline-popover-panel {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 240px;
+  width: min(300px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  padding: 12px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card, 12px);
+  background: var(--surface, var(--bg));
+  color: var(--ink);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 14%, transparent), 0 2px 6px color-mix(in srgb, var(--ink) 6%, transparent);
+  outline: none;
+  text-align: start;
+}
+.a2ui-surface .lp-inline-popover-panel[data-source-kind="code"] {
+  width: min(380px, calc(100vw - 16px));
+}
+.a2ui-surface .lp-inline-popover-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.a2ui-surface .lp-inline-popover-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.a2ui-surface .lp-inline-popover-site,
+.a2ui-surface .lp-entity-card-category {
+  font: 600 calc(11px * var(--lp-text-zoom, 1))/calc(16px * var(--lp-text-zoom, 1)) var(--font-sans);
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.a2ui-surface .lp-inline-popover-panel[data-source-kind="code"] .lp-inline-popover-site {
+  font-family: var(--font-mono);
+}
+.a2ui-surface .lp-cite-file-path {
+  font: 400 calc(11.5px * var(--lp-text-zoom, 1))/calc(16px * var(--lp-text-zoom, 1)) var(--font-mono);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.a2ui-surface .lp-cite-code-preview {
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--surface-2);
+  overflow-x: auto;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.a2ui-surface .lp-cite-code-pre {
+  margin: 0;
+  padding: 6px 0;
+  font: 400 calc(11.5px * var(--lp-text-zoom, 1))/calc(18px * var(--lp-text-zoom, 1)) var(--font-mono);
+  color: var(--ink);
+  min-width: max-content;
+}
+.a2ui-surface .lp-cite-code-line {
+  display: flex;
+  align-items: baseline;
+  padding: 0 10px 0 8px;
+  border-left: 2px solid transparent;
+}
+.a2ui-surface .lp-cite-code-line[data-highlighted="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-left-color: var(--accent);
+}
+.a2ui-surface .lp-cite-code-gutter {
+  flex: 0 0 auto;
+  min-width: 28px;
+  padding-right: 10px;
+  text-align: right;
+  color: var(--ink-2);
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.a2ui-surface .lp-cite-code-text {
+  white-space: pre;
+}
+.a2ui-surface .lp-inline-popover-open {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font: 600 calc(12px * var(--lp-text-zoom, 1))/calc(16px * var(--lp-text-zoom, 1)) var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.a2ui-surface .lp-inline-popover-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  margin: -4px -6px -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.a2ui-surface .lp-inline-popover-close:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+}
+.a2ui-surface .lp-inline-popover-body {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.a2ui-surface .lp-inline-popover-title {
+  font: 600 calc(14px * var(--lp-text-zoom, 1))/calc(20px * var(--lp-text-zoom, 1)) var(--font-sans);
+  color: var(--ink);
+}
+.a2ui-surface .lp-inline-popover-excerpt {
+  margin: 0;
+  font: 400 calc(13px * var(--lp-text-zoom, 1))/calc(18px * var(--lp-text-zoom, 1)) var(--font-sans);
+  color: var(--ink-2);
+}
+.a2ui-surface .lp-inline-popover-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+.a2ui-surface .lp-inline-popover-open:hover {
+  border-color: var(--accent);
+}
+.a2ui-surface .lp-entity-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.a2ui-surface .lp-entity-card-image,
+.a2ui-surface .lp-entity-card-initial {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  max-width: 36px;
+  max-height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.a2ui-surface .lp-entity-card-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+  color: var(--accent);
+  font: 600 15px/1 var(--font-sans);
+}
+.a2ui-surface .lp-entity-card-titles {
+  min-width: 0;
+}
+.a2ui-surface .lp-entity-card-subtitle {
+  font: 400 calc(12px * var(--lp-text-zoom, 1))/calc(16px * var(--lp-text-zoom, 1)) var(--font-sans);
+  color: var(--ink-2);
+}
+.a2ui-surface .lp-entity-card-fields {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+.a2ui-surface .lp-entity-card-field {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font: 400 calc(12px * var(--lp-text-zoom, 1))/calc(16px * var(--lp-text-zoom, 1)) var(--font-sans);
+}
+.a2ui-surface .lp-entity-card-field dt {
+  color: var(--ink-2);
+}
+.a2ui-surface .lp-entity-card-field dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 500;
+  text-align: end;
+}
+
+/* LPMap_Default: day-grouped numbered place list and optional Host map adapter. */
+.a2ui-surface .lp-map {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.a2ui-surface .lp-map-title {
+  margin: 0;
+  font: var(--heading);
+  color: var(--ink);
+}
+.a2ui-surface .lp-map-adapter {
+  border-radius: calc(var(--radius-card) - 2px);
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  background: var(--surface-2);
+}
+.a2ui-surface .lp-map-groups {
+  display: grid;
+  gap: 12px;
+}
+.a2ui-surface .lp-map-group {
+  display: grid;
+  gap: 6px;
+}
+.a2ui-surface .lp-map-day {
+  margin: 0;
+  font: var(--caption);
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.a2ui-surface .lp-map-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.a2ui-surface .lp-map-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--surface);
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.a2ui-surface .lp-map-item[data-selected="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.a2ui-surface .lp-map-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.a2ui-surface .lp-map-row:disabled {
+  cursor: default;
+}
+.a2ui-surface .lp-map-index {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  margin-top: 1px;
+}
+.a2ui-surface .lp-map-item[data-selected="true"] .lp-map-index {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.a2ui-surface .lp-map-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.a2ui-surface .lp-map-name {
+  font: var(--body);
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.a2ui-surface .lp-map-address {
+  font: var(--caption);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.a2ui-surface .lp-map-open {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-end: 10px;
+  padding: 6px 10px;
+  min-height: 32px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--accent);
+  font: var(--caption);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.a2ui-surface .lp-map-open:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.a2ui-surface .lp-map-caption {
+  margin: 0;
+  font: var(--caption);
+  color: var(--muted);
+}
+
+/* ---- pack-tokens.generated.css ---- */
+/* GENERATED FILE — do not edit by hand.
+   Source: ui-foundation/surface/contracts/catalog/generated/style-tokens.json
+   Generator: ui-foundation/surface/typescript/packages/renderer-web/scripts/generate-renderer-assets.mjs
+   Regenerate: corepack pnpm --filter @littlepress/renderer-web generate:assets
+
+   5 packs x light/dark, mirroring ui-foundation/surface/contracts/catalog/styles/.
+   `system` mode follows prefers-color-scheme; `light`/`dark` are explicit. */
+
+.a2ui-surface {
+  --sys-sans: system-ui, -apple-system, "PingFang SC", "Noto Sans SC", sans-serif;
+  --sys-serif: Georgia, "Songti SC", serif;
+  --sys-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --font-sans: var(--font-display);
+  --font-serif: var(--font-text);
+  --font-mono: var(--sys-mono);
+  --tone-info-fg: color-mix(in srgb, var(--extend-blue) 72%, var(--text));
+  --tone-info-bg: color-mix(in srgb, var(--extend-blue) 9%, var(--surface));
+  --tone-info-border: color-mix(in srgb, var(--extend-blue) 22%, transparent);
+  --tone-success-fg: color-mix(in srgb, var(--pass) 74%, var(--text));
+  --tone-success-bg: color-mix(in srgb, var(--pass) 9%, var(--surface));
+  --tone-success-border: color-mix(in srgb, var(--pass) 22%, transparent);
+  --tone-warning-fg: color-mix(in srgb, var(--caution) 76%, var(--text));
+  --tone-warning-bg: color-mix(in srgb, var(--caution) 10%, var(--surface));
+  --tone-warning-border: color-mix(in srgb, var(--caution) 24%, transparent);
+  --tone-danger-fg: color-mix(in srgb, var(--error) 72%, var(--text));
+  --tone-danger-bg: color-mix(in srgb, var(--error) 8%, var(--surface));
+  --tone-danger-border: color-mix(in srgb, var(--error) 20%, transparent);
+}
+
+/* ---- neutral — default unstyled wireframe ---- */
+.a2ui-surface[data-pack="neutral"] {
+  --font-display: var(--sys-sans);
+  --font-text: var(--sys-sans);
+  --alignment: start;
+  --background: #f4f4f5;
+  --surface: #ffffff;
+  --surface-variant: rgba(0,0,0,.043);
+  --surface-disabled: rgba(0,0,0,.075);
+  --text: rgba(0,0,0,.910);
+  --text-variant: rgba(0,0,0,.733);
+  --text-disabled: rgba(0,0,0,.459);
+  --text-reverse: rgba(255,255,255,.923);
+  --text-reverse-variant: rgba(255,255,255,.719);
+  --hover: rgba(0,0,0,.045);
+  --accent: #171717;
+  --accent-container: rgba(23,23,23,.06);
+  --outline: rgba(0,0,0,.106);
+  --pass: #2e7d4f;
+  --caution: #b45309;
+  --error: #d92d20;
+  --extend-blue: #3b6fd4;
+  --extend-red: #d64550;
+  --series-1: var(--accent);
+  --series-2: #0072f5;
+  --series-3: #c88200;
+  --series-4: #8e4ec6;
+  --bg: var(--background);
+  --surface-2: var(--surface-variant);
+  --ink: var(--text);
+  --ink-2: var(--text-variant);
+  --muted: var(--text-variant);
+  --hairline: var(--outline);
+  --accent-ink: var(--text-reverse);
+  --accent-soft: var(--accent-container);
+  --ok: var(--pass);
+  --warn: var(--caution);
+  --live: var(--error);
+  --team-a: var(--extend-red);
+  --team-b: var(--extend-blue);
+  --display: 500 32px/1.15 var(--font-display);
+  --headline: 500 26px/1.20 var(--font-display);
+  --title-large: 500 21px/1.28 var(--font-display);
+  --title-small: 500 18px/1.32 var(--font-display);
+  --body-large: 400 17px/1.50 var(--font-text);
+  --body-medium: 400 15px/1.50 var(--font-text);
+  --body-small: 400 13px/1.50 var(--font-text);
+  --label-large: 500 14px/1.20 var(--font-text);
+  --label-small: 500 12px/1.35 var(--font-text);
+  --dek-style: normal;
+  --overline-tracking: .12em;
+  --meta-tracking: .06em;
+  --title: var(--headline);
+  --heading: var(--title-small);
+  --dek: var(--body-large);
+  --body: var(--body-medium);
+  --caption: var(--label-small);
+  --overline: var(--label-small);
+  --meta: var(--label-small);
+  --stat: var(--display);
+  --btn: var(--label-large);
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --block-gap: 28px;
+  --size-control: 44px;
+  --size-row: 52px;
+  --size-avatar: 40px;
+  --size-icon: 24px;
+  --radius-control: 8px;
+  --radius-surface: 8px;
+  --radius-surface-lg: 12px;
+  --radius-pill: 999px;
+  --radius-card: var(--radius-surface-lg);
+  --radius-media: var(--radius-surface);
+  --radius-btn: var(--radius-control);
+  --shadow-card: none;
+}
+
+.a2ui-surface[data-pack="neutral"][data-mode="dark"] {
+  --accent: #ededed;
+  --accent-container: rgba(237,237,237,.08);
+  --background: #141414;
+  --extend-blue: #6f9be8;
+  --extend-red: #e0707a;
+  --hover: rgba(255,255,255,.06);
+  --outline: rgba(255,255,255,.123);
+  --series-1: var(--accent);
+  --series-2: #0072f5;
+  --series-3: #ffb224;
+  --series-4: #8e4ec6;
+  --surface: #1d1d1d;
+  --surface-disabled: rgba(255,255,255,.094);
+  --surface-variant: rgba(255,255,255,.077);
+  --text: rgba(255,255,255,.923);
+  --text-disabled: rgba(255,255,255,.447);
+  --text-reverse: rgba(0,0,0,.910);
+  --text-reverse-variant: rgba(0,0,0,.733);
+  --text-variant: rgba(255,255,255,.719);
+}
+
+@media (prefers-color-scheme: dark) {
+  .a2ui-surface[data-pack="neutral"][data-mode="system"] {
+    --accent: #ededed;
+    --accent-container: rgba(237,237,237,.08);
+    --background: #141414;
+    --extend-blue: #6f9be8;
+    --extend-red: #e0707a;
+    --hover: rgba(255,255,255,.06);
+    --outline: rgba(255,255,255,.123);
+    --series-1: var(--accent);
+    --series-2: #0072f5;
+    --series-3: #ffb224;
+    --series-4: #8e4ec6;
+    --surface: #1d1d1d;
+    --surface-disabled: rgba(255,255,255,.094);
+    --surface-variant: rgba(255,255,255,.077);
+    --text: rgba(255,255,255,.923);
+    --text-disabled: rgba(255,255,255,.447);
+    --text-reverse: rgba(0,0,0,.910);
+    --text-reverse-variant: rgba(0,0,0,.733);
+    --text-variant: rgba(255,255,255,.719);
+  }
+}
+
+/* ---- editorial — internal reference name; use a neutral public label (ADR 0004) ---- */
+.a2ui-surface[data-pack="editorial"] {
+  --font-display: 'Hanken Grotesk', var(--sys-sans);
+  --font-text: 'STIX Two Text', var(--sys-serif);
+  --alignment: center;
+  --background: #faf9f5;
+  --surface: rgba(255,255,255,.70);
+  --surface-variant: #e3dacc;
+  --surface-disabled: #e8e6dc;
+  --text: #141413;
+  --text-variant: #5e5d59;
+  --text-disabled: #b0aea5;
+  --text-reverse: #f5f4ef;
+  --text-reverse-variant: #c9c7bd;
+  --hover: rgba(20,20,19,.06);
+  --accent: #9a492e;
+  --accent-container: rgba(198,97,63,.12);
+  --outline: rgba(20,20,19,.10);
+  --pass: #788c5d;
+  --caution: #d4a27f;
+  --error: #e5484d;
+  --extend-blue: #6a9bcc;
+  --extend-red: #c46686;
+  --series-1: var(--accent);
+  --series-2: #6295c9;
+  --series-3: #788c5d;
+  --series-4: #c46686;
+  --bg: var(--background);
+  --surface-2: var(--surface-variant);
+  --ink: var(--text);
+  --ink-2: var(--text-variant);
+  --muted: var(--text-variant);
+  --hairline: var(--outline);
+  --accent-ink: var(--text-reverse);
+  --accent-soft: var(--accent-container);
+  --ok: var(--pass);
+  --warn: var(--caution);
+  --live: var(--error);
+  --team-a: var(--extend-red);
+  --team-b: var(--extend-blue);
+  --display: 700 40px/1.10 var(--font-display);
+  --headline: 700 32px/1.12 var(--font-display);
+  --title-large: 600 28px/1.20 var(--font-display);
+  --title-small: 600 22px/1.25 var(--font-display);
+  --body-large: 400 18px/1.45 var(--font-text);
+  --body-medium: 400 17px/1.75 var(--font-text);
+  --body-small: 400 15px/1.55 var(--font-display);
+  --label-large: 500 14px/1.20 var(--font-display);
+  --label-small: 400 12px/1.50 var(--font-display);
+  --dek-style: italic;
+  --overline-tracking: .12em;
+  --meta-tracking: .05em;
+  --title: var(--headline);
+  --heading: var(--title-small);
+  --dek: var(--body-large);
+  --body: var(--body-medium);
+  --caption: var(--label-small);
+  --overline: var(--label-small);
+  --meta: var(--label-small);
+  --stat: var(--display);
+  --btn: var(--label-large);
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --block-gap: 32px;
+  --size-control: 48px;
+  --size-row: 56px;
+  --size-avatar: 40px;
+  --size-icon: 24px;
+  --radius-control: 8px;
+  --radius-surface: 4px;
+  --radius-surface-lg: 16px;
+  --radius-pill: 999px;
+  --radius-card: var(--radius-surface-lg);
+  --radius-media: var(--radius-surface);
+  --radius-btn: var(--radius-control);
+  --shadow-card: 0 1px 2px rgba(31,30,27,.04);
+  --control-active: var(--accent);
+  --control-on-active: var(--text-reverse);
+  --control-stroke: var(--text-variant);
+  --control-tab-shadow: 0 0 0 1px rgba(11,11,11,.10), 0 1px 2px rgba(0,0,0,.05);
+  --control-corner: var(--radius-surface);
+  --control-fill: var(--surface);
+  --control-mark-radius: 4px;
+  --control-track-height: 4px;
+  --control-thumb-width: 18px;
+  --control-thumb-height: 18px;
+  --control-thumb-radius: 999px;
+  --control-tab-surface: rgba(11,11,11,.05);
+  --control-tab-active-surface: var(--surface);
+  --control-tab-radius: 8px;
+  --control-tab-indicator: transparent;
+  --control-tab-track-padding: 1px;
+  --control-tab-segment-radius: 7px;
+  --control-tab-text: var(--text-variant);
+  --control-tab-active-text: var(--text);
+  --control-tab-weight: 400;
+  --control-tab-active-weight: 400;
+  --control-tab-padding-x: 12px;
+  --control-tab-gap: 0px;
+  --control-tab-grow: 0;
+  --control-thumb-fill: var(--control-active);
+}
+
+.a2ui-surface[data-pack="editorial"][data-mode="dark"] {
+  --accent: #e49e87;
+  --accent-container: rgba(217,119,87,.16);
+  --background: #262624;
+  --control-tab-active-surface: color-mix(in srgb, var(--text) 14%, var(--surface));
+  --control-tab-shadow: 0 0 0 1px rgba(255,255,255,.12);
+  --control-tab-surface: rgba(255,255,255,.06);
+  --error: #ff5b62;
+  --extend-blue: #6a9bcc;
+  --extend-red: #c46686;
+  --hover: rgba(245,244,239,.06);
+  --outline: rgba(245,244,239,.14);
+  --series-1: var(--accent);
+  --series-2: #6a9bcc;
+  --series-3: #788c5d;
+  --series-4: #c46686;
+  --shadow-card: none;
+  --surface: #30302e;
+  --surface-disabled: #3a3937;
+  --surface-variant: #444239;
+  --text: #f5f4ef;
+  --text-disabled: #918e82;
+  --text-reverse: #141413;
+  --text-reverse-variant: #5e5d59;
+  --text-variant: #c9c7bd;
+}
+
+@media (prefers-color-scheme: dark) {
+  .a2ui-surface[data-pack="editorial"][data-mode="system"] {
+    --accent: #e49e87;
+    --accent-container: rgba(217,119,87,.16);
+    --background: #262624;
+    --control-tab-active-surface: color-mix(in srgb, var(--text) 14%, var(--surface));
+    --control-tab-shadow: 0 0 0 1px rgba(255,255,255,.12);
+    --control-tab-surface: rgba(255,255,255,.06);
+    --error: #ff5b62;
+    --extend-blue: #6a9bcc;
+    --extend-red: #c46686;
+    --hover: rgba(245,244,239,.06);
+    --outline: rgba(245,244,239,.14);
+    --series-1: var(--accent);
+    --series-2: #6a9bcc;
+    --series-3: #788c5d;
+    --series-4: #c46686;
+    --shadow-card: none;
+    --surface: #30302e;
+    --surface-disabled: #3a3937;
+    --surface-variant: #444239;
+    --text: #f5f4ef;
+    --text-disabled: #918e82;
+    --text-reverse: #141413;
+    --text-reverse-variant: #5e5d59;
+    --text-variant: #c9c7bd;
+  }
+}
+
+/* ---- minimal — internal reference name; use a neutral public label (ADR 0004) ---- */
+.a2ui-surface[data-pack="minimal"] {
+  --font-display: 'Inter', var(--sys-sans);
+  --font-text: 'Inter', var(--sys-sans);
+  --alignment: center;
+  --background: #ffffff;
+  --surface: #f5f5f5;
+  --surface-variant: #f0f1f2;
+  --surface-disabled: #e0e0e0;
+  --text: #000000;
+  --text-variant: rgba(0,0,0,.60);
+  --text-disabled: rgba(0,0,0,.44);
+  --text-reverse: #ffffff;
+  --text-reverse-variant: rgba(255,255,255,.60);
+  --hover: rgba(0,0,0,.04);
+  --accent: #000000;
+  --accent-container: rgba(0,0,0,.06);
+  --outline: rgba(0,0,0,.12);
+  --pass: #03a354;
+  --caution: #e2a727;
+  --error: #e80d2f;
+  --extend-blue: #36a6d7;
+  --extend-red: #ed6079;
+  --series-1: var(--accent);
+  --series-2: #0285ff;
+  --series-3: #924ff7;
+  --series-4: #f35404;
+  --bg: var(--background);
+  --surface-2: var(--surface-variant);
+  --ink: var(--text);
+  --ink-2: var(--text-variant);
+  --muted: var(--text-variant);
+  --hairline: var(--outline);
+  --accent-ink: var(--text-reverse);
+  --accent-soft: var(--accent-container);
+  --ok: var(--pass);
+  --warn: var(--caution);
+  --live: var(--error);
+  --team-a: var(--extend-red);
+  --team-b: var(--extend-blue);
+  --display: 500 32px/1.15 var(--font-display);
+  --headline: 500 28px/1.20 var(--font-display);
+  --title-large: 500 24px/1.32 var(--font-display);
+  --title-small: 500 20px/1.20 var(--font-display);
+  --body-large: 400 17px/1.65 var(--font-text);
+  --body-medium: 400 15px/1.60 var(--font-text);
+  --body-small: 400 14px/1.64 var(--font-text);
+  --label-large: 500 14px/1.40 var(--font-text);
+  --label-small: 500 12px/1.40 var(--font-text);
+  --dek-style: normal;
+  --overline-tracking: .08em;
+  --meta-tracking: .02em;
+  --title: var(--headline);
+  --heading: var(--title-small);
+  --dek: var(--body-large);
+  --body: var(--body-medium);
+  --caption: var(--label-small);
+  --overline: var(--label-small);
+  --meta: var(--label-small);
+  --stat: var(--display);
+  --btn: var(--label-large);
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --block-gap: 32px;
+  --size-control: 40px;
+  --size-row: 48px;
+  --size-avatar: 36px;
+  --size-icon: 24px;
+  --radius-control: 6px;
+  --radius-surface: 4px;
+  --radius-surface-lg: 12px;
+  --radius-pill: 999px;
+  --radius-card: var(--radius-surface-lg);
+  --radius-media: var(--radius-surface);
+  --radius-btn: var(--radius-control);
+  --shadow-card: none;
+  --control-active: var(--accent);
+  --control-on-active: var(--text-reverse);
+  --control-stroke: var(--text-variant);
+  --control-tab-shadow: 0 1px 4px -1px rgba(0,0,0,.2);
+  --control-corner: var(--radius-surface);
+  --control-fill: var(--surface);
+  --control-mark-radius: 6px;
+  --control-track-height: 4px;
+  --control-thumb-width: 18px;
+  --control-thumb-height: 18px;
+  --control-thumb-radius: 999px;
+  --control-tab-surface: #ededed;
+  --control-tab-active-surface: #ffffff;
+  --control-tab-radius: 999px;
+  --control-tab-indicator: transparent;
+  --control-tab-track-padding: 2px;
+  --control-tab-segment-radius: 999px;
+  --control-tab-text: var(--text-variant);
+  --control-tab-active-text: var(--text);
+  --control-tab-weight: 600;
+  --control-tab-active-weight: 600;
+  --control-tab-padding-x: 16px;
+  --control-tab-gap: 2px;
+  --control-tab-grow: 0;
+  --control-thumb-fill: var(--control-active);
+}
+
+.a2ui-surface[data-pack="minimal"][data-mode="dark"] {
+  --accent: #ffffff;
+  --accent-container: rgba(255,255,255,.08);
+  --background: #000000;
+  --control-tab-active-surface: #303030;
+  --control-tab-surface: #0d0d0d;
+  --error: #e80d2f;
+  --extend-blue: #36a6d7;
+  --extend-red: #ed6079;
+  --hover: rgba(255,255,255,.06);
+  --outline: rgba(255,255,255,.12);
+  --series-1: var(--accent);
+  --series-2: #0285ff;
+  --series-3: #924ff7;
+  --series-4: #fb6a22;
+  --surface: #1f1f1f;
+  --surface-disabled: #1a1a1a;
+  --surface-variant: #333333;
+  --text: #ffffff;
+  --text-disabled: rgba(255,255,255,.44);
+  --text-reverse: #000000;
+  --text-reverse-variant: rgba(0,0,0,.60);
+  --text-variant: rgba(255,255,255,.60);
+}
+
+@media (prefers-color-scheme: dark) {
+  .a2ui-surface[data-pack="minimal"][data-mode="system"] {
+    --accent: #ffffff;
+    --accent-container: rgba(255,255,255,.08);
+    --background: #000000;
+    --control-tab-active-surface: #303030;
+    --control-tab-surface: #0d0d0d;
+    --error: #e80d2f;
+    --extend-blue: #36a6d7;
+    --extend-red: #ed6079;
+    --hover: rgba(255,255,255,.06);
+    --outline: rgba(255,255,255,.12);
+    --series-1: var(--accent);
+    --series-2: #0285ff;
+    --series-3: #924ff7;
+    --series-4: #fb6a22;
+    --surface: #1f1f1f;
+    --surface-disabled: #1a1a1a;
+    --surface-variant: #333333;
+    --text: #ffffff;
+    --text-disabled: rgba(255,255,255,.44);
+    --text-reverse: #000000;
+    --text-reverse-variant: rgba(0,0,0,.60);
+    --text-variant: rgba(255,255,255,.60);
+  }
+}
+
+/* ---- system — internal reference name; use a neutral public label (ADR 0004) ---- */
+.a2ui-surface[data-pack="system"] {
+  --font-display: var(--sys-sans);
+  --font-text: var(--sys-sans);
+  --alignment: start;
+  --background: #f2f2f7;
+  --surface: #ffffff;
+  --surface-variant: #e5e5ea;
+  --surface-disabled: #e5e5ea;
+  --text: #000000;
+  --text-variant: #66666a;
+  --text-disabled: rgba(60,60,67,.30);
+  --text-reverse: #ffffff;
+  --text-reverse-variant: rgba(235,235,245,.60);
+  --hover: rgba(60,60,67,.08);
+  --accent: #0063cf;
+  --accent-container: rgba(0,122,255,.12);
+  --outline: rgba(60,60,67,.29);
+  --pass: #34c759;
+  --caution: #ff9500;
+  --error: #ff3b30;
+  --extend-blue: #007aff;
+  --extend-red: #ff3b30;
+  --series-1: var(--accent);
+  --series-2: #c55300;
+  --series-3: #b02fc2;
+  --series-4: #008932;
+  --bg: var(--background);
+  --surface-2: var(--surface-variant);
+  --ink: var(--text);
+  --ink-2: var(--text-variant);
+  --muted: var(--text-variant);
+  --hairline: var(--outline);
+  --accent-ink: var(--text-reverse);
+  --accent-soft: var(--accent-container);
+  --ok: var(--pass);
+  --warn: var(--caution);
+  --live: var(--error);
+  --team-a: var(--extend-red);
+  --team-b: var(--extend-blue);
+  --display: 400 34px/1.21 var(--font-display);
+  --headline: 400 28px/1.21 var(--font-display);
+  --title-large: 400 22px/1.27 var(--font-display);
+  --title-small: 400 20px/1.25 var(--font-display);
+  --body-large: 400 17px/1.29 var(--font-text);
+  --body-medium: 400 16px/1.31 var(--font-text);
+  --body-small: 400 15px/1.33 var(--font-text);
+  --label-large: 600 17px/1.29 var(--font-text);
+  --label-small: 400 12px/1.33 var(--font-text);
+  --dek-style: normal;
+  --overline-tracking: .06em;
+  --meta-tracking: .02em;
+  --title: var(--headline);
+  --heading: var(--title-small);
+  --dek: var(--body-large);
+  --body: var(--body-medium);
+  --caption: var(--label-small);
+  --overline: var(--label-small);
+  --meta: var(--label-small);
+  --stat: var(--display);
+  --btn: var(--label-large);
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 20px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --block-gap: 28px;
+  --size-control: 44px;
+  --size-row: 44px;
+  --size-avatar: 40px;
+  --size-icon: 28px;
+  --radius-control: 999px;
+  --radius-surface: 8px;
+  --radius-surface-lg: 26px;
+  --radius-pill: 999px;
+  --radius-card: var(--radius-surface-lg);
+  --radius-media: var(--radius-surface);
+  --radius-btn: var(--radius-control);
+  --shadow-card: 0 2px 8px rgba(0,0,0,.05);
+  --control-active: var(--accent);
+  --control-on-active: var(--text-reverse);
+  --control-stroke: var(--text-variant);
+  --control-tab-shadow: 0 0 0 .5px rgba(0,0,0,.04), 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04);
+  --control-corner: var(--radius-surface);
+  --control-fill: var(--surface);
+  --control-mark-radius: 5px;
+  --control-track-height: 4px;
+  --control-thumb-width: 24px;
+  --control-thumb-height: 24px;
+  --control-thumb-radius: 999px;
+  --control-tab-surface: rgba(118,118,128,.12);
+  --control-tab-active-surface: #ffffff;
+  --control-tab-radius: 9px;
+  --control-tab-indicator: transparent;
+  --control-thumb-fill: #ffffff;
+  --control-tab-grow: 1;
+  --control-tab-track-padding: 2px;
+  --control-tab-segment-radius: 7px;
+  --control-tab-text: var(--text);
+  --control-tab-active-text: var(--text);
+  --control-tab-weight: 400;
+  --control-tab-active-weight: 600;
+  --control-tab-padding-x: 12px;
+  --control-tab-gap: 0px;
+}
+
+.a2ui-surface[data-pack="system"][data-mode="dark"] {
+  --accent: #2b95ff;
+  --accent-container: rgba(10,132,255,.18);
+  --background: #000000;
+  --caution: #ff9f0a;
+  --control-tab-active-surface: #636366;
+  --control-tab-shadow: 0 3px 8px rgba(0,0,0,.24);
+  --control-tab-surface: rgba(118,118,128,.24);
+  --error: #ff453a;
+  --extend-blue: #0a84ff;
+  --extend-red: #ff453a;
+  --hover: rgba(235,235,245,.08);
+  --outline: rgba(84,84,88,.60);
+  --pass: #30d158;
+  --series-1: var(--accent);
+  --series-2: #ffa056;
+  --series-3: #ea8dff;
+  --series-4: #4ad968;
+  --shadow-card: none;
+  --surface: #1c1c1e;
+  --surface-disabled: #3a3a3c;
+  --surface-variant: #2c2c2e;
+  --text: #ffffff;
+  --text-disabled: rgba(235,235,245,.30);
+  --text-reverse: #000000;
+  --text-reverse-variant: rgba(60,60,67,.60);
+  --text-variant: rgba(235,235,245,.60);
+}
+
+@media (prefers-color-scheme: dark) {
+  .a2ui-surface[data-pack="system"][data-mode="system"] {
+    --accent: #2b95ff;
+    --accent-container: rgba(10,132,255,.18);
+    --background: #000000;
+    --caution: #ff9f0a;
+    --control-tab-active-surface: #636366;
+    --control-tab-shadow: 0 3px 8px rgba(0,0,0,.24);
+    --control-tab-surface: rgba(118,118,128,.24);
+    --error: #ff453a;
+    --extend-blue: #0a84ff;
+    --extend-red: #ff453a;
+    --hover: rgba(235,235,245,.08);
+    --outline: rgba(84,84,88,.60);
+    --pass: #30d158;
+    --series-1: var(--accent);
+    --series-2: #ffa056;
+    --series-3: #ea8dff;
+    --series-4: #4ad968;
+    --shadow-card: none;
+    --surface: #1c1c1e;
+    --surface-disabled: #3a3a3c;
+    --surface-variant: #2c2c2e;
+    --text: #ffffff;
+    --text-disabled: rgba(235,235,245,.30);
+    --text-reverse: #000000;
+    --text-reverse-variant: rgba(60,60,67,.60);
+    --text-variant: rgba(235,235,245,.60);
+  }
+}
+
+/* ---- m3 — internal reference name; use a neutral public label (ADR 0004) ---- */
+.a2ui-surface[data-pack="m3"] {
+  --font-display: 'Google Sans', var(--sys-sans);
+  --font-text: 'Roboto', var(--sys-sans);
+  --alignment: start;
+  --background: #f3edf7;
+  --surface: #fef7ff;
+  --surface-variant: #e6e0e9;
+  --surface-disabled: #ded8e1;
+  --text: #1d1b20;
+  --text-variant: #494549;
+  --text-disabled: rgba(29,27,32,.38);
+  --text-reverse: #e6e0e9;
+  --text-reverse-variant: #cac4d0;
+  --hover: rgba(29,27,32,.08);
+  --accent: #6750a4;
+  --accent-container: #eaddff;
+  --outline: #cac4d0;
+  --pass: #386a20;
+  --caution: #825500;
+  --error: #b3261e;
+  --extend-blue: #0b57d0;
+  --extend-red: #b3261e;
+  --series-1: var(--accent);
+  --series-2: #7d5260;
+  --series-3: #6d5e00;
+  --series-4: #00696e;
+  --bg: var(--background);
+  --surface-2: var(--surface-variant);
+  --ink: var(--text);
+  --ink-2: var(--text-variant);
+  --muted: var(--text-variant);
+  --hairline: var(--outline);
+  --accent-ink: var(--text-reverse);
+  --accent-soft: var(--accent-container);
+  --ok: var(--pass);
+  --warn: var(--caution);
+  --live: var(--error);
+  --team-a: var(--extend-red);
+  --team-b: var(--extend-blue);
+  --display: 400 36px/1.22 var(--font-display);
+  --headline: 400 32px/1.25 var(--font-display);
+  --title-large: 400 28px/1.29 var(--font-display);
+  --title-small: 400 22px/1.27 var(--font-display);
+  --body-large: 400 16px/1.50 var(--font-text);
+  --body-medium: 400 14px/1.43 var(--font-text);
+  --body-small: 400 12px/1.33 var(--font-text);
+  --label-large: 500 14px/1.43 var(--font-text);
+  --label-small: 500 11px/1.45 var(--font-text);
+  --dek-style: normal;
+  --overline-tracking: .1em;
+  --meta-tracking: .04em;
+  --title: var(--headline);
+  --heading: var(--title-small);
+  --dek: var(--body-large);
+  --body: var(--body-medium);
+  --caption: var(--label-small);
+  --overline: var(--label-small);
+  --meta: var(--label-small);
+  --stat: var(--display);
+  --btn: var(--label-large);
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --block-gap: 24px;
+  --size-control: 40px;
+  --size-row: 56px;
+  --size-avatar: 40px;
+  --size-icon: 24px;
+  --radius-control: 999px;
+  --radius-surface: 8px;
+  --radius-surface-lg: 16px;
+  --radius-pill: 999px;
+  --radius-card: var(--radius-surface-lg);
+  --radius-media: var(--radius-surface);
+  --radius-btn: var(--radius-control);
+  --shadow-card: none;
+  --control-active: var(--accent);
+  --control-on-active: var(--text-reverse);
+  --control-stroke: var(--text-variant);
+  --control-tab-shadow: none;
+  --control-corner: var(--radius-surface);
+  --control-fill: var(--surface-variant);
+  --control-mark-radius: 2px;
+  --control-track-height: 10px;
+  --control-thumb-width: 4px;
+  --control-thumb-height: 32px;
+  --control-thumb-radius: 2px;
+  --control-tab-surface: transparent;
+  --control-tab-active-surface: transparent;
+  --control-tab-radius: 0px;
+  --control-tab-indicator: var(--accent);
+  --control-tab-track-padding: 0px;
+  --control-tab-segment-radius: 0px;
+  --control-tab-text: var(--text-variant);
+  --control-tab-active-text: var(--text);
+  --control-tab-weight: 500;
+  --control-tab-active-weight: 500;
+  --control-tab-padding-x: 16px;
+  --control-tab-gap: 0px;
+  --control-tab-grow: 1;
+  --control-thumb-fill: var(--control-active);
+}
+
+.a2ui-surface[data-pack="m3"][data-mode="dark"] {
+  --accent: #d0bcff;
+  --accent-container: #4f378b;
+  --background: #212026;
+  --error: #f2b8b5;
+  --extend-blue: #a8c7fa;
+  --extend-red: #f2b8b5;
+  --hover: rgba(230,224,233,.08);
+  --outline: #49454f;
+  --series-1: var(--accent);
+  --series-2: #efb8c8;
+  --series-3: #dcc86a;
+  --series-4: #4fd8e4;
+  --surface: #3b383e;
+  --surface-disabled: #141218;
+  --surface-variant: #363438;
+  --text: #e6e0e9;
+  --text-disabled: rgba(230,224,233,.38);
+  --text-reverse: #1d1b20;
+  --text-reverse-variant: #494549;
+  --text-variant: #cac4d0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .a2ui-surface[data-pack="m3"][data-mode="system"] {
+    --accent: #d0bcff;
+    --accent-container: #4f378b;
+    --background: #212026;
+    --error: #f2b8b5;
+    --extend-blue: #a8c7fa;
+    --extend-red: #f2b8b5;
+    --hover: rgba(230,224,233,.08);
+    --outline: #49454f;
+    --series-1: var(--accent);
+    --series-2: #efb8c8;
+    --series-3: #dcc86a;
+    --series-4: #4fd8e4;
+    --surface: #3b383e;
+    --surface-disabled: #141218;
+    --surface-variant: #363438;
+    --text: #e6e0e9;
+    --text-disabled: rgba(230,224,233,.38);
+    --text-reverse: #1d1b20;
+    --text-reverse-variant: #494549;
+    --text-variant: #cac4d0;
+  }
+}
+
+/* ---- semantic-foundation-tokens.css ---- */
+/* Self-contained public renderer styles. Private Atlas packs override only
+   these tokens; Foundation does not load fonts or assets from sibling modules. */
+
+.a2ui-surface {
+  --sys-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sys-serif: Georgia, "Times New Roman", serif;
+  --sys-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --font-display: var(--sys-sans);
+  --font-text: var(--sys-sans);
+  --font-mono: var(--sys-mono);
+  --background: #f4f4f5;
+  --surface: #ffffff;
+  --surface-variant: #e8e8ea;
+  --surface-disabled: #dedee1;
+  --text: #171717;
+  --text-variant: #4a4a4f;
+  --text-disabled: #76767d;
+  --text-reverse: #ffffff;
+  --hover: #eeeeef;
+  --accent: #171717;
+  --accent-container: #e7e7e8;
+  --outline: #c9c9cd;
+  --pass: #236b43;
+  --caution: #8a4b08;
+  --error: #b42318;
+  --extend-blue: #245bb5;
+  --extend-red: #b4234f;
+  /* Ordered chart series colors. Series 1 follows the accent, so a single
+     mapped series looks exactly like the single-series charts; every pack
+     overrides the other three. */
+  --series-1: var(--accent);
+  --series-2: #0072f5;
+  --series-3: #c88200;
+  --series-4: #8e4ec6;
+  --bg: var(--background);
+  --surface-2: var(--surface-variant);
+  --ink: var(--text);
+  --ink-2: var(--text-variant);
+  --muted: var(--text-variant);
+  --hairline: var(--outline);
+  --accent-ink: var(--text-reverse);
+  --accent-soft: var(--accent-container);
+  --ok: var(--pass);
+  --warn: var(--caution);
+  --live: var(--error);
+  --team-a: var(--extend-red);
+  --team-b: var(--extend-blue);
+  --tone-info-fg: #174a91;
+  --tone-info-bg: #eaf1fc;
+  --tone-info-border: #9cb9e5;
+  --tone-success-fg: #175b37;
+  --tone-success-bg: #e9f5ee;
+  --tone-success-border: #91c7a6;
+  --tone-warning-fg: #754006;
+  --tone-warning-bg: #fff3df;
+  --tone-warning-border: #d8aa68;
+  --tone-danger-fg: #8f1b13;
+  --tone-danger-bg: #fff0ee;
+  --tone-danger-border: #df9a94;
+  --display: 600 32px/1.15 var(--font-display);
+  --headline: 600 26px/1.2 var(--font-display);
+  --title-large: 600 21px/1.28 var(--font-display);
+  --title-small: 600 18px/1.32 var(--font-display);
+  --body-large: 400 17px/1.5 var(--font-text);
+  --body-medium: 400 15px/1.5 var(--font-text);
+  --body-small: 400 13px/1.5 var(--font-text);
+  --label-large: 600 14px/1.2 var(--font-text);
+  --label-small: 500 12px/1.35 var(--font-text);
+  --overline-tracking: 0;
+  --meta-tracking: 0;
+  --title: var(--headline);
+  --heading: var(--title-small);
+  --dek: var(--body-large);
+  --body: var(--body-medium);
+  --caption: var(--label-small);
+  --overline: var(--label-small);
+  --meta: var(--label-small);
+  --stat: var(--display);
+  --btn: var(--label-large);
+  --radius-card: 8px;
+  --radius-media: 8px;
+  --radius-btn: 7px;
+  --radius-pill: 999px;
+  --shadow-card: none;
+}
+
+.a2ui-surface[data-mode="dark"] {
+  --background: #151515;
+  --surface: #202020;
+  --surface-variant: #2b2b2d;
+  --surface-disabled: #303034;
+  --text: #f4f4f5;
+  --text-variant: #c5c5ca;
+  --text-disabled: #929299;
+  --text-reverse: #111111;
+  --hover: #29292c;
+  --accent: #f2f2f3;
+  --accent-container: #343438;
+  --outline: #4a4a50;
+}
+
+@media (prefers-color-scheme: dark) {
+  .a2ui-surface[data-mode="system"] {
+    --background: #151515;
+    --surface: #202020;
+    --surface-variant: #2b2b2d;
+    --text: #f4f4f5;
+    --text-variant: #c5c5ca;
+    --text-reverse: #111111;
+    --accent: #f2f2f3;
+    --accent-container: #343438;
+    --outline: #4a4a50;
+  }
+}
+
+/* ---- semantic-primitives.css ---- */
+/* ------------------------------------------------------------ surface shell */
+
+.a2ui-surface {
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--body);
+  padding: 22px 20px 30px;
+}
+
+.a2ui-surface *,
+.a2ui-surface *::before,
+.a2ui-surface *::after {
+  box-sizing: border-box;
+}
+
+.a2ui-surface button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.a2ui-surface button:disabled {
+  cursor: default;
+}
+
+.a2ui-surface :is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.a2ui-surface p,
+.a2ui-surface h1,
+.a2ui-surface h2,
+.a2ui-surface h3,
+.a2ui-surface h4,
+.a2ui-surface h5,
+.a2ui-surface h6,
+.a2ui-surface figure,
+.a2ui-surface blockquote,
+.a2ui-surface dl,
+.a2ui-surface dd {
+  margin: 0;
+}
+
+.a2ui-surface ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.a2ui-surface img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.a2ui-surface code {
+  font: var(--meta);
+  color: var(--ink-2);
+}
+
+/* --------------------------------------------------------------- text roles */
+
+.a2ui-surface .lp-display { font: var(--display); letter-spacing: 0; }
+.a2ui-surface .lp-title   { font: var(--title); letter-spacing: 0; }
+.a2ui-surface .lp-heading { font: var(--heading); }
+.a2ui-surface .lp-dek     { font: var(--dek); font-style: var(--dek-style, normal); color: var(--ink-2); }
+.a2ui-surface .lp-body    { font: var(--body); color: var(--ink-2); }
+.a2ui-surface .lp-caption { font: var(--caption); color: var(--muted); }
+
+.a2ui-surface .lp-kicker {
+  font: var(--overline);
+  letter-spacing: var(--overline-tracking);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.a2ui-surface .lp-kicker.default { color: var(--muted); }
+
+.a2ui-surface .lp-meta {
+  font: var(--meta);
+  letter-spacing: var(--meta-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.a2ui-surface .lp-lede { font: var(--dek); color: var(--ink); }
+
+.a2ui-surface .lp-dropcap::first-letter {
+  font: 600 calc(34px * var(--lp-text-zoom, 1))/0.9 inherit;
+  float: left;
+  padding: 4px 7px 0 0;
+  color: var(--accent);
+}
+
+.a2ui-surface .lp-crosshead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: var(--overline);
+  letter-spacing: var(--overline-tracking);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.a2ui-surface .lp-crosshead em { font-style: normal; color: var(--accent); }
+.a2ui-surface .lp-crosshead::after { content: ""; height: 1px; background: var(--hairline); flex: 1; }
+
+/* ---------------------------------------------------------------- structure */
+
+/* The stack's own gap is kept in a variable so the section rhythm below can measure
+   the distance it still has to add. The resolved values are unchanged. */
+.a2ui-surface .lp-stack { --lp-stack-gap: 20px; display: grid; gap: var(--lp-stack-gap); }
+.a2ui-surface .lp-stack[data-rhythm="tight"] { --lp-stack-gap: 10px; }
+.a2ui-surface .lp-stack[data-rhythm="loose"] { --lp-stack-gap: 32px; }
+.a2ui-surface .lp-stack[data-axis] { display: flex; min-width: 0; }
+.a2ui-surface .lp-stack[data-axis="vertical"] { flex-direction: column; }
+.a2ui-surface .lp-stack[data-axis="horizontal"] { flex-direction: row; }
+.a2ui-surface .lp-stack[data-wrap="true"] { flex-wrap: wrap; }
+.a2ui-surface .lp-stack[data-gap="xs"] { --lp-stack-gap: 6px; }
+.a2ui-surface .lp-stack[data-gap="sm"] { --lp-stack-gap: 10px; }
+.a2ui-surface .lp-stack[data-gap="md"] { --lp-stack-gap: 16px; }
+.a2ui-surface .lp-stack[data-gap="lg"] { --lp-stack-gap: 24px; }
+.a2ui-surface .lp-stack[data-align="start"] { align-items: flex-start; }
+.a2ui-surface .lp-stack[data-align="center"] { align-items: center; }
+.a2ui-surface .lp-stack[data-align="end"] { align-items: flex-end; }
+.a2ui-surface .lp-stack[data-align="stretch"] { align-items: stretch; }
+.a2ui-surface .lp-stack[data-justify="start"] { justify-content: flex-start; }
+.a2ui-surface .lp-stack[data-justify="center"] { justify-content: center; }
+.a2ui-surface .lp-stack[data-justify="end"] { justify-content: flex-end; }
+.a2ui-surface .lp-stack[data-justify="between"] { justify-content: space-between; }
+.a2ui-surface .lp-stack[data-axis] > * { min-width: 0; }
+
+/* Section rhythm.
+
+   A card that holds several data blocks used to read as one undifferentiated
+   column, because the gap between a title and its body was the gap between two
+   charts. So: inside a vertical stack at its default rhythm, a self-contained data
+   block that is not the first child gets extra space above it. The blocks are the
+   metric strip, every chart figure, the comparison table, the step flow and a list
+   of result rows — the things that carry their own heading, frame or grid.
+
+   The space only ever goes above a block, never around it, so a caption written
+   right after a chart still sits close to the chart it describes. Text after text
+   (kicker, title, body, chips) keeps the stack's own gap, and so does anything
+   that is not a data block.
+
+   `--block-gap` is the total distance between two blocks and each style pack sets
+   its own, so the rhythm is true to the design language it comes from. What is
+   added here is only the part the stack gap does not already cover.
+
+   Authoring wins: this applies to the default rhythm alone. A stack the author
+   tightened or loosened (gap xs/sm/lg, rhythm tight/loose) keeps exactly what it
+   asked for, so `loose` never doubles up into a huge gap. Horizontal rows, grid
+   cells, card padding and Fixed Layout print pages are untouched, and a first
+   child is never pushed down, so a block at the top of a card or a tab panel still
+   lines up with its neighbours.
+
+   The eligible stack publishes its own gap as `--lp-block-base`, because a block
+   that is itself a stack carries a `--lp-stack-gap` of its own and would otherwise
+   subtract the wrong number. Setting `--lp-block-lead` on an ancestor switches the
+   rhythm off for everything inside it. */
+.a2ui-surface .lp-stack:is([data-gap="md"], :not([data-gap])):not([data-axis="horizontal"]):not([data-rhythm="tight"]):not([data-rhythm="loose"]) {
+  --lp-block-base: var(--lp-stack-gap);
+}
+
+.a2ui-surface .lp-stack:is([data-gap="md"], :not([data-gap])):not([data-axis="horizontal"]):not([data-rhythm="tight"]):not([data-rhythm="loose"])
+  > :is(.lp-metric-strip, .lp-chart-frame, .lp-comparison-table, .lp-step-flow, .lp-stack:has(> .lp-row)):not(:first-child) {
+  margin-block-start: var(--lp-block-lead, calc(var(--block-gap, var(--space-lg)) - var(--lp-block-base)));
+}
+
+/* Section headings sit further from the content above them than a data block does.
+   Foundation puts the space above a heading that opens a new section and reads the
+   total from `--lp-section-gap`; here it is the pack's `--block-gap` plus one
+   `--space-xs` step (8px in every pack), so a new section always separates more
+   strongly than a chart or table inside the section before it. */
+.a2ui-surface { --lp-section-gap: calc(var(--block-gap, var(--space-lg)) + var(--space-xs, 8px)); }
+
+.a2ui-surface .lp-section { display: grid; gap: 10px; }
+
+.a2ui-surface .lp-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.a2ui-surface .lp-rule {
+  height: 1px;
+  background: var(--hairline);
+  border: 0;
+  margin: 0;
+}
+
+.a2ui-surface .lp-rule.strong { height: 2px; background: var(--ink); }
+.a2ui-surface[data-section-dividers="none"] .lp-rule { display: none; }
+.a2ui-surface[data-section-dividers="strong"] .lp-rule { height: 2px; background: var(--ink); }
+
+.a2ui-surface .lp-card {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.a2ui-surface .lp-card.tonal { background: var(--surface-2); border-color: transparent; }
+.a2ui-surface .lp-container-card[data-padding="compact"] { padding: 12px; }
+.a2ui-surface .lp-container-card[data-padding="standard"] { padding: 16px; }
+.a2ui-surface .lp-container-card[data-padding="spacious"] { padding: 22px; }
+.a2ui-surface .lp-container-card.accent { border-top: 3px solid var(--accent); }
+
+/* Foundation owns responsive grid sizing, including minItemWidth. */
+
+.a2ui-surface .lp-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.a2ui-surface .lp-row:last-child { border-bottom: none; }
+
+.a2ui-surface[data-item-dividers] .lp-row { position: relative; border-bottom: 0; }
+.a2ui-surface[data-item-dividers="full"] .lp-row:not(:last-child)::after,
+.a2ui-surface[data-item-dividers="inset"] .lp-row:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--hairline);
+}
+.a2ui-surface[data-item-dividers="full"] .lp-row:not(:last-child)::after { left: 0; }
+.a2ui-surface[data-item-dividers="inset"] .lp-row:not(:last-child)::after { left: 0; }
+.a2ui-surface[data-item-dividers="inset"] .lp-row:has(> .lp-row-leading):not(:last-child)::after { left: 36px; }
+
+.a2ui-surface .lp-row-main {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+.a2ui-surface .lp-row-main.is-actionable {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.a2ui-surface .lp-row-copy { display: grid; gap: 4px; min-width: 0; }
+.a2ui-surface .lp-row-leading { flex: none; }
+
+.a2ui-surface .lp-icon-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: inherit;
+}
+.a2ui-surface .lp-icon-slot[data-size="sm"] { width: 16px; height: 16px; }
+.a2ui-surface .lp-icon-slot[data-size="md"] { width: 20px; height: 20px; }
+.a2ui-surface .lp-icon-slot[data-size="lg"] { width: 24px; height: 24px; }
+.a2ui-surface .lp-icon-slot svg { display: block; width: 100%; height: 100%; }
+.a2ui-surface .lp-icon-slot[data-tone="muted"] { color: var(--muted); }
+.a2ui-surface .lp-icon-slot[data-tone="accent"] { color: var(--accent); }
+.a2ui-surface .lp-icon-slot[data-tone="info"] { color: var(--tone-info-text); }
+.a2ui-surface .lp-icon-slot[data-tone="positive"] { color: var(--tone-success-text); }
+.a2ui-surface .lp-icon-slot[data-tone="warning"] { color: var(--tone-warning-text); }
+.a2ui-surface .lp-icon-slot[data-tone="danger"] { color: var(--tone-danger-text); }
+.a2ui-surface .lp-icon-slot.lp-icon-fallback {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  justify-content: flex-start;
+  color: var(--muted);
+  font: var(--caption);
+}
+.a2ui-surface .lp-meta-row { gap: 7px; }
+.a2ui-surface .lp-icon-label { display: flex; align-items: center; gap: 7px; min-width: 0; }
+
+.a2ui-surface .lp-list { display: grid; gap: 8px; }
+.a2ui-surface .lp-list li { padding-left: 14px; position: relative; }
+.a2ui-surface .lp-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* -------------------------------------------------------------------- media */
+
+.a2ui-surface .lp-media {
+  border-radius: var(--radius-media);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+  width: 100%;
+  background: var(--surface-2);
+}
+
+.a2ui-surface .lp-media-alt {
+  padding: 10px 12px;
+  color: #fff;
+  mix-blend-mode: difference;
+}
+
+.a2ui-surface .lp-figure { display: grid; gap: 8px; }
+.a2ui-surface .lp-figure figcaption { display: flex; gap: 8px; align-items: baseline; }
+
+/* Media placeholder tints — content stand-ins, deliberately pack-independent. */
+.a2ui-surface .ph-a { background: linear-gradient(150deg, #b0402f, #5f1d14); }
+.a2ui-surface .ph-b { background: linear-gradient(160deg, #41586b, #131f2b); }
+.a2ui-surface .ph-c { background: linear-gradient(150deg, #cdb88a, #8a6f3c); }
+.a2ui-surface .ph-d { background: linear-gradient(160deg, #ffb84d, #ff6f4d); }
+.a2ui-surface .ph-e { background: linear-gradient(165deg, #6b5bd6, #2d2470); }
+.a2ui-surface .ph-f { background: linear-gradient(170deg, #1c1a5e, #0b0a24); }
+
+/* ------------------------------------------------------------------ actions */
+
+.a2ui-surface .lp-action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.a2ui-surface .lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font: var(--btn);
+  padding: 11px 17px;
+  border-radius: var(--radius-btn);
+  background: var(--ink);
+  color: var(--bg);
+  text-align: center;
+}
+
+.a2ui-surface .lp-btn.accent { background: var(--accent); color: var(--accent-ink); }
+.a2ui-surface .lp-btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--hairline); padding: 10px 16px; }
+/* Destructive actions are outlined, never filled: risk is carried by order and chips, not by a red block. */
+.a2ui-surface .lp-btn.danger { background: transparent; color: var(--tone-danger-text); border: 1px solid var(--tone-danger-border); padding: 10px 16px; }
+.a2ui-surface .lp-btn.danger:hover { background: var(--tone-danger-hover-bg); }
+.a2ui-surface .lp-btn.block { display: block; width: 100%; }
+.a2ui-surface .lp-btn:disabled { opacity: 0.55; }
+
+.a2ui-surface .lp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: var(--meta);
+  letter-spacing: var(--meta-tracking);
+  border: 1px solid var(--hairline);
+  color: var(--ink-2);
+  padding: 5px 9px;
+}
+
+.a2ui-surface .lp-pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.a2ui-surface .lp-chip { letter-spacing: 0; }
+.a2ui-surface .lp-chip.info { color: var(--tone-info-fg); border-color: var(--tone-info-border); background: var(--tone-info-bg); }
+.a2ui-surface .lp-chip.positive { color: var(--tone-success-fg); border-color: var(--tone-success-border); background: var(--tone-success-bg); }
+.a2ui-surface .lp-chip.warning { color: var(--tone-warning-fg); border-color: var(--tone-warning-border); background: var(--tone-warning-bg); }
+.a2ui-surface .lp-chip.danger { color: var(--tone-danger-fg); border-color: var(--tone-danger-border); background: var(--tone-danger-bg); }
+
+/* ---- semantic-widget-shell.css ---- */
+/* Chat-like surfaces are host-sized tools, not paper pages. */
+.a2ui-surface[data-surface-type="chat_widget"] {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+  letter-spacing: 0;
+}
+.a2ui-surface[data-surface-type="chat_widget"][data-frame="card"] {
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.a2ui-surface[data-surface-type="chat_widget"][data-frame="none"] {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-container-card {
+  border-radius: 8px;
+  box-shadow: none;
+  align-content: start;
+}
+/* Paragraph cards need a readable measure. Compact grids keep their authored minimum.
+   Card content may sit inside an author stack, so look for the body anywhere below the card.
+   A grid with spanning cells keeps its minimum: the span limits are computed from it. */
+.a2ui-surface[data-surface-type="chat_widget"] .lp-grid:not([data-min-item-width="compact"]):not([data-spans]):has(> .lp-container-card .lp-body) {
+  --lp-grid-min: 240px;
+}
+.a2ui-surface[data-surface-type="chat_widget"] :is(.lp-display, .lp-title, .lp-heading, .lp-meta, .lp-kicker) {
+  letter-spacing: 0;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-display {
+  font-size: calc(24px * var(--lp-text-zoom, 1));
+  line-height: 1.3;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-title {
+  font-size: calc(21px * var(--lp-text-zoom, 1));
+  line-height: 1.22;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-body {
+  line-height: 1.6;
+}
+.a2ui-surface[data-surface-type="chat_widget"] :is(.lp-meta, .lp-caption) {
+  font-size: calc(13px * var(--lp-text-zoom, 1));
+  line-height: 1.5;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-btn {
+  min-height: var(--lp-min-touch, 44px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-action-row {
+  justify-content: flex-end;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-row {
+  min-height: 52px;
+}
+
+@container (max-width: 340px) {
+  .a2ui-surface[data-surface-type="chat_widget"][data-frame="card"] { padding: 17px 16px; }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-container-card[data-padding="spacious"] { padding: 16px; }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-action-row { justify-content: stretch; }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-action-row .lp-btn { width: 100%; }
+}
+
+.a2ui-surface .lp-audio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  padding: 5px 10px;
+  font: var(--meta);
+  color: var(--ink);
+}
+
+.a2ui-surface .lp-audio-pill i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 700 7px/14px var(--sys-sans);
+  text-align: center;
+  font-style: normal;
+}
+
+.a2ui-surface .lp-input {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  padding: 10px 14px;
+  color: var(--muted);
+  font: var(--body);
+  background: var(--surface);
+}
+
+.a2ui-surface .lp-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.a2ui-surface .lp-field-label {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  color: var(--ink);
+  font: var(--body);
+  font-size: calc(14px * var(--lp-text-zoom, 1));
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.a2ui-surface .lp-field-label span { color: var(--tone-danger-text); font: inherit; }
+
+.a2ui-surface .lp-field-shell {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: var(--lp-min-touch, 44px);
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.a2ui-surface .lp-field-shell:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.a2ui-surface .lp-field-shell > input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  outline: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  font: var(--body);
+  letter-spacing: 0;
+}
+
+.a2ui-surface .lp-field input::placeholder { color: var(--muted); }
+.a2ui-surface .lp-field[data-invalid="true"] .lp-field-shell { border-color: var(--tone-danger-border); }
+.a2ui-surface .lp-field-error { color: var(--tone-danger-text); font: var(--caption); }
+
+.a2ui-surface .lp-progress { display: flex; gap: 5px; width: 100%; }
+.a2ui-surface .lp-progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--hairline); }
+.a2ui-surface .lp-progress span.on { background: var(--accent); }
+
+.a2ui-surface .lp-avatar {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.a2ui-surface .lp-avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: var(--heading);
+}
+
+.a2ui-surface .lp-chart-elements,
+.a2ui-surface .lp-async,
+.a2ui-surface .lp-ad {
+  display: grid;
+  gap: 10px;
+}
+
+.a2ui-surface .lp-media-fallback {
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.a2ui-surface .a2ui-layout-page-flow,
+.a2ui-surface .a2ui-layout-grid,
+.a2ui-surface .a2ui-layout-slot {
+  min-width: 0;
+}
+
+.a2ui-surface .a2ui-layout-page-flow,
+.a2ui-surface .a2ui-layout-slot {
+  display: grid;
+  gap: 16px;
+}
+
+.a2ui-surface .a2ui-print-page {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.a2ui-surface .a2ui-print-text-area,
+.a2ui-surface .a2ui-print-slot {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Filled fields follow the theme's controls.fields; the values come from its control colours and sizes. */
+.a2ui-surface[data-fields="filled"] .lp-field-shell {
+  min-height: var(--size-control);
+  border-radius: var(--control-corner);
+  background: var(--control-fill);
+}
+.a2ui-surface[data-fields="filled"] .lp-field-shell > :is(input, select, textarea) {
+  min-height: calc(var(--size-control) - 2px);
+  font-family: var(--font-display);
+}
+.a2ui-surface[data-fields="filled"] .lp-check-option {
+  min-height: var(--size-control);
+  font-family: var(--font-display);
+}
+.a2ui-surface[data-fields="filled"] .lp-check-option input {
+  appearance: none;
+  position: relative;
+  border: 1px solid var(--control-stroke);
+  border-radius: var(--control-mark-radius);
+  background: var(--surface);
+}
+.a2ui-surface[data-fields="filled"] .lp-check-option input:checked {
+  border-color: var(--control-active);
+  background: var(--control-active);
+}
+.a2ui-surface[data-fields="filled"] .lp-check-option input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  inset: 3px 6px 5px;
+  border: solid var(--control-on-active);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.a2ui-surface[data-fields="filled"] .lp-check-option input[type="radio"] { border-radius: 50%; }
+.a2ui-surface[data-fields="filled"] .lp-check-option input[type="radio"]:checked { box-shadow: inset 0 0 0 4px var(--surface); }
+.a2ui-surface[data-fields="filled"] .lp-slider { appearance: none; height: var(--size-control); border-radius: var(--control-corner); }
+.a2ui-surface[data-fields="filled"] .lp-slider::-webkit-slider-runnable-track { height: var(--control-track-height); border-radius: 99px; background: linear-gradient(to right, var(--control-active) var(--lp-range-progress, 0%), var(--outline) var(--lp-range-progress, 0%)); }
+.a2ui-surface[data-fields="filled"] .lp-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--control-thumb-width);
+  height: var(--control-thumb-height);
+  margin-top: calc((var(--control-track-height) - var(--control-thumb-height)) / 2);
+  border: 0;
+  border-radius: var(--control-thumb-radius);
+  background: var(--control-thumb-fill);
+  box-shadow: var(--control-tab-shadow);
+}
+.a2ui-surface[data-fields="filled"] .lp-slider::-moz-range-track { height: var(--control-track-height); border-radius: 99px; background: linear-gradient(to right, var(--control-active) var(--lp-range-progress, 0%), var(--outline) var(--lp-range-progress, 0%)); }
+.a2ui-surface[data-fields="filled"] .lp-slider::-moz-range-thumb { width: var(--control-thumb-width); height: var(--control-thumb-height); border: 0; border-radius: var(--control-thumb-radius); background: var(--control-thumb-fill); box-shadow: var(--control-tab-shadow); }
+.a2ui-surface .lp-check-option input:disabled, .a2ui-surface .lp-slider:disabled { opacity: .5; cursor: not-allowed; }
+.a2ui-surface[data-fields="filled"] .lp-field-label { font: var(--label-medium); font-family: var(--font-display); }
+.a2ui-surface .lp-field-shell > :is(input, select, textarea):focus-visible { outline: 0; box-shadow: none; }
+
+/* Tabs follow the theme's controls.tabs (docs/architecture/host-appearance.md §4). Segmented draws a track
+   with one raised segment (Editorial, Minimal and System); underline with tabsFullWidth draws Material 3
+   secondary tabs (Tonal); underline without it keeps the default tabs (Neutral). The track stays 44px tall. */
+.a2ui-surface[data-tabs="segmented"] .lp-tab-list {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  gap: var(--control-tab-gap);
+  padding: var(--control-tab-track-padding);
+  border-radius: var(--control-tab-radius);
+  background: var(--control-tab-surface);
+  box-shadow: none;
+}
+.a2ui-surface[data-tabs="segmented"][data-tabs-full="true"] .lp-tab-list { width: 100%; }
+.a2ui-surface[data-tabs="segmented"] .lp-tab {
+  flex: var(--control-tab-grow) 0 auto;
+  min-height: calc(44px - 2 * var(--control-tab-track-padding));
+  padding: 0 var(--control-tab-padding-x);
+  border-radius: var(--control-tab-segment-radius);
+  color: var(--control-tab-text);
+  font: 400 calc(14px * var(--lp-text-zoom, 1))/calc(20px * var(--lp-text-zoom, 1)) var(--font-display);
+  font-weight: var(--control-tab-weight);
+  text-align: center;
+}
+.a2ui-surface[data-tabs="segmented"] .lp-tab[aria-selected="true"] {
+  background: var(--control-tab-active-surface);
+  box-shadow: var(--control-tab-shadow);
+  color: var(--control-tab-active-text);
+  font-weight: var(--control-tab-active-weight);
+}
+.a2ui-surface[data-tabs="underline"][data-tabs-full="true"] .lp-tab-list { gap: 0; box-shadow: inset 0 -1px 0 var(--outline); }
+.a2ui-surface[data-tabs="underline"][data-tabs-full="true"] .lp-tab {
+  flex: 1 0 auto;
+  padding: 0 var(--control-tab-padding-x);
+  color: var(--control-tab-text);
+  font: 500 calc(14px * var(--lp-text-zoom, 1))/calc(20px * var(--lp-text-zoom, 1)) var(--font-display);
+  letter-spacing: .1px;
+  text-align: center;
+}
+.a2ui-surface[data-tabs="underline"][data-tabs-full="true"] .lp-tab[aria-selected="true"] { color: var(--control-tab-active-text); box-shadow: inset 0 -2px 0 var(--control-tab-indicator); }
+
+/* ---- semantic-content.css ---- */
+/* -------------------------------------------------------------------- hero */
+
+.a2ui-surface .lp-hero { display: grid; gap: 12px; }
+
+.a2ui-surface .lp-hero-masthead { text-align: center; justify-items: center; }
+
+.a2ui-surface .lp-hero-masthead .lp-dek { max-width: 34em; }
+
+.a2ui-surface .lp-hero-rules {
+  width: 100%;
+  height: 5px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+.a2ui-surface .lp-hero-byline {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.a2ui-surface .lp-hero-media { margin-top: 6px; }
+
+.a2ui-surface .lp-hero-campaign.has-media { position: relative; }
+.a2ui-surface .lp-hero-campaign-body { display: grid; gap: 8px; justify-items: start; }
+
+.a2ui-surface .lp-hero-cover { justify-items: start; }
+
+/* -------------------------------------------------------------- pull quote */
+
+.a2ui-surface .lp-pullquote {
+  padding: 6px 0 6px 22px;
+  border-left: 3px solid var(--accent);
+  display: grid;
+  gap: 10px;
+}
+
+.a2ui-surface .lp-pullquote blockquote {
+  margin: 0;
+  font: var(--title);
+  font-style: italic;
+}
+
+.a2ui-surface .lp-pullquote cite {
+  font: var(--meta);
+  letter-spacing: var(--meta-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+  font-style: normal;
+}
+
+/* -------------------------------------------------------------- timeline --- */
+
+.a2ui-surface .lp-timeline .lp-row { align-items: flex-start; }
+.a2ui-surface .lp-timeline-time { min-width: 44px; padding-top: 2px; }
+
+/* --------------------------------------------------------------------- cta */
+
+.a2ui-surface .lp-cta {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  padding: 24px 20px;
+}
+
+.a2ui-surface .lp-cta-banner { justify-items: stretch; text-align: left; }
+.a2ui-surface .lp-cta-body { display: grid; gap: 6px; }
+
+/* ------------------------------------------------------------------ pager */
+/* paged_deck root. Real pagination belongs to the typography engine; the
+   reference renderer stacks the pages so page count and order stay verifiable. */
+
+.a2ui-surface .lp-pager { display: grid; gap: 16px; }
+.a2ui-surface .lp-pager-dots { display: flex; gap: 6px; justify-content: center; }
+
+.a2ui-surface .lp-pager-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hairline);
+}
+
+.a2ui-surface .lp-pager-dots span.on { background: var(--accent); }
+.a2ui-surface .lp-pager-pages { display: grid; gap: 20px; }
+
+.a2ui-surface .lp-pager-page {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 16px;
+}
+
+.a2ui-surface .lp-story-art { margin-bottom: 4px; }
+
+/* ---- semantic-insights-social.css ---- */
+/* ------------------------------------------------------------------ data */
+
+.a2ui-surface .lp-metric-row {
+  display: flex;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--hairline);
+  padding: 16px 0;
+}
+
+.a2ui-surface .lp-metric {
+  flex: 1;
+  padding: 0 14px;
+  border-left: 1px solid var(--hairline);
+  display: grid;
+  gap: 4px;
+}
+
+.a2ui-surface .lp-metric-row .lp-metric:first-child { border-left: none; padding-left: 0; }
+.a2ui-surface .lp-stat-num { font: var(--stat); color: var(--accent); }
+.a2ui-surface .lp-stat-unit { font: var(--caption); color: var(--muted); }
+.a2ui-surface .lp-stat-label { font: var(--caption); color: var(--muted); }
+
+.a2ui-surface .lp-progress-meter { display: grid; gap: 7px; }
+.a2ui-surface .lp-progress-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--hairline);
+}
+.a2ui-surface .lp-progress-track span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.a2ui-surface .lp-progress-copy {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font: var(--caption);
+}
+.a2ui-surface .lp-progress-copy strong { color: var(--ink); }
+.a2ui-surface .lp-progress-meter.compact .lp-progress-copy span { display: none; }
+
+.a2ui-surface .lp-async-state {
+  display: grid;
+  gap: 12px;
+  min-height: 112px;
+  align-content: center;
+}
+.a2ui-surface .lp-async-state[data-state="error"] {
+  padding: 14px;
+  border: 1px solid var(--tone-danger-border);
+  border-radius: 8px;
+  background: var(--tone-danger-bg);
+}
+.a2ui-surface .lp-async-state[data-state="empty"] {
+  padding: 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.a2ui-surface .lp-shimmer-summary,
+.a2ui-surface .lp-shimmer-list,
+.a2ui-surface .lp-shimmer-metrics { display: grid; gap: 9px; }
+.a2ui-surface :is(.lp-shimmer-summary, .lp-shimmer-list, .lp-shimmer-metrics) > * {
+  display: block;
+  min-height: 12px;
+  border-radius: 4px;
+  background: linear-gradient(100deg, var(--surface-2) 22%, color-mix(in srgb, var(--surface-2) 55%, var(--surface)) 40%, var(--surface-2) 58%);
+  background-size: 220% 100%;
+  animation: lp-shimmer 1.5s ease-in-out infinite;
+}
+.a2ui-surface .lp-shimmer-summary > :first-child { width: 46%; min-height: 18px; }
+.a2ui-surface .lp-shimmer-summary > :nth-child(2) { width: 78%; }
+.a2ui-surface .lp-shimmer-summary > i { width: 100%; min-height: 48px; }
+.a2ui-surface .lp-shimmer-list > * { min-height: 38px; }
+.a2ui-surface .lp-shimmer-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.a2ui-surface .lp-shimmer-metrics > * { min-height: 68px; }
+@keyframes lp-shimmer { to { background-position-x: -220%; } }
+@media (prefers-reduced-motion: reduce) {
+  .a2ui-surface :is(.lp-shimmer-summary, .lp-shimmer-list, .lp-shimmer-metrics) > * { animation: none; }
+}
+
+.a2ui-surface .lp-list-check li::before {
+  border-radius: 1px;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+}
+
+.a2ui-surface .lp-term-list { display: grid; gap: 8px; }
+.a2ui-surface .lp-term-list > div { display: grid; gap: 2px; }
+
+/* --------------------------------------------------------------- social -- */
+
+.a2ui-surface .lp-poll { gap: 6px; }
+
+.a2ui-surface .lp-opt {
+  position: relative;
+  display: block;
+  width: 100%;
+  border: 1.5px solid var(--hairline);
+  border-radius: calc(var(--radius-card) - 2px);
+  padding: 10px 12px;
+  font: var(--heading);
+  overflow: hidden;
+}
+
+.a2ui-surface .lp-opt .fill { position: absolute; inset: 0; background: var(--accent-soft); width: var(--w, 0); }
+.a2ui-surface .lp-opt .lab { position: relative; display: flex; justify-content: space-between; gap: 8px; }
+.a2ui-surface .lp-opt.picked { border-color: var(--accent); }
+.a2ui-surface .lp-opt.picked .lab b:last-child { color: var(--accent); }
+
+.a2ui-surface .lp-reaction-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--hairline);
+  padding-top: 12px;
+}
+
+.a2ui-surface .lp-sources .lp-row { padding: 8px 0; }
+
+/* ------------------------------------------------------- renderer chrome -- */
+
+.a2ui-surface .a2ui-unsupported,
+.a2ui-surface .a2ui-empty,
+.a2ui-surface .a2ui-surface-notice {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px dashed var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+
+.a2ui-surface .a2ui-unsupported-data {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.a2ui-surface .a2ui-unsupported-data > div {
+  display: grid;
+  grid-template-columns: minmax(72px, 22%) minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+}
+
+.a2ui-surface .a2ui-unsupported-data dd { overflow-wrap: anywhere; }
+
+.a2ui-surface .a2ui-fallback-text {
+  border-left: 2px solid var(--hairline);
+  padding-left: 12px;
+  color: var(--muted);
+}
+
+/* ---- semantic-page-frame.css ---- */
+/* ---------------------------------------------------------------- page frame */
+
+.a2ui-page-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+}
+
+.a2ui-page {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+  background: #fff;
+}
+
+.a2ui-page-landscape { max-width: 720px; }
+.a2ui-page-square { max-width: 620px; }
+
+.a2ui-page-scroll { height: 100%; overflow-y: auto; }
+.a2ui-page-scroll .a2ui-surface { min-height: 100%; }
+
+.a2ui-page-caption {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+  opacity: 0.65;
+}
+
+/* ---------------------------------------------------- semantic calibration */
+
+/* Clipped, not removed: assistive technology still reads what is in here. Put it
+   on a block element — a `display: table` box treats `width` as a minimum and
+   grows to its content instead of shrinking to 1px, which widens the document in
+   any host that does not clip. Tables therefore travel inside this wrapper. */
+.a2ui-visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.a2ui-surface .lp-link-button {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.a2ui-surface .lp-quote-wall {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.a2ui-surface .lp-quote-tile { display: grid; align-content: space-between; gap: 8px; min-width: 0; }
+.a2ui-surface .lp-quote-tile blockquote { margin: 0; font: var(--heading); }
+.a2ui-surface .lp-quote-tile figcaption { display: flex; justify-content: space-between; gap: 8px; }
+
+.a2ui-surface .lp-gallery { display: grid; gap: 8px; margin: 0; min-height: 0; }
+.a2ui-surface .lp-gallery-track { display: grid; grid-auto-flow: column; grid-auto-columns: 88%; gap: 10px; overflow: hidden; min-height: 0; }
+.a2ui-surface .lp-gallery-item { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 5px; min-width: 0; min-height: 0; }
+
+.a2ui-surface .lp-insight { display: grid; gap: 8px; border-left: 3px solid var(--accent); }
+.a2ui-surface .lp-insight-tension,
+.a2ui-surface .lp-insight-warning { border-left-color: var(--warn); }
+
+.a2ui-surface .lp-transcript { display: grid; gap: 0; border-top: 1px solid var(--hairline); }
+.a2ui-surface .lp-transcript-turn { display: grid; gap: 5px; padding: 9px 0; border-bottom: 1px solid var(--hairline); }
+.a2ui-surface .lp-transcript-turn header { display: flex; gap: 10px; align-items: baseline; }
+
+.a2ui-surface .lp-chart-frame { display: grid; gap: 8px; margin: 0; min-height: 0; }
+/* The rows share one set of columns. A row with a grid of its own gave the label a
+   fixed share, so "OBSERVABILITY" ran into its bar, and sized the value column per
+   row, so the bars neither started nor ended on one line. The label column follows
+   the longest label and the track keeps a floor. */
+.a2ui-surface .lp-signal-bars { display: grid; gap: 7px 8px; grid-template-columns: minmax(58px, auto) minmax(80px, 1fr) auto; }
+.a2ui-surface .lp-signal-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: 8px; align-items: center; }
+.a2ui-surface .lp-signal-track { height: 8px; overflow: hidden; background: var(--surface-2); }
+.a2ui-surface .lp-signal-track i { display: block; height: 100%; background: var(--accent); }
+
+.a2ui-surface .lp-trend { min-width: 0; }
+/* The plot stretches to the card's width, so anything drawn inside it stretches
+   too. The box is the stretched plot's frame; markers are laid over it in the
+   plot's own coordinates and sized in px, so they stay round at every width. */
+.a2ui-surface .lp-trend-plot-box { position: relative; min-width: 0; }
+.a2ui-surface .lp-trend-plot { display: block; width: 100%; height: 124px; overflow: visible; }
+.a2ui-surface .lp-chart-marker {
+  position: absolute;
+  width: var(--lp-marker-size);
+  height: var(--lp-marker-size);
+  translate: -50% -50%;
+  border-radius: 50%;
+  /* The SVG points carried a 2px surface stroke, centred on the edge: 1px of it
+     sat outside the fill, which is what this ring reproduces. */
+  box-shadow: 0 0 0 1px var(--surface);
+}
+.a2ui-surface .lp-chart-marker.variant { background: var(--ink-2); }
+.a2ui-surface .lp-chart-marker.accent { background: var(--accent); }
+.a2ui-surface .lp-chart-grid { stroke: var(--hairline); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.a2ui-surface .lp-chart-line-underlay {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.a2ui-surface .lp-chart-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.a2ui-surface .lp-chart-line.accent { stroke: var(--accent); }
+.a2ui-surface .lp-trend-endpoints { display: flex; justify-content: space-between; gap: 12px; }
+.a2ui-surface .lp-trend-endpoints span { display: grid; gap: 1px; min-width: 0; }
+.a2ui-surface .lp-trend-endpoints span:last-child { text-align: right; }
+.a2ui-surface .lp-trend-endpoints b { font: var(--heading); font-variant-numeric: tabular-nums; }
+.a2ui-surface .lp-trend-endpoints small { font: var(--caption); color: var(--muted); }
+
+/* Bar and line charts (S42, S43), for one or several series.
+
+   Both share one chart language with the rest of this section: a row grid with
+   a 7px rhythm and an 8px square track on surface-2 for horizontal bars, the
+   line plot box with hairline rules, meta type for every label and value. One
+   unnamed series draws without a legend. Extra series add a legend, a dash
+   pattern per line, and — only when direct labels no longer fit — a value axis.
+
+   Bar ends: the end that sits on the axis is always square. Horizontal bars
+   are the 8px track, square at both ends on every platform (Compose and
+   SwiftUI draw the same). Only a vertical column rounds its free end: the top
+   of a positive column, the bottom of a negative one. */
+.a2ui-surface .lp-series-chart { --lp-series-height: 116px; --lp-series-lane: 8px; min-width: 0; container-type: inline-size; }
+.a2ui-surface .lp-series-1 { --lp-series-color: var(--series-1); }
+.a2ui-surface .lp-series-2 { --lp-series-color: var(--series-2); }
+.a2ui-surface .lp-series-3 { --lp-series-color: var(--series-3); }
+.a2ui-surface .lp-series-4 { --lp-series-color: var(--series-4); }
+
+/* The legend sits in the caption type role, like every other chart note. */
+.a2ui-surface .lp-series-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; font: var(--caption); color: var(--muted); }
+.a2ui-surface .lp-series-key { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.a2ui-surface .lp-series-key > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a2ui-surface .lp-series-chip { width: 8px; height: 8px; flex: none; background: var(--lp-series-color); }
+.a2ui-surface .lp-series-swatch { width: 18px; height: 8px; flex: none; overflow: visible; }
+.a2ui-surface .lp-series-unit { font: var(--caption); color: var(--muted); }
+.a2ui-surface :is(.lp-series-tick, .lp-series-row-labels span) { font: var(--meta); letter-spacing: var(--meta-tracking); color: var(--muted); font-variant-numeric: tabular-nums; }
+.a2ui-surface .lp-series-gridline { position: absolute; border: 0 solid var(--hairline); }
+
+/* ---- horizontal bars: one row per category, with one lane per series ---- */
+/* Lanes sit 7px apart, and the gap between categories is double that, so a
+   group reads as a group. */
+/* The rows share one set of columns, so every bar starts on the same line and
+   every track ends on the same line however long a label or a value is. A row
+   with a grid of its own sizes `auto` per row, and the bars stop being comparable. */
+.a2ui-surface .lp-series-rows { gap: 14px 8px; grid-template-columns: minmax(58px, 0.8fr) minmax(80px, 2fr) auto; }
+.a2ui-surface .lp-series-rows > :is(.lp-signal-row, .lp-series-scale) { grid-column: 1 / -1; grid-template-columns: subgrid; }
+.a2ui-surface .lp-series-row { align-items: center; }
+.a2ui-surface .lp-series-lanes,
+.a2ui-surface .lp-series-values { display: grid; grid-auto-rows: var(--lp-series-lane); gap: 7px; min-width: 0; }
+.a2ui-surface .lp-series-values { justify-items: end; }
+.a2ui-surface .lp-series-values b { line-height: var(--lp-series-lane); font-variant-numeric: tabular-nums; }
+.a2ui-surface .lp-series-lanes .lp-signal-track { position: relative; }
+.a2ui-surface .lp-series-lanes i { position: absolute; top: 0; bottom: 0; left: var(--lp-bar-start); width: var(--lp-bar-size); height: auto; background: var(--lp-series-color); }
+/* Stacked segments touch, so a surface-coloured hairline keeps the boundary
+   readable even when two neighbouring series read as one block. */
+.a2ui-surface .lp-series-lanes i.stacked + i.stacked { box-shadow: -1px 0 0 var(--surface); }
+/* The scale reuses the row grid so its ticks line up with the tracks above. */
+.a2ui-surface .lp-series-scale { display: grid; grid-template-columns: minmax(58px, 0.8fr) minmax(80px, 2fr) auto; gap: 8px; }
+.a2ui-surface .lp-series-scale-track { position: relative; height: 14px; min-width: 0; }
+.a2ui-surface .lp-series-scale-track .lp-series-tick { position: absolute; top: 1px; left: var(--lp-tick); translate: -50% 0; white-space: nowrap; }
+.a2ui-surface .lp-series-scale-track .lp-series-tick:first-of-type { translate: 0 0; }
+.a2ui-surface .lp-series-scale-track .lp-series-tick:last-of-type { translate: -100% 0; }
+.a2ui-surface .lp-series-scale .lp-series-unit { align-self: start; white-space: nowrap; }
+
+/* ---- vertical bars: thin columns over hairline rules ---- */
+.a2ui-surface .lp-series-plot.vertical { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 6px; min-width: 0; }
+.a2ui-surface .lp-series-plot.vertical.bare { grid-template-columns: minmax(0, 1fr); }
+.a2ui-surface .lp-series-plot.vertical > .lp-series-unit { grid-column: 1 / -1; text-align: end; }
+/* A hidden copy of the widest tick gives the gutter a real width, so no label
+   can hang outside the card's content box. */
+.a2ui-surface .lp-series-axis { position: relative; height: var(--lp-series-height); }
+.a2ui-surface .lp-series-axis .lp-series-tick { position: absolute; right: 0; bottom: var(--lp-tick); translate: 0 50%; white-space: nowrap; }
+.a2ui-surface .lp-series-axis .lp-series-gutter { position: static; display: block; visibility: hidden; translate: none; }
+.a2ui-surface .lp-series-area { position: relative; height: var(--lp-series-height); min-width: 0; }
+.a2ui-surface .lp-series-plot.vertical .lp-series-gridline { left: 0; right: 0; bottom: var(--lp-tick); border-top-width: 1px; }
+.a2ui-surface .lp-series-plot.vertical .lp-series-gridline.zero { border-top-color: var(--ink-2); }
+.a2ui-surface .lp-series-bands { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--lp-series-count), minmax(0, 1fr)); }
+.a2ui-surface .lp-series-band { display: flex; justify-content: center; align-items: stretch; gap: 4px; padding-inline: 5px; min-width: 0; }
+/* Labelled bars keep at least 16px apart, more when the widest value label needs it: a label is
+   centred over an 18px bar, so the gap is its width (digits of the meta font, 1ch each) less
+   the bar, plus 6px of air. The band itself draws no text; the font only sizes the ch unit. */
+.a2ui-surface .lp-series-plot.labelled .lp-series-band { font: var(--meta); gap: max(16px, calc(var(--lp-value-chars, 0) * 1ch - 12px)); }
+.a2ui-surface .lp-series-slot { position: relative; flex: 0 1 18px; min-width: 0; }
+.a2ui-surface .lp-series-chart-bar.stacked .lp-series-slot { flex-basis: 24px; }
+/* Square on the zero line, rounded only on the free end away from it: the top
+   of a positive column, the bottom of a negative one. `roundedBarEnd` picks the
+   end, and in a stack only the outermost segment on each side of zero gets one. */
+.a2ui-surface .lp-series-bar { position: absolute; left: 0; right: 0; bottom: var(--lp-bar-start); height: var(--lp-bar-size); border-radius: 0; background: var(--lp-series-color); }
+.a2ui-surface .lp-series-bar.round-top { border-radius: 3px 3px 0 0; }
+.a2ui-surface .lp-series-bar.round-bottom { border-radius: 0 0 3px 3px; }
+.a2ui-surface .lp-series-bar.stacked + .lp-series-bar.stacked { box-shadow: 0 -1px 0 var(--surface); }
+.a2ui-surface .lp-series-bar b { position: absolute; bottom: 100%; left: 50%; translate: -50% -3px; font: var(--meta); letter-spacing: var(--meta-tracking); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Row labels are never truncated, never broken inside a word and never rotated:
+   `rowLabelLayout` compares the widest label, and then the widest unbreakable run
+   inside it, with the column the narrowest card gives it. A label that fits keeps
+   one line; a longer one wraps onto at most two lines, each centred in its own
+   column so it stays over the bars it names; one that needs a third line, or whose
+   own word will not fit, turns the whole chart sideways (`.labels-wide`), where
+   each category owns a row.
+
+   `word-break: normal` is what lets a CJK label take a second line: it writes no
+   spaces, so `keep-all` left it a single unbreakable run. Latin words still never
+   break, because `overflow-wrap` stays `normal`. */
+.a2ui-surface .lp-series-row-labels { grid-column: -2 / -1; display: grid; grid-template-columns: repeat(var(--lp-series-count), minmax(0, 1fr)); text-align: center; align-items: start; }
+.a2ui-surface .lp-series-row-labels span { min-width: 0; padding-inline: 2px; overflow-wrap: normal; word-break: normal; line-height: 1.2; }
+/* Turned sideways for its labels, not by request: the label column follows the
+   text and the track keeps a floor so it cannot collapse. */
+.a2ui-surface .lp-series-chart-bar.labels-wide .lp-series-rows { grid-template-columns: minmax(58px, auto) minmax(72px, 1fr) auto; }
+
+/* ---- lines: one plot box, one stroke, dash and point set per series ---- */
+/* Only a series-tagged mark is recoloured; a single-series chart keeps the
+   accent stroke and ink-2 / accent points untouched. */
+.a2ui-surface .lp-chart-line:is(.lp-series-1, .lp-series-2, .lp-series-3, .lp-series-4) { stroke: var(--lp-series-color); }
+.a2ui-surface .lp-chart-marker:is(.lp-series-1, .lp-series-2, .lp-series-3, .lp-series-4) { background: var(--lp-series-color); }
+.a2ui-surface .lp-series-endpoints .lp-series-endpoint { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.a2ui-surface .lp-series-endpoints .lp-series-endpoint b { color: var(--lp-series-color, var(--ink)); }
+.a2ui-surface .lp-series-endpoints .lp-series-endpoint small { font: var(--caption); color: var(--muted); }
+.a2ui-surface .lp-series-endpoints span:last-child .lp-series-endpoint { justify-content: end; }
+.a2ui-surface .lp-series-stroke { fill: none; stroke: var(--lp-series-color); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+
+/* ---- areas (S44): a line with the space beneath it filled ---- */
+/* A flat low-opacity fill of the same ordered colour — no gradient, no shadow —
+   closed on the baseline, so the shape sits flat the way a bar does. The seam is
+   a surface-coloured stroke under every edge, so two stacked bands never meet
+   colour to colour and an overlaid edge stays readable over the band below. */
+.a2ui-surface .lp-series-area { fill: var(--lp-series-color); fill-opacity: 0.2; stroke: none; }
+.a2ui-surface .lp-series-chart-area.stacked .lp-series-area { fill-opacity: 0.28; }
+.a2ui-surface .lp-series-seam { fill: none; stroke: var(--surface); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+
+/* ---- shares (S45): a ring, and every slice named with its own value ---- */
+.a2ui-surface .lp-pie-body { display: grid; gap: 12px; justify-items: center; align-items: center; min-width: 0; }
+.a2ui-surface .lp-pie-plot { display: block; width: min(100%, 148px); height: auto; }
+/* Slices touch, so each one carries a surface-coloured hairline of its own. */
+.a2ui-surface .lp-pie-slice { fill: var(--lp-series-color); stroke: var(--surface); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.a2ui-surface .lp-pie-slice.dim { fill-opacity: 0.55; }
+/* The list stays a readable column: on a wide card the value must not drift a
+   card-width away from the name it belongs to. */
+.a2ui-surface .lp-pie-labels { display: grid; gap: 5px; justify-self: start; width: min(100%, 320px); min-width: 0; font: var(--caption); color: var(--muted); }
+.a2ui-surface .lp-pie-labels > .lp-series-unit { justify-self: end; }
+.a2ui-surface .lp-pie-label { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.a2ui-surface .lp-pie-label > span { min-width: 0; overflow-wrap: normal; }
+.a2ui-surface .lp-pie-label.dim .lp-series-chip { opacity: 0.55; }
+.a2ui-surface .lp-pie-label b { margin-left: auto; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Wide enough for the ring and the list side by side; narrower, they stack. */
+@container (min-width: 380px) {
+  .a2ui-surface .lp-pie-body { grid-template-columns: 148px minmax(0, 1fr); gap: 16px; }
+}
+
+/* ---- rings (S46): the horizontal bar groove bent into a circle ---- */
+/* Same 8px weight and surface-2 groove as a horizontal bar, and every arc ends
+   square: a rounded cap would read as more value than the number carries. */
+.a2ui-surface :is(.lp-radial-track, .lp-radial-arc) { fill: none; stroke-width: 8; vector-effect: non-scaling-stroke; }
+.a2ui-surface .lp-radial-track { stroke: var(--surface-2); }
+.a2ui-surface .lp-radial-arc { stroke: var(--lp-series-color); stroke-linecap: butt; }
+
+/* ---- radar (S16): one face per series ---- */
+/* The second face is told apart by its dash pattern and a lighter fill, so two
+   series stay separable where the pack's own colours sit close together. */
+.a2ui-surface .lp-radar-face { fill: var(--lp-series-color); fill-opacity: 0.26; stroke: var(--lp-series-color); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.a2ui-surface .lp-radar-face.lp-series-2 { fill-opacity: 0.12; }
+/* The row under the chart only appears when a name could not be placed beside
+   its own vertex, and then every name is in it. */
+.a2ui-surface .lp-series-chart-radar .lp-chart-legend { justify-content: center; }
+/* Axis names are drawn inside the plot, so they take the meta role's `fill`
+   rather than its `color`; they keep the case the author wrote them in. */
+.a2ui-surface .lp-radar-axis { font: var(--meta); fill: var(--muted); }
+/* One axis per row, with one value column per series. The heads repeat the
+   series names so two columns of numbers are never anonymous. */
+.a2ui-surface .lp-radar-values { display: grid; gap: 5px; width: min(100%, 320px); margin-inline: auto; font: var(--caption); color: var(--muted); }
+.a2ui-surface .lp-radar-values > .lp-series-unit { justify-self: end; }
+.a2ui-surface .lp-radar-value { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--lp-radar-columns, 1), minmax(var(--lp-radar-column, 38px), max-content)); gap: 4px 10px; align-items: baseline; }
+.a2ui-surface .lp-radar-value > span { min-width: 0; overflow-wrap: normal; }
+.a2ui-surface .lp-radar-value b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: end; overflow-wrap: normal; }
+.a2ui-surface .lp-radar-value.head b { color: var(--muted); font-weight: inherit; }
+
+/* ---- scatter chart (S47): two value axes and one marker per row and series ---- */
+/* The vertical bar plot's frame: ticks in a gutter on the leading edge, hairline
+   rules across the plot, and the x ticks under it on the horizontal scale's
+   track. The x axis name sits under its ticks where the unit sits above. */
+.a2ui-surface .lp-series-chart-scatter { --lp-series-height: 160px; }
+/* Points and x ticks keep half a marker clear of each end of the rules, so a
+   point on the first or last tick is drawn whole. */
+.a2ui-surface .lp-scatter-points { position: absolute; inset: 0 6px; }
+.a2ui-surface .lp-scatter-axes .lp-scatter-x-ticks { grid-column: -2 / -1; margin-inline: 6px; }
+/* `scatterXTicks` says how each label sits on its tick: a lone tick is centred. */
+.a2ui-surface .lp-scatter-axes .lp-scatter-x-ticks .lp-series-tick.start { translate: 0 0; }
+.a2ui-surface .lp-scatter-axes .lp-scatter-x-ticks .lp-series-tick.center { translate: -50% 0; }
+.a2ui-surface .lp-scatter-axes .lp-scatter-x-ticks .lp-series-tick.end { translate: -100% 0; }
+.a2ui-surface .lp-scatter-axes .lp-scatter-x-name { grid-column: -2 / -1; text-align: end; }
+/* A marker is HTML over the plot, sized in px, so it keeps its shape at every
+   width. The surface-coloured ring, painted under the fill, keeps two
+   overlapping points readable as two. */
+.a2ui-surface .lp-scatter-mark {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  translate: -50% 50%;
+  overflow: visible;
+}
+.a2ui-surface :is(.lp-scatter-mark, .lp-scatter-swatch) .lp-scatter-mark-shape {
+  fill: var(--lp-series-color, var(--accent));
+  stroke: var(--surface);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  /* `.lp-series-area` is also the area chart's fill class; nothing of it carries over. */
+  fill-opacity: 1;
+}
+.a2ui-surface .lp-scatter-mark.accent .lp-scatter-mark-shape { fill: var(--accent); }
+.a2ui-surface .lp-scatter-swatch { width: 10px; height: 10px; }
+.a2ui-surface .lp-scatter-swatch .lp-scatter-mark-shape { stroke: none; }
+
+/* ---- scatter (S17): the quadrant plot, tinted only for variant="quadrant" ---- */
+/* The quadrant tint belongs to variant="quadrant"; a scatter is a bare plot. */
+.a2ui-surface .lp-scatter-plot:not(.quadrant) { background: none; }
+.a2ui-surface .lp-scatter-plot { min-height: 176px; margin-block: 22px 26px; }
+/* A point carries its weight as its size and a surface-coloured hairline, so two
+   overlapping markers still read as two. */
+.a2ui-surface .lp-scatter-point {
+  position: absolute;
+  width: var(--lp-point-size);
+  height: var(--lp-point-size);
+  translate: -50% 50%;
+  border-radius: 50%;
+  background: var(--lp-series-color);
+  box-shadow: 0 0 0 1px var(--surface);
+}
+/* A name sits above its point by default and flips below or to one side when
+   an edge or another name is in the way; `scatterLabels` picks the side and
+   drops a name it cannot place at all, so nothing is ever clipped. */
+.a2ui-surface .lp-scatter-name { position: absolute; translate: -50% calc(-1 * var(--lp-name-gap)); width: max-content; font: var(--meta); letter-spacing: var(--meta-tracking); text-transform: uppercase; color: var(--muted); overflow-wrap: normal; white-space: nowrap; text-align: center; }
+.a2ui-surface .lp-scatter-name.start { translate: 0 calc(-1 * var(--lp-name-gap)); text-align: start; }
+.a2ui-surface .lp-scatter-name.end { translate: -100% calc(-1 * var(--lp-name-gap)); text-align: end; }
+/* Below: the name's own height plus the clearance, so its top edge clears the marker. */
+.a2ui-surface .lp-scatter-name.below { translate: -50% calc(100% + var(--lp-name-gap)); }
+.a2ui-surface .lp-scatter-name.below.start { translate: 0 calc(100% + var(--lp-name-gap)); }
+.a2ui-surface .lp-scatter-name.below.end { translate: -100% calc(100% + var(--lp-name-gap)); }
+
+.a2ui-surface .lp-radar-visual { min-height: 0; display: grid; place-items: center; }
+/* One drawn size at every card width, the way the share and ring charts keep
+   theirs: the box is laid out at one user unit per pixel, so the axis names
+   render at the size the placement model measured them at instead of growing
+   with the card. A host narrower than the box scales the whole drawing down
+   rather than pushing a name out of it. */
+.a2ui-surface .lp-radar-plot { display: block; width: 100%; max-width: 310px; height: auto; }
+.a2ui-surface .lp-chart-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); font: var(--meta); }
+
+.a2ui-surface .lp-quadrant-plot {
+  position: relative;
+  min-height: 150px;
+  /* The leading margin is the y-axis label's gutter: the label hangs in it, so
+     the figure's box has to be wide enough to hold it. Bottom margin must exceed
+     the hanging x-axis label (5px offset + one meta line), or the label
+     overprints the legend row that follows in flow. */
+  --lp-axis-gutter: 24px;
+  margin: 0 16px 24px var(--lp-axis-gutter);
+  border-left: 1px solid var(--ink-2);
+  border-bottom: 1px solid var(--ink-2);
+  background:
+    linear-gradient(to right, transparent calc(50% - 0.5px), var(--hairline) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), var(--hairline) 50%, transparent calc(50% + 0.5px));
+}
+.a2ui-surface .lp-quadrant-x { position: absolute; top: calc(100% + 5px); right: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: var(--meta); color: var(--muted); }
+/* One line, inside the gutter, inside the plot's own height: a wrapped vertical
+   label used to grow past the card's left edge and be cut off by the host. */
+.a2ui-surface .lp-quadrant-y {
+  position: absolute;
+  right: calc(100% + 5px);
+  top: 0;
+  max-width: calc(var(--lp-axis-gutter) - 5px);
+  max-height: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: var(--meta);
+  color: var(--muted);
+  writing-mode: vertical-rl;
+}
+
+.a2ui-surface .lp-diverging { min-width: 0; }
+.a2ui-surface .lp-diverging > .lp-series-unit { text-align: end; }
+.a2ui-surface .lp-diverging-poles { display: flex; justify-content: space-between; gap: 12px; font: var(--meta); color: var(--muted); }
+/* Pole labels must shrink, never widen the chart: a long label once pushed the
+   row to 812px inside a 295px widget (zh audit 2026-08-03). */
+.a2ui-surface .lp-diverging-poles > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a2ui-surface .lp-diverging-row { display: grid; grid-template-columns: minmax(40px, 1fr) minmax(54px, auto) minmax(40px, 1fr); gap: 7px; align-items: center; }
+.a2ui-surface .lp-diverging-left,
+.a2ui-surface .lp-diverging-right { display: flex; align-items: center; gap: 4px; height: 12px; font: var(--meta); }
+.a2ui-surface .lp-diverging-left { justify-content: end; }
+.a2ui-surface .lp-diverging-left i,
+.a2ui-surface .lp-diverging-right i { height: 8px; background: var(--ink-2); }
+.a2ui-surface .lp-diverging-left i { order: -1; }
+.a2ui-surface .lp-diverging-right i { background: var(--accent); }
+
+.a2ui-surface .lp-comparison-table { display: grid; gap: 8px; margin: 0; overflow: hidden; }
+/* Label column 120px + 110px per value column; when that exceeds the host the table scrolls sideways. */
+.a2ui-surface .lp-comparison-table table {
+  width: 100%;
+  min-width: calc(120px + var(--lp-table-columns, 3) * 110px);
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--caption);
+}
+/* A column that does not fit has to stay reachable: the scroller takes focus so
+   arrow keys move it, and it draws its own bar rather than relying on the
+   platform's overlay one, which is invisible until something already scrolls. */
+.a2ui-surface .lp-comparison-table .lp-comparison-scroll {
+  /* The containing block for the visually hidden "previous:" prefixes: without it they are
+     placed against the page, outside the scroller, and widen the whole page sideways. */
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  /* No trailing fade: it was tried as a second cue for "more to the right" and read
+     as a grey smear over the last column (2026-09-22). The scroller's own
+     bar and its focus stop stay. */
+}
+/* Chromium (and so Electron hosts such as DeepSeek Harness Desktop) ignores the
+   ::-webkit-scrollbar rules below once `scrollbar-width` or `scrollbar-color` is set,
+   and on macOS falls back to the overlay bar that stays invisible until the table is
+   already scrolling. The standard properties are therefore only for browsers without
+   those rules, such as Firefox. */
+@supports not selector(::-webkit-scrollbar) {
+  .a2ui-surface .lp-comparison-table .lp-comparison-scroll { scrollbar-width: thin; scrollbar-color: var(--ink-2) var(--surface-2); }
+}
+.a2ui-surface .lp-comparison-table .lp-comparison-scroll::-webkit-scrollbar { height: 6px; }
+.a2ui-surface .lp-comparison-table .lp-comparison-scroll::-webkit-scrollbar-track { background: var(--surface-2); border-radius: 3px; }
+.a2ui-surface .lp-comparison-table .lp-comparison-scroll::-webkit-scrollbar-thumb { background: var(--ink-2); border-radius: 3px; }
+/* The figure clips, so the focus ring is drawn inside the scroller's own box. */
+.a2ui-surface .lp-comparison-table .lp-comparison-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+/* The row labels, and the empty corner above them, stay put while the value columns scroll. */
+.a2ui-surface .lp-comparison-table :is(th[scope="row"], thead th:first-child) { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+/* Columns are fixed at 110px, so a long unbroken value (an order ID, a SKU) wraps onto
+   another line. Clipping it would show a shorter number that still looks complete. */
+.a2ui-surface .lp-comparison-table :is(th, td) { padding: 7px 6px; border-bottom: 1px solid var(--hairline); text-align: start; overflow: hidden; overflow-wrap: anywhere; }
+/* A value column's header lines up with its cells (`columnAlignment`): text columns centre both,
+   a column whose every value is a number puts both at the line's end, with tabular figures.
+   `end`, not `right`, so a right-to-left page mirrors it. The row labels stay at the start. */
+.a2ui-surface .lp-comparison-table .text { text-align: center; }
+.a2ui-surface .lp-comparison-table .numeric { text-align: end; font-variant-numeric: tabular-nums; }
+.a2ui-surface .lp-comparison-table .highlight { color: var(--accent); font-weight: 700; background: var(--accent-soft); }
+/* `tone`: a status cell ("Submitted", "Missing") drawn as a badge in the chip tone colours, a light
+   pill in every mode as a chip is. The text states the status, so the colour is a second signal,
+   never the only one. */
+.a2ui-surface .lp-comparison-table .lp-comparison-tone { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 1px 7px; border: 1px solid var(--hairline); border-radius: var(--radius-pill); color: var(--ink-2); vertical-align: top; }
+.a2ui-surface .lp-comparison-table .lp-comparison-tone[data-tone="accent"] { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.a2ui-surface .lp-comparison-table .lp-comparison-tone[data-tone="info"] { color: var(--tone-info-fg); background: var(--tone-info-bg); border-color: var(--tone-info-border); }
+.a2ui-surface .lp-comparison-table .lp-comparison-tone[data-tone="positive"] { color: var(--tone-success-fg); background: var(--tone-success-bg); border-color: var(--tone-success-border); }
+.a2ui-surface .lp-comparison-table .lp-comparison-tone[data-tone="warning"] { color: var(--tone-warning-fg); background: var(--tone-warning-bg); border-color: var(--tone-warning-border); }
+.a2ui-surface .lp-comparison-table .lp-comparison-tone[data-tone="danger"] { color: var(--tone-danger-fg); background: var(--tone-danger-bg); border-color: var(--tone-danger-border); }
+/* A column's `unit`: a smaller, secondary line under the header label, lined up with the column. */
+.a2ui-surface .lp-comparison-table .lp-comparison-unit { display: block; font-size: calc(11px * var(--lp-text-zoom, 1)); font-weight: 400; color: var(--muted); }
+/* `previous`: the prior period as a smaller, secondary second line under the value. */
+.a2ui-surface .lp-comparison-table .lp-comparison-previous { display: block; font-size: calc(11px * var(--lp-text-zoom, 1)); font-weight: 400; color: var(--muted); }
+
+.a2ui-surface .lp-offer { display: flex; align-items: stretch; gap: 12px; }
+.a2ui-surface .lp-offer-media { width: min(38%, 150px); flex: none; }
+.a2ui-surface .lp-offer-body { display: grid; align-content: start; gap: 7px; min-width: 0; flex: 1; }
+.a2ui-surface .lp-offer-price { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.a2ui-surface .lp-offer-price del { color: var(--muted); }
+.a2ui-surface .lp-offer-price strong { color: var(--accent); font: var(--heading); }
+
+.a2ui-surface .lp-step-flow { display: grid; gap: 8px; }
+.a2ui-surface .lp-step-flow ol { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.a2ui-surface .lp-step-flow li { position: relative; display: grid; grid-template-columns: 25px minmax(0, 1fr); gap: 9px; padding: 7px 0; }
+.a2ui-surface .lp-step-flow li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 31px; bottom: -5px; width: 1px; background: var(--hairline); }
+.a2ui-surface .lp-step-marker { width: 25px; height: 25px; border: 1px solid var(--hairline); border-radius: 50%; color: var(--muted); font: 600 10px/23px var(--sys-mono); text-align: center; }
+.a2ui-surface .lp-step-flow li[data-state="done"] .lp-step-marker,
+.a2ui-surface .lp-step-flow li[data-state="current"] .lp-step-marker { border-color: var(--accent); color: var(--accent); }
+.a2ui-surface .lp-step-flow li[data-state="done"] .lp-step-marker {
+  background: var(--accent-soft);
+  font-size: 0;
+}
+.a2ui-surface .lp-step-flow li[data-state="done"] .lp-step-marker::after {
+  content: "\2713";
+  font: 700 12px/23px var(--sys-sans);
+}
+.a2ui-surface .lp-step-flow li[data-state="current"] .lp-step-marker {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+.a2ui-surface .lp-step-flow li[data-state="current"] .lp-heading { color: var(--accent); }
+.a2ui-surface .lp-step-flow li[data-state="pending"] { color: var(--muted); }
+/* A step that failed keeps its accent ring and swaps its number for "!". */
+.a2ui-surface .lp-step-flow li[data-state="error"] .lp-step-marker { border-color: var(--accent); color: var(--accent); font-size: 0; }
+.a2ui-surface .lp-step-flow li[data-state="error"] .lp-step-marker::after { content: "!"; font: 700 12px/23px var(--sys-sans); }
+/* The strip unit heads the values from the right, like the list beside a pie or ring. */
+.a2ui-surface .lp-metric-strip > .lp-series-unit { justify-self: end; }
+
+.a2ui-surface .lp-countdown { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+/* The date badge must never starve the countdown: badge caps at 45% and
+   ellipsizes; the main column keeps a floor so the value cannot hit 0 width
+   (zh audit 2026-08-03: a long badge left title and value at width 0). */
+.a2ui-surface .lp-datebadge { flex: none; max-width: 45%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.a2ui-surface .lp-countdown-main { display: grid; gap: 3px; min-width: 88px; flex: 1; }
+.a2ui-surface .lp-countdown-value { font: var(--stat); color: var(--ink); white-space: nowrap; }
+
+.a2ui-surface .lp-versus-card { display: grid; gap: 8px; }
+.a2ui-surface .lp-versus { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; color: #fff; text-align: center; }
+.a2ui-surface .lp-versus button { display: grid; place-items: center; gap: 5px; min-height: 74px; padding: 13px 8px; border: 0; color: inherit; font: var(--heading); }
+.a2ui-surface .lp-versus .side-a { background: var(--team-a); }
+.a2ui-surface .lp-versus .side-b { background: var(--team-b); }
+
+.a2ui-surface .lp-comments { display: grid; gap: 0; }
+.a2ui-surface .lp-comment-tabs { display: flex; gap: 16px; border-bottom: 1px solid var(--hairline); font: var(--meta); }
+.a2ui-surface .lp-comment-tabs span { padding: 7px 0; }
+.a2ui-surface .lp-comment-tabs .active { color: var(--accent); border-bottom: 2px solid var(--accent); }
+.a2ui-surface .lp-comment-row { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 9px; padding: 9px 0; border-bottom: 1px solid var(--hairline); }
+.a2ui-surface .lp-comment-row > div { display: grid; gap: 4px; min-width: 0; }
+
+.a2ui-surface .lp-share-composer { display: grid; grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1.4fr); gap: 14px; padding: 14px; background: var(--surface-2); }
+.a2ui-surface .lp-share-copy { display: grid; align-content: center; gap: 9px; min-width: 0; }
+.a2ui-surface .lp-share-copy blockquote { margin: 0; font: var(--title); }
+.a2ui-surface .lp-qr { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--hairline); background: var(--bg); color: var(--ink); font: 700 9px var(--sys-mono); }
+
+.a2ui-surface .lp-sponsor { display: grid; gap: 9px; border-top: 3px solid var(--ink); }
+.a2ui-surface .lp-product { display: grid; gap: 8px; min-width: 0; }
+
+@media (max-width: 480px) {
+  .a2ui-surface .lp-quote-wall { grid-template-columns: 1fr; }
+  .a2ui-surface .lp-offer { display: grid; grid-template-columns: minmax(80px, 0.7fr) minmax(0, 1.3fr); }
+  .a2ui-surface .lp-offer-media { width: 100%; }
+}
+
+/* ------------------------------------------------------- layout containers */
+
+.a2ui-layout-page {
+  display: flow-root;
+}
+
+.a2ui-layout-slot,
+.a2ui-degraded-container {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ---- semantic-materialization.css ---- */
+/* ---- flow materialization: one scrolling column, screen typography ---- */
+
+.a2ui-flow-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.a2ui-flow-slot {
+  min-width: 0;
+}
+
+/* ---- print materialization: the typeset page ----
+   The page box is pageWidthPt x pageHeightPt CSS px, zoomed to fit by the
+   renderer, so 1px here IS 1pt of the engine's geometry. Type roles read the
+   --pp-* variables the page derives from bodySizePt x modularRatio; pack
+   tokens keep family/weight/style, the plan owns size and leading. */
+
+.a2ui-surface-print {
+  padding: 0;
+  background: transparent;
+}
+
+.a2ui-print-page {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.a2ui-print-grid {
+  position: absolute;
+  inset: 0;
+}
+
+.a2ui-print-slot {
+  overflow: hidden;
+  gap: var(--pp-baseline, 14px);
+}
+
+.a2ui-print-slot[data-child-layout="rects"] {
+  display: block;
+  gap: 0;
+}
+
+.a2ui-print-slot[data-overlay="true"] {
+  z-index: 2;
+}
+
+.a2ui-print-slot[data-overset="true"] {
+  box-shadow: inset 0 -2px 0 0 rgba(217, 45, 32, 0.85);
+}
+
+.a2ui-print-slot[data-overset="true"]::after {
+  content: attr(data-fit-status);
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 1px 5px;
+  background: rgba(217, 45, 32, 0.9);
+  color: #fff;
+  font: 600 7px/1.4 var(--sys-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.a2ui-print-fit-summary {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 4;
+  margin: 0;
+  padding: 3px 6px;
+  background: rgba(217, 45, 32, 0.92);
+  color: #fff;
+  font: 600 8px/1.4 var(--sys-mono);
+  pointer-events: none;
+}
+
+.a2ui-print-unplaced {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  z-index: 3;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1.5px dashed var(--live);
+  background: color-mix(in srgb, var(--bg) 88%, var(--live));
+  max-height: 40%;
+  overflow: hidden;
+}
+
+/* Type roles at plan size. Declared after the base role rules so the size and
+   line-height override the pack's `font` shorthand inside a print page. */
+.a2ui-print-page .lp-display { font-size: var(--pp-display); line-height: var(--pp-display-lh); }
+.a2ui-print-page .lp-title   { font-size: var(--pp-title); line-height: var(--pp-title-lh); }
+.a2ui-print-page .lp-heading { font-size: var(--pp-heading); line-height: var(--pp-heading-lh); }
+.a2ui-print-page .lp-dek     { font-size: var(--pp-dek); line-height: var(--pp-dek-lh); }
+.a2ui-print-page .lp-lede    { font-size: var(--pp-dek); line-height: var(--pp-dek-lh); }
+.a2ui-print-page .lp-body    { font-size: var(--pp-body); line-height: var(--pp-body-lh); }
+.a2ui-print-page .lp-caption { font-size: var(--pp-caption); line-height: var(--pp-caption-lh); }
+.a2ui-print-page .lp-kicker  {
+  font-size: var(--pp-meta);
+  line-height: var(--pp-meta-lh);
+  letter-spacing: min(var(--overline-tracking), .06em);
+}
+.a2ui-print-page .lp-meta    { font-size: var(--pp-meta); line-height: var(--pp-meta-lh); }
+.a2ui-print-page .lp-crosshead { font-size: var(--pp-meta); line-height: var(--pp-meta-lh); }
+.a2ui-print-page .lp-stat-num { font-size: var(--pp-stat); line-height: var(--pp-stat-lh); }
+.a2ui-print-page .lp-btn     { font-size: var(--pp-meta); line-height: 1; padding: 0.9em 1.6em; }
+.a2ui-print-page .lp-pullquote blockquote { font-size: var(--pp-title); line-height: var(--pp-title-lh); }
+.a2ui-print-page .lp-dropcap::first-letter { font-size: calc(var(--pp-body) * 3.1); padding: 2px 5px 0 0; }
+/* The drop cap is a float; without a BFC a two-line lede reports
+   scrollHeight > clientHeight and printFit reads phantom clipping. flow-root
+   makes the paragraph own its float, so measured height is the true height. */
+.a2ui-print-page .lp-dropcap { display: flow-root; }
+.a2ui-print-page .lp-opt { font-size: var(--pp-body); }
+.a2ui-print-page code { font-size: var(--pp-meta); }
+
+/* Structural rhythm follows the baseline instead of screen px. A fixed page sets
+   every gap from its own baseline, so the flow section rhythm is switched off here
+   and the page keeps the spacing it is calibrated for. */
+.a2ui-print-page { --lp-block-lead: 0px; }
+.a2ui-print-page .lp-stack { gap: var(--pp-baseline); }
+.a2ui-print-page .lp-stack[data-rhythm="tight"] { gap: calc(var(--pp-baseline) * 0.5); }
+.a2ui-print-page .lp-stack[data-rhythm="loose"] { gap: calc(var(--pp-baseline) * 1.5); }
+.a2ui-print-page .lp-section { gap: calc(var(--pp-baseline) * 0.5); }
+.a2ui-print-page .lp-hero { gap: calc(var(--pp-baseline) * 0.75); }
+.a2ui-print-page .lp-figure { gap: calc(var(--pp-baseline) * 0.4); }
+.a2ui-print-page .lp-card { padding: calc(var(--pp-baseline) * 0.9); gap: calc(var(--pp-baseline) * 0.5); }
+.a2ui-print-page .lp-list { gap: calc(var(--pp-baseline) * 0.45); }
+.a2ui-print-page .lp-row { padding: calc(var(--pp-baseline) * 0.55) 0; gap: calc(var(--pp-baseline) * 0.7); }
+.a2ui-print-page .lp-cta { padding: calc(var(--pp-baseline) * 1.2) calc(var(--pp-baseline) * 1); gap: calc(var(--pp-baseline) * 0.7); }
+.a2ui-print-page .lp-metric-row { padding: calc(var(--pp-baseline) * 0.8) 0; }
+.a2ui-print-page .lp-pullquote {
+  padding-block: 0;
+  padding-left: calc(var(--pp-baseline) * 1.2);
+  gap: calc(var(--pp-baseline) * 0.5);
+}
+
+/* A dedicated media frame — the figure is the slot's only occupant — fills the
+   engine's rectangle instead of imposing its own aspect step (inline style,
+   hence the important). Captions keep their natural height below the frame.
+   The :only-child guard matters: mixed slots (text + figures flowing together,
+   e.g. LAND-M1 body columns) have no height basis for a 1fr row, so this rule
+   used to collapse their figures to 0pt and let captions overprint the next
+   block (observed 2026-07-31). In mixed flow a figure keeps its aspect box. */
+.a2ui-print-slot[data-archetypes~="media"] .lp-figure:only-child {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.a2ui-print-slot[data-archetypes~="media"] .lp-figure:only-child .lp-media {
+  aspect-ratio: auto !important;
+  height: 100%;
+  min-height: 0;
+}
+
+/* A masthead's inline image yields to the fixed band: the text is the point
+   of a masthead, the picture takes what room the baseline grid leaves.
+   3 baselines, not 5 - at 5 the title+dek+strip stack overran the 3-module
+   band by ~20% on every page (2026-08-02 DOM audit). */
+.a2ui-print-slot[data-archetypes~="hero"] .lp-hero .lp-media {
+  aspect-ratio: auto !important;
+  height: calc(var(--pp-baseline, 14px) * 3);
+}
+/* The campaign hero is media-led, not text-led: its media flexes to the
+   leftover band height instead of the masthead's fixed 3-baseline strip
+   (which left a 14:1 ribbon over ~100px of dead space, audit 2026-08-03). */
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-hero-campaign {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-hero-campaign .lp-hero-media {
+  flex: 1 1 auto;
+  min-height: calc(var(--pp-baseline, 14px) * 3);
+  height: auto !important;
+}
+
+.lp-numbered-section {
+  display: grid;
+  gap: 8px;
+}
+
+.lp-numbered-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.lp-numbered-index {
+  font-family: var(--lp-font-display, inherit);
+  font-size: 1.9em;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--lp-accent, currentColor);
+}
+
+.lp-term-deck {
+  display: grid;
+  gap: 10px;
+}
+
+.lp-term-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.lp-term-card {
+  border: 1px solid var(--lp-border, rgba(0, 0, 0, 0.12));
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 4px;
+}
+
+.lp-term-card-term {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95em;
+}
+
+/* Non-scrollable (print) pages clip at the trim edge instead of scrolling. */
+.a2ui-page-clip {
+  height: 100%;
+  overflow: hidden;
+}
+
+.a2ui-page-overflow-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(163, 50, 50, 0.92);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ---- semantic-print-fit.css ---- */
+/* ---------- D-30 widget sizes: enforced child boxes + standard clamps ---------- */
+
+/* Declared children clip at their exact engine-issued height; the elastic
+   (prose) child takes whatever the slot has left. */
+.a2ui-print-slot .a2ui-print-sized { flex: none; overflow: hidden; min-height: 0; }
+.a2ui-print-slot .a2ui-print-elastic { flex: 1 1 auto; overflow: hidden; }
+
+/* Inside an enforced box the media stretches to the box, not to its aspect. */
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-figure {
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-figure .lp-media {
+  aspect-ratio: auto !important;
+  height: 100%;
+  min-height: 0;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-hero { height: 100%; min-height: 0; }
+
+/* Editorial cards with media keep the governed text anatomy and let the
+   image absorb the remaining footprint. Without this row program a natural
+   feature aspect ratio pushes the dek outside otherwise valid MAG-08 cards. */
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-editorial-card:has(> .lp-media) {
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto auto auto auto;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-editorial-card:has(> .lp-media) > .lp-media {
+  aspect-ratio: auto !important;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Chart footprints reserve labels and captions first; the plotted area owns
+   the remaining rectangle and must shrink instead of silently escaping it. */
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-radar {
+  height: 100%;
+  min-height: 0;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-radar {
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-radar-visual {
+  min-height: 0;
+  overflow: hidden;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-radar-visual svg {
+  width: 100%;
+  height: 100%;
+  /* The flow radar caps its box so the axis names keep the size they were
+     measured at; a fixed print box sizes the drawing itself instead. */
+  max-width: none;
+  max-height: none;
+}
+.a2ui-print-sized:not(.a2ui-print-elastic) .lp-quadrant-plot {
+  height: 100%;
+  min-height: 0;
+}
+
+/* Inner clamp target inside a padded shell (pill / input / poll label): the
+   shell keeps its own display and padding; only this unpadded span clamps, so
+   a cut line has no padding band to leak into. */
+.lp-clamp-inner { display: block; width: 100%; min-width: 0; }
+
+/* Standard print clamps (Atlas printSize clamp vocabulary, common parts):
+   short text never grows its widget — it truncates. */
+.a2ui-print-page [data-print-policy="clamp"][style*="--print-clamp-lines"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--print-clamp-lines);
+  overflow: hidden;
+}
+.a2ui-print-page .lp-kicker { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.a2ui-print-page .lp-title,
+.a2ui-print-page .lp-display { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.a2ui-print-page .lp-dek { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.a2ui-print-page .lp-caption { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* Compliance and governance copy is never shortened by a generic text role.
+   Its fixed owner may still clip it, which the slot-fit report treats as a
+   blocking protected-hidden failure. */
+.a2ui-print-page [data-print-policy="protected"] {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+/* Keep host-sized Widget spacing overrides after the shared sizing rules. */
+.a2ui-surface[data-surface-type="chat_widget"] .lp-chip {
+  align-self: flex-start;
+}
+
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row {
+  display: grid;
+  grid-template-columns: var(--metric-columns, repeat(auto-fit, minmax(96px, 1fr)));
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+  padding: 12px;
+  background: var(--surface-2);
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric {
+  min-width: 0;
+  padding: 0 10px;
+  align-content: start;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-stat-num {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric[data-emphasis="primary"] .lp-stat-num { color: var(--ink); }
+/* A pack's stat face can be wider than a cell: Editorial's set "$18,420" over its
+   neighbour in a two-column strip. 1em is the pack's own size, so a value that
+   fits is drawn exactly as before; 0.6em is the measured width of one bold
+   tabular character. The count is the strip's longest value, and the cell that
+   starts a row gives back the 10px of padding it does not carry, so every cell of
+   one strip measures the same room and keeps one size. A wider primary cell
+   scales its own width back to the narrowest cell's before measuring. */
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric { container-type: inline-size; }
+.a2ui-surface[data-surface-type="chat_widget"] .lp-stat-fit {
+  display: inline-block;
+  font-size: min(1em, calc(((100cqi + 20px - var(--lp-stat-inset, 0px)) * var(--lp-stat-scale, 1) - 20px) / (var(--lp-stat-chars, 1) * 0.6)));
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-stat-num.is-very-long {
+  font-size: 20px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row .lp-metric:first-child {
+  padding-left: 0;
+  --lp-stat-inset: 10px;
+}
+
+/* Six to ten KPIs is what a marketing daily carries, so the strip wraps instead of
+   squeezing a track per cell into one line. Four across, two on a narrow card; the
+   cell that starts a row drops the hairline it would otherwise carry on its left. */
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row.wraps {
+  row-gap: 14px;
+}
+.a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row.wraps .lp-metric:nth-child(4n + 1) {
+  padding-left: 0;
+  --lp-stat-inset: 10px;
+  border-left: 0;
+}
+
+@container (max-width: 430px) {
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row.wraps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row.wraps .lp-metric:nth-child(odd) {
+    padding-left: 0;
+    --lp-stat-inset: 10px;
+    border-left: 0;
+  }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row:has(.lp-metric:nth-child(2):last-child):has(.lp-stat-num.is-long) .lp-stat-num,
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row:has(.lp-metric:nth-child(3):last-child):has(.lp-stat-num.is-long) .lp-stat-num {
+    font-size: 20px;
+    line-height: 1.15;
+  }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row:has(.lp-metric:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row:has(.lp-metric:nth-child(4)) .lp-metric:nth-child(odd) {
+    padding-left: 0;
+    --lp-stat-inset: 10px;
+    border-left: 0;
+  }
+}
+
+@container (max-width: 340px) {
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+  .a2ui-surface[data-surface-type="chat_widget"] .lp-metric:nth-child(odd) {
+    padding-left: 0;
+    --lp-stat-inset: 10px;
+    border-left: 0;
+  }
+}

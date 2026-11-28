@@ -1,0 +1,92 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "w.root"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPCheckbox_Default",
+                "disabled": false,
+                "fieldId": "agree",
+                "id": "b1",
+                "label": "Agree",
+                "required": false,
+                "valuePath": "/data/agree"
+              },
+              {
+                "component": "LPText_Default",
+                "id": "w.root",
+                "role": "body",
+                "text": {
+                  "path": "/data/city"
+                }
+              }
+            ],
+            "dataModel": {
+              "data": {
+                "agree": false,
+                "city": "Kyoto"
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "ans"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": {},
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "<checkbox bind=\"/data/agree\" label=\"Agree\"/>",
+    "surface_id": "ans",
+    "widget_messages": [
+      {
+        "createSurface": {
+          "catalogId": "https://littlepress.ai/catalogs/base",
+          "components": [
+            {
+              "component": "LPText_Default",
+              "id": "root",
+              "role": "body",
+              "text": {
+                "path": "/data/city"
+              }
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "city": "Kyoto"
+            }
+          },
+          "surfaceId": "w"
+        },
+        "version": "v1.0"
+      }
+    ]
+  }
+}

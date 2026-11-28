@@ -1,0 +1,141 @@
+{
+  "id": "S28",
+  "family": "CtaBlock",
+  "role": "variant",
+  "name": "StoryEndCard",
+  "cn": "收束卡",
+  "type": "semantic",
+  "cluster": "c",
+  "archetype": "action",
+  "printSize": {
+    "mode": "fixed",
+    "footprints": [
+      {
+        "id": "w3r3",
+        "colSpan": 3,
+        "rowSpan": 3,
+        "textBudget": {
+          "headline": 2,
+          "result": 1,
+          "sub": 2,
+          "cta": 1,
+          "totalLines": 6
+        }
+      },
+      {
+        "id": "w4r3",
+        "colSpan": 4,
+        "rowSpan": 3,
+        "textBudget": {
+          "headline": 2,
+          "result": 1,
+          "sub": 2,
+          "cta": 1,
+          "totalLines": 6
+        }
+      },
+      {
+        "id": "w6r3",
+        "colSpan": 6,
+        "rowSpan": 3,
+        "textBudget": {
+          "headline": 2,
+          "result": 1,
+          "sub": 2,
+          "cta": 1,
+          "totalLines": 6
+        }
+      },
+      {
+        "id": "w8r3",
+        "colSpan": 8,
+        "rowSpan": 3,
+        "textBudget": {
+          "headline": 2,
+          "result": 1,
+          "sub": 2,
+          "cta": 1,
+          "totalLines": 6
+        }
+      },
+      {
+        "id": "w12r3",
+        "colSpan": 12,
+        "rowSpan": 3,
+        "textBudget": {
+          "headline": 2,
+          "result": 1,
+          "sub": 2,
+          "cta": 1,
+          "totalLines": 6
+        }
+      }
+    ],
+    "clamp": {
+      "headline": 2,
+      "result": 1,
+      "sub": 2,
+      "cta": 1
+    },
+    "crop": "cover",
+    "note": "Calibrated on bilingual English/Chinese samples: the complete closing layout uniformly needs 3 module rows across 3-12 columns (2-line closing message, 1-line summary line, 2-line subnote, 1-line action; cover-cropped media). Compact tiers that clip actions are no longer kept."
+  },
+  "events": "page_complete · share",
+  "contract": {
+    "properties": {
+      "body": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "headline": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "intent": {
+        "type": "string",
+        "enum": [
+          "ink",
+          "accent",
+          "ghost",
+          "danger"
+        ],
+        "default": "accent"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "primaryAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "replayAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "result": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "shareAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      }
+    },
+    "required": [
+      "component",
+      "headline"
+    ],
+    "dataShapes": {}
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

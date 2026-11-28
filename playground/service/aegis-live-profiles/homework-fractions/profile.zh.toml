@@ -1,0 +1,8 @@
+name = "Homework · fractions with a child"
+description = "A nine-year-old is doing fraction homework with a parent beside him. The assistant does not give the answer: it puts fraction bars on screen that he can cut and fill, checks what he builds, and tells the parent how it went."
+starters = [
+  "1/2 加 1/3 等于多少？",
+  "为什么 2/4 和 1/2 一样大？",
+  "3/4 减 1/8 怎么算？",
+  "Help me add 2/3 and 1/6",
+]

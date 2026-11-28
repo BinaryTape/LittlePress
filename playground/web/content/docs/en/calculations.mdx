@@ -1,0 +1,57 @@
+---
+title: "Widget quotation calculations"
+description: "Calculate quotations locally on the Web, handle invalid inputs, and preserve edits when prices refresh."
+---
+
+## What users can do [#flow]
+
+A quotation Widget can read quantity and discount locally and immediately update the original price, saving and total. A unit price of CNY 29 and quantity of 10 gives CNY 290.00; changing the quantity to 20 gives CNY 580.00, and choosing a 10% discount gives CNY 522.00. Editing these fields sends no generation request and calls no model.
+
+When quantity is empty, is not an integer or exceeds its bounds, the field explains the problem and dependent amounts become unavailable. Correcting it restores calculation. A withdrawn discount requires a new selection instead of leaving the old discounted price visible.
+
+The current scope supports integer quantities and `CNY` amounts. The Web renderer and the Android (Compose) and iOS (SwiftUI) SDKs implement the same rules and declare the capability below. Native SDKs do not check `requiredCapabilities` yet, so do not send them an artifact that requires any other capability they do not declare.
+
+## Tell the service what is installed [#capabilities]
+
+Generation still uses `POST /v1/widget-generations`. The request's `render_target` must match the installed Web renderer. Read its implemented interaction capabilities from `rendererCapabilities`.
+
+```ts title="render-target.ts"
+import {
+  rendererCatalogId,
+  rendererCatalogVersion,
+  rendererProtocolVersion,
+  rendererCapabilities,
+} from "@littlepress/renderer-web";
+
+export const renderTarget = {
+  protocol: "a2ui",
+  protocol_version: rendererProtocolVersion,
+  catalog: { id: rendererCatalogId, version: rendererCatalogVersion },
+  capabilities: [...rendererCapabilities],
+};
+```
+
+A renderer supporting this feature declares `local-calculation-v1`. The Host (your application embedding LittlePress) sends this target configuration to its backend for generation while keeping API credentials on the backend. Without this capability, the server does not deliver calculations that require it.
+
+
+Describe quantity, discount and quotation interactions in `question` and `instructions`, and supply authoritative prices, allowed discounts and initial values in `data`. The model organizes the interface and calculation relationships. Server compilation checks functions, references, types and size limits; the client only executes installed fixed functions. The model must not invent business prices or discounts. Every calculation operand, including currency, must bind Host data or reference another calculation. Only the right operand of `divide` may use the numeric literals `100` or `10000` for unit or rate conversion. Compilation, imported-IR validation and the Web runtime enforce the same rule.
+
+## Amounts and errors [#money]
+
+Prices use integer minor units: `2900` means CNY 29. Discounts use basis points, so `9000` means paying 90% of the original price. Calculations retain exact fractions internally and round to integer minor units at the end; ties round away from zero. Saving is the original amount minus the rounded total, keeping the three displayed amounts consistent. Amounts display as `CNY 522.00`, with two decimal places. Other calculation results display exact terminating decimals; a recurring decimal displays its reduced fraction, such as `1/3`, without losing digits through a floating-point quotient.
+
+The quantity control uses `integer` validation and can specify integer bounds and a step. Its input draft remains a string. Decimals, exponent notation and numbers containing whitespace are not valid integers. Division by zero, values outside the supported range and invalid field reads explicitly make dependent amounts unavailable instead of keeping the last successful value.
+
+When a field already explains an invalid draft, dependent `lp.stat` amounts use `—` and leave the reason at the field. `lp.text` has no separate label area, so a failure writes the reason in the text position and reads the same surface language hint. If the field itself is valid but the computation fails, for example because a divisor is zero or a result overflows, `lp.stat` shows each distinct calculation reason once with guidance for recovery. Calculation and integer-field messages read the surface's `locale` or `language` hint, so both use Chinese or English consistently. Numeric consumers such as `formatDuration(ms)` receive a calculated fraction as a number; directly displayed fractions and money retain the exact display rules above.
+
+Passing compilation means the rule can execute; it does not prove the discount definition or business formula is correct. Check actual quotation examples during integration. Before an order or payment, the Host backend must still validate parameters, authoritative prices and permissions again.
+
+## Continue editing after a refresh [#refresh]
+
+When the Host receives a new price for the same business object, apply it using the current `surface_id` and increasing `revision`, preserving the React instance. Untouched fields take the new data, valid quantity and discount drafts remain, and the client recalculates locally. For example, a refreshed unit price of CNY 30 with an edited quantity of 20 and a 10% discount gives CNY 540.00.
+
+When withdrawing a discount, the Host must also supply a valid initial value in its replacement data. For example, remove `9000` from `discount_options` and keep `form.discount_bps` at the allowed value `10000`. A local `9000` draft then becomes unavailable and the renderer asks the user to choose again. If the Host's own `form.discount_bps` is no longer in the supplied options, the service returns `422` without committing a new revision.
+
+Replacement prices must be safe integers, including when a JSON client can encode larger integers. An invalid price returns `422` with its data path, such as `/quote/unit_price_minor`, and leaves the saved artifact and revision unchanged.
+
+The Host must discard late responses for an older object or revision. If refresh fails, keep the current card and edits and explain that new data was not obtained. Use a new React `key` to start an independent quotation for a different business object. Persistence after closing the page is outside this feature's scope.

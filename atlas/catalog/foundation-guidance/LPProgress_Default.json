@@ -1,0 +1,64 @@
+{
+  "id": "M15",
+  "componentType": "content",
+  "desc": "显示任务的完成进度。有一条进度条，还有百分比和说明文字。用来展示任务进度、预算或目标的完成度、或者长文章的阅读进度。",
+  "descEn": "Shows how much of a task is complete. It has a progress bar plus a percentage and caption. Use it for task progress, budget or goal completion, or reading progress in long articles.",
+  "bindings": "total · index · variant",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "setup",
+          "component": "LPProgress_Default",
+          "value": {
+            "path": "/done"
+          },
+          "total": {
+            "path": "/steps"
+          },
+          "label": "Setup steps done",
+          "variant": "bar"
+        }
+      ],
+      "data": {
+        "done": 3,
+        "steps": 5
+      }
+    },
+    "props": {
+      "value": {
+        "zh": "已经完成了多少，数字或绑定。小于 0 按 0 画，超过 `total` 按满格画。",
+        "en": "How much is done, as a number or a binding. Below 0 is drawn as empty and above `total` as full."
+      },
+      "total": {
+        "zh": "一共多少，数字或绑定。进度条按 `value` / `total` 画，旁边显示百分比。",
+        "en": "The whole amount, as a number or a binding. The bar is drawn at `value` / `total`, with the percentage beside it."
+      },
+      "label": {
+        "zh": "进度条上方的说明，也是屏幕阅读器读的名字。两种形态都会显示它，太长就折行，不会被截断。不写时三个平台都显示并朗读「Progress」，所以最好写上。",
+        "en": "The caption above the bar, also the name screen readers read. Both forms show it and wrap it when it is long; it is never cut off. Without it all three platforms show and read \"Progress\", so give one."
+      },
+      "variant": {
+        "zh": "摆法，两种都显示说明、百分比和进度条。`bar`：说明和百分比在同一行，下面是整条进度条，适合一张卡里只有一条进度。`compact`：分两行，第一行是说明，第二行是进度条，百分比在它末端；几条上下排时进度条一样长、百分比对成一列，适合预算、目标、上传这类多条进度，或说明较长的时候。",
+        "en": "The layout; both forms show the caption, the percentage and the bar. `bar`: the caption and the percentage share one line above a full-width bar, for a card with a single progress. `compact`: two lines, the caption first, then the bar with the percentage at its end; stacked rows get equal bars and one column of percentages, which suits several budgets, goals or uploads, or a long caption."
+      }
+    },
+    "limits": [
+      {
+        "zh": "`total` 小于 1 时三个平台都按 1 算，所以不要用 0 到 1 的小数比例，请写成「3 / 5」或「60 / 100」这样的数。",
+        "en": "All three platforms treat a `total` below 1 as 1, so do not pass a 0-to-1 fraction; use counts such as 3 of 5 or 60 of 100."
+      },
+      {
+        "zh": "显示的数值永远是百分比，向下取整，没做完不会显示 100%。不能改成「3 / 5」这样的文字；想让人看到步数，就写进 `label`，比如「第 3 步，共 5 步」。",
+        "en": "The value shown is always a percentage, rounded down so an unfinished task never shows 100%. It cannot read \"3 / 5\"; to show steps, put them in `label`, such as \"Step 3 of 5\"."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "分段(story chrome)",
+      "titleEn": "Segmented (story chrome)",
+      "htmlFile": "foundation-guidance/examples/M15-0-html.html"
+    }
+  ]
+}

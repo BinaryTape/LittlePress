@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "samples": [
+    {
+      "id": "loan-interactive",
+      "title": {
+        "en": "Mortgage math & live calculator",
+        "zh": "房贷公式与实时试算"
+      }
+    },
+    {
+      "id": "booking-form",
+      "title": {
+        "en": "Dinner reservation form",
+        "zh": "晚餐预订表单"
+      }
+    },
+    {
+      "id": "mortgage",
+      "title": {
+        "en": "Compare two repayment plans",
+        "zh": "比较两种还款方式"
+      }
+    },
+    {
+      "id": "dedupe",
+      "title": {
+        "en": "Remove duplicates in Python",
+        "zh": "Python 列表去重"
+      }
+    },
+    {
+      "id": "compound",
+      "title": {
+        "en": "How compound interest grows",
+        "zh": "复利怎么算"
+      }
+    },
+    {
+      "id": "appblock-counter",
+      "title": {
+        "en": "Live counter",
+        "zh": "互动计数器"
+      }
+    },
+    {
+      "id": "appblock-host-image",
+      "title": {
+        "en": "Hotel photo switcher",
+        "zh": "酒店实图切换"
+      }
+    },
+    {
+      "id": "appblock-layered-sketch",
+      "title": {
+        "en": "Layered sketch",
+        "zh": "分层画板"
+      }
+    },
+    {
+      "id": "appblock-physics-canvas",
+      "title": {
+        "en": "Bouncing ball physics lab",
+        "zh": "弹球物理实验"
+      }
+    },
+    {
+      "id": "appblock-scene3d-graph",
+      "title": {
+        "en": "3D cube & force-directed graph",
+        "zh": "3D 立方体与力导向图"
+      }
+    }
+  ]
+}

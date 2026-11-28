@@ -1,0 +1,365 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "artifact.widget.surface.29c622a857.0",
+  "request_id": "preset-hotels-with-photos-f9c02907f571485493d53a2bbcd5da06",
+  "run_id": "run.b95b71027d29498cbc16c3485c425b28",
+  "surface_id": "widget.surface.29c622a857",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.surface.29c622a857",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Four stays to compare",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_wide",
+              "footprint": "wide",
+              "widgetState": "success",
+              "frame": "none",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_02",
+              "list_05"
+            ]
+          },
+          {
+            "id": "column_02",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_03",
+              "caption_04"
+            ]
+          },
+          {
+            "id": "title_03",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_04",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "list_05",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "card_06",
+              "path": "/data/v2"
+            }
+          },
+          {
+            "id": "card_06",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "compact",
+            "children": [
+              "row_07"
+            ]
+          },
+          {
+            "id": "row_07",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "md",
+            "align": "center",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "image_08",
+              "column_09",
+              "button_17"
+            ]
+          },
+          {
+            "id": "image_08",
+            "component": "LPImage_Default",
+            "source": {
+              "path": "image"
+            },
+            "alt": {
+              "path": "name"
+            },
+            "ratio": "square",
+            "accessibility": {
+              "label": {
+                "path": "name"
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "column_09",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_10",
+              "row_13",
+              "caption_16"
+            ]
+          },
+          {
+            "id": "row_10",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "md",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "title_11",
+              "stat_12"
+            ]
+          },
+          {
+            "id": "title_11",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": {
+              "path": "name"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "stat_12",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "nightly_price"
+            },
+            "label": "Nightly",
+            "unit": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "row_13",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "start",
+            "wrap": true,
+            "children": [
+              "meta_14",
+              "meta_15"
+            ]
+          },
+          {
+            "id": "meta_14",
+            "component": "LPMetaRow_Default",
+            "text": {
+              "path": "area"
+            },
+            "leadingIcon": "map-pin",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "meta_15",
+            "component": "LPMetaRow_Default",
+            "text": {
+              "path": "rating_label"
+            },
+            "leadingIcon": "star",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_16",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "cancellation"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_17",
+            "component": "LPButton_Default",
+            "label": {
+              "path": "view_label"
+            },
+            "intent": "ghost",
+            "tapAction": {
+              "event": {
+                "name": "stay.view",
+                "context": {
+                  "item_id": {
+                    "path": "id"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  }
+                }
+              }
+            },
+            "accessibility": {
+              "description": {
+                "path": "name"
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Four stays to compare",
+            "v1": "per room, per night; illustrative taxes included",
+            "v2": [
+              {
+                "area": "Old Quarter",
+                "cancellation": "Free cancellation until 18:00 two days before arrival",
+                "id": "stay_cedar",
+                "image": "https://littlepress.ai/samples/images/hotel-1.webp",
+                "name": "Cedar Lantern House",
+                "nightly_price": 148,
+                "rating_label": "4.8 / 5",
+                "view_label": "View"
+              },
+              {
+                "area": "Station District",
+                "cancellation": "Free cancellation until the day before arrival",
+                "id": "stay_glass",
+                "image": "https://littlepress.ai/samples/images/hotel-2.webp",
+                "name": "Glasshouse Central",
+                "nightly_price": 126,
+                "rating_label": "4.5 / 5",
+                "view_label": "View"
+              },
+              {
+                "area": "Garden Quarter",
+                "cancellation": "Non-refundable rate",
+                "id": "stay_courtyard",
+                "image": "https://littlepress.ai/samples/images/hotel-3.webp",
+                "name": "The Sunlit Courtyard at Oriel Gardens",
+                "nightly_price": 172,
+                "rating_label": "4.7 / 5",
+                "view_label": "View"
+              },
+              {
+                "area": "Canal Walk",
+                "cancellation": "Free cancellation until three days before arrival",
+                "id": "stay_river",
+                "image": "https://littlepress.ai/samples/images/hotel-4.webp",
+                "name": "Tidewood Riverside",
+                "nightly_price": 159,
+                "rating_label": "4.6 / 5",
+                "view_label": "View"
+              }
+            ],
+            "v3": "USD"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": null
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.generation-core",
+    "version": "0.1.5"
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

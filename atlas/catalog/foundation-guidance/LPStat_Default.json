@@ -1,0 +1,56 @@
+{
+  "id": "M14",
+  "componentType": "content",
+  "desc": "显示一个大号数字，下面跟一行说明文字。可以带单位。用来强调一个关键数据。用在指标条中、结果揭示页或战报数字。",
+  "descEn": "Shows a large number with a caption line below. Can include a unit. Use it to emphasize key figures. Use it in metrics strips, results reveal pages or scoreboard figures.",
+  "bindings": "value · label · tone?",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "revenue",
+          "component": "LPStat_Default",
+          "value": {
+            "path": "/revenue"
+          },
+          "unit": "USD",
+          "label": "Revenue this week"
+        }
+      ],
+      "data": {
+        "revenue": "4,210"
+      }
+    },
+    "props": {
+      "value": {
+        "zh": "大号显示的数字，可以是数字、字符串或绑定。",
+        "en": "The number shown in large type: a number, a string or a binding."
+      },
+      "label": {
+        "zh": "数字下面的小字说明，说清这个数是什么。",
+        "en": "The small caption under the number that says what it measures."
+      },
+      "unit": {
+        "zh": "跟在数字后面的单位，比如 `%` 或 `USD`。不写就不显示。",
+        "en": "A unit after the number, such as `%` or `USD`. Nothing is drawn when it is absent."
+      }
+    },
+    "limits": [
+      {
+        "zh": "数字按原样显示，不会自动加千位分隔符、货币符号或四舍五入；需要格式时直接写成字符串，比如 `4,210`。",
+        "en": "The value is shown as given, with no thousands separators, currency symbols or rounding added; pass a formatted string such as `4,210` when you need one."
+      },
+      {
+        "zh": "Compose 和 SwiftUI 把数字和单位放在一行，太长时缩小字号，不会换行。",
+        "en": "Compose and SwiftUI keep the number and unit on one line and shrink the type rather than wrap when it is too long."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "单元",
+      "titleEn": "Cell",
+      "htmlFile": "foundation-guidance/examples/M14-0-html.html"
+    }
+  ]
+}

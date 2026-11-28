@@ -1,0 +1,265 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.b96ae95c41aeaa8f994ac8a7156833457e3ec5ede16b8f24a0f6bf21ead57ae3",
+  "request_id": "saved.request.b96ae95c41aeaa8f994ac8a7156833457e3ec5ede16b8f24a0f6bf21ead57ae3",
+  "run_id": "saved.run.b96ae95c41aeaa8f994ac8a7156833457e3ec5ede16b8f24a0f6bf21ead57ae3",
+  "surface_id": "widget.retention-trend.1abd291fea",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.retention-trend.1abd291fea",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Retention recovered after onboarding changes",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "text_07",
+              "chart_08",
+              "divider_09",
+              "row_10"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03",
+              "chip_06"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_06",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "positive",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_07",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chart_08",
+            "items": {
+              "path": "/data/v4"
+            },
+            "component": "InsightChart_LineChart",
+            "title": {
+              "path": "/data/v1"
+            },
+            "caption": {
+              "path": "/data/v5"
+            },
+            "accessibility": {
+              "label": {
+                "path": "/data/v1"
+              }
+            },
+            "labelField": "label",
+            "seriesFields": [
+              "value"
+            ],
+            "summary": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "divider_09",
+            "component": "LPDivider_Default",
+            "emphasis": "normal"
+          },
+          {
+            "id": "row_10",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "end",
+            "wrap": true,
+            "children": [
+              "button_11"
+            ]
+          },
+          {
+            "id": "button_11",
+            "component": "LPButton_Default",
+            "label": "Open cohort report",
+            "intent": "accent",
+            "leadingIcon": "file-chart-column-increasing",
+            "tapAction": {
+              "event": {
+                "name": "analytics.open",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "retention-trend"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Six-month cohort trend",
+            "v1": "Retention recovered after onboarding changes",
+            "v2": "+7 points",
+            "v3": "The June cohort is the first to remain above 80% through month three.",
+            "v4": [
+              {
+                "label": "Mar",
+                "value": 72
+              },
+              {
+                "label": "Apr",
+                "value": 74
+              },
+              {
+                "label": "May",
+                "value": 76
+              },
+              {
+                "label": "Jun",
+                "value": 83
+              },
+              {
+                "label": "Jul",
+                "value": 84
+              },
+              {
+                "label": "Aug",
+                "value": 86
+              }
+            ],
+            "v5": "Month-three retained workspaces · internal analytics · UTC"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "retention-trend"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

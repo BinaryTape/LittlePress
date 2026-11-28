@@ -1,0 +1,14 @@
+{
+  "models": [
+    {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "widget": {"reasoning": "low"},
+      "report": {"reasoning": "low"}
+    }
+  ],
+  "defaults": {
+    "widget": "gemini/gemini-3.8-flash",
+    "report": "gemini/gemini-3.8-flash"
+  }
+}

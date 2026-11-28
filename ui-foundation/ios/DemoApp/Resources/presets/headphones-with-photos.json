@@ -1,0 +1,287 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "artifact.widget.surface.23f62c9fda.0",
+  "request_id": "preset-headphones-with-photos-f30a1b2c6c144e31a889be36eacbae0c",
+  "run_id": "run.8b621978599e48749fbf99bd8b82f969",
+  "surface_id": "widget.surface.23f62c9fda",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.surface.23f62c9fda",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Three headphones to compare",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_wide",
+              "footprint": "wide",
+              "widgetState": "success",
+              "frame": "none",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_02",
+              "list_05"
+            ]
+          },
+          {
+            "id": "column_02",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_03",
+              "caption_04"
+            ]
+          },
+          {
+            "id": "title_03",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_04",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "list_05",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "card_06",
+              "path": "/data/v2"
+            }
+          },
+          {
+            "id": "card_06",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "compact",
+            "children": [
+              "row_07"
+            ]
+          },
+          {
+            "id": "row_07",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "md",
+            "align": "center",
+            "justify": "between",
+            "wrap": false,
+            "children": [
+              "row_08",
+              "stat_14"
+            ]
+          },
+          {
+            "id": "row_08",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "image_09",
+              "column_10"
+            ]
+          },
+          {
+            "id": "image_09",
+            "component": "LPImage_Default",
+            "source": {
+              "path": "image"
+            },
+            "alt": {
+              "path": "name"
+            },
+            "ratio": "square",
+            "accessibility": {
+              "label": {
+                "path": "name"
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "column_10",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_11",
+              "text_12",
+              "caption_13"
+            ]
+          },
+          {
+            "id": "title_11",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": {
+              "path": "name"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_12",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "battery_life"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "caption_13",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "weight"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "stat_14",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "price"
+            },
+            "label": "Price",
+            "unit": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Three headphones to compare",
+            "v1": "per pair; illustrative taxes included",
+            "v2": [
+              {
+                "battery_life": "32 h (ANC on)",
+                "image": "https://littlepress.ai/samples/images/headphones-1.webp",
+                "name": "Obsidian Quiet",
+                "price": 129,
+                "weight": "240 g"
+              },
+              {
+                "battery_life": "48 h (ANC on)",
+                "image": "https://littlepress.ai/samples/images/headphones-2.webp",
+                "name": "Oatweave Air",
+                "price": 179,
+                "weight": "265 g"
+              },
+              {
+                "battery_life": "56 h (ANC on)",
+                "image": "https://littlepress.ai/samples/images/headphones-3.webp",
+                "name": "Midnight Tide Studio",
+                "price": 229,
+                "weight": "285 g"
+              }
+            ],
+            "v3": "USD"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": null
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.generation-core",
+    "version": "0.1.5"
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

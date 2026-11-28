@@ -1,0 +1,246 @@
+{
+  "contractVersion": "0.1",
+  "description": "Shared sample for media headers, a feature figure and a gallery.",
+  "surface": {
+    "contract_version": "1.0",
+    "artifact_id": "artifact_atlas_media_001",
+    "request_id": "req_atlas_media_001",
+    "run_id": "run_atlas_media_001",
+    "surface_id": "atlas-media",
+    "revision": 0,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/littlepress-atlas",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "atlas-media",
+          "catalogId": "https://littlepress.ai/catalogs/littlepress-atlas",
+          "sendDataModel": true,
+          "metadata": {
+            "extensions": {
+              "littlepress": {
+                "footprint": "medium",
+                "frame": "none"
+              }
+            }
+          },
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "children": [
+                "masthead",
+                "cover",
+                "feature",
+                "gallery"
+              ]
+            },
+            {
+              "id": "masthead",
+              "component": "PageHero_ArticleHeader",
+              "title": "A city before breakfast",
+              "kicker": "Saturday edition",
+              "dek": "How small hotels and cafés wake up before the streets fill.",
+              "byline": "By Maya Chen",
+              "audioLabel": "12 min listen",
+              "media": {
+                "url": "https://littlepress.ai/samples/images/restaurant-window.webp",
+                "alt": "A quiet restaurant with the windows open"
+              },
+              "playAction": {
+                "event": {
+                  "name": "episode.play",
+                  "context": {
+                    "storyId": "morning-edition",
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low"
+                    }
+                  }
+                }
+              },
+              "shareAction": {
+                "event": {
+                  "name": "story.share",
+                  "context": {
+                    "storyId": "morning-edition",
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "cover",
+              "component": "PageHero_StoryCover",
+              "title": "The room above the bakery",
+              "kicker": "A weekend story",
+              "dek": "A guesthouse owner remembers the block through the sound of its ovens.",
+              "cta": "Read the story",
+              "media": {
+                "url": "https://littlepress.ai/samples/images/hotel-1.webp",
+                "alt": "Lanterns hang outside the guesthouse entrance"
+              },
+              "primaryAction": {
+                "event": {
+                  "name": "story.start",
+                  "context": {
+                    "storyId": "room-above-bakery",
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low"
+                    }
+                  }
+                }
+              },
+              "shareAction": {
+                "event": {
+                  "name": "story.share",
+                  "context": {
+                    "storyId": "room-above-bakery",
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "feature",
+              "component": "EditorialImage_FeatureImage",
+              "media": {
+                "url": "https://littlepress.ai/samples/images/restaurant-window.webp",
+                "alt": "Open windows frame a table and the street beyond",
+                "caption": "A quiet table before opening time.",
+                "credit": "Photo by Maya Chen"
+              }
+            },
+            {
+              "id": "gallery",
+              "component": "MediaGallery_MediaGallery",
+              "items": {
+                "path": "/data/photos"
+              },
+              "accessibility": {
+                "label": "Three stops in the morning guide"
+              }
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "photos": [
+                {
+                  "url": "https://littlepress.ai/samples/images/hotel-1.webp",
+                  "alt": "A lane runs past the wooden guesthouse entrance",
+                  "caption": "Entrance to the guesthouse"
+                },
+                {
+                  "url": "https://littlepress.ai/samples/images/restaurant-window.webp",
+                  "alt": "A restaurant table beside an open window",
+                  "caption": "Breakfast at the corner table"
+                },
+                {
+                  "url": "https://littlepress.ai/samples/images/restaurant-room.webp",
+                  "alt": "Diners sit at wooden tables near tall windows",
+                  "caption": "The main dining room"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.foundation",
+      "version": "1.0.0"
+    },
+    "authoring": {
+      "id": "littlepress.atlas",
+      "version": "1.0.0"
+    }
+  },
+  "components": [
+    "PageHero_ArticleHeader",
+    "PageHero_StoryCover",
+    "EditorialImage_FeatureImage",
+    "MediaGallery_MediaGallery"
+  ],
+  "expectedActions": [
+    {
+      "componentId": "masthead",
+      "actionKey": "playAction",
+      "buttonLabel": "Play episode",
+      "name": "episode.play",
+      "kind": "event",
+      "payload": {
+        "storyId": "morning-edition"
+      },
+      "metadata": {
+        "handler": "host",
+        "risk": "low"
+      }
+    },
+    {
+      "componentId": "masthead",
+      "actionKey": "shareAction",
+      "buttonLabel": "Share",
+      "name": "story.share",
+      "kind": "event",
+      "payload": {
+        "storyId": "morning-edition"
+      },
+      "metadata": {
+        "handler": "host",
+        "risk": "low"
+      }
+    },
+    {
+      "componentId": "cover",
+      "actionKey": "primaryAction",
+      "buttonLabel": "Read the story",
+      "name": "story.start",
+      "kind": "event",
+      "payload": {
+        "storyId": "room-above-bakery"
+      },
+      "metadata": {
+        "handler": "host",
+        "risk": "low"
+      }
+    },
+    {
+      "componentId": "cover",
+      "actionKey": "shareAction",
+      "buttonLabel": "Share",
+      "name": "story.share",
+      "kind": "event",
+      "payload": {
+        "storyId": "room-above-bakery"
+      },
+      "metadata": {
+        "handler": "host",
+        "risk": "low"
+      }
+    }
+  ],
+  "galleryCaptions": [
+    "Entrance to the guesthouse",
+    "Breakfast at the corner table",
+    "The main dining room"
+  ]
+}

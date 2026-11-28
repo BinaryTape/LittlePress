@@ -1,0 +1,52 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPMap_Default",
+          "id": "b1",
+          "places": {
+            "path": "/data/places"
+          },
+          "title": "Bad url"
+        }
+      },
+      "data": {
+        "data": {
+          "places": [
+            {
+              "id": "p1",
+              "lat": 35.0,
+              "lng": 135.7,
+              "name": "Spot"
+            }
+          ]
+        }
+      },
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {
+      "places": [
+        {
+          "id": "p1",
+          "lat": 35.0,
+          "lng": 135.7,
+          "name": "Spot",
+          "url": "https://example.com/has space"
+        }
+      ]
+    },
+    "final": true,
+    "text": "<map data=\"/data/places\" title=\"Bad url\"/>"
+  }
+}

@@ -1,0 +1,430 @@
+{
+  "format_version": "0",
+  "title": "本周预计收入 20,000 美元：已完工确定 11,000 美元，到账 5,400 美元",
+  "question": "这周预计能收入多少？其中多少已经确定、多少已经到账？",
+  "issues": [
+    {
+      "message": "另有 6 个已排期诊断上门价格待定（未计入预期收入），且 10 笔未批准报价（7,500 美元）能否在本周转化尚不确定。"
+    }
+  ],
+  "sections": [
+    {
+      "id": "revenue-overview",
+      "title": "本周预期营收与到账概况",
+      "target": {
+        "surface_id": "widget.surface.a1f758b098",
+        "component_id": "title_02"
+      }
+    },
+    {
+      "id": "job-status-breakdown",
+      "title": "工单状态构成与跟进重点",
+      "target": {
+        "surface_id": "widget.surface.a1f758b098",
+        "component_id": "title_08"
+      }
+    },
+    {
+      "id": "daily-schedule",
+      "title": "周一至周日每日营收节奏",
+      "target": {
+        "surface_id": "widget.surface.a1f758b098",
+        "component_id": "title_12"
+      }
+    }
+  ],
+  "body": {
+    "contract_version": "1.0",
+    "artifact_id": "artifact.widget.surface.a1f758b098.0",
+    "request_id": "report.e364fa4c2ee399c2",
+    "run_id": "compile.widget.surface.a1f758b098",
+    "surface_id": "widget.surface.a1f758b098",
+    "revision": 0,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "widget.surface.a1f758b098",
+          "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "sendDataModel": true,
+          "metadata": {
+            "extensions": {
+              "littlepress": {
+                "surfaceTitle": "本周预计收入 20,000 美元：已完工确定 11,000 美元，到账 5,400 美元",
+                "surfaceType": "chat_widget",
+                "language": "zh-CN",
+                "stylePack": "neutral",
+                "mode": "system",
+                "flowModel": "widget",
+                "pageFormatPreset": "widget_wide",
+                "footprint": "wide",
+                "widgetState": "success",
+                "frame": "none",
+                "sectionDividers": "subtle",
+                "itemDividers": "inset"
+              }
+            }
+          },
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "column_01",
+                "column_07",
+                "column_11"
+              ]
+            },
+            {
+              "id": "column_01",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "title_02",
+                "metric_group_03",
+                "text_04",
+                "text_05",
+                "caption_06"
+              ]
+            },
+            {
+              "id": "title_02",
+              "component": "LPText_Default",
+              "role": "title",
+              "text": "本周预期营收与到账概况",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "metric_group_03",
+              "items": {
+                "path": "/data/views/s1_1/items"
+              },
+              "component": "MetricStrip_MetricRow",
+              "heading": "核心收入指标（截至周三 12:00）",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "text_04",
+              "component": "LPText_Default",
+              "role": "body",
+              "text": "截至 2026 年 9 月 23 日周三中午，本周预计总收入为 20,000 美元（包括已完工及周四至周日已排期定施工单）。其中已完工确定的收入为 11,000 美元（占比 55%），实际已收款到账为 5,400 美元（到账率 27%）。",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "text_05",
+              "component": "LPText_Default",
+              "role": "body",
+              "text": "在已确定的 11,000 美元完工金额中，除了已到账的 5,400 美元外，还有 3,600 美元已开发票待付款，以及 2,000 美元尚未开票；周四至周日已排期定价格的工单合计 9,000 美元。",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "caption_06",
+              "component": "LPText_Default",
+              "role": "caption",
+              "text": "口径说明：预计总收入仅包含已完工与已排期定价值，不含 6 个现场价格待定的诊断上门及 7,500 美元未批准报价。上周实际总收入为 18,500 美元，本周预计较上周高 1,500 美元（+8.1%）。",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "column_07",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "title_08",
+                "comparison_09",
+                "text_10"
+              ]
+            },
+            {
+              "id": "title_08",
+              "component": "LPText_Default",
+              "role": "title",
+              "text": "工单状态构成与跟进重点",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "comparison_09",
+              "items": {
+                "path": "/data/views/s2_1/rows"
+              },
+              "component": "ComparisonTable_Default",
+              "columns": {
+                "path": "/data/views/s2_1/columns"
+              },
+              "caption": "本周各类工单状态金额及数量（单位：美元）",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "text_10",
+              "component": "LPText_Default",
+              "role": "body",
+              "text": "当前待收款与待开票工单共 13 笔、金额 5,600 美元已完工但未入账；此外有 10 笔已发出的未批准报价（7,500 美元）和 6 笔待定价格的诊断工单，构成潜在的增量收入。",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "column_11",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "title_12",
+                "chart_13",
+                "caption_14"
+              ]
+            },
+            {
+              "id": "title_12",
+              "component": "LPText_Default",
+              "role": "title",
+              "text": "周一至周日每日营收节奏",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "chart_13",
+              "items": {
+                "path": "/data/views/s3_1/rows"
+              },
+              "component": "InsightChart_BarChart",
+              "title": "每日收入分布",
+              "accessibility": {
+                "label": "每日收入分布"
+              },
+              "labelField": "label",
+              "seriesFields": [
+                "s1"
+              ],
+              "seriesLabels": [
+                "金额"
+              ],
+              "unit": "USD",
+              "summary": "周一到周三中午为已完工收入，周四到周日为已排期预估收入",
+              "orientation": "vertical",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "caption_14",
+              "component": "LPText_Default",
+              "role": "caption",
+              "text": "周一至周三中午已执行 11,000 美元（5,000 + 4,000 + 2,000）；周四至周日排期合计 9,000 美元（3,000 + 3,000 + 2,000 + 1,000）。",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "title": "本周预计收入 20,000 美元：已完工确定 11,000 美元，到账 5,400 美元",
+              "views": {
+                "s1_1": {
+                  "items": [
+                    {
+                      "id": "s1_1-1",
+                      "label": "本周预计总收入",
+                      "value": 20000
+                    },
+                    {
+                      "id": "s1_1-2",
+                      "label": "已完工已确定",
+                      "value": 11000
+                    },
+                    {
+                      "id": "s1_1-3",
+                      "label": "已收款到账",
+                      "value": 5400
+                    },
+                    {
+                      "id": "s1_1-4",
+                      "label": "后续已排期定价",
+                      "value": 9000
+                    }
+                  ]
+                },
+                "s2_1": {
+                  "columns": [
+                    {
+                      "label": "工单数"
+                    },
+                    {
+                      "label": "金额",
+                      "unit": "USD"
+                    }
+                  ],
+                  "rows": [
+                    {
+                      "label": "Completed · invoiced · paid",
+                      "cells": [
+                        {
+                          "value": 12
+                        },
+                        {
+                          "value": 5400
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Completed · invoiced · unpaid",
+                      "cells": [
+                        {
+                          "value": 8
+                        },
+                        {
+                          "value": 3600
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Completed · not invoiced yet",
+                      "cells": [
+                        {
+                          "value": 5
+                        },
+                        {
+                          "value": 2000
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Scheduled Thu–Sun · priced",
+                      "cells": [
+                        {
+                          "value": 20
+                        },
+                        {
+                          "value": 9000
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Scheduled · price TBD (diagnostic visits)",
+                      "cells": [
+                        {
+                          "value": 6
+                        },
+                        {
+                          "value": "未提供"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Quotes sent · not approved",
+                      "cells": [
+                        {
+                          "value": 10
+                        },
+                        {
+                          "value": 7500
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "s3_1": {
+                  "rows": [
+                    {
+                      "label": "Mon 9/21",
+                      "s1": 5000
+                    },
+                    {
+                      "label": "Tue 9/22",
+                      "s1": 4000
+                    },
+                    {
+                      "label": "Wed 9/23 (to 12:00)",
+                      "s1": 2000
+                    },
+                    {
+                      "label": "Thu 9/24",
+                      "s1": 3000
+                    },
+                    {
+                      "label": "Fri 9/25",
+                      "s1": 3000
+                    },
+                    {
+                      "label": "Sat 9/26",
+                      "s1": 2000
+                    },
+                    {
+                      "label": "Sun 9/27",
+                      "s1": 1000
+                    }
+                  ]
+                }
+              }
+            },
+            "runtimeState": {
+              "widgetState": "success"
+            },
+            "meta": {
+              "benchmarkId": null
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.generation-core",
+      "version": "0.1.5"
+    },
+    "authoring": {
+      "id": "littlepress.widget-lpml",
+      "version": "0.1"
+    }
+  }
+}

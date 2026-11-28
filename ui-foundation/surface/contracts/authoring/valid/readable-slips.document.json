@@ -1,0 +1,80 @@
+{
+  "format": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  },
+  "root": {
+    "tag": "ui-surface",
+    "attributes": {
+      "recipe": "result.summary"
+    },
+    "children": [
+      {
+        "tag": "ui-kicker",
+        "attributes": {
+          "value": "Not submitted"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-title",
+        "attributes": {
+          "role": "title",
+          "value": "Boarding starts in 18 minutes"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-text",
+        "attributes": {
+          "value": "{$/summary}"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-chip",
+        "attributes": {
+          "tone": "positive",
+          "label": "On time"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-text",
+        "attributes": {
+          "value": "007"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-text",
+        "attributes": {
+          "value": "Hello world"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-meta",
+        "attributes": {
+          "value": "{$/fields/0/label}"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-caption",
+        "attributes": {
+          "value": "{$/note}"
+        },
+        "children": []
+      },
+      {
+        "tag": "ui-button",
+        "attributes": {
+          "action": "flight.open_pass",
+          "label": "Open boarding pass"
+        },
+        "children": []
+      }
+    ]
+  }
+}

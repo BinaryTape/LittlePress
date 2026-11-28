@@ -1,0 +1,29 @@
+{
+  "contract_version": "1.0",
+  "request_id": "req_revenue_001",
+  "actions": {
+    "allowed": [],
+    "required": []
+  },
+  "locale": "en",
+  "footprint": "narrow",
+  "state": "success",
+  "chrome": {
+    "frame": "none",
+    "section_dividers": "none",
+    "item_dividers": "none"
+  },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/base",
+      "version": "0.1"
+    },
+    "capabilities": [
+      "basic.chart.line"
+    ]
+  },
+  "question": "Summarize current revenue.",
+  "data": null
+}

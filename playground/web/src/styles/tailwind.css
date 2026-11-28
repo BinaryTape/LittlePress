@@ -1,0 +1,233 @@
+/*
+ * The tool's styling entry: Tailwind CSS v4 with the shadcn/ui (Base UI) theme, mapped onto
+ * the Playground design variables (playground/web/README.md#ui-stack-and-styling).
+ *
+ * Everything here applies to the tool's own page only. Previews of rendered surfaces sit in
+ * shadow roots with their own sheets (src/shared/preview), so neither Preflight nor any
+ * utility reaches them. Source scanning is limited to src/ so the large preset JSON files
+ * under public/ are not read for class names.
+ */
+@import "tailwindcss" source("..");
+@import "tw-animate-css";
+@import "./shadcn-variants.css";
+
+/* Dark everywhere under html.dark except inside a light sheet (see .light-sheet below). */
+@custom-variant dark (&:is(.dark *):not(.light-sheet, .light-sheet *));
+
+/*
+ * The page breakpoints, written as the same media queries the pages read in script
+ * (NARROW_QUERY in shared/useMediaQuery.ts, the Widget page's phone sheet). Tailwind's own
+ * max-[900px] means "narrower than 900px", which would leave a 900 px window half narrow.
+ */
+@custom-variant narrow (@media (max-width: 900px));
+@custom-variant wide (@media (min-width: 901px));
+@custom-variant phone (@media (max-width: 680px));
+
+/*
+ * The workspace shell's chrome (shared/WorkspaceChrome.tsx): on a wide window a 60 px rail down
+ * the left edge, on a narrow one a 56 px bar across the top. The shell sizes the rail, the bar,
+ * the page's offset and the menu with these. A page that fills the window uses h-workspace /
+ * min-h-workspace instead of 100dvh, so it never needs to know the bar's height; a page that
+ * fixes something to the left edge offsets it by --workspace-left.
+ */
+:root {
+  --workspace-top: 0px;
+  --workspace-left: 60px;
+}
+@media (max-width: 900px) {
+  :root {
+    --workspace-top: 56px;
+    --workspace-left: 0px;
+  }
+}
+@utility h-workspace {
+  height: calc(100dvh - var(--workspace-top, 0px));
+}
+@utility min-h-workspace {
+  min-height: calc(100dvh - var(--workspace-top, 0px));
+}
+
+/*
+ * Design variables. Change colours and shadows here; page styles reference these names.
+ * Three levels at most: the page base, the paper, and things floating on the paper.
+ * A light sheet on a dark page takes the light set again.
+ */
+:root,
+:root.dark .light-sheet {
+  color-scheme: light;
+  --paper: #fff;
+  --page: #fafafa;
+  --rail: #fcfcfc;
+  --surface: #fff;
+  --surface-sunken: #f4f4f4;
+  --ink: #0d0d0d;
+  --ink-strong: #0d0d0d;
+  --ink-soft: #2f2f2f;
+  --ink-muted: #8a8a8a;
+  --ink-label: #5f5f5f;
+  --border: #ededed;
+  --border-strong: #dedede;
+  /* Status tones: a note that worked, a warning such as mock data, an error. */
+  --tone-ok-bg: #f5fcf7;
+  --tone-ok-border: #cde9d4;
+  --tone-ok-ink: #21683d;
+  --tone-warning-bg: #fff9ef;
+  --tone-warning-border: #f1ddab;
+  --tone-warning-ink: #9a5b08;
+  --tone-error-bg: #fff4f4;
+  --tone-error-border: #efcaca;
+  --tone-error-ink: #a33232;
+  /* The one floating level: inputs, drawers, popovers and dialogs. */
+  --shadow-float: 0 1px 4px rgba(0, 0, 0, 0.07);
+
+  /* shadcn/ui roles on top of the design variables. */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink-strong);
+  --primary-foreground: #fff;
+  --secondary: var(--surface-sunken);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--ink-label);
+  --accent: var(--surface-sunken);
+  --accent-foreground: var(--ink);
+  --destructive: var(--tone-error-ink);
+  --input: var(--border-strong);
+  /* Keyboard focus on shadcn controls: a 1 px border in this colour plus a half-strength halo.
+     The label grey keeps the border above 3:1 against the paper, as the 2 px dark outline of
+     the controls it replaced did; shadcn's lighter default grey does not. */
+  --ring: var(--ink-label);
+  --radius: 0.5rem;
+}
+
+/*
+ * The dark set: the same names and the same three levels, used when Settings → Appearance is Dark,
+ * or System on a system in dark mode (shared/appearance.ts puts `dark` on <html>). Previews in
+ * shadow roots keep their own colours. Muted text stays at 4.5:1 or more on the page and paper.
+ */
+:root.dark {
+  color-scheme: dark;
+  --paper: #212121;
+  --page: #171717;
+  --rail: #181818;
+  --surface: #212121;
+  --surface-sunken: #2f2f2f;
+  --ink: #ececec;
+  --ink-strong: #fafafa;
+  --ink-soft: #d6d6d6;
+  --ink-muted: #8f8f8f;
+  --ink-label: #b4b4b4;
+  --border: #333;
+  --border-strong: #444;
+  --tone-ok-bg: #11251a;
+  --tone-ok-border: #24503a;
+  --tone-ok-ink: #7fd8a0;
+  --tone-warning-bg: #2a2110;
+  --tone-warning-border: #5b4519;
+  --tone-warning-ink: #f1bf6a;
+  --tone-error-bg: #2c1616;
+  --tone-error-border: #5d2828;
+  --tone-error-ink: #f09797;
+  --shadow-float: 0 1px 4px rgba(0, 0, 0, 0.5);
+  --primary-foreground: #0d0d0d;
+}
+
+/*
+ * A part of the page that stays light when the rest is dark: the Report page's report, whose body
+ * is a preview with light colours only. On a dark page it is a sheet of paper whose text lines up
+ * with the light layout; on a light page the class changes nothing.
+ */
+:root.dark .light-sheet {
+  --sheet-pad: clamp(16px, 2vw, 28px);
+  margin-inline: calc(-1 * var(--sheet-pad));
+  padding: var(--sheet-pad);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+}
+@media (max-width: 900px) {
+  :root.dark .light-sheet { border-radius: 0; }
+}
+
+@theme inline {
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-heading: var(--font-sans);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-paper: var(--paper);
+  --color-page: var(--page);
+  --color-rail: var(--rail);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-label: var(--ink-label);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ok: var(--tone-ok-ink);
+  --color-ok-surface: var(--tone-ok-bg);
+  --color-ok-border: var(--tone-ok-border);
+  --color-warning: var(--tone-warning-ink);
+  --color-warning-surface: var(--tone-warning-bg);
+  --color-warning-border: var(--tone-warning-border);
+  --color-error: var(--tone-error-ink);
+  --color-error-surface: var(--tone-error-bg);
+  --color-error-border: var(--tone-error-border);
+  --shadow-float: var(--shadow-float);
+  /* The shadow under a native preview's device frame. */
+  --drop-shadow-device: 0 8px 12px rgb(0 0 0 / 12%);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+  }
+  /* Buttons show the pointer, as they did before Tailwind (Preflight leaves the default arrow). */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  /* One visible keyboard focus for the tool's own controls; shadcn/ui components draw their ring. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--ink-soft);
+    outline-offset: 2px;
+  }
+}
+
+/* The Host's title and contents introduce the renderer's section-by-section reveal. */
+@keyframes report-intro {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.report-header { animation: report-intro 320ms ease-out backwards; }
+.report-toc { animation: report-intro 320ms ease-out 80ms backwards; }
+.report-toc:focus-within { animation: none; }
+@media (prefers-reduced-motion: reduce), print {
+  .report-header, .report-toc { animation: none; }
+}

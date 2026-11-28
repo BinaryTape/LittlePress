@@ -1,0 +1,48 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Bad coords"
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [
+        {
+          "code": "invalid_map_data",
+          "message": "line 1, column 1: <map> points at map place data its component cannot draw; its text is shown instead (data)",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {
+      "places": [
+        {
+          "id": "p1",
+          "lat": 0.0,
+          "lng": 180.0001,
+          "name": "Spot"
+        }
+      ]
+    },
+    "final": true,
+    "text": "<map data=\"/data/places\" title=\"Bad coords\"/>"
+  }
+}

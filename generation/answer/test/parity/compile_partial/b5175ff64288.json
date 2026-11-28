@@ -1,0 +1,224 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPInputField_Default",
+          "disabled": false,
+          "fieldId": "guest",
+          "id": "b1",
+          "inputType": "text",
+          "label": "Guest",
+          "required": false,
+          "validation": "none",
+          "value": {
+            "path": "/data/guest"
+          },
+          "valuePath": "/data/guest",
+          "visible": {
+            "path": "/data/ui/show"
+          }
+        },
+        "b2": {
+          "children": [
+            "b2.e1",
+            "b2.p1",
+            "b2.p2"
+          ],
+          "component": "LPForm_Default",
+          "disabled": false,
+          "id": "b2",
+          "submitAction": {
+            "event": {
+              "context": {
+                "_littlepress": {
+                  "handler": "host",
+                  "invokesModel": false,
+                  "loadingBehavior": "component",
+                  "risk": "low"
+                },
+                "guest": {
+                  "path": "/data/z"
+                }
+              },
+              "name": "book"
+            }
+          },
+          "submitLabel": "Send"
+        },
+        "b2.e1": {
+          "component": "LPInputField_Default",
+          "disabled": false,
+          "fieldId": "guest",
+          "id": "b2.e1",
+          "inputType": "text",
+          "label": "Z",
+          "required": false,
+          "validation": "none",
+          "value": {
+            "path": "/data/z"
+          },
+          "valuePath": "/data/z"
+        },
+        "b2.p1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "UI"
+            }
+          ],
+          "id": "b2.p1",
+          "role": "body"
+        },
+        "b2.p2": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Go"
+            }
+          ],
+          "id": "b2.p2",
+          "role": "body"
+        },
+        "b3": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Name"
+            }
+          ],
+          "id": "b3",
+          "role": "body"
+        },
+        "b4": {
+          "component": "LPCheckbox_Default",
+          "disabled": false,
+          "fieldId": "show",
+          "id": "b4",
+          "label": "Show",
+          "required": false,
+          "valuePath": "/data/ui/show"
+        }
+      },
+      "data": {
+        "data": {
+          "guest": "",
+          "ui": {
+            "show": false
+          },
+          "z": ""
+        }
+      },
+      "diagnostics": [
+        {
+          "code": "misplaced_tag",
+          "message": "line 5, column 1: <form> is not allowed in this place; its text is shown instead (form)",
+          "path": "/answer"
+        },
+        {
+          "code": "conflicting_path",
+          "message": "line 12, column 1: <input> binds a data path that overlaps a path bound earlier in the answer or runs through a value in data that is not an object; its text is shown instead (bind)",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1",
+        "b2",
+        "b3",
+        "b4"
+      ]
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "container",
+        "name": "book_trip",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "city": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "nights": {
+              "type": "integer"
+            },
+            "notes": {
+              "type": "string"
+            },
+            "seat": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "date"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      },
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "book",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "guest": {
+              "type": "string"
+            },
+            "other": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "guest"
+          ],
+          "type": "object"
+        },
+        "risk": "low"
+      }
+    ],
+    "data": {},
+    "final": true,
+    "format": "lp-mdx",
+    "text": "<input bind=\"/data/guest\" visible=\"/data/ui/show\" label=\"Guest\"/>\n\n<form action=\"book\">\n<input bind=\"/data/z\" name=\"guest\" label=\"Z\"/>\n<form action=\"book\">\n<input bind=\"/data/ui\" name=\"guest\" label=\"UI\"/>\n<button submit>Go</button>\n</form>\n<button submit>Send</button>\n</form>\n\n<input bind=\"/data/guest/name\" label=\"Name\"/>\n\n<checkbox bind=\"/data/ui/show\" label=\"Show\"/>"
+  }
+}

@@ -1,0 +1,8 @@
+name = "Device support · home Wi-Fi router"
+description = "A broadband customer's router shows a red light. The assistant walks them through it and draws their own router's back panel and lights, marking what to check. The router model and its layout are invented for this demo."
+starters = [
+  "路由器上有个红灯一直闪，上不了网了",
+  "My internet light is red and nothing loads",
+  "新买的打印机怎么连上 Wi-Fi？",
+  "Wi-Fi 密码在哪里看？",
+]

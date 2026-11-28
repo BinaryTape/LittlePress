@@ -1,0 +1,182 @@
+{
+  "id": "M27",
+  "role": "foundation",
+  "name": "LPForm",
+  "cn": "表单",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "action",
+  "events": "Inputs update Host data via onInputChange; submissions use onAction, and tab switches do not submit.",
+  "baseCatalog": {
+    "name": "lp.form",
+    "wire_name": "LPForm_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "submitAction": {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "context": {
+                  "type": "object",
+                  "properties": {
+                    "_littlepress": {
+                      "type": "object",
+                      "properties": {
+                        "handler": {
+                          "enum": [
+                            "host",
+                            "agent"
+                          ]
+                        },
+                        "risk": {
+                          "enum": [
+                            "low",
+                            "medium",
+                            "high"
+                          ]
+                        },
+                        "loadingBehavior": {
+                          "enum": [
+                            "none",
+                            "component",
+                            "container",
+                            "surface"
+                          ]
+                        },
+                        "invokesModel": {
+                          "type": "boolean"
+                        },
+                        "benchmarkId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "handler",
+                        "risk",
+                        "loadingBehavior",
+                        "invokesModel"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "context"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "event"
+          ],
+          "additionalProperties": false
+        },
+        "submitLabel": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "progress": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "children",
+        "submitAction",
+        "submitLabel",
+        "disabled"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "layout",
+      "form",
+      "host-action"
+    ],
+    "fallback": "fail_surface"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

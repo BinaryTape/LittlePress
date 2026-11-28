@@ -1,0 +1,98 @@
+{
+  "id": "M12",
+  "componentType": "layout",
+  "ref": "<b>Single list-row anatomy across five scenarios</b> · Rule 4",
+  "desc": "列表里的一行。可以有可选的小图标，然后是主文字和副文字一行。整行可以点按。用在相关阅读列表、章节目录或排行榜。",
+  "descEn": "A row in a list. It has an optional small icon, followed by main text and a subtitle line. The entire row can be tapped. Use it for related-reading lists, tables of contents or leaderboards.",
+  "bindings": "itemId · leadingIcon? · thumb? · title · meta · trailing(enum)",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "order_row",
+          "component": "LPListRow_Default",
+          "itemId": {
+            "path": "/order/id"
+          },
+          "title": {
+            "path": "/order/title"
+          },
+          "subtitle": {
+            "path": "/order/status"
+          },
+          "leadingIcon": {
+            "path": "/order/icon"
+          },
+          "tapAction": {
+            "event": {
+              "name": "open_order",
+              "context": {
+                "orderId": {
+                  "path": "/order/id"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "data": {
+        "order": {
+          "id": "A-1042",
+          "title": "Running shoes",
+          "status": "Delivered on 28 Sep",
+          "icon": "circle-check"
+        }
+      }
+    },
+    "props": {
+      "itemId": {
+        "zh": "这一行的稳定 id。按数组重复出很多行时，用它区分每一行；Compose 和 SwiftUI 还会把它随点按动作一起交给 Host。",
+        "en": "The row's stable id. When rows are repeated from an array, it tells them apart; Compose and SwiftUI also hand it to the Host with the tap action."
+      },
+      "title": {
+        "zh": "行的主文字。",
+        "en": "The row's main text."
+      },
+      "subtitle": {
+        "zh": "主文字下面的一行小字，比如状态或日期。不写就不显示。",
+        "en": "A line of small text under the title, such as a status or a date. Nothing is drawn when it is absent."
+      },
+      "leadingIcon": {
+        "zh": "行首的灰色小图标，绑定到数据里的图标名。不写就不画。",
+        "en": "A small grey icon at the start of the row, bound to an icon name in the data. None is drawn when it is absent."
+      },
+      "tapAction": {
+        "zh": "点按整行时交给 Host 的事件。写了它，整行就是一个按钮，三端都在行尾画一个向右的箭头；不写就只是展示。",
+        "en": "The event handed to the Host when the whole row is tapped. With it the row becomes a button and all three renderers draw a chevron at its end; without it the row only displays."
+      }
+    },
+    "limits": [
+      {
+        "zh": "Widget 只通过结果列表生成它：按一个数组每项重复一行，每项要有不重复的 id；高风险动作不能挂在重复的行上。",
+        "en": "The Widget only produces it through a result list: one row per array entry, each with a unique id, and a high-risk action cannot be attached to repeated rows."
+      },
+      {
+        "zh": "在 Atlas 生成的 Widget 里，`leadingIcon` 除了绑定，也可以直接写 Atlas 图标名；只用 Foundation 基础 catalog 时只能绑定。Compose 只画得出它内置的少数图标。",
+        "en": "In a Widget built with the Atlas catalog, `leadingIcon` may also be an Atlas icon name written inline; with the Foundation base catalog alone it must be a binding. Compose only draws the few icons it ships."
+      },
+      {
+        "zh": "设计稿里还有缩略图、行尾胶囊、拖动排序手柄和选择圈，渲染器都没有实现；现在一行只有图标、主文字和副文字。",
+        "en": "The design also has a thumbnail, a trailing pill, a drag handle for reordering and a selection circle; no renderer implements them. A row has only the icon, the title and the subtitle."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "编辑行",
+      "titleEn": "Editorial row",
+      "htmlFile": "foundation-guidance/examples/M12-0-html.html"
+    },
+    {
+      "title": "压力 · 超长列表 + 长标题行",
+      "titleEn": "Stress test · a very long list + a long title row",
+      "note": "8 行密度 + 单行超长标题两行截断;行分隔 hairline 不累积视觉噪音",
+      "noteEn": "8-row density plus a very long single-line title clamped to two lines; the row-separator hairlines don't pile up into visual noise.",
+      "htmlFile": "foundation-guidance/examples/M12-1-html.html"
+    }
+  ]
+}

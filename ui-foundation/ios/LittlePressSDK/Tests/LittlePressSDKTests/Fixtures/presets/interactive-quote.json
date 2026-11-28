@@ -1,0 +1,366 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.5a5491a5df0b832ecee329b0053b1855997c56fabfb6c3c4a0ee9ba16d861ea7",
+  "request_id": "saved.request.5a5491a5df0b832ecee329b0053b1855997c56fabfb6c3c4a0ee9ba16d861ea7",
+  "run_id": "saved.run.5a5491a5df0b832ecee329b0053b1855997c56fabfb6c3c4a0ee9ba16d861ea7",
+  "surface_id": "widget.interactive-quote.6deb82403f",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.interactive-quote.6deb82403f",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "报价",
+              "surfaceType": "chat_widget",
+              "language": "zh-CN",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset",
+              "requiredCapabilities": [
+                "local-calculation-v1"
+              ]
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_01",
+              "row_02",
+              "input_05",
+              "select_06",
+              "row_07"
+            ]
+          },
+          {
+            "id": "title_01",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": "报价",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "xs",
+            "align": "center",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "text_03",
+              "text_04"
+            ]
+          },
+          {
+            "id": "text_03",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": "单价",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_04",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "call": "formatMoney",
+              "args": {
+                "minor": {
+                  "path": "/data/v0"
+                },
+                "currency": {
+                  "path": "/data/v1"
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "input_05",
+            "component": "LPInputField_Default",
+            "fieldId": "quantity",
+            "value": {
+              "path": "/data/v2"
+            },
+            "valuePath": "/data/v2",
+            "inputType": "text",
+            "validation": "integer",
+            "required": true,
+            "label": "数量",
+            "min": "1",
+            "max": "9999",
+            "step": "1",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "select_06",
+            "fieldId": "discount",
+            "valuePath": "/data/v3",
+            "label": "折扣",
+            "disabled": false,
+            "required": true,
+            "options": {
+              "path": "/data/v4"
+            },
+            "component": "LPSelect_Default",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "row_07",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "start",
+            "wrap": true,
+            "children": [
+              "stat_08",
+              "stat_09",
+              "stat_10"
+            ]
+          },
+          {
+            "id": "stat_08",
+            "component": "LPStat_Default",
+            "value": {
+              "call": "formatMoney",
+              "args": {
+                "minor": {
+                  "call": "multiply",
+                  "args": {
+                    "left": {
+                      "path": "/data/v0"
+                    },
+                    "right": {
+                      "call": "parseInteger",
+                      "args": {
+                        "value": {
+                          "path": "/data/v2"
+                        }
+                      }
+                    }
+                  }
+                },
+                "currency": {
+                  "path": "/data/v1"
+                }
+              }
+            },
+            "label": "原价",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "stat_09",
+            "component": "LPStat_Default",
+            "value": {
+              "call": "formatMoney",
+              "args": {
+                "minor": {
+                  "call": "subtract",
+                  "args": {
+                    "left": {
+                      "call": "multiply",
+                      "args": {
+                        "left": {
+                          "path": "/data/v0"
+                        },
+                        "right": {
+                          "call": "parseInteger",
+                          "args": {
+                            "value": {
+                              "path": "/data/v2"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "right": {
+                      "call": "roundMinor",
+                      "args": {
+                        "value": {
+                          "call": "divide",
+                          "args": {
+                            "left": {
+                              "call": "multiply",
+                              "args": {
+                                "left": {
+                                  "call": "multiply",
+                                  "args": {
+                                    "left": {
+                                      "path": "/data/v0"
+                                    },
+                                    "right": {
+                                      "call": "parseInteger",
+                                      "args": {
+                                        "value": {
+                                          "path": "/data/v2"
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "right": {
+                                  "call": "parseInteger",
+                                  "args": {
+                                    "value": {
+                                      "path": "/data/v3"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "right": 10000
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "currency": {
+                  "path": "/data/v1"
+                }
+              }
+            },
+            "label": "优惠",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "stat_10",
+            "component": "LPStat_Default",
+            "value": {
+              "call": "formatMoney",
+              "args": {
+                "minor": {
+                  "call": "roundMinor",
+                  "args": {
+                    "value": {
+                      "call": "divide",
+                      "args": {
+                        "left": {
+                          "call": "multiply",
+                          "args": {
+                            "left": {
+                              "call": "multiply",
+                              "args": {
+                                "left": {
+                                  "path": "/data/v0"
+                                },
+                                "right": {
+                                  "call": "parseInteger",
+                                  "args": {
+                                    "value": {
+                                      "path": "/data/v2"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "right": {
+                              "call": "parseInteger",
+                              "args": {
+                                "value": {
+                                  "path": "/data/v3"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "right": 10000
+                      }
+                    }
+                  }
+                },
+                "currency": {
+                  "path": "/data/v1"
+                }
+              }
+            },
+            "label": "总价",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": 2900,
+            "v1": "CNY",
+            "v2": "10",
+            "v3": "10000",
+            "v4": [
+              {
+                "label": "不打折",
+                "value": "10000"
+              },
+              {
+                "label": "九折",
+                "value": "9000"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "interactive-quote"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

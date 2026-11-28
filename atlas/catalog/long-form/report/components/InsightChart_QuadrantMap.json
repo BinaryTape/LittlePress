@@ -1,0 +1,160 @@
+{
+  "id": "S17",
+  "componentType": "content",
+  "ref": "Source: <b>QuadrantMap(V)</b>",
+  "desc": "两条语义轴上的散点图：点是挑选出的对象，可以用第三个字段控制点的大小，也可以给图面加象限底色。可以用作品牌竞争定位图、产品组合盘点，或观点 / 人物光谱图。",
+  "descEn": "A scatter plot on two semantic axes: the points are hand-picked subjects, a third field can control point size, and the plot can be tinted by quadrant. Use it for a brand competitive positioning map, a product portfolio review, or an opinion or persona spectrum.",
+  "bindings": "items[records](2-24) · labelField · seriesFields(x, y, optional bubble size) · seriesLabels · variant(scatter|quadrant) · unit · title · summary",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "positioning",
+          "component": "InsightChart_QuadrantMap",
+          "title": "Where each feature lands",
+          "items": {
+            "path": "/features"
+          },
+          "labelField": "name",
+          "seriesFields": [
+            "effort",
+            "impact",
+            "users"
+          ],
+          "seriesLabels": [
+            "Effort (weeks)",
+            "Impact score",
+            "Users asking"
+          ],
+          "variant": "quadrant",
+          "summary": "Offline mode and search need the least effort for the most impact.",
+          "accessibility": {
+            "label": "Feature effort against impact"
+          }
+        }
+      ],
+      "data": {
+        "features": [
+          {
+            "name": "Offline mode",
+            "effort": 3,
+            "impact": 8,
+            "users": 1200
+          },
+          {
+            "name": "Search",
+            "effort": 2,
+            "impact": 7,
+            "users": 2600
+          },
+          {
+            "name": "Themes",
+            "effort": 5,
+            "impact": 3,
+            "users": 800
+          },
+          {
+            "name": "Export",
+            "effort": 8,
+            "impact": 6,
+            "users": 450
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "要画的点，每个点一条记录。点的名字和坐标从哪个字段读，由 `labelField` 和 `seriesFields` 决定。",
+        "en": "The points, one record each. Which fields hold the name and the coordinates is set by `labelField` and `seriesFields`."
+      },
+      "labelField": {
+        "zh": "记录里存点名字的字段名。",
+        "en": "The record field that holds each point's name.",
+        "default": "label"
+      },
+      "seriesFields": {
+        "zh": "按顺序写 x、y 和可选的气泡大小对应的字段名。必须写，Widget 编译器总会写它。没写或写成空列表时，三端都把图换成兜底内容。",
+        "en": "The fields for x, y and an optional bubble size, in that order. Required; the Widget compiler always writes it. When it is missing or empty, all three platforms replace the chart with its fallback."
+      },
+      "seriesLabels": {
+        "zh": "和 `seriesFields` 一一对应的名字，前两个就是横轴和纵轴的名字，轴的单位也写在这里。个数对不上时，三端都改用字段名。",
+        "en": "Names matching `seriesFields` one for one; the first two name the x and y axes, units included. If the counts differ, all three platforms use the field names instead."
+      },
+      "variant": {
+        "zh": "`quadrant` 给图面加象限底色；`scatter` 或不写就是普通散点，没有底色。",
+        "en": "`quadrant` tints the plot's quadrants; `scatter`, or no value, draws a plain scatter without a tint.",
+        "default": "scatter"
+      },
+      "title": {
+        "zh": "图上方的标题。和 `heading` 都写时，三个平台都用 `title`。",
+        "en": "The title above the chart. When `heading` is also set, all three platforms show `title`."
+      },
+      "heading": {
+        "zh": "`title` 的另一种写法，规则同上。Widget 写的是 `title`。",
+        "en": "The other spelling of `title`, same rule. Widgets write `title`."
+      },
+      "caption": {
+        "zh": "图下面的一行说明，比如数据来源。不写就不显示。",
+        "en": "One line under the chart, such as the data source. Nothing is drawn when it is absent."
+      },
+      "summary": {
+        "zh": "一句话结论。三端都不把它画在图上，只给读屏用：Web 写进隐藏数据表的标题，Compose 和 SwiftUI 放进整张图的读屏描述。",
+        "en": "A one-line takeaway. No platform draws it on the chart; it is for screen readers: Web puts it in the hidden data table's caption, Compose and SwiftUI in the chart's spoken description."
+      },
+      "unit": {
+        "zh": "单位。两条轴量的是不同的东西，所以三端都不把它贴在轴上，只写进隐藏数据表；Widget 输出散点时会去掉它。",
+        "en": "A unit. The two axes measure different things, so no platform puts it on an axis; it only goes into the hidden data table, and Widgets drop it for scatter charts."
+      },
+      "accessibility": {
+        "zh": "给读屏用的整张图的名字，写在 `accessibility.label`。Web 在不写时用标题，再没有就读 `Scatter chart`。",
+        "en": "The chart's name for screen readers, in `accessibility.label`. When it is absent, Web uses the title, then `Scatter chart`."
+      },
+      "kicker": {
+        "zh": "图上方的小眉题。三个平台都会画。",
+        "en": "A small overline above the chart. All three platforms draw it."
+      },
+      "series": {
+        "zh": "`items` 的旧名字：没有 `items` 时，三端都从这里读记录。",
+        "en": "An older name for `items`: all three platforms read the records from here when `items` is absent."
+      },
+      "label": {
+        "zh": "contract 里有，但三端都不使用。",
+        "en": "Declared in the contract, but no platform uses it."
+      },
+      "tapAction": {
+        "zh": "点按整张图时触发的动作。contract 已声明，但 Web、Compose、SwiftUI 都还没有接上点按。",
+        "en": "The action for a tap on the whole chart. The contract declares it, but no renderer (Web, Compose, SwiftUI) wires the tap yet."
+      }
+    },
+    "limits": [
+      {
+        "zh": "Widget 的 `ui-chart` 在 `kind` 为 `scatter` 时编译成它，写出 `items`、`labelField`、`seriesFields`、`seriesLabels`、`title`、`caption`、`summary` 和 `accessibility`；`variant` 只接受 `quadrant`，`unit` 会被去掉。",
+        "en": "A Widget's `ui-chart` with `kind` set to `scatter` compiles to it, writing `items`, `labelField`, `seriesFields`, `seriesLabels`, `title`, `caption`, `summary` and `accessibility`; `variant` accepts only `quadrant`, and `unit` is dropped."
+      },
+      {
+        "zh": "点数不超过 8 个时，名字直接标在点旁边，放不下或会和别的名字重叠的就整条不画；超过 8 个就都不标。每个点的名字和数值都在隐藏数据表里，读屏能读到，不靠悬停提示。",
+        "en": "With up to 8 points, names sit next to their points, and any name that does not fit or would overlap is left out whole; past 8 points no names are drawn. Every point's name and values stay in the hidden data table for screen readers, never in a hover tooltip."
+      },
+      {
+        "zh": "所有点是同一个颜色，没有单独强调的主角点。设计样张里只给主角用强调色，三个平台都没有实现。",
+        "en": "Every point has the same colour, with no highlighted lead point. The design sample's single accent lead point is not implemented on any platform."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "定位图(含目标象限)",
+      "titleEn": "Positioning map (with a target quadrant)",
+      "note": "目标象限用浅色底色（`surface-variant`）标出；只有主角点使用强调色",
+      "noteEn": "The target quadrant is tinted with a light background (`surface-variant`); only the lead point uses the accent color",
+      "htmlFile": "long-form/report/components/examples/S17-0-html.html"
+    },
+    {
+      "title": "散点:字段名写法",
+      "titleEn": "Scatter: field-name form",
+      "note": "items + seriesFields(x, y, 气泡大小);无象限底色,点旁直接标名字",
+      "noteEn": "items + seriesFields (x, y, bubble size); no quadrant tint, with names written directly beside the points",
+      "htmlFile": "long-form/report/components/examples/S17-1-html.html"
+    }
+  ]
+}

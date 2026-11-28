@@ -1,0 +1,68 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "children": [
+            "b1.p1",
+            "b1.v1"
+          ],
+          "component": "LPPager_Default",
+          "id": "b1"
+        },
+        "b1.p1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Unavailable"
+            }
+          ],
+          "id": "b1.p1",
+          "role": "body"
+        },
+        "b1.v1": {
+          "alt": "Available",
+          "component": "LPImage_Default",
+          "id": "b1.v1",
+          "ratio": "feature",
+          "source": {
+            "path": "/answer/images/b1.v1"
+          }
+        }
+      },
+      "data": {
+        "answer": {
+          "images": {
+            "b1.v1": "https://media.example.test/first.jpg"
+          }
+        }
+      },
+      "diagnostics": [
+        {
+          "code": "image_source_not_allowed",
+          "message": "line 1, column 32: <image> refers to an image data path that did not resolve to a string; its alt text is shown instead (src)",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": {
+      "photos": [
+        "https://media.example.test/first.jpg",
+        "https://media.example.test/second.jpg"
+      ]
+    },
+    "final": true,
+    "format": "lp-mdx",
+    "text": "<image-group layout=\"carousel\"><image src=\"/photos/18\" alt=\"Unavailable\"/><image src=\"/photos/0\" alt=\"Available\" preview=\"false\"/></image-group>"
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "id": "S6",
+  "family": "PullQuote",
+  "role": "variant",
+  "name": "QuoteWall",
+  "cn": "金句墙",
+  "type": "semantic",
+  "cluster": "a",
+  "archetype": "text_section",
+  "printSize": {
+    "mode": "rows",
+    "itemCountPath": "/items",
+    "rowsPerItem": 4,
+    "headerLines": 1,
+    "clamp": {
+      "text": 2,
+      "source": 1
+    },
+    "note": "Uses rows mode rather than fixed: quote count is determined at compile time from quotes[] and wall height scales linearly. Each tile measures 2 quote lines + 1 attribution line + ~1 row of padding = 4 baseline rows; headerLines 1 absorbs the outer border and trailing margin. Overflow drops tiles rather than clipping lines."
+  },
+  "events": "visible_50 · tap(quote)",
+  "contract": {
+    "properties": {
+      "attribution": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "body": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "dropcap": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicBoolean"
+      },
+      "emphasis": {
+        "type": "string",
+        "enum": [
+          "default",
+          "strong",
+          "quiet"
+        ],
+        "default": "default"
+      },
+      "heading": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "itemAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "number": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "shareAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "text": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      }
+    },
+    "required": [
+      "component"
+    ],
+    "dataShapes": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string"
+            },
+            "timestamp": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    }
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

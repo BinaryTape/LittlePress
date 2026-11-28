@@ -1,0 +1,100 @@
+{
+  "entry": "compile_answer_artifact",
+  "expected": {
+    "ok": {
+      "artifact_id": "answer.bcf078b848a43832a9e30cf8794fac47",
+      "authoring": {
+        "id": "littlepress.answer-lp-mdx",
+        "version": "0.1"
+      },
+      "catalog": {
+        "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "version": "1.0.0"
+      },
+      "contract_version": "1.0",
+      "diagnostics": [
+        {
+          "code": "invalid_download_data",
+          "message": "line 1, column 1: <download> points at data that cannot be saved as a CSV or JSON file; its text is shown instead (unicode-keys)",
+          "path": "/answer"
+        }
+      ],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Download example"
+                  }
+                ],
+                "id": "b1",
+                "role": "body"
+              }
+            ],
+            "dataModel": {
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "export_review"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "protocol": {
+        "media_type": "application/a2ui+json",
+        "schema": "agent_to_renderer",
+        "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+        "version": "v1.0"
+      },
+      "request_id": "export_review",
+      "revision": 1,
+      "run_id": "compile.bcf078b848a43832a9e30cf8794fac47",
+      "source": {
+        "id": "littlepress.answer-compiler",
+        "version": "0.1"
+      },
+      "surface_id": "export_review"
+    }
+  },
+  "input": {
+    "actions": null,
+    "answer": "<download data=\"/data/sales\" format=\"json\" label=\"Download example\" columns=\"count\"/>",
+    "contract_version": "1.0",
+    "data": {
+      "sales": [
+        {
+          "café": "decomposed",
+          "café": "precomposed",
+          "count": 2
+        }
+      ]
+    },
+    "done": true,
+    "exports": [
+      "/data/sales"
+    ],
+    "format": "lp-mdx",
+    "locale": "en-US",
+    "request_id": "export_review",
+    "revision": 1,
+    "surface_id": "export_review",
+    "widget": null
+  }
+}

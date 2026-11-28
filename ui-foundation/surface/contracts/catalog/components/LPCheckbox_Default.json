@@ -1,0 +1,74 @@
+{
+  "id": "M24",
+  "role": "foundation",
+  "name": "LPCheckbox",
+  "cn": "复选框",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "action",
+  "events": "Inputs update Host data via onInputChange; submissions use onAction, and tab switches do not submit.",
+  "baseCatalog": {
+    "name": "lp.checkbox",
+    "wire_name": "LPCheckbox_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "fieldId": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,79}$"
+        },
+        "valuePath": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "lineThrough": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "fieldId",
+        "valuePath",
+        "label",
+        "required",
+        "disabled"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "data-binding",
+      "form-input"
+    ],
+    "fallback": "fail_surface"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "id": "S2",
+  "family": "LedeParagraph",
+  "role": "core",
+  "name": "EditorialLede",
+  "cn": "编辑导语",
+  "type": "semantic",
+  "cluster": "a",
+  "archetype": "text_section",
+  "printSize": {
+    "mode": "prose",
+    "clamp": {
+      "dropcap": 3,
+      "leadIn": 1
+    },
+    "note": "Editorial lede is elastic: the layout engine allocates height from remaining page rows rather than fixed tiers. Hard constraints apply only to ornament: drop cap stays 3 baseline rows (independent of font size), small-caps lead-in stays on the first line, and overflow truncates with an overset marker."
+  },
+  "events": "visible_50 · dwell",
+  "contract": {
+    "properties": {
+      "attribution": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "body": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "dropcap": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicBoolean"
+      },
+      "emphasis": {
+        "type": "string",
+        "enum": [
+          "default",
+          "strong",
+          "quiet"
+        ],
+        "default": "default"
+      },
+      "heading": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicStringList"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "number": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "shareAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "text": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      }
+    },
+    "required": [
+      "component",
+      "text"
+    ],
+    "dataShapes": {}
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

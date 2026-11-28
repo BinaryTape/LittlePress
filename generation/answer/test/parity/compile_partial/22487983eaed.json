@@ -1,0 +1,21 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {},
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": []
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": null,
+    "final": false,
+    "format": "lp-mdx",
+    "text": "<follow-up query=\"Next?\">Next step"
+  }
+}

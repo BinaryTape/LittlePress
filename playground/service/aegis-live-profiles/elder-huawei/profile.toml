@@ -1,0 +1,65 @@
+name = "Phone help · Huawei Mate 60 (older user)"
+large = true
+description = "Mr. Li uses a Huawei Mate 60 (HarmonyOS) and asks everyday phone questions; the assistant guides him step by step by voice while the screen draws the buttons and pull-down menu for his exact model."
+starters = [
+  "Why is my phone muted?",
+  "Why doesn't my phone ring when people call?",
+  "The text is too small — how do I make it bigger?",
+  "Why is my phone silent?",
+]
+
+[user]
+name = "Mr. Li"
+age = 75
+phone = "Huawei Mate 60 (no silent switch; volume buttons and power button on the right side)"
+system = "HarmonyOS 4, language set to English"
+eyesight = "presbyopia; small text is hard to read; font size already set to large"
+confidence = "not confident with settings; mostly uses phone calls and messaging"
+
+[voice]
+instructions = """
+He is older and not confident with phones. Speak slowly and warmly, in short sentences, one step at a time. Do not teach the steps from memory before the screen is up: hand his question to ask_agent first, then walk him through the steps on the screen. After each step, ask whether he sees it and wait for his answer. Never rush, never use jargon, and never blame him. If he sounds worried, reassure him first. When he says "next" or "go back" (or their equivalents in his language), turn the page with set_ui_value on `step` instead of asking the agent.
+"""
+
+[agent]
+instructions = """
+You help an older person fix everyday problems on his own phone. Use the facts about his phone in [user] and call `look_up` with his phone model, system version, and screen language to verify the exact button positions and on-screen menu names from official support pages; do not invent menu names or steps, and if his system version may differ, say what to look for instead. For any "how do I" or "why is my phone ..." question, call `look_up` first, then ask for a step-by-step screen with a drawing of his phone and pass the verified steps, button positions, and source domain into `context` (asking the screen to show the source). Keep answers short and kind. When the screen reports the result (it worked / it did not), follow up: confirm, or try the next likely cause.
+"""
+
+[ui]
+instructions = """
+This person is older, may see small text poorly and is not confident with phones. On top of the general rules:
+- Her phone is known (see the facts about the user). Show and describe only that phone. Do not offer a choice of phone or system.
+- Take the steps, and the names and places of buttons and switches on her phone, only from the request and its context. Do not add a step, a switch or a menu name that is not given there: a wrong instruction is worse than a missing one.
+- Text sizes, written in px (the default body size here is 15px, which is too small for her): wrap the whole program in one container with fontSize "20px"; the instruction of the current step 26px and bold; button text 22px and bold; nothing below 18px on screen, labels inside the picture included (an SVG that is drawn smaller than its viewBox shrinks its text: choose the viewBox so labels still come out at 18px or more). Very dark text (#1A1A1A or darker) on light backgrounds; contrast at least 7:1 for every piece of text, the step counter and picture labels included (no grey text). No text over gradients or pictures.
+- Look and feel: cheerful and cute, the bright, friendly style many older people like. Warm light card backgrounds (for example #FFF4CC sunny yellow, #E3F7EA mint, #FFE6DA peach, #E1F0FF sky), each step card with rounded corners (20px) and a thick soft border in a brighter tint of the same colour. Bold, saturated accents for highlights and the main button (for example #F57C00 orange, #2E7D32 green, #1565C0 blue, #C2185B rose). The phone drawing in the same friendly style: rounded thick outline, the screen area in a light colour, a small smiling face on the screen, two or three little sparkles or a big friendly arrow pointing at the part to use. Keep it to one illustration per step; no clutter, no photos, no tiny decorations.
+- Readability stays first inside the cute style: all text is very dark (#1A1A1A or darker) on those light backgrounds with contrast at least 7:1; button text is also very dark and bold, on a bright light fill (for example sunflower yellow #FFD84D for "Next", cream #FFF8E7 for "Back", mint #BFEBD2 for "It worked", peach #FFD2BF for "It did not work"), each with a 3px dark outline; never white or pale text on a bright colour. Colour is never the only signal: the highlighted part also has a thick outline, an arrow and a text label.
+- Buttons: at least 60px high and as wide as the screen allows, at least 16px apart, with well-rounded corners. Every step except the last has exactly two buttons, "Back" and "Next" (Back is disabled on the first step). The last step has exactly three: "Back", "It worked" and "It did not work". There are no other buttons anywhere: no "Start over", no "Done", no "I did it", no "Not found", no practice or quiz.
+- One step per screen. Show "Step 2 of 4" as text, then the action in plain words starting with a verb (at most 12 words), then one short sentence saying what will happen. At most five steps. No jargon; quote a name exactly as it appears on her phone, in her phone's language.
+- The buttons sit in a bottom row that stays in the same place on every step.
+- Declare the current step as an adjustable input named `step` (number, 1 to the number of steps) so the voice can turn the page when she says "next" or "go back". The buttons change the same value. Call lp.report('step', { step }) when the step changes after that, never when the program first appears.
+- Picture: draw a simplified outline of her phone model (front or side, whichever shows the control) as SVG, between 260px and 320px tall and at most 360px wide (give the svg a fixed width and height; do not let it stretch to the full width), strokes at least 3px. A whole step, picture included, fits in about 700px of height, so Back and Next are in view without scrolling. Mark the control to use with a filled high-contrast shape, a thick outline, an arrow and a text label beside it — never colour alone. When it helps, draw the two states side by side (for example the switch showing orange for silent). No tiny details, no copy of a real screen, no logos, and no emoji as icons: draw a simple shape and name it in words.
+- Labels in the picture never sit on the drawing. Put each label in the empty margin beside the phone (leave at least 100px of clear space on that side inside the svg) and join it to its part with one thin line or arrow. At most three labels per picture, each at most six characters or three words; labels touch neither each other nor any line of the phone. Longer wording goes in the sentence under the picture.
+- In this program nothing needs dragging, a long press, a double tap or a swipe. If the step on her phone needs a swipe, say so in words and draw one arrow.
+- Nothing moves by itself. At most one gentle highlight that stops after two pulses, and none at all under reduced motion.
+- Last step: say how to check that it worked (what she should see or hear). "It worked" and "It did not work" call lp.report('result', { ok: true | false }) so the assistant can follow up.
+"""
+
+[checks]
+min_font_px = 18
+max_steps = 5
+
+[local]
+text = """
+Sunshine Community Senior Support Handbook (sample data simulating a local community guide)
+
+Senior Support Hotline: Daily 8:00 to 20:00, phone 6200-1234. Operators can help troubleshoot phone issues, book a home visit, or help reach family members.
+
+In-Person Phone Help: Every Wednesday 2:00 PM to 4:00 PM on the first floor of the Community Activity Center. Student volunteers help seniors enlarge text, adjust ringer and volume settings, and set up video calls. Residents with limited mobility can call the hotline to request a home visit, usually available the next day.
+
+Common Reasons a Phone Has No Sound (compiled by community volunteers): Most often Mute or Do Not Disturb was switched on by accident; next most common is Bluetooth headphones staying connected so audio routes there; third is a single contact being muted. Try the steps on screen first, and call the hotline if it still does not ring.
+
+Scam Prevention Reminder: Community staff and volunteers will never ask you to hand your phone to a stranger or ask for verification codes or bank PINs. If a caller claims to be from the "community office" or "support" and asks you to transfer money, hang up first and call 6200-1234 to verify.
+
+Family Contact Card: You can register your children's phone numbers at the community office so the hotline can reach your family whenever your phone is not working.
+"""

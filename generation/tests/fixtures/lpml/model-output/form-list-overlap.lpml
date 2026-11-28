@@ -1,0 +1,1 @@
+<ui-surface><ui-form action="save" submit-label="Save"><ui-input field-id="qty" value="{$/items/0/qty}" label="Qty" input="number" /><ui-input field-id="first_title" value="{$/items/0/title}" label="Title" /></ui-form><ui-result-list source="{$/items}" action="order" /></ui-surface>

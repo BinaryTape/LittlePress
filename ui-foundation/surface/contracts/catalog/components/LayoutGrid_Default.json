@@ -1,0 +1,87 @@
+{
+  "baseCatalog": {
+    "name": "lp.layout-grid",
+    "wire_name": "LayoutGrid_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "const": 12
+        },
+        "columnCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "columnWidthPt": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "gutterPt": {
+          "type": "number",
+          "minimum": 0
+        },
+        "trackWidthPt": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rowModules": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fieldLines": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fieldLinesDeclared": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rowGutterLines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rowHeightPt": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "charactersPerLine": {
+          "type": "number"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "fallback": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "const": "render_degraded"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "strategy"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "columns",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "layout",
+      "fixed-grid",
+      "repeated-children"
+    ],
+    "fallback": "fail_surface"
+  }
+}

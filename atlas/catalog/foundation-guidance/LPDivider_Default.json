@@ -1,0 +1,46 @@
+{
+  "id": "M13",
+  "componentType": "layout",
+  "desc": "一条视觉分隔线。用细线（1 像素）分隔列表中的行，用粗线（2 像素）分隔主要章节。在卡片内部用它来区分不同的内容区块，而不是嵌套多张卡片。",
+  "descEn": "A visual dividing line. Use a thin line (1 pixel) to separate rows in a list, or a thick line (2 pixels) to separate major sections. Inside a card, use it to divide different content areas instead of nesting multiple cards.",
+  "bindings": "emphasis(normal|strong)",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "section_rule",
+          "component": "LPDivider_Default",
+          "emphasis": "normal"
+        }
+      ],
+      "data": {}
+    },
+    "props": {
+      "emphasis": {
+        "zh": "线的粗细和颜色。`normal` 是 1 像素的浅灰细线，用于分隔列表中的行；`strong` 是 2 像素的深色粗线，用于分隔主要的内容区块。",
+        "en": "The line's thickness and colour. `normal` is a 1-pixel light grey thin line for separating list rows; `strong` is a 2-pixel dark thick line for separating major content areas."
+      },
+      "spacing": {
+        "zh": "分隔线上下的垂直留白：`sm`（4）、`md`（12）或 `lg`（20）。",
+        "en": "Vertical margin around the divider: `sm` (4), `md` (12), or `lg` (20)."
+      }
+    },
+    "limits": [
+      {
+        "zh": "Host 的 `sectionDividers` 设置可以覆盖所有分隔线：`none` 隐藏全部分隔线，`strong` 把全部分隔线都改成粗线。Compose 和 SwiftUI 直接应用这个设置；Web 需要加载 Atlas 渲染扩展的样式表才会应用。",
+        "en": "The Host's `sectionDividers` setting can override all dividers: `none` hides all of them, `strong` changes all of them to thick lines. Compose and SwiftUI apply this directly; Web applies it when the Atlas renderer extension stylesheet is loaded."
+      },
+      {
+        "zh": "分隔线只是视觉上的，Compose 和 SwiftUI 不会向屏幕阅读器报告它的存在。",
+        "en": "The divider line is purely visual. Compose and SwiftUI do not announce it to screen readers."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "常规与着重",
+      "titleEn": "Normal and strong",
+      "htmlFile": "foundation-guidance/examples/M13-0-html.html"
+    }
+  ]
+}

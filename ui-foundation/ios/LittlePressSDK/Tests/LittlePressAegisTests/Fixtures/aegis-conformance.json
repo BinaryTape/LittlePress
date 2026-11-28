@@ -1,0 +1,38 @@
+{
+  "source_text": "globalThis.__programAdmissionExecuted = true;\nthrow new Error(\"must not execute during admission\");\n",
+  "artifact": {
+    "schema_version": "1.0",
+    "artifact_id": "program-devices",
+    "artifact_revision": 1,
+    "runtime": {"id": "quickjs-worker", "version": "1.0.0", "manifest_sha256": "1111111111111111111111111111111111111111111111111111111111111111"},
+    "bridge_version": 1,
+    "source": {"asset_key": "devices.js", "media_type": "text/javascript", "size_bytes": 100, "sha256": "2ee7d59fd0e547e93972638220db73a899a163a63c279791bad7ffa4234a826c"},
+    "dependencies": [],
+    "inputs": {"devices": {"type": "json", "nullable": false}, "selectedDeviceId": {"type": "string", "nullable": true}},
+    "outputs": {"selectedDeviceId": {"type": "string", "nullable": true}},
+    "required_actions": ["device.open"],
+    "client_effects": ["openUrl"],
+    "fallback": {"text": "Device details are available in the regular list."}
+  },
+  "cases": [
+    {"name": "valid-artifact", "valid": true, "changes": []},
+    {"name": "json-integral-number", "valid": true, "changes": [{"path": ["artifact_revision"], "value": 1.0}]},
+    {"name": "future-format", "valid": false, "changes": [{"path": ["schema_version"], "value": "2.0"}]},
+    {"name": "boolean-bridge-version", "valid": false, "changes": [{"path": ["bridge_version"], "value": true}]},
+    {"name": "unsafe-revision", "valid": false, "changes": [{"path": ["artifact_revision"], "value": 9007199254740992}]},
+    {"name": "unknown-authority-field", "valid": false, "changes": [{"path": ["granted_actions"], "value": ["admin.delete"]}]},
+    {"name": "remote-source", "valid": false, "changes": [{"path": ["source", "asset_key"], "value": "https://example.com/code.js"}]},
+    {"name": "source-traversal", "valid": false, "changes": [{"path": ["source", "asset_key"], "value": "../code.js"}]},
+    {"name": "source-key-newline", "valid": false, "changes": [{"path": ["source", "asset_key"], "value": "code.js\n"}]},
+    {"name": "uppercase-hash", "valid": false, "changes": [{"path": ["source", "sha256"], "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}]},
+    {"name": "numeric-string-length", "valid": false, "changes": [{"path": ["source", "size_bytes"], "value": "100"}]},
+    {"name": "oversize-source", "valid": false, "changes": [{"path": ["source", "size_bytes"], "value": 1048577}]},
+    {"name": "runtime-dependency", "valid": false, "changes": [{"path": ["dependencies"], "value": ["remote-library"]}]},
+    {"name": "duplicate-action", "valid": false, "changes": [{"path": ["required_actions"], "value": ["device.open", "device.open"]}]},
+    {"name": "invalid-port-name", "valid": false, "changes": [{"path": ["outputs"], "value": {"selected/id": {"type": "string", "nullable": true}}}]},
+    {"name": "port-name-newline", "valid": false, "changes": [{"path": ["outputs"], "value": {"selectedId\n": {"type": "string", "nullable": true}}}]},
+    {"name": "arbitrary-validator", "valid": false, "changes": [{"path": ["outputs", "selectedDeviceId", "pattern"], "value": "(a+)+$"}]},
+    {"name": "missing-nullability", "valid": false, "changes": [{"path": ["outputs", "selectedDeviceId"], "value": {"type": "string"}}]},
+    {"name": "blank-fallback", "valid": false, "changes": [{"path": ["fallback", "text"], "value": " \t\u0085\u3000"}]}
+  ]
+}

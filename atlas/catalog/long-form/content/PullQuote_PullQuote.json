@@ -1,0 +1,116 @@
+{
+  "id": "S5",
+  "componentType": "typography",
+  "ref": "<b>Serif pull-quote overlay</b> · attribution required",
+  "desc": "从正文或播客里抽出的一句强调引文，下面写出处，可带分享按钮。可以用在长文中段的强调引语、播客金句，或受访者观点的抽取展示。",
+  "descEn": "A single emphasized quote pulled from the body text or a podcast, with its source below and an optional share button. Use it for mid-article emphasis, a podcast quote highlight, or pulling out an interviewee's point.",
+  "bindings": "quote · source · timestamp? ← /data/quotes/n",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "quote",
+          "component": "PullQuote_PullQuote",
+          "text": {
+            "path": "/quote/text"
+          },
+          "attribution": {
+            "path": "/quote/speaker"
+          }
+        }
+      ],
+      "data": {
+        "quote": {
+          "text": "Most kitchens waste more time than food.",
+          "speaker": "Priya Nair, chef"
+        }
+      }
+    },
+    "props": {
+      "text": {
+        "zh": "引文本身。",
+        "en": "The quote itself."
+      },
+      "attribution": {
+        "zh": "出处，比如说话人和身份。设计要求必须写（没有出处的引文只是装饰），但 schema 不强制。",
+        "en": "The source, such as the speaker and their role. The design requires it (a quote without a source is decoration), but the schema does not enforce it."
+      },
+      "shareAction": {
+        "zh": "点 `Share quote` 按钮时执行的动作。不写就不画按钮。",
+        "en": "The action for the `Share quote` button. No button is drawn without it."
+      },
+      "title": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "heading": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "kicker": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "body": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "caption": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "number": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "items": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "dropcap": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "emphasis": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "label": {
+        "zh": "定义在 contract 中，但 Web 版本目前不显示。",
+        "en": "Defined in the contract but not displayed in the Web version yet."
+      },
+      "tapAction": {
+        "zh": "定义在 contract 中，但 Web 版本还没有接入这个动作。",
+        "en": "Defined in the contract but the Web version does not wire this action yet."
+      }
+    },
+    "limits": [
+      {
+        "zh": "只有 Web 版本实现了；Compose 扩展（Android）和 SwiftUI 扩展（iOS）都没有这个组件。",
+        "en": "Only the Web version implements it; the Compose extension (Android) and the SwiftUI extension (iOS) do not have this component."
+      },
+      {
+        "zh": "可在 Atlas 的「全部」中预览。当前生成流程不会输出这个组件。",
+        "en": "Preview this component in Atlas under All. Current generation flows do not emit it."
+      },
+      {
+        "zh": "按钮文字固定为英文 `Share quote`。设计里点时间戳回到音频位置的做法不在 contract 里。",
+        "en": "The button text is fixed English, `Share quote`. Jumping back to a timestamp in the audio, as the design describes, is not in the contract."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "侧线式 · 播客出处可回跳",
+      "titleEn": "Sideline style · podcast source jumps back",
+      "note": "点击出处行会触发 `play_timestamp` 事件，由宿主的播放器接管跳转",
+      "noteEn": "Tapping the source line fires the `play_timestamp` event, which the host player takes over",
+      "htmlFile": "long-form/content/examples/S5-0-html.html"
+    },
+    {
+      "title": "居中式 · 人物出处",
+      "titleEn": "Centered style · a person as the source",
+      "htmlFile": "long-form/content/examples/S5-1-html.html"
+    }
+  ]
+}

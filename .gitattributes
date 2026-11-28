@@ -1,0 +1,17 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.pdf binary
+*.zip binary
+*.jar binary
+*.aab binary
+*.apk binary
+*.ipa binary
+
+# Generated Worker embeds WASM bytes in a string; preserve its exact manifest hash.
+ui-foundation/aegis/spec/runtime/aegis-quickjs-2d/1.0.0/worker.js binary
+ui-foundation/aegis/spec/runtime/aegis-quickjs-ui/2.0.0/worker.js binary

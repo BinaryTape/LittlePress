@@ -1,0 +1,171 @@
+---
+title: "Step 2: Run the Full-Stack Example"
+description: "Run the bundled examples/web-python-service/ project to verify the browser, Python BFF, and self-hosted server loop."
+---
+
+The extracted delivery bundle includes a runnable Python FastAPI BFF + React frontend example under `examples/web-python-service/`. Running this project verifies catalog negotiation, SSE streaming, saving and reopening artifacts, automatic cancellation on tab close, and Widget button action callbacks.
+
+## Project layout & security boundary [#layout]
+
+The example isolates the browser frontend from the LittlePress server container so that credentials and generation requests stay inside your Python BFF:
+
+| File | Role & responsibility |
+| --- | --- |
+| `app.py` | Example FastAPI BFF that holds `LITTLEPRESS_API_TOKEN`, calls LittlePress via `CloudGenerator` (Widget) and `CloudReportClient` (Report), and forwards SSE events to the browser |
+| `store.py` | Local JSON result store (`JsonResultStore`) that persists a result only after receiving a `completed` terminal event and passing protocol and catalog checks |
+| `frontend/src/App.tsx` | React + Vite frontend that reads the installed renderer constants from `@littlepress/renderer-web`, renders artifacts with `<A2uiSurface>`, and posts button actions back to the BFF |
+| `langchain_fixed_material.py` | Standalone single-file script demonstrating `report_node` with fixed input material and no extra service |
+
+Before starting the servers, note how the four core flows work across the frontend, BFF, and LittlePress server:
+
+1. **Render target negotiation (`render_target`)**: The frontend imports `rendererProtocolVersion`, `rendererCatalogId`, and `rendererCatalogVersion` from `@littlepress/renderer-web` and sends them to the BFF. After verifying the target against `generator.list_catalogs()`, the BFF attaches `render_target` (with `protocol: "a2ui"`, `protocol_version`, `catalog: {id, version}`, and `capabilities: []`) to **Widget** requests (`POST /v1/widget-generations`). Note that **Report** requests (`POST /v1/report-generations`) do not accept `render_target` (passing it returns `422`).
+2. **Stream forwarding & terminal persistence**: The BFF forwards SSE events to the browser. Intermediate `progress` and `surface` events are treated as drafts; the BFF writes to `saved-results/` only when `event: "completed"` arrives and passes `_checked_artifact`, ensuring failed or cancelled drafts never overwrite a previous completed result.
+3. **Automatic cancellation on browser disconnect**: When a user clicks cancel or closes the browser tab, `http_request.is_disconnected()` triggers `await stream.aclose()` in the BFF. Closing an unfinished SDK stream automatically sends `POST /v1/.../{run_id}/cancel` to the LittlePress server.
+4. **Button action callbacks & idempotency (`HostBridge`)**: Clicking an action button on a saved Widget (such as `ticket.escalate`) triggers `<A2uiSurface actionHandler={...}>`, which POSTs the action `name`, `payload`, `itemId`, and `invocationId` to `/api/saved/{saved_id}/actions` on the BFF. The BFF calls `HostBridge.attach(request, artifact).dispatch(...)` to verify the declared action, data bindings, and `invocation_id` idempotency before running your handler.
+
+## Start the Python BFF & React frontend [#start]
+
+After completing [Step 1: Deploy the Service & Install Packages](./self-hosted-setup.mdx#server-install) and exporting `/secure/path/littlepress.token`, follow the commands in `examples/web-python-service/README.md` to install dependencies and start the BFF and frontend dev server. The commands below default to `LITTLEPRESS_GENERATION_ENGINE=offline` so you can verify the full loop before configuring live model keys:
+
+```bash title="Terminal"
+BUNDLE_DIR=/path/to/littlepress-server-<version>-linux-amd64
+cd "$BUNDLE_DIR/examples/web-python-service"
+
+# 1. Install third-party dependencies, bundled Python wheels, and frontend packages
+uv sync --frozen --no-dev
+uv pip install --python .venv/bin/python \
+  ../../client/files/littlepress_ui_foundation-*.whl \
+  ../../client/files/littlepress_harness_integrations-*.whl
+
+corepack pnpm --dir frontend install --frozen-lockfile
+
+# 2. Start the customer FastAPI BFF on 127.0.0.1:8000
+export LITTLEPRESS_API_BASE_URL="http://127.0.0.1:8080"
+export LITTLEPRESS_API_TOKEN="$(cat /secure/path/littlepress.token)"
+export LITTLEPRESS_EXAMPLES_DIR="$BUNDLE_DIR/examples"
+export LITTLEPRESS_SAVED_DIR="./saved-results"
+export LITTLEPRESS_GENERATION_ENGINE="offline"
+
+uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+`uv sync --frozen --no-dev` installs the locked third-party Python dependencies from `uv.lock`, and `uv pip install` installs the two bundled LittlePress wheels into the same `.venv`. Pass `--no-sync` to `uv run` so `uv` does not re-sync `.venv` against `pyproject.toml` and remove the wheels. On the frontend, `frontend/pnpm-workspace.yaml` maps `@littlepress/renderer-web` to `../../../client/files/littlepress-renderer-web-1.0.0.tgz`.
+
+In a second terminal, start the Vite dev server (`frontend/vite.config.ts` proxies `/api` to `http://127.0.0.1:8000`):
+
+```bash title="Terminal"
+BUNDLE_DIR=/path/to/littlepress-server-<version>-linux-amd64
+cd "$BUNDLE_DIR/examples/web-python-service"
+
+corepack pnpm --dir frontend dev
+```
+
+## Key code walkthrough [#code-walkthrough]
+
+The excerpts below show how the frontend declares its installed renderer version and how the Python BFF starts a stream and dispatches `HostBridge` button actions:
+
+```python tab="Python" tab-group="language" title="app.py (excerpt)"
+from littlepress_foundation.contracts import ActionEvent, GenerateRequest, SurfaceArtifact
+from littlepress_integrations import ActionInvocation, CloudGenerator, CloudReportClient, HostBridge
+
+# 1. Initialize SDK clients pointing at the self-hosted server (credential stays on the backend)
+widget_client = CloudGenerator(
+    base_url=settings.api_base_url,
+    api_token=settings.api_token,
+    engine="offline",
+    partial_ui=True,
+)
+report_client = CloudReportClient(
+    base_url=settings.api_base_url,
+    api_token=settings.api_token,
+    engine="offline",
+)
+
+# 2. Register a customer-owned button action handler on HostBridge
+bridge = HostBridge()
+
+async def escalate(event: ActionEvent) -> dict[str, object]:
+    return {
+        "accepted": True,
+        "action": event.action_name,
+        "ticket_id": event.payload.get("ticket_id"),
+    }
+
+bridge.register("ticket.escalate", escalate)
+
+# 3. Pass the matching render_target on Widget requests (do not pass render_target on Report requests)
+raw["render_target"] = {
+    "protocol": target.protocol,
+    "protocol_version": target.protocol_version,
+    "catalog": {"id": target.id, "version": target.version},
+    "capabilities": [],
+}
+generated = GenerateRequest.model_validate(raw)
+events = widget_client.generate(generated)
+```
+
+```tsx tab="TypeScript" title="frontend/src/App.tsx (excerpt)"
+import {
+  readA2uiSurfaceState,
+  rendererCatalogId,
+  rendererCatalogVersion,
+  rendererProtocolVersion,
+} from "@littlepress/renderer-web";
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/renderer-web/react";
+
+// 1. Read protocol and catalog constants from the installed browser renderer
+const renderer = {
+  id: rendererCatalogId,
+  version: rendererCatalogVersion,
+  protocol: "a2ui" as const,
+  protocol_version: rendererProtocolVersion,
+};
+
+// 2. Parse the saved artifact with readA2uiSurfaceState and render it with A2uiSurface
+const surface = readA2uiSurfaceState(
+  shown.kind === "widget" ? shown.result : shown.result.report?.body,
+);
+
+const actionHandler: A2uiActionHandler = {
+  canHandle(action) {
+    return shown.kind === "widget" && action.kind === "event";
+  },
+  async execute({ id, action }) {
+    const response = await fetch(`/api/saved/${shown.saved_id}/actions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: action.name,
+        payload: action.payload,
+        itemId: action.itemId,
+        invocationId: id,
+      }),
+    });
+    if (!response.ok) return { status: "unknown" };
+    const body: { outcome?: ActionOutcome } = await response.json();
+    return body.outcome ?? { status: "unknown" };
+  },
+};
+
+<A2uiSurface
+  state={surface}
+  layout="flow"
+  mode="light"
+  pack="neutral"
+  actionHandler={actionHandler}
+/>;
+```
+
+The BFF response supplies an explicit `outcome` from its saved business receipt. A missing outcome or failed response stays `unknown`. This excerpt shows execution; the delivered example also implements `canQuery` and `query` to read the original receipt without repeating the POST.
+
+## Verify five behaviors in the browser [#verify]
+
+Open `http://127.0.0.1:5173` and verify each behavior in order:
+
+1. **Catalog version match**: The header displays `Renderer and service catalog match.`, confirming that the frontend's `@littlepress/renderer-web` catalog version is listed in `GET /v1/catalogs` on the server.
+2. **Generate and reopen Widget & Report results**: Click **Generate Widget** and **Generate Report**. Completed runs appear under **Saved results** on the left; refreshing the page or clicking a saved entry reopens the artifact without re-running generation.
+3. **Formal failure preserves the previous result**: Click **Show formal failure** (which sends a Report request with both `answer` and `data` omitted). The banner shows the `422` validation message while keeping the previously opened successful result intact.
+4. **Stream cancellation**: Click **Cancel current stream** (or close the browser tab) while a run is `waiting` or `partial`. The frontend aborts the request and the BFF cancels the upstream run.
+5. **Widget button action callback**: Open a saved Widget and click its action button. The header displays `The customer BFF accepted the action.`, confirming the action was validated by `HostBridge` and handled by your backend.
+
+To switch from offline verification to live model generation after completing [Step 1](./self-hosted-setup.mdx#configure-models), set `export LITTLEPRESS_GENERATION_ENGINE="live"` and restart the BFF.

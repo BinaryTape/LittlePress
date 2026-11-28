@@ -1,0 +1,203 @@
+// Browser checks for the 3D scene module of aegis-quickjs-ui: the branches a unit test cannot
+// reach because they need WebGL, a real frame and the Host's module read.
+//   corepack pnpm run build
+//   node test/browser-scene3d.mjs <new evidence directory>
+// It exports the run page with scripts/serve-ui.mjs --static-out, serves an intact copy, a copy
+// whose scene3d.js has one byte changed and a copy without scene3d.js, and mounts programs
+// through the real mountAegis. Chrome is used when installed, Playwright's Chromium otherwise.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const out = path.resolve(process.argv[2] ?? 'build/aegis-scene3d');
+if (fs.existsSync(out)) throw new Error(`Use a new evidence directory: ${out}`);
+fs.mkdirSync(out, { recursive: true });
+
+// ---- Three copies of the run page and runtime ------------------------------------------
+const site = path.join(out, 'site');
+execFileSync(process.execPath, [path.join(root, 'scripts/serve-ui.mjs'), '--static-out', path.join(site, 'intact')], { cwd: root });
+fs.cpSync(path.join(site, 'intact'), path.join(site, 'altered'), { recursive: true });
+fs.cpSync(path.join(site, 'intact'), path.join(site, 'missing'), { recursive: true });
+const altered = path.join(site, 'altered/runtime/scene3d.js'), bytes = fs.readFileSync(altered);
+bytes[bytes.length - 2] ^= 1; // same length, different SHA-256
+fs.writeFileSync(altered, bytes);
+fs.rmSync(path.join(site, 'missing/runtime/scene3d.js'));
+
+const mount = body => `${body}\n;globalThis.__lpMount(typeof App === "undefined" ? undefined : App);\n`;
+const programs = {
+  'orbits.js': fs.readFileSync(path.join(root, 'assets/aegis-quickjs-ui/example/orbits.js'), 'utf8'),
+  // The scene goes away after 3 s, so its module disposes it.
+  'unmount.js': mount(`function App() {
+  const [shown, setShown] = useState(true);
+  useEffect(() => { const timer = setTimeout(() => setShown(false), 3000); return () => clearTimeout(timer); }, []);
+  return React.createElement('div', null, shown ? React.createElement(Scene3D, { height: 200 }, React.createElement(Sphere, {})) : React.createElement('p', null, 'gone'));
+}`),
+  // 520 boxes that each listen for a click; the scene draws the first 500.
+  'many.js': mount(`function App() {
+  const boxes = Array.from({ length: 520 }, (_, index) => React.createElement(Box, { key: index, size: 0.25, position: [(index % 26) * 0.4 - 5, Math.floor(index / 26) * 0.4 - 4, 0], onClick: () => lp.report('box', { index }) }));
+  return React.createElement(Scene3D, { height: 360, orbit: false, camera: { position: [0, 0, 16], target: [0, 0, 0] } }, boxes);
+}`),
+};
+for (const copy of ['intact', 'altered', 'missing']) for (const [name, source] of Object.entries(programs)) fs.writeFileSync(path.join(site, copy, 'programs', name), source);
+
+const server = http.createServer((request, response) => {
+  const file = path.join(site, decodeURIComponent(new URL(request.url, 'http://local').pathname));
+  if (!file.startsWith(site + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.statusCode = 404; response.end('Not found'); return; }
+  response.setHeader('Content-Type', file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.json') ? 'application/json' : 'text/javascript; charset=utf-8');
+  response.setHeader('Cache-Control', 'no-store');
+  response.end(fs.readFileSync(file));
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+// ---- Browser helpers --------------------------------------------------------------------
+// Playwright's own Chromium unless LP_TEST_CHROME names another browser (never the user's Chrome by default).
+const chrome = process.env.LP_TEST_CHROME;
+const launch = args => chromium.launch({ headless: true, ...(chrome ? { executablePath: chrome } : {}), args });
+const withWebgl = await launch(['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader']);
+const withoutWebgl = await launch(['--disable-webgl', '--disable-3d-apis']);
+const result = { browser: withWebgl.version(), checks: [], valid: false };
+
+async function open(browser, copy, program) {
+  const page = await browser.newPage({ viewport: { width: 520, height: 900 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(String(error)));
+  await page.goto(`${base}/${copy}/run.html?program=programs/${program}&width=480`);
+  await page.waitForFunction(() => globalThis.__lpRun?.status === 'ready', null, { timeout: 15_000 });
+  let frame = null;
+  for (const until = Date.now() + 10_000; !frame && Date.now() < until; await page.waitForTimeout(100)) {
+    for (const candidate of page.frames()) {
+      if (candidate === page.mainFrame()) continue;
+      try { if (await candidate.evaluate(() => typeof __lpInspect === 'function')) frame = candidate; } catch (_) { /* not ready */ }
+    }
+  }
+  assert.ok(frame, 'the program frame is found');
+  return { page, frame, errors };
+}
+const sceneState = frame => frame.evaluate(() => ({
+  canvases: document.querySelectorAll('canvas.lp-scene-canvas').length,
+  notes: [...document.querySelectorAll('.lp-scene-note')].map(note => note.textContent),
+  sliders: document.querySelectorAll('input[type=range]').length,
+}));
+async function until(read, accept, ms = 10_000) {
+  let value;
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 100))) { value = await read(); if (accept(value)) return value; }
+  return value;
+}
+async function check(name, run) {
+  const started = Date.now();
+  try { const detail = await run(); result.checks.push({ name, pass: true, ms: Date.now() - started, detail }); }
+  catch (error) { result.checks.push({ name, pass: false, ms: Date.now() - started, error: String(error?.stack ?? error) }); }
+}
+const shot = (page, name) => page.screenshot({ path: path.join(out, `${name}.png`), fullPage: true });
+
+// ---- Checks -----------------------------------------------------------------------------
+try {
+  await check('an intact module draws the scene and reports no module failure', async () => {
+    const { page, frame, errors } = await open(withWebgl, 'intact', 'orbits.js');
+    const state = await until(() => sceneState(frame), value => value.canvases === 1);
+    assert.deepEqual({ canvases: state.canvases, notes: state.notes }, { canvases: 1, notes: [] });
+    assert.deepEqual(await page.evaluate(() => globalThis.__lpRun.moduleFailures), []);
+    assert.deepEqual(errors, []);
+    await shot(page, 'intact');
+    await page.close();
+    return state;
+  });
+
+  await check('a lost context shows the note, and a restored one removes it', async () => {
+    const { page, frame } = await open(withWebgl, 'intact', 'orbits.js');
+    await until(() => sceneState(frame), value => value.canvases === 1);
+    const detail = await frame.evaluate(async () => {
+      const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+      const canvas = document.querySelector('canvas.lp-scene-canvas');
+      const extension = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
+      const notes = () => [...document.querySelectorAll('.lp-scene-note')].map(note => note.textContent);
+      extension.loseContext();
+      await wait(500);
+      const afterLoss = notes();
+      extension.restoreContext();
+      await wait(1500);
+      return { afterLoss, afterRestore: notes(), lost: canvas.getContext('webgl2').isContextLost() };
+    });
+    assert.equal(detail.afterLoss.length, 1);
+    assert.deepEqual(detail.afterRestore, []);
+    assert.equal(detail.lost, false);
+    await shot(page, 'restored');
+    await page.close();
+    return detail;
+  });
+
+  await check('a disposed scene gives its context back and does not ask for it again', async () => {
+    const { page, frame, errors } = await open(withWebgl, 'intact', 'unmount.js');
+    await until(() => sceneState(frame), value => value.canvases === 1);
+    await frame.evaluate(() => {
+      const canvas = document.querySelector('canvas.lp-scene-canvas');
+      globalThis.__disposed = { canvas, lost: [] };
+      // Added after the module's own listener, so it sees whether the module asked to restore.
+      canvas.addEventListener('webglcontextlost', event => globalThis.__disposed.lost.push(event.defaultPrevented));
+    });
+    await until(() => frame.evaluate(() => !globalThis.__disposed.canvas.isConnected), Boolean);
+    await page.waitForTimeout(1500);
+    const detail = await frame.evaluate(() => ({
+      connected: globalThis.__disposed.canvas.isConnected,
+      lostEvents: globalThis.__disposed.lost,
+      contextLost: globalThis.__disposed.canvas.getContext('webgl2')?.isContextLost() ?? null,
+      notes: document.querySelectorAll('.lp-scene-note').length,
+      gone: document.body.textContent.includes('gone'),
+    }));
+    assert.deepEqual(detail, { connected: false, lostEvents: [false], contextLost: true, notes: 0, gone: true });
+    assert.deepEqual(errors, []);
+    await page.close();
+    return detail;
+  });
+
+  await check('objects the scene does not draw are not offered to tools', async () => {
+    const { page, frame } = await open(withWebgl, 'intact', 'many.js');
+    await until(() => sceneState(frame), value => value.canvases === 1);
+    const listed = await until(() => frame.evaluate(() => __lpInspect().filter(entry => entry.kind === 'object3d')), value => value.length > 0 && value.every(entry => entry.rect.width < 100));
+    const canvas = await frame.evaluate(() => { const box = document.querySelector('canvas.lp-scene-canvas').getBoundingClientRect(); return { width: box.width }; });
+    assert.equal(listed.length, 500);
+    assert.ok(listed.every(entry => entry.rect.width > 0 && entry.rect.width < canvas.width / 4), 'every listed object has its own small box');
+    await shot(page, 'many');
+    await page.close();
+    return { listed: listed.length, canvasWidth: canvas.width };
+  });
+
+  for (const [copy, code] of [['altered', 'asset_hash_mismatch'], ['missing', 'asset_read_failed']]) {
+    await check(`${copy === 'altered' ? 'an' : 'a'} ${copy} module shows the note, keeps the program running and tells the Host ${code}`, async () => {
+      const { page, frame } = await open(withWebgl, copy, 'orbits.js');
+      const state = await until(() => sceneState(frame), value => value.notes.length === 1);
+      const host = await until(() => page.evaluate(() => ({ status: globalThis.__lpRun.status, moduleFailures: globalThis.__lpRun.moduleFailures })), value => value.moduleFailures.length > 0);
+      assert.deepEqual(state, { canvases: 0, notes: [state.notes[0]], sliders: 2 });
+      assert.deepEqual(host, { status: 'ready', moduleFailures: [{ module: 'scene3d.js', code }] });
+      await shot(page, copy);
+      await page.close();
+      return { state, host };
+    });
+  }
+
+  await check('without WebGL the scene shows the note, the program keeps running, and no module failure is reported', async () => {
+    const { page, frame } = await open(withoutWebgl, 'intact', 'orbits.js');
+    const state = await until(() => sceneState(frame), value => value.notes.length === 1);
+    assert.deepEqual({ canvases: state.canvases, notes: state.notes.length, sliders: state.sliders }, { canvases: 0, notes: 1, sliders: 2 });
+    assert.deepEqual(await page.evaluate(() => globalThis.__lpRun.moduleFailures), []);
+    await shot(page, 'no-webgl');
+    await page.close();
+    return state;
+  });
+} finally {
+  await withWebgl.close();
+  await withoutWebgl.close();
+  server.close();
+}
+
+result.valid = result.checks.length === 7 && result.checks.every(entry => entry.pass);
+fs.writeFileSync(path.join(out, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
+for (const entry of result.checks) console.log(`${entry.pass ? 'pass' : 'FAIL'}  ${entry.name}${entry.pass ? '' : `\n${entry.error}`}`);
+console.log(`${result.checks.filter(entry => entry.pass).length}/${result.checks.length} checks passed; evidence in ${out}`);
+process.exit(result.valid ? 0 : 1);

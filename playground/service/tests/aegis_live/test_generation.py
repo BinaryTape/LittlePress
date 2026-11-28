@@ -1,0 +1,414 @@
+from __future__ import annotations
+
+import pytest
+
+from littlepress_playground.aegis_live.generation import GenerationError, clean_inputs, describe_inputs, host_meta, parse_answer
+
+ANSWER = """```json
+{"title": "Pendulum", "usage": ["Drag slider"], "inputs": {"angle": {"type": "number", "value": 30, "min": 5, "max": 80, "description": "Angle"},
+ "mode": {"type": "string", "value": "slow", "options": ["slow", "fast"], "description": "Speed"},
+ "bad name": {"type": "number", "value": 1}, "flag": {"type": "boolean", "value": "yes"}}}
+```
+```jsx
+function App() { const { angle } = useHostState(); return <div>{angle}</div>; }
+```"""
+
+
+def test_parse_answer_reads_both_blocks() -> None:
+    spec, source = parse_answer(ANSWER)
+    assert spec["title"] == "Pendulum"
+    assert source.startswith("function App()")
+
+
+def test_parse_answer_without_program_fails() -> None:
+    with pytest.raises(GenerationError):
+        parse_answer("```json\n{}\n```")
+
+
+def test_clean_inputs_keeps_only_typed_named_values() -> None:
+    spec, _ = parse_answer(ANSWER)
+    inputs = clean_inputs(spec["inputs"])
+    assert [item["name"] for item in inputs] == ["angle", "mode"]
+    assert inputs[0] == {"name": "angle", "type": "number", "value": 30, "description": "Angle", "min": 5, "max": 80}
+    assert inputs[1]["type"] == "enum" and inputs[1]["options"] == ["slow", "fast"]
+    meta = host_meta(inputs)
+    assert meta["inputs"] == {"angle": {"type": "number", "nullable": False}, "mode": {"type": "string", "nullable": False}}
+    assert meta["state"] == {"revision": 0, "inputs": {"angle": 30, "mode": "slow"}}
+    assert "5 to 80" in describe_inputs(inputs)
+
+
+def test_parse_answer_tolerates_untagged_and_sloppy_json() -> None:
+    text = """```
+{"title": "T", // a comment
+ "inputs": {"a": {"type": "number", "value": 1,},},}
+```
+```jsx
+function App() { const { a } = useHostState(); return <div>{a}</div>; }
+```"""
+    spec, source = parse_answer(text)
+    assert spec["title"] == "T"
+    assert [item["name"] for item in clean_inputs(spec["inputs"])] == ["a"]
+    assert source.startswith("function App()")
+
+
+def test_lint_source_reads_sizes_pictures_and_steps() -> None:
+    from littlepress_playground.aegis_live.generation import lint_source
+
+    source = """function App() {
+  return <div style={{ fontSize: 12 }}>
+    <svg width="200"><text fontSize="10">x</text></svg>
+    <svg role="img" aria-label="phone side"></svg>
+    <canvas aria-hidden="true" />
+    <p style={{ fontSize: '20px' }}>ok</p>
+  </div>;
+}"""
+    inputs = [{"name": "step", "type": "number", "value": 1, "min": 1, "max": 7}]
+    problems = lint_source(source, inputs, {"min_font_px": 18, "max_steps": 5})
+    assert any("10px, 12px" in item and "18px" in item for item in problems)
+    assert any(item.startswith("1 <svg>") for item in problems)
+    assert any("at most 5" in item for item in problems)
+    assert lint_source('<svg role="img" aria-label="ok"/><p style={{fontSize: 16}}/>', [], {}) == []
+
+
+def test_lint_source_converts_rem_and_em() -> None:
+    from littlepress_playground.aegis_live.generation import lint_source
+
+    problems = lint_source("<span style={{ fontSize: '0.82rem' }}>⚠</span><b style={{fontSize: '1.2em'}}>ok</b>", [], {"min_font_px": 14})
+    assert len(problems) == 1 and "12.3px" in problems[0]
+
+
+def _fake_checker(tmp_path, monkeypatch, state: str):  # type: ignore[no-untyped-def]
+    """A checker package whose build-state script answers `state`."""
+    from littlepress_playground.aegis_live import generation
+
+    scripts = tmp_path / "check/scripts"
+    scripts.mkdir(parents=True)
+    (scripts / "ui-check.mjs").write_text("", encoding="utf-8")
+    (scripts / "build-state.mjs").write_text(f"console.log(JSON.stringify({{state: {state!r}}}));\n", encoding="utf-8")
+    monkeypatch.setattr(generation, "DEFAULT_CHECKER", scripts / "ui-check.mjs")
+    monkeypatch.setattr(generation, "CHECKER_PATH", scripts / "ui-check.mjs")
+    monkeypatch.setattr(generation, "CHECKER_STATE", scripts / "build-state.mjs")
+    monkeypatch.setattr(generation, "_checker_ready", False)
+    return generation
+
+
+def _check_with_broken_checker(tmp_path, monkeypatch, caplog, stderr: str, *, ours: bool = True, state: str = "fresh") -> dict:  # type: ignore[no-untyped-def,type-arg]
+    """Run _check with a checker that prints `stderr` and exits 1; its build state reads `state`."""
+    import asyncio
+    import logging
+
+    from littlepress_playground.aegis_live.config import Settings
+
+    generation = _fake_checker(tmp_path, monkeypatch, state)
+    broken = tmp_path / "check/scripts/ui-check.mjs"
+    broken.write_text(f"process.stderr.write({stderr!r}); process.exit(1);\n", encoding="utf-8")
+    if not ours:  # a VOICE_UI_CHECKER override rather than this repository's checker
+        monkeypatch.setattr(generation, "DEFAULT_CHECKER", tmp_path / "ours.mjs")
+    settings = Settings(primary=None, fallback=None, openai_api_key=None, gemini_api_key=None,
+                        openai_realtime_model="m", gemini_live_model="m", voice_name_openai="v", voice_name_gemini="v")
+    with caplog.at_level(logging.WARNING, logger="uvicorn.error"):
+        return asyncio.run(generation.Generator(settings, guide="g")._check("function App(){return null}", []))
+
+
+def test_a_crashed_checker_is_an_error_not_an_invalid_program(tmp_path, monkeypatch, caplog) -> None:  # type: ignore[no-untyped-def]
+    result = _check_with_broken_checker(tmp_path, monkeypatch, caplog, "TypeError: boom in /x")
+    assert result["status"] == "error" and "checker failed" in result["error"]
+    # The log names the kind of error only: the checker's output can quote the program.
+    assert "boom" not in result["error"] and "boom" not in caplog.text
+    assert "TypeError" in caplog.text
+
+
+def test_a_checker_missing_a_dependency_says_to_run_bootstrap(tmp_path, monkeypatch, caplog) -> None:  # type: ignore[no-untyped-def]
+    result = _check_with_broken_checker(tmp_path, monkeypatch, caplog, "Error [ERR_MODULE_NOT_FOUND]: Cannot find module /x")
+    assert result == {"status": "error", "error": "the checker is missing a dependency; run ./scripts/bootstrap.sh"}
+    assert "Cannot find module" not in caplog.text
+    assert "ERR_MODULE_NOT_FOUND" in caplog.text
+
+
+def test_a_checker_whose_build_went_missing_says_so_and_is_probed_again(tmp_path, monkeypatch, caplog) -> None:  # type: ignore[no-untyped-def]
+    from littlepress_playground.aegis_live import generation
+
+    result = _check_with_broken_checker(tmp_path, monkeypatch, caplog, "Error [ERR_MODULE_NOT_FOUND]: x", state="missing")
+    assert result["error"] == "the checker is not built; run ./scripts/bootstrap.sh"
+    assert generation._checker_ready is False  # the next screen fails before paying for a model
+
+
+def test_a_checker_that_cannot_start_is_an_error(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    from littlepress_playground.aegis_live import generation
+    from littlepress_playground.aegis_live.config import Settings
+
+    async def no_node(*args: object, **kwargs: object) -> None:
+        raise FileNotFoundError("node")
+
+    monkeypatch.setattr("asyncio.create_subprocess_exec", no_node)
+    settings = Settings(primary=None, fallback=None, openai_api_key=None, gemini_api_key=None,
+                        openai_realtime_model="m", gemini_live_model="m", voice_name_openai="v", voice_name_gemini="v")
+    result = asyncio.run(generation.Generator(settings, guide="g")._check("function App(){return null}", []))
+    assert result["status"] == "error" and "Node 24" in result["error"]
+
+
+def test_checker_problem_names_the_missing_setup(tmp_path, monkeypatch, caplog) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+    import logging
+
+    generation = _fake_checker(tmp_path / "a", monkeypatch, "missing")
+    assert asyncio.run(generation.checker_problem()) == "the checker is not built; run ./scripts/bootstrap.sh"
+    assert generation._checker_ready is False  # building it later needs no restart
+
+    generation = _fake_checker(tmp_path / "b", monkeypatch, "stale")
+    with caplog.at_level(logging.WARNING, logger="uvicorn.error"):
+        assert asyncio.run(generation.checker_problem()) is None
+        assert asyncio.run(generation.checker_problem()) is None  # cached: probed and logged once
+    assert caplog.text.count("older than its sources") == 1
+
+
+@pytest.mark.parametrize(("state", "message"), [
+    ("failed", "the checker's last build failed; run ./generation/aegis-check/scripts/build.sh to see why"),
+    ("dependencies", "the checker is missing a dependency; run ./scripts/bootstrap.sh"),
+])
+def test_checker_problem_reports_a_failed_build_or_missing_dependency(tmp_path, monkeypatch, state: str, message: str) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    generation = _fake_checker(tmp_path, monkeypatch, state)
+    assert asyncio.run(generation.checker_problem()) == message
+    assert generation._checker_ready is False
+
+
+def test_the_repositorys_checker_is_recognised_through_another_path(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    generation = _fake_checker(tmp_path, monkeypatch, "missing")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(generation, "CHECKER_PATH", generation.Path("check/scripts/../scripts/ui-check.mjs"))
+    assert asyncio.run(generation.checker_problem()) == "the checker is not built; run ./scripts/bootstrap.sh"
+
+
+def test_checker_problem_without_node(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    async def no_node(*args: object, **kwargs: object) -> None:
+        raise FileNotFoundError("node")
+
+    generation = _fake_checker(tmp_path, monkeypatch, "fresh")
+    monkeypatch.setattr("asyncio.create_subprocess_exec", no_node)
+    assert asyncio.run(generation.checker_problem()) == generation.NODE_MISSING
+
+
+def test_an_unknown_build_state_or_custom_checker_is_probed_once(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    generation = _fake_checker(tmp_path, monkeypatch, "fresh")
+    (tmp_path / "check/scripts/build-state.mjs").write_text("process.stdout.write('not json')\n", encoding="utf-8")
+    assert asyncio.run(generation.checker_problem()) is None
+    assert generation._checker_ready is True  # not probed again for every screen
+
+    generation = _fake_checker(tmp_path / "custom", monkeypatch, "missing")
+    monkeypatch.setattr(generation, "CHECKER_PATH", tmp_path / "theirs.mjs")
+    assert asyncio.run(generation.checker_problem()) is None  # VOICE_UI_CHECKER builds itself
+
+
+def test_an_unbuilt_checker_fails_the_screen_before_any_model_is_called(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    from littlepress_playground.aegis_live.config import Settings
+    from littlepress_playground.aegis_live.session import Session, TurnContext
+
+    generation = _fake_checker(tmp_path, monkeypatch, "missing")
+    settings = Settings(primary=None, fallback=None, openai_api_key=None, gemini_api_key=None,
+                        openai_realtime_model="m", gemini_live_model="m", voice_name_openai="v", voice_name_gemini="v")
+    generator = generation.Generator(settings, guide="g")
+
+    async def paid(*args: object, **kwargs: object) -> None:
+        raise AssertionError("a model was called")
+
+    monkeypatch.setattr(generator, "_write", paid)
+    session = Session(id="s")
+    asyncio.run(generator._run(TurnContext(session=session, _start_ui=None), "job", "a timer", ""))  # type: ignore[arg-type]
+    failed = [event for event in session._backlog if event.get("status") == "failed"]
+    # The page shows the reason as a banner; the voice model is told as well.
+    assert failed and failed[0]["reason"] == "the checker is not built; run ./scripts/bootstrap.sh"
+    assert any(event.get("type") == "say" and "not built" in event["text"] for event in session._backlog)
+
+
+def test_a_custom_checker_missing_a_module_gets_no_bootstrap_hint(tmp_path, monkeypatch, caplog) -> None:  # type: ignore[no-untyped-def]
+    result = _check_with_broken_checker(tmp_path, monkeypatch, caplog, "Error [ERR_MODULE_NOT_FOUND]: Cannot find module /x", ours=False)
+    assert result["error"] == "the checker is missing a dependency"
+
+
+def test_a_checker_that_cannot_fork_is_not_blamed_on_node(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+    import errno
+
+    from littlepress_playground.aegis_live import generation
+    from littlepress_playground.aegis_live.config import Settings
+
+    async def no_files(*args: object, **kwargs: object) -> None:
+        raise OSError(errno.EMFILE, "Too many open files")
+
+    monkeypatch.setattr("asyncio.create_subprocess_exec", no_files)
+    settings = Settings(primary=None, fallback=None, openai_api_key=None, gemini_api_key=None,
+                        openai_realtime_model="m", gemini_live_model="m", voice_name_openai="v", voice_name_gemini="v")
+    result = asyncio.run(generation.Generator(settings, guide="g")._check("function App(){return null}", []))
+    assert result == {"status": "error", "error": "the checker could not start (EMFILE)"}
+
+
+def test_a_checker_error_is_not_blamed_on_the_program(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    from littlepress_playground.aegis_live.generation import Timing
+    from littlepress_playground.aegis_live.profiles import Profile
+
+    generator, prompts = _generator_with([{"status": "error", "error": "the checker did not finish within 60 s"}], monkeypatch)
+    with pytest.raises(GenerationError, match="^the checker did not finish within 60 s$"):
+        asyncio.run(generator._generate(Profile(id="d", name="d"), "j", "blink", "", Timing()))  # type: ignore[attr-defined]
+    assert len(prompts) == 1  # no repair for a checker failure
+
+
+def _generator_with(checks: list[dict], monkeypatch) -> tuple[object, list[str]]:  # type: ignore[no-untyped-def,type-arg]
+    from littlepress_playground.aegis_live import generation
+    from littlepress_playground.aegis_live.config import Settings
+
+    settings = Settings(primary=None, fallback=None, openai_api_key=None, gemini_api_key=None,
+                        openai_realtime_model="m", gemini_live_model="m", voice_name_openai="v", voice_name_gemini="v")
+    generator = generation.Generator(settings, guide="g")
+    prompts: list[str] = []
+
+    async def write(prompt: str, profile: object = None) -> generation.Draft:
+        prompts.append(prompt)
+        return generation.Draft(spec={"inputs": {"step": {"type": "number", "value": 1}}}, source=f"function App(){{return {len(prompts)}}}",
+                                model="m", model_ms=1, output_tokens=1)
+
+    async def check(source: str, inputs: list) -> dict:  # type: ignore[type-arg]
+        return {**checks.pop(0), "compiled": source}
+
+    monkeypatch.setattr(generator, "_write", write)
+    monkeypatch.setattr(generator, "_check", check)
+    return generator, prompts
+
+
+def test_a_program_with_style_is_rewritten_and_never_delivered(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    from littlepress_playground.aegis_live.generation import Timing
+    from littlepress_playground.aegis_live.profiles import Profile
+
+    style = {"status": "ok", "unsupported": [{"what": "tag:style", "count": 1}]}
+    clean = {"status": "ok", "unsupported": []}
+    generator, prompts = _generator_with([style, clean], monkeypatch)
+    artifact, _, _ = asyncio.run(generator._generate(Profile(id="d", name="d"), "j", "blink", "", Timing()))  # type: ignore[attr-defined]
+    assert artifact.program == "function App(){return 2}"
+    assert "<style> are not available" in prompts[1]
+
+    # Still there after the rewrite: the generation fails rather than show CSS as text.
+    generator, _ = _generator_with([style, style], monkeypatch)
+    with pytest.raises(GenerationError, match="<style>"):
+        asyncio.run(generator._generate(Profile(id="d", name="d"), "j", "blink", "", Timing()))  # type: ignore[attr-defined]
+
+    # An invalid first program used the one rewrite; <style> in its fix still earns another.
+    invalid = {"status": "invalid", "diagnostics": [{"message": "x"}]}
+    generator, prompts = _generator_with([invalid, style, clean], monkeypatch)
+    artifact, _, _ = asyncio.run(generator._generate(Profile(id="d", name="d"), "j", "blink", "", Timing()))  # type: ignore[attr-defined]
+    assert artifact.program == "function App(){return 3}" and len(prompts) == 3
+
+
+def test_other_unsupported_tags_are_rules_to_fix() -> None:
+    from littlepress_playground.aegis_live.generation import shows_code, unsupported_problems
+
+    check = {"unsupported": [{"what": "tag:dialog"}, {"what": "style:animation"}, {"what": "tag:iframe"}]}
+    assert unsupported_problems(check) == ["<dialog>, <iframe> are not available and become empty containers: use the elements and components the guide lists."]
+    assert not shows_code(check)
+
+
+@pytest.mark.parametrize(("usage", "expected"), [(5, []), ("Drag the flag", ["Drag the flag"])])
+def test_ready_program_tolerates_non_list_usage(usage: object, expected: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    from littlepress_playground.aegis_live.config import Settings
+    from littlepress_playground.aegis_live.generation import Generator
+    from littlepress_playground.aegis_live.session import Artifact, Session, TurnContext
+
+    import asyncio
+
+    settings = Settings(None, None, None, None, "m", "m", "v", "v")
+    generator = Generator(settings, guide="guide")
+    async def generated(*_args: object, **_kwargs: object) -> tuple[Artifact, dict[str, object], list[dict[str, object]]]:
+        return Artifact("job", "compiled", "digest", None), {"usage": usage}, []
+
+    monkeypatch.setattr(generator, "_generate", generated)
+    session = Session(id="s")
+    asyncio.run(generator._run(TurnContext(session, generator.start), "job", "draw", ""))
+    assert session._backlog[0]["status"] == "ready"
+    assert session._backlog[0]["usage"] == expected
+
+
+def test_the_full_prompt_puts_the_persons_language_first_but_keeps_their_explicit_wish(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """What the model actually receives, system and user message, on the first write and on a
+    repair: one rule (the person's language wins over the agent's wording), the language, and
+    the person's own words so that "in English" or "keep 月 as written" can win over it."""
+    import asyncio
+    from collections.abc import Iterator
+
+    from littlepress_playground.aegis_live import generation
+    from littlepress_playground.aegis_live.config import ChatModel, Settings
+    from littlepress_playground.aegis_live.profiles import Profile
+    from littlepress_playground.aegis_live.session import detect_language
+
+    model = ChatModel(base_url="http://model.invalid", api_key="k", model="m")
+    settings = Settings(primary=model, fallback=None, openai_api_key=None, gemini_api_key=None,
+                        openai_realtime_model="m", gemini_live_model="m", voice_name_openai="v", voice_name_gemini="v")
+    generator = generation.Generator(settings, guide="GUIDE")
+    sent: list[tuple[str, str]] = []
+    answer = '```json\n{"title": "t", "usage": [], "inputs": {"n": {"type": "number", "value": 1}}}\n```\n```jsx\nfunction App(){return null}\n```'
+
+    async def call(chat: ChatModel, prompt: str, system: str) -> generation.Draft:
+        sent.append((system, prompt))
+        spec, source = generation.parse_answer(answer)
+        return generation.Draft(spec=spec, source=source, model="m", model_ms=1, output_tokens=1)
+
+    checks: Iterator[dict[str, object]] = iter([])
+
+    async def check(source: str, inputs: object) -> dict[str, object]:
+        return next(checks)
+
+    monkeypatch.setattr(generator, "_call", call)
+    monkeypatch.setattr(generator, "_check", check)
+
+    def prompts_for(agent_request: str, words: str) -> list[tuple[str, str]]:
+        nonlocal checks
+        sent.clear()
+        checks = iter([{"status": "invalid", "diagnostics": [{"message": "x"}]}, {"status": "error", "error": "stop"}])
+        try:
+            asyncio.run(generator._generate(Profile(id="p", name="P"), "j", agent_request, "", generation.Timing(),
+                                            language=detect_language(words), words=words))
+        except generation.GenerationError:
+            pass
+        return list(sent)
+
+    # An English speaker whose request the agent worded in Chinese: both writes say English.
+    english = prompts_for("做一个太阳系 3D 模型", "Make a 3D model of the solar system")
+    assert len(english) == 2  # the first write and the repair
+    for system, prompt in english:
+        assert "the person's language wins" in system and "use the language of the request" not in system.split("Language:")[0]
+        assert prompt.split("\n\nYour last program")[0].endswith(
+            "The person's language: English. Their own words: \"Make a 3D model of the solar system\"")
+    # One Chinese character in an English sentence stays English, and the character is in their words.
+    flashcard = prompts_for("Flashcard for 月", "Make an English flashcard for the character 月")
+    assert flashcard[0][1].endswith("The person's language: English. Their own words: \"Make an English flashcard for the character 月\"")
+    # A Chinese speaker asking for an English screen: language Chinese, and their wish is there to win.
+    wish = prompts_for("An English vocabulary card", "用英文做一个单词卡")
+    assert wish[0][1].endswith("The person's language: Chinese. Their own words: \"用英文做一个单词卡\"")
+    assert "When the person's own words ask for something else, do that instead" in wish[0][0]
+    # A long request whose wish comes last keeps it: nothing is cut before the end.
+    long_words = "请帮我做一个学习汉字的卡片，" * 40 + "界面请用英语，标题保留月"
+    assert len(long_words) > 500
+    long = prompts_for("A character card", long_words)
+    assert all(prompt.split("\n\nYour last program")[0].endswith(f"Their own words: \"{long_words}\"") for _, prompt in long)
+
+
+def test_detect_language_needs_more_than_one_character() -> None:
+    from littlepress_playground.aegis_live.session import detect_language
+
+    assert detect_language("Make an English flashcard for the character 月") == "en"
+    assert detect_language("帮我设置 iPhone 的静音模式") == "zh"
+    assert detect_language("把摆长改成两米") == "zh"
+    assert detect_language("Show me a pendulum") == "en"

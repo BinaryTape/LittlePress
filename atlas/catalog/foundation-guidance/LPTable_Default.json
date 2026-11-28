@@ -1,0 +1,116 @@
+{
+  "id": "M32",
+  "componentType": "content",
+  "desc": "普通表格：表头、正文行、分组行、汇总行和格子，格子里可以有行内格式，可以跨列和跨行。用来显示回答里的表格。三端用同一个列宽算法，超宽时横向滚动。",
+  "descEn": "A plain table: header, body rows, section rows, footer rows and cells; cells can hold inline formatting and span columns and rows. It shows the tables of an answer. Every platform uses the same column-width rule and scrolls sideways when the table is too wide.",
+  "bindings": "columns[{align}] · header[[cell]] · rows[[cell]] · cell{content, colSpan, rowSpan, align} · sectionRows[index] · footerRows · streaming",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "plans",
+          "component": "LPTable_Default",
+          "columns": [
+            {
+              "align": "start"
+            },
+            {
+              "align": "end"
+            }
+          ],
+          "header": [
+            [
+              {
+                "content": [
+                  {
+                    "text": "Plan"
+                  }
+                ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "First monthly payment"
+                  }
+                ]
+              }
+            ]
+          ],
+          "rows": [
+            [
+              {
+                "content": [
+                  {
+                    "text": "Equal payment"
+                  }
+                ]
+              },
+              {
+                "content": [
+                  {
+                    "text": "¥3,416",
+                    "marks": [
+                      "bold"
+                    ]
+                  }
+                ]
+              }
+            ]
+          ]
+        }
+      ],
+      "data": {}
+    },
+    "props": {
+      "columns": {
+        "zh": "每列的对齐：`start`、`center`、`end`。",
+        "en": "Each column's alignment: `start`, `center`, `end`."
+      },
+      "header": {
+        "zh": "表头行，最多 4 行。",
+        "en": "Header rows, up to 4."
+      },
+      "rows": {
+        "zh": "正文行。每个格子有 `content`（片段数组），可选 `colSpan`、`rowSpan`（1–16，不跨出所在的表头、分组或汇总行）和 `align`。一行的所有列都被上面的跨行格子占满时，这一行是空数组，跨行格子靠它数到正确的行数。",
+        "en": "Body rows. Each cell has `content` (spans) and optional `colSpan`, `rowSpan` (1–16, never past its header, section or footer) and `align`. A row whose every column a row-spanning cell above covers is an empty array, so the span still ends on the right row."
+      },
+      "sectionRows": {
+        "zh": "`rows` 里分组标题行的下标。分组标题行通常只有一个跨满所有列的格子，画成加粗的分组标题，屏幕阅读器把它当作下面各行的行组标题；分组到下一个分组标题行或汇总行为止。",
+        "en": "Indices into `rows` of the rows that head a section. A section row usually holds one cell spanning every column; it is drawn as a bold group title, and screen readers take it as the header of the rows below it, up to the next section row or the footer."
+      },
+      "footerRows": {
+        "zh": "`rows` 最后几行是汇总行（1–4 行），画成加粗并在上方加一条粗分隔线。Web 放在 `<tfoot>` 里。",
+        "en": "How many of the last `rows` are footer (summary) rows, 1–4. They are drawn bold below a heavier divider; Web puts them in a `<tfoot>`."
+      },
+      "streaming": {
+        "zh": "还有行没写完。整张表按行重新下发，没写完的那一行不下发。",
+        "en": "More rows are coming. The whole table is sent again one row longer; an unfinished row is never sent."
+      }
+    },
+    "limits": [
+      {
+        "zh": "列宽：每列取不跨列格子排成一行时的最宽者，限制在 48–280；跨列格子按表头、正文、从左到右的顺序补宽；不满容器就按比例拉满，超过就横向滚动。",
+        "en": "Column widths: each column takes its widest non-spanning cell on one line, within 48–280; spanning cells widen their columns in header, body, left-to-right order; narrower tables stretch to fill, wider ones scroll sideways."
+      },
+      {
+        "zh": "行高：每行取只占这一行的格子里最高的那个；跨行格子比它跨过的几行加起来还高时，把差值平均分给这几行。Web 由浏览器排表格。",
+        "en": "Row heights: each row is as tall as its tallest cell that spans only that row; a row-spanning cell taller than the rows it covers adds the difference to them in equal shares. Web leaves this to the browser's table layout."
+      },
+      {
+        "zh": "要比较几个对象的指标并标出变化和重点，用对比表 `ComparisonTable_Default`。",
+        "en": "To compare items and mark changes and highlights, use `ComparisonTable_Default`."
+      },
+      {
+        "zh": "格子里还不能放组件。跨行格子要放在格子网格里：不能和别的格子重叠，也不能跨出表头、所在分组或汇总行。",
+        "en": "Components inside cells are not supported yet. A row-spanning cell must fit the grid: it never overlaps another cell or runs past the header, its section or the footer."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "带跨列备注的表格",
+      "titleEn": "A table with a full-width note row",
+      "htmlFile": "foundation-guidance/examples/M32-0-html.html"
+    }
+  ]
+}

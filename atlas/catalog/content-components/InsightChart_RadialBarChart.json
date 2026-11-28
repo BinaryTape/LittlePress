@@ -1,0 +1,121 @@
+{
+  "id": "S46",
+  "componentType": "content",
+  "ref": "Source: <b>LPChartElements(M20)</b> · radial / track / valueLabel",
+  "desc": "径向进度图用一到四条同心圆轨道，每条轨道表示一项的数量，画满一整圈代表这组数据里最大的那个值。同一组轨道只能用一个单位。可以用来展示几项计费用量本月各花了多少钱、几个区域的席位数，或者几个目标各自的完成量。",
+  "descEn": "A radial progress chart uses one to four concentric tracks, each showing one item's amount; a full ring represents the largest value in the set. One set of tracks can only use one unit. Use it for this month's spend across a few billing meters, seat counts across a few regions, or completion amounts across a few goals.",
+  "bindings": "items[records](1-4) · labelField · seriesFields(1) · seriesLabels · unit · title · summary · caption",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "usage-cost",
+          "component": "InsightChart_RadialBarChart",
+          "items": {
+            "path": "/meters"
+          },
+          "labelField": "meter",
+          "seriesFields": [
+            "spend"
+          ],
+          "unit": "USD",
+          "title": "This month's usage cost",
+          "summary": "API calls cost the most this month.",
+          "accessibility": {
+            "label": "Usage cost by meter"
+          }
+        }
+      ],
+      "data": {
+        "meters": [
+          {
+            "meter": "API calls",
+            "spend": 1240
+          },
+          {
+            "meter": "Storage",
+            "spend": 610
+          },
+          {
+            "meter": "Seats",
+            "spend": 450
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "图表的数据，一行一条记录，按给定顺序画。每条记录有一个名字字段（见 `labelField`）和数字字段（见 `seriesFields`）。数字必须是 JSON 数字，写成字符串的数字算缺值。",
+        "en": "The chart data: one record per row, drawn in the order given. Each record has a name field (see `labelField`) and number fields (see `seriesFields`). Values must be JSON numbers; a number written as a string counts as missing."
+      },
+      "labelField": {
+        "zh": "记录里当作轨道名的字段名。这个字段为空时显示 `Row N`。",
+        "en": "The record field used as the track name. When that field is empty, `Row N` is shown.",
+        "default": "label"
+      },
+      "seriesFields": {
+        "zh": "要画的数字字段名，只能有一个。必须写：渲染器从不自己挑数字字段，没写或写成空列表时，三端都把整张图换成兜底内容。Widget 编译器总会写它。",
+        "en": "The one number field to draw. Required: the renderers never pick a number field themselves, and when it is missing or empty all three platforms replace the whole chart with its fallback. The Widget compiler always writes it."
+      },
+      "seriesLabels": {
+        "zh": "系列名，和 `seriesFields` 一一对应。这种图不画图例，名字只出现在读屏文字和隐藏数据表里。",
+        "en": "The series name, matching `seriesFields`. This chart draws no legend, so the name appears only in the screen-reader text and the hidden data table."
+      },
+      "unit": {
+        "zh": "整组轨道共用的一个单位，例如 `USD`。写在旁边清单的抬头，不拼进数值。",
+        "en": "The one unit every track shares, such as `USD`. It heads the list beside the chart and is never joined to the values."
+      },
+      "title": {
+        "zh": "图表上方的标题。不写就不显示。",
+        "en": "The heading above the chart. Nothing is drawn when it is absent."
+      },
+      "summary": {
+        "zh": "一句话说明这张图讲了什么。屏幕上不显示，只给屏幕阅读器：Web 放在隐藏数据表的标题里，Compose 和 SwiftUI 放在朗读文字的开头。",
+        "en": "One sentence on what the chart shows. It is not drawn on screen; it is for screen readers: Web puts it in the hidden data table's caption, Compose and SwiftUI at the start of the spoken text."
+      },
+      "caption": {
+        "zh": "图表下面的一行小字，比如数据来源或时间。不写就不显示。",
+        "en": "One small line under the chart, such as the data source or date. Nothing is drawn when it is absent."
+      },
+      "accessibility": {
+        "zh": "无障碍属性。三个平台都只读 `label`，作为整张图的读屏名称；不写时 Web 改用 `title`。Widget 总会写上（用标题，没有标题时是 `Data chart`）。图表换成兜底内容时，SwiftUI 不再带这个名字。",
+        "en": "Accessibility attributes. All three platforms read only `label`, as the whole chart's screen-reader name; when absent, Web uses `title`. The Widget always writes it (the title, or `Data chart` without one). When the chart falls back, SwiftUI drops this name."
+      }
+    },
+    "limits": [
+      {
+        "zh": "一组轨道只能有一个单位，行与行必须能比较，不能把调用次数、GB 和席位画在同一个圈上。Widget 编译不检查这一点，要靠作者自己保证。",
+        "en": "One set of tracks has one unit, and the rows must be comparable: never put API calls, GB and seats on one ring. The Widget compiler does not check this; the author has to."
+      },
+      {
+        "zh": "满圈是这批数值里最大的那个，不是业务上的上限：组件没有上限或目标属性，渲染器也不写百分比。",
+        "en": "A full ring is the largest value in the set, not a business limit: the component has no maximum or target property, and the renderer writes no percentage."
+      },
+      {
+        "zh": "轨道从外往里排，顺序就是数据顺序。值要 ≥ 0（Widget 编译时检查）；缺值或负数画成空轨道，最大值不大于 0 时换成兜底内容。",
+        "en": "Tracks run from the outside in, in data order. Values must be >= 0 (checked by the Widget compiler); a missing or negative value draws an empty track, and a maximum of 0 or less switches to the fallback."
+      },
+      {
+        "zh": "Widget 怎么选图：提示词只在 1 到 4 个同一单位的量要和其中最大的一个比较时才用它，否则用柱状图。满圈就是最大的那个量，所以对照套餐、额度或目标的用量不该用它，组件画不出那个上限。",
+        "en": "How the Widget picks this chart: the prompt uses it only for 1 to 4 amounts in one unit read against the largest of them, and a bar chart otherwise. A full ring is the largest amount, so usage against a plan, cap or target does not belong here: the component cannot draw that limit."
+      },
+      {
+        "zh": "屏幕阅读器能读到每一行的全部数值：Web 用隐藏的数据表，Compose 和 SwiftUI 用一段朗读文字。行数不截断。",
+        "en": "Screen readers get every value of every row: Web through a hidden data table, Compose and SwiftUI through one spoken string. No row is cut."
+      },
+      {
+        "zh": "每条轨道在旁边的清单里直接写名字和数值，颜色不单独表示含义。",
+        "en": "The list beside the rings names each track and gives its value, so colour carries no meaning on its own."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "三项计费用量的本月花费",
+      "titleEn": "This month's spend across three billing meters",
+      "note": "三条轨道由外向内排列，弧形的两端是直角；三行数据共用一个单位（美元），右侧的清单逐项写出名字和数值。",
+      "noteEn": "Three tracks are arranged from the outside in, with square arc ends; the three rows share one unit (dollars), and the list on the right names each one with its value.",
+      "htmlFile": "content-components/examples/S46-0-html.html"
+    }
+  ]
+}

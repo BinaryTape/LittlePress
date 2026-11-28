@@ -1,0 +1,221 @@
+{
+  "contractVersion": "0.1",
+  "cases": [
+    {
+      "id": "restaurant-tool-result",
+      "contract": "GenerateRequest",
+      "file": "valid/generate-request-tool-result.json",
+      "valid": true
+    },
+    {
+      "id": "prepared-data",
+      "contract": "GenerateRequest",
+      "file": "valid/generate-request-prepared-data.json",
+      "valid": true
+    },
+    {
+      "id": "host-action-event",
+      "contract": "ActionEvent",
+      "file": "valid/action-event.json",
+      "valid": true
+    },
+    {
+      "id": "base-catalog",
+      "contract": "CatalogManifest",
+      "file": "valid/catalog-manifest.json",
+      "valid": true
+    },
+    {
+      "id": "basic-surface-ir",
+      "contract": "SurfaceIR",
+      "file": "valid/surface-ir.json",
+      "valid": true
+    },
+    {
+      "id": "compiled-surface-artifact",
+      "contract": "SurfaceArtifact",
+      "file": "valid/surface-artifact.json",
+      "valid": true
+    },
+    {
+      "id": "completed-generation-event",
+      "contract": "GenerationEvent",
+      "file": "valid/generation-event-completed.json",
+      "valid": true
+    },
+    {
+      "id": "generation-event-with-future-fields",
+      "contract": "GenerationEvent",
+      "file": "valid/generation-event-with-future-fields.json",
+      "valid": true
+    },
+    {
+      "id": "provider-generation-error",
+      "contract": "GenerationError",
+      "file": "valid/generation-error.json",
+      "valid": true
+    },
+    {
+      "id": "validation-generation-error-details",
+      "contract": "GenerationError",
+      "file": "valid/generation-error-with-details.json",
+      "valid": true
+    },
+    {
+      "id": "basic-authoring-document",
+      "contract": "AuthoringDocument",
+      "file": "valid/authoring-document.json",
+      "valid": true
+    },
+    {
+      "id": "question-too-long",
+      "contract": "GenerateRequest",
+      "file": "invalid/question-too-long.json",
+      "valid": false
+    },
+    {
+      "id": "undeclared-required-action",
+      "contract": "GenerateRequest",
+      "file": "invalid/undeclared-required-action.json",
+      "valid": false
+    },
+    {
+      "id": "unknown-request-field",
+      "contract": "GenerateRequest",
+      "file": "invalid/unknown-request-field.json",
+      "valid": false
+    },
+    {
+      "id": "unstable-action-event-id",
+      "contract": "ActionEvent",
+      "file": "invalid/unstable-action-event-id.json",
+      "valid": false
+    },
+    {
+      "id": "surface-ir-without-root",
+      "contract": "SurfaceIR",
+      "file": "invalid/surface-ir-without-root.json",
+      "valid": false
+    },
+    {
+      "id": "missing-material",
+      "contract": "GenerateRequest",
+      "file": "invalid/missing-material.json",
+      "valid": false
+    },
+    {
+      "id": "generation-event-mismatched-artifact",
+      "contract": "GenerationEvent",
+      "file": "invalid/generation-event-mismatched-artifact.json",
+      "valid": false
+    },
+    {
+      "id": "generation-error-negative-retry",
+      "contract": "GenerationError",
+      "file": "invalid/generation-error-negative-retry.json",
+      "valid": false
+    },
+    {
+      "id": "generation-error-invalid-detail",
+      "contract": "GenerationError",
+      "file": "invalid/generation-error-invalid-detail.json",
+      "valid": false
+    },
+    {
+      "id": "authoring-document-unknown-field",
+      "contract": "AuthoringDocument",
+      "file": "invalid/authoring-document-unknown-field.json",
+      "valid": false
+    },
+    {
+      "id": "catalog-duplicate-component",
+      "contract": "CatalogManifest",
+      "file": "invalid/catalog-duplicate-component.json",
+      "valid": false
+    },
+    {
+      "id": "coerced-action-event-revision",
+      "contract": "ActionEvent",
+      "file": "invalid/coerced-action-event-revision.json",
+      "valid": false
+    },
+    {
+      "id": "surface-artifact-wrong-message-version",
+      "contract": "SurfaceArtifact",
+      "file": "invalid/surface-artifact-wrong-message-version.json",
+      "valid": false
+    },
+    {
+      "id": "surface-artifact-catalog-mismatch",
+      "contract": "SurfaceArtifact",
+      "file": "invalid/surface-artifact-catalog-mismatch.json",
+      "valid": false
+    },
+    {
+      "id": "instructions-too-long",
+      "contract": "GenerateRequest",
+      "file": "invalid/instructions-too-long.json",
+      "valid": false
+    },
+    {
+      "id": "missing-question",
+      "contract": "GenerateRequest",
+      "file": "invalid/missing-question.json",
+      "valid": false
+    },
+    {
+      "id": "action-payload-schema-missing-ref",
+      "contract": "GenerateRequest",
+      "file": "invalid/action-payload-schema-missing-ref.json",
+      "valid": false
+    },
+    {
+      "id": "action-payload-schema-missing-ref-in-any-of",
+      "contract": "GenerateRequest",
+      "file": "invalid/action-payload-schema-missing-ref-in-any-of.json",
+      "valid": false
+    },
+    {
+      "id": "action-payload-schema-remote-ref",
+      "contract": "GenerateRequest",
+      "file": "invalid/action-payload-schema-remote-ref.json",
+      "valid": false
+    },
+    {
+      "id": "action-payload-schema-dynamic-ref",
+      "contract": "GenerateRequest",
+      "file": "invalid/action-payload-schema-dynamic-ref.json",
+      "valid": false
+    },
+    {
+      "id": "local-payload-schema-refs",
+      "contract": "GenerateRequest",
+      "file": "valid/generate-request-local-schema-refs.json",
+      "valid": true
+    },
+    {
+      "id": "action-payload-schema-ref-cycle",
+      "contract": "GenerateRequest",
+      "file": "invalid/action-payload-schema-ref-cycle.json",
+      "valid": false
+    },
+    {
+      "id": "action-payload-schema-ref-cycle-in-any-of",
+      "contract": "GenerateRequest",
+      "file": "invalid/action-payload-schema-ref-cycle-in-any-of.json",
+      "valid": false
+    },
+    {
+      "id": "action-payload-schema-root-self-ref",
+      "contract": "GenerateRequest",
+      "file": "invalid/action-payload-schema-root-self-ref.json",
+      "valid": false
+    },
+    {
+      "id": "recursive-payload-schema",
+      "contract": "GenerateRequest",
+      "file": "valid/generate-request-recursive-schema.json",
+      "valid": true
+    }
+  ]
+}

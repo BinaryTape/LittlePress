@@ -1,0 +1,131 @@
+{
+  "id": "S45",
+  "componentType": "content",
+  "ref": "Source: <b>LPChartElements(M20)</b> · pie / donut / sliceLabel",
+  "desc": "饼图或环形图把一组数据切成扇区，按给定顺序排列，每个扇区旁边直接写出名字和数值，回答「这一批里各自占多少」。占比和合计由接入方算好再传进来，图表本身不计算。可以用来展示退款原因的构成、各个套餐的席位分布，或者预算按团队的去向。",
+  "descEn": "A pie or donut chart cuts a set of data into slices in the order given, each named with its value beside the chart, answering how much each one takes up in the set. The share and the total are computed by the integrator and passed in; the chart itself does not calculate them. Use it for the composition of refund reasons, seat distribution across plans, or where the budget went by team.",
+  "bindings": "items[records](2-6) · labelField · seriesFields(1) · seriesLabels · variant(pie|donut) · unit · title · summary · caption",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "refunds",
+          "component": "InsightChart_PieChart",
+          "items": {
+            "path": "/reasons"
+          },
+          "labelField": "reason",
+          "seriesFields": [
+            "count"
+          ],
+          "variant": "donut",
+          "unit": "refunds",
+          "title": "Why customers asked for refunds",
+          "summary": "Late delivery caused the most refunds this month.",
+          "accessibility": {
+            "label": "Refund reasons"
+          }
+        }
+      ],
+      "data": {
+        "reasons": [
+          {
+            "reason": "Late delivery",
+            "count": 48
+          },
+          {
+            "reason": "Damaged item",
+            "count": 31
+          },
+          {
+            "reason": "Wrong size",
+            "count": 22
+          },
+          {
+            "reason": "Other",
+            "count": 9
+          }
+        ]
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "图表的数据，一行一条记录，按给定顺序画。每条记录有一个名字字段（见 `labelField`）和数字字段（见 `seriesFields`）。数字必须是 JSON 数字，写成字符串的数字算缺值。",
+        "en": "The chart data: one record per row, drawn in the order given. Each record has a name field (see `labelField`) and number fields (see `seriesFields`). Values must be JSON numbers; a number written as a string counts as missing."
+      },
+      "labelField": {
+        "zh": "记录里当作扇区名的字段名。这个字段为空时显示 `Row N`。",
+        "en": "The record field used as the slice name. When that field is empty, `Row N` is shown.",
+        "default": "label"
+      },
+      "seriesFields": {
+        "zh": "要画的数字字段名，只能有一个。必须写：渲染器从不自己挑数字字段，没写或写成空列表时，三端都把整张图换成兜底内容。Widget 编译器总会写它。",
+        "en": "The one number field to draw. Required: the renderers never pick a number field themselves, and when it is missing or empty all three platforms replace the whole chart with its fallback. The Widget compiler always writes it."
+      },
+      "seriesLabels": {
+        "zh": "系列名，和 `seriesFields` 一一对应。这种图不画图例，名字只出现在读屏文字和隐藏数据表里。",
+        "en": "The series name, matching `seriesFields`. This chart draws no legend, so the name appears only in the screen-reader text and the hidden data table."
+      },
+      "variant": {
+        "zh": "`pie` 实心饼图；`donut` 环形图，中心留空，不放合计。",
+        "en": "`pie` is a solid pie; `donut` leaves the centre empty and never puts a total there.",
+        "default": "pie"
+      },
+      "unit": {
+        "zh": "单位，例如 `USD`。写在旁边清单的抬头，不拼进数值。",
+        "en": "The unit, such as `USD`. It heads the list beside the chart and is never joined to the values."
+      },
+      "title": {
+        "zh": "图表上方的标题。不写就不显示。",
+        "en": "The heading above the chart. Nothing is drawn when it is absent."
+      },
+      "summary": {
+        "zh": "一句话说明这张图讲了什么。屏幕上不显示，只给屏幕阅读器：Web 放在隐藏数据表的标题里，Compose 和 SwiftUI 放在朗读文字的开头。",
+        "en": "One sentence on what the chart shows. It is not drawn on screen; it is for screen readers: Web puts it in the hidden data table's caption, Compose and SwiftUI at the start of the spoken text."
+      },
+      "caption": {
+        "zh": "图表下面的一行小字，比如数据来源或时间。不写就不显示。",
+        "en": "One small line under the chart, such as the data source or date. Nothing is drawn when it is absent."
+      },
+      "accessibility": {
+        "zh": "无障碍属性。三个平台都只读 `label`，作为整张图的读屏名称；不写时 Web 改用 `title`。Widget 总会写上（用标题，没有标题时是 `Data chart`）。图表换成兜底内容时，SwiftUI 不再带这个名字。",
+        "en": "Accessibility attributes. All three platforms read only `label`, as the whole chart's screen-reader name; when absent, Web uses `title`. The Widget always writes it (the title, or `Data chart` without one). When the chart falls back, SwiftUI drops this name."
+      }
+    },
+    "limits": [
+      {
+        "zh": "扇区顺序就是数据顺序：渲染器不排序、不合并，也不写百分比和合计。每个扇区在旁边的清单里直接写名字和数值，颜色不单独表示含义。",
+        "en": "Slices follow the data order: the renderer never sorts or merges them, and writes no percentage or total. Each slice is named with its value in the list beside the chart, so colour never carries meaning alone."
+      },
+      {
+        "zh": "值要 ≥ 0 且不能全是 0。Widget 编译时会检查，但数据格式本身不查；缺值或负数的扇区画成 0 大小，合计为 0 时换成兜底内容。",
+        "en": "Values must be >= 0 and not all 0. The Widget compiler checks this but the data shape does not; a missing or negative value draws a zero-size slice, and a zero total switches to the fallback."
+      },
+      {
+        "zh": "系列颜色只有 4 种，第 5、6 个扇区复用前两种并调淡，靠旁边的名字区分。",
+        "en": "There are only 4 series colours, so slices 5 and 6 reuse the first two, dimmed; the names beside the chart tell them apart."
+      },
+      {
+        "zh": "Widget 怎么选图：各部分加起来是一个整体、而且名字比精确数值更重要时用饼图，否则用柱状图。超过 6 项时，保留前 5 项，其余合成一个「其他」，再另外列出全部。",
+        "en": "How the Widget picks this chart: a pie when the parts make up one whole and naming them matters more than exact values; otherwise a bar chart. Past 6 parts, keep the top 5, group the rest as one “Other” slice, and list them all separately."
+      },
+      {
+        "zh": "渲染器只画绑定进来的数值，不算百分比、合计或其他派生数；需要这些数时由接入方算好再传。",
+        "en": "The renderers draw only the bound values and never compute percentages, totals or other derived numbers; the integrator computes those and binds them."
+      },
+      {
+        "zh": "屏幕阅读器能读到每个扇区的名字和数值：Web 用隐藏的数据表，Compose 和 SwiftUI 用一段朗读文字。扇区数不截断。",
+        "en": "Screen readers get every slice name and value: Web through a hidden data table, Compose and SwiftUI through one spoken string. No slice is cut."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "环形图：退款原因的构成",
+      "titleEn": "Donut: composition of refund reasons",
+      "note": "五个扇区按给定顺序排列，右侧的清单逐项写出名字和数值；图表中心留空。",
+      "noteEn": "Five slices arranged in the given order, each named with its value in the list on the right; the centre of the chart stays empty.",
+      "htmlFile": "content-components/examples/S45-0-html.html"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Files:"
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        },
+        "b2": {
+          "align": "stretch",
+          "axis": "vertical",
+          "children": [
+            "b2.r1"
+          ],
+          "component": "LPStack_Default",
+          "gap": "xs",
+          "id": "b2",
+          "justify": "start",
+          "wrap": false
+        },
+        "b2.r1": {
+          "component": "LPListRow_Default",
+          "id": "b2.r1",
+          "itemId": {
+            "path": "/data/files/0/id"
+          },
+          "leadingIcon": "file-text",
+          "tapAction": {
+            "event": {
+              "context": {
+                "_littlepress": {
+                  "handler": "host",
+                  "invokesModel": false,
+                  "loadingBehavior": "component",
+                  "risk": "low"
+                },
+                "id": {
+                  "path": "/data/files/0/id"
+                }
+              },
+              "name": "openFile"
+            }
+          },
+          "title": {
+            "path": "/data/files/0/name"
+          }
+        }
+      },
+      "data": {
+        "data": {
+          "files": [
+            {
+              "id": "f1",
+              "kind": "doc",
+              "name": "README.md"
+            }
+          ]
+        }
+      },
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1",
+        "b2"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {
+      "files": [
+        {
+          "id": "f1",
+          "kind": "doc",
+          "name": "README.md"
+        }
+      ]
+    },
+    "final": true,
+    "text": "Files:\n\n<file-list data=\"/data/files\"/>"
+  }
+}

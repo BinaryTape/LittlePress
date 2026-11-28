@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="920" viewBox="0 0 450 920" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">Generic phone frame</title>
+  <desc id="description">Drawn by LittlePress from basic shapes: a dark rounded body with a thin gray edge, a small front camera in the top bezel, and a transparent 402 × 874 screen opening at (24, 23) with a 44-unit corner radius. It does not depict a particular phone model.</desc>
+  <path fill="#232428" fill-rule="evenodd" d="M68 1H382A67 67 0 0 1 449 68V852A67 67 0 0 1 382 919H68A67 67 0 0 1 1 852V68A67 67 0 0 1 68 1ZM68 23A44 44 0 0 0 24 67V853A44 44 0 0 0 68 897H382A44 44 0 0 0 426 853V67A44 44 0 0 0 382 23Z"/>
+  <rect x="1" y="1" width="448" height="918" rx="67" stroke="#9AA0A6" stroke-width="2"/>
+  <circle cx="225" cy="12" r="3.5" fill="#3C4048"/>
+</svg>

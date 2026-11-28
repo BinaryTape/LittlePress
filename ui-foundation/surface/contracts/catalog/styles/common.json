@@ -1,0 +1,298 @@
+{
+  "schemaVersion": "atlas-style-source-v1",
+  "id": "common",
+  "status": "canonical-common",
+  "businessScope": [
+    "widget",
+    "long-form"
+  ],
+  "description": "Font fallbacks, compatibility aliases, and semantic color roles shared across all five canonical style packs.",
+  "provenance": [
+    "Shared by all canonical packs; contains no business-specific component or layout rules."
+  ],
+  "notes": [
+    "LittlePress Atlas switchable style-pack tokens (v2, 2026-07): five packs with light/dark modes.\nAtlas components consume the new semantic model:\ncolor: background / surface / surface-variant / surface-disabled / text* / accent* / outline /\nsemantic / extend\ntype: display / headline / title-* / body-* / label-*\nscale: space-* / size-* / radius-* / shadow-card / alignment\nLegacy aliases remain only for Hi-fi samples awaiting migration.",
+    "Fallback stack for embedded fonts: system-ui across platforms, -apple-system for older Safari,\nthen CJK and generic families.",
+    "For Atlas shell UI only, not a content role.",
+    "Legacy Hi-fi font-role aliases bridge migration; the current pack remains the source of values.",
+    "Semantic colors: components consume foreground, light background, and subtle border triplets;\neach pack supplies base colors."
+  ],
+  "blocks": [
+    {
+      "selector": ":root",
+      "declarations": [
+        {
+          "property": "--sys-sans",
+          "name": "sys-sans",
+          "css": "system-ui, -apple-system, \"PingFang SC\", \"Noto Sans SC\", sans-serif",
+          "references": [],
+          "type": "fontFamily",
+          "unit": "family-list",
+          "value": {
+            "families": [
+              {
+                "type": "family",
+                "name": "system-ui"
+              },
+              {
+                "type": "family",
+                "name": "-apple-system"
+              },
+              {
+                "type": "family",
+                "name": "\"PingFang SC\""
+              },
+              {
+                "type": "family",
+                "name": "\"Noto Sans SC\""
+              },
+              {
+                "type": "family",
+                "name": "sans-serif"
+              }
+            ]
+          }
+        },
+        {
+          "property": "--sys-serif",
+          "name": "sys-serif",
+          "css": "Georgia, \"Songti SC\", serif",
+          "references": [],
+          "type": "fontFamily",
+          "unit": "family-list",
+          "value": {
+            "families": [
+              {
+                "type": "family",
+                "name": "Georgia"
+              },
+              {
+                "type": "family",
+                "name": "\"Songti SC\""
+              },
+              {
+                "type": "family",
+                "name": "serif"
+              }
+            ]
+          }
+        },
+        {
+          "property": "--sys-mono",
+          "name": "sys-mono",
+          "css": "ui-monospace, \"SF Mono\", Menlo, monospace",
+          "references": [],
+          "type": "fontFamily",
+          "unit": "family-list",
+          "value": {
+            "families": [
+              {
+                "type": "family",
+                "name": "ui-monospace"
+              },
+              {
+                "type": "family",
+                "name": "\"SF Mono\""
+              },
+              {
+                "type": "family",
+                "name": "Menlo"
+              },
+              {
+                "type": "family",
+                "name": "monospace"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "selector": "[data-pack]",
+      "declarations": [
+        {
+          "property": "--font-sans",
+          "name": "font-sans",
+          "css": "var(--font-display)",
+          "references": [
+            "font-display"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "font-display",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--font-serif",
+          "name": "font-serif",
+          "css": "var(--font-text)",
+          "references": [
+            "font-text"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "font-text",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--font-mono",
+          "name": "font-mono",
+          "css": "var(--sys-mono)",
+          "references": [
+            "sys-mono"
+          ],
+          "type": "reference",
+          "unit": "reference",
+          "value": {
+            "token": "sys-mono",
+            "fallback": null
+          }
+        },
+        {
+          "property": "--tone-info-fg",
+          "name": "tone-info-fg",
+          "css": "color-mix(in srgb, var(--extend-blue) 72%, var(--text))",
+          "references": [
+            "extend-blue",
+            "text"
+          ],
+          "type": "colorMix",
+          "unit": "css-color",
+          "value": "color-mix(in srgb, var(--extend-blue) 72%, var(--text))"
+        },
+        {
+          "property": "--tone-info-bg",
+          "name": "tone-info-bg",
+          "css": "color-mix(in srgb, var(--extend-blue) 9%, var(--surface))",
+          "references": [
+            "extend-blue",
+            "surface"
+          ],
+          "type": "colorMix",
+          "unit": "css-color",
+          "value": "color-mix(in srgb, var(--extend-blue) 9%, var(--surface))"
+        },
+        {
+          "property": "--tone-info-border",
+          "name": "tone-info-border",
+          "css": "color-mix(in srgb, var(--extend-blue) 22%, transparent)",
+          "references": [
+            "extend-blue"
+          ],
+          "type": "colorMix",
+          "unit": "css-color",
+          "value": "color-mix(in srgb, var(--extend-blue) 22%, transparent)"
+        },
+        {
+          "property": "--tone-success-fg",
+          "name": "tone-success-fg",
+          "css": "color-mix(in srgb, var(--pass) 74%, var(--text))",
+          "references": [
+            "pass",
+            "text"
+          ],
+          "type": "colorMix",
+          "unit": "css-color",
+          "value": "color-mix(in srgb, var(--pass) 74%, var(--text))"
+        },
+        {
+          "property": "--tone-success-bg",
+          "name": "tone-success-bg",
+          "css": "color-mix(in srgb, var(--pass) 9%, var(--surface))",
+          "references": [
+            "pass",
+            "surface"
+          ],
+          "type": "colorMix",
+          "unit": "css-color",
+          "value": "color-mix(in srgb, var(--pass) 9%, var(--surface))"
+        },
+        {
+          "property": "--tone-success-border",
+          "name": "tone-success-border",
+          "css": "color-mix(in srgb, var(--pass) 22%, transparent)",
+          "references": [
+            "pass"
+          ],
+          "type": "colorMix",
+          "unit": "css-color",
+          "value": "color-mix(in srgb, var(--pass) 22%, transparent)"
+        },
+        {
+          "property": "--tone-warning-fg",
+          "name": "tone-warning-fg",
+          "css": "color-mix(in srgb, var(--caution) 76%, var(--text))",
+          "references": [
+            "caution",
+            "text"
+          ],
+          "type": "colorMix",
+          "unit": "css-color",
+          "value": "color-mix(in srgb, var(--caution) 76%, var(--text))"
+        },
+        {
+          "property": "--tone-warning-bg",
+          "name": "tone-warning-bg",
+          "css": "color-mix(in srgb, var(--caution) 10%, var(--surface))",
+          "references": [
+            "caution",
+            "surface"
+          ],
+          "type": "colorMix",
+          "unit": "css-color",
+          "value": "color-mix(in srgb, var(--caution) 10%, var(--surface))"
+        },
+        {
+          "property": "--tone-warning-border",
+          "name": "tone-warning-border",
+          "css": "color-mix(in srgb, var(--caution) 24%, transparent)",
+          "references": [
+            "caution"
+          ],
+          "type": "colorMix",
+          "unit": "css-color",
+          "value": "color-mix(in srgb, var(--caution) 24%, transparent)"
+        },
+        {
+          "property": "--tone-danger-fg",
+          "name": "tone-danger-fg",
+          "css": "color-mix(in srgb, var(--error) 72%, var(--text))",
+          "references": [
+            "error",
+            "text"
+          ],
+          "type": "colorMix",
+          "unit": "css-color",
+          "value": "color-mix(in srgb, var(--error) 72%, var(--text))"
+        },
+        {
+          "property": "--tone-danger-bg",
+          "name": "tone-danger-bg",
+          "css": "color-mix(in srgb, var(--error) 8%, var(--surface))",
+          "references": [
+            "error",
+            "surface"
+          ],
+          "type": "colorMix",
+          "unit": "css-color",
+          "value": "color-mix(in srgb, var(--error) 8%, var(--surface))"
+        },
+        {
+          "property": "--tone-danger-border",
+          "name": "tone-danger-border",
+          "css": "color-mix(in srgb, var(--error) 20%, transparent)",
+          "references": [
+            "error"
+          ],
+          "type": "colorMix",
+          "unit": "css-color",
+          "value": "color-mix(in srgb, var(--error) 20%, transparent)"
+        }
+      ]
+    }
+  ]
+}

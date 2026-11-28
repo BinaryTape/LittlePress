@@ -1,0 +1,26 @@
+{
+  "name": "@littlepress/atlas-lab",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=22 <25",
+    "pnpm": "11.22.0"
+  },
+  "exports": {
+    "./api-client": "./api-client.ts",
+    "./browse-navigation": "./browse-navigation.ts",
+    "./component-docs": "./component-docs.ts",
+    "./data-shapes": "./data-shapes.ts",
+    "./locale": "./locale.ts",
+    "./types": "./types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
+  }
+}

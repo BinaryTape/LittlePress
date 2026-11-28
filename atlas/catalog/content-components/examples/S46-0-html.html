@@ -1,0 +1,18 @@
+
+        <div style="display:flex;gap:var(--space-md);align-items:center;flex-wrap:wrap">
+          <svg class="lp-chart" aria-hidden="true" viewBox="0 0 100 100" style="inline-size:120px;flex:none">
+            <circle class="lp-chart-track" cx="50" cy="50" r="44"/>
+            <circle class="lp-chart-track" cx="50" cy="50" r="32"/>
+            <circle class="lp-chart-track" cx="50" cy="50" r="20"/>
+            <path class="r-series-1" d="M50 6 A44 44 0 0 1 50 94 A44 44 0 0 1 50 6"/>
+            <path class="r-series-2" d="M50 18 A32 32 0 0 1 77.8 65.9 A32 32 0 0 1 22.5 66.3"/>
+            <path class="r-series-3" d="M50 30 A20 20 0 0 1 65.7 37.6 A20 20 0 0 1 69.5 54.6"/>
+          </svg>
+          <div class="lp-slice-list" style="flex:1;min-inline-size:150px">
+            <em><en>USD this month</en><zh>本月美元</zh></em>
+            <span><i class="series-1"></i><en>API calls</en><zh>API 调用</zh><b>812</b></span>
+            <span><i class="series-2"></i><en>Storage</en><zh>存储</zh><b>540</b></span>
+            <span><i class="series-3"></i><en>Seats</en><zh>席位</zh><b>233</b></span>
+          </div>
+        </div>
+        <div class="lp-caption lp-figure-caption" style="margin-top:6px"><zh>三行共用一个单位(美元),所以互相比较才成立;单位写在清单抬头,行标签里不各写各的。由外向内三条轨道,和信号条(S15)同一套 8px 底槽;弧两端一律直角。满圈是这批值里最大的一条,renderer 不写占比,也不替业务定义“满”。</zh><en>All three rows share one unit — dollars — which is the only reason comparing them means anything; the unit sits in the list header instead of being repeated in each row label. Three tracks read outside in, on the same 8px groove the signal bar uses, and every arc ends square. A full ring is the largest value in this set: the renderer neither writes a percentage nor decides what "full" means for the business.</en></div>

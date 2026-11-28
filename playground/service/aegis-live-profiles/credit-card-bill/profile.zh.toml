@@ -1,0 +1,8 @@
+name = "Credit card statement · spending & payoff"
+description = "查看林先生本月信用卡账单：支出分类、疑似重复扣款核查、最低还款与分期利息测算，支持语音调整每月还款额实时对比利息。"
+starters = [
+  "我这个月信用卡账单怎么这么高？钱都花哪了？",
+  "帮我看看账单里有没有可疑或者重复的扣款",
+  "如果每月只还 4000 块，要还几个月、多付多少利息？做个还款计划器",
+  "Show my credit card spending breakdown and let me adjust a monthly payoff plan",
+]

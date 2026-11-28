@@ -1,0 +1,38 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPButton_Default",
+          "fullWidth": true,
+          "id": "b1",
+          "intent": "accent",
+          "label": "Copy",
+          "tapAction": {
+            "functionCall": {
+              "args": {
+                "text": "x"
+              },
+              "call": "copyText"
+            }
+          }
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": null,
+    "final": true,
+    "text": "<button copy=\"x\" block>Copy</button>"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "id": "M36",
+  "componentType": "controls",
+  "desc": "在回答正文中内联承载一个经过校验的 Aegis 交互块。组件属性携带 AegisArtifact 清单、降级文案和可选外观；Host 可选挂载沙箱运行时，未挂载或超出每条回答 3 块上限时降级为文本。",
+  "descEn": "Embeds a validated Aegis interactive block inline inside an answer. Props carry the AegisArtifact manifest, fallback text, and optional presentation. The Host supplies script bytes separately. Hosts mount the sandbox runtime optionally; blocks without a Host runtime or beyond the 3-per-answer cap degrade to fallback text.",
+  "bindings": "artifact · fallback · maxHeight? · title? · chrome?",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "calc_block",
+          "component": "LPAegisBlock_Default",
+          "artifact": {
+            "schema_version": "1.0",
+            "artifact_id": "loan-simulator",
+            "artifact_revision": 1,
+            "bridge_version": 1,
+            "runtime": {
+              "id": "aegis-quickjs-ui",
+              "version": "1.0.0",
+              "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "source": {
+              "asset_key": "loan-simulator.js",
+              "media_type": "text/javascript",
+              "size_bytes": 2048,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "dependencies": [],
+            "inputs": {},
+            "outputs": {},
+            "required_actions": [],
+            "client_effects": [],
+            "fallback": {
+              "text": "Interactive loan payment simulator."
+            }
+          },
+          "fallback": {
+            "strategy": "replace_with_text",
+            "text": "Interactive loan payment simulator."
+          },
+          "maxHeight": 420
+        }
+      ],
+      "data": {}
+    },
+    "props": {
+      "artifact": {
+        "zh": "经过服务端校验的 AegisArtifact 清单对象；脚本字节流由 Host 通过资产读取接口按 source.asset_key 提供，不进入 A2UI 属性或 dataModel。",
+        "en": "Validated AegisArtifact manifest object; script bytes are supplied by the Host asset reader via source.asset_key, never inside A2UI props or dataModel."
+      },
+      "fallback": {
+        "zh": "必填降级策略，仅支持 replace_with_text 与可读文案；Host 未接入 Aegis 或超出单条回答 3 块上限时显示该文案。",
+        "en": "Required fallback strategy (replace_with_text with readable text), shown when the Host omits an Aegis renderer or exceeds the 3-block-per-answer cap."
+      },
+      "title": {
+        "zh": "可选纯文字标题，最多 120 个字符。",
+        "en": "Optional plain-text heading of up to 120 characters."
+      },
+      "chrome": {
+        "zh": "none 去掉外框装饰，保留标题、内容与降级提示。",
+        "en": "Set none for an open block. The heading, content, and fallback remain readable."
+      },
+      "maxHeight": {
+        "zh": "可选最大高度（120–4000 逻辑像素），用于内联容器高度上限。",
+        "en": "Optional maximum height (120–4000 logical pixels) for the inline sandbox container."
+      }
+    },
+    "limits": [
+      {
+        "zh": "每条回答最多挂载 3 个可见的 Aegis 块；第 4 个及之后由编译器与三端渲染器统一降级为 fallback 文案。",
+        "en": "At most 3 visible Aegis blocks are admitted per answer; additional blocks degrade to fallback text in both the compiler and renderers."
+      },
+      {
+        "zh": "流式输出期间不挂载 Aegis 运行时，仅显示占位态。",
+        "en": "While the answer is streaming, renderers show a placeholder and do not mount the Aegis runtime."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "内联交互块",
+      "titleEn": "Inline interactive block",
+      "htmlFile": "foundation-guidance/examples/M36-0-html.html"
+    }
+  ]
+}

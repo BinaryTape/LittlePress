@@ -1,0 +1,905 @@
+{
+  "about": "Shared generation-service HTTP/SSE acceptance fixtures recorded from the real `littlepress_api` FastAPI server and validated against `server/contracts/openapi.json` `x-sse-data-schema`. Consumed by Python SDK, TypeScript SDK, Studio Web, iOS StudioReportClient, and Android StudioReportClient. Unsupported cases per consumer are listed explicitly under `exceptions`; consumers must never backfill missing fields with defaults.",
+  "consumers": [
+    "python_sdk",
+    "typescript_sdk",
+    "studio_web",
+    "ios_studio",
+    "android_studio"
+  ],
+  "streams": {
+    "widget_normal": {
+      "product": "widget",
+      "about": "Normal Widget generation stream recorded from POST /v1/widget-generations?engine=offline.",
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req.fixture.widget.normal",
+        "question": "Summarize the current service health.",
+        "actions": {
+          "allowed": [],
+          "required": []
+        },
+        "locale": "en",
+        "footprint": "narrow",
+        "state": "success",
+        "chrome": {
+          "frame": "card",
+          "section_dividers": "subtle",
+          "item_dividers": "inset"
+        },
+        "render_target": {
+          "protocol": "a2ui",
+          "protocol_version": "1.0",
+          "catalog": {
+            "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "version": "1.0.0"
+          },
+          "capabilities": []
+        },
+        "answer": "All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.",
+        "data": {
+          "status": "healthy",
+          "p95_ms": 128,
+          "uptime_pct": 99.98
+        }
+      },
+      "create_response": {
+        "status": 202,
+        "content_type": "application/json",
+        "body": "{\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"request_id\":\"req.fixture.widget.normal\",\"status\":\"accepted\",\"event_url\":\"/v1/widget-generations/run.31226200ec6b460d8e9def9c47319948/events\",\"status_url\":\"/v1/widget-generations/run.31226200ec6b460d8e9def9c47319948\",\"artifact\":null,\"error\":null,\"usage\":{\"provider\":null,\"model\":null,\"input_tokens\":0,\"output_tokens\":0,\"reasoning_tokens\":null,\"estimated_cost_usd\":0.0,\"model_calls\":null}}"
+      },
+      "stream_response": {
+        "status": 200,
+        "content_type": "text/event-stream; charset=utf-8",
+        "body": "id: 0\nevent: started\ndata: {\"contract_version\":\"1.0\",\"event\":\"started\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"sequence\":0,\"stage\":\"accepted\",\"detail\":null,\"artifact\":null,\"error\":null}\n\nid: 1\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"sequence\":1,\"stage\":\"authoring\",\"detail\":null,\"artifact\":null,\"error\":null}\n\nid: 2\nevent: surface\ndata: {\"contract_version\":\"1.0\",\"event\":\"surface\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"sequence\":2,\"stage\":\"validated\",\"detail\":null,\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.7f4f0a90d7.0\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"surface_id\":\"widget.surface.7f4f0a90d7\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.7f4f0a90d7\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\",\"stat_04\",\"stat_05\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_04\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v1\"},\"label\":\"p95_ms\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_05\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v2\"},\"label\":\"uptime_pct\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\",\"v1\":128,\"v2\":99.98},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\nid: 3\nevent: completed\ndata: {\"contract_version\":\"1.0\",\"event\":\"completed\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"sequence\":3,\"stage\":\"completed\",\"detail\":null,\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.7f4f0a90d7.0\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"surface_id\":\"widget.surface.7f4f0a90d7\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.7f4f0a90d7\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\",\"stat_04\",\"stat_05\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_04\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v1\"},\"label\":\"p95_ms\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_05\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v2\"},\"label\":\"uptime_pct\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\",\"v1\":128,\"v2\":99.98},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\n"
+      },
+      "expect": {
+        "request_id": "req.fixture.widget.normal",
+        "run_id": "run.31226200ec6b460d8e9def9c47319948",
+        "event_names": [
+          "started",
+          "progress",
+          "surface",
+          "completed"
+        ],
+        "sequences": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "terminal_event": "completed",
+        "artifact_id": "artifact.widget.surface.7f4f0a90d7.0"
+      },
+      "exceptions": {}
+    },
+    "widget_partial": {
+      "product": "widget",
+      "about": "Streaming Widget generation recorded from POST /v1/widget-generations?engine=offline&partial_ui=true, emitting partial progress artifacts before surface and completed.",
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req.fixture.widget.partial",
+        "question": "Summarize the current service health and regional latency.",
+        "actions": {
+          "allowed": [],
+          "required": []
+        },
+        "locale": "en",
+        "footprint": "narrow",
+        "state": "success",
+        "chrome": {
+          "frame": "card",
+          "section_dividers": "subtle",
+          "item_dividers": "inset"
+        },
+        "render_target": {
+          "protocol": "a2ui",
+          "protocol_version": "1.0",
+          "catalog": {
+            "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "version": "1.0.0"
+          },
+          "capabilities": []
+        },
+        "answer": "All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.",
+        "data": {
+          "status": "healthy",
+          "p95_ms": 128,
+          "uptime_pct": 99.98,
+          "regions": [
+            {
+              "name": "us-east",
+              "latency_ms": 110
+            },
+            {
+              "name": "eu-west",
+              "latency_ms": 142
+            }
+          ]
+        }
+      },
+      "create_response": {
+        "status": 202,
+        "content_type": "application/json",
+        "body": "{\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"request_id\":\"req.fixture.widget.partial\",\"status\":\"accepted\",\"event_url\":\"/v1/widget-generations/run.5e11d853abdd412e896b5f4b374a3720/events\",\"status_url\":\"/v1/widget-generations/run.5e11d853abdd412e896b5f4b374a3720\",\"artifact\":null,\"error\":null,\"usage\":{\"provider\":null,\"model\":null,\"input_tokens\":0,\"output_tokens\":0,\"reasoning_tokens\":null,\"estimated_cost_usd\":0.0,\"model_calls\":null}}"
+      },
+      "stream_response": {
+        "status": 200,
+        "content_type": "text/event-stream; charset=utf-8",
+        "body": "id: 0\nevent: started\ndata: {\"contract_version\":\"1.0\",\"event\":\"started\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"sequence\":0,\"stage\":\"accepted\",\"detail\":null,\"artifact\":null,\"error\":null}\n\nid: 1\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"sequence\":1,\"stage\":\"authoring\",\"detail\":null,\"artifact\":null,\"error\":null}\n\nid: 2\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"sequence\":2,\"stage\":\"streaming\",\"detail\":\"Showing the first 1 completed sections while the model keeps writing.\",\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.b11c338e53.partial\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"surface_id\":\"widget.surface.b11c338e53\",\"revision\":1,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.b11c338e53\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\nid: 3\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"sequence\":3,\"stage\":\"streaming\",\"detail\":\"Showing the first 2 completed sections while the model keeps writing.\",\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.b11c338e53.partial\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"surface_id\":\"widget.surface.b11c338e53\",\"revision\":2,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.b11c338e53\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\"},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\nid: 4\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"sequence\":4,\"stage\":\"streaming\",\"detail\":\"Showing the first 3 completed sections while the model keeps writing.\",\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.b11c338e53.partial\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"surface_id\":\"widget.surface.b11c338e53\",\"revision\":3,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.b11c338e53\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\",\"stat_04\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_04\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v1\"},\"label\":\"p95_ms\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\",\"v1\":128},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\nid: 5\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"sequence\":5,\"stage\":\"streaming\",\"detail\":\"Showing the first 4 completed sections while the model keeps writing.\",\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.b11c338e53.partial\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"surface_id\":\"widget.surface.b11c338e53\",\"revision\":4,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.b11c338e53\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\",\"stat_04\",\"stat_05\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_04\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v1\"},\"label\":\"p95_ms\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_05\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v2\"},\"label\":\"uptime_pct\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\",\"v1\":128,\"v2\":99.98},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\nid: 6\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"sequence\":6,\"stage\":\"streaming\",\"detail\":\"Showing the first 5 completed sections while the model keeps writing.\",\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.b11c338e53.partial\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"surface_id\":\"widget.surface.b11c338e53\",\"revision\":5,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.b11c338e53\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\",\"stat_04\",\"stat_05\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_04\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v1\"},\"label\":\"p95_ms\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_05\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v2\"},\"label\":\"uptime_pct\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\",\"v1\":128,\"v2\":99.98},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\nid: 7\nevent: surface\ndata: {\"contract_version\":\"1.0\",\"event\":\"surface\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"sequence\":7,\"stage\":\"validated\",\"detail\":null,\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.b11c338e53.0\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"surface_id\":\"widget.surface.b11c338e53\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.b11c338e53\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\",\"stat_04\",\"stat_05\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_04\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v1\"},\"label\":\"p95_ms\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_05\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v2\"},\"label\":\"uptime_pct\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\",\"v1\":128,\"v2\":99.98},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\nid: 8\nevent: completed\ndata: {\"contract_version\":\"1.0\",\"event\":\"completed\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"sequence\":8,\"stage\":\"completed\",\"detail\":null,\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.b11c338e53.0\",\"request_id\":\"req.fixture.widget.partial\",\"run_id\":\"run.5e11d853abdd412e896b5f4b374a3720\",\"surface_id\":\"widget.surface.b11c338e53\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.b11c338e53\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\",\"stat_04\",\"stat_05\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_04\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v1\"},\"label\":\"p95_ms\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_05\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v2\"},\"label\":\"uptime_pct\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\",\"v1\":128,\"v2\":99.98},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\n"
+      },
+      "expect": {
+        "request_id": "req.fixture.widget.partial",
+        "run_id": "run.5e11d853abdd412e896b5f4b374a3720",
+        "event_names": [
+          "started",
+          "progress",
+          "progress",
+          "progress",
+          "progress",
+          "progress",
+          "progress",
+          "surface",
+          "completed"
+        ],
+        "sequences": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "terminal_event": "completed",
+        "artifact_id": "artifact.widget.surface.b11c338e53.0",
+        "streaming_artifact_count": 5,
+        "pre_terminal_artifact_count": 6
+      },
+      "exceptions": {}
+    },
+    "report_normal": {
+      "product": "report",
+      "about": "Normal Report generation stream with partial_ui=true recorded from POST /v1/report-generations?engine=offline&partial_ui=true.",
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req.fixture.report.normal",
+        "question": "How did each channel perform yesterday?",
+        "locale": "en",
+        "data": [
+          {
+            "tool": "get_channel_metrics",
+            "arguments": {
+              "date": "2026-10-11"
+            },
+            "result": {
+              "channels": [
+                {
+                  "channel": "Search",
+                  "spend": 12000,
+                  "leads": 340
+                },
+                {
+                  "channel": "Social",
+                  "spend": 8000,
+                  "leads": 210
+                }
+              ]
+            }
+          },
+          {
+            "tool": "get_campaigns",
+            "arguments": {
+              "date": "2026-10-11"
+            },
+            "result": [
+              {
+                "id": "c-autumn",
+                "name": "Autumn launch",
+                "conversions": 120
+              }
+            ]
+          }
+        ]
+      },
+      "create_response": {
+        "status": 202,
+        "content_type": "application/json",
+        "body": "{\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"request_id\":\"req.fixture.report.normal\",\"status\":\"accepted\",\"event_url\":\"/v1/report-generations/run.9e7e0e8ba4444f3b8a0fb8b93a423886/events\",\"status_url\":\"/v1/report-generations/run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"report\":null,\"answer\":null,\"error\":null,\"usage\":{\"provider\":null,\"model\":null,\"input_tokens\":0,\"output_tokens\":0,\"reasoning_tokens\":null,\"estimated_cost_usd\":0.0,\"model_calls\":null}}"
+      },
+      "stream_response": {
+        "status": 200,
+        "content_type": "text/event-stream; charset=utf-8",
+        "body": "id: 0\nevent: started\ndata: {\"contract_version\":\"1.0\",\"event\":\"started\",\"request_id\":\"req.fixture.report.normal\",\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"sequence\":0,\"stage\":\"accepted\",\"detail\":null,\"error\":null,\"report\":null,\"answer\":null,\"sections_written\":null}\n\nid: 1\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.report.normal\",\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"sequence\":1,\"stage\":\"authoring\",\"detail\":null,\"error\":null,\"report\":null,\"answer\":null,\"sections_written\":null}\n\nid: 2\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.report.normal\",\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"sequence\":2,\"stage\":\"streaming\",\"detail\":\"1 section written; not checked as a whole yet.\",\"error\":null,\"report\":{\"format_version\":\"0\",\"report_id\":\"report.partial.d525ffa202fadec3\",\"title\":\"Offline draft: How did each channel perform yesterday?\",\"question\":\"How did each channel perform yesterday?\",\"data\":{\"input_id\":\"report-input.d525ffa202fadec3\"},\"sources\":[],\"issues\":[],\"sections\":[{\"id\":\"answer\",\"title\":\"Answer\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_02\"}}],\"provenance\":{\"method\":\"offline_compile\",\"compiler\":\"compile_widget_surface\",\"compiler_version\":\"0.1.5\",\"model_run\":null,\"note\":\"Partial: 1 section written so far, not yet checked as a whole. Not a finished report.\"},\"body\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.3cb9a0b607.0\",\"request_id\":\"report.partial.d525ffa202fadec3\",\"run_id\":\"compile.widget.surface.3cb9a0b607\",\"surface_id\":\"widget.surface.3cb9a0b607\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.3cb9a0b607\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Offline draft: How did each channel perform yesterday?\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_wide\",\"footprint\":\"wide\",\"widgetState\":\"success\",\"frame\":\"none\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_02\",\"text_03\"]},{\"id\":\"title_02\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Answer\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"title\":\"Offline draft: How did each channel perform yesterday?\",\"views\":{}},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}}},\"answer\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"sections_written\":1}\n\nid: 3\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.report.normal\",\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"sequence\":3,\"stage\":\"streaming\",\"detail\":\"2 sections written; not checked as a whole yet.\",\"error\":null,\"report\":{\"format_version\":\"0\",\"report_id\":\"report.partial.d525ffa202fadec3\",\"title\":\"Offline draft: How did each channel perform yesterday?\",\"question\":\"How did each channel perform yesterday?\",\"data\":{\"input_id\":\"report-input.d525ffa202fadec3\"},\"sources\":[],\"issues\":[],\"sections\":[{\"id\":\"answer\",\"title\":\"Answer\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_02\"}},{\"id\":\"key-values\",\"title\":\"Key values\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_05\"}}],\"provenance\":{\"method\":\"offline_compile\",\"compiler\":\"compile_widget_surface\",\"compiler_version\":\"0.1.5\",\"model_run\":null,\"note\":\"Partial: 2 sections written so far, not yet checked as a whole. Not a finished report.\"},\"body\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.3cb9a0b607.0\",\"request_id\":\"report.partial.d525ffa202fadec3\",\"run_id\":\"compile.widget.surface.3cb9a0b607\",\"surface_id\":\"widget.surface.3cb9a0b607\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.3cb9a0b607\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Offline draft: How did each channel perform yesterday?\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_wide\",\"footprint\":\"wide\",\"widgetState\":\"success\",\"frame\":\"none\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\",\"column_04\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_02\",\"text_03\"]},{\"id\":\"title_02\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Answer\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"column_04\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_05\",\"metric_group_06\"]},{\"id\":\"title_05\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Key values\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"metric_group_06\",\"items\":{\"path\":\"/data/views/s2_1/items\"},\"component\":\"MetricStrip_MetricRow\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"title\":\"Offline draft: How did each channel perform yesterday?\",\"views\":{\"s2_1\":{\"items\":[{\"id\":\"s2_1-1\",\"label\":\"conversions\",\"value\":120}]}}},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}}},\"answer\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"sections_written\":2}\n\nid: 4\nevent: surface\ndata: {\"contract_version\":\"1.0\",\"event\":\"surface\",\"request_id\":\"req.fixture.report.normal\",\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"sequence\":4,\"stage\":\"validated\",\"detail\":null,\"error\":null,\"report\":{\"format_version\":\"0\",\"report_id\":\"report.af52f5fb292f6252\",\"title\":\"Offline draft: How did each channel perform yesterday?\",\"question\":\"How did each channel perform yesterday?\",\"data\":{\"input_id\":\"report-input.d525ffa202fadec3\"},\"sources\":[],\"issues\":[],\"sections\":[{\"id\":\"answer\",\"title\":\"Answer\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_02\"}},{\"id\":\"key-values\",\"title\":\"Key values\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_05\"}},{\"id\":\"records\",\"title\":\"Records\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_08\"}}],\"provenance\":{\"method\":\"offline_compile\",\"compiler\":\"compile_widget_surface\",\"compiler_version\":\"0.1.5\",\"model_run\":null,\"note\":\"Offline template: the Host's answer or a note that no model read the data, then headline values and records read from the data. No model was called.\"},\"body\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.3cb9a0b607.0\",\"request_id\":\"report.af52f5fb292f6252\",\"run_id\":\"compile.widget.surface.3cb9a0b607\",\"surface_id\":\"widget.surface.3cb9a0b607\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.3cb9a0b607\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Offline draft: How did each channel perform yesterday?\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_wide\",\"footprint\":\"wide\",\"widgetState\":\"success\",\"frame\":\"none\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\",\"column_04\",\"column_07\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_02\",\"text_03\"]},{\"id\":\"title_02\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Answer\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"column_04\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_05\",\"metric_group_06\"]},{\"id\":\"title_05\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Key values\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"metric_group_06\",\"items\":{\"path\":\"/data/views/s2_1/items\"},\"component\":\"MetricStrip_MetricRow\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"column_07\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_08\",\"comparison_09\"]},{\"id\":\"title_08\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Records\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"comparison_09\",\"items\":{\"path\":\"/data/views/s3_1/rows\"},\"component\":\"ComparisonTable_Default\",\"columns\":{\"path\":\"/data/views/s3_1/columns\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"title\":\"Offline draft: How did each channel perform yesterday?\",\"views\":{\"s2_1\":{\"items\":[{\"id\":\"s2_1-1\",\"label\":\"conversions\",\"value\":120}]},\"s3_1\":{\"columns\":[{\"label\":\"spend\"},{\"label\":\"leads\"}],\"rows\":[{\"label\":\"Search\",\"cells\":[{\"value\":12000},{\"value\":340}]},{\"label\":\"Social\",\"cells\":[{\"value\":8000},{\"value\":210}]}]}}},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}}},\"answer\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"sections_written\":3}\n\nid: 5\nevent: completed\ndata: {\"contract_version\":\"1.0\",\"event\":\"completed\",\"request_id\":\"req.fixture.report.normal\",\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"sequence\":5,\"stage\":\"completed\",\"detail\":null,\"error\":null,\"report\":{\"format_version\":\"0\",\"report_id\":\"report.af52f5fb292f6252\",\"title\":\"Offline draft: How did each channel perform yesterday?\",\"question\":\"How did each channel perform yesterday?\",\"data\":{\"input_id\":\"report-input.d525ffa202fadec3\"},\"sources\":[],\"issues\":[],\"sections\":[{\"id\":\"answer\",\"title\":\"Answer\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_02\"}},{\"id\":\"key-values\",\"title\":\"Key values\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_05\"}},{\"id\":\"records\",\"title\":\"Records\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_08\"}}],\"provenance\":{\"method\":\"offline_compile\",\"compiler\":\"compile_widget_surface\",\"compiler_version\":\"0.1.5\",\"model_run\":null,\"note\":\"Offline template: the Host's answer or a note that no model read the data, then headline values and records read from the data. No model was called.\"},\"body\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.3cb9a0b607.0\",\"request_id\":\"report.af52f5fb292f6252\",\"run_id\":\"compile.widget.surface.3cb9a0b607\",\"surface_id\":\"widget.surface.3cb9a0b607\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.3cb9a0b607\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Offline draft: How did each channel perform yesterday?\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_wide\",\"footprint\":\"wide\",\"widgetState\":\"success\",\"frame\":\"none\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\",\"column_04\",\"column_07\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_02\",\"text_03\"]},{\"id\":\"title_02\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Answer\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"column_04\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_05\",\"metric_group_06\"]},{\"id\":\"title_05\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Key values\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"metric_group_06\",\"items\":{\"path\":\"/data/views/s2_1/items\"},\"component\":\"MetricStrip_MetricRow\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"column_07\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_08\",\"comparison_09\"]},{\"id\":\"title_08\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Records\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"comparison_09\",\"items\":{\"path\":\"/data/views/s3_1/rows\"},\"component\":\"ComparisonTable_Default\",\"columns\":{\"path\":\"/data/views/s3_1/columns\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"title\":\"Offline draft: How did each channel perform yesterday?\",\"views\":{\"s2_1\":{\"items\":[{\"id\":\"s2_1-1\",\"label\":\"conversions\",\"value\":120}]},\"s3_1\":{\"columns\":[{\"label\":\"spend\"},{\"label\":\"leads\"}],\"rows\":[{\"label\":\"Search\",\"cells\":[{\"value\":12000},{\"value\":340}]},{\"label\":\"Social\",\"cells\":[{\"value\":8000},{\"value\":210}]}]}}},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}}},\"answer\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"sections_written\":3}\n\n"
+      },
+      "expect": {
+        "request_id": "req.fixture.report.normal",
+        "run_id": "run.9e7e0e8ba4444f3b8a0fb8b93a423886",
+        "event_names": [
+          "started",
+          "progress",
+          "progress",
+          "progress",
+          "surface",
+          "completed"
+        ],
+        "sequences": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "terminal_event": "completed",
+        "report_id": "report.af52f5fb292f6252",
+        "report_title": "Offline draft: How did each channel perform yesterday?",
+        "partial_count": 2
+      },
+      "exceptions": {
+        "typescript_sdk": "TypeScript SDK currently implements Widget generation (CloudGenerator) and Answer compilation (CloudAnswerCompiler) only; it has no Report client."
+      }
+    },
+    "widget_keepalive_and_empty_fields": {
+      "product": "widget",
+      "about": "Widget SSE stream containing a real server `: keep-alive` comment, empty SSE comment/non-data fields (`:`, `id:`, `event:`), and server-serialized null JSON fields.",
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req.fixture.widget.keepalive",
+        "question": "Summarize the current service health.",
+        "actions": {
+          "allowed": [],
+          "required": []
+        },
+        "locale": "en",
+        "footprint": "narrow",
+        "state": "success",
+        "chrome": {
+          "frame": "card",
+          "section_dividers": "subtle",
+          "item_dividers": "inset"
+        },
+        "render_target": {
+          "protocol": "a2ui",
+          "protocol_version": "1.0",
+          "catalog": {
+            "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "version": "1.0.0"
+          },
+          "capabilities": []
+        },
+        "answer": "All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.",
+        "data": {
+          "status": "healthy",
+          "p95_ms": 128,
+          "uptime_pct": 99.98
+        }
+      },
+      "create_response": {
+        "status": 202,
+        "content_type": "application/json",
+        "body": "{\"run_id\":\"run.6c64d792a2af48fdb0d72bf86b7f6881\",\"request_id\":\"req.fixture.widget.keepalive\",\"status\":\"accepted\",\"event_url\":\"/v1/widget-generations/run.6c64d792a2af48fdb0d72bf86b7f6881/events\",\"status_url\":\"/v1/widget-generations/run.6c64d792a2af48fdb0d72bf86b7f6881\",\"artifact\":null,\"error\":null,\"usage\":{\"provider\":null,\"model\":null,\"input_tokens\":0,\"output_tokens\":0,\"reasoning_tokens\":null,\"estimated_cost_usd\":0.0,\"model_calls\":null}}"
+      },
+      "stream_response": {
+        "status": 200,
+        "content_type": "text/event-stream; charset=utf-8",
+        "body": ":\n\nid:\nevent:\n\nid: 0\nevent: started\ndata: {\"contract_version\":\"1.0\",\"event\":\"started\",\"request_id\":\"req.fixture.widget.keepalive\",\"run_id\":\"run.6c64d792a2af48fdb0d72bf86b7f6881\",\"sequence\":0,\"stage\":\"accepted\",\"detail\":null,\"artifact\":null,\"error\":null}\n\n: keep-alive\n\n: keep-alive\n\nid: 1\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.widget.keepalive\",\"run_id\":\"run.6c64d792a2af48fdb0d72bf86b7f6881\",\"sequence\":1,\"stage\":\"authoring\",\"detail\":null,\"artifact\":null,\"error\":null}\n\nid: 2\nevent: surface\ndata: {\"contract_version\":\"1.0\",\"event\":\"surface\",\"request_id\":\"req.fixture.widget.keepalive\",\"run_id\":\"run.6c64d792a2af48fdb0d72bf86b7f6881\",\"sequence\":2,\"stage\":\"validated\",\"detail\":null,\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.7f4f0a90d7.0\",\"request_id\":\"req.fixture.widget.keepalive\",\"run_id\":\"run.6c64d792a2af48fdb0d72bf86b7f6881\",\"surface_id\":\"widget.surface.7f4f0a90d7\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.7f4f0a90d7\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\",\"stat_04\",\"stat_05\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_04\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v1\"},\"label\":\"p95_ms\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_05\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v2\"},\"label\":\"uptime_pct\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\",\"v1\":128,\"v2\":99.98},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\nid: 3\nevent: completed\ndata: {\"contract_version\":\"1.0\",\"event\":\"completed\",\"request_id\":\"req.fixture.widget.keepalive\",\"run_id\":\"run.6c64d792a2af48fdb0d72bf86b7f6881\",\"sequence\":3,\"stage\":\"completed\",\"detail\":null,\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.7f4f0a90d7.0\",\"request_id\":\"req.fixture.widget.keepalive\",\"run_id\":\"run.6c64d792a2af48fdb0d72bf86b7f6881\",\"surface_id\":\"widget.surface.7f4f0a90d7\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.7f4f0a90d7\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\",\"stat_04\",\"stat_05\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_04\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v1\"},\"label\":\"p95_ms\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_05\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v2\"},\"label\":\"uptime_pct\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\",\"v1\":128,\"v2\":99.98},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\n"
+      },
+      "expect": {
+        "request_id": "req.fixture.widget.keepalive",
+        "run_id": "run.6c64d792a2af48fdb0d72bf86b7f6881",
+        "event_names": [
+          "started",
+          "progress",
+          "surface",
+          "completed"
+        ],
+        "sequences": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "terminal_event": "completed",
+        "artifact_id": "artifact.widget.surface.7f4f0a90d7.0"
+      },
+      "exceptions": {}
+    },
+    "widget_resume_last_event_id": {
+      "product": "widget",
+      "about": "Widget SSE stream cut off after sequence 0 (`started`), then resumed with `Last-Event-ID: 0` using the real server replay.",
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req.fixture.widget.normal",
+        "question": "Summarize the current service health.",
+        "actions": {
+          "allowed": [],
+          "required": []
+        },
+        "locale": "en",
+        "footprint": "narrow",
+        "state": "success",
+        "chrome": {
+          "frame": "card",
+          "section_dividers": "subtle",
+          "item_dividers": "inset"
+        },
+        "render_target": {
+          "protocol": "a2ui",
+          "protocol_version": "1.0",
+          "catalog": {
+            "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "version": "1.0.0"
+          },
+          "capabilities": []
+        },
+        "answer": "All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.",
+        "data": {
+          "status": "healthy",
+          "p95_ms": 128,
+          "uptime_pct": 99.98
+        }
+      },
+      "create_response": {
+        "status": 202,
+        "content_type": "application/json",
+        "body": "{\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"request_id\":\"req.fixture.widget.normal\",\"status\":\"accepted\",\"event_url\":\"/v1/widget-generations/run.31226200ec6b460d8e9def9c47319948/events\",\"status_url\":\"/v1/widget-generations/run.31226200ec6b460d8e9def9c47319948\",\"artifact\":null,\"error\":null,\"usage\":{\"provider\":null,\"model\":null,\"input_tokens\":0,\"output_tokens\":0,\"reasoning_tokens\":null,\"estimated_cost_usd\":0.0,\"model_calls\":null}}"
+      },
+      "first_attempt_response": {
+        "status": 200,
+        "content_type": "text/event-stream; charset=utf-8",
+        "body": "id: 0\nevent: started\ndata: {\"contract_version\":\"1.0\",\"event\":\"started\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"sequence\":0,\"stage\":\"accepted\",\"detail\":null,\"artifact\":null,\"error\":null}\n\n"
+      },
+      "resume_header": {
+        "Last-Event-ID": "0"
+      },
+      "resume_response": {
+        "status": 200,
+        "content_type": "text/event-stream; charset=utf-8",
+        "body": "id: 1\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"sequence\":1,\"stage\":\"authoring\",\"detail\":null,\"artifact\":null,\"error\":null}\n\nid: 2\nevent: surface\ndata: {\"contract_version\":\"1.0\",\"event\":\"surface\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"sequence\":2,\"stage\":\"validated\",\"detail\":null,\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.7f4f0a90d7.0\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"surface_id\":\"widget.surface.7f4f0a90d7\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.7f4f0a90d7\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\",\"stat_04\",\"stat_05\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_04\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v1\"},\"label\":\"p95_ms\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_05\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v2\"},\"label\":\"uptime_pct\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\",\"v1\":128,\"v2\":99.98},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\nid: 3\nevent: completed\ndata: {\"contract_version\":\"1.0\",\"event\":\"completed\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"sequence\":3,\"stage\":\"completed\",\"detail\":null,\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.7f4f0a90d7.0\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"surface_id\":\"widget.surface.7f4f0a90d7\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.7f4f0a90d7\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\",\"stat_04\",\"stat_05\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_04\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v1\"},\"label\":\"p95_ms\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_05\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v2\"},\"label\":\"uptime_pct\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\",\"v1\":128,\"v2\":99.98},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\n"
+      },
+      "expect": {
+        "request_id": "req.fixture.widget.normal",
+        "run_id": "run.31226200ec6b460d8e9def9c47319948",
+        "event_names": [
+          "started",
+          "progress",
+          "surface",
+          "completed"
+        ],
+        "sequences": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "resumed_sequences": [
+          1,
+          2,
+          3
+        ],
+        "terminal_event": "completed"
+      },
+      "exceptions": {
+        "studio_web": "Studio Web reads a single same-connection POST stream without Last-Event-ID reconnection; an early EOF on first_attempt_response returns kind='stream_ended'.",
+        "ios_studio": "iOS StudioReportClient reads a single POST stream without Last-Event-ID reconnection; an early EOF on first_attempt_response throws StudioReportError.incomplete.",
+        "android_studio": "Android StudioReportClient reads a single POST stream without Last-Event-ID reconnection; an early EOF on first_attempt_response throws StudioReportError.Incomplete."
+      }
+    },
+    "report_resume_last_event_id": {
+      "product": "report",
+      "about": "Report SSE stream cut off after sequence 0 (`started`), then resumed with `Last-Event-ID: 0` using the real server replay.",
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req.fixture.report.normal",
+        "question": "How did each channel perform yesterday?",
+        "locale": "en",
+        "data": [
+          {
+            "tool": "get_channel_metrics",
+            "arguments": {
+              "date": "2026-10-11"
+            },
+            "result": {
+              "channels": [
+                {
+                  "channel": "Search",
+                  "spend": 12000,
+                  "leads": 340
+                },
+                {
+                  "channel": "Social",
+                  "spend": 8000,
+                  "leads": 210
+                }
+              ]
+            }
+          },
+          {
+            "tool": "get_campaigns",
+            "arguments": {
+              "date": "2026-10-11"
+            },
+            "result": [
+              {
+                "id": "c-autumn",
+                "name": "Autumn launch",
+                "conversions": 120
+              }
+            ]
+          }
+        ]
+      },
+      "create_response": {
+        "status": 202,
+        "content_type": "application/json",
+        "body": "{\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"request_id\":\"req.fixture.report.normal\",\"status\":\"accepted\",\"event_url\":\"/v1/report-generations/run.9e7e0e8ba4444f3b8a0fb8b93a423886/events\",\"status_url\":\"/v1/report-generations/run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"report\":null,\"answer\":null,\"error\":null,\"usage\":{\"provider\":null,\"model\":null,\"input_tokens\":0,\"output_tokens\":0,\"reasoning_tokens\":null,\"estimated_cost_usd\":0.0,\"model_calls\":null}}"
+      },
+      "first_attempt_response": {
+        "status": 200,
+        "content_type": "text/event-stream; charset=utf-8",
+        "body": "id: 0\nevent: started\ndata: {\"contract_version\":\"1.0\",\"event\":\"started\",\"request_id\":\"req.fixture.report.normal\",\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"sequence\":0,\"stage\":\"accepted\",\"detail\":null,\"error\":null,\"report\":null,\"answer\":null,\"sections_written\":null}\n\n"
+      },
+      "resume_header": {
+        "Last-Event-ID": "0"
+      },
+      "resume_response": {
+        "status": 200,
+        "content_type": "text/event-stream; charset=utf-8",
+        "body": "id: 1\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.report.normal\",\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"sequence\":1,\"stage\":\"authoring\",\"detail\":null,\"error\":null,\"report\":null,\"answer\":null,\"sections_written\":null}\n\nid: 2\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.report.normal\",\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"sequence\":2,\"stage\":\"streaming\",\"detail\":\"1 section written; not checked as a whole yet.\",\"error\":null,\"report\":{\"format_version\":\"0\",\"report_id\":\"report.partial.d525ffa202fadec3\",\"title\":\"Offline draft: How did each channel perform yesterday?\",\"question\":\"How did each channel perform yesterday?\",\"data\":{\"input_id\":\"report-input.d525ffa202fadec3\"},\"sources\":[],\"issues\":[],\"sections\":[{\"id\":\"answer\",\"title\":\"Answer\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_02\"}}],\"provenance\":{\"method\":\"offline_compile\",\"compiler\":\"compile_widget_surface\",\"compiler_version\":\"0.1.5\",\"model_run\":null,\"note\":\"Partial: 1 section written so far, not yet checked as a whole. Not a finished report.\"},\"body\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.3cb9a0b607.0\",\"request_id\":\"report.partial.d525ffa202fadec3\",\"run_id\":\"compile.widget.surface.3cb9a0b607\",\"surface_id\":\"widget.surface.3cb9a0b607\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.3cb9a0b607\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Offline draft: How did each channel perform yesterday?\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_wide\",\"footprint\":\"wide\",\"widgetState\":\"success\",\"frame\":\"none\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_02\",\"text_03\"]},{\"id\":\"title_02\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Answer\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"title\":\"Offline draft: How did each channel perform yesterday?\",\"views\":{}},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}}},\"answer\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"sections_written\":1}\n\nid: 3\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.report.normal\",\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"sequence\":3,\"stage\":\"streaming\",\"detail\":\"2 sections written; not checked as a whole yet.\",\"error\":null,\"report\":{\"format_version\":\"0\",\"report_id\":\"report.partial.d525ffa202fadec3\",\"title\":\"Offline draft: How did each channel perform yesterday?\",\"question\":\"How did each channel perform yesterday?\",\"data\":{\"input_id\":\"report-input.d525ffa202fadec3\"},\"sources\":[],\"issues\":[],\"sections\":[{\"id\":\"answer\",\"title\":\"Answer\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_02\"}},{\"id\":\"key-values\",\"title\":\"Key values\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_05\"}}],\"provenance\":{\"method\":\"offline_compile\",\"compiler\":\"compile_widget_surface\",\"compiler_version\":\"0.1.5\",\"model_run\":null,\"note\":\"Partial: 2 sections written so far, not yet checked as a whole. Not a finished report.\"},\"body\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.3cb9a0b607.0\",\"request_id\":\"report.partial.d525ffa202fadec3\",\"run_id\":\"compile.widget.surface.3cb9a0b607\",\"surface_id\":\"widget.surface.3cb9a0b607\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.3cb9a0b607\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Offline draft: How did each channel perform yesterday?\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_wide\",\"footprint\":\"wide\",\"widgetState\":\"success\",\"frame\":\"none\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\",\"column_04\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_02\",\"text_03\"]},{\"id\":\"title_02\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Answer\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"column_04\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_05\",\"metric_group_06\"]},{\"id\":\"title_05\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Key values\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"metric_group_06\",\"items\":{\"path\":\"/data/views/s2_1/items\"},\"component\":\"MetricStrip_MetricRow\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"title\":\"Offline draft: How did each channel perform yesterday?\",\"views\":{\"s2_1\":{\"items\":[{\"id\":\"s2_1-1\",\"label\":\"conversions\",\"value\":120}]}}},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}}},\"answer\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"sections_written\":2}\n\nid: 4\nevent: surface\ndata: {\"contract_version\":\"1.0\",\"event\":\"surface\",\"request_id\":\"req.fixture.report.normal\",\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"sequence\":4,\"stage\":\"validated\",\"detail\":null,\"error\":null,\"report\":{\"format_version\":\"0\",\"report_id\":\"report.af52f5fb292f6252\",\"title\":\"Offline draft: How did each channel perform yesterday?\",\"question\":\"How did each channel perform yesterday?\",\"data\":{\"input_id\":\"report-input.d525ffa202fadec3\"},\"sources\":[],\"issues\":[],\"sections\":[{\"id\":\"answer\",\"title\":\"Answer\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_02\"}},{\"id\":\"key-values\",\"title\":\"Key values\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_05\"}},{\"id\":\"records\",\"title\":\"Records\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_08\"}}],\"provenance\":{\"method\":\"offline_compile\",\"compiler\":\"compile_widget_surface\",\"compiler_version\":\"0.1.5\",\"model_run\":null,\"note\":\"Offline template: the Host's answer or a note that no model read the data, then headline values and records read from the data. No model was called.\"},\"body\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.3cb9a0b607.0\",\"request_id\":\"report.af52f5fb292f6252\",\"run_id\":\"compile.widget.surface.3cb9a0b607\",\"surface_id\":\"widget.surface.3cb9a0b607\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.3cb9a0b607\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Offline draft: How did each channel perform yesterday?\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_wide\",\"footprint\":\"wide\",\"widgetState\":\"success\",\"frame\":\"none\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\",\"column_04\",\"column_07\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_02\",\"text_03\"]},{\"id\":\"title_02\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Answer\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"column_04\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_05\",\"metric_group_06\"]},{\"id\":\"title_05\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Key values\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"metric_group_06\",\"items\":{\"path\":\"/data/views/s2_1/items\"},\"component\":\"MetricStrip_MetricRow\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"column_07\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_08\",\"comparison_09\"]},{\"id\":\"title_08\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Records\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"comparison_09\",\"items\":{\"path\":\"/data/views/s3_1/rows\"},\"component\":\"ComparisonTable_Default\",\"columns\":{\"path\":\"/data/views/s3_1/columns\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"title\":\"Offline draft: How did each channel perform yesterday?\",\"views\":{\"s2_1\":{\"items\":[{\"id\":\"s2_1-1\",\"label\":\"conversions\",\"value\":120}]},\"s3_1\":{\"columns\":[{\"label\":\"spend\"},{\"label\":\"leads\"}],\"rows\":[{\"label\":\"Search\",\"cells\":[{\"value\":12000},{\"value\":340}]},{\"label\":\"Social\",\"cells\":[{\"value\":8000},{\"value\":210}]}]}}},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}}},\"answer\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"sections_written\":3}\n\nid: 5\nevent: completed\ndata: {\"contract_version\":\"1.0\",\"event\":\"completed\",\"request_id\":\"req.fixture.report.normal\",\"run_id\":\"run.9e7e0e8ba4444f3b8a0fb8b93a423886\",\"sequence\":5,\"stage\":\"completed\",\"detail\":null,\"error\":null,\"report\":{\"format_version\":\"0\",\"report_id\":\"report.af52f5fb292f6252\",\"title\":\"Offline draft: How did each channel perform yesterday?\",\"question\":\"How did each channel perform yesterday?\",\"data\":{\"input_id\":\"report-input.d525ffa202fadec3\"},\"sources\":[],\"issues\":[],\"sections\":[{\"id\":\"answer\",\"title\":\"Answer\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_02\"}},{\"id\":\"key-values\",\"title\":\"Key values\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_05\"}},{\"id\":\"records\",\"title\":\"Records\",\"target\":{\"surface_id\":\"widget.surface.3cb9a0b607\",\"component_id\":\"title_08\"}}],\"provenance\":{\"method\":\"offline_compile\",\"compiler\":\"compile_widget_surface\",\"compiler_version\":\"0.1.5\",\"model_run\":null,\"note\":\"Offline template: the Host's answer or a note that no model read the data, then headline values and records read from the data. No model was called.\"},\"body\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.3cb9a0b607.0\",\"request_id\":\"report.af52f5fb292f6252\",\"run_id\":\"compile.widget.surface.3cb9a0b607\",\"surface_id\":\"widget.surface.3cb9a0b607\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.3cb9a0b607\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Offline draft: How did each channel perform yesterday?\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_wide\",\"footprint\":\"wide\",\"widgetState\":\"success\",\"frame\":\"none\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\",\"column_04\",\"column_07\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_02\",\"text_03\"]},{\"id\":\"title_02\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Answer\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"column_04\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_05\",\"metric_group_06\"]},{\"id\":\"title_05\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Key values\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"metric_group_06\",\"items\":{\"path\":\"/data/views/s2_1/items\"},\"component\":\"MetricStrip_MetricRow\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"column_07\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"sm\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"title_08\",\"comparison_09\"]},{\"id\":\"title_08\",\"component\":\"LPText_Default\",\"role\":\"title\",\"text\":\"Records\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"comparison_09\",\"items\":{\"path\":\"/data/views/s3_1/rows\"},\"component\":\"ComparisonTable_Default\",\"columns\":{\"path\":\"/data/views/s3_1/columns\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"title\":\"Offline draft: How did each channel perform yesterday?\",\"views\":{\"s2_1\":{\"items\":[{\"id\":\"s2_1-1\",\"label\":\"conversions\",\"value\":120}]},\"s3_1\":{\"columns\":[{\"label\":\"spend\"},{\"label\":\"leads\"}],\"rows\":[{\"label\":\"Search\",\"cells\":[{\"value\":12000},{\"value\":340}]},{\"label\":\"Social\",\"cells\":[{\"value\":8000},{\"value\":210}]}]}}},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}}},\"answer\":\"No model read the data for this draft, so it draws no conclusion and says nothing about causes. The sections below show values from the data as the Host sent them.\",\"sections_written\":3}\n\n"
+      },
+      "expect": {
+        "request_id": "req.fixture.report.normal",
+        "run_id": "run.9e7e0e8ba4444f3b8a0fb8b93a423886",
+        "event_names": [
+          "started",
+          "progress",
+          "progress",
+          "progress",
+          "surface",
+          "completed"
+        ],
+        "sequences": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "resumed_sequences": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "terminal_event": "completed"
+      },
+      "exceptions": {
+        "typescript_sdk": "TypeScript SDK has no Report client.",
+        "studio_web": "Studio Web reads a single same-connection POST stream without Last-Event-ID reconnection; an early EOF on first_attempt_response returns kind='stream_ended'.",
+        "ios_studio": "iOS StudioReportClient reads a single POST stream without Last-Event-ID reconnection; an early EOF on first_attempt_response throws StudioReportError.incomplete.",
+        "android_studio": "Android StudioReportClient reads a single POST stream without Last-Event-ID reconnection; an early EOF on first_attempt_response throws StudioReportError.Incomplete."
+      }
+    },
+    "widget_cancelled": {
+      "product": "widget",
+      "about": "Widget run cancelled via POST {status_url}/cancel, yielding `started` then `cancelled`.",
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req.fixture.widget.cancelled",
+        "question": "Summarize the current service health.",
+        "actions": {
+          "allowed": [],
+          "required": []
+        },
+        "locale": "en",
+        "footprint": "narrow",
+        "state": "success",
+        "chrome": {
+          "frame": "card",
+          "section_dividers": "subtle",
+          "item_dividers": "inset"
+        },
+        "render_target": {
+          "protocol": "a2ui",
+          "protocol_version": "1.0",
+          "catalog": {
+            "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "version": "1.0.0"
+          },
+          "capabilities": []
+        },
+        "answer": "All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.",
+        "data": {
+          "status": "healthy",
+          "p95_ms": 128,
+          "uptime_pct": 99.98
+        }
+      },
+      "create_response": {
+        "status": 202,
+        "content_type": "application/json",
+        "body": "{\"run_id\":\"run.109a877e4a8a4b299b8d9ffb95f1d648\",\"request_id\":\"req.fixture.widget.cancelled\",\"status\":\"accepted\",\"event_url\":\"/v1/widget-generations/run.109a877e4a8a4b299b8d9ffb95f1d648/events\",\"status_url\":\"/v1/widget-generations/run.109a877e4a8a4b299b8d9ffb95f1d648\",\"artifact\":null,\"error\":null,\"usage\":{\"provider\":null,\"model\":null,\"input_tokens\":0,\"output_tokens\":0,\"reasoning_tokens\":null,\"estimated_cost_usd\":0.0,\"model_calls\":null}}"
+      },
+      "cancel_response": {
+        "status": 200,
+        "content_type": "application/json",
+        "body": "{\"run_id\":\"run.109a877e4a8a4b299b8d9ffb95f1d648\",\"status\":\"running\"}"
+      },
+      "stream_response": {
+        "status": 200,
+        "content_type": "text/event-stream; charset=utf-8",
+        "body": "id: 0\nevent: started\ndata: {\"contract_version\":\"1.0\",\"event\":\"started\",\"request_id\":\"req.fixture.widget.cancelled\",\"run_id\":\"run.109a877e4a8a4b299b8d9ffb95f1d648\",\"sequence\":0,\"stage\":\"accepted\",\"detail\":null,\"artifact\":null,\"error\":null}\n\nid: 1\nevent: cancelled\ndata: {\"contract_version\":\"1.0\",\"event\":\"cancelled\",\"request_id\":\"req.fixture.widget.cancelled\",\"run_id\":\"run.109a877e4a8a4b299b8d9ffb95f1d648\",\"sequence\":1,\"stage\":\"cancelled\",\"detail\":\"Cancelled by caller.\",\"artifact\":null,\"error\":null}\n\n"
+      },
+      "expect": {
+        "request_id": "req.fixture.widget.cancelled",
+        "run_id": "run.109a877e4a8a4b299b8d9ffb95f1d648",
+        "event_names": [
+          "started",
+          "cancelled"
+        ],
+        "sequences": [
+          0,
+          1
+        ],
+        "terminal_event": "cancelled",
+        "detail": "Cancelled by caller."
+      },
+      "exceptions": {
+        "studio_web": "Handles the terminal `cancelled` SSE event (kind='cancelled'), and cancels in-flight runs by aborting the POST fetch rather than calling POST /cancel.",
+        "ios_studio": "Maps terminal `cancelled` SSE event to StudioReportError.failed, and cancels in-flight runs by cancelling the URLSession task rather than calling POST /cancel.",
+        "android_studio": "Maps terminal `cancelled` SSE event to StudioReportError.Failed, and cancels in-flight runs by cancelling the OkHttp call rather than calling POST /cancel."
+      }
+    },
+    "report_cancelled": {
+      "product": "report",
+      "about": "Report run cancelled via POST {status_url}/cancel, yielding `started` then `cancelled`.",
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req.fixture.report.cancelled",
+        "question": "How did each channel perform yesterday?",
+        "locale": "en",
+        "data": [
+          {
+            "tool": "get_channel_metrics",
+            "arguments": {
+              "date": "2026-10-11"
+            },
+            "result": {
+              "channels": [
+                {
+                  "channel": "Search",
+                  "spend": 12000,
+                  "leads": 340
+                },
+                {
+                  "channel": "Social",
+                  "spend": 8000,
+                  "leads": 210
+                }
+              ]
+            }
+          },
+          {
+            "tool": "get_campaigns",
+            "arguments": {
+              "date": "2026-10-11"
+            },
+            "result": [
+              {
+                "id": "c-autumn",
+                "name": "Autumn launch",
+                "conversions": 120
+              }
+            ]
+          }
+        ]
+      },
+      "create_response": {
+        "status": 202,
+        "content_type": "application/json",
+        "body": "{\"run_id\":\"run.9171f2c0f37746ec9ebcbbf7b3e44663\",\"request_id\":\"req.fixture.report.cancelled\",\"status\":\"accepted\",\"event_url\":\"/v1/report-generations/run.9171f2c0f37746ec9ebcbbf7b3e44663/events\",\"status_url\":\"/v1/report-generations/run.9171f2c0f37746ec9ebcbbf7b3e44663\",\"report\":null,\"answer\":null,\"error\":null,\"usage\":{\"provider\":null,\"model\":null,\"input_tokens\":0,\"output_tokens\":0,\"reasoning_tokens\":null,\"estimated_cost_usd\":0.0,\"model_calls\":null}}"
+      },
+      "cancel_response": {
+        "status": 200,
+        "content_type": "application/json",
+        "body": "{\"run_id\":\"run.9171f2c0f37746ec9ebcbbf7b3e44663\",\"status\":\"running\"}"
+      },
+      "stream_response": {
+        "status": 200,
+        "content_type": "text/event-stream; charset=utf-8",
+        "body": "id: 0\nevent: started\ndata: {\"contract_version\":\"1.0\",\"event\":\"started\",\"request_id\":\"req.fixture.report.cancelled\",\"run_id\":\"run.9171f2c0f37746ec9ebcbbf7b3e44663\",\"sequence\":0,\"stage\":\"accepted\",\"detail\":null,\"error\":null,\"report\":null,\"answer\":null,\"sections_written\":null}\n\nid: 1\nevent: cancelled\ndata: {\"contract_version\":\"1.0\",\"event\":\"cancelled\",\"request_id\":\"req.fixture.report.cancelled\",\"run_id\":\"run.9171f2c0f37746ec9ebcbbf7b3e44663\",\"sequence\":1,\"stage\":\"cancelled\",\"detail\":\"Cancelled by caller.\",\"error\":null,\"report\":null,\"answer\":null,\"sections_written\":null}\n\n"
+      },
+      "expect": {
+        "request_id": "req.fixture.report.cancelled",
+        "run_id": "run.9171f2c0f37746ec9ebcbbf7b3e44663",
+        "event_names": [
+          "started",
+          "cancelled"
+        ],
+        "sequences": [
+          0,
+          1
+        ],
+        "terminal_event": "cancelled",
+        "detail": "Cancelled by caller."
+      },
+      "exceptions": {
+        "typescript_sdk": "TypeScript SDK has no Report client.",
+        "studio_web": "Handles the terminal `cancelled` SSE event (kind='cancelled'), and cancels in-flight runs by aborting the POST fetch rather than calling POST /cancel.",
+        "ios_studio": "Maps terminal `cancelled` SSE event to StudioReportError.failed, and cancels in-flight runs by cancelling the URLSession task rather than calling POST /cancel.",
+        "android_studio": "Maps terminal `cancelled` SSE event to StudioReportError.Failed, and cancels in-flight runs by cancelling the OkHttp call rather than calling POST /cancel."
+      }
+    },
+    "widget_idempotency_replay": {
+      "product": "widget",
+      "about": "Two POST /v1/widget-generations calls with the same Idempotency-Key return the same 202 run_id and event_url.",
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req.fixture.widget.normal",
+        "question": "Summarize the current service health.",
+        "actions": {
+          "allowed": [],
+          "required": []
+        },
+        "locale": "en",
+        "footprint": "narrow",
+        "state": "success",
+        "chrome": {
+          "frame": "card",
+          "section_dividers": "subtle",
+          "item_dividers": "inset"
+        },
+        "render_target": {
+          "protocol": "a2ui",
+          "protocol_version": "1.0",
+          "catalog": {
+            "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "version": "1.0.0"
+          },
+          "capabilities": []
+        },
+        "answer": "All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.",
+        "data": {
+          "status": "healthy",
+          "p95_ms": 128,
+          "uptime_pct": 99.98
+        }
+      },
+      "idempotency_key": "req.fixture.widget.normal",
+      "first_create_response": {
+        "status": 202,
+        "content_type": "application/json",
+        "body": "{\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"request_id\":\"req.fixture.widget.normal\",\"status\":\"accepted\",\"event_url\":\"/v1/widget-generations/run.31226200ec6b460d8e9def9c47319948/events\",\"status_url\":\"/v1/widget-generations/run.31226200ec6b460d8e9def9c47319948\",\"artifact\":null,\"error\":null,\"usage\":{\"provider\":null,\"model\":null,\"input_tokens\":0,\"output_tokens\":0,\"reasoning_tokens\":null,\"estimated_cost_usd\":0.0,\"model_calls\":null}}"
+      },
+      "replay_create_response": {
+        "status": 202,
+        "content_type": "application/json",
+        "body": "{\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"request_id\":\"req.fixture.widget.normal\",\"status\":\"running\",\"event_url\":\"/v1/widget-generations/run.31226200ec6b460d8e9def9c47319948/events\",\"status_url\":\"/v1/widget-generations/run.31226200ec6b460d8e9def9c47319948\",\"artifact\":null,\"error\":null,\"usage\":{\"provider\":null,\"model\":null,\"input_tokens\":0,\"output_tokens\":0,\"reasoning_tokens\":null,\"estimated_cost_usd\":0.0,\"model_calls\":null}}"
+      },
+      "stream_response": {
+        "status": 200,
+        "content_type": "text/event-stream; charset=utf-8",
+        "body": "id: 0\nevent: started\ndata: {\"contract_version\":\"1.0\",\"event\":\"started\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"sequence\":0,\"stage\":\"accepted\",\"detail\":null,\"artifact\":null,\"error\":null}\n\nid: 1\nevent: progress\ndata: {\"contract_version\":\"1.0\",\"event\":\"progress\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"sequence\":1,\"stage\":\"authoring\",\"detail\":null,\"artifact\":null,\"error\":null}\n\nid: 2\nevent: surface\ndata: {\"contract_version\":\"1.0\",\"event\":\"surface\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"sequence\":2,\"stage\":\"validated\",\"detail\":null,\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.7f4f0a90d7.0\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"surface_id\":\"widget.surface.7f4f0a90d7\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.7f4f0a90d7\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\",\"stat_04\",\"stat_05\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_04\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v1\"},\"label\":\"p95_ms\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_05\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v2\"},\"label\":\"uptime_pct\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\",\"v1\":128,\"v2\":99.98},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\nid: 3\nevent: completed\ndata: {\"contract_version\":\"1.0\",\"event\":\"completed\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"sequence\":3,\"stage\":\"completed\",\"detail\":null,\"artifact\":{\"contract_version\":\"1.0\",\"artifact_id\":\"artifact.widget.surface.7f4f0a90d7.0\",\"request_id\":\"req.fixture.widget.normal\",\"run_id\":\"run.31226200ec6b460d8e9def9c47319948\",\"surface_id\":\"widget.surface.7f4f0a90d7\",\"revision\":0,\"protocol\":{\"version\":\"v1.0\",\"schema\":\"agent_to_renderer\",\"schema_commit\":\"05437cb7283a5f6e09eec4c4cd627d3f88072e48\",\"media_type\":\"application/a2ui+json\"},\"catalog\":{\"id\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"version\":\"1.0.0\"},\"messages\":[{\"version\":\"v1.0\",\"createSurface\":{\"surfaceId\":\"widget.surface.7f4f0a90d7\",\"catalogId\":\"https://littlepress.ai/a2ui/v1_0/atlas-catalog.json\",\"sendDataModel\":true,\"metadata\":{\"extensions\":{\"littlepress\":{\"surfaceTitle\":\"Widget\",\"surfaceType\":\"chat_widget\",\"language\":\"en\",\"stylePack\":\"neutral\",\"mode\":\"system\",\"flowModel\":\"widget\",\"pageFormatPreset\":\"widget_narrow\",\"footprint\":\"narrow\",\"widgetState\":\"success\",\"frame\":\"card\",\"sectionDividers\":\"subtle\",\"itemDividers\":\"inset\"}}},\"components\":[{\"id\":\"root\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"column_01\"]},{\"id\":\"column_01\",\"component\":\"LPStack_Default\",\"axis\":\"vertical\",\"gap\":\"md\",\"align\":\"stretch\",\"justify\":\"start\",\"wrap\":false,\"children\":[\"text_02\",\"text_03\",\"stat_04\",\"stat_05\"]},{\"id\":\"text_02\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":\"All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"text_03\",\"component\":\"LPText_Default\",\"role\":\"body\",\"text\":{\"path\":\"/data/v0\"},\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_04\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v1\"},\"label\":\"p95_ms\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}},{\"id\":\"stat_05\",\"component\":\"LPStat_Default\",\"value\":{\"path\":\"/data/v2\"},\"label\":\"uptime_pct\",\"fallback\":{\"strategy\":\"replace_with_text\",\"text\":\"Content unavailable.\"}}],\"dataModel\":{\"data\":{\"v0\":\"healthy\",\"v1\":128,\"v2\":99.98},\"runtimeState\":{\"widgetState\":\"success\"},\"meta\":{\"benchmarkId\":null}}}}],\"source\":{\"id\":\"littlepress.generation-core\",\"version\":\"0.1.5\"},\"authoring\":{\"id\":\"littlepress.widget-lpml\",\"version\":\"0.1\"}},\"error\":null}\n\n"
+      },
+      "expect": {
+        "request_id": "req.fixture.widget.normal",
+        "run_id": "run.31226200ec6b460d8e9def9c47319948",
+        "event_url": "/v1/widget-generations/run.31226200ec6b460d8e9def9c47319948/events",
+        "terminal_event": "completed"
+      },
+      "exceptions": {
+        "typescript_sdk": "Sends Idempotency-Key == request.request_id and follows the replayed run_id when the caller repeats generate(request), but does not auto-retry POST create on transport errors (unlike Python SDK, which auto-retries POST create with the same Idempotency-Key).",
+        "studio_web": "Studio Web posts directly to the single-connection Playground relay without Prefer: respond-async or Idempotency-Key replay.",
+        "ios_studio": "iOS StudioReportClient posts directly to the single-connection Playground relay without Prefer: respond-async or Idempotency-Key replay.",
+        "android_studio": "Android StudioReportClient posts directly to the single-connection Playground relay without Prefer: respond-async or Idempotency-Key replay."
+      }
+    }
+  },
+  "http_errors": {
+    "unauthorized_401": {
+      "about": "Invalid Bearer credential refused with HTTP 401.",
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req.fixture.err.401",
+        "question": "Summarize the current service health.",
+        "actions": {
+          "allowed": [],
+          "required": []
+        },
+        "locale": "en",
+        "footprint": "narrow",
+        "state": "success",
+        "chrome": {
+          "frame": "card",
+          "section_dividers": "subtle",
+          "item_dividers": "inset"
+        },
+        "render_target": {
+          "protocol": "a2ui",
+          "protocol_version": "1.0",
+          "catalog": {
+            "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "version": "1.0.0"
+          },
+          "capabilities": []
+        },
+        "answer": "All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.",
+        "data": {
+          "status": "healthy",
+          "p95_ms": 128,
+          "uptime_pct": 99.98
+        }
+      },
+      "response": {
+        "status": 401,
+        "content_type": "application/json",
+        "body": "{\"error\":{\"code\":\"auth\",\"message\":\"Unknown token.\",\"retryable\":false,\"retry_after_ms\":null,\"details\":[{\"code\":\"invalid_credential\",\"path\":\"/header/Authorization\",\"message\":\"Unknown token.\"}]}}"
+      },
+      "expect": {
+        "status": 401,
+        "error_code": "auth",
+        "retryable": false,
+        "detail_code": "invalid_credential",
+        "detail_path": "/header/Authorization"
+      },
+      "exceptions": {
+        "ios_studio": "Surfaces StudioReportError.http(401) without parsing error.details.",
+        "android_studio": "Surfaces StudioReportError.Http(401) without parsing error.details."
+      }
+    },
+    "idempotency_conflict_409": {
+      "about": "Reusing an Idempotency-Key with a different request body refused with HTTP 409.",
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req.fixture.widget.normal",
+        "question": "A completely different question reusing the same key.",
+        "actions": {
+          "allowed": [],
+          "required": []
+        },
+        "locale": "en",
+        "footprint": "narrow",
+        "state": "success",
+        "chrome": {
+          "frame": "card",
+          "section_dividers": "subtle",
+          "item_dividers": "inset"
+        },
+        "render_target": {
+          "protocol": "a2ui",
+          "protocol_version": "1.0",
+          "catalog": {
+            "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "version": "1.0.0"
+          },
+          "capabilities": []
+        },
+        "answer": "All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.",
+        "data": {
+          "status": "healthy",
+          "p95_ms": 128,
+          "uptime_pct": 99.98
+        }
+      },
+      "response": {
+        "status": 409,
+        "content_type": "application/json",
+        "body": "{\"error\":{\"code\":\"validation\",\"message\":\"Idempotency-Key does not match the stored request identity, partial_ui value or engine.\",\"retryable\":false,\"retry_after_ms\":null,\"details\":[{\"code\":\"idempotency_conflict\",\"path\":\"/header/Idempotency-Key\",\"message\":\"Idempotency-Key does not match the stored request identity, partial_ui value or engine.\"}]}}"
+      },
+      "expect": {
+        "status": 409,
+        "error_code": "validation",
+        "retryable": false,
+        "detail_code": "idempotency_conflict",
+        "detail_path": "/header/Idempotency-Key"
+      },
+      "exceptions": {
+        "ios_studio": "Surfaces StudioReportError.http(409) without parsing error.details.",
+        "android_studio": "Surfaces StudioReportError.Http(409) without parsing error.details."
+      }
+    },
+    "missing_material_422": {
+      "about": "Request with neither answer nor data refused with HTTP 422 missing_material.",
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req.fixture.err.422",
+        "question": "Summarize the current service health.",
+        "actions": {
+          "allowed": [],
+          "required": []
+        },
+        "locale": "en",
+        "footprint": "narrow",
+        "state": "success",
+        "chrome": {
+          "frame": "card",
+          "section_dividers": "subtle",
+          "item_dividers": "inset"
+        },
+        "render_target": {
+          "protocol": "a2ui",
+          "protocol_version": "1.0",
+          "catalog": {
+            "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "version": "1.0.0"
+          },
+          "capabilities": []
+        }
+      },
+      "response": {
+        "status": 422,
+        "content_type": "application/json",
+        "body": "{\"error\":{\"code\":\"validation\",\"message\":\"The request does not match the contract; see details.\",\"retryable\":false,\"retry_after_ms\":null,\"details\":[{\"code\":\"missing_material\",\"path\":\"\",\"message\":\"answer or data must contain material\"}]}}"
+      },
+      "expect": {
+        "status": 422,
+        "error_code": "validation",
+        "retryable": false,
+        "detail_code": "missing_material",
+        "detail_path": ""
+      },
+      "exceptions": {
+        "python_sdk": "CloudGenerator.generate validates GenerateRequest locally before sending, so client-side missing material is refused before HTTP; the recorded 422 body is exercised when the server refuses a valid request with HTTP 422.",
+        "typescript_sdk": "CloudGenerator.generate validates GenerateRequest locally before sending, so client-side missing material is refused before HTTP; the recorded 422 body is exercised when the server refuses a valid request with HTTP 422.",
+        "ios_studio": "Surfaces StudioReportError.http(422) without parsing error.details.",
+        "android_studio": "Surfaces StudioReportError.Http(422) without parsing error.details."
+      }
+    },
+    "engine_not_configured_501": {
+      "about": "Live generation on a deployment with no configured model refused with HTTP 501.",
+      "request": {
+        "contract_version": "1.0",
+        "request_id": "req.fixture.err.501",
+        "question": "Summarize the current service health.",
+        "actions": {
+          "allowed": [],
+          "required": []
+        },
+        "locale": "en",
+        "footprint": "narrow",
+        "state": "success",
+        "chrome": {
+          "frame": "card",
+          "section_dividers": "subtle",
+          "item_dividers": "inset"
+        },
+        "render_target": {
+          "protocol": "a2ui",
+          "protocol_version": "1.0",
+          "catalog": {
+            "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "version": "1.0.0"
+          },
+          "capabilities": []
+        },
+        "answer": "All regions are healthy. API p95 latency is 128 ms with 99.98% uptime.",
+        "data": {
+          "status": "healthy",
+          "p95_ms": 128,
+          "uptime_pct": 99.98
+        }
+      },
+      "response": {
+        "status": 501,
+        "content_type": "application/json",
+        "body": "{\"error\":{\"code\":\"unsupported\",\"message\":\"No default model is configured for this product, so engine=live cannot run. Choose a model, use engine=offline, or ask the operator to configure a default.\",\"retryable\":false,\"retry_after_ms\":null,\"details\":[{\"code\":\"engine_not_configured\",\"path\":\"/query/engine\",\"message\":\"No default model is configured for this product, so engine=live cannot run. Choose a model, use engine=offline, or ask the operator to configure a default.\"}]}}"
+      },
+      "expect": {
+        "status": 501,
+        "error_code": "unsupported",
+        "retryable": false,
+        "detail_code": "engine_not_configured",
+        "detail_path": "/query/engine"
+      },
+      "exceptions": {
+        "ios_studio": "Surfaces StudioReportError.http(501) without parsing error.details.",
+        "android_studio": "Surfaces StudioReportError.Http(501) without parsing error.details."
+      }
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "id": "M10",
+  "componentType": "layout",
+  "ref": "Grid density rule: <=2 columns with text, 3 columns for image-only grids",
+  "desc": "把子组件排成网格，显示多列。屏幕太窄时会自动减少列数。含有文字的内容最多用 2 列，只有图片的内容可以用 3 列。用来展示图片九宫格或双列权益卡。",
+  "descEn": "Arranges child components in a grid of multiple columns. Automatically drops to fewer columns if the screen is too narrow. Use at most 2 columns for text content, or 3 for images only. Use it for photo grids or two-column benefit cards.",
+  "bindings": "cols(1|2|3|4) · items[] · itemSpans[]?",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "totals",
+          "component": "LPGrid_Default",
+          "columns": 2,
+          "gap": "sm",
+          "minItemWidth": "medium",
+          "children": [
+            "orders",
+            "revenue"
+          ]
+        },
+        {
+          "id": "orders",
+          "component": "LPStat_Default",
+          "value": {
+            "path": "/orders"
+          },
+          "label": "Orders"
+        },
+        {
+          "id": "revenue",
+          "component": "LPStat_Default",
+          "value": {
+            "path": "/revenue"
+          },
+          "label": "Revenue"
+        }
+      ],
+      "data": {
+        "orders": 128,
+        "revenue": "$4,210"
+      }
+    },
+    "props": {
+      "columns": {
+        "zh": "最多几列（1–4）。宽度不够时会自动减少。有文字的内容最多用 2 列，纯图片或短数字才用 3–4 列。",
+        "en": "The most columns to use (1–4); fewer are used when space runs out. Use at most 2 for content with text, and 3–4 only for images or short figures."
+      },
+      "gap": {
+        "zh": "格子之间的间距：`xs` 6、`sm` 10、`md` 16、`lg` 24（像素或 pt）。",
+        "en": "The space between cells: `xs` 6, `sm` 10, `md` 16, `lg` 24 (pixels or points)."
+      },
+      "minItemWidth": {
+        "zh": "每格最少多宽：`compact` 80、`medium` 160、`wide` 240（像素或 pt）。放不下这么宽时少排一列。",
+        "en": "The narrowest a cell may get: `compact` 80, `medium` 160, `wide` 240 (pixels or points). A column is dropped when cells would get narrower."
+      },
+      "children": {
+        "zh": "格子里的内容，按顺序从左到右、从上到下排，写子组件 id。",
+        "en": "The cell contents, filled left to right then top to bottom, as child component ids."
+      },
+      "itemSpans": {
+        "zh": "可选，和 `children` 一一对应：第 i 项给第 i 个格子设跨列数 `columns` 与跨行数 `rows`（各 1–4，默认 1）。跨列数超过当前实际列数时按实际列数算，所以窄屏上跨列的格子会变成整行。格子按 CSS Grid 的自动排布从左到右、从上到下放，跨行格子旁边的格子依次填进它右侧的空位。",
+        "en": "Optional, one entry per child in `children` order: entry i sets how many columns (`columns`) and rows (`rows`) child i spans, each 1–4, default 1. A span wider than the columns in use is cut to them, so on a narrow screen a spanning cell becomes a full row. Cells are placed as CSS Grid auto-placement does, left to right then top to bottom; the cells after a row-spanning cell fill the space beside it."
+      }
+    },
+    "limits": [
+      {
+        "zh": "Compose 和 SwiftUI 会把最小宽度再放宽到能完整放下格子里的 LPStat 数字，所以含大数字的网格可能比 `columns` 少一列。",
+        "en": "Compose and SwiftUI widen the minimum further so an LPStat number in a cell fits whole, so a grid of large numbers may use one column fewer than `columns`."
+      },
+      {
+        "zh": "三端用同一套排布规则（`ui-foundation/surface/contracts/fixtures/renderer/grid-flow-layout.json`）：一行的高度取不跨行格子里最高的那个，跨行格子比它跨过的几行加起来还高时，多出的高度平均分给这几行；同一行的格子拉伸到同样高。读屏顺序始终按 `children` 的顺序。",
+        "en": "All three renderers place cells by one rule (`ui-foundation/surface/contracts/fixtures/renderer/grid-flow-layout.json`): a row is as tall as its tallest cell that spans no rows; a row-spanning cell taller than the rows it spans adds the difference to them in equal shares; cells in a row stretch to the same height. Screen readers always read the cells in `children` order."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "纯图 3 列",
+      "titleEn": "Images only, 3 columns",
+      "htmlFile": "foundation-guidance/examples/M10-0-html.html"
+    }
+  ]
+}

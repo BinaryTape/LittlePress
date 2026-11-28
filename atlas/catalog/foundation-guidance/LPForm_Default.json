@@ -1,0 +1,100 @@
+{
+  "id": "M27",
+  "componentType": "controls",
+  "desc": "一个表单容器，收集用户输入，检查必填字段，然后向 Host 提交动作。用在报名表单、订阅表单等需要用户填写多个字段的场景。",
+  "descEn": "A form container that gathers user input, checks required fields, and submits an action to the Host. Use it for registration forms, subscription forms and any scenario where users fill in multiple fields.",
+  "bindings": "children reference fields; submitAction binds only Host-allowed payloads.",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "signup",
+          "component": "LPForm_Default",
+          "title": "Get the weekly brief",
+          "children": [
+            "signup_email"
+          ],
+          "submitLabel": "Subscribe",
+          "submitAction": {
+            "event": {
+              "name": "subscribe",
+              "context": {
+                "email": {
+                  "path": "/data/email"
+                }
+              }
+            }
+          },
+          "disabled": false
+        },
+        {
+          "id": "signup_email",
+          "component": "LPInputField_Default",
+          "fieldId": "email",
+          "value": {
+            "path": "/data/email"
+          },
+          "valuePath": "/data/email",
+          "inputType": "email",
+          "validation": "email",
+          "required": true,
+          "label": "Email"
+        }
+      ],
+      "data": {
+        "data": {
+          "email": ""
+        }
+      }
+    },
+    "props": {
+      "children": {
+        "zh": "表单里的字段和说明，按顺序竖着排，写子组件 id。提交按钮自动画在最后。",
+        "en": "The fields and notes in the form, stacked in order, as child component ids. The submit button is drawn after them automatically."
+      },
+      "submitAction": {
+        "zh": "点提交时交给 Host 的事件。要提交的值放在 `event.context` 里，用绑定指向各字段的 `valuePath`。",
+        "en": "The event handed to the Host on submit. Put the values to send in `event.context`, as bindings to each field's `valuePath`."
+      },
+      "submitLabel": {
+        "zh": "提交按钮上的文字，写成动作，比如「订阅」。",
+        "en": "The submit button text, phrased as an action such as \"Subscribe\"."
+      },
+      "title": {
+        "zh": "表单上方的标题，屏幕阅读器会当作标题读。不写就不显示。",
+        "en": "A title above the form, read as a heading by screen readers. Nothing is drawn when it is absent."
+      },
+      "disabled": {
+        "zh": "`true` 时不能提交，表单里的所有字段也一起锁住。",
+        "en": "When `true` the form cannot be submitted, and every field in it is locked too."
+      },
+      "progress": {
+        "zh": "`true` 时在字段上方实时显示必填项完成数，如「必填 2/5」。只数没被隐藏、没被禁用的必填字段；勾选框勾上才算完成。",
+        "en": "When `true` the form shows how many required fields are done above its fields, such as \"Required 2/5\". Only required fields that are shown and not disabled count; a checkbox counts once it is checked."
+      }
+    },
+    "limits": [
+      {
+        "zh": "点提交时，三个平台用同一套规则检查所有显示着、没被禁用的字段：不合格就不提交，把焦点移到第一个出错的字段（需要时先切到它所在的标签页），并在出错的字段下面显示提示。用户没改过的字段在第一次提交被拦下前不显示提示；Web 上改过的字段边输入边显示。必填项没填完时，提交按钮仍可点，只是画得淡一些，读屏会说还剩几项必填。Host 始终要自己再校验。",
+        "en": "On submit all three platforms check every shown, enabled field with the same rules: a failing form is held back, focus moves to the first failing field (switching to its tab if needed), and each failing field shows its message. A field the user has not changed shows no message before the first held-back submit; on Web a changed field shows its message as you type. While required fields are left the submit button stays usable but is drawn muted, and screen readers hear how many required fields are left. The Host must always validate again."
+      },
+      {
+        "zh": "Host 处理提交时，Web 显示「Submitting…」并锁住表单；Host 报失败时显示「Submission failed. Try again.」，已填的内容保留。",
+        "en": "While the Host handles a submit, Web shows \"Submitting…\" and locks the form; if the Host reports a failure it shows \"Submission failed. Try again.\" and keeps what was entered."
+      },
+      {
+        "zh": "表单里不能再放表单：Widget 编译会报错；Web 遇到时只画里层的字段，不画里层的提交按钮。同一张表单里字段的 `fieldId` 和 `valuePath` 都不能重复。",
+        "en": "A form cannot contain another form: the Widget compiler rejects it, and Web draws only the inner form's fields without its submit button. Within one form, every field's `fieldId` and `valuePath` must be unique."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "表单",
+      "titleEn": "Form",
+      "note": "静态外观示例；实际输入、校验与提交请使用 Playground 的 Workshop registration preset。",
+      "noteEn": "A static appearance example; for real input, validation and submission, use the Playground's Workshop registration preset.",
+      "htmlFile": "foundation-guidance/examples/M27-0-html.html"
+    }
+  ]
+}

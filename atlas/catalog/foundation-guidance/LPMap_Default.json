@@ -1,0 +1,90 @@
+{
+  "id": "M40",
+  "componentType": "layout",
+  "desc": "展示一组带经纬度坐标的地点（可选按天分组、按序号连线与宿主提供的 https 链接）。三端默认渲染同一份可读的地点列表，可选接入宿主提供的地图适配器；适配器缺席、加载失败、离线或回答流式输出期间均稳定停留在可读列表，不绑定任何地图服务或 API Key。",
+  "descEn": "Displays a list of places with latitude/longitude coordinates (optionally grouped by day, ordered for route connection, and linked via Host-supplied HTTPS URLs). All three platforms render the same readable place list by default and accept an optional Host map adapter; missing/failed adapters, offline mode, and streaming answers stay on the readable list without binding any map vendor or API key.",
+  "bindings": "places · title? · caption? · connectRoute? · streaming?",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "trip_map",
+          "component": "LPMap_Default",
+          "title": "Kyoto 2-day route",
+          "places": {
+            "path": "/data/places"
+          },
+          "connectRoute": true
+        }
+      ],
+      "data": {
+        "data": {
+          "places": [
+            {
+              "id": "fushimi",
+              "name": "Fushimi Inari Taisha",
+              "lat": 34.9671,
+              "lng": 135.7727,
+              "address": "68 Fukakusa Yabunouchicho, Fushimi Ward",
+              "day": 1,
+              "order": 1,
+              "url": "https://inari.example.com/"
+            },
+            {
+              "id": "kiyomizu",
+              "name": "Kiyomizu-dera",
+              "lat": 34.9949,
+              "lng": 135.785,
+              "address": "1-294 Kiyomizu, Higashiyama Ward",
+              "day": 1,
+              "order": 2
+            }
+          ]
+        }
+      }
+    },
+    "props": {
+      "places": {
+        "zh": "指向 /data/ 地点数组的路径或内联数组（1–50 条）。每项需含唯一稳定的 id、name 与有限经纬度 lat（[-90, 90]）/ lng（[-180, 180]），可选 address、day、order 与宿主提供的 https url。",
+        "en": "A /data/ JSON Pointer to a place list (or inline array) of 1–50 places. Each place requires a unique stable id, name, and finite lat ([-90, 90]) / lng ([-180, 180]), with optional address, day, order, and Host-supplied HTTPS url."
+      },
+      "title": {
+        "zh": "可选标题。",
+        "en": "Optional heading for the map block."
+      },
+      "caption": {
+        "zh": "可选底部说明。",
+        "en": "Optional footer caption."
+      },
+      "connectRoute": {
+        "zh": "当存在 order 时是否建议宿主地图适配器按序号连线。",
+        "en": "Whether a Host map adapter should connect ordered stops with a route line."
+      },
+      "streaming": {
+        "zh": "流式输出期间为 true，渲染器不挂载宿主地图适配器，待回答结束后再挂载与对焦。",
+        "en": "True while streaming; renderers defer mounting any Host map adapter until the answer completes."
+      }
+    },
+    "limits": [
+      {
+        "zh": "单块最多 50 个地点，id 必须唯一且稳定；空列表、重复 id 或越界坐标在编译期降级并报诊断。",
+        "en": "At most 50 places per block with unique stable ids; empty lists, duplicate ids, or out-of-range coordinates degrade at compile time with a diagnostic."
+      },
+      {
+        "zh": "仅当宿主提供合法 https url 时显示“打开”操作，渲染器不根据经纬度自行拼接地图外链。",
+        "en": "The Open action appears only when the Host supplies a valid HTTPS url; renderers never synthesize map URLs from coordinates."
+      },
+      {
+        "zh": "流式输出、离线、适配器缺席或适配器加载失败时均展示默认地点列表。",
+        "en": "Streaming, offline state, absent adapter, or adapter load failure always falls back to the readable place list."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "按天分组的地点列表",
+      "titleEn": "Day-grouped place list",
+      "htmlFile": "foundation-guidance/examples/M40-0-html.html"
+    }
+  ]
+}

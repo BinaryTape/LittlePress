@@ -1,0 +1,209 @@
+---
+title: "Display reports"
+description: "The three ways to get a result, how to show a report section by section, and how to draw it on Web, iOS, and Android."
+---
+
+<Callout title="Three execution modes & web rendering">
+The Report API supports synchronous, streaming (`partial_ui=true`), and asynchronous execution modes. Its `report.body` payload is a standard A2UI message stream that renders on the web using the `@littlepress/renderer-web` package included in the deployment bundle.
+</Callout>
+
+## Three modes [#modes]
+
+| Mode | How to use it | Best for |
+| --- | --- | --- |
+| Synchronous | The default. Send one POST and wait: it returns `200` and the full result when generation finishes. After 300 seconds it returns `202` instead, and you handle it as async from there | A first integration, background scheduled jobs |
+| Streaming | Add the `Accept: text/event-stream` header and `?partial_ui=true`. Each section is shown as soon as it's written | A user waiting on the page |
+| Asynchronous | Add the `Prefer: respond-async` header. It returns `202` and a `run_id` right away; then check the status or subscribe to the event stream | Very long jobs, or when you need to be able to cancel |
+
+A report usually takes tens of seconds to a few minutes. When a user is waiting, use streaming.
+
+All three modes are called from your server, so the API key never reaches the browser. If the browser needs to show progress, your server forwards the events to it.
+
+## Streaming: show each section as it's written [#streaming]
+
+The `Idempotency-Key` here is different from the quickstart's. A key is tied to its request, including `?partial_ui=true`; reusing the quickstart's key for this request would return `409`.
+
+```bash tab="curl" tab-group="language"
+curl -N "$LITTLEPRESS_BASE_URL/v1/report-generations?partial_ui=true" \
+  -H "Authorization: Bearer $LITTLEPRESS_API_KEY" \
+  -H "Idempotency-Key: weekly-2026-09-27-stream" \
+  -H "Accept: text/event-stream" \
+  -H "Content-Type: application/json" \
+  -d @request.json
+```
+
+```ts tab="TypeScript"
+// Streams one report and returns when it finishes, fails, is cancelled, or the stream breaks.
+async function streamReport(body: { request_id: string }) {
+  const idempotencyKey = `${body.request_id}-stream`;
+  let response: Response;
+  try {
+    response = await fetch(`${process.env.LITTLEPRESS_BASE_URL}/v1/report-generations?partial_ui=true`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.LITTLEPRESS_API_KEY}`,
+        "Idempotency-Key": idempotencyKey,
+        Accept: "text/event-stream",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    // No response came back, so you can't tell whether the generation started. There's no run_id to resume: send the same request with the same key again
+    return showInterrupted({ runId: null, lastEventId: null, idempotencyKey });
+  }
+  if (!response.ok) {
+    // The request itself was rejected (for example 401 or 422), so there is no stream to read
+    const { error } = await response.json();
+    return showError(error);
+  }
+
+  let runId = "";
+  let lastEventId = "";
+  let ended = false;                          // set by completed, failed or cancelled
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    let chunk;
+    try {
+      chunk = await reader.read();
+    } catch {
+      // The connection broke mid-read (for example the network changed): same as an early end
+      break;
+    }
+    if (chunk.done) break;
+    buffer += chunk.value;
+    let end;
+    while ((end = buffer.indexOf("\n\n")) >= 0) {
+      const lines = buffer.slice(0, end).split("\n");
+      buffer = buffer.slice(end + 2);
+      const id = lines.find((line) => line.startsWith("id: "));
+      if (id) lastEventId = id.slice(4);
+      const data = lines.find((line) => line.startsWith("data: "));
+      if (!data) continue;                    // heartbeat line ": keep-alive"
+      const event = JSON.parse(data.slice(6));
+      if (event.event === "started") runId = event.run_id;
+      if (event.event === "progress" && event.report) showDraft(event.report);
+      if ((event.event === "surface" || event.event === "completed") && event.report) {
+        showReport(event.report, event.answer);
+      }
+      if (event.event === "completed") ended = true;
+      if (event.event === "failed" || event.event === "cancelled") {
+        ended = true;
+        showError(event.error);               // keep the last finished report on screen, not the draft
+      }
+    }
+  }
+  // No final event: the connection broke, and the generation keeps running.
+  // With a runId, resume with GET /v1/report-generations/{runId}/events and the header Last-Event-ID: lastEventId.
+  // Without one (not even `started` arrived), send the same request with the same key again.
+  if (!ended) showInterrupted({ runId: runId || null, lastEventId: lastEventId || null, idempotencyKey });
+}
+```
+
+The events arrive in this order:
+
+```text title="Event stream"
+id: 1
+event: started
+data: {"event":"started","run_id":"run.7c2e…","sequence":1,"stage":"accepted",…}
+
+id: 2
+event: progress
+data: {"event":"progress","sequence":2,"stage":"streaming","detail":"2 sections written; not checked as a whole yet.","sections_written":2,"report":{…first two sections and the current issues…},"answer":"…",…}
+
+id: 3
+event: surface
+data: {"event":"surface","sequence":3,"stage":"validated","report":{…full report and final issues…},"answer":"…",…}
+
+id: 4
+event: completed
+data: {"event":"completed","sequence":4,"stage":"completed",…}
+```
+
+Keep these in mind when you display them:
+
+- The report in `progress` is a draft with only the sections that are finished, plus the `issues` found so far. Each time you receive one, replace the whole displayed report with it, "Needs review" included. Sections already on screen won't jump around.
+- The total number of sections isn't known in advance. `sections_written` only says how many are finished, so show progress as "2 sections written", not "2 of 5".
+- The `answer` in a draft is temporary. Use the one in `surface`.
+- When you receive `failed` or `cancelled`, the draft doesn't count as a finished report. If the user saw a successful report earlier, keep showing that one. Don't overwrite it with the draft.
+- If the request itself is rejected (for example `401`), there's no stream: read the JSON error instead.
+- If the connection breaks before `completed`, `failed` or `cancelled` (the stream ends early, or reading it throws a network error), the generation keeps running. Tell the reader, and resume with `GET /v1/report-generations/{run_id}/events` and the `Last-Event-ID` header set to the last `id` you received. The `run_id` is in the first `started` event.
+- If `fetch` itself fails, or not even `started` arrived, you have no `run_id` to resume from. Send the same request body again with the same `Idempotency-Key`: if the generation had already started, you get that same generation back. It isn't generated a second time.
+
+Live intermediate events for an active run are held in process memory (up to 128 events per run); opening `event_url` after a run finishes may replay only the terminal event, and after a restart the run is gone. A successful `completed` carries the full `report` and `answer`; replace the displayed report from it, or recover with `GET /v1/report-generations/{run_id}`. Do not depend on receiving `surface` or replaying every partial section.
+
+## Display on the web [#web]
+
+```tsx title="React"
+import { useRef } from "react";
+import { A2uiSurface, type A2uiSurfaceHandle } from "@littlepress/renderer-web/react";
+import { readA2uiSurfaceState } from "@littlepress/renderer-web";
+import "@littlepress/renderer-web/styles.css";
+
+export function Report({ report }) {
+  const surface = useRef<A2uiSurfaceHandle>(null);
+  const state = readA2uiSurfaceState(report.body);
+  if (!state) return null;
+  return (
+    <article>
+      <h1>{report.title}</h1>
+      {report.issues.length > 0 && (
+        <aside>
+          <strong>Needs review</strong>
+          <ul>{report.issues.map((issue, i) => <li key={i}>{issue.message}</li>)}</ul>
+        </aside>
+      )}
+      <nav>
+        {report.sections.map((section) => (
+          <button key={section.id} onClick={() => surface.current?.locateComponent(section.target.component_id)}>
+            {section.title}
+          </button>
+        ))}
+      </nav>
+      <A2uiSurface ref={surface} state={state} layout="flow" />
+      {report.sources?.length > 0 && (
+        <footer>
+          <strong>Sources: </strong>
+          {report.sources.map((s) => `${s.label}${s.mock ? " (sample data)" : ""}`).join(", ")}
+        </footer>
+      )}
+    </article>
+  );
+}
+```
+
+- You show `report.title` as the page title; the report body doesn't repeat it.
+- Show `report.issues` near the title. They're part of what the reader needs to know; don't show the body without them.
+- `report.sections` is the table of contents, and `locateComponent` scrolls to that section.
+- `report.sources` is the list of data sources you passed in the request (when supplied); render it in your host chrome or footer, since `report.body` does not duplicate it automatically.
+- Drafts and finished reports use the same component. Just swap in the new `report`.
+
+Install the tarball built from the LittlePress repository (the deployment bundle includes it too): `npm install ./littlepress-renderer-web-1.0.0.tgz react react-dom`. The one `@littlepress/renderer-web` package includes the complete runtime, React renderer, and stylesheet.
+
+## Display on iOS and Android [#native]
+
+Use `LittlePressReportPage` to display a `ReportDocument` in a Compose or
+SwiftUI app. Both SDKs render the report's title, review issues, contents,
+and A2UI body. Build the SDK for your platform from the repository sources.
+
+## Cancel [#cancel]
+
+Disconnecting doesn't cancel the generation, so the underlying model call continues. To stop it, call:
+
+```bash title="curl"
+curl -X POST "$LITTLEPRESS_BASE_URL/v1/report-generations/run.7c2e…/cancel" \
+  -H "Authorization: Bearer $LITTLEPRESS_API_KEY"
+```
+
+Cancel asks the generation to stop at the next step. A model call that's already running isn't interrupted and runs to completion on the provider. If the cancel arrives during the first call, the automatic fix isn't sent.
+
+The exception is a stream with `partial_ui=true`: the connection to the model is closed when its next piece arrives. The provider still bills that call, but its final token count is unknown, so `usage` can underreport tokens and estimated cost. `usage.model_calls` still counts it.
+
+A synchronous call doesn't give you a `run_id` until it ends, so you can't cancel it. If you need to cancel, use streaming or async.
+
+## Store results yourself [#store]
+
+LittlePress keeps results only for a while and forgets them on restart (see [How long runs are kept](../reference/api.mdx#retention)), and it doesn't keep a report library. Once you get `report`, save it in your own database, `issues` included. To show it again later, use the saved `report.body` and `report.issues` directly. You don't need to call LittlePress again.
+
+When the data changes and you need an updated report, generate a new one. The judgments in a report depend on the data at the time. If you swapped in new numbers but kept the old text, the conclusions might no longer be right.

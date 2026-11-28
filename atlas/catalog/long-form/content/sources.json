@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "atlas-owner-sources-v2",
+  "components": [
+    "PageHero_ArticleHeader.json",
+    "LedeParagraph_EditorialLede.json",
+    "BodySection_NumberedSection.json",
+    "PullQuote_QuoteWall.json",
+    "MediaGallery_MediaGallery.json",
+    "BenefitList_TermDeck.json",
+    "LPListRow_ChapterTimeline.json",
+    "InsightCard_Default.json",
+    "TranscriptExcerpt_Default.json",
+    "InsightChart_RadarInsightChart.json",
+    "PageHero_StoryCover.json",
+    "CtaBlock_StoryEndCard.json",
+    "CtaBlock_ShareCta.json",
+    "BodySection_BodyProse.json",
+    "PullQuote_PullQuote.json",
+    "EditorialImage_FeatureImage.json"
+  ]
+}

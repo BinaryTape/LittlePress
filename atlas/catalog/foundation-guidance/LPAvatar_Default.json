@@ -1,0 +1,64 @@
+{
+  "id": "M16",
+  "componentType": "content",
+  "ref": "Editorial pastel-tinted monogram avatar",
+  "desc": "显示一个人的头像。如果有照片就用照片，没有的话就用名字的首字做成字母头像。用在评论区或文章作者署名这样需要识别发言人的地方。",
+  "descEn": "Shows a person's avatar. If there is a photo, it displays the photo; otherwise it creates a monogram from the first character of their name. Use it in comment sections or author bylines to identify who is speaking.",
+  "bindings": "src? · name → monogram · group[]",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "author",
+          "component": "LPAvatar_Default",
+          "name": {
+            "path": "/author/name"
+          },
+          "media": {
+            "path": "/author/photo"
+          }
+        }
+      ],
+      "data": {
+        "author": {
+          "name": "Maya Chen",
+          "photo": {
+            "url": "https://images.example.com/maya-chen.jpg",
+            "alt": "Maya Chen"
+          }
+        }
+      }
+    },
+    "props": {
+      "name": {
+        "zh": "这个人的名字。没有照片时，首字会被绘制成字母头像；这个名字也会被屏幕阅读器读出。",
+        "en": "The person's name. Without a photo, the first character becomes a monogram; this name is also what screen readers announce."
+      },
+      "media": {
+        "zh": "头像的照片。可以写一个 URL 字符串，或者写包含 `url` 字段的对象。留空时就显示字母头像。",
+        "en": "The avatar photo. Write a URL string or an object with a `url` field. When left blank, a monogram is shown instead."
+      }
+    },
+    "limits": [
+      {
+        "zh": "所有平台都把头像绘制成 40 大小的圆形。没有其他尺寸选项，也不支持显示多个头像的组合。",
+        "en": "All platforms draw avatars as 40-point circles. There is no option for other sizes, and avatar groups are not supported."
+      },
+      {
+        "zh": "字母头像的背景颜色是固定的浅灰色，不会根据名字改变。",
+        "en": "Monogram backgrounds are always light grey. They do not change colour based on the name."
+      },
+      {
+        "zh": "Compose 和 SwiftUI 不下载照片。Host 必须先把照片下载下来，然后告诉渲染器去显示；否则显示占位符。Web 直接根据 URL 加载照片。",
+        "en": "Compose and SwiftUI do not download photos themselves. The Host must download the photo first and tell the renderer to show it; otherwise a placeholder appears. Web loads photos directly from the URL."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "monogram 组",
+      "titleEn": "Monogram set",
+      "htmlFile": "foundation-guidance/examples/M16-0-html.html"
+    }
+  ]
+}

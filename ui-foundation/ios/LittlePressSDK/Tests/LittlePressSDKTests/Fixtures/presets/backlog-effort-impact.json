@@ -1,0 +1,255 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.2bb90bdaa4fa0b987fff50c157b849841fc894292484b0fa3aa7e342fdef804c",
+  "request_id": "saved.request.2bb90bdaa4fa0b987fff50c157b849841fc894292484b0fa3aa7e342fdef804c",
+  "run_id": "saved.run.2bb90bdaa4fa0b987fff50c157b849841fc894292484b0fa3aa7e342fdef804c",
+  "surface_id": "widget.backlog-effort-impact.f5f22f57aa",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.backlog-effort-impact.f5f22f57aa",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Bulk export is the cheap one; SSO is the one customers keep asking for",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_02",
+              "row_03",
+              "text_06",
+              "chart_07",
+              "button_08"
+            ]
+          },
+          {
+            "id": "kicker_02",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "default",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "row_03",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "title_04",
+              "chip_05"
+            ]
+          },
+          {
+            "id": "title_04",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_05",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_06",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chart_07",
+            "items": {
+              "path": "/data/v4"
+            },
+            "component": "InsightChart_QuadrantMap",
+            "title": {
+              "path": "/data/v5"
+            },
+            "caption": {
+              "path": "/data/v6"
+            },
+            "accessibility": {
+              "label": {
+                "path": "/data/v5"
+              }
+            },
+            "labelField": "label",
+            "seriesFields": [
+              "effort",
+              "impact",
+              "accounts"
+            ],
+            "seriesLabels": [
+              "Effort",
+              "Impact",
+              "Accounts asking"
+            ],
+            "summary": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_08",
+            "component": "LPButton_Default",
+            "label": "Open the backlog",
+            "intent": "accent",
+            "trailingIcon": "arrow-right",
+            "tapAction": {
+              "event": {
+                "name": "backlog.open",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "backlog-effort-impact"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Product backlog · open requests",
+            "v1": "Bulk export is the cheap one; SSO is the one customers keep asking for",
+            "v2": "6 open requests",
+            "v3": "Effort is in story points and impact is the weighted customer score; the bubble is how many accounts asked for it.",
+            "v4": [
+              {
+                "accounts": 14,
+                "effort": 2,
+                "impact": 8,
+                "label": "Bulk export"
+              },
+              {
+                "accounts": 22,
+                "effort": 5,
+                "impact": 9,
+                "label": "SSO"
+              },
+              {
+                "accounts": 9,
+                "effort": 1,
+                "impact": 4,
+                "label": "Dark mode"
+              },
+              {
+                "accounts": 11,
+                "effort": 8,
+                "impact": 7,
+                "label": "Audit log"
+              },
+              {
+                "accounts": 17,
+                "effort": 6,
+                "impact": 5,
+                "label": "Webhooks"
+              },
+              {
+                "accounts": 7,
+                "effort": 3,
+                "impact": 3,
+                "label": "Mobile share"
+              }
+            ],
+            "v5": "Open requests by effort and impact",
+            "v6": "Estimates from the September grooming session · product backlog"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "backlog-effort-impact"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

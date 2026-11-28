@@ -1,0 +1,22 @@
+{
+  "name": "@littlepress/generation-math-typeset",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {"node": ">=24 <25"},
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "gate": "node scripts/gate.mjs"
+  },
+  "dependencies": {
+    "opentype.js": "2.0.0",
+    "ratex-wasm": "0.1.16"
+  },
+  "devDependencies": {
+    "katex": "0.19.1",
+    "playwright-core": "1.65.1",
+    "pngjs": "7.0.0"
+  }
+}

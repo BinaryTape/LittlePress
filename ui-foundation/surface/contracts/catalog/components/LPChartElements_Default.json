@@ -1,0 +1,64 @@
+{
+  "id": "M20",
+  "role": "foundation",
+  "name": "LPChartElements",
+  "cn": "图表基础元素",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "data_viz",
+  "baseCatalog": {
+    "name": "lp.chart-elements",
+    "wire_name": "LPChartElements_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "data-binding"
+    ],
+    "fallback": "replace_with_text"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

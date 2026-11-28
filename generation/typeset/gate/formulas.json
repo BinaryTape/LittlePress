@@ -1,0 +1,242 @@
+[
+  {
+    "id": "x2",
+    "set": "prototype",
+    "display": false,
+    "tex": "x^2"
+  },
+  {
+    "id": "euler",
+    "set": "prototype",
+    "display": false,
+    "tex": "e^{i\\pi}+1=0"
+  },
+  {
+    "id": "quadratic",
+    "set": "prototype",
+    "display": true,
+    "tex": "x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}"
+  },
+  {
+    "id": "sum",
+    "set": "prototype",
+    "display": false,
+    "tex": "\\sum_{i=1}^n i = \\frac{n(n+1)}{2}"
+  },
+  {
+    "id": "integral",
+    "set": "prototype",
+    "display": true,
+    "tex": "\\int_0^\\infty e^{-x^2}dx=\\frac{\\sqrt\\pi}{2}"
+  },
+  {
+    "id": "pmatrix",
+    "set": "prototype",
+    "display": true,
+    "tex": "A=\\begin{pmatrix}1&2&3\\\\4&5&6\\\\7&8&9\\end{pmatrix}"
+  },
+  {
+    "id": "aligned",
+    "set": "prototype",
+    "display": true,
+    "tex": "\\begin{aligned} f(x) &= (x+1)^2 \\\\ &= x^2+2x+1 \\end{aligned}"
+  },
+  {
+    "id": "leftright",
+    "set": "prototype",
+    "display": true,
+    "tex": "\\left(\\frac{a}{b}\\right)^{2}"
+  },
+  {
+    "id": "cases",
+    "set": "prototype",
+    "display": true,
+    "tex": "|x|=\\begin{cases} x & x\\ge 0\\\\ -x & x<0 \\end{cases}"
+  },
+  {
+    "id": "cjk",
+    "set": "prototype",
+    "display": false,
+    "tex": "\\text{面积} = \\pi r^2"
+  },
+  {
+    "id": "mathbb",
+    "set": "prototype",
+    "display": false,
+    "tex": "f:\\mathbb{R}\\to\\mathcal{F}"
+  },
+  {
+    "id": "cuberoot",
+    "set": "prototype",
+    "display": false,
+    "tex": "\\sqrt[3]{x+1}"
+  },
+  {
+    "id": "braces",
+    "set": "prototype",
+    "display": true,
+    "tex": "\\overbrace{a+\\cdots+a}^{n}\\cdot\\underbrace{b+\\cdots+b}_{m}"
+  },
+  {
+    "id": "broken",
+    "set": "prototype",
+    "display": true,
+    "tex": "\\frac{a"
+  },
+  {
+    "id": "bomb",
+    "set": "prototype",
+    "display": true,
+    "tex": "\\def\\a{aaaaaaaaaa}\\def\\b{\\a\\a\\a\\a\\a\\a\\a\\a\\a\\a}\\def\\c{\\b\\b\\b\\b\\b\\b\\b\\b\\b\\b}\\def\\d{\\c\\c\\c\\c\\c\\c\\c\\c\\c\\c}\\def\\e{\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d}\\e"
+  },
+  {
+    "id": "continued-fraction",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\frac{1}{1+\\frac{1}{1+\\frac{1}{x}}}"
+  },
+  {
+    "id": "binomial-theorem",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\sum_{k=0}^{n}\\binom{n}{k}x^k y^{n-k}=(x+y)^n"
+  },
+  {
+    "id": "green",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\iint_{D}\\left(\\frac{\\partial Q}{\\partial x}-\\frac{\\partial P}{\\partial y}\\right)\\,dA"
+  },
+  {
+    "id": "bmatrix",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\begin{bmatrix} a_{11} & \\cdots & a_{1n}\\\\ \\vdots & \\ddots & \\vdots\\\\ a_{m1} & \\cdots & a_{mn}\\end{bmatrix}"
+  },
+  {
+    "id": "maxwell-aligned",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\begin{aligned}\\nabla\\times\\mathbf{B}&=\\mu_0\\mathbf{J}+\\mu_0\\varepsilon_0\\frac{\\partial\\mathbf{E}}{\\partial t}\\\\ \\nabla\\cdot\\mathbf{B}&=0\\end{aligned}"
+  },
+  {
+    "id": "cases-sin",
+    "set": "fresh",
+    "display": true,
+    "tex": "f(x)=\\begin{cases}x^2\\sin\\frac{1}{x}, & x\\neq 0\\\\ 0, & x=0\\end{cases}"
+  },
+  {
+    "id": "accents",
+    "set": "fresh",
+    "display": false,
+    "tex": "\\hat{x}+\\bar{y}+\\tilde{z}+\\dot{a}+\\ddot{b}+\\vec{F}+\\widehat{ABC}"
+  },
+  {
+    "id": "limit-e",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\lim_{n\\to\\infty}\\left(1+\\frac{1}{n}\\right)^{n}=e"
+  },
+  {
+    "id": "operators",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\max_{x\\in X}\\min_{y\\in Y}\\sup_{n}\\inf_{m}\\operatorname{arg\\,min}_{\\theta}L(\\theta)"
+  },
+  {
+    "id": "greek",
+    "set": "fresh",
+    "display": false,
+    "tex": "\\alpha\\beta\\gamma\\delta\\epsilon\\zeta\\eta\\theta\\kappa\\lambda\\mu\\nu\\xi\\rho\\sigma\\tau\\phi\\chi\\psi\\omega\\Gamma\\Delta\\Theta\\Lambda\\Xi\\Pi\\Sigma\\Phi\\Psi\\Omega"
+  },
+  {
+    "id": "laplace-calligraphic",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\mathcal{L}\\{f\\}(s)=\\int_0^\\infty f(t)e^{-st}\\,dt"
+  },
+  {
+    "id": "blackboard",
+    "set": "fresh",
+    "display": false,
+    "tex": "\\mathbb{N}\\subset\\mathbb{Z}\\subset\\mathbb{Q}\\subset\\mathbb{R}\\subset\\mathbb{C}"
+  },
+  {
+    "id": "ams-symbols",
+    "set": "fresh",
+    "display": false,
+    "tex": "a\\leqslant b\\geqslant c,\\ A\\nsubseteq B,\\ \\therefore\\ \\mathfrak{g}\\cong\\mathfrak{h}\\ \\blacksquare"
+  },
+  {
+    "id": "big-delimiters",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\Bigg(\\bigg[\\Big\\{\\big\\langle x\\big\\rangle\\Big\\}\\bigg]\\Bigg)"
+  },
+  {
+    "id": "floor-ceil",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\left\\lfloor\\frac{n}{2}\\right\\rfloor+\\left\\lceil\\frac{n}{2}\\right\\rceil=n"
+  },
+  {
+    "id": "inline-descenders",
+    "set": "fresh",
+    "display": false,
+    "tex": "p(y\\mid g)=\\int q(y,\\phi)\\,d\\phi"
+  },
+  {
+    "id": "dirichlet-integral",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\int_{-\\infty}^{\\infty}\\frac{\\sin x}{x}\\,dx=\\pi"
+  },
+  {
+    "id": "oscillator",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\frac{\\mathrm{d}^2 y}{\\mathrm{d}x^2}+\\omega^2 y=0"
+  },
+  {
+    "id": "norm-sqrt",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\|\\mathbf{x}\\|_2=\\sqrt{\\sum_{i=1}^{n}x_i^2}"
+  },
+  {
+    "id": "cjk-text",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\text{利润率}=\\frac{\\text{利润}}{\\text{收入}}\\times 100\\%"
+  },
+  {
+    "id": "geometry",
+    "set": "fresh",
+    "display": false,
+    "tex": "\\overline{AB}\\parallel\\overline{CD},\\ \\angle ABC=90^\\circ"
+  },
+  {
+    "id": "arrow-label",
+    "set": "fresh",
+    "display": false,
+    "tex": "X_n\\xrightarrow{d}X"
+  },
+  {
+    "id": "stackrel-mod",
+    "set": "fresh",
+    "display": false,
+    "tex": "a\\stackrel{\\text{def}}{=}b\\pmod{m}"
+  },
+  {
+    "id": "vmatrix",
+    "set": "fresh",
+    "display": true,
+    "tex": "\\det(A-\\lambda I)=0,\\quad A=\\begin{vmatrix}2&1\\\\1&2\\end{vmatrix}"
+  },
+  {
+    "id": "cube-root",
+    "set": "fresh",
+    "display": false,
+    "tex": "\\sqrt[3]{8}=2"
+  }
+]

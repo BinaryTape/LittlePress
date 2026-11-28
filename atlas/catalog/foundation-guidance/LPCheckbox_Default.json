@@ -1,0 +1,76 @@
+{
+  "id": "M24",
+  "componentType": "controls",
+  "desc": "一个用户可以勾选或取消的复选框。用来让用户同意条款、启用某个选项，或在报名表单里选择参与。勾选框连接到表单数据，用户的选择会被收集和提交。",
+  "descEn": "A checkbox that users can tick or untick. Use it for agreements like terms and conditions, to enable options, or for choices in registration forms. The checkbox connects to form data so user selections are collected and submitted.",
+  "bindings": "valuePath binds boolean.",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "terms_check",
+          "component": "LPCheckbox_Default",
+          "fieldId": "acceptTerms",
+          "valuePath": "/data/acceptTerms",
+          "label": "I accept the booking terms",
+          "required": true,
+          "disabled": false
+        }
+      ],
+      "data": {
+        "data": {
+          "acceptTerms": false
+        }
+      }
+    },
+    "props": {
+      "fieldId": {
+        "zh": "这个字段的唯一标识符，同一张表单里不能有重复。Web 使用它作为 HTML `name` 属性，用户有输入变化时也会一起发送给 Host。",
+        "en": "A unique identifier for this field within the form. Web uses it as the HTML `name` attribute and includes it when sending input changes to the Host."
+      },
+      "valuePath": {
+        "zh": "这个值在数据中的位置，用 JSON Pointer 格式写，必须在 `/data/` 下面。用户改变选择后，新值（`true` 或 `false`）会被写回到这个位置。",
+        "en": "Where in the data this value lives, written as a JSON Pointer and must be under `/data/`. When the user changes the selection, the new value (`true` or `false`) is written back to this location."
+      },
+      "label": {
+        "zh": "复选框旁边显示的文字。这也是屏幕阅读器会读出来的名称。用户点击文字也可以切换勾选状态。",
+        "en": "The text shown next to the checkbox. This is also what screen readers announce. Users can click the text to toggle the checkbox."
+      },
+      "required": {
+        "zh": "是否必须勾选，例如同意条款时。设为必填时，标签后面会加一个红色星号；如果用户没有勾选就尝试提交，复选框会显示「This field is required.」的错误信息，Web 上总是显示，Compose 和 SwiftUI 上只在首次提交被拦截后显示。",
+        "en": "Whether the box must be ticked, such as for accepting terms. When required, a red asterisk appears after the label. If the user tries to submit without ticking it, the error message \"This field is required.\" appears; always on Web, and on Compose and SwiftUI after the first blocked submit."
+      },
+      "disabled": {
+        "zh": "设为 `true` 时无法修改：复选框变灰、无法获得焦点、屏幕阅读器会标记为禁用。当所在表单的 `disabled` 属性也设为 `true` 时，也会有同样的效果。",
+        "en": "When `true`, the checkbox cannot be changed: it appears dimmed, cannot take focus, and screen readers mark it as disabled. The same happens when the form's `disabled` property is also set to `true`."
+      },
+      "lineThrough": {
+        "zh": "可选；设为 `true` 且复选框被勾选时，标签文字会呈现删除线并弱化颜色，适合待办清单类选项。默认 `false`。",
+        "en": "Optional; when `true` and the checkbox is checked, the label renders with a strikethrough and muted color for checklist-style items. Defaults to `false`."
+      }
+    },
+    "limits": [
+      {
+        "zh": "在 SwiftUI 上，复选框被绘制成切换开关，而不是复选框。",
+        "en": "On SwiftUI, the checkbox is drawn as a switch, not a checkbox."
+      },
+      {
+        "zh": "无论在哪个平台，Host 收到提交的值后都必须再次验证。不要仅依赖前端的验证。",
+        "en": "On all platforms, the Host must validate the submitted value again. Do not rely only on frontend validation."
+      },
+      {
+        "zh": "如果 `valuePath` 不在 `/data/` 下面，Web 不会绘制这个控件，只显示一个内容缺失的提示；Compose 和 SwiftUI 上的可交互 Widget 会完全拒绝加载。",
+        "en": "If `valuePath` is not under `/data/`, Web does not draw the control and shows an empty-content message instead; interactive Widgets on Compose and SwiftUI refuse to load entirely."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "复选框样式",
+      "titleEn": "Checkbox appearance",
+      "note": "这个例子只展示外观。要看实际的用户输入、表单验证和提交行为，请在 Playground 中使用 Workshop registration preset。",
+      "noteEn": "This example shows the appearance only. To see real input, form validation and submission, try the Workshop registration preset in Playground.",
+      "htmlFile": "foundation-guidance/examples/M24-0-html.html"
+    }
+  ]
+}

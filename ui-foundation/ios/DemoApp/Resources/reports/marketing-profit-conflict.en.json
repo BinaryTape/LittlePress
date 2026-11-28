@@ -1,0 +1,621 @@
+{
+  "format_version": "0",
+  "title": "Contribution profit fell by SGD 600 as marketing spend doubled and paid ad refunds surged",
+  "question": "Sales went up, so why did contribution profit go down?",
+  "issues": [
+    {
+      "message": "Refund reasons and order-level marketing attribution are omitted in the source data, so why paid ad refunds tripled remains unverified."
+    }
+  ],
+  "sections": [
+    {
+      "id": "daily-performance",
+      "title": "Daily total breakdown",
+      "target": {
+        "surface_id": "widget.surface.f3d64ff794",
+        "component_id": "title_02"
+      }
+    },
+    {
+      "id": "channel-profitability",
+      "title": "Channel profitability and paid ads deficit",
+      "target": {
+        "surface_id": "widget.surface.f3d64ff794",
+        "component_id": "title_07"
+      }
+    },
+    {
+      "id": "refund-shares",
+      "title": "Channel refund and spend rates",
+      "target": {
+        "surface_id": "widget.surface.f3d64ff794",
+        "component_id": "title_13"
+      }
+    }
+  ],
+  "body": {
+    "contract_version": "1.0",
+    "artifact_id": "artifact.widget.surface.f3d64ff794.0",
+    "request_id": "report.9997420174908d10",
+    "run_id": "compile.widget.surface.f3d64ff794",
+    "surface_id": "widget.surface.f3d64ff794",
+    "revision": 0,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "widget.surface.f3d64ff794",
+          "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "sendDataModel": true,
+          "metadata": {
+            "extensions": {
+              "littlepress": {
+                "surfaceTitle": "Contribution profit fell by SGD 600 as marketing spend doubled and paid ad refunds surged",
+                "surfaceType": "chat_widget",
+                "language": "en",
+                "stylePack": "neutral",
+                "mode": "system",
+                "flowModel": "widget",
+                "pageFormatPreset": "widget_wide",
+                "footprint": "wide",
+                "widgetState": "success",
+                "frame": "none",
+                "sectionDividers": "subtle",
+                "itemDividers": "inset"
+              }
+            }
+          },
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "column_01",
+                "column_06",
+                "column_12"
+              ]
+            },
+            {
+              "id": "column_01",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "title_02",
+                "text_03",
+                "comparison_04",
+                "caption_05"
+              ]
+            },
+            {
+              "id": "title_02",
+              "component": "LPText_Default",
+              "role": "title",
+              "text": "Daily total breakdown",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "text_03",
+              "component": "LPText_Default",
+              "role": "body",
+              "text": "While sales before refunds rose by SGD 2,000 to SGD 12,000 on 2026-09-24, contribution profit declined by SGD 600 from SGD 3,000 to SGD 2,400. This drop was driven by a SGD 1,600 increase in marketing spend and a SGD 700 rise in refunds, which outpaced the revenue gains.",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "comparison_04",
+              "items": {
+                "path": "/data/views/s1_1/rows"
+              },
+              "component": "ComparisonTable_Default",
+              "columns": {
+                "path": "/data/views/s1_1/columns"
+              },
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "caption_05",
+              "component": "LPText_Default",
+              "role": "caption",
+              "text": "Source: Daily store totals. Contribution profit reflects net sales minus cost of goods and marketing spend; it leaves out staff, rent, and overhead costs.",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "column_06",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "title_07",
+                "text_08",
+                "text_09",
+                "comparison_10",
+                "caption_11"
+              ]
+            },
+            {
+              "id": "title_07",
+              "component": "LPText_Default",
+              "role": "title",
+              "text": "Channel profitability and paid ads deficit",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "text_08",
+              "component": "LPText_Default",
+              "role": "body",
+              "text": "The entire profit decline originated in Paid ads, where contribution dropped from positive SGD 300 to a loss of SGD 620. Organic and Affiliate channels both improved their contribution profit, generating SGD 2,320 and SGD 700 respectively.",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "text_09",
+              "component": "LPText_Default",
+              "role": "body",
+              "text": "For Paid ads, marketing spend doubled from SGD 1,600 to SGD 3,200 while refunds tripled from SGD 300 to SGD 900. Consequently, marketing spend consumed 65.3% of paid net sales on 2026-09-24 compared to 43.2% the previous day, turning the channel unprofitable.",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "comparison_10",
+              "items": {
+                "path": "/data/views/s2_1/rows"
+              },
+              "component": "ComparisonTable_Default",
+              "columns": {
+                "path": "/data/views/s2_1/columns"
+              },
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "caption_11",
+              "component": "LPText_Default",
+              "role": "caption",
+              "text": "Source: Mock shop orders, cost of goods, and marketing spend by channel.",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "column_12",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "title_13",
+                "text_14",
+                "comparison_15",
+                "caption_16"
+              ]
+            },
+            {
+              "id": "title_13",
+              "component": "LPText_Default",
+              "role": "title",
+              "text": "Channel refund and spend rates",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "text_14",
+              "component": "LPText_Default",
+              "role": "body",
+              "text": "The overall refund share doubled from 5.0% to 10.0% of total sales. In Paid ads, the refund rate rose by 8.0 percentage points, from 7.5% to 15.5%, whereas Affiliate remained flat at 5.0% and Organic rose slightly from 2.5% to 4.8%.",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "comparison_15",
+              "items": {
+                "path": "/data/views/s3_1/rows"
+              },
+              "component": "ComparisonTable_Default",
+              "columns": {
+                "path": "/data/views/s3_1/columns"
+              },
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "caption_16",
+              "component": "LPText_Default",
+              "role": "caption",
+              "text": "Source: Channel share metrics. Refund share is measured against channel sales before refunds; spend share is measured against channel net sales.",
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "title": "Contribution profit fell by SGD 600 as marketing spend doubled and paid ad refunds surged",
+              "views": {
+                "s1_1": {
+                  "columns": [
+                    {
+                      "label": "2026-09-23",
+                      "unit": "SGD"
+                    },
+                    {
+                      "label": "2026-09-24",
+                      "unit": "SGD"
+                    },
+                    {
+                      "label": "Change",
+                      "unit": "SGD"
+                    },
+                    {
+                      "label": "Change rate"
+                    }
+                  ],
+                  "rows": [
+                    {
+                      "label": "Sales before refunds",
+                      "cells": [
+                        {
+                          "value": 10000
+                        },
+                        {
+                          "value": 12000
+                        },
+                        {
+                          "value": "+2,000"
+                        },
+                        {
+                          "value": "+20.0%"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Refunds",
+                      "cells": [
+                        {
+                          "value": 500
+                        },
+                        {
+                          "value": 1200
+                        },
+                        {
+                          "value": "+700"
+                        },
+                        {
+                          "value": "+140.0%"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Net sales",
+                      "cells": [
+                        {
+                          "value": 9500
+                        },
+                        {
+                          "value": 10800
+                        },
+                        {
+                          "value": "+1,300"
+                        },
+                        {
+                          "value": "+13.7%"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Cost of goods",
+                      "cells": [
+                        {
+                          "value": 4500
+                        },
+                        {
+                          "value": 4800
+                        },
+                        {
+                          "value": "+300"
+                        },
+                        {
+                          "value": "+6.7%"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Marketing spend",
+                      "cells": [
+                        {
+                          "value": 2000
+                        },
+                        {
+                          "value": 3600
+                        },
+                        {
+                          "value": "+1,600"
+                        },
+                        {
+                          "value": "+80.0%"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Contribution profit",
+                      "cells": [
+                        {
+                          "value": 3000
+                        },
+                        {
+                          "value": 2400
+                        },
+                        {
+                          "value": "-600"
+                        },
+                        {
+                          "value": "-20.0%"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "s2_1": {
+                  "columns": [
+                    {
+                      "label": "Net sales",
+                      "unit": "SGD"
+                    },
+                    {
+                      "label": "Marketing spend",
+                      "unit": "SGD"
+                    },
+                    {
+                      "label": "Refunds",
+                      "unit": "SGD"
+                    },
+                    {
+                      "label": "Cost of goods",
+                      "unit": "SGD"
+                    },
+                    {
+                      "label": "Contribution",
+                      "unit": "SGD"
+                    }
+                  ],
+                  "rows": [
+                    {
+                      "label": "Organic",
+                      "cells": [
+                        {
+                          "value": 4000,
+                          "previous": 3900
+                        },
+                        {
+                          "value": 0,
+                          "previous": 0
+                        },
+                        {
+                          "value": 200,
+                          "previous": 100
+                        },
+                        {
+                          "value": 1680,
+                          "previous": 1800
+                        },
+                        {
+                          "value": 2320,
+                          "previous": 2100
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Paid ads",
+                      "cells": [
+                        {
+                          "value": 4900,
+                          "previous": 3700
+                        },
+                        {
+                          "value": 3200,
+                          "previous": 1600
+                        },
+                        {
+                          "value": 900,
+                          "previous": 300
+                        },
+                        {
+                          "value": 2320,
+                          "previous": 1800
+                        },
+                        {
+                          "value": -620,
+                          "previous": 300
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Affiliate",
+                      "cells": [
+                        {
+                          "value": 1900,
+                          "previous": 1900
+                        },
+                        {
+                          "value": 400,
+                          "previous": 400
+                        },
+                        {
+                          "value": 100,
+                          "previous": 100
+                        },
+                        {
+                          "value": 800,
+                          "previous": 900
+                        },
+                        {
+                          "value": 700,
+                          "previous": 600
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "s3_1": {
+                  "columns": [
+                    {
+                      "label": "Prior refund share",
+                      "unit": "%"
+                    },
+                    {
+                      "label": "Current refund share",
+                      "unit": "%"
+                    },
+                    {
+                      "label": "Prior spend/sales",
+                      "unit": "%"
+                    },
+                    {
+                      "label": "Current spend/sales",
+                      "unit": "%"
+                    }
+                  ],
+                  "rows": [
+                    {
+                      "label": "Organic",
+                      "cells": [
+                        {
+                          "value": 2.5
+                        },
+                        {
+                          "value": 4.8
+                        },
+                        {
+                          "value": 0
+                        },
+                        {
+                          "value": 0
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Paid ads",
+                      "cells": [
+                        {
+                          "value": 7.5
+                        },
+                        {
+                          "value": 15.5
+                        },
+                        {
+                          "value": 43.2
+                        },
+                        {
+                          "value": 65.3
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Affiliate",
+                      "cells": [
+                        {
+                          "value": 5
+                        },
+                        {
+                          "value": 5
+                        },
+                        {
+                          "value": 21.1
+                        },
+                        {
+                          "value": 21.1
+                        }
+                      ]
+                    },
+                    {
+                      "label": "All channels",
+                      "cells": [
+                        {
+                          "value": 5
+                        },
+                        {
+                          "value": 10
+                        },
+                        {
+                          "value": 21.1
+                        },
+                        {
+                          "value": 33.3
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "runtimeState": {
+              "widgetState": "success"
+            },
+            "meta": {
+              "benchmarkId": null
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.generation-core",
+      "version": "0.1.5"
+    },
+    "authoring": {
+      "id": "littlepress.widget-lpml",
+      "version": "0.1"
+    }
+  }
+}

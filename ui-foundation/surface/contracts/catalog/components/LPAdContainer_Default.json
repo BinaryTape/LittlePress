@@ -1,0 +1,61 @@
+{
+  "id": "M19",
+  "role": "foundation",
+  "name": "LPAdContainer",
+  "cn": "广告容器",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "card_group",
+  "events": "impression · offer_view · tap",
+  "baseCatalog": {
+    "name": "lp.ad-container",
+    "wire_name": "LPAdContainer_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "disclosureLabel": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "disclosureLabel",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "layout",
+      "disclosure"
+    ],
+    "fallback": "fail_surface"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

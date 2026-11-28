@@ -1,0 +1,233 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {},
+      "data": {},
+      "diagnostics": [
+        {
+          "code": "invalid_file_list_data",
+          "message": "line 1, column 1: <file-list> points at file-list data its component cannot draw; its text is shown instead (data)",
+          "path": "/answer"
+        }
+      ],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": []
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {
+      "files": [
+        {
+          "id": "f0",
+          "name": "file-0.txt"
+        },
+        {
+          "id": "f1",
+          "name": "file-1.txt"
+        },
+        {
+          "id": "f2",
+          "name": "file-2.txt"
+        },
+        {
+          "id": "f3",
+          "name": "file-3.txt"
+        },
+        {
+          "id": "f4",
+          "name": "file-4.txt"
+        },
+        {
+          "id": "f5",
+          "name": "file-5.txt"
+        },
+        {
+          "id": "f6",
+          "name": "file-6.txt"
+        },
+        {
+          "id": "f7",
+          "name": "file-7.txt"
+        },
+        {
+          "id": "f8",
+          "name": "file-8.txt"
+        },
+        {
+          "id": "f9",
+          "name": "file-9.txt"
+        },
+        {
+          "id": "f10",
+          "name": "file-10.txt"
+        },
+        {
+          "id": "f11",
+          "name": "file-11.txt"
+        },
+        {
+          "id": "f12",
+          "name": "file-12.txt"
+        },
+        {
+          "id": "f13",
+          "name": "file-13.txt"
+        },
+        {
+          "id": "f14",
+          "name": "file-14.txt"
+        },
+        {
+          "id": "f15",
+          "name": "file-15.txt"
+        },
+        {
+          "id": "f16",
+          "name": "file-16.txt"
+        },
+        {
+          "id": "f17",
+          "name": "file-17.txt"
+        },
+        {
+          "id": "f18",
+          "name": "file-18.txt"
+        },
+        {
+          "id": "f19",
+          "name": "file-19.txt"
+        },
+        {
+          "id": "f20",
+          "name": "file-20.txt"
+        },
+        {
+          "id": "f21",
+          "name": "file-21.txt"
+        },
+        {
+          "id": "f22",
+          "name": "file-22.txt"
+        },
+        {
+          "id": "f23",
+          "name": "file-23.txt"
+        },
+        {
+          "id": "f24",
+          "name": "file-24.txt"
+        },
+        {
+          "id": "f25",
+          "name": "file-25.txt"
+        },
+        {
+          "id": "f26",
+          "name": "file-26.txt"
+        },
+        {
+          "id": "f27",
+          "name": "file-27.txt"
+        },
+        {
+          "id": "f28",
+          "name": "file-28.txt"
+        },
+        {
+          "id": "f29",
+          "name": "file-29.txt"
+        },
+        {
+          "id": "f30",
+          "name": "file-30.txt"
+        },
+        {
+          "id": "f31",
+          "name": "file-31.txt"
+        },
+        {
+          "id": "f32",
+          "name": "file-32.txt"
+        },
+        {
+          "id": "f33",
+          "name": "file-33.txt"
+        },
+        {
+          "id": "f34",
+          "name": "file-34.txt"
+        },
+        {
+          "id": "f35",
+          "name": "file-35.txt"
+        },
+        {
+          "id": "f36",
+          "name": "file-36.txt"
+        },
+        {
+          "id": "f37",
+          "name": "file-37.txt"
+        },
+        {
+          "id": "f38",
+          "name": "file-38.txt"
+        },
+        {
+          "id": "f39",
+          "name": "file-39.txt"
+        },
+        {
+          "id": "f40",
+          "name": "file-40.txt"
+        },
+        {
+          "id": "f41",
+          "name": "file-41.txt"
+        },
+        {
+          "id": "f42",
+          "name": "file-42.txt"
+        },
+        {
+          "id": "f43",
+          "name": "file-43.txt"
+        },
+        {
+          "id": "f44",
+          "name": "file-44.txt"
+        },
+        {
+          "id": "f45",
+          "name": "file-45.txt"
+        },
+        {
+          "id": "f46",
+          "name": "file-46.txt"
+        },
+        {
+          "id": "f47",
+          "name": "file-47.txt"
+        },
+        {
+          "id": "f48",
+          "name": "file-48.txt"
+        },
+        {
+          "id": "f49",
+          "name": "file-49.txt"
+        },
+        {
+          "id": "f50",
+          "name": "file-50.txt"
+        }
+      ]
+    },
+    "final": true,
+    "text": "<file-list data=\"/data/files\"/>"
+  }
+}

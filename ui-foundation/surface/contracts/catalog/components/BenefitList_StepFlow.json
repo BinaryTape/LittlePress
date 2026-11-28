@@ -1,0 +1,95 @@
+{
+  "id": "S26",
+  "family": "BenefitList",
+  "role": "variant",
+  "name": "StepFlow",
+  "cn": "步骤流",
+  "type": "semantic",
+  "cluster": "c",
+  "archetype": "action",
+  "printSize": {
+    "mode": "rows",
+    "itemCountPath": "/items",
+    "rowsPerItem": 3,
+    "headerLines": 2,
+    "clamp": {
+      "step": 1,
+      "detail": 1,
+      "progress": 1
+    },
+    "note": "Measured against the vertical detail demo: each step = 1 title line + 1 detail line + vertical padding = 3 baseline rows; headerLines 2 reserves the STEP n OF m progress bar. The horizontal 3-step layout shares the same height tier; adding steps narrows columns rather than growing height. Beyond 2-10 steps use a list instead of expanding the box."
+  },
+  "events": "visible_50 · step_complete",
+  "contract": {
+    "properties": {
+      "body": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "detailField": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$"
+      },
+      "headline": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "intent": {
+        "type": "string",
+        "enum": [
+          "ink",
+          "accent",
+          "ghost",
+          "danger"
+        ],
+        "default": "ink"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "primaryAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "shareAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "stateField": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "titleField": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$"
+      }
+    },
+    "required": [
+      "component",
+      "items"
+    ],
+    "dataShapes": {
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 10,
+        "items": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

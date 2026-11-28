@@ -1,0 +1,336 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.28634d4caeef453cc6450885851b2d8f9b244a12861664e74b19f9287b7196ec",
+  "request_id": "saved.request.28634d4caeef453cc6450885851b2d8f9b244a12861664e74b19f9287b7196ec",
+  "run_id": "saved.run.28634d4caeef453cc6450885851b2d8f9b244a12861664e74b19f9287b7196ec",
+  "surface_id": "widget.knowledge-document-search.9c638d9947",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.knowledge-document-search.9c638d9947",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "37 matches; 2 documents disagree on log retention",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "text_06",
+              "grid_07",
+              "card_11",
+              "result_list_15"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_06",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v2"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "grid_07",
+            "component": "LPGrid_Default",
+            "columns": 3,
+            "gap": "sm",
+            "minItemWidth": "compact",
+            "children": [
+              "stat_08",
+              "stat_09",
+              "stat_10"
+            ]
+          },
+          {
+            "id": "stat_08",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "/data/v3"
+            },
+            "label": "Matches",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "stat_09",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "/data/v4"
+            },
+            "label": "Shown",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "stat_10",
+            "component": "LPStat_Default",
+            "value": {
+              "path": "/data/v5"
+            },
+            "label": "Hidden by permissions",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_11",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "standard",
+            "children": [
+              "column_12"
+            ]
+          },
+          {
+            "id": "column_12",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_13",
+              "text_14"
+            ]
+          },
+          {
+            "id": "title_13",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Application log retention",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_14",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": "13 months in the engineering standard; 6 months in the 2025 audit response.",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_15_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "id"
+            },
+            "title": {
+              "path": "title"
+            },
+            "subtitle": {
+              "path": "meta"
+            },
+            "tapAction": {
+              "event": {
+                "name": "docs.open",
+                "context": {
+                  "item_id": {
+                    "path": "id"
+                  },
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "knowledge-document-search"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_15",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_15_item",
+              "path": "/data/v6"
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "customer data retention",
+            "v1": "37 matches; 2 documents disagree on log retention",
+            "v2": "The policy and the DPA agree on 24 months for account data. Application logs are 13 months in the engineering standard but 6 months in the 2025 audit response.",
+            "v3": 37,
+            "v4": 8,
+            "v5": 4,
+            "v6": [
+              {
+                "id": "doc_retention_policy",
+                "meta": "Policy · v4 · updated 2 Jul 2026",
+                "title": "Data Retention Policy"
+              },
+              {
+                "id": "doc_dpa_template",
+                "meta": "Contract · updated 18 May 2026",
+                "title": "Data Processing Addendum (template)"
+              },
+              {
+                "id": "doc_logging_standard",
+                "meta": "Engineering standard · updated 30 Aug 2026",
+                "title": "Logging and Retention Standard"
+              },
+              {
+                "id": "doc_soc2_response_2025",
+                "meta": "Audit · archived · 11 Nov 2025",
+                "title": "SOC 2 audit response 2025"
+              },
+              {
+                "id": "doc_backup_runbook",
+                "meta": "Runbook · updated 4 Sep 2026",
+                "title": "Backup and Restore Runbook"
+              },
+              {
+                "id": "doc_deletion_process",
+                "meta": "Process · updated 22 Jun 2026",
+                "title": "Customer deletion request process"
+              },
+              {
+                "id": "doc_analytics_thread",
+                "meta": "Discussion · 3 Sep 2026",
+                "title": "#compliance: retention for analytics events"
+              },
+              {
+                "id": "doc_processing_register",
+                "meta": "Register · updated 12 Aug 2026",
+                "title": "Record of Processing Activities"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "knowledge-document-search"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

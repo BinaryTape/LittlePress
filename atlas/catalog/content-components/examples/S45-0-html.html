@@ -1,0 +1,19 @@
+
+        <div style="display:flex;gap:var(--space-md);align-items:center;flex-wrap:wrap">
+          <svg class="lp-chart" aria-hidden="true" viewBox="0 0 100 100" style="inline-size:120px;flex:none">
+            <path class="lp-chart-slice c-series-1" d="M50 8 A42 42 0 0 1 82.7 76.3 L68.7 65 A24 24 0 0 0 50 26 Z"/>
+            <path class="lp-chart-slice c-series-2" d="M82.7 76.3 A42 42 0 0 1 19.2 78.6 L32.4 66.3 A24 24 0 0 0 68.7 65 Z"/>
+            <path class="lp-chart-slice c-series-3" d="M19.2 78.6 A42 42 0 0 1 11.7 32.8 L28.1 40.2 A24 24 0 0 0 32.4 66.3 Z"/>
+            <path class="lp-chart-slice c-series-4" d="M11.7 32.8 A42 42 0 0 1 34.6 10.9 L41.2 27.7 A24 24 0 0 0 28.1 40.2 Z"/>
+            <path class="lp-chart-slice c-series-1 dim" d="M34.6 10.9 A42 42 0 0 1 50 8 L50 26 A24 24 0 0 0 41.2 27.7 Z"/>
+          </svg>
+          <div class="lp-slice-list" style="flex:1;min-inline-size:150px">
+            <em><en>Requests</en><zh>件数</zh></em>
+            <span><i class="series-1"></i><en>Arrived damaged</en><zh>到货破损</zh><b>186</b></span>
+            <span><i class="series-2"></i><en>Wrong size</en><zh>尺码不符</zh><b>142</b></span>
+            <span><i class="series-3"></i><en>Late delivery</en><zh>送达过慢</zh><b>97</b></span>
+            <span><i class="series-4"></i><en>Changed mind</en><zh>不想要了</zh><b>64</b></span>
+            <span><i class="series-1 dim"></i><en>Duplicate order</en><zh>重复下单</zh><b>31</b></span>
+          </div>
+        </div>
+        <div class="lp-caption lp-figure-caption" style="margin-top:6px"><zh>扇区顺序就是数据顺序,每一项在旁边直接写名字和件数;中心留空,不放 renderer 算出来的合计或占比。</zh><en>The slices keep the order the data arrived in and every one is named with its own count beside it; the centre stays empty because a total or a share would be a number the renderer invented.</en></div>

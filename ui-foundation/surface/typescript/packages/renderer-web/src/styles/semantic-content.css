@@ -1,0 +1,99 @@
+/* -------------------------------------------------------------------- hero */
+
+.a2ui-surface .lp-hero { display: grid; gap: 12px; }
+
+.a2ui-surface .lp-hero-masthead { text-align: center; justify-items: center; }
+
+.a2ui-surface .lp-hero-masthead .lp-dek { max-width: 34em; }
+
+.a2ui-surface .lp-hero-rules {
+  width: 100%;
+  height: 5px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+.a2ui-surface .lp-hero-byline {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.a2ui-surface .lp-hero-media { margin-top: 6px; }
+
+.a2ui-surface .lp-hero-campaign.has-media { position: relative; }
+.a2ui-surface .lp-hero-campaign-body { display: grid; gap: 8px; justify-items: start; }
+
+.a2ui-surface .lp-hero-cover { justify-items: start; }
+
+/* -------------------------------------------------------------- pull quote */
+
+.a2ui-surface .lp-pullquote {
+  padding: 6px 0 6px 22px;
+  border-left: 3px solid var(--accent);
+  display: grid;
+  gap: 10px;
+}
+
+.a2ui-surface .lp-pullquote blockquote {
+  margin: 0;
+  font: var(--title);
+  font-style: italic;
+}
+
+.a2ui-surface .lp-pullquote cite {
+  font: var(--meta);
+  letter-spacing: var(--meta-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+  font-style: normal;
+}
+
+/* -------------------------------------------------------------- timeline --- */
+
+.a2ui-surface .lp-timeline .lp-row { align-items: flex-start; }
+.a2ui-surface .lp-timeline-time { min-width: 44px; padding-top: 2px; }
+
+/* --------------------------------------------------------------------- cta */
+
+.a2ui-surface .lp-cta {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  padding: 24px 20px;
+}
+
+.a2ui-surface .lp-cta-banner { justify-items: stretch; text-align: left; }
+.a2ui-surface .lp-cta-body { display: grid; gap: 6px; }
+
+/* ------------------------------------------------------------------ pager */
+/* paged_deck root. Real pagination belongs to the typography engine; the
+   reference renderer stacks the pages so page count and order stay verifiable. */
+
+.a2ui-surface .lp-pager { display: grid; gap: 16px; }
+.a2ui-surface .lp-pager-dots { display: flex; gap: 6px; justify-content: center; }
+
+.a2ui-surface .lp-pager-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hairline);
+}
+
+.a2ui-surface .lp-pager-dots span.on { background: var(--accent); }
+.a2ui-surface .lp-pager-pages { display: grid; gap: 20px; }
+
+.a2ui-surface .lp-pager-page {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 16px;
+}
+
+.a2ui-surface .lp-story-art { margin-bottom: 4px; }

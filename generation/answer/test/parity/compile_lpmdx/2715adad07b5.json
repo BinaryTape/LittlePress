@@ -1,0 +1,42 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Intro text."
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {
+      "places": [
+        {
+          "id": "p1",
+          "lat": 34.9858,
+          "lng": 135.7588,
+          "name": "Kyoto Station"
+        }
+      ]
+    },
+    "final": false,
+    "text": "Intro text.\n\n<map data=\"/data/places\" title=\"Kyoto"
+  }
+}

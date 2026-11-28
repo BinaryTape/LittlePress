@@ -1,0 +1,7 @@
+LittlePress self-hosted server package
+Copyright 2026 The LittlePress Authors
+
+Licensed under the Apache License, Version 2.0; see LICENSE.
+
+The service image and the client packages in this bundle carry their own
+NOTICE files for the third-party components they include.

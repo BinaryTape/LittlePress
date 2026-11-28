@@ -1,0 +1,11 @@
+packages:
+  - "packages/*"
+  # The Aegis runtime lives with the rest of Aegis and is built in this workspace.
+  - "../../aegis/runtime"
+
+# Vite's esbuild binary is the only dependency allowed to run a postinstall script.
+allowBuilds:
+  esbuild: true
+
+overrides:
+  fast-uri: 3.1.8

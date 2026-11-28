@@ -1,0 +1,64 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+import sys
+
+import pytest
+
+
+SCRIPT = Path(__file__).resolve().parents[2] / "release/set-version.py"
+SPEC = importlib.util.spec_from_file_location("littlepress_set_version", SCRIPT)
+assert SPEC is not None and SPEC.loader is not None
+tool = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(tool)
+
+
+def test_synchronize_updates_release_and_own_dependency_versions() -> None:
+    source = """{
+  "name": "littlepress-example",
+  "version": "1.0.0",
+  "dependencies": {
+    "@littlepress/renderer-web": "workspace:1.0.0",
+    "react": "18.3.1"
+  }
+}
+"""
+    package = tool.ROOT / "package.json"
+    result = json.loads(tool.synchronize(package, source, "1.0.1"))
+
+    assert result["version"] == "1.0.1"
+    assert result["dependencies"] == {
+        "@littlepress/renderer-web": "workspace:1.0.1",
+        "react": "18.3.1",
+    }
+
+
+def test_check_reports_manifest_and_lock_drift_without_writing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    version = tmp_path / "VERSION"
+    version.write_text("1.0.1\n")
+    package = tmp_path / "package.json"
+    package.write_text('{"name": "littlepress-example",\n  "version": "1.0.0"\n}\n')
+    preview = tmp_path / "playground/compose-preview"
+    preview.mkdir(parents=True)
+    lock = preview / "gradle.lockfile"
+    lock.write_text("ai.littlepress.foundation:sdk-runtime:1.0.0=runtimeClasspath\n")
+    monkeypatch.setattr(tool, "ROOT", tmp_path)
+    monkeypatch.setattr(tool, "VERSION_FILE", version)
+    monkeypatch.setattr(tool, "COMPOSE_PREVIEW", preview)
+    monkeypatch.setattr(tool, "tracked_paths", lambda: [package, lock])
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "--check"])
+
+    assert tool.main() == 1
+    output = capsys.readouterr().out
+    assert "package.json is out of sync" in output
+    assert "playground/compose-preview/gradle.lockfile is out of sync" in output
+    assert json.loads(package.read_text())["version"] == "1.0.0"
+    assert ":1.0.0=" in lock.read_text()
+
+    package.write_text(tool.synchronize(package, package.read_text(), "1.0.1"))
+    lock.write_text("ai.littlepress.foundation:sdk-runtime:1.0.1=runtimeClasspath\n")
+    assert tool.main() == 0

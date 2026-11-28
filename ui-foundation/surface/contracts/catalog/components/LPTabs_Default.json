@@ -1,0 +1,63 @@
+{
+  "id": "M28",
+  "role": "foundation",
+  "name": "LPTabs",
+  "cn": "标签页",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "layout",
+  "events": "Inputs update Host data via onInputChange; submissions use onAction, and tab switches do not submit.",
+  "baseCatalog": {
+    "name": "lp.tabs",
+    "wire_name": "LPTabs_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "initialIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "variant": {
+          "enum": [
+            "underline",
+            "segmented"
+          ]
+        }
+      },
+      "required": [
+        "children",
+        "labels",
+        "initialIndex"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "layout",
+      "tabs"
+    ],
+    "fallback": "fail_surface"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

@@ -1,0 +1,14 @@
+<ui-surface recipe="result.summary">
+  <ui-kicker>Not submitted</ui-kicker>
+  <ui-title role="title">
+    Boarding starts
+    in 18 minutes
+  </ui-title>
+  <ui-text>{$ /summary}</ui-text>
+  <ui-chip tone="positive">On time</ui-chip>
+  <ui-text>007</ui-text>
+  <ui-text>Hello<![CDATA[ ]]>world</ui-text>
+  <ui-meta value="{$fields/0/label}" />
+  <ui-caption value="{$ /note}" />
+  <ui-button action="flight.open_pass">Open boarding pass</ui-button>
+</ui-surface>

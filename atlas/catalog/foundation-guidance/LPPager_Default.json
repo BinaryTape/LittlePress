@@ -1,0 +1,99 @@
+{
+  "id": "M11",
+  "componentType": "layout",
+  "ref": "<b>Peek carousel</b> · trailing card half-visible · Rule 2",
+  "desc": "把多个项横向排成一行，可以左右滑动并停在某一项上，下一项露出一角。用在相关内容卡组、图片画廊这样需要横向浏览的场景。",
+  "descEn": "Lays items out in one row that swipes sideways and snaps to an item, with the next one peeking. Use it for related-content card decks, photo galleries and other sideways browsing.",
+  "bindings": "items[] · visibleItems(1-3) · peek 0.1",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "gallery",
+          "component": "LPPager_Default",
+          "children": [
+            "photo_1",
+            "photo_2"
+          ]
+        },
+        {
+          "id": "photo_1",
+          "component": "LPImage_Default",
+          "source": {
+            "path": "/photos/0"
+          },
+          "alt": {
+            "path": "/photos/0/alt"
+          },
+          "ratio": "wide"
+        },
+        {
+          "id": "photo_2",
+          "component": "LPImage_Default",
+          "source": {
+            "path": "/photos/1"
+          },
+          "alt": {
+            "path": "/photos/1/alt"
+          },
+          "ratio": "wide"
+        }
+      ],
+      "data": {
+        "photos": [
+          {
+            "url": "https://images.example.com/kyoto-1.jpg",
+            "alt": "A wooden temple gate in the rain"
+          },
+          {
+            "url": "https://images.example.com/kyoto-2.jpg",
+            "alt": "Lanterns along a narrow street at night"
+          }
+        ]
+      }
+    },
+    "props": {
+      "label": {
+        "zh": "轮播的名字，屏幕阅读器会读成「<名字>，轮播」。不写时是 \"Carousel\"。",
+        "en": "The carousel's name; screen readers read it as \"<label>, carousel\". Defaults to \"Carousel\"."
+      },
+      "gap": {
+        "zh": "相邻两项的间距：`xs` 6、`sm` 10（默认）、`md` 16、`lg` 24。",
+        "en": "Space between items: `xs` 6, `sm` 10 (default), `md` 16, `lg` 24."
+      },
+      "visibleItems": {
+        "zh": "一屏并排放几项（1 到 3，默认 1）。后面还有项时留出宽度的十分之一露出下一项；每项至少 160 宽，窄屏会少放几项。一项先占满 160（轨道更窄时占满整行），之外还有空间才露出下一项。",
+        "en": "How many items sit side by side (1 to 3, default 1). With more items after them, a tenth of the width shows the next one peeking; no item is under 160 wide, so a narrow screen shows fewer. An item first takes 160 (or the whole row when it is narrower); the next item peeks only into the room beyond that."
+      },
+      "showArrows": {
+        "zh": "为 `false` 时不画上一项/下一项按钮。",
+        "en": "`false` removes the previous and next buttons."
+      },
+      "children": {
+        "zh": "每一项的内容，按顺序排，写子组件 id，最多 12 项。隐藏的子组件不算一项。",
+        "en": "The items, in order, as child component ids; at most 12. A hidden child is not an item."
+      }
+    },
+    "limits": [
+      {
+        "zh": "三个平台都把上一项/下一项按钮放在下方页码「1 / 3」的两边，不盖住任何一项；Web 还可以用左右方向键、Home、End 翻。页码是一屏里第一项的序号。所有项都放得下时不滚动，也没有页码和按钮。",
+        "en": "All three platforms put the previous and next buttons beside the \"1 / 3\" count below the row, where they cover no item; Web also takes the left and right arrow keys, Home and End. The count is the first item in view. When every item fits, nothing scrolls and there is no count and no buttons."
+      },
+      {
+        "zh": "每一项读作「Item 2 of 5」，所有项都留在阅读顺序里，屏幕阅读器移到屏幕外的项时会把它滚进来。",
+        "en": "Each item reads as \"Item 2 of 5\", and every item stays in reading order, so a screen reader moving to an item off screen scrolls it into view."
+      },
+      {
+        "zh": "没有翻页事件，也不能绑定当前项。答案流式输出时按钮不响应，但可以滑动。",
+        "en": "There is no page-change event and the current item cannot be bound. While an answer streams the buttons do nothing; swiping still scrolls."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "peek + 页码",
+      "titleEn": "Peek + page number",
+      "htmlFile": "foundation-guidance/examples/M11-0-html.html"
+    }
+  ]
+}

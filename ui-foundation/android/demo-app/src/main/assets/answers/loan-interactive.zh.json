@@ -1,0 +1,2465 @@
+{
+  "events": [
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.52affd2975dc31a9a16c7470318d1d8e",
+        "request_id": "answer.loan-interactive.zh.r1",
+        "run_id": "compile.52affd2975dc31a9a16c7470318d1d8e",
+        "surface_id": "answer.loan-interactive.zh",
+        "revision": 1,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "heading",
+                  "content": [
+                    {
+                      "text": "等额本息与等额本金"
+                    }
+                  ],
+                  "headingLevel": 2
+                },
+                {
+                  "id": "b2",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "在固定利率下，等额本"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-markdown",
+          "version": "0.1"
+        }
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 1,
+        "revision": 2,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3"
+                  ]
+                },
+                {
+                  "id": "b2",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "在固定利率下，等额本息的每月还款额 $M$ 满足："
+                    }
+                  ]
+                },
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "$$ M ="
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 2,
+        "revision": 3,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "$$ M = P \\cdot \\frac{r(1 + r)^n"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 3,
+        "revision": 4,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4"
+                  ]
+                },
+                {
+                  "id": "b3",
+                  "component": "LPMath_Default",
+                  "tex": "M = P \\cdot \\frac{r(1 + r)^n}{(1 + r)^n - 1}"
+                },
+                {
+                  "id": "b4",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "其中"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 4,
+        "revision": 5,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b4",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "其中 $P$ 为贷款本金，$r = \\frac{i}{"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 5,
+        "revision": 6,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b4",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "其中 $P$ 为贷款本金，$r = \\frac{i}{12}$ 为月利率，$n = 12y$ 为总期数"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 6,
+        "revision": 7,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4",
+                    "b5"
+                  ]
+                },
+                {
+                  "id": "b4",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "其中 $P$ 为贷款本金，$r = \\frac{i}{12}$ 为月利率，$n = 12y$ 为总期数，总利息为 $I = nM - P$。"
+                    }
+                  ]
+                },
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<ch"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 7,
+        "revision": 8,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<chart type=\"bar\" data=\"/da"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 8,
+        "revision": 9,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<chart type=\"bar\" data=\"/data/schedule\" xAxis=\"year"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 9,
+        "revision": 10,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<chart type=\"bar\" data=\"/data/schedule\" xAxis=\"year\" series=\"equalPayment,e"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 10,
+        "revision": 11,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<chart type=\"bar\" data=\"/data/schedule\" xAxis=\"year\" series=\"equalPayment,equalPrincipal\" seriesLab"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 11,
+        "revision": 12,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<chart type=\"bar\" data=\"/data/schedule\" xAxis=\"year\" series=\"equalPayment,equalPrincipal\" seriesLabels=\"等额本息,等额本金\" title=\"关"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 12,
+        "revision": 13,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<chart type=\"bar\" data=\"/data/schedule\" xAxis=\"year\" series=\"equalPayment,equalPrincipal\" seriesLabels=\"等额本息,等额本金\" title=\"关键年份年还款额对比\" unit=\"千元\"/>"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 13,
+        "revision": 14,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4",
+                    "b5",
+                    "b6"
+                  ]
+                },
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<chart type=\"bar\" data=\"/data/schedule\" xAxis=\"year\" series=\"equalPayment,equalPrincipal\" seriesLabels=\"等额本息,等额本金\" title=\"关键年份年还款额对比\" unit=\"千元\"/>"
+                    }
+                  ]
+                },
+                {
+                  "id": "b6",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<checkbox bind=\"/data/sh"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 14,
+        "revision": 15,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b6",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<checkbox bind=\"/data/showPrepay\">查看提前还款影响</chec"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 15,
+        "revision": 16,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4",
+                    "b5",
+                    "b6",
+                    "b7"
+                  ]
+                },
+                {
+                  "id": "b6",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<checkbox bind=\"/data/showPrepay\">查看提前还款影响</checkbox>"
+                    }
+                  ]
+                },
+                {
+                  "id": "b7",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box visible=\"/da"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 16,
+        "revision": 17,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b7",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box visible=\"/data/showPrepay\" padding=\""
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 17,
+        "revision": 18,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b7",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box visible=\"/data/showPrepay\" padding=\"sm\" background=\"muted\" r"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 18,
+        "revision": 19,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b7",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box visible=\"/data/showPrepay\" padding=\"sm\" background=\"muted\" radius=\"md\"> <text size=\""
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 19,
+        "revision": 20,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b7",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box visible=\"/data/showPrepay\" padding=\"sm\" background=\"muted\" radius=\"md\"> <text size=\"sm\">在前五年内提前还本金，两种方式的总利息差"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 20,
+        "revision": 21,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4",
+                    "b5",
+                    "b6",
+                    "b7",
+                    "b8"
+                  ]
+                },
+                {
+                  "id": "b7",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box visible=\"/data/showPrepay\" padding=\"sm\" background=\"muted\" radius=\"md\"> <text size=\"sm\">在前五年内提前还本金，两种方式的总利息差距会明显收窄。</text> </box>"
+                    }
+                  ]
+                },
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 21,
+        "revision": 22,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 22,
+        "revision": 23,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 23,
+        "revision": 24,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</ti"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 24,
+        "revision": 25,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\""
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 25,
+        "revision": 26,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。<"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 26,
+        "revision": 27,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"p"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 27,
+        "revision": 28,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" paylo"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 28,
+        "revision": 29,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-payme"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 29,
+        "revision": 30,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-payments\"}'>选择等额本息</button> <"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 30,
+        "revision": 31,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-payments\"}'>选择等额本息</button> </card> <card padding=\"md"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 31,
+        "revision": 32,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-payments\"}'>选择等额本息</button> </card> <card padding=\"md\" background=\"muted\"> <t"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 32,
+        "revision": 33,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-payments\"}'>选择等额本息</button> </card> <card padding=\"md\" background=\"muted\"> <title size=\"sm\">等额本金</tit"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 33,
+        "revision": 34,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-payments\"}'>选择等额本息</button> </card> <card padding=\"md\" background=\"muted\"> <title size=\"sm\">等额本金</title> <text color=\"muted\">"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 34,
+        "revision": 35,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-payments\"}'>选择等额本息</button> </card> <card padding=\"md\" background=\"muted\"> <title size=\"sm\">等额本金</title> <text color=\"muted\">首月 ¥5,361 逐月递减，总利息少约 ¥71"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 35,
+        "revision": 36,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-payments\"}'>选择等额本息</button> </card> <card padding=\"md\" background=\"muted\"> <title size=\"sm\">等额本金</title> <text color=\"muted\">首月 ¥5,361 逐月递减，总利息少约 ¥71,000。</text> <button act"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 36,
+        "revision": 37,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-payments\"}'>选择等额本息</button> </card> <card padding=\"md\" background=\"muted\"> <title size=\"sm\">等额本金</title> <text color=\"muted\">首月 ¥5,361 逐月递减，总利息少约 ¥71,000。</text> <button action=\"playground.confirm\""
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 37,
+        "revision": 38,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-payments\"}'>选择等额本息</button> </card> <card padding=\"md\" background=\"muted\"> <title size=\"sm\">等额本金</title> <text color=\"muted\">首月 ¥5,361 逐月递减，总利息少约 ¥71,000。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 38,
+        "revision": 39,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-payments\"}'>选择等额本息</button> </card> <card padding=\"md\" background=\"muted\"> <title size=\"sm\">等额本金</title> <text color=\"muted\">首月 ¥5,361 逐月递减，总利息少约 ¥71,000。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-principal\"}' variant=\"o"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 39,
+        "revision": 40,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-payments\"}'>选择等额本息</button> </card> <card padding=\"md\" background=\"muted\"> <title size=\"sm\">等额本金</title> <text color=\"muted\">首月 ¥5,361 逐月递减，总利息少约 ¥71,000。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-principal\"}' variant=\"outline\">选择等额本金</button>"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 40,
+        "revision": 41,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4",
+                    "b5",
+                    "b6",
+                    "b7",
+                    "b8",
+                    "b9"
+                  ]
+                },
+                {
+                  "id": "b8",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<grid columns=\"2\" gap=\"md\"> <card padding=\"md\"> <title size=\"sm\">等额本息</title> <text color=\"muted\">每月固定 ¥4,270，前期月供压力更平稳。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-payments\"}'>选择等额本息</button> </card> <card padding=\"md\" background=\"muted\"> <title size=\"sm\">等额本金</title> <text color=\"muted\">首月 ¥5,361 逐月递减，总利息少约 ¥71,000。</text> <button action=\"playground.confirm\" payload='{\"plan\":\"equal-principal\"}' variant=\"outline\">选择等额本金</button> </card> </grid>"
+                    }
+                  ]
+                },
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 41,
+        "revision": 42,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 42,
+        "revision": 43,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\">"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 43,
+        "revision": 44,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { cons"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 44,
+        "revision": 45,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] ="
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 45,
+        "revision": 46,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); con"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 46,
+        "revision": 47,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = u"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 47,
+        "revision": 48,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rat"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 48,
+        "revision": 49,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 49,
+        "revision": 50,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; c"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 50,
+        "revision": 51,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount *"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 51,
+        "revision": 52,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 52,
+        "revision": 53,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); co"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 53,
+        "revision": 54,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = mont"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 54,
+        "revision": 55,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount;"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 55,
+        "revision": 56,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column>"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 56,
+        "revision": 57,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 57,
+        "revision": 58,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 58,
+        "revision": 59,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} va"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 59,
+        "revision": 60,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={s"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 60,
+        "revision": 61,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slid"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 61,
+        "revision": 62,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slider label=\"贷款年限（年）\" min={"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 62,
+        "revision": 63,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slider label=\"贷款年限（年）\" min={5} max={30} step={5} val"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 63,
+        "revision": 64,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slider label=\"贷款年限（年）\" min={5} max={30} step={5} value={years} onChange={set"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 64,
+        "revision": 65,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slider label=\"贷款年限（年）\" min={5} max={30} step={5} value={years} onChange={setYears} /> <Row>"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 65,
+        "revision": 66,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slider label=\"贷款年限（年）\" min={5} max={30} step={5} value={years} onChange={setYears} /> <Row> <Stat label=\"每月月供\""
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 66,
+        "revision": 67,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slider label=\"贷款年限（年）\" min={5} max={30} step={5} value={years} onChange={setYears} /> <Row> <Stat label=\"每月月供\" value={\"¥\" + Math.round"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 67,
+        "revision": 68,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slider label=\"贷款年限（年）\" min={5} max={30} step={5} value={years} onChange={setYears} /> <Row> <Stat label=\"每月月供\" value={\"¥\" + Math.round(monthly)} /> <S"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 68,
+        "revision": 69,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slider label=\"贷款年限（年）\" min={5} max={30} step={5} value={years} onChange={setYears} /> <Row> <Stat label=\"每月月供\" value={\"¥\" + Math.round(monthly)} /> <Stat label=\"总利息\" value={\""
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 69,
+        "revision": 70,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slider label=\"贷款年限（年）\" min={5} max={30} step={5} value={years} onChange={setYears} /> <Row> <Stat label=\"每月月供\" value={\"¥\" + Math.round(monthly)} /> <Stat label=\"总利息\" value={\"¥\" + Math.round(totalInt"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 70,
+        "revision": 71,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slider label=\"贷款年限（年）\" min={5} max={30} step={5} value={years} onChange={setYears} /> <Row> <Stat label=\"每月月供\" value={\"¥\" + Math.round(monthly)} /> <Stat label=\"总利息\" value={\"¥\" + Math.round(totalInterest)} /> </Row>"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 71,
+        "revision": 72,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slider label=\"贷款年限（年）\" min={5} max={30} step={5} value={years} onChange={setYears} /> <Row> <Stat label=\"每月月供\" value={\"¥\" + Math.round(monthly)} /> <Stat label=\"总利息\" value={\"¥\" + Math.round(totalInterest)} /> </Row> </Column> ); } </s"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 72,
+        "revision": 73,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slider label=\"贷款年限（年）\" min={5} max={30} step={5} value={years} onChange={setYears} /> <Row> <Stat label=\"每月月供\" value={\"¥\" + Math.round(monthly)} /> <Stat label=\"总利息\" value={\"¥\" + Math.round(totalInterest)} /> </Row> </Column> ); } </script-block>"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.loan-interactive.zh",
+        "base_revision": 73,
+        "revision": 74,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "components": [
+                {
+                  "id": "b9",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<script-block fallback=\"交互式房贷试算器：可按贷款金额和年限即时计算月供与总利息。\"> function App() { const [amount, setAmount] = useState(1000000); const [years, setYears] = useState(30); const rate = 0.031 / 12; const months = years * 12; const monthly = (amount * rate) / (1 - Math.pow(1 + rate, -months)); const totalInterest = monthly * months - amount; return ( <Column> <Slider label=\"贷款本金（元）\" min={300000} max={3000000} step={100000} value={amount} onChange={setAmount} /> <Slider label=\"贷款年限（年）\" min={5} max={30} step={5} value={years} onChange={setYears} /> <Row> <Stat label=\"每月月供\" value={\"¥\" + Math.round(monthly)} /> <Stat label=\"总利息\" value={\"¥\" + Math.round(totalInterest)} /> </Row> </Column> ); } </script-block>"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "version": "v1.0",
+            "updateDataModel": {
+              "surfaceId": "answer.loan-interactive.zh",
+              "path": "/runtimeState/answerState",
+              "value": "done"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

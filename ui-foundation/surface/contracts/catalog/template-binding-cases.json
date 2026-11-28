@@ -1,0 +1,1359 @@
+{
+  "schemaVersion": "littlepress.template-binding-cases-v1",
+  "description": "Shared cases for item-relative binding paths in a list template. Python and TypeScript run this same file and must report the same code, path and message. See ui-foundation/surface/README.md#item-relative-bindings.",
+  "cases": [
+    {
+      "id": "template-text-stat-chip-progress",
+      "note": "text, stat, chip and progress all read item-relative paths in one row.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "row",
+              "path": "/data/series"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_label",
+              "row_stat",
+              "row_chip",
+              "row_progress"
+            ]
+          },
+          {
+            "id": "row_label",
+            "component": "lp.text",
+            "role": "heading",
+            "text": {
+              "path": "label"
+            }
+          },
+          {
+            "id": "row_stat",
+            "component": "lp.stat",
+            "value": {
+              "path": "chat"
+            },
+            "label": "Chat",
+            "unit": {
+              "path": "state"
+            }
+          },
+          {
+            "id": "row_chip",
+            "component": "lp.chip",
+            "label": {
+              "path": "state"
+            },
+            "tone": "default"
+          },
+          {
+            "id": "row_progress",
+            "component": "lp.progress",
+            "value": {
+              "path": "chat"
+            },
+            "total": {
+              "path": "email"
+            },
+            "label": {
+              "path": "label"
+            },
+            "variant": "bar"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "series": [
+              {
+                "label": "W35",
+                "chat": 742,
+                "email": 770,
+                "share": 0.42,
+                "state": "steady",
+                "cover": "https://example.com/w35.png",
+                "alt": "Week 35",
+                "note": "steady week"
+              },
+              {
+                "label": "W36",
+                "chat": 690,
+                "email": 812,
+                "share": 0.51,
+                "state": "up",
+                "cover": "https://example.com/w36.png",
+                "alt": "Week 36",
+                "note": "email grew"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "template-image-relative-source",
+      "note": "A binding-only property is checked for presence; the catalog declares no value type for it.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "row",
+              "path": "/data/series"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.image",
+            "source": {
+              "path": "cover"
+            },
+            "alt": {
+              "path": "alt"
+            },
+            "caption": {
+              "path": "note"
+            },
+            "ratio": "wide"
+          }
+        ],
+        "data_model": {
+          "data": {
+            "series": [
+              {
+                "label": "W35",
+                "chat": 742,
+                "email": 770,
+                "share": 0.42,
+                "state": "steady",
+                "cover": "https://example.com/w35.png",
+                "alt": "Week 35",
+                "note": "steady week"
+              },
+              {
+                "label": "W36",
+                "chat": 690,
+                "email": 812,
+                "share": 0.51,
+                "state": "up",
+                "cover": "https://example.com/w36.png",
+                "alt": "Week 36",
+                "note": "email grew"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "template-nested-stack",
+      "note": "A static child of a row inherits the row pointer however deeply it is nested; a bound number fills a text slot, as every renderer prints it.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "row",
+              "path": "/data/series"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_label",
+              "inner"
+            ]
+          },
+          {
+            "id": "row_label",
+            "component": "lp.text",
+            "role": "heading",
+            "text": {
+              "path": "label"
+            }
+          },
+          {
+            "id": "inner",
+            "component": "lp.stack",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "between",
+            "wrap": false,
+            "children": [
+              "deep"
+            ]
+          },
+          {
+            "id": "deep",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "path": "chat"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "series": [
+              {
+                "label": "W35",
+                "chat": 742,
+                "email": 770,
+                "share": 0.42,
+                "state": "steady",
+                "cover": "https://example.com/w35.png",
+                "alt": "Week 35",
+                "note": "steady week"
+              },
+              {
+                "label": "W36",
+                "chat": 690,
+                "email": 812,
+                "share": 0.51,
+                "state": "up",
+                "cover": "https://example.com/w36.png",
+                "alt": "Week 36",
+                "note": "email grew"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "template-nested-template",
+      "note": "An inner template's own array path is item-relative; a path belongs to the nearest template.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "outer"
+            ]
+          },
+          {
+            "id": "outer",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "group",
+              "path": "/data/groups"
+            }
+          },
+          {
+            "id": "group",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "group_title",
+              "inner"
+            ]
+          },
+          {
+            "id": "group_title",
+            "component": "lp.text",
+            "role": "heading",
+            "text": {
+              "path": "name"
+            }
+          },
+          {
+            "id": "inner",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "entry",
+              "path": "entries"
+            }
+          },
+          {
+            "id": "entry",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "path": "title"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "groups": [
+              {
+                "name": "Open",
+                "entries": [
+                  {
+                    "title": "Bulk export"
+                  },
+                  {
+                    "title": "SSO"
+                  }
+                ]
+              },
+              {
+                "name": "Done",
+                "entries": [
+                  {
+                    "title": "Audit log"
+                  }
+                ]
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "template-absolute-still-valid",
+      "note": "Absolute and item-relative paths mix freely inside one row.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "row",
+              "path": "/data/series"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.stack",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "between",
+            "wrap": false,
+            "children": [
+              "row_label",
+              "row_unit"
+            ]
+          },
+          {
+            "id": "row_label",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "path": "label"
+            }
+          },
+          {
+            "id": "row_unit",
+            "component": "lp.text",
+            "role": "caption",
+            "text": {
+              "path": "/data/unit"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "unit": "tickets",
+            "series": [
+              {
+                "label": "W35",
+                "chat": 742,
+                "email": 770,
+                "share": 0.42,
+                "state": "steady",
+                "cover": "https://example.com/w35.png",
+                "alt": "Week 35",
+                "note": "steady week"
+              },
+              {
+                "label": "W36",
+                "chat": 690,
+                "email": 812,
+                "share": 0.51,
+                "state": "up",
+                "cover": "https://example.com/w36.png",
+                "alt": "Week 36",
+                "note": "email grew"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "template-optional-field-in-some-rows",
+      "note": "subtitle is optional on lp.list-row, so a row without it simply draws nothing.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "row",
+              "path": "/data/steps"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.list-row",
+            "itemId": {
+              "path": "id"
+            },
+            "title": {
+              "path": "title"
+            },
+            "subtitle": {
+              "path": "detail"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "steps": [
+              {
+                "id": "a",
+                "title": "Label created",
+                "detail": "Shenzhen"
+              },
+              {
+                "id": "b",
+                "title": "Picked up"
+              },
+              {
+                "id": "c",
+                "title": "In transit",
+                "detail": "Guangzhou"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "template-empty-array",
+      "note": "No rows, so there is nothing to check row by row.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "row",
+              "path": "/data/series"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "path": "label"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "series": []
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "relative-outside-template",
+      "note": "The same path outside a template has no row to resolve against.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "loose"
+            ]
+          },
+          {
+            "id": "loose",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "path": "label"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "series": [
+              {
+                "label": "W35",
+                "chat": 742,
+                "email": 770,
+                "share": 0.42,
+                "state": "steady",
+                "cover": "https://example.com/w35.png",
+                "alt": "Week 35",
+                "note": "steady week"
+              },
+              {
+                "label": "W36",
+                "chat": 690,
+                "email": 812,
+                "share": 0.51,
+                "state": "up",
+                "cover": "https://example.com/w36.png",
+                "alt": "Week 36",
+                "note": "email grew"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "code": "relative_binding_outside_template",
+        "path": "/components/1/text",
+        "message": "Component 'lp.text' property 'text' uses the item-relative path 'label', but this component is not drawn inside a list template. Write an absolute pointer such as '/data/label', or move it into the item of an lp.stack whose children is {componentId, path}."
+      }
+    },
+    {
+      "id": "relative-missing-in-one-row",
+      "note": "Two rows carry the field and the third does not.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "row",
+              "path": "/data/series"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "path": "chat"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "series": [
+              {
+                "chat": "742"
+              },
+              {
+                "chat": "690"
+              },
+              {
+                "label": "W37"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "code": "missing_binding",
+        "path": "/components/2/text",
+        "message": "Component 'lp.text' property 'text' reads the item-relative path 'chat', but row 3 of '/data/series' has no value at '/data/series/2/chat'. Every row of the bound array must carry it."
+      }
+    },
+    {
+      "id": "relative-wrong-type-in-one-row",
+      "note": "A text property accepts a string; the third row holds a boolean.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "row",
+              "path": "/data/series"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "path": "chat"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "series": [
+              {
+                "chat": "742"
+              },
+              {
+                "chat": "690"
+              },
+              {
+                "chat": true
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "code": "invalid_binding_value",
+        "path": "/components/2/text",
+        "message": "Component 'lp.text' property 'text' reads the item-relative path 'chat', but row 3 of '/data/series' holds true, which the property does not accept (it accepts string)."
+      }
+    },
+    {
+      "id": "relative-value-path",
+      "note": "A write path stays absolute: per-row form state is a separate feature.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "row",
+              "path": "/data/series"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.checkbox",
+            "fieldId": "pick",
+            "valuePath": "picked",
+            "label": "Pick",
+            "required": false,
+            "disabled": false
+          }
+        ],
+        "data_model": {
+          "data": {
+            "series": [
+              {
+                "picked": false
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "code": "invalid_component_props",
+        "path": "/components/2/valuePath"
+      }
+    },
+    {
+      "id": "relative-parent-traversal",
+      "note": "RFC 6901 has no parent segment; '..' would silently read a field named '..'.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "row",
+              "path": "/data/series"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "path": "../label"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "label": "Weeks",
+            "series": [
+              {
+                "label": "W35",
+                "chat": 742,
+                "email": 770,
+                "share": 0.42,
+                "state": "steady",
+                "cover": "https://example.com/w35.png",
+                "alt": "Week 35",
+                "note": "steady week"
+              },
+              {
+                "label": "W36",
+                "chat": 690,
+                "email": 812,
+                "share": 0.51,
+                "state": "up",
+                "cover": "https://example.com/w36.png",
+                "alt": "Week 36",
+                "note": "email grew"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "code": "invalid_binding_path",
+        "path": "/components/2/text",
+        "message": "Component 'lp.text' property 'text' has the item-relative path '../label'. An item-relative path names fields below the row: it cannot walk up with '.' or '..'."
+      }
+    },
+    {
+      "id": "relative-empty-segment",
+      "note": "An empty segment reads a field whose name is the empty string.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "row",
+              "path": "/data/series"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "path": "cells//value"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "series": [
+              {
+                "label": "W35",
+                "chat": 742,
+                "email": 770,
+                "share": 0.42,
+                "state": "steady",
+                "cover": "https://example.com/w35.png",
+                "alt": "Week 35",
+                "note": "steady week"
+              },
+              {
+                "label": "W36",
+                "chat": 690,
+                "email": 812,
+                "share": 0.51,
+                "state": "up",
+                "cover": "https://example.com/w36.png",
+                "alt": "Week 36",
+                "note": "email grew"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "code": "invalid_binding_path",
+        "path": "/components/2/text",
+        "message": "Component 'lp.text' property 'text' has the item-relative path 'cells//value'. An item-relative path names fields below the row: it cannot contain an empty segment."
+      }
+    },
+    {
+      "id": "relative-dead-optional-binding",
+      "note": "No row carries the field at all, so the binding is a typo rather than an optional slot.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "row",
+              "path": "/data/steps"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.list-row",
+            "itemId": {
+              "path": "id"
+            },
+            "title": {
+              "path": "title"
+            },
+            "subtitle": {
+              "path": "detials"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "steps": [
+              {
+                "id": "a",
+                "title": "Label created",
+                "detail": "Shenzhen"
+              },
+              {
+                "id": "b",
+                "title": "Picked up"
+              },
+              {
+                "id": "c",
+                "title": "In transit",
+                "detail": "Guangzhou"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "code": "missing_binding",
+        "path": "/components/2/subtitle",
+        "message": "Component 'lp.list-row' property 'subtitle' reads the item-relative path 'detials', but no row of '/data/steps' has a value there. Bind a field the rows carry, or leave the property out."
+      }
+    },
+    {
+      "id": "relative-template-path-not-array",
+      "note": "A nested template repeats over an array; this row holds a string.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "outer"
+            ]
+          },
+          {
+            "id": "outer",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "group",
+              "path": "/data/groups"
+            }
+          },
+          {
+            "id": "group",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "inner"
+            ]
+          },
+          {
+            "id": "inner",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "entry",
+              "path": "entries"
+            }
+          },
+          {
+            "id": "entry",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "path": "title"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "groups": [
+              {
+                "entries": [
+                  {
+                    "title": "Bulk export"
+                  }
+                ]
+              },
+              {
+                "entries": "SSO"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "code": "invalid_binding_value",
+        "path": "/components/3/children/path",
+        "message": "Component 'lp.stack' property 'children' reads the item-relative path 'entries', but row 2 of '/data/groups' holds \"SSO\" at '/data/groups/1/entries'; a list template repeats over an array."
+      }
+    }
+  ]
+}

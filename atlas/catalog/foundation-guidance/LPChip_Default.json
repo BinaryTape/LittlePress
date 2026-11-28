@@ -1,0 +1,71 @@
+{
+  "id": "M7",
+  "componentType": "content",
+  "ref": "Three-size audio pill · compact status pill",
+  "desc": "一个小胶囊形状的标签，用来标记状态。例如「新」「即将开始」「直播中」。直播和危险状态使用 danger 语气来表示。",
+  "descEn": "A small capsule-shaped label for marking status. Such as \"New\", \"Coming soon\" or \"Live\". Use the danger tone for live sessions and warnings.",
+  "bindings": "label · tone(default|accent|info|positive|warning|danger, or bound) · leadingIcon?",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "status",
+          "component": "LPChip_Default",
+          "label": {
+            "path": "/status"
+          },
+          "tone": {
+            "path": "/status_tone"
+          }
+        }
+      ],
+      "data": {
+        "status": "Shipped",
+        "status_tone": "positive"
+      }
+    },
+    "props": {
+      "label": {
+        "zh": "胶囊内显示的文字。可以直接写，也可以绑定到数据。建议只用一两个词。",
+        "en": "The text shown in the pill. Write it inline or bind it to data. Use one or two words."
+      },
+      "tone": {
+        "zh": "胶囊的颜色。`default` 普通、`accent` 强调、`info` 信息提示、`positive` 正面、`warning` 警告、`danger` 危险或直播。也可以绑定到数据里的一个字段，数据更新后颜色跟着变；字段的值不在这六个里时画成 `default`。",
+        "en": "The pill's colour. `default` plain, `accent` highlight, `info` information, `positive` success, `warning` warning, `danger` danger or live. It can also be bound to a data field, so the colour follows the data when it changes; a value other than these six is drawn as `default`."
+      },
+      "leadingIcon": {
+        "zh": "文字前面的小图标。留空时按当前的 `tone` 显示默认图标：`info`、`positive`、`warning`、`danger` 各有一个，`default` 和 `accent` 没有。",
+        "en": "A small icon before the text. When left blank, the current `tone` shows its default icon: `info`, `positive`, `warning` and `danger` each have one; `default` and `accent` have none."
+      },
+      "variant": {
+        "zh": "胶囊外观变体：`soft` 柔色底（默认）、`solid` 实心填色、`outline` 仅描边。",
+        "en": "Visual variant: `soft` (default), `solid` filled, or `outline`."
+      },
+      "size": {
+        "zh": "胶囊尺寸：`sm` 紧凑或 `md`（默认）。",
+        "en": "Pill size: `sm` compact or `md` (default)."
+      }
+    },
+    "limits": [
+      {
+        "zh": "胶囊只是显示状态，不支持用户点按。它没有 action 属性；如果需要可点按的元素，使用 LPButton。",
+        "en": "Pills only display status; they cannot be tapped. There is no action property. Use LPButton if you need something tappable."
+      },
+      {
+        "zh": "在 Atlas 生成的 Widget 里，`leadingIcon` 可以用属性表里的 13 个图标，也可以用任意 Atlas 图标名或绑定。如果只用 Foundation 基础 catalog，就只能用这 13 个预设图标。",
+        "en": "In Atlas-built Widgets, `leadingIcon` can use the 13 preset icons or any Atlas icon name or binding. With the Foundation base catalog alone, only the 13 presets are available."
+      },
+      {
+        "zh": "如果文字太长，Web 和 SwiftUI 会换行而不是截断，导致胶囊变高。",
+        "en": "If text is too long, Web and SwiftUI wrap it rather than truncate it, making the pill taller."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "四种 tone + 音频 pill",
+      "titleEn": "Four tones + an audio pill",
+      "htmlFile": "foundation-guidance/examples/M7-0-html.html"
+    }
+  ]
+}

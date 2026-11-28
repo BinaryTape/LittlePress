@@ -1,0 +1,20 @@
+LittlePress Web Renderer
+Copyright 2026 The LittlePress Authors
+
+Licensed under the Apache License, Version 2.0; see LICENSE.
+
+Third-party components redistributed with this package keep their own licences:
+
+- Lucide icons. The icon geometry bundled in the Web renderer
+  (`iconNodes.generated.js`) is derived from lucide-react 1.33.0.
+  Copyright (c) 2026 Lucide Icons and Contributors. ISC License.
+  115 of the icons are derived from the Feather project, Copyright (c)
+  2013-present Cole Bemis, MIT License. Both licences are in
+  licenses/LUCIDE-LICENSE.txt.
+
+- QuickJS, through quickjs-emscripten 0.32.0 and
+  @jitl/quickjs-singlefile-browser-release-sync 0.32.0. QuickJS is
+  Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon;
+  quickjs-emscripten is Copyright (c) 2019-2024 Jake Teton-Landis.
+  MIT License; see licenses/QUICKJS-EMSCRIPTEN-LICENSE.txt and
+  licenses/QUICKJS-VARIANT-LICENSE.txt.

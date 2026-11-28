@@ -1,0 +1,350 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.ebc5b98e7ca54e0b4b98e1644ddc86a3dc3ba3f9599c4175fbea2a18cbfb1470",
+  "request_id": "saved.request.ebc5b98e7ca54e0b4b98e1644ddc86a3dc3ba3f9599c4175fbea2a18cbfb1470",
+  "run_id": "saved.run.ebc5b98e7ca54e0b4b98e1644ddc86a3dc3ba3f9599c4175fbea2a18cbfb1470",
+  "surface_id": "widget.support-shared-fault-complaint.97061c86d6",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.support-shared-fault-complaint.97061c86d6",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "The delay and the spill have different causes",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "lg",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_02",
+              "kicker_03",
+              "text_04",
+              "card_05",
+              "card_09",
+              "divider_15",
+              "row_16"
+            ]
+          },
+          {
+            "id": "title_02",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v0"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "kicker_03",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v1"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_04",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v2"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_05",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_06"
+            ]
+          },
+          {
+            "id": "column_06",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_07",
+              "result_list_08"
+            ]
+          },
+          {
+            "id": "title_07",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Responsibility",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_08_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "party"
+            },
+            "title": {
+              "path": "party"
+            },
+            "subtitle": {
+              "path": "assessment"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_08",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_08_item",
+              "path": "/data/v3"
+            }
+          },
+          {
+            "id": "card_09",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_10"
+            ]
+          },
+          {
+            "id": "column_10",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_11",
+              "result_list_12",
+              "caption_13",
+              "text_14"
+            ]
+          },
+          {
+            "id": "title_11",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": "Available remedies",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_12_item",
+            "component": "LPListRow_Default",
+            "itemId": {
+              "path": "rule"
+            },
+            "title": {
+              "path": "rule"
+            },
+            "subtitle": {
+              "path": "amount"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "result_list_12",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": {
+              "componentId": "result_list_12_item",
+              "path": "/data/v4"
+            }
+          },
+          {
+            "id": "caption_13",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": "Photos accepted until",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_14",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v5"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "divider_15",
+            "component": "LPDivider_Default",
+            "emphasis": "normal"
+          },
+          {
+            "id": "row_16",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "end",
+            "wrap": true,
+            "children": [
+              "button_17"
+            ]
+          },
+          {
+            "id": "button_17",
+            "component": "LPButton_Default",
+            "label": "Add photo and submit claim",
+            "intent": "accent",
+            "leadingIcon": "camera",
+            "tapAction": {
+              "event": {
+                "name": "claim.submit_with_photo",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "support-shared-fault-complaint"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "The delay and the spill have different causes",
+            "v1": "FD-88-20260916-3312",
+            "v2": "The restaurant handed over the order 38 minutes late. The spill is likely packaging, but courier handling cannot be ruled out without a photo.",
+            "v3": [
+              {
+                "assessment": "Main cause of the delay",
+                "party": "Restaurant"
+              },
+              {
+                "assessment": "Added to the delay",
+                "party": "Platform"
+              },
+              {
+                "assessment": "Undetermined",
+                "party": "Restaurant or courier"
+              }
+            ],
+            "v4": [
+              {
+                "amount": "S$2.00",
+                "rule": "Priority fee refunded when delivery is more than 20 min late"
+              },
+              {
+                "amount": "Up to S$25.40",
+                "rule": "Spilled items refunded with a photo within 24 hours"
+              },
+              {
+                "amount": "S$3.99",
+                "rule": "Delivery fee refunded when the platform caused the delay"
+              }
+            ],
+            "v5": "Photos accepted until 20:41 tomorrow"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "support-shared-fault-complaint"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

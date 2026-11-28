@@ -1,0 +1,41 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "marks": [
+                "bold"
+              ],
+              "text": "为什么这样分："
+            },
+            {
+              "text": "北京单个景点更适合留出半天。"
+            }
+          ],
+          "id": "b1",
+          "role": "body",
+          "streaming": true
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": null,
+    "final": false,
+    "format": "lp-mdx",
+    "text": "**为什么这样分：**北京单个景点更适合留出半天。"
+  }
+}

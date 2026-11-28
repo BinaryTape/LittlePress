@@ -1,0 +1,236 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_NAME="littlepress-onprem"
+COMPOSE_FILE="$ROOT/docker-compose.yml"
+IMAGES_ENV="$ROOT/images.env"
+CONFIG_FILE="$ROOT/config/instance.env"
+SECRETS_DIR="$ROOT/secrets"
+CHECKS_DIR="$ROOT/checks"
+
+fail() {
+  printf 'Error: %s\n' "$*" >&2
+  exit 2
+}
+
+need() {
+  command -v "$1" >/dev/null 2>&1 || fail "Required command '$1' was not found."
+}
+
+read_env_value() {
+  local file="$1" key="$2" value count
+  [[ -f "$file" ]] || fail "Missing $(basename "$file"). Run './littlepress install'."
+  count="$(awk -F= -v wanted="$key" '$1 == wanted {count++} END {print count + 0}' "$file")"
+  [[ "$count" == "1" ]] || fail "$file must define $key exactly once."
+  value="$(awk -F= -v wanted="$key" '$1 == wanted {sub(/^[^=]*=/, ""); print; exit}' "$file")"
+  [[ -n "$value" ]] || fail "$key is empty in $file."
+  printf '%s' "$value"
+}
+
+load_image_names() {
+  LP_API_IMAGE="$(read_env_value "$IMAGES_ENV" LP_API_IMAGE)"
+  [[ "$LP_API_IMAGE" =~ ^[a-z0-9._/-]+:[A-Za-z0-9._-]+$ ]] || fail "LP_API_IMAGE is not a fixed local tag."
+  export LP_API_IMAGE
+}
+
+compose() {
+  load_image_names
+  docker compose \
+    --project-name "$PROJECT_NAME" \
+    --env-file "$IMAGES_ENV" \
+    --env-file "$CONFIG_FILE" \
+    --file "$COMPOSE_FILE" \
+    "$@"
+}
+
+api_port() {
+  local port
+  port="$(read_env_value "$CONFIG_FILE" LP_API_PORT)"
+  [[ "$port" =~ ^[0-9]+$ ]] || fail "LP_API_PORT must be a number in config/instance.env."
+  ((port >= 1 && port <= 65535)) || fail "LP_API_PORT must be between 1 and 65535."
+  printf '%s' "$port"
+}
+
+check_prerequisites() {
+  need docker
+  need awk
+  docker info >/dev/null 2>&1 || fail "Docker Engine is not running or this account cannot use it."
+  docker compose version >/dev/null 2>&1 || fail "Docker Compose v2 is required."
+}
+
+check_runtime_files() {
+  [[ -f "$CONFIG_FILE" && -r "$CONFIG_FILE" ]] || \
+    fail "config/instance.env is missing or unreadable. Run './littlepress install'."
+  [[ -f "$SECRETS_DIR/LITTLEPRESS_TOKEN" && -r "$SECRETS_DIR/LITTLEPRESS_TOKEN" ]] || \
+    fail "The API token is missing or unreadable. Run './littlepress recover token'."
+
+  [[ -f "$SECRETS_DIR/LITTLEPRESS_MODEL_API_KEY" && -r "$SECRETS_DIR/LITTLEPRESS_MODEL_API_KEY" ]] || \
+    fail "The model key file is missing or unreadable. Run './littlepress install' to restore it."
+}
+
+verify_checksums() {
+  [[ -f "$ROOT/SHA256SUMS" ]] || fail "SHA256SUMS is missing."
+  (
+    cd "$ROOT"
+    if command -v sha256sum >/dev/null 2>&1; then
+      sha256sum --check SHA256SUMS
+    elif command -v shasum >/dev/null 2>&1; then
+      shasum -a 256 --check SHA256SUMS
+    else
+      fail "Install a standard SHA-256 tool: sha256sum or shasum."
+    fi
+  )
+}
+
+run_admin_image() {
+  load_image_names
+  docker run --rm \
+    --network none \
+    --platform linux/amd64 \
+    --user "$(id -u):$(id -g)" \
+    --entrypoint python \
+    --volume "$ROOT:/bundle" \
+    "$LP_API_IMAGE" \
+    /bundle/admin.py "$@"
+}
+
+export_credential() {
+  local output="${1:-}"
+  [[ -n "$output" ]] || fail "Use './littlepress export-credential /secure/path/littlepress.token'."
+  [[ ! -e "$output" ]] || fail "The output file already exists; choose a new path or remove it first."
+  mkdir -p "$(dirname "$output")"
+  local parent name
+  parent="$(cd "$(dirname "$output")" && pwd)"
+  name="$(basename "$output")"
+  load_image_names
+  docker run --rm \
+    --network none \
+    --platform linux/amd64 \
+    --user "$(id -u):$(id -g)" \
+    --entrypoint python \
+    --volume "$ROOT:/bundle" \
+    --volume "$parent:/output" \
+    "$LP_API_IMAGE" \
+    /bundle/admin.py export-credential \
+      --secrets-dir /bundle/secrets \
+      --output "/output/$name"
+}
+
+wait_for_service() {
+  local service="$1" container status
+  container="$(compose ps --quiet "$service")"
+  [[ -n "$container" ]] || fail "$service container was not created. Run './littlepress logs'."
+  for _ in {1..90}; do
+    status="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$container")"
+    if [[ "$status" == "healthy" ]]; then
+      return
+    fi
+    if [[ "$status" == "exited" || "$status" == "dead" || "$status" == "unhealthy" ]]; then
+      fail "$service became $status. Run './littlepress logs' for the safe service log."
+    fi
+    sleep 2
+  done
+  fail "$service did not become healthy within 180 seconds. Run './littlepress logs'."
+}
+
+start_services() {
+  check_runtime_files
+  # Compose does not recreate a stopped container when only a mounted secret's bytes changed.
+  # Recreate the API so every start applies the current config and secret files.
+  compose up --detach --pull never --force-recreate api
+  wait_for_service api
+  printf 'LittlePress is ready at http://127.0.0.1:%s.\n' "$(api_port)"
+}
+
+install_package() {
+  check_prerequisites
+  verify_checksums
+  mkdir -p "$ROOT/config"
+  if [[ ! -e "$CONFIG_FILE" ]]; then
+    cp "$ROOT/templates/instance.env" "$CONFIG_FILE"
+  fi
+  chmod 700 "$ROOT/config" || fail "Cannot restrict access to config/."
+  [[ -f "$ROOT/images/api.tar" ]] || fail "images/api.tar is missing."
+  load_image_names
+  docker load --input "$ROOT/images/api.tar" >/dev/null
+
+  local api_identity api_id api_platform
+  api_identity="$(docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}}' "$LP_API_IMAGE")"
+  read -r api_id api_platform <<<"$api_identity"
+  run_admin_image validate-manifest \
+    --manifest /bundle/manifest.json \
+    --api-tag "$LP_API_IMAGE" --api-id "$api_id" --api-platform "$api_platform"
+
+  mkdir -p "$SECRETS_DIR" "$CHECKS_DIR"
+  chmod 700 "$SECRETS_DIR"
+  run_admin_image init-secrets --secrets-dir /bundle/secrets
+  start_services
+  printf "Run './littlepress check' to perform the offline Widget, Report and auth baseline.\n"
+}
+
+show_models() {
+  check_runtime_files
+  wait_for_service api
+  compose exec --no-TTY --user "$(id -u):$(id -g)" api \
+    python /opt/littlepress/admin.py models \
+      --base-url http://127.0.0.1:8080 --secrets-dir /run/secrets
+}
+
+run_check() {
+  check_runtime_files
+  wait_for_service api
+  compose exec --no-TTY --user "$(id -u):$(id -g)" api \
+    python /opt/littlepress/admin.py check \
+      --base-url http://127.0.0.1:8080 \
+      --secrets-dir /run/secrets \
+      --examples-dir /opt/littlepress/examples \
+      --result /opt/littlepress/checks/result.json
+}
+
+recover_component() {
+  local component="${1:-}"
+  [[ "$component" == "token" ]] || fail "Use './littlepress recover token'."
+  run_admin_image recover-token --secrets-dir /bundle/secrets
+  check_runtime_files
+  compose up --detach --pull never --force-recreate api
+  wait_for_service api
+  printf "New token applied; the old one no longer works. Run './littlepress export-credential PATH' for the clients.\n"
+}
+
+usage() {
+  cat <<'EOF'
+Usage: ./littlepress COMMAND
+
+  install                              verify, load, initialize, and start the package
+  start                                recreate the API container with the current config
+  stop                                 stop the API container
+  models                               show the running API's model list and defaults
+  check                                run offline auth, Widget and Report checks
+  recover token                        replace the API token and restart the API
+  export-credential PATH               write the client bearer token to PATH with mode 0600
+  status                               show container status
+  logs                                 show the last 200 API log lines
+EOF
+}
+
+main() {
+  local command="${1:-}"
+  [[ -n "$command" ]] || { usage; exit 2; }
+  shift || true
+  case "$command" in
+    install) [[ $# == 0 ]] || fail "install takes no arguments."; install_package ;;
+    start) [[ $# == 0 ]] || fail "start takes no arguments."; check_prerequisites; start_services ;;
+    stop) [[ $# == 0 ]] || fail "stop takes no arguments."; check_prerequisites; compose stop ;;
+    models) [[ $# == 0 ]] || fail "models takes no arguments."; check_prerequisites; show_models ;;
+    check) [[ $# == 0 ]] || fail "check takes no arguments."; check_prerequisites; run_check ;;
+    recover) check_prerequisites; recover_component "$@" ;;
+    export-credential) [[ $# == 1 ]] || fail "export-credential needs one output path."; check_prerequisites; export_credential "$1" ;;
+    status) [[ $# == 0 ]] || fail "status takes no arguments."; check_prerequisites; compose ps ;;
+    logs) [[ $# == 0 ]] || fail "logs takes no arguments."; check_prerequisites; compose logs --tail 200 api ;;
+    help|-h|--help) usage ;;
+    *) fail "Unknown command '$command'. Run './littlepress help'." ;;
+  esac
+}
+
+main "$@"

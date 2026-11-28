@@ -1,0 +1,120 @@
+---
+title: "Passing Data & Declaring Actions"
+description: "The 9 required top-level fields on a Widget request, named data sources and size budgets, and HostAction allowlist and binding rules."
+---
+
+<Callout title="Strict contract validation (extra='forbid')">
+`GenerateRequest` and all nested contract objects (`actions`, `chrome`, `render_target`, `HostAction`, `ActionPayloadBinding`) enforce strict field validation. Any undeclared field (including Report-only `sources`) is rejected immediately with `422` (`details[].code: "unknown_field"`) before any run is created.
+</Callout>
+
+## 9 required top-level fields and 4 optional fields [#required-fields]
+
+Every `POST /v1/widget-generations` request body requires 9 top-level fields (`contract_version`, `request_id`, `question`, `actions`, `locale`, `footprint`, `state`, `chrome`, `render_target`). None have default values; even read-only cards with no buttons must pass `"actions": {"allowed": [], "required": []}`. The request also accepts 4 optional fields (`answer`, `data`, `instructions`, `model`). At least one of `answer` or `data` must contain material (`0` and `false` count as material; `null`, `""`, `{}`, and `[]` do not), or the server returns `422 missing_material`.
+
+For the full field-by-field type and constraint table, see [Widget API Reference: Request body (`GenerateRequest`)](../reference/api.mdx#request-fields).
+
+## Structuring `data` and size budgets [#data]
+
+### Recommended: top-level object keyed by named source [#named-sources]
+
+The cleanest structure for `data` is a top-level JSON object keyed by business entity or tool call name. If your agent calls the same tool twice with different arguments, give each call a distinct key (such as `sales_this_week` and `sales_last_week`) so action bindings and data refreshes have unambiguous paths:
+
+```json title="data (recommended: named object)"
+{
+  "ticket": {
+    "id": "esc_2041",
+    "priority": "P1",
+    "waiting_minutes": 19
+  },
+  "candidates": [
+    { "id": "team_eu_payments", "name": "EU Payments Tier 2", "on_call": "Alice" },
+    { "id": "team_core_gateway", "name": "Core Gateway On-Call", "on_call": "Bob" }
+  ],
+  "form": {
+    "note": ""
+  }
+}
+```
+
+### Alternative: `[{tool, ...}]` tool-call array [#tool-array]
+
+`data` also accepts a top-level array of tool calls (such as `[{"tool": "sales_today", "arguments": {...}, "result": {"total": 1200}}]`), which the LPML pointer resolver addresses by each item's `tool` name:
+
+- **How tool-call arrays are recognized**: Only top-level `data` is inspected. It is treated as a tool-call array if and only if (1) it is a non-empty array, (2) every element is a JSON object with a string `tool` field, and (3) at least one element includes a `result`, `error`, or `arguments` field. Any other top-level array is treated as an ordinary business array addressed by RFC 6901 numeric index (`/0/...`).
+- **Addressing without automatic unwrapping**: Tool-call arrays are not normalized into an object, and neither `result` nor `output` is unwrapped automatically. `/<tool>/...` maps directly to the matching array element (`/0/...`), so to read inside `result`, bind to `/<tool>/result/...` (for example `/sales_today/result/total`).
+- **Unique, non-numeric `tool` names**: Every element in a tool-call array must have a non-empty, non-numeric `tool` name (not `"0"` or `"12"`), and `tool` names must be **unique** across the array. If your agent calls the same tool twice with different arguments, pass a named top-level object (`{"sales_this_week": ..., "sales_last_week": ...}`) instead. Numeric tool selection (`/0/...` on a tool-call array), blank tool names, or duplicate tool names fail compilation during generation (surfacing as a failed run if unrecovered) and return `422` (`details[].code: "invalid_tool_source"`) on `POST /v1/widget-generations/{run_id}/data-updates`.
+- **Empty arrays**: If `data` is `[]` and `answer` is also empty, the request fails with `422 missing_material`.
+
+### Markdown pipe tables in `answer` text [#markdown-tables]
+
+When `engine=live` generates a read-only comparison table and `data` is a JSON object, `null`, or omitted, the service extracts complete Markdown pipe tables from `answer` (1 to 12 data rows, 1 row-label column + 1 to 6 comparison columns) so the model can populate a Comparison Table component even when the table only exists in `answer`:
+
+- `actions.allowed` does not restrict extraction.
+- When `data` is a top-level array, pipe tables are not extracted from `answer`.
+- Code blocks, ragged tables, and tables with more than 12 rows or 6 comparison columns are skipped and left in `answer` as normal text (never rejected with `422`).
+- `engine=offline` does not automatically turn `answer` pipe tables into Comparison Table components; pass structured rows in `data` when using offline mode.
+
+### Size budgets and numeric precision [#budgets]
+
+- **Request body limit**: The entire request JSON can be at most **1 MiB (1,048,576 bytes)**, and `data` can nest at most **200 levels** counting objects and arrays (deeper payloads return `422 data_too_deep`).
+- **Delivered `dataModel` limit**: The compiler projects only the leaf values and action subtrees actually referenced by the card into the `SurfaceArtifact`'s `updateDataModel` message, capped at **64 KiB** of compact UTF-8 JSON and **32 nesting levels**. Unreferenced sibling fields are never sent to the browser.
+- **Model visibility caveat**: Projection trims the `dataModel` delivered to the browser, but the model reads the full input material during generation and could still mention input values in narrative text. Do not treat compiler projection as data redaction or access control; strip fields the current user is not authorized to see before calling the API.
+- **Finite numbers and 64-bit integer IDs**: Only finite numbers are accepted (`NaN` and `Infinity` are rejected). In Widget cards, 64-bit snowflake IDs or order numbers exceeding `9,007,199,254,740,991` (`2^53 - 1`) lose precision when parsed by `JSON.parse()` in the browser; **always pass 64-bit integer IDs as strings in `data`** (for example `"order_id": "9007199254740993"`).
+
+## Declaring button actions (`actions.allowed` and `actions.required`) [#actions]
+
+A request can declare up to **8** `allowed` actions. `required` is a list of action `name` strings that must be a subset of `allowed`, instructing the generator that the card must expose those actions.
+
+Each `HostAction` object has 7 required fields:
+
+| Field | Type & rules |
+| --- | --- |
+| `name` | Unique action identifier matching `^[a-z][a-z0-9_.-]{0,119}$` (starts with a lowercase letter). |
+| `label` | Default button label text (1 to 80 non-whitespace characters). |
+| `risk` | Risk level: `"low"`, `"medium"`, or `"high"`. Read `action.metadata.risk` to decide when your app needs confirmation, including for actions in repeated rows; button visual variant (`primary` / `secondary` / `danger`) is chosen separately by the card author. |
+| `loading_behavior` | Scope locked while the action is in flight: `"none"`, `"component"`, `"container"`, or `"surface"`. |
+| `invokes_model` | Boolean indicating whether clicking this button triggers another model turn on your backend. |
+| `payload_schema` | Closed JSON Schema 2020-12 object (see rules below). |
+| `payload_bindings` | Dictionary mapping parameter names to data paths: `Record<string, ActionPayloadBinding>`. |
+
+### Five contract rules for `payload_schema` and `payload_bindings` [#payload-rules]
+
+`HostAction.validate_payload_contract` enforces these rules both when validating the generation request and inside `HostBridge` (violations return `422`):
+
+1. **`payload_schema` must be a closed object schema**: The top level must explicitly declare `"type": "object"`, `"additionalProperties": false`, and an object `"properties"` map (zero properties `"properties": {}` with `payload_bindings: {}` is valid). Schema depth is capped at 32 levels and 2,000 nodes, and references must be local JSON Pointers (`#` or `#/$defs/...`, for example). Remote references, named anchors, `$id`, `$anchor`, `$dynamicRef` and `$dynamicAnchor` are rejected. Use portable ASCII character classes, non-capturing groups and lookaheads in `pattern` and `patternProperties`. Keep Unicode and domain rules in the Host when Python and TypeScript must agree.
+2. **Every key in `payload_bindings` must exist in `payload_schema.properties`**: You cannot bind undeclared properties, and each action can declare at most **16** bindings.
+3. **Every field in `payload_schema.required` must have a binding in `payload_bindings`**: Required parameters cannot omit their binding source.
+4. **`source` only accepts `"data"` or `"item"`**: Each `ActionPayloadBinding` must be `{"source": "data" | "item", "path": "<RFC 6901 JSON Pointer>"}`. Literal constant bindings are not supported. If an action needs a constant value, place that value in `data` and bind to its path with `"source": "data"`.
+5. **`source: "item"` requires a non-empty path, and row items must carry a unique non-empty string `id`**: When a button is rendered inside a repeating `ui-result-list` row, bind row fields with `{"source": "item", "path": "/id"}` (`path` cannot be `""`). Each row object in the bound array must include a unique, non-empty string `id` (`id.strip()` non-empty; numbers and booleans are rejected with `invalid_item_id`).
+
+Here is a complete action declaration combining top-level `"data"` bindings (ticket ID and form note) with a row-level `"item"` binding (team ID):
+
+```json title="actions example"
+{
+  "allowed": [
+    {
+      "name": "assign_team",
+      "label": "Assign to team",
+      "risk": "medium",
+      "loading_behavior": "component",
+      "invokes_model": false,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ticket_id", "team_id", "note"],
+        "properties": {
+          "ticket_id": { "type": "string", "minLength": 1 },
+          "team_id": { "type": "string", "minLength": 1 },
+          "note": { "type": "string" }
+        }
+      },
+      "payload_bindings": {
+        "ticket_id": { "source": "data", "path": "/ticket/id" },
+        "team_id": { "source": "item", "path": "/id" },
+        "note": { "source": "data", "path": "/form/note" }
+      }
+    }
+  ],
+  "required": ["assign_team"]
+}
+```

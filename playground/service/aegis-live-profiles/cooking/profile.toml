@@ -1,0 +1,34 @@
+name = "Home cooking · scale a recipe"
+description = "Home cooking: name a dish and how many people are eating; the screen scales the ingredients and adds step timers, and saying \"make it for 4 people\" updates it directly."
+starters = [
+  "How do I make braised pork belly for 6 people tonight?",
+  "How much sugar and salt go into tomato scrambled eggs for two?",
+  "How long do I boil eggs for soft yolks? Four eggs.",
+]
+
+[user]
+household = "A family of four who often hosts guests on weekends; kitchen has a gas stove, rice cooker, and oven"
+skill = "Comfortable with everyday home cooking, but forgets exact ratios and timings"
+units = "Use grams, ml, and tbsp (or matching local units in the user's language)"
+
+[voice]
+instructions = """
+Talk like a friendly cook standing next to them. Keep each answer to one or two sentences: the dish, how many people, and that the recipe is on screen. When they say "make it for 4 people", "less salt" or "next step", change it on the screen with set_ui_value instead of asking the agent again.
+"""
+
+[agent]
+instructions = """
+For a dish they want to make, look up a well-known home recipe for it (main ingredients with amounts, steps, times), scale it to the number of people they say, and ask for a screen. Pass the found ingredient list, the base servings and the steps with their times to the screen. Name a source only if you actually looked it up and it gave one; otherwise call it "a common home recipe". Never invent a website or cookbook name. Do not invent oven temperatures or cooking times: if the source does not give one, say so. For a simple question (how much salt), answer in one sentence and still offer the screen.
+"""
+
+[ui]
+instructions = """
+A recipe card for cooking with busy hands:
+- Declare `servings` (number, 1 to 20) as an adjustable input; every ingredient amount is computed from the base recipe times servings / base servings and rounded sensibly (whole eggs, 5 g steps for small amounts). Show the base servings as text, and the source only if the request gives one.
+- Ingredients as a checklist the cook can tick. Amounts in large digits next to each name.
+- Steps one per card, with a start/pause timer for any step that has a time. Declare `step` (number, from 1) as an adjustable input so "next step" works by voice.
+- Large text (body at least 18px), large buttons (at least 48px high), works with wet hands: single taps only.
+"""
+
+[checks]
+min_font_px = 16

@@ -1,0 +1,16 @@
+<ui-surface recipe="result.summary">
+  <ui-kicker value="Booking" tone="plain" />
+  <ui-chip label="Not booked" tone="neutral" />
+  <ui-icon name="plane" tone="Neutral" decorative="true" />
+  <ui-card tone=" plain ">
+    <ui-text value="Two seats left" />
+  </ui-card>
+  <ui-kicker value="Plain" tone="neutral" />
+  <ui-chip label="neutral" tone="plain" />
+  <ui-icon name="clock" tone="PLAIN" decorative="true" />
+  <ui-card tone="neutral">
+    <ui-text value="Neutral" />
+  </ui-card>
+  <ui-chip label="On time" tone="positive" />
+  <ui-chip label="Pending" tone="{$/status_tone}" />
+</ui-surface>

@@ -1,0 +1,448 @@
+{
+  "contractVersion": "1.0",
+  "description": "One LP-MDX form with `progress`, compiled from `lpMdx` with `actions` (the generation tests compile it again and compare), and how far it is filled in. Apply each case's `signup` over /data/signup (and its `answerState`, else \"done\", at /runtimeState/answerState) and check `expect`. requiredTotal (N) counts the required controls that are shown and not disabled: the disabled Referral code is never counted, and Company counts only while its box is visible. requiredDone (X) counts those whose value passes the field rules; a required checkbox is done only when checked. firstInvalid is the fieldId a submit stops on and focuses: the first counted control, required or not, whose value fails. submit is the button: \"incomplete\" (required fields left: a working button drawn muted, described with how many are left), \"ready\", or \"unavailable\" (truly disabled). `copy` is the progress line as drawn (`shown`), as read and announced (`spoken`), and the button's description (`left`), by surface locale.",
+  "lpMdx": "<form action=\"workshop.register\" progress title=\"Workshop sign-up\">\n<input bind=\"/data/signup/name\" name=\"name\" label=\"Name\" required/>\n<input bind=\"/data/signup/email\" name=\"email\" label=\"Email\" inputType=\"email\" required/>\n<date-picker bind=\"/data/signup/date\" name=\"date\" label=\"Date\" required/>\n<select bind=\"/data/signup/track\" name=\"track\" label=\"Track\" placeholder=\"Choose a track\" required>\n<option value=\"design\">Design</option>\n<option value=\"code\">Code</option>\n</select>\n<input bind=\"/data/signup/site\" name=\"site\" label=\"Website\" inputType=\"url\"/>\n<checkbox bind=\"/data/signup/invoice\" name=\"invoice\">I need an invoice</checkbox>\n<box visible=\"/data/signup/invoice\">\n<input bind=\"/data/signup/company\" name=\"company\" label=\"Company\" required/>\n</box>\n<input bind=\"/data/signup/code\" name=\"code\" label=\"Referral code\" required disabled/>\n<checkbox bind=\"/data/signup/terms\" name=\"terms\" required>I accept the terms</checkbox>\n<button submit>Register</button>\n</form>\n",
+  "actions": [
+    {
+      "name": "workshop.register",
+      "risk": "low",
+      "loading_behavior": "component",
+      "invokes_model": false,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "email"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "track": {
+            "type": "string"
+          },
+          "site": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  ],
+  "formId": "b1",
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "surface.form-progress",
+        "catalogId": "https://littlepress.ai/catalogs/base",
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "b1"
+            ]
+          },
+          {
+            "id": "b1",
+            "component": "LPForm_Default",
+            "children": [
+              "b1.e1",
+              "b1.e2",
+              "b1.e3",
+              "b1.o1",
+              "b1.e4",
+              "b1.y1",
+              "b1.s1",
+              "b1.e5",
+              "b1.y2"
+            ],
+            "submitLabel": "Register",
+            "submitAction": {
+              "event": {
+                "name": "workshop.register",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false
+                  },
+                  "name": {
+                    "path": "/data/signup/name"
+                  },
+                  "email": {
+                    "path": "/data/signup/email"
+                  },
+                  "date": {
+                    "path": "/data/signup/date"
+                  },
+                  "track": {
+                    "path": "/data/signup/track"
+                  },
+                  "site": {
+                    "path": "/data/signup/site"
+                  },
+                  "company": {
+                    "path": "/data/signup/company"
+                  },
+                  "terms": {
+                    "path": "/data/signup/terms"
+                  }
+                }
+              }
+            },
+            "disabled": false,
+            "title": "Workshop sign-up",
+            "progress": true
+          },
+          {
+            "id": "b1.e1",
+            "component": "LPInputField_Default",
+            "fieldId": "name",
+            "valuePath": "/data/signup/name",
+            "label": "Name",
+            "disabled": false,
+            "value": {
+              "path": "/data/signup/name"
+            },
+            "inputType": "text",
+            "validation": "none",
+            "required": true
+          },
+          {
+            "id": "b1.e2",
+            "component": "LPInputField_Default",
+            "fieldId": "email",
+            "valuePath": "/data/signup/email",
+            "label": "Email",
+            "disabled": false,
+            "value": {
+              "path": "/data/signup/email"
+            },
+            "inputType": "email",
+            "validation": "email",
+            "required": true
+          },
+          {
+            "id": "b1.e3",
+            "component": "LPInputField_Default",
+            "fieldId": "date",
+            "valuePath": "/data/signup/date",
+            "label": "Date",
+            "disabled": false,
+            "value": {
+              "path": "/data/signup/date"
+            },
+            "inputType": "date",
+            "validation": "iso-date",
+            "required": true
+          },
+          {
+            "id": "b1.o1",
+            "component": "LPSelect_Default",
+            "fieldId": "track",
+            "valuePath": "/data/signup/track",
+            "label": "Track",
+            "disabled": false,
+            "options": {
+              "path": "/answer/options/b1.o1"
+            },
+            "required": true,
+            "placeholder": "Choose a track"
+          },
+          {
+            "id": "b1.e4",
+            "component": "LPInputField_Default",
+            "fieldId": "site",
+            "valuePath": "/data/signup/site",
+            "label": "Website",
+            "disabled": false,
+            "value": {
+              "path": "/data/signup/site"
+            },
+            "inputType": "url",
+            "validation": "url",
+            "required": false
+          },
+          {
+            "id": "b1.y1",
+            "component": "LPCheckbox_Default",
+            "fieldId": "invoice",
+            "valuePath": "/data/signup/invoice",
+            "label": "I need an invoice",
+            "disabled": false,
+            "required": false
+          },
+          {
+            "id": "b1.s1",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "b1.s1.e1"
+            ],
+            "visible": {
+              "path": "/data/signup/invoice"
+            }
+          },
+          {
+            "id": "b1.s1.e1",
+            "component": "LPInputField_Default",
+            "fieldId": "company",
+            "valuePath": "/data/signup/company",
+            "label": "Company",
+            "disabled": false,
+            "value": {
+              "path": "/data/signup/company"
+            },
+            "inputType": "text",
+            "validation": "none",
+            "required": true
+          },
+          {
+            "id": "b1.e5",
+            "component": "LPInputField_Default",
+            "fieldId": "code",
+            "valuePath": "/data/signup/code",
+            "label": "Referral code",
+            "disabled": true,
+            "value": {
+              "path": "/data/signup/code"
+            },
+            "inputType": "text",
+            "validation": "none",
+            "required": true
+          },
+          {
+            "id": "b1.y2",
+            "component": "LPCheckbox_Default",
+            "fieldId": "terms",
+            "valuePath": "/data/signup/terms",
+            "label": "I accept the terms",
+            "disabled": false,
+            "required": true
+          }
+        ],
+        "dataModel": {
+          "runtimeState": {
+            "answerState": "done"
+          },
+          "answer": {
+            "options": {
+              "b1.o1": [
+                {
+                  "value": "design",
+                  "label": "Design"
+                },
+                {
+                  "value": "code",
+                  "label": "Code"
+                }
+              ]
+            }
+          },
+          "data": {
+            "signup": {
+              "name": "",
+              "email": "",
+              "date": "",
+              "track": "",
+              "site": "",
+              "invoice": false,
+              "company": "",
+              "code": "",
+              "terms": false
+            }
+          }
+        }
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "nothing entered",
+      "signup": {},
+      "expect": {
+        "requiredDone": 0,
+        "requiredTotal": 5,
+        "firstInvalid": "name",
+        "submit": "incomplete"
+      }
+    },
+    {
+      "name": "two of five",
+      "signup": {
+        "name": "Ada Lovelace",
+        "email": "ada@example.com"
+      },
+      "expect": {
+        "requiredDone": 2,
+        "requiredTotal": 5,
+        "firstInvalid": "date",
+        "submit": "incomplete"
+      }
+    },
+    {
+      "name": "a malformed required email is not done",
+      "signup": {
+        "name": "Ada Lovelace",
+        "email": "ada@"
+      },
+      "expect": {
+        "requiredDone": 1,
+        "requiredTotal": 5,
+        "firstInvalid": "email",
+        "submit": "incomplete"
+      }
+    },
+    {
+      "name": "a required checkbox is done only when checked",
+      "signup": {
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "date": "2026-12-03",
+        "track": "design",
+        "terms": false
+      },
+      "expect": {
+        "requiredDone": 4,
+        "requiredTotal": 5,
+        "firstInvalid": "terms",
+        "submit": "incomplete"
+      }
+    },
+    {
+      "name": "complete",
+      "signup": {
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "date": "2026-12-03",
+        "track": "design",
+        "terms": true
+      },
+      "expect": {
+        "requiredDone": 5,
+        "requiredTotal": 5,
+        "firstInvalid": null,
+        "submit": "ready"
+      }
+    },
+    {
+      "name": "a malformed optional field leaves the progress complete but stops the submit",
+      "signup": {
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "date": "2026-12-03",
+        "track": "design",
+        "terms": true,
+        "site": "not a link"
+      },
+      "expect": {
+        "requiredDone": 5,
+        "requiredTotal": 5,
+        "firstInvalid": "site",
+        "submit": "ready"
+      }
+    },
+    {
+      "name": "a field its box shows counts",
+      "signup": {
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "date": "2026-12-03",
+        "track": "design",
+        "terms": true,
+        "invoice": true
+      },
+      "expect": {
+        "requiredDone": 5,
+        "requiredTotal": 6,
+        "firstInvalid": "company",
+        "submit": "incomplete"
+      }
+    },
+    {
+      "name": "and is done once filled",
+      "signup": {
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "date": "2026-12-03",
+        "track": "design",
+        "terms": true,
+        "invoice": true,
+        "company": "Analytical Engines"
+      },
+      "expect": {
+        "requiredDone": 6,
+        "requiredTotal": 6,
+        "firstInvalid": null,
+        "submit": "ready"
+      }
+    },
+    {
+      "name": "while the answer streams the submit is unavailable",
+      "signup": {
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "date": "2026-12-03",
+        "track": "design",
+        "terms": true
+      },
+      "expect": {
+        "requiredDone": 5,
+        "requiredTotal": 5,
+        "firstInvalid": null,
+        "submit": "unavailable"
+      },
+      "answerState": "streaming"
+    }
+  ],
+  "copy": [
+    {
+      "locale": "en",
+      "done": 2,
+      "total": 5,
+      "shown": "Required 2/5",
+      "spoken": "2 of 5 required fields done",
+      "left": "3 required fields left"
+    },
+    {
+      "locale": "en",
+      "done": 4,
+      "total": 5,
+      "shown": "Required 4/5",
+      "spoken": "4 of 5 required fields done",
+      "left": "1 required field left"
+    },
+    {
+      "locale": "zh-CN",
+      "done": 2,
+      "total": 5,
+      "shown": "必填 2/5",
+      "spoken": "必填项已完成 2 项，共 5 项",
+      "left": "还有 3 项必填"
+    }
+  ]
+}

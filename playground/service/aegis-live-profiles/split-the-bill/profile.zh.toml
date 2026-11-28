@@ -1,0 +1,8 @@
+name = "Dinner · splitting the bill"
+description = """Friends have just eaten out and one of them is working out who owes what. He says the total and what was special (someone did not drink, a service charge); a small calculator appears, and saying "we were actually four" changes it at once."""
+starters = [
+  "三个人吃饭 580，有一个人没喝酒，怎么分？",
+  "四个人 AA，一共 860，我先垫的",
+  "We were five, the bill is 1,240 and two of us didn't drink",
+  "再加 10% 的服务费",
+]

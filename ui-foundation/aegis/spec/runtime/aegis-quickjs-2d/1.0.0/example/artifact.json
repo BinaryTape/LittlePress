@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "relationships",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-2d",
+    "version": "1.0.0",
+    "manifest_sha256": "0c5cade7ce75f42faefbae8328fa234cc88cf83fa2a60f61d765eb61819763f1"
+  },
+  "source": {
+    "asset_key": "relationships.js",
+    "media_type": "text/javascript",
+    "size_bytes": 5435,
+    "sha256": "98a3e68a17fc4fb64d6e25a365c95b148027ada422dd685af04f92241bbe3524"
+  },
+  "dependencies": [],
+  "inputs": {
+    "devices": {
+      "type": "json",
+      "nullable": false
+    },
+    "selectedDeviceId": {
+      "type": "string",
+      "nullable": true
+    }
+  },
+  "outputs": {
+    "selectedDeviceId": {
+      "type": "string",
+      "nullable": true
+    }
+  },
+  "required_actions": [
+    "device.open"
+  ],
+  "client_effects": [],
+  "fallback": {
+    "text": "The relationship diagram is unavailable. Use the device list."
+  }
+}

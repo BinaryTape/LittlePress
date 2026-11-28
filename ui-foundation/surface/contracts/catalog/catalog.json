@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "littlepress-catalog-source-v1",
+  "catalog": {
+    "a2uiCatalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "a2uiCatalogVersion": "1.0.0",
+    "a2uiSpecVersion": "v1.0",
+    "idNotation": "Family.variant",
+    "a2uiNamePattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+    "a2uiNameNotation": "Family_variant"
+  },
+  "baseCatalog": {
+    "contract_version": "1.0",
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/base",
+      "version": "0.1"
+    },
+    "protocol": "a2ui",
+    "protocol_version": "1.0"
+  },
+  "roleVocabulary": [
+    {
+      "key": "foundation",
+      "label": "Foundation"
+    },
+    {
+      "key": "core",
+      "label": "Core"
+    },
+    {
+      "key": "variant",
+      "label": "Variant"
+    },
+    {
+      "key": "recipe",
+      "label": "Recipe"
+    },
+    {
+      "key": "exp",
+      "label": "Explore"
+    }
+  ],
+  "components": [
+    "components/LPText_Default.json",
+    "components/LPKicker_Default.json",
+    "components/LPMetaRow_Default.json",
+    "components/LPImage_Default.json",
+    "components/LPIcon_Default.json",
+    "components/LPButton_Default.json",
+    "components/LPChip_Default.json",
+    "components/LPCard_Default.json",
+    "components/LPStack_Default.json",
+    "components/LPGrid_Default.json",
+    "components/LPPager_Default.json",
+    "components/LPListRow_Default.json",
+    "components/LPDivider_Default.json",
+    "components/LPStat_Default.json",
+    "components/LPProgress_Default.json",
+    "components/LPAvatar_Default.json",
+    "components/LPMediaFrame_Default.json",
+    "components/LPActionRow_Default.json",
+    "components/LPAdContainer_Default.json",
+    "components/LPChartElements_Default.json",
+    "components/LPAsyncState_Default.json",
+    "components/LPInputField_Default.json",
+    "components/LPSelect_Default.json",
+    "components/LPCheckbox_Default.json",
+    "components/LPChoiceGroup_Default.json",
+    "components/LPSlider_Default.json",
+    "components/LPForm_Default.json",
+    "components/LPTabs_Default.json",
+    "components/LayoutPage_Default.json",
+    "components/LayoutGrid_Default.json",
+    "components/LayoutSlot_Default.json",
+    "components/PageHero_ArticleHeader.json",
+    "components/LedeParagraph_EditorialLede.json",
+    "components/BodySection_NumberedSection.json",
+    "components/PullQuote_QuoteWall.json",
+    "components/MediaGallery_MediaGallery.json",
+    "components/BenefitList_TermDeck.json",
+    "components/LPListRow_ChapterTimeline.json",
+    "components/InsightCard_Default.json",
+    "components/TranscriptExcerpt_Default.json",
+    "components/BodySection_BodyProse.json",
+    "components/PullQuote_PullQuote.json",
+    "components/EditorialImage_FeatureImage.json",
+    "components/MetricStrip_MetricRow.json",
+    "components/InsightChart_DivergingBarChart.json",
+    "components/ComparisonTable_Default.json",
+    "components/InsightChart_BarChart.json",
+    "components/InsightChart_LineChart.json",
+    "components/InsightChart_AreaChart.json",
+    "components/InsightChart_PieChart.json",
+    "components/InsightChart_ScatterChart.json",
+    "components/InsightChart_RadialBarChart.json",
+    "components/InsightChart_RadarInsightChart.json",
+    "components/InsightChart_QuadrantMap.json",
+    "components/BenefitList_ChecklistCard.json",
+    "components/BenefitList_StepFlow.json",
+    "components/PageHero_StoryCover.json",
+    "components/CtaBlock_StoryEndCard.json",
+    "components/CtaBlock_ShareCta.json",
+    "components/SourcesPanel_Default.json",
+    "components/LPRichText_Default.json",
+    "components/LPList_Default.json",
+    "components/LPListItem_Default.json",
+    "components/LPTable_Default.json",
+    "components/LPCodeBlock_Default.json",
+    "components/LPBlockquote_Default.json",
+    "components/LPMath_Default.json",
+    "components/LPAegisBlock_Default.json",
+    "components/LPDownload_Default.json",
+    "components/LPPopover_Default.json",
+    "components/LPFlow_Default.json",
+    "components/LPMap_Default.json"
+  ]
+}

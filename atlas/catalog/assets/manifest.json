@@ -1,0 +1,181 @@
+{
+  "schemaVersion": "atlas-assets-v1",
+  "description": "Asset usage manifest; provenance and licenses are maintained in the file referenced by sourceRecord rather than duplicated here. Brand sourceRecord paths are relative to repo root; others are relative to catalog.",
+  "assets": [
+    {
+      "path": "assets/LUCIDE-LICENSE.txt",
+      "purpose": "lab-chrome",
+      "sourceRecord": null
+    },
+    {
+      "path": "assets/favicon-32.png",
+      "purpose": "lab-chrome",
+      "sourceRecord": "docs/brand/README.md"
+    },
+    {
+      "path": "assets/favicon.svg",
+      "purpose": "lab-chrome",
+      "sourceRecord": "docs/brand/README.md"
+    },
+    {
+      "path": "assets/fonts/OFL-1.1.txt",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/googlesans-400.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/googlesans-500.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/googlesans-700.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/hanken-400.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/hanken-500.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/hanken-600.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/hanken-700.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/hanken-800.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/inter-400.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/inter-500.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/inter-600.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/inter-700.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/roboto-400.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/roboto-500.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/roboto-700.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/stix-400.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/stix-500.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/stix-600.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/fonts/stix-700.woff2",
+      "purpose": "font",
+      "sourceRecord": "assets/fonts/OFL-1.1.txt"
+    },
+    {
+      "path": "assets/phone-frame.svg",
+      "purpose": "lab-chrome",
+      "sourceRecord": "README.md"
+    },
+    {
+      "path": "assets/phone-system-bar.svg",
+      "purpose": "lab-chrome",
+      "sourceRecord": "README.md"
+    },
+    {
+      "path": "assets/android-pixel-10-pro-system-bar.svg",
+      "purpose": "lab-chrome",
+      "sourceRecord": "README.md"
+    },
+    {
+      "path": "assets/tablet-frame.svg",
+      "purpose": "lab-chrome",
+      "sourceRecord": "README.md"
+    },
+    {
+      "path": "assets/tablet-system-bar.svg",
+      "purpose": "lab-chrome",
+      "sourceRecord": "README.md"
+    },
+    {
+      "path": "assets/logo-lockup.svg",
+      "purpose": "lab-chrome",
+      "sourceRecord": "docs/brand/README.md"
+    },
+    {
+      "path": "assets/media/art-deco.jpg",
+      "purpose": "editorial-example",
+      "sourceRecord": "README.md"
+    },
+    {
+      "path": "assets/media/flowers.jpg",
+      "purpose": "editorial-example",
+      "sourceRecord": "README.md"
+    },
+    {
+      "path": "assets/media/neon-street.jpg",
+      "purpose": "editorial-example",
+      "sourceRecord": "README.md"
+    },
+    {
+      "path": "assets/media/pastel-architecture.jpg",
+      "purpose": "editorial-example",
+      "sourceRecord": "README.md"
+    },
+    {
+      "path": "assets/media/pool-floats.jpg",
+      "purpose": "editorial-example",
+      "sourceRecord": "README.md"
+    },
+    {
+      "path": "assets/media/skate.jpg",
+      "purpose": "editorial-example",
+      "sourceRecord": "README.md"
+    }
+  ]
+}

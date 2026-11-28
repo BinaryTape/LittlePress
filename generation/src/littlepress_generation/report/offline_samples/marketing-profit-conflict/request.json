@@ -1,0 +1,172 @@
+{
+  "question": "Sales went up, so why did contribution profit go down?",
+  "locale": "en",
+  "sources": [
+    {
+      "id": "mock-shop-orders",
+      "label": "Mock shop orders: sales and refunds by channel",
+      "mock": true
+    },
+    {
+      "id": "mock-cost-of-goods",
+      "label": "Mock cost of goods by channel",
+      "mock": true
+    },
+    {
+      "id": "mock-marketing-spend",
+      "label": "Mock marketing spend by channel",
+      "mock": true
+    }
+  ],
+  "data": [
+    {
+      "tool": "get_daily_totals",
+      "arguments": {
+        "day": "2026-09-24",
+        "compare_to": "2026-09-23",
+        "timezone": "Asia/Singapore",
+        "currency": "SGD"
+      },
+      "result": {
+        "data_as_of": "2026-09-25T06:00:00+08:00",
+        "notes": [
+          "Net sales are sales before refunds minus refunds.",
+          "Contribution profit is net sales minus cost of goods and marketing spend; it leaves out staff, rent and other costs, so it is not net profit.",
+          "Every channel has all four measures for both days. Refund reasons and order-level attribution are not part of this data."
+        ],
+        "measures": [
+          {
+            "measure": "Sales before refunds",
+            "previous": 10000,
+            "current": 12000
+          },
+          {
+            "measure": "Refunds",
+            "previous": 500,
+            "current": 1200
+          },
+          {
+            "measure": "Net sales",
+            "previous": 9500,
+            "current": 10800
+          },
+          {
+            "measure": "Cost of goods",
+            "previous": 4500,
+            "current": 4800
+          },
+          {
+            "measure": "Marketing spend",
+            "previous": 2000,
+            "current": 3600
+          },
+          {
+            "measure": "Contribution profit",
+            "previous": 3000,
+            "current": 2400
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_channel_amounts",
+      "arguments": {
+        "day": "2026-09-24",
+        "compare_to": "2026-09-23",
+        "timezone": "Asia/Singapore",
+        "currency": "SGD"
+      },
+      "result": {
+        "channels": [
+          {
+            "channel": "Organic",
+            "sales_previous": 4000,
+            "sales_current": 4200,
+            "refunds_previous": 100,
+            "refunds_current": 200,
+            "net_sales_previous": 3900,
+            "net_sales_current": 4000,
+            "cost_of_goods_previous": 1800,
+            "cost_of_goods_current": 1680,
+            "marketing_spend_previous": 0,
+            "marketing_spend_current": 0,
+            "contribution_previous": 2100,
+            "contribution_current": 2320
+          },
+          {
+            "channel": "Paid ads",
+            "sales_previous": 4000,
+            "sales_current": 5800,
+            "refunds_previous": 300,
+            "refunds_current": 900,
+            "net_sales_previous": 3700,
+            "net_sales_current": 4900,
+            "cost_of_goods_previous": 1800,
+            "cost_of_goods_current": 2320,
+            "marketing_spend_previous": 1600,
+            "marketing_spend_current": 3200,
+            "contribution_previous": 300,
+            "contribution_current": -620
+          },
+          {
+            "channel": "Affiliate",
+            "sales_previous": 2000,
+            "sales_current": 2000,
+            "refunds_previous": 100,
+            "refunds_current": 100,
+            "net_sales_previous": 1900,
+            "net_sales_current": 1900,
+            "cost_of_goods_previous": 900,
+            "cost_of_goods_current": 800,
+            "marketing_spend_previous": 400,
+            "marketing_spend_current": 400,
+            "contribution_previous": 600,
+            "contribution_current": 700
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_channel_shares",
+      "arguments": {
+        "day": "2026-09-24",
+        "compare_to": "2026-09-23",
+        "timezone": "Asia/Singapore",
+        "currency": "SGD"
+      },
+      "result": {
+        "unit": "percent of the base each field names",
+        "shares": [
+          {
+            "scope": "Organic",
+            "refund_share_previous_pct": 2.5,
+            "refund_share_current_pct": 4.8,
+            "spend_share_previous_pct": 0.0,
+            "spend_share_current_pct": 0.0
+          },
+          {
+            "scope": "Paid ads",
+            "refund_share_previous_pct": 7.5,
+            "refund_share_current_pct": 15.5,
+            "spend_share_previous_pct": 43.2,
+            "spend_share_current_pct": 65.3
+          },
+          {
+            "scope": "Affiliate",
+            "refund_share_previous_pct": 5.0,
+            "refund_share_current_pct": 5.0,
+            "spend_share_previous_pct": 21.1,
+            "spend_share_current_pct": 21.1
+          },
+          {
+            "scope": "All channels",
+            "refund_share_previous_pct": 5.0,
+            "refund_share_current_pct": 10.0,
+            "spend_share_previous_pct": 21.1,
+            "spend_share_current_pct": 33.3
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "columns": [
+            "café",
+            "n"
+          ],
+          "component": "LPDownload_Default",
+          "data": {
+            "path": "/data/rows"
+          },
+          "filename": "download.csv",
+          "format": "csv",
+          "id": "b1",
+          "label": "Save"
+        }
+      },
+      "data": {
+        "data": {
+          "rows": [
+            {
+              "café": "ok",
+              "cafè": "other",
+              "n": 1
+            }
+          ]
+        }
+      },
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": {
+      "rows": [
+        {
+          "café": "ok",
+          "cafè": "other",
+          "n": 1
+        }
+      ]
+    },
+    "exports": [
+      "/data/rows"
+    ],
+    "final": true,
+    "format": "lp-mdx",
+    "text": "<download data=\"/data/rows\" columns=\"café,n\" label=\"Save\"/>"
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "id": "S14",
+  "family": "MetricStrip",
+  "role": "core",
+  "name": "MetricRow",
+  "cn": "指标条",
+  "type": "semantic",
+  "cluster": "b",
+  "archetype": "data_viz",
+  "printSize": {
+    "mode": "fixed",
+    "footprints": [
+      {
+        "id": "w3r3",
+        "colSpan": 3,
+        "rowSpan": 3,
+        "textBudget": {
+          "value": 1,
+          "label": 2,
+          "kicker": 1,
+          "caption": 2,
+          "totalLines": 6
+        }
+      },
+      {
+        "id": "w4r3",
+        "colSpan": 4,
+        "rowSpan": 3,
+        "textBudget": {
+          "value": 1,
+          "label": 2,
+          "kicker": 1,
+          "caption": 2,
+          "totalLines": 6
+        }
+      },
+      {
+        "id": "w6r3",
+        "colSpan": 6,
+        "rowSpan": 3,
+        "textBudget": {
+          "value": 1,
+          "label": 2,
+          "kicker": 1,
+          "caption": 2,
+          "totalLines": 6
+        }
+      },
+      {
+        "id": "w8r2",
+        "colSpan": 8,
+        "rowSpan": 2,
+        "textBudget": {
+          "value": 1,
+          "label": 2,
+          "kicker": 1,
+          "caption": 2,
+          "totalLines": 6
+        }
+      },
+      {
+        "id": "w12r2",
+        "colSpan": 12,
+        "rowSpan": 2,
+        "textBudget": {
+          "value": 1,
+          "label": 2,
+          "kicker": 1,
+          "caption": 2,
+          "totalLines": 6
+        }
+      }
+    ],
+    "clamp": {
+      "value": 1,
+      "label": 2,
+      "kicker": 1,
+      "caption": 2
+    },
+    "note": "Calibrated on bilingual English/Chinese samples: 3-6 columns need 3 module rows and 8-12 columns need 2 module rows to fit heading, 2-4 metrics, and footnote. Values stay single-line (wide figures such as 1,234,567 tighten tracking rather than wrapping), labels clamp to 2 lines, and the 1-row tier that cannot fit the full component skeleton is no longer kept."
+  },
+  "events": "visible_50",
+  "contract": {
+    "properties": {
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "heading": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "series": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "unit": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "value": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      }
+    },
+    "required": [
+      "component",
+      "items"
+    ],
+    "dataShapes": {
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 12,
+        "items": {
+          "type": "object",
+          "required": [
+            "label",
+            "value"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "value": {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            "emphasis": {
+              "type": "string",
+              "enum": [
+                "primary",
+                "normal"
+              ]
+            },
+            "icon": {
+              "$littlepressAtlasRef": "iconNameOrBinding"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    }
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

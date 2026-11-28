@@ -1,0 +1,128 @@
+{
+  "id": "S10",
+  "componentType": "blocks",
+  "ref": "Episode chapter timeline reference · marker + connector reading path",
+  "desc": "播客或长文的章节目录：每行一个时间戳和章节标题，点一行时把这一章交给 Host 跳转。可以用作播客的章节目录、长文的段落导航，或者视频的分段索引。",
+  "descEn": "A chapter list for a podcast or long-form piece: each row has a timestamp and a chapter title; tapping a row hands the chapter off to the Host to jump to it. Use it for a podcast chapter list, section navigation in a long article, or a video segment index.",
+  "bindings": "chapters[]{timestamp · title} · current? ← /data/chapters",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "chapters",
+          "component": "LPListRow_ChapterTimeline",
+          "items": {
+            "path": "/chapters"
+          },
+          "showProgress": true,
+          "progressPath": "/playback/positionMs",
+          "itemAction": {
+            "event": {
+              "name": "seek_chapter",
+              "context": {
+                "episodeId": "ep-42"
+              }
+            }
+          }
+        }
+      ],
+      "data": {
+        "chapters": [
+          {
+            "id": "intro",
+            "title": "Why parking?",
+            "startMs": 0
+          },
+          {
+            "id": "oslo",
+            "title": "What Oslo tried",
+            "startMs": 312000
+          },
+          {
+            "id": "shops",
+            "title": "The shop owners",
+            "startMs": 845000
+          }
+        ],
+        "playback": {
+          "positionMs": 400000
+        }
+      }
+    },
+    "props": {
+      "items": {
+        "zh": "章节列表，每项一行。每项写 `title`，加 `startMs` 开始时间（毫秒），Web 会格式化成 `5:12` 这样的时间；没有 `startMs` 时显示文字时间 `time`。可选 `id` 会随动作一起传出。",
+        "en": "The chapters, one row each. Each item has a `title` and a `startMs` start time in milliseconds, which Web formats as `5:12`; without `startMs`, the text `time` is shown instead. An optional `id` is passed along with the action."
+      },
+      "showTimestamps": {
+        "zh": "是否在每行左边显示开始时间。`startMs` 和 `time` 都没有的行显示 `--:--`。",
+        "en": "Whether each row shows its start time on the left. A row with neither `startMs` nor `time` shows `--:--`.",
+        "default": true
+      },
+      "showProgress": {
+        "zh": "是否在每行显示进度标记：播放位置已经过了这一章的开始时间，就标成已播。要配合 `progressPath`。",
+        "en": "Whether each row shows a progress mark: a chapter is marked as played once the playback position passes its start. Works with `progressPath`.",
+        "default": false
+      },
+      "progressPath": {
+        "zh": "数据里播放位置（毫秒）的 JSON 指针，例如 `/playback/positionMs`。只在 `showProgress` 为 `true` 时有用。",
+        "en": "A JSON pointer to the playback position in milliseconds, such as `/playback/positionMs`. Used only when `showProgress` is `true`."
+      },
+      "itemAction": {
+        "zh": "点按某一章时触发的动作。Web 会在动作的 context 里补上这一行的 `index` 和 `chapterId`。不写时行是灰的，点不了。",
+        "en": "The action fired when a chapter is tapped. Web adds the row's `index` and `chapterId` to the action's context. Without it, the rows are disabled."
+      },
+      "tapAction": {
+        "zh": "可以设置，但 Web 不读取它，写了也不会显示。",
+        "en": "You can set this, but Web does not read it, so nothing is drawn."
+      },
+      "body": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "caption": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "heading": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "kicker": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "label": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "media": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      },
+      "title": {
+        "zh": "Web 不读取它，写了也不会显示。",
+        "en": "Web does not read it, so nothing is drawn."
+      }
+    },
+    "limits": [
+      {
+        "zh": "这是长内容的设计候选，只有 Web 实现了。Compose 和 SwiftUI 没有实现，只显示一行「Unsupported component」提示，也不换成兜底内容。现在也没有生成路径会产出它：Chat Widget 不生成，Report 生成还没接入。",
+        "en": "A long-form design candidate that only Web implements. Compose and SwiftUI do not implement it: they show one “Unsupported component” line and do not switch to a fallback. No generation path produces it today: the Chat Widget never generates it, and Report generation is not wired up yet."
+      },
+      {
+        "zh": "设计上，当前章节应该用强调色（高亮色）标出，但 Web 现在只用进度标记来区分已播和未播。",
+        "en": "By design, the current chapter should be marked in the highlight colour, but Web currently only tells played from unplayed with the progress mark."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "章节行，带当前标记",
+      "titleEn": "Chapter rows with a current marker",
+      "note": "播放进度分三种状态：已播放的正常显示，当前播放的一行带音频波形动画，还没播放的颜色变淡。",
+      "noteEn": "Three progress states: a played chapter looks normal, the current one shows an audio-waveform animation, and an unplayed one is dimmed.",
+      "htmlFile": "long-form/content/examples/S10-0-html.html"
+    }
+  ]
+}

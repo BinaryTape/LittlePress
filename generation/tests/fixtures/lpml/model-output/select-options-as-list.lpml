@@ -1,0 +1,1 @@
+<ui-surface><ui-form action="save" submit-label="Save"><ui-select field-id="plan" value="{$/plan}" label="Plan" options="{$/plans}" /></ui-form><ui-result-list source="{$/plans}" id-path="value" title-path="label" action="pick" /></ui-surface>

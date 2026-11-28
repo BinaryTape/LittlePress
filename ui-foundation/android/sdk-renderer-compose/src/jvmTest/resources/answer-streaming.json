@@ -1,0 +1,615 @@
+{
+  "contractVersion": "1.0",
+  "description": "How a whole answer grows while it streams. A block marked `streaming` is replaced in place by the next complete component with the same id; a renderer updates it without remounting, so the entrance animation plays only when an id first appears. Only rich text, a table and a code block carry `streaming`; a list or quote that grows only gains children. A table is sent again whole, one finished row longer each time; a code block gets its tokens only once it is complete. The data model's /runtimeState/answerState is \"streaming\" from createSurface until the last message sets it to \"done\": while it is \"streaming\", a new bundle with the same surfaceId is the same answer and keeps its action session and component state (even with an empty root, between blocks and while tokens are added). Apply `create`, then each step in order, and check `expect` after each one.",
+  "create": {
+    "version": "v1.0",
+    "createSurface": {
+      "surfaceId": "surface.answer-streaming",
+      "catalogId": "https://littlepress.ai/catalogs/base",
+      "components": [
+        {
+          "id": "root",
+          "component": "LPStack_Default",
+          "axis": "vertical",
+          "gap": "md",
+          "align": "stretch",
+          "justify": "start",
+          "wrap": false,
+          "children": []
+        }
+      ],
+      "dataModel": {
+        "runtimeState": {
+          "answerState": "streaming"
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "message": {
+        "version": "v1.0",
+        "updateComponents": {
+          "surfaceId": "surface.answer-streaming",
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "b1"
+              ]
+            },
+            {
+              "id": "b1",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "按你给的条件"
+                }
+              ],
+              "streaming": true
+            }
+          ]
+        }
+      },
+      "expect": {
+        "rootChildren": [
+          "b1"
+        ],
+        "streaming": [
+          "b1"
+        ],
+        "text": {
+          "b1": "按你给的条件"
+        },
+        "answerState": "streaming"
+      }
+    },
+    {
+      "message": {
+        "version": "v1.0",
+        "updateComponents": {
+          "surfaceId": "surface.answer-streaming",
+          "components": [
+            {
+              "id": "b1",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "按你给的条件，贷款 ¥800"
+                }
+              ],
+              "streaming": true
+            }
+          ]
+        }
+      },
+      "expect": {
+        "rootChildren": [
+          "b1"
+        ],
+        "streaming": [
+          "b1"
+        ],
+        "text": {
+          "b1": "按你给的条件，贷款 ¥800"
+        },
+        "note": "The model has written '**¥800' and the ** has not closed yet. The compiler holds the unclosed opener back and sends the words after it as plain text; if the block ends with it still open, the final component shows the ** literally.",
+        "answerState": "streaming"
+      }
+    },
+    {
+      "message": {
+        "version": "v1.0",
+        "updateComponents": {
+          "surfaceId": "surface.answer-streaming",
+          "components": [
+            {
+              "id": "b1",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "按你给的条件，贷款 "
+                },
+                {
+                  "text": "¥800,000",
+                  "marks": [
+                    "bold"
+                  ]
+                },
+                {
+                  "text": "。"
+                }
+              ],
+              "streaming": true
+            }
+          ]
+        }
+      },
+      "expect": {
+        "rootChildren": [
+          "b1"
+        ],
+        "streaming": [
+          "b1"
+        ],
+        "text": {
+          "b1": "按你给的条件，贷款 ¥800,000。"
+        },
+        "boldSpans": {
+          "b1": [
+            "¥800,000"
+          ]
+        },
+        "answerState": "streaming"
+      }
+    },
+    {
+      "message": {
+        "version": "v1.0",
+        "updateComponents": {
+          "surfaceId": "surface.answer-streaming",
+          "components": [
+            {
+              "id": "b1",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "按你给的条件，贷款 "
+                },
+                {
+                  "text": "¥800,000",
+                  "marks": [
+                    "bold"
+                  ]
+                },
+                {
+                  "text": "。"
+                }
+              ]
+            },
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "b1",
+                "b2"
+              ]
+            },
+            {
+              "id": "b2",
+              "component": "LPList_Default",
+              "ordered": true,
+              "start": 1,
+              "children": [
+                "b2.i1"
+              ]
+            },
+            {
+              "id": "b2.i1",
+              "component": "LPListItem_Default",
+              "children": [
+                "b2.i1.p1"
+              ]
+            },
+            {
+              "id": "b2.i1.p1",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "等额本"
+                }
+              ],
+              "streaming": true
+            }
+          ]
+        }
+      },
+      "expect": {
+        "rootChildren": [
+          "b1",
+          "b2"
+        ],
+        "streaming": [
+          "b2.i1.p1"
+        ],
+        "text": {
+          "b1": "按你给的条件，贷款 ¥800,000。",
+          "b2.i1.p1": "等额本"
+        },
+        "answerState": "streaming"
+      }
+    },
+    {
+      "message": {
+        "version": "v1.0",
+        "updateComponents": {
+          "surfaceId": "surface.answer-streaming",
+          "components": [
+            {
+              "id": "b2.i1.p1",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "等额本息"
+                }
+              ]
+            },
+            {
+              "id": "b2.i1",
+              "component": "LPListItem_Default",
+              "children": [
+                "b2.i1.p1"
+              ]
+            },
+            {
+              "id": "b2",
+              "component": "LPList_Default",
+              "ordered": true,
+              "start": 1,
+              "children": [
+                "b2.i1",
+                "b2.i2"
+              ]
+            },
+            {
+              "id": "b2.i2",
+              "component": "LPListItem_Default",
+              "children": [
+                "b2.i2.p1"
+              ]
+            },
+            {
+              "id": "b2.i2.p1",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "等额本金"
+                }
+              ],
+              "streaming": true
+            }
+          ]
+        }
+      },
+      "expect": {
+        "rootChildren": [
+          "b1",
+          "b2"
+        ],
+        "streaming": [
+          "b2.i2.p1"
+        ],
+        "listMarkers": {
+          "b2": [
+            "1.",
+            "2."
+          ]
+        },
+        "answerState": "streaming"
+      }
+    },
+    {
+      "message": {
+        "version": "v1.0",
+        "updateComponents": {
+          "surfaceId": "surface.answer-streaming",
+          "components": [
+            {
+              "id": "b2.i2.p1",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "等额本金"
+                }
+              ]
+            },
+            {
+              "id": "b2.i2",
+              "component": "LPListItem_Default",
+              "children": [
+                "b2.i2.p1"
+              ]
+            },
+            {
+              "id": "b2",
+              "component": "LPList_Default",
+              "ordered": true,
+              "start": 1,
+              "children": [
+                "b2.i1",
+                "b2.i2"
+              ]
+            },
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "b1",
+                "b2",
+                "b3"
+              ]
+            },
+            {
+              "id": "b3",
+              "component": "LPTable_Default",
+              "streaming": true,
+              "columns": [
+                {
+                  "align": "start"
+                },
+                {
+                  "align": "end"
+                }
+              ],
+              "header": [
+                [
+                  {
+                    "content": [
+                      {
+                        "text": "方式"
+                      }
+                    ]
+                  },
+                  {
+                    "content": [
+                      {
+                        "text": "首月月供"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "rows": [
+                [
+                  {
+                    "content": [
+                      {
+                        "text": "等额本息"
+                      }
+                    ]
+                  },
+                  {
+                    "content": [
+                      {
+                        "text": "¥3,416"
+                      }
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "rootChildren": [
+          "b1",
+          "b2",
+          "b3"
+        ],
+        "streaming": [
+          "b3"
+        ],
+        "tableRows": {
+          "b3": 1
+        },
+        "answerState": "streaming"
+      }
+    },
+    {
+      "message": {
+        "version": "v1.0",
+        "updateComponents": {
+          "surfaceId": "surface.answer-streaming",
+          "components": [
+            {
+              "id": "b3",
+              "component": "LPTable_Default",
+              "columns": [
+                {
+                  "align": "start"
+                },
+                {
+                  "align": "end"
+                }
+              ],
+              "header": [
+                [
+                  {
+                    "content": [
+                      {
+                        "text": "方式"
+                      }
+                    ]
+                  },
+                  {
+                    "content": [
+                      {
+                        "text": "首月月供"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "rows": [
+                [
+                  {
+                    "content": [
+                      {
+                        "text": "等额本息"
+                      }
+                    ]
+                  },
+                  {
+                    "content": [
+                      {
+                        "text": "¥3,416"
+                      }
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "content": [
+                      {
+                        "text": "等额本金"
+                      }
+                    ]
+                  },
+                  {
+                    "content": [
+                      {
+                        "text": "¥4,289"
+                      }
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "b1",
+                "b2",
+                "b3",
+                "b4"
+              ]
+            },
+            {
+              "id": "b4",
+              "component": "LPCodeBlock_Default",
+              "language": "python",
+              "code": "r = rate / 12\n",
+              "streaming": true
+            }
+          ]
+        }
+      },
+      "expect": {
+        "rootChildren": [
+          "b1",
+          "b2",
+          "b3",
+          "b4"
+        ],
+        "streaming": [
+          "b4"
+        ],
+        "tableRows": {
+          "b3": 2
+        },
+        "codeTokens": {
+          "b4": 0
+        },
+        "note": "A streaming code block has no tokens yet and is drawn as plain code.",
+        "answerState": "streaming"
+      }
+    },
+    {
+      "message": {
+        "version": "v1.0",
+        "updateComponents": {
+          "surfaceId": "surface.answer-streaming",
+          "components": [
+            {
+              "id": "b4",
+              "component": "LPCodeBlock_Default",
+              "language": "python",
+              "code": "r = rate / 12\n",
+              "tokens": [
+                {
+                  "text": "r",
+                  "kind": "variable"
+                },
+                {
+                  "text": " = ",
+                  "kind": "operator"
+                },
+                {
+                  "text": "rate",
+                  "kind": "variable"
+                },
+                {
+                  "text": " / ",
+                  "kind": "operator"
+                },
+                {
+                  "text": "12",
+                  "kind": "number"
+                },
+                {
+                  "text": "\n",
+                  "kind": "plain"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "rootChildren": [
+          "b1",
+          "b2",
+          "b3",
+          "b4"
+        ],
+        "streaming": [],
+        "codeTokens": {
+          "b4": 6
+        },
+        "answerState": "streaming"
+      }
+    },
+    {
+      "message": {
+        "version": "v1.0",
+        "updateDataModel": {
+          "surfaceId": "surface.answer-streaming",
+          "path": "/runtimeState/answerState",
+          "value": "done"
+        }
+      },
+      "expect": {
+        "rootChildren": [
+          "b1",
+          "b2",
+          "b3",
+          "b4"
+        ],
+        "streaming": [],
+        "answerState": "done",
+        "note": "The whole answer is done only now, after the last block got its tokens."
+      }
+    }
+  ]
+}

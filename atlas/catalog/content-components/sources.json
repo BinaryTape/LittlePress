@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "atlas-owner-sources-v2",
+  "components": [
+    "MetricStrip_MetricRow.json",
+    "InsightChart_DivergingBarChart.json",
+    "ComparisonTable_Default.json",
+    "BenefitList_StepFlow.json",
+    "InsightChart_BarChart.json",
+    "InsightChart_LineChart.json",
+    "InsightChart_AreaChart.json",
+    "InsightChart_PieChart.json",
+    "InsightChart_ScatterChart.json",
+    "InsightChart_RadialBarChart.json"
+  ]
+}

@@ -1,0 +1,749 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.c67afbc9ddd64dda398c15b5c74d09f877a03a01a574c0e44897ddd147942810",
+  "request_id": "saved.request.c67afbc9ddd64dda398c15b5c74d09f877a03a01a574c0e44897ddd147942810",
+  "run_id": "saved.run.c67afbc9ddd64dda398c15b5c74d09f877a03a01a574c0e44897ddd147942810",
+  "surface_id": "widget.support-multi-issue.408948029c",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.support-multi-issue.408948029c",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Two of three issues are confirmed",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "text_06",
+              "card_07",
+              "tabs_14",
+              "card_41",
+              "divider_46",
+              "row_47"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "column_03"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_06",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v2"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_07",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "standard",
+            "children": [
+              "column_08"
+            ]
+          },
+          {
+            "id": "column_08",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "caption_09",
+              "text_10",
+              "text_11",
+              "meta_12",
+              "meta_13"
+            ]
+          },
+          {
+            "id": "caption_09",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": "Account change",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_10",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_11",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v4"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "meta_12",
+            "component": "LPMetaRow_Default",
+            "text": {
+              "path": "/data/v5"
+            },
+            "leadingIcon": "calendar",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "meta_13",
+            "component": "LPMetaRow_Default",
+            "text": {
+              "path": "/data/v6"
+            },
+            "leadingIcon": "smartphone",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "tabs_14",
+            "component": "LPTabs_Default",
+            "labels": [
+              "Bill",
+              "Data",
+              "Coupon"
+            ],
+            "initialIndex": 0,
+            "children": [
+              "tab_15",
+              "tab_25",
+              "tab_33"
+            ],
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "tab_15",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "card_16"
+            ]
+          },
+          {
+            "id": "card_16",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_17"
+            ]
+          },
+          {
+            "id": "column_17",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_18",
+              "chip_19",
+              "text_20",
+              "text_21",
+              "text_22",
+              "text_23",
+              "meta_24"
+            ]
+          },
+          {
+            "id": "title_18",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": {
+              "path": "/data/v7"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_19",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v8"
+            },
+            "tone": "positive",
+            "leadingIcon": "circle-check",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_20",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v9"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_21",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v10"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_22",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v11"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_23",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v12"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "meta_24",
+            "component": "LPMetaRow_Default",
+            "text": {
+              "path": "/data/v13"
+            },
+            "leadingIcon": "credit-card",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "tab_25",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "card_26"
+            ]
+          },
+          {
+            "id": "card_26",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_27"
+            ]
+          },
+          {
+            "id": "column_27",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_28",
+              "chip_29",
+              "text_30",
+              "text_31",
+              "text_32"
+            ]
+          },
+          {
+            "id": "title_28",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": {
+              "path": "/data/v14"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_29",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v15"
+            },
+            "tone": "positive",
+            "leadingIcon": "circle-check",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_30",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v16"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_31",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v17"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_32",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v18"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "tab_33",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "card_34"
+            ]
+          },
+          {
+            "id": "card_34",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "column_35"
+            ]
+          },
+          {
+            "id": "column_35",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "title_36",
+              "chip_37",
+              "text_38",
+              "text_39",
+              "text_40"
+            ]
+          },
+          {
+            "id": "title_36",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": {
+              "path": "/data/v19"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_37",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v20"
+            },
+            "tone": "warning",
+            "leadingIcon": "triangle-alert",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_38",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v21"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_39",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v22"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_40",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v23"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "card_41",
+            "component": "LPCard_Default",
+            "tone": "tonal",
+            "padding": "standard",
+            "children": [
+              "column_42"
+            ]
+          },
+          {
+            "id": "column_42",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "caption_43",
+              "text_44",
+              "text_45"
+            ]
+          },
+          {
+            "id": "caption_43",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": "Not checked",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_44",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v24"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_45",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v25"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "divider_46",
+            "component": "LPDivider_Default",
+            "emphasis": "normal"
+          },
+          {
+            "id": "row_47",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "end",
+            "wrap": true,
+            "children": [
+              "button_48",
+              "button_49",
+              "button_50"
+            ]
+          },
+          {
+            "id": "button_48",
+            "component": "LPButton_Default",
+            "label": "View August statement",
+            "intent": "ghost",
+            "leadingIcon": "file-text",
+            "tapAction": {
+              "event": {
+                "name": "billing.statement.open",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "support-multi-issue"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_49",
+            "component": "LPButton_Default",
+            "label": "Apply S$16.77 credit",
+            "intent": "accent",
+            "leadingIcon": "credit-card",
+            "tapAction": {
+              "event": {
+                "name": "billing.credit.apply",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "medium",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "support-multi-issue"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_50",
+            "component": "LPButton_Default",
+            "label": "Ask an agent about the rest",
+            "intent": "ghost",
+            "leadingIcon": "message-circle",
+            "tapAction": {
+              "event": {
+                "name": "support.handoff",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "support-multi-issue"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "ACC-77310-SG",
+            "v1": "Two of three issues are confirmed",
+            "v2": "The plan change caused a missing credit and a delayed data allowance. The welcome coupon could not be verified.",
+            "v3": "Flex 40GB · S$38/mo",
+            "v4": "Unlimited 5G · S$58/mo",
+            "v5": "2026-08-19T14:02:00+08:00",
+            "v6": "app",
+            "v7": "Charged twice in August",
+            "v8": "Confirmed",
+            "v9": "Flex 40GB · full month · S$38.00",
+            "v10": "Unlimited 5G · prorated 13 days · S$24.33",
+            "v11": "Plan changes after the 15th credit the unused days of the old plan.",
+            "v12": "Apply a S$16.77 credit to the September bill",
+            "v13": "S$16.77",
+            "v14": "Still capped at 40GB",
+            "v15": "Confirmed, now fixed",
+            "v16": "Profile sync failed at 14:05 and succeeded on retry at 09:12 on 21 Aug.",
+            "v17": "Throttled for 1 day 19 hours after passing 40GB.",
+            "v18": "Unlimited profile active since 21 Aug 09:12. The throttled period may qualify for a goodwill credit, which only an agent can approve.",
+            "v19": "S$20 welcome coupon missing",
+            "v20": "Unclear",
+            "v21": "For new Unlimited 5G sign-ups; plan changes are not mentioned.",
+            "v22": "“Upgrade today and get S$20 off” · sent 12 Aug",
+            "v23": "The promotion terms and the email disagree about plan changes.",
+            "v24": "Roaming charges on the same bill",
+            "v25": "Device instalment plan"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "support-multi-issue"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "id": "M5",
+  "componentType": "content",
+  "desc": "显示一个 Lucide 内置图标。只能用预设图标，不支持自定义图形。用在动作行、列表导引或状态与权益提示这样的地方。如果周围的文字已经说清楚意思了，可以把图标标记为装饰性的。",
+  "descEn": "Shows a built-in Lucide icon. You can only use preset icons, not custom artwork. Use it in action rows, list row icons, and status or benefit indicators. When nearby text already explains the meaning, mark the icon as decorative.",
+  "bindings": "name(enum) · size(sm|md|lg) · tone(default|muted|accent|info|positive|warning|danger, or bound) · label?",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "paid_icon",
+          "component": "LPIcon_Default",
+          "name": "circle-check",
+          "size": "md",
+          "tone": "positive",
+          "label": "Paid",
+          "decorative": false
+        }
+      ],
+      "data": {}
+    },
+    "props": {
+      "name": {
+        "zh": "Lucide 图标名，只能用列表里的名字，不能传入自己的图形。",
+        "en": "A Lucide icon name from the list. Custom artwork cannot be passed in."
+      },
+      "size": {
+        "zh": "大小：`sm` 16、`md` 20、`lg` 24（像素或 pt）。",
+        "en": "The size: `sm` 16, `md` 20, `lg` 24 (pixels or points)."
+      },
+      "tone": {
+        "zh": "颜色语气：`default` 跟随周围文字的颜色、`muted` 灰色，`accent` 强调色，`info`、`positive`、`warning`、`danger` 分别是提示蓝、正面绿、注意橙和危险红。三个平台画法相同。也可以绑定到数据里的一个字段，数据更新后颜色跟着变；字段的值不在这七个里时画成 `default`。",
+        "en": "The colour tone: `default` follows the surrounding text colour, `muted` is grey, `accent` is the accent colour, and `info`, `positive`, `warning` and `danger` are the blue, green, amber and red tones. All three platforms draw them the same way. It can also be bound to a data field, so the colour follows the data when it changes; a value other than these seven is drawn as `default`."
+      },
+      "label": {
+        "zh": "给屏幕阅读器的名字。图标单独表达意思时必须写。",
+        "en": "The name read by screen readers. Required whenever the icon carries meaning on its own."
+      },
+      "decorative": {
+        "zh": "`true` 表示纯装饰，屏幕阅读器跳过它；旁边文字已经说清意思时用 `true`。`false` 时要写 `label`。",
+        "en": "`true` marks it as decoration that screen readers skip; use it when nearby text already says the same thing. With `false`, give a `label`."
+      }
+    },
+    "limits": [
+      {
+        "zh": "Widget 编译器要求：不是装饰的图标必须写 `label`，否则报错。",
+        "en": "The Widget compiler rejects an icon that is not decorative and has no `label`."
+      },
+      {
+        "zh": "在 Atlas 生成的 Widget 里，`name` 只能用 Atlas 图标名（Lucide 去掉旧别名后的集合），也可以是一个绑定；每次请求还可能只允许其中一部分。",
+        "en": "In a Widget built with the Atlas catalog, `name` must be an Atlas icon name (Lucide without its old aliases) or a binding, and a single request may allow only part of that set."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "线性集",
+      "titleEn": "Line set",
+      "htmlFile": "foundation-guidance/examples/M5-0-html.html"
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "contract_version": "1.0",
+  "surface_id": "surface.req_select_options_as_list",
+  "catalog": {
+    "id": "https://littlepress.ai/catalogs/base",
+    "version": "0.1"
+  },
+  "renderer_hints": {
+    "footprint": "narrow",
+    "frame": "none",
+    "sectionDividers": "none",
+    "itemDividers": "none",
+    "locale": "en",
+    "widgetState": "success"
+  },
+  "components": [
+    {
+      "id": "root",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "md",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": [
+        "form_01",
+        "result_list_03"
+      ]
+    },
+    {
+      "id": "form_01",
+      "component": "lp.form",
+      "children": [
+        "select_02"
+      ],
+      "submitLabel": "Save",
+      "submitAction": {
+        "event": {
+          "name": "save",
+          "context": {
+            "plan": {
+              "path": "/data/v0"
+            }
+          }
+        }
+      },
+      "disabled": false
+    },
+    {
+      "id": "select_02",
+      "fieldId": "plan",
+      "valuePath": "/data/v0",
+      "label": "Plan",
+      "disabled": false,
+      "required": false,
+      "options": {
+        "path": "/data/v1"
+      },
+      "component": "lp.select"
+    },
+    {
+      "id": "result_list_03_item",
+      "component": "lp.list-row",
+      "itemId": {
+        "path": "value"
+      },
+      "title": {
+        "path": "label"
+      },
+      "tapAction": {
+        "event": {
+          "name": "pick",
+          "context": {
+            "plan": {
+              "path": "value"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "result_list_03",
+      "component": "lp.stack",
+      "axis": "vertical",
+      "gap": "xs",
+      "align": "stretch",
+      "justify": "start",
+      "wrap": false,
+      "children": {
+        "componentId": "result_list_03_item",
+        "path": "/data/v1"
+      }
+    }
+  ],
+  "data_model": {
+    "data": {
+      "v0": "pro",
+      "v1": [
+        {
+          "label": "Free",
+          "value": "free"
+        },
+        {
+          "label": "Pro",
+          "value": "pro"
+        }
+      ]
+    },
+    "runtimeState": {
+      "widgetState": "success"
+    }
+  },
+  "authoring": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  }
+}

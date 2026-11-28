@@ -1,0 +1,44 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "error": {
+      "code": null,
+      "message": "the Widget's data `/data/city` would replace the answer's",
+      "path": null,
+      "type": "AnswerCompileError"
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": {},
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "<checkbox bind=\"/data/city\" label=\"City\"/>",
+    "surface_id": "ans",
+    "widget_messages": [
+      {
+        "createSurface": {
+          "catalogId": "https://littlepress.ai/catalogs/base",
+          "components": [
+            {
+              "component": "LPText_Default",
+              "id": "root",
+              "role": "body",
+              "text": {
+                "path": "/data/city"
+              }
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "city": "Kyoto"
+            }
+          },
+          "surfaceId": "w"
+        },
+        "version": "v1.0"
+      }
+    ]
+  }
+}

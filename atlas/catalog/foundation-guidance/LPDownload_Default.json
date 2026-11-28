@@ -1,0 +1,83 @@
+{
+  "id": "M37",
+  "componentType": "controls",
+  "desc": "回答里的一个下载按钮：把 `data` 指向的数据在本机生成 CSV 或 JSON 文件，交给 Host 保存。服务端不存文件；Host 没有提供保存方式（且平台也没有默认方式）时按钮不显示。",
+  "descEn": "A download button in an answer: the renderer writes the data at `data` into a CSV or JSON file on the device and hands it to the Host to save. No file is stored on a server; without a way to save (from the Host or the platform) the button is not shown.",
+  "bindings": "data · format · filename · label · columns?",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "export_points",
+          "component": "LPDownload_Default",
+          "data": {
+            "path": "/data/points"
+          },
+          "format": "csv",
+          "filename": "scatter.csv",
+          "label": "Download CSV",
+          "columns": [
+            "x",
+            "y",
+            "label"
+          ]
+        }
+      ],
+      "data": {
+        "data": {
+          "points": [
+            {
+              "x": 1,
+              "y": 2.5,
+              "label": "A"
+            },
+            {
+              "x": 2,
+              "y": -1,
+              "label": "B"
+            }
+          ]
+        }
+      }
+    },
+    "props": {
+      "data": {
+        "zh": "要保存的数据在 `/data/` 下的路径：一组对象（这时必须给 `columns`），或一个二维数组，第一行是表头。单元格只能是字符串、数字、布尔值或 null。",
+        "en": "The `/data/` path of what to save: a list of objects (then `columns` is required), or a 2-D list whose first row is the header. Cells are strings, numbers, booleans or null."
+      },
+      "format": {
+        "zh": "`csv`（RFC 4180，UTF-8 带 BOM，CRLF 换行）或 `json`（两格缩进）。",
+        "en": "`csv` (RFC 4180, UTF-8 with a BOM, CRLF line endings) or `json` (indented by two spaces)."
+      },
+      "filename": {
+        "zh": "保存的文件名；渲染器会去掉路径分隔符、控制字符和开头的点，并把扩展名改成与 `format` 一致。",
+        "en": "The name to save under; renderers drop path separators, control characters and leading dots, and set the extension to match `format`."
+      },
+      "label": {
+        "zh": "按钮上的文字，也是它的无障碍名称。",
+        "en": "The button's text, which is also its accessible name."
+      },
+      "columns": {
+        "zh": "CSV 表头的顺序（一组对象时必填）；JSON 里每个对象的键先按这个顺序写。",
+        "en": "The header order of the CSV (required for a list of objects); in JSON each object's keys are written in this order first."
+      }
+    },
+    "limits": [
+      {
+        "zh": "生成的文件最多 1 MiB；超过时显示错误，不会保存截断的文件。",
+        "en": "A file is at most 1 MiB; a larger one shows an error and nothing truncated is saved."
+      },
+      {
+        "zh": "回答还在流式输出时按钮不可用。",
+        "en": "The button is disabled while the answer is streaming."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "下载 CSV",
+      "titleEn": "Download a CSV",
+      "htmlFile": "foundation-guidance/examples/M37-0-html.html"
+    }
+  ]
+}

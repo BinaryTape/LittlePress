@@ -1,0 +1,182 @@
+{
+  "request": {
+    "contract_version": "1.0",
+    "request_id": "req_answer_image_group",
+    "surface_id": "answer.image_group_fixture",
+    "revision": 1,
+    "locale": "en-US",
+    "format": "lp-mdx",
+    "done": true,
+    "answer": "# Hotel photos\n\n## Photo tour\n\n<image-group layout=\"carousel\" ratio=\"wide\">\n<image src=\"/photos/0/url\" alt=\"Wooden hotel entrance\" caption=\"Entrance\"/>\n<image src=\"/photos/1/url\" alt=\"Hotel lobby seating\" caption=\"Lobby\"/>\n</image-group>\n\n## Photos at a glance\n\n<image-group layout=\"grid\" ratio=\"square\">\n<image src=\"/photos/0/url\" alt=\"Wooden hotel entrance\" caption=\"Entrance\"/>\n<image src=\"/photos/1/url\" alt=\"Hotel lobby seating\" caption=\"Lobby\"/>\n</image-group>\n",
+    "data": {
+      "photos": [
+        {
+          "url": "https://media.example.test/hotel-1.webp"
+        },
+        {
+          "url": "https://media.example.test/hotel-2.webp"
+        }
+      ]
+    }
+  },
+  "surface": {
+    "contract_version": "1.0",
+    "artifact_id": "answer.a08da8f6afeea7a40aa98194ae482148",
+    "request_id": "req_answer_image_group",
+    "run_id": "compile.a08da8f6afeea7a40aa98194ae482148",
+    "surface_id": "answer.image_group_fixture",
+    "revision": 1,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "answer.image_group_fixture",
+          "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "b1",
+                "b2",
+                "b3",
+                "b4",
+                "b5"
+              ]
+            },
+            {
+              "id": "b1",
+              "component": "LPRichText_Default",
+              "role": "title",
+              "content": [
+                {
+                  "text": "Hotel photos"
+                }
+              ],
+              "headingLevel": 1
+            },
+            {
+              "id": "b2",
+              "component": "LPRichText_Default",
+              "role": "heading",
+              "content": [
+                {
+                  "text": "Photo tour"
+                }
+              ],
+              "headingLevel": 2
+            },
+            {
+              "id": "b3",
+              "component": "LPPager_Default",
+              "children": [
+                "b3.v1",
+                "b3.v2"
+              ]
+            },
+            {
+              "id": "b3.v1",
+              "component": "LPImage_Default",
+              "source": {
+                "path": "/answer/images/b3.v1"
+              },
+              "alt": "Wooden hotel entrance",
+              "ratio": "wide",
+              "caption": "Entrance",
+              "preview": true
+            },
+            {
+              "id": "b3.v2",
+              "component": "LPImage_Default",
+              "source": {
+                "path": "/answer/images/b3.v2"
+              },
+              "alt": "Hotel lobby seating",
+              "ratio": "wide",
+              "caption": "Lobby",
+              "preview": true
+            },
+            {
+              "id": "b4",
+              "component": "LPRichText_Default",
+              "role": "heading",
+              "content": [
+                {
+                  "text": "Photos at a glance"
+                }
+              ],
+              "headingLevel": 2
+            },
+            {
+              "id": "b5",
+              "component": "LPGrid_Default",
+              "columns": 2,
+              "gap": "md",
+              "minItemWidth": "compact",
+              "children": [
+                "b5.v1",
+                "b5.v2"
+              ]
+            },
+            {
+              "id": "b5.v1",
+              "component": "LPImage_Default",
+              "source": {
+                "path": "/answer/images/b5.v1"
+              },
+              "alt": "Wooden hotel entrance",
+              "ratio": "square",
+              "caption": "Entrance"
+            },
+            {
+              "id": "b5.v2",
+              "component": "LPImage_Default",
+              "source": {
+                "path": "/answer/images/b5.v2"
+              },
+              "alt": "Hotel lobby seating",
+              "ratio": "square",
+              "caption": "Lobby"
+            }
+          ],
+          "dataModel": {
+            "runtimeState": {
+              "answerState": "done"
+            },
+            "answer": {
+              "images": {
+                "b3.v1": "https://media.example.test/hotel-1.webp",
+                "b3.v2": "https://media.example.test/hotel-2.webp",
+                "b5.v1": "https://media.example.test/hotel-1.webp",
+                "b5.v2": "https://media.example.test/hotel-2.webp"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.answer-compiler",
+      "version": "0.1"
+    },
+    "authoring": {
+      "id": "littlepress.answer-lp-mdx",
+      "version": "0.1"
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "baseCatalog": {
+    "name": "lp.layout-slot",
+    "wire_name": "LayoutSlot_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "slotId": {
+          "type": "string"
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "colSpan": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "row": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rowSpan": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "widthPt": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "heightPt": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "xPt": {
+          "type": "number"
+        },
+        "yPt": {
+          "type": "number"
+        },
+        "archetypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "archetypeSource": {
+          "enum": [
+            "draft",
+            "hint",
+            "engine_default",
+            "system"
+          ]
+        },
+        "emphasisRank": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "system": {
+          "type": "boolean"
+        },
+        "bleed": {
+          "type": "boolean"
+        },
+        "overlay": {
+          "type": "boolean"
+        },
+        "flow": {
+          "type": "string"
+        },
+        "childHeightsPt": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "childRects": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "xPt": {
+                "type": "number",
+                "minimum": 0
+              },
+              "yPt": {
+                "type": "number",
+                "minimum": 0
+              },
+              "widthPt": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "heightPt": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "col": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "colSpan": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "row": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "rowSpan": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "xPt",
+              "yPt",
+              "widthPt",
+              "heightPt",
+              "col",
+              "colSpan",
+              "row",
+              "rowSpan"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "fallback": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "const": "render_degraded"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "strategy"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "slotId",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "layout",
+      "fixed-slot",
+      "repeated-children"
+    ],
+    "fallback": "fail_surface"
+  }
+}

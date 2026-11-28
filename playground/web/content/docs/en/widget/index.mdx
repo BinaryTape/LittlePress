@@ -1,0 +1,50 @@
+---
+title: "Widget Overview"
+description: "Generate interactive cards in the conversation flow with verified data bindings, button actions, form inputs, and data refreshes without re-running the model."
+---
+
+Try a Widget in [Playground](/playground) or browse components in [Atlas](/atlas/).
+
+## When to use Widget [#when-to-use]
+
+Widget is the Composer (compositional UI) format built for in-conversation interactions. When your agent finishes querying business tools and needs to show a summary alongside next-step actions, calling `POST /v1/widget-generations` renders metric cards, comparison tables, lists, charts, form inputs, and action buttons directly in the chat stream without hand-writing frontend card templates for every tool.
+
+| Aspect | Composer: Widget (`POST /v1/widget-generations`) | Composer: Report (`POST /v1/report-generations`) |
+| --- | --- | --- |
+| Primary use case | In-chat follow-ups, ticket triage, parameter confirmation, quote calculators, channel or item selection | Multi-section data analysis reports, weekly reviews, and archival documents |
+| Delivered output | A single `SurfaceArtifact` card (`artifact`) ready to embed in a message stream | A full `ReportDocument` (`report` with `sections`, `issues`, and `body`) plus a chat summary `answer` |
+| Button actions & forms | Declares `actions.allowed` / `actions.required`, renders form controls, and validates callbacks via `HostBridge` | Read-only presentation; no form submission or action callbacks |
+| Data refresh without model calls | Supports `POST /v1/widget-generations/{run_id}/data-updates` to update numbers and statuses without re-running the model | No in-place data refresh; data changes require a new generation request |
+
+## How a single call works [#flow]
+
+```text
+User asks a question, or clicks a button on a previous card
+   ↓
+Your backend / agent runs business tools to get JSON and prepares allowed actions
+   ↓
+Your backend sends "question + answer/data + actions + render_target" to LittlePress
+   POST /v1/widget-generations
+   ↓
+LittlePress selects built-in components, projects only the bound data fields, and returns SurfaceArtifact
+   ↓
+Your frontend renders the card with <A2uiSurface />; user form edits and button clicks fire actionHandler
+   ↓
+Your backend verifies the action name, row itemId, and payload schema with HostBridge, then runs business logic
+```
+
+## Data and action boundaries [#boundaries]
+
+- Send only the required business data and stay within the [material limits](./input-and-actions.mdx#budgets).
+- Declare the [permitted action inputs](./input-and-actions.mdx#payload-rules).
+- Validate each action in your backend and retain a durable receipt when it
+  must execute once. See [HostBridge](./handling-actions.mdx#host-bridge).
+
+## Next steps [#next]
+
+- [Quickstart](./quickstart.mdx#setup): Send a support ticket escalation request, render the card in React, and verify a button click on the backend.
+- [Passing Data & Declaring Actions](./input-and-actions.mdx#required-fields): Check the 9 required top-level fields, named `data` sources, and `HostAction` contract rules.
+- [Handling Actions & Forms](./handling-actions.mdx#action-event): Receive `ResolvedAction` callbacks in React, handle row-level buttons and form validation, and verify payloads with `HostBridge`.
+- [Refreshing Card Data](./data-updates.mdx#update-endpoint): Call `data-updates` to refresh prices or statuses without calling the model while preserving active user form drafts.
+- [Local Quotation Calculations](../calculations.mdx#flow): Enable `local-calculation-v1` to recalculate integer quantities, discounts, and totals instantaneously in the browser.
+- [Widget API Reference](../reference/api.mdx#endpoints): Full endpoint specs, SSE events, data refresh error codes, and size limits.

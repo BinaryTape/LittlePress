@@ -1,0 +1,65 @@
+{
+  "id": "S4",
+  "family": "BodySection",
+  "role": "core",
+  "name": "BodyProse",
+  "cn": "正文段落",
+  "type": "semantic",
+  "cluster": "a",
+  "archetype": "text_section",
+  "printSize": {
+    "mode": "prose",
+    "note": "The only elastic component in the cluster and the only mode that allows overflow: paragraphs take no fixed tier and receive the remaining page rows after fixed components are placed. Page ends truncate with an overset marker; widow and orphan guards keep at least 2 lines at paragraph boundaries."
+  },
+  "events": "dwell · tap(link)",
+  "contract": {
+    "properties": {
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "crosshead": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "emphasis": {
+        "type": "string",
+        "enum": [
+          "default",
+          "strong",
+          "quiet"
+        ],
+        "default": "default"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "paragraphs": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      }
+    },
+    "required": [
+      "component",
+      "paragraphs"
+    ],
+    "dataShapes": {
+      "paragraphs": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

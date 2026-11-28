@@ -1,0 +1,307 @@
+---
+title: "Quickstart"
+description: "Send a support ticket escalation request, render the Widget card in React, and verify button clicks on your backend."
+---
+
+<Callout title="Default model & offline mode">
+The request below omits `model` and uses the Widget default model (`defaults.widget`) configured in the deployment. When no default model is configured, the service returns `501` (`engine_not_configured`) without creating a run. To test the flow without a model, append `?engine=offline` to the request URL and omit `model`.
+</Callout>
+
+To pick a specific model, call [`GET /v1/models`](../reference/api.mdx#models) from your server with your Bearer credential and copy one of the returned `id` strings unchanged into `model` in `request.json` (model IDs may contain `/`).
+
+## 1. Set your API key and base URL [#setup]
+
+```bash tab="macOS / Linux" tab-group="os"
+export LITTLEPRESS_API_KEY="your-service-token"
+export LITTLEPRESS_BASE_URL="http://127.0.0.1:8080"
+```
+
+```powershell tab="Windows"
+$env:LITTLEPRESS_API_KEY = "your-service-token"
+$env:LITTLEPRESS_BASE_URL = "http://127.0.0.1:8080"
+```
+
+`LITTLEPRESS_API_KEY` holds the service token (`LITTLEPRESS_TOKEN`). Keep it on your server; never ship it to a browser or mobile app. Set `LITTLEPRESS_BASE_URL` to your instance address (such as `http://127.0.0.1:8080`) and export the token with `./littlepress export-credential /secure/path/littlepress.token` (see [Deploy the Service & Install Packages](../self-hosted-setup.mdx#export-credential)).
+
+## 2. Prepare the request [#request]
+
+Save the following payload as `request.json`. It describes a support case awaiting approval (`esc_2041`) and declares an `escalate_case` button action in `actions.allowed` whose `case_id` parameter is bound to `/case/id` in `data`:
+
+```json title="request.json"
+{
+  "contract_version": "1.0",
+  "request_id": "req-case-2041",
+  "question": "Review escalation esc_2041",
+  "answer": "Case esc_2041 has been waiting 19 minutes and needs tier-2 attention.",
+  "data": {
+    "case": {
+      "id": "esc_2041",
+      "customer": "Northwind",
+      "priority": "P1",
+      "waiting_minutes": 19,
+      "summary": "Checkout returns 502 for all EU cards."
+    }
+  },
+  "actions": {
+    "allowed": [
+      {
+        "name": "escalate_case",
+        "label": "Escalate to tier 2",
+        "risk": "medium",
+        "loading_behavior": "component",
+        "invokes_model": false,
+        "payload_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["case_id"],
+          "properties": {
+            "case_id": { "type": "string", "minLength": 1 }
+          }
+        },
+        "payload_bindings": {
+          "case_id": { "source": "data", "path": "/case/id" }
+        }
+      }
+    ],
+    "required": ["escalate_case"]
+  },
+  "locale": "en",
+  "footprint": "medium",
+  "state": "approval",
+  "chrome": {
+    "frame": "card",
+    "section_dividers": "subtle",
+    "item_dividers": "none"
+  },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "capabilities": []
+  }
+}
+```
+
+None of the 9 required top-level fields (`contract_version`, `request_id`, `question`, `actions`, `locale`, `footprint`, `state`, `chrome`, `render_target`) have default values; see [Passing Data & Declaring Actions](./input-and-actions.mdx#required-fields).
+
+## 3. Send the request [#send]
+
+```bash tab="curl" tab-group="language"
+curl "$LITTLEPRESS_BASE_URL/v1/widget-generations" \
+  -H "Authorization: Bearer $LITTLEPRESS_API_KEY" \
+  -H "Idempotency-Key: req-case-2041" \
+  -H "Content-Type: application/json" \
+  -d @request.json
+```
+
+```python tab="Python"
+# pip install httpx
+import json
+import os
+import time
+
+import httpx
+
+base_url = os.environ["LITTLEPRESS_BASE_URL"]
+headers = {"Authorization": f"Bearer {os.environ['LITTLEPRESS_API_KEY']}"}
+
+with open("request.json", encoding="utf-8") as f:
+    body = json.load(f)
+
+
+def read_run(response):
+    run = response.json()
+    if response.is_error:  # The request itself was rejected, e.g. 401 or 422
+        raise SystemExit(f"{response.status_code}: {run['error']['message']}")
+    return run
+
+
+run = read_run(httpx.post(
+    f"{base_url}/v1/widget-generations",
+    headers={**headers, "Idempotency-Key": body["request_id"]},
+    json=body,
+    timeout=60,  # Widget synchronous calls wait up to 30 seconds by default (Prefer: wait can only lower it)
+))
+
+# Not finished within the wait window (202): poll status_url until it finishes
+# (In production, bound the total polling time to suit your business.)
+while run["status"] in ("accepted", "running"):
+    time.sleep(5)
+    run = read_run(httpx.get(f"{base_url}{run['status_url']}", headers=headers))
+
+if run["status"] != "completed":  # failed or cancelled (cancelled carries no error)
+    reason = (run.get("error") or {}).get("message") or "run was cancelled"
+    raise SystemExit(f"{run['status']}: {reason}")
+print(run["artifact"]["surface_id"])
+```
+
+```ts tab="TypeScript"
+import { readFile } from "node:fs/promises";
+
+const baseUrl = process.env.LITTLEPRESS_BASE_URL;
+const headers = { Authorization: `Bearer ${process.env.LITTLEPRESS_API_KEY}` };
+const body = JSON.parse(await readFile("request.json", "utf8"));
+
+async function readRun(response: Response) {
+  const run = await response.json();
+  // The request itself was rejected, e.g. 401 or 422
+  if (!response.ok) throw new Error(`${response.status}: ${run.error.message}`);
+  return run;
+}
+
+let run = await readRun(await fetch(`${baseUrl}/v1/widget-generations`, {
+  method: "POST",
+  headers: {
+    ...headers,
+    "Idempotency-Key": body.request_id,
+    "Content-Type": "application/json",
+    // Widget synchronous calls wait up to 30 seconds by default (Prefer: wait can only lower it)
+    Prefer: "wait=30",
+  },
+  body: JSON.stringify(body),
+}));
+
+// Not finished within the wait window (202): poll status_url until it finishes
+// (In production, bound the total polling time to suit your business.)
+while (run.status === "accepted" || run.status === "running") {
+  await new Promise((resolve) => setTimeout(resolve, 5000));
+  run = await readRun(await fetch(`${baseUrl}${run.status_url}`, { headers }));
+}
+
+// failed or cancelled (cancelled carries no error)
+if (run.status !== "completed") {
+  throw new Error(`${run.status}: ${run.error?.message ?? "run was cancelled"}`);
+}
+console.log(run.artifact.surface_id);
+```
+
+If you installed the [client SDK packages](../self-hosted-setup.mdx#client-packages) (`littlepress-harness-integrations` for Python or `@littlepress/harness-integrations` for TypeScript), you can also call `CloudGenerator.generate(request)`, which sends `Prefer: respond-async` and `Idempotency-Key`, streams SSE events from `event_url`, and yields `GenerationEvent` items (ending with `completed` carrying `event.artifact`).
+
+## 4. Render the card and verify button clicks [#display]
+
+When the generation completes, `run.artifact` contains the `SurfaceArtifact` ready for the web renderer (the example below shows an `engine=offline` response where `usage.model_calls` is `0`; with `engine=live`, `usage` reports the provider, model, token counts, and estimated USD cost):
+
+```json title="200 OK"
+{
+  "run_id": "run.3b8a01",
+  "request_id": "req-case-2041",
+  "status": "completed",
+  "event_url": "/v1/widget-generations/run.3b8a01/events",
+  "status_url": "/v1/widget-generations/run.3b8a01",
+  "artifact": {
+    "contract_version": "1.0",
+    "artifact_id": "artifact.widget.surface.e152e9dbb5.0",
+    "request_id": "req-case-2041",
+    "run_id": "run.3b8a01",
+    "surface_id": "widget.surface.e152e9dbb5",
+    "revision": 0,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "messages": [
+      { "version": "v1.0", "createSurface": { "surfaceId": "widget.surface.e152e9dbb5", "...": "..." } }
+    ],
+    "source": {
+      "id": "littlepress.generation-core",
+      "version": "1.0.0"
+    },
+    "authoring": {
+      "id": "littlepress.widget-lpml",
+      "version": "0.1"
+    }
+  },
+  "error": null,
+  "usage": {
+    "provider": null,
+    "model": null,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "reasoning_tokens": null,
+    "estimated_cost_usd": 0,
+    "model_calls": 0
+  }
+}
+```
+
+Install `@littlepress/renderer-web` in your frontend, pass `artifact` to `readA2uiSurfaceState`, and handle button clicks via `actionHandler` (you can browse and preview all built-in Atlas components at `/atlas`):
+
+```tsx title="React"
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/renderer-web/react";
+import { readA2uiSurfaceState } from "@littlepress/renderer-web";
+import "@littlepress/renderer-web/styles.css";
+
+export function CaseEscalationCard({ artifact }: { artifact: unknown }) {
+  const state = readA2uiSurfaceState(artifact);
+  if (!state) return null;
+
+  const actionHandler: A2uiActionHandler = {
+    canHandle(action) {
+      return action.kind === "event" && action.name === "escalate_case";
+    },
+    async execute({ id, action }) {
+      const response = await fetch("/api/widget-actions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action_name: action.name,
+          payload: action.payload,
+          item_id: action.itemId ?? null,
+          invocation_id: id,
+        }),
+      });
+      if (!response.ok) return { status: "unknown" };
+      const body: { outcome?: ActionOutcome } = await response.json();
+      return body.outcome ?? { status: "unknown" };
+    },
+  };
+
+  return <A2uiSurface state={state} actionHandler={actionHandler} />;
+}
+```
+
+Your application’s `/api/widget-actions` route must map the actual business receipt to `{ outcome: ActionOutcome }`. HTTP 200 or the return value of `HostBridge.dispatch` alone does not confirm business success. A missing receipt or transport failure remains `unknown`; this excerpt does not implement an original-result query. See [Host actions](./handling-actions.mdx#outcomes-and-recovery).
+
+On your backend endpoint, use `HostBridge` from `littlepress-harness-integrations` to bind the original `GenerateRequest` and `SurfaceArtifact`, verifying the action name, payload schema, and `invocation_id` before running your handler:
+
+```python title="Backend (Python)"
+from littlepress_foundation.contracts import ActionEvent, GenerateRequest, SurfaceArtifact
+from littlepress_integrations import ActionInvocation, HostBridge
+
+bridge = HostBridge()
+
+
+async def handle_escalate_case(event: ActionEvent) -> dict[str, object]:
+    # event.payload has been validated against payload_schema, e.g. {"case_id": "esc_2041"}
+    return {"escalated": event.payload["case_id"]}
+
+
+bridge.register("escalate_case", handle_escalate_case)
+
+# Attach the request and generated artifact to the bridge
+surface_host = bridge.attach(
+    GenerateRequest.model_validate(request_dict),
+    SurfaceArtifact.model_validate(run["artifact"]),
+)
+
+# Validate and dispatch the incoming POST /api/widget-actions body:
+result = await surface_host.dispatch(
+    ActionInvocation(
+        action_name=body["action_name"],
+        payload=body["payload"],
+        item_id=body.get("item_id"),
+        invocation_id=body.get("invocation_id"),
+    )
+)
+```
+
+For repeating row buttons (`itemId`), form input validation, and persistent cross-worker idempotency, continue to [Handling Actions & Forms](./handling-actions.mdx#action-event).

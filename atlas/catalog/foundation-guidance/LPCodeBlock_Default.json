@@ -1,0 +1,77 @@
+{
+  "id": "M33",
+  "componentType": "typography",
+  "desc": "代码块：等宽字体、横向滚动、复制按钮。语法高亮由服务端切成 token，渲染器只按类别上色。",
+  "descEn": "A code block: monospace, sideways scrolling and a copy button. The server splits the code into tokens; renderers only colour them by kind.",
+  "bindings": "language · code · tokens[{text, kind}] · streaming",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "snippet",
+          "component": "LPCodeBlock_Default",
+          "language": "python",
+          "code": "r = rate / 12\n",
+          "tokens": [
+            {
+              "text": "r",
+              "kind": "variable"
+            },
+            {
+              "text": " = ",
+              "kind": "operator"
+            },
+            {
+              "text": "rate",
+              "kind": "variable"
+            },
+            {
+              "text": " / ",
+              "kind": "operator"
+            },
+            {
+              "text": "12",
+              "kind": "number"
+            },
+            {
+              "text": "\n",
+              "kind": "plain"
+            }
+          ]
+        }
+      ],
+      "data": {}
+    },
+    "props": {
+      "language": {
+        "zh": "语言名，只用于显示和高亮。",
+        "en": "The language name, for display and highlighting."
+      },
+      "code": {
+        "zh": "完整原文，复制的就是它。",
+        "en": "The full source; this is what copy copies."
+      },
+      "tokens": {
+        "zh": "可选，拼起来必须等于 `code`。没有就按普通代码画。",
+        "en": "Optional; joined they must equal `code`. Without them the code is drawn plain."
+      },
+      "streaming": {
+        "zh": "还在生成，只有原文，没有 token。",
+        "en": "Still being written: source only, no tokens yet."
+      }
+    },
+    "limits": [
+      {
+        "zh": "不自动折行。",
+        "en": "Lines do not wrap."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "带高亮的代码块",
+      "titleEn": "A highlighted code block",
+      "htmlFile": "foundation-guidance/examples/M33-0-html.html"
+    }
+  ]
+}

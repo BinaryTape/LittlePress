@@ -1,0 +1,99 @@
+{
+  "id": "M23",
+  "componentType": "controls",
+  "desc": "一个下拉菜单，用户点击打开选项列表，然后从中选一个值。选项多时比 ChoiceGroup 更节省空间。用在报名表单中让用户选城市或场次。",
+  "descEn": "A dropdown menu. Users tap to open the options and select one. It saves space compared to ChoiceGroup when there are many options. Use it in registration forms where users choose cities, sessions or similar.",
+  "bindings": "valuePath binds string; options bind value, label, and optional disabled.",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "size_select",
+          "component": "LPSelect_Default",
+          "fieldId": "shoeSize",
+          "valuePath": "/data/shoeSize",
+          "label": "Shoe size",
+          "options": {
+            "path": "/data/sizeOptions"
+          },
+          "placeholder": "Choose a size",
+          "required": true,
+          "disabled": false
+        }
+      ],
+      "data": {
+        "data": {
+          "shoeSize": "",
+          "sizeOptions": [
+            {
+              "value": "42",
+              "label": "EU 42"
+            },
+            {
+              "value": "43",
+              "label": "EU 43"
+            },
+            {
+              "value": "44",
+              "label": "EU 44",
+              "disabled": true
+            }
+          ]
+        }
+      }
+    },
+    "props": {
+      "fieldId": {
+        "zh": "字段名，同一张表单里不能重复。Web 把它当作控件的 `name`，输入变化时也会带给 Host。",
+        "en": "The field name; it must be unique within a form. Web uses it as the control's `name` and includes it in input-change events to the Host."
+      },
+      "valuePath": {
+        "zh": "值存在数据里的位置（JSON Pointer），必须在 `/data/` 下面。用户改动后，新值写回这里，值是所选选项的 `value` 字符串，空字符串表示还没选。",
+        "en": "Where the value lives in the data (a JSON Pointer), which must sit under `/data/`. Edits are written back here; the value is the chosen option's `value` string, and an empty string means nothing is chosen."
+      },
+      "label": {
+        "zh": "显示在控件上方的名字，也是屏幕阅读器读的名字。",
+        "en": "The visible name above the control, which is also what screen readers read."
+      },
+      "options": {
+        "zh": "选项列表的绑定。每个选项是 `{ value, label }`，可加 `disabled: true` 让它变灰不能选。`value` 和 `label` 都不能为空，`value` 不能重复。",
+        "en": "The binding for the option list. Each option is `{ value, label }`, optionally with `disabled: true` to grey it out. Neither `value` nor `label` may be empty, and values must be unique."
+      },
+      "placeholder": {
+        "zh": "还没选时显示的提示文字。不写时 Web 显示「Choose an option」，Compose 留空，SwiftUI 不显示提示项。",
+        "en": "The prompt shown while nothing is chosen. Without it Web shows \"Choose an option\", Compose leaves the field blank, and SwiftUI shows no prompt entry."
+      },
+      "required": {
+        "zh": "是否必须选一项。必填时标签后面加红色星号；没选时不能提交，并显示「This field is required.」：Web 一直显示，Compose 和 SwiftUI 在第一次提交被拦下后显示。",
+        "en": "Whether an option must be chosen. A required field gets a red asterisk after its label; while nothing is chosen the form cannot be submitted and it shows \"This field is required.\", always on Web, and on Compose and SwiftUI once a submit has been held back."
+      },
+      "disabled": {
+        "zh": "`true` 时不能修改：控件变灰，不能获得输入焦点，屏幕阅读器读作不可用。所在表单设了 `disabled` 时也一样。",
+        "en": "When `true` the value cannot be changed: the control is dimmed, cannot take input focus, and screen readers read it as unavailable. The same happens when its form sets `disabled`."
+      }
+    },
+    "limits": [
+      {
+        "zh": "样子各平台不同：Web 用系统下拉框，Compose 点开一个菜单，SwiftUI 用菜单式 Picker。",
+        "en": "It looks different on each platform: a native select on Web, a pop-up menu on Compose, and a menu-style Picker on SwiftUI."
+      },
+      {
+        "zh": "无论哪个平台，Host 都要再校验提交上来的值。",
+        "en": "On every platform the Host must validate the submitted value again."
+      },
+      {
+        "zh": "`valuePath` 不在 `/data/` 下面时，Web 不画这个控件，只画一个无内容提示；可交互的 Compose 和 SwiftUI Widget 会整个拒绝加载。",
+        "en": "When `valuePath` is not under `/data/`, Web does not draw the control and shows an empty-content box instead; an interactive Compose or SwiftUI Widget refuses to load at all."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "下拉选择",
+      "titleEn": "Dropdown select",
+      "note": "静态外观示例；实际输入、校验与提交请使用 Playground 的 Workshop registration preset。",
+      "noteEn": "A static appearance example; for real input, validation and submission, use the Playground's Workshop registration preset.",
+      "htmlFile": "foundation-guidance/examples/M23-0-html.html"
+    }
+  ]
+}

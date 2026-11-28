@@ -1,0 +1,112 @@
+{
+  "id": "M9",
+  "componentType": "layout",
+  "desc": "一个排布容器。可以把子组件按行排列或按列堆放，并控制它们之间的间距和对齐方式。本身不显示任何颜色、边框或支持点按。用来排列标题、正文和按钮，或者把图标和文字并排放。",
+  "descEn": "A layout container. It arranges children in a row or column and controls spacing and alignment. It has no color, border or tap behavior of its own. Use it to stack titles, body text and buttons, or place icons and text side by side.",
+  "bindings": "children[](ordered) · axis(vertical|horizontal|overlap) · gap(token) · align(start|center|end|stretch)",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "payment_row",
+          "component": "LPStack_Default",
+          "axis": "horizontal",
+          "gap": "sm",
+          "align": "center",
+          "justify": "between",
+          "wrap": false,
+          "children": [
+            "payment_label",
+            "payment_status"
+          ]
+        },
+        {
+          "id": "payment_label",
+          "component": "LPText_Default",
+          "role": "body",
+          "text": "Payment"
+        },
+        {
+          "id": "payment_status",
+          "component": "LPChip_Default",
+          "label": {
+            "path": "/payment"
+          },
+          "tone": "positive"
+        }
+      ],
+      "data": {
+        "payment": "Paid"
+      }
+    },
+    "props": {
+      "axis": {
+        "zh": "排列方向：`horizontal` 横排，`vertical` 竖排。",
+        "en": "The direction: `horizontal` lays children out in a row, `vertical` in a column."
+      },
+      "gap": {
+        "zh": "子项之间的间距：`xs` 6、`sm` 10、`md` 16、`lg` 24（像素或 pt）。",
+        "en": "The space between children: `xs` 6, `sm` 10, `md` 16, `lg` 24 (pixels or points)."
+      },
+      "align": {
+        "zh": "与排列方向垂直的对齐：`start` 靠前、`center` 居中、`end` 靠后、`stretch` 拉满。",
+        "en": "Alignment across the direction of flow: `start`, `center`, `end`, or `stretch` to fill."
+      },
+      "justify": {
+        "zh": "沿排列方向怎么分配剩余空间：`start` 靠前、`center` 居中、`end` 靠后、`between` 两端对齐。只对横排有明显效果。",
+        "en": "How leftover space is shared along the flow: `start`, `center`, `end`, or `between` to push children to both ends. It only has a visible effect on a row."
+      },
+      "wrap": {
+        "zh": "横排放不下时是否换行。竖排时不起作用。",
+        "en": "Whether a row wraps onto a new line when it runs out of room. It has no effect on a column."
+      },
+      "children": {
+        "zh": "子组件 id 的列表；或者写成 `{ componentId, path }`，按 `path` 指向的数组每项重复一次模板组件，模板里的绑定相对于当前那一项。",
+        "en": "A list of child ids, or `{ componentId, path }` to repeat one template component for each entry of the array at `path`; bindings inside the template are relative to that entry."
+      },
+      "tapAction": {
+        "zh": "只对列表模板里重复的那一行的最外层生效：整行变成一个可点的按钮，点按时发送这个事件（`event.name` 是 Host 已经支持的动作，`event.context` 绑定这一行的数据）。这样的行里不能再放按钮或其他可交互的组件。其他位置的 stack 写了也不会生效。只有声明了 `list-row-tap` 的渲染器才会收到这种写法。",
+        "en": "Only takes effect on the outermost component of a repeated row in a list template: the whole row becomes one tappable button that sends this event (`event.name` is an action the Host supports; `event.context` binds that row's data). Such a row holds no button or other interactive component. On any other stack it has no effect. Only renderers that declare `list-row-tap` receive it."
+      },
+      "padding": {
+        "zh": "容器内边距令牌：`none`、`sm`、`md`、`lg`。",
+        "en": "Container padding token: `none`, `sm`, `md`, or `lg`."
+      },
+      "background": {
+        "zh": "语义背景色令牌：`none`、`surface`、`muted`、`accent`、`info`、`positive`、`warning`、`danger`。四个状态色是主题里该状态的颜色按 10% 混进底色，浅色模式是浅底、深色模式是深底，文字保持默认颜色。",
+        "en": "Semantic background token: `none`, `surface`, `muted`, `accent`, `info`, `positive`, `warning`, or `danger`. The four statuses mix 10% of the theme's colour for that status into the surface, so they are light in light mode and dark in dark mode, with the text in its usual colour."
+      },
+      "border": {
+        "zh": "边框令牌：`none`、`subtle`（1px 细线）、`strong`（1.5px 强调线）。",
+        "en": "Border token: `none`, `subtle` (1px hairline), or `strong` (1.5px ink)."
+      },
+      "radius": {
+        "zh": "圆角令牌：`none`、`sm`、`md`、`lg`、`full`。",
+        "en": "Corner radius token: `none`, `sm`, `md`, `lg`, or `full`."
+      }
+    },
+    "limits": [
+      {
+        "zh": "SwiftUI 不看 `wrap`：横排放不下时整排改成竖排。竖排里 SwiftUI 总是靠左，`center` 和 `end` 不生效，`stretch` 只拉宽按钮。",
+        "en": "SwiftUI ignores `wrap`: a row that does not fit becomes a column instead. In a column SwiftUI always aligns to the leading edge, ignores `center` and `end`, and `stretch` only widens buttons."
+      },
+      {
+        "zh": "Compose 横排里有 LPStat 且放不下完整数字时，也会改成竖排，避免把数字截断。",
+        "en": "Compose also turns a row into a column when it holds LPStat values that would not fit whole, so numbers are never cut."
+      },
+      {
+        "zh": "它只负责排布，没有背景、边框或点按；需要外框用 LPCard。",
+        "en": "It only arranges children and has no background, border or tap; use LPCard for a frame."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "Vertical / Horizontal / Overlap",
+      "titleEn": "Vertical / Horizontal / Overlap",
+      "note": "只改变排布,不添加视觉或业务语义;子项阅读顺序始终按 DOM",
+      "noteEn": "It only changes the layout and adds no visual or business meaning; children are always read in DOM order.",
+      "htmlFile": "foundation-guidance/examples/M9-0-html.html"
+    }
+  ]
+}

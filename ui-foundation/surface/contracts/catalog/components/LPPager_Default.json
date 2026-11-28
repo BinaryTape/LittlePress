@@ -1,0 +1,68 @@
+{
+  "id": "M11",
+  "role": "foundation",
+  "name": "LPPager",
+  "cn": "横滑容器",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "card_group",
+  "events": "swipe(index)",
+  "scrollability": {
+    "scrollable": true,
+    "axis": "horizontal",
+    "provenance": "declared"
+  },
+  "baseCatalog": {
+    "name": "lp.pager",
+    "wire_name": "LPPager_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "gap": {
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg"
+          ]
+        },
+        "visibleItems": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "showArrows": {
+          "type": "boolean"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxItems": 12
+        }
+      },
+      "required": [
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "layout",
+      "pager",
+      "scrollable-horizontal"
+    ],
+    "fallback": "fail_surface"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

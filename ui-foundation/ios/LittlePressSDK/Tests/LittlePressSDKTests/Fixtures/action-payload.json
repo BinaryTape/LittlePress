@@ -1,0 +1,388 @@
+{
+  "contractVersion": "0.1",
+  "description": "What a renderer hands the Host when the user taps a control. The Foundation compiler compiled widgetLpml with the partner's actions and sourceData, projecting only the leaf values read by components and actions, using the public base catalog. The fixture setup then added representative _littlepress policy objects (handler, risk, loadingBehavior, invokesModel) to test that reserved-key split; the Foundation compiler does not add these objects. Each tap carries payload with only the partner's bound fields, passing its closed payload_schema unchanged, and metadata with the separate policy. itemId names a list row and is null outside a list. Web, Compose and SwiftUI tests run every tap.",
+  "widgetLpml": "<ui-surface recipe=\"result.list\" state=\"success\"><ui-column gap=\"md\" align=\"stretch\" justify=\"start\" wrap=\"false\"><ui-row gap=\"sm\" align=\"start\" justify=\"between\" wrap=\"true\"><ui-title value=\"{$/title}\" role=\"title\"/><ui-button label=\"Save restaurant\" action=\"restaurant.save\" intent=\"ink\"/></ui-row><ui-result-list source=\"{$/items}\" id-path=\"id\" title-path=\"title\" meta-path=\"meta\" action=\"reservation.slot.select\"/><ui-form action=\"reservation.note.save\" submit-label=\"Save note\"><ui-input field-id=\"note\" value=\"{$/form/note}\" label=\"Note\" input=\"text\" required=\"true\" validation=\"none\"/></ui-form></ui-column></ui-surface>",
+  "actions": [
+    {
+      "name": "reservation.slot.select",
+      "label": "Choose time",
+      "risk": "low",
+      "handler": "host",
+      "loading_behavior": "component",
+      "invokes_model": false,
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "additionalProperties": false
+      },
+      "payload_bindings": {
+        "item_id": {
+          "source": "item",
+          "path": "/id"
+        }
+      }
+    },
+    {
+      "name": "restaurant.save",
+      "label": "Save restaurant",
+      "risk": "low",
+      "handler": "host",
+      "loading_behavior": "component",
+      "invokes_model": false,
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "restaurant_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "restaurant_id"
+        ],
+        "additionalProperties": false
+      },
+      "payload_bindings": {
+        "restaurant_id": {
+          "source": "data",
+          "path": "/restaurant_id"
+        }
+      }
+    },
+    {
+      "name": "reservation.note.save",
+      "label": "Save note",
+      "risk": "medium",
+      "handler": "host",
+      "loading_behavior": "component",
+      "invokes_model": false,
+      "payload_schema": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string"
+          },
+          "party_size": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "note",
+          "party_size"
+        ],
+        "additionalProperties": false
+      },
+      "payload_bindings": {
+        "note": {
+          "source": "data",
+          "path": "/form/note"
+        },
+        "party_size": {
+          "source": "data",
+          "path": "/form/party_size"
+        }
+      }
+    }
+  ],
+  "bundle": {
+    "contract_version": "1.0",
+    "artifact_id": "artifact.action_payload.0",
+    "request_id": "req_action_payload",
+    "run_id": "run.action_payload",
+    "surface_id": "surface.req_action_payload",
+    "revision": 0,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/base",
+      "version": "0.1"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "surface.req_action_payload",
+          "catalogId": "https://littlepress.ai/catalogs/base",
+          "sendDataModel": true,
+          "metadata": {
+            "extensions": {
+              "littlepress": {
+                "footprint": "medium",
+                "frame": "card",
+                "sectionDividers": "subtle",
+                "itemDividers": "inset",
+                "locale": "en",
+                "widgetState": "success",
+                "recipe": "result.list"
+              }
+            }
+          },
+          "components": [
+            {
+              "id": "root",
+              "component": "lp.stack",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "column_01"
+              ]
+            },
+            {
+              "id": "column_01",
+              "component": "lp.stack",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "row_02",
+                "result_list_05",
+                "form_06"
+              ]
+            },
+            {
+              "id": "row_02",
+              "component": "lp.stack",
+              "axis": "horizontal",
+              "gap": "sm",
+              "align": "start",
+              "justify": "between",
+              "wrap": true,
+              "children": [
+                "title_03",
+                "button_04"
+              ]
+            },
+            {
+              "id": "title_03",
+              "component": "lp.text",
+              "role": "title",
+              "text": {
+                "path": "/data/v0"
+              }
+            },
+            {
+              "id": "button_04",
+              "component": "lp.button",
+              "label": "Save restaurant",
+              "intent": "ink",
+              "tapAction": {
+                "event": {
+                  "name": "restaurant.save",
+                  "context": {
+                    "restaurant_id": {
+                      "path": "/data/v1"
+                    },
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low",
+                      "loadingBehavior": "component",
+                      "invokesModel": false
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "result_list_05_item",
+              "component": "lp.list-row",
+              "itemId": {
+                "path": "id"
+              },
+              "title": {
+                "path": "title"
+              },
+              "subtitle": {
+                "path": "meta"
+              },
+              "tapAction": {
+                "event": {
+                  "name": "reservation.slot.select",
+                  "context": {
+                    "item_id": {
+                      "path": "id"
+                    },
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low",
+                      "loadingBehavior": "component",
+                      "invokesModel": false
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "result_list_05",
+              "component": "lp.stack",
+              "axis": "vertical",
+              "gap": "xs",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": {
+                "componentId": "result_list_05_item",
+                "path": "/data/v2"
+              }
+            },
+            {
+              "id": "form_06",
+              "component": "lp.form",
+              "children": [
+                "input_07"
+              ],
+              "submitLabel": "Save note",
+              "submitAction": {
+                "event": {
+                  "name": "reservation.note.save",
+                  "context": {
+                    "note": {
+                      "path": "/data/v3"
+                    },
+                    "party_size": {
+                      "path": "/data/v4"
+                    },
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "medium",
+                      "loadingBehavior": "component",
+                      "invokesModel": false
+                    }
+                  }
+                }
+              },
+              "disabled": false
+            },
+            {
+              "id": "input_07",
+              "component": "lp.input-field",
+              "fieldId": "note",
+              "value": {
+                "path": "/data/v3"
+              },
+              "valuePath": "/data/v3",
+              "inputType": "text",
+              "validation": "none",
+              "required": true,
+              "label": "Note"
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "v0": "Ember 27",
+              "v1": "rest_ember_27",
+              "v2": [
+                {
+                  "id": "slot_1830",
+                  "meta": "Counter seats",
+                  "title": "18:30"
+                },
+                {
+                  "id": "slot_1945",
+                  "meta": "Main room",
+                  "title": "19:45"
+                }
+              ],
+              "v3": "Window seat",
+              "v4": 2
+            },
+            "runtimeState": {
+              "widgetState": "success"
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.fixture",
+      "version": "0.1"
+    },
+    "authoring": {
+      "id": "littlepress.widget-lpml",
+      "version": "0.1"
+    }
+  },
+  "taps": [
+    {
+      "componentId": "button_04",
+      "actionKey": "tapAction",
+      "itemId": null,
+      "action": "restaurant.save",
+      "payload": {
+        "restaurant_id": "rest_ember_27"
+      },
+      "metadata": {
+        "handler": "host",
+        "risk": "low",
+        "loadingBehavior": "component",
+        "invokesModel": false
+      }
+    },
+    {
+      "componentId": "result_list_05_item",
+      "actionKey": "tapAction",
+      "itemId": "slot_1945",
+      "action": "reservation.slot.select",
+      "payload": {
+        "item_id": "slot_1945"
+      },
+      "metadata": {
+        "handler": "host",
+        "risk": "low",
+        "loadingBehavior": "component",
+        "invokesModel": false
+      }
+    },
+    {
+      "componentId": "form_06",
+      "actionKey": "submitAction",
+      "itemId": null,
+      "action": "reservation.note.save",
+      "payload": {
+        "note": "Window seat",
+        "party_size": 2
+      },
+      "metadata": {
+        "handler": "host",
+        "risk": "medium",
+        "loadingBehavior": "component",
+        "invokesModel": false
+      }
+    }
+  ],
+  "sourceData": {
+    "title": "Ember 27",
+    "restaurant_id": "rest_ember_27",
+    "items": [
+      {
+        "id": "slot_1830",
+        "title": "18:30",
+        "meta": "Counter seats"
+      },
+      {
+        "id": "slot_1945",
+        "title": "19:45",
+        "meta": "Main room"
+      }
+    ],
+    "form": {
+      "note": "Window seat",
+      "party_size": 2
+    },
+    "unused_leaf": "UNUSED_SOURCE_SENTINEL"
+  }
+}

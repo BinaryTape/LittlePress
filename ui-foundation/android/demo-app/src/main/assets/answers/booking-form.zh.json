@@ -1,0 +1,916 @@
+{
+  "events": [
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.78521f4c13c7e39be8e82ac52cec43dc",
+        "request_id": "answer.booking-form.zh.r1",
+        "run_id": "compile.78521f4c13c7e39be8e82ac52cec43dc",
+        "surface_id": "answer.booking-form.zh",
+        "revision": 1,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.booking-form.zh",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "heading",
+                  "content": [
+                    {
+                      "text": "确认订座信息"
+                    }
+                  ],
+                  "headingLevel": 2
+                },
+                {
+                  "id": "b2",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "调整下方选项后，可以直接提"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-markdown",
+          "version": "0.1"
+        }
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 1,
+        "revision": 2,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3"
+                  ]
+                },
+                {
+                  "id": "b2",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "调整下方选项后，可以直接提交给宿主处理。"
+                    }
+                  ]
+                },
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"p"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 2,
+        "revision": 3,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submi"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 3,
+        "revision": 4,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-pic"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 4,
+        "revision": 5,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-picker bind=\"/data/date\" na"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 5,
+        "revision": 6,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"日期\"/> <"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 6,
+        "revision": 7,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"日期\"/> <slider bind=\"/data/guest"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 7,
+        "revision": 8,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"日期\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\""
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 8,
+        "revision": 9,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"日期\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"人数\" min=\"1\" max=\"8\"/> <s"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 9,
+        "revision": 10,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"日期\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"人数\" min=\"1\" max=\"8\"/> <select bind=\"/data/seatin"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 10,
+        "revision": 11,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"日期\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"人数\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label="
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 11,
+        "revision": 12,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"日期\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"人数\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\"座位区域\"> <option value=\"w"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 12,
+        "revision": 13,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"日期\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"人数\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\"座位区域\"> <option value=\"window\">靠窗</option> <opti"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 13,
+        "revision": 14,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"日期\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"人数\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\"座位区域\"> <option value=\"window\">靠窗</option> <option value=\"booth\">安静卡座</o"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 14,
+        "revision": 15,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"日期\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"人数\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\"座位区域\"> <option value=\"window\">靠窗</option> <option value=\"booth\">安静卡座</option> <option value=\"pa"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 15,
+        "revision": 16,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"日期\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"人数\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\"座位区域\"> <option value=\"window\">靠窗</option> <option value=\"booth\">安静卡座</option> <option value=\"patio\">露台</option> </selec"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 16,
+        "revision": 17,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4"
+                  ]
+                },
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<form action=\"playground.confirm\" submitLabel=\"确认订座\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"日期\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"人数\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\"座位区域\"> <option value=\"window\">靠窗</option> <option value=\"booth\">安静卡座</option> <option value=\"patio\">露台</option> </select> </form>"
+                    }
+                  ]
+                },
+                {
+                  "id": "b4",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<checkbox bi"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 17,
+        "revision": 18,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b4",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<checkbox bind=\"/data/showNotes\">查看订"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 18,
+        "revision": 19,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4",
+                    "b5"
+                  ]
+                },
+                {
+                  "id": "b4",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<checkbox bind=\"/data/showNotes\">查看订座说明</checkbox>"
+                    }
+                  ]
+                },
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box vis"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 19,
+        "revision": 20,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box visible=\"/data/showNotes\" p"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 20,
+        "revision": 21,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box visible=\"/data/showNotes\" padding=\"sm\" background=\""
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 21,
+        "revision": 22,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box visible=\"/data/showNotes\" padding=\"sm\" background=\"muted\" radius=\"md\"> <tex"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 22,
+        "revision": 23,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box visible=\"/data/showNotes\" padding=\"sm\" background=\"muted\" radius=\"md\"> <text size=\"sm\">预订座位保留 15 分钟"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 23,
+        "revision": 24,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box visible=\"/data/showNotes\" padding=\"sm\" background=\"muted\" radius=\"md\"> <text size=\"sm\">预订座位保留 15 分钟，如需更改人数可重新提交。</text> </b"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 24,
+        "revision": 25,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box visible=\"/data/showNotes\" padding=\"sm\" background=\"muted\" radius=\"md\"> <text size=\"sm\">预订座位保留 15 分钟，如需更改人数可重新提交。</text> </box>"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.zh",
+        "base_revision": 25,
+        "revision": 26,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "<box visible=\"/data/showNotes\" padding=\"sm\" background=\"muted\" radius=\"md\"> <text size=\"sm\">预订座位保留 15 分钟，如需更改人数可重新提交。</text> </box>"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "version": "v1.0",
+            "updateDataModel": {
+              "surfaceId": "answer.booking-form.zh",
+              "path": "/runtimeState/answerState",
+              "value": "done"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

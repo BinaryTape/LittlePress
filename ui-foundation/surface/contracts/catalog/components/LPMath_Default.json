@@ -1,0 +1,82 @@
+{
+  "id": "M35",
+  "role": "foundation",
+  "name": "LPMath",
+  "cn": "公式",
+  "type": "meta",
+  "cluster": "meta",
+  "archetype": "text_section",
+  "events": "visible_50",
+  "baseCatalog": {
+    "name": "lp.math",
+    "wire_name": "LPMath_Default",
+    "props_schema": {
+      "type": "object",
+      "properties": {
+        "tex": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "geometry": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 200
+            },
+            "height": {
+              "type": "number",
+              "minimum": -50,
+              "maximum": 50
+            },
+            "depth": {
+              "type": "number",
+              "minimum": -50,
+              "maximum": 50
+            },
+            "paths": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 131072,
+              "pattern": "^(?:f(?: [ML] -?\\d+(?:\\.\\d+)? -?\\d+(?:\\.\\d+)?| C(?: -?\\d+(?:\\.\\d+)?){6}| Z)+|g [A-Za-z0-9]+-[A-Za-z]+\\.[0-9a-f]{1,6} -?\\d+(?:\\.\\d+)? -?\\d+(?:\\.\\d+)?(?: -?\\d+(?:\\.\\d+)?)?)(?:\\|(?:f(?: [ML] -?\\d+(?:\\.\\d+)? -?\\d+(?:\\.\\d+)?| C(?: -?\\d+(?:\\.\\d+)?){6}| Z)+|g [A-Za-z0-9]+-[A-Za-z]+\\.[0-9a-f]{1,6} -?\\d+(?:\\.\\d+)? -?\\d+(?:\\.\\d+)?(?: -?\\d+(?:\\.\\d+)?)?))*$"
+            },
+            "glyphs": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "const": "/answer/glyphs"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "width",
+            "height",
+            "depth",
+            "paths"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "tex"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": [
+      "formula"
+    ],
+    "fallback": "replace_with_text"
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

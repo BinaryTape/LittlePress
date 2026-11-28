@@ -1,0 +1,36 @@
+{
+  "name": "@littlepress/generation-answer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "pnpm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@littlepress/generation-aegis-check": "link:../aegis-check",
+    "@littlepress/generation-math-typeset": "link:../typeset",
+    "@littlepress/ui-foundation-contracts": "link:../../ui-foundation/surface/typescript/packages/contracts",
+    "entities": "4.5.0",
+    "highlight.js": "11.12.0",
+    "markdown-it": "14.1.0",
+    "markdown-it-dollarmath": "0.5.0"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "14.1.2",
+    "@types/node": "24.3.0",
+    "typescript": "5.8.3"
+  }
+}

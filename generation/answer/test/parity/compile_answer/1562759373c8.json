@@ -1,0 +1,80 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPChoiceGroup_Default",
+                "disabled": false,
+                "fieldId": "billing",
+                "id": "b1",
+                "label": "Billing",
+                "multiple": false,
+                "options": {
+                  "path": "/answer/options/b1"
+                },
+                "required": false,
+                "valuePath": "/data/billing",
+                "variant": "segmented"
+              }
+            ],
+            "dataModel": {
+              "answer": {
+                "options": {
+                  "b1": [
+                    {
+                      "label": "Monthly",
+                      "value": "monthly"
+                    },
+                    {
+                      "label": "Yearly",
+                      "value": "yearly"
+                    }
+                  ]
+                }
+              },
+              "data": {
+                "billing": "yearly"
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "ans.seg.choice"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": {
+      "billing": "yearly"
+    },
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "<segmented-control bind=\"/data/billing\" label=\"Billing\"><option value=\"monthly\">Monthly</option><option value=\"yearly\">Yearly</option></segmented-control>",
+    "surface_id": "ans.seg.choice",
+    "widget_messages": null
+  }
+}

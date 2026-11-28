@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LittlePress program</title>
+<style>
+  html,body{margin:0;background:#eef1f5;color:#17212b;font:15px/1.5 system-ui,sans-serif}
+  body[data-theme=dark]{background:#0b1016;color:#f2f6fa}
+  main{max-width:var(--width,480px);margin:0 auto;padding:16px}
+  #program{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  body[data-theme=dark] #program{background:#111821}
+  #status{font-size:13px;color:#5b6877;min-height:20px;margin:8px 4px;font-variant-numeric:tabular-nums}
+  #log{font:12px/1.5 ui-monospace,Menlo,monospace;color:#5b6877;margin:8px 4px;white-space:pre-wrap;max-height:160px;overflow:auto}
+</style></head>
+<body><main><section id="program" aria-label="Program"></section><p id="status" role="status"></p><div id="log"></div></main>
+<script type="module" src="run.js"></script></body></html>

@@ -1,0 +1,243 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.c7b7e38902d4ca00c93a87b859ec4a21e956605c265b6889ab4ff6335ad17268",
+  "request_id": "saved.request.c7b7e38902d4ca00c93a87b859ec4a21e956605c265b6889ab4ff6335ad17268",
+  "run_id": "saved.run.c7b7e38902d4ca00c93a87b859ec4a21e956605c265b6889ab4ff6335ad17268",
+  "surface_id": "widget.vendor-fit-profile.7819cd1a75",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.vendor-fit-profile.7819cd1a75",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Northwind wins on security, Beacon on support and price",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_02",
+              "row_03",
+              "text_06",
+              "chart_07",
+              "button_08"
+            ]
+          },
+          {
+            "id": "kicker_02",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "default",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "row_03",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "between",
+            "wrap": true,
+            "children": [
+              "title_04",
+              "chip_05"
+            ]
+          },
+          {
+            "id": "title_04",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chip_05",
+            "component": "LPChip_Default",
+            "label": {
+              "path": "/data/v2"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "hide"
+            }
+          },
+          {
+            "id": "text_06",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "chart_07",
+            "items": {
+              "path": "/data/v4"
+            },
+            "component": "InsightChart_RadarInsightChart",
+            "title": {
+              "path": "/data/v5"
+            },
+            "caption": {
+              "path": "/data/v6"
+            },
+            "accessibility": {
+              "label": {
+                "path": "/data/v5"
+              }
+            },
+            "labelField": "label",
+            "seriesFields": [
+              "northwind",
+              "beacon"
+            ],
+            "seriesLabels": [
+              "Northwind",
+              "Beacon"
+            ],
+            "unit": "score 0-1",
+            "summary": {
+              "path": "/data/v3"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "button_08",
+            "component": "LPButton_Default",
+            "label": "Open the evaluation",
+            "intent": "accent",
+            "trailingIcon": "arrow-right",
+            "tapAction": {
+              "event": {
+                "name": "procurement.shortlist.open",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "vendor-fit-profile"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Vendor evaluation · shortlist of two",
+            "v1": "Northwind wins on security, Beacon on support and price",
+            "v2": "5 criteria scored",
+            "v3": "Neither vendor leads everywhere: the choice depends on whether the security gap or the support gap costs more this year.",
+            "v4": [
+              {
+                "beacon": 0.62,
+                "label": "Uptime",
+                "northwind": 0.86
+              },
+              {
+                "beacon": 0.88,
+                "label": "Support",
+                "northwind": 0.72
+              },
+              {
+                "beacon": 0.74,
+                "label": "Pricing",
+                "northwind": 0.55
+              },
+              {
+                "beacon": 0.58,
+                "label": "Security",
+                "northwind": 0.91
+              },
+              {
+                "beacon": 0.79,
+                "label": "Roadmap",
+                "northwind": 0.64
+              }
+            ],
+            "v5": "Weighted fit score by criterion",
+            "v6": "Scores normalised by the evaluation team · September 2026 · five criteria"
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "vendor-fit-profile"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

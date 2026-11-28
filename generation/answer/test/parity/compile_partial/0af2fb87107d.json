@@ -1,0 +1,86 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "children": [
+            "b1.s1.p1",
+            "b1.p1"
+          ],
+          "columns": 2,
+          "component": "LPGrid_Default",
+          "gap": "md",
+          "id": "b1",
+          "minItemWidth": "medium"
+        },
+        "b1.p1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "B"
+            }
+          ],
+          "id": "b1.p1",
+          "role": "body"
+        },
+        "b1.s1.p1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "A"
+            }
+          ],
+          "id": "b1.s1.p1",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      }
+    ],
+    "data": {
+      "insecure": "http://example.com/a.png",
+      "plans": [
+        {
+          "chart": "https://example.com/chart.png",
+          "name": "A"
+        }
+      ]
+    },
+    "final": true,
+    "format": "lp-mdx",
+    "text": "<grid>\n<grid-item><text>A</text></grid-item>\n<text>B</text>\n</grid>"
+  }
+}

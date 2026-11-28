@@ -1,0 +1,133 @@
+{
+  "id": "S5",
+  "family": "PullQuote",
+  "role": "core",
+  "name": "PullQuote",
+  "cn": "抽取引文",
+  "type": "semantic",
+  "cluster": "a",
+  "archetype": "text_section",
+  "printSize": {
+    "mode": "fixed",
+    "footprints": [
+      {
+        "id": "w3r3",
+        "colSpan": 3,
+        "rowSpan": 3,
+        "textBudget": {
+          "quote": 3,
+          "attribution": 1,
+          "totalLines": 4
+        }
+      },
+      {
+        "id": "w4r2",
+        "colSpan": 4,
+        "rowSpan": 2,
+        "textBudget": {
+          "quote": 3,
+          "attribution": 1,
+          "totalLines": 4
+        }
+      },
+      {
+        "id": "w6r2",
+        "colSpan": 6,
+        "rowSpan": 2,
+        "textBudget": {
+          "quote": 3,
+          "attribution": 1,
+          "totalLines": 4
+        }
+      },
+      {
+        "id": "w8r2",
+        "colSpan": 8,
+        "rowSpan": 2,
+        "textBudget": {
+          "quote": 3,
+          "attribution": 1,
+          "totalLines": 4
+        }
+      },
+      {
+        "id": "w12r2",
+        "colSpan": 12,
+        "rowSpan": 2,
+        "textBudget": {
+          "quote": 3,
+          "attribution": 1,
+          "totalLines": 4
+        }
+      }
+    ],
+    "clamp": {
+      "quote": 3,
+      "attribution": 1
+    },
+    "note": "Calibrated on bilingual English/Chinese samples: 3 columns need 3 module rows; 4-12 columns need 2 module rows. Display quote clamps to 3 lines, attribution to 1 line, and share actions remain inside the fixed box."
+  },
+  "events": "visible_50 · tap",
+  "contract": {
+    "properties": {
+      "attribution": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "body": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "dropcap": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicBoolean"
+      },
+      "emphasis": {
+        "type": "string",
+        "enum": [
+          "default",
+          "strong",
+          "quiet"
+        ],
+        "default": "default"
+      },
+      "heading": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "items": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicStringList"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "number": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "shareAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "text": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      }
+    },
+    "required": [
+      "component",
+      "text"
+    ],
+    "dataShapes": {}
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}

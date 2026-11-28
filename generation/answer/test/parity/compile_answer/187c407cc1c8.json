@@ -1,0 +1,409 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "diagnostics": [],
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.dev/catalogs/base/v1",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "b2"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Project Files"
+                  }
+                ],
+                "headingLevel": 2,
+                "id": "b1",
+                "role": "heading"
+              },
+              {
+                "component": "LPListRow_Default",
+                "id": "b2.r1",
+                "itemId": {
+                  "path": "/data/files/0/id"
+                },
+                "leadingIcon": "file-text",
+                "subtitle": {
+                  "path": "/data/files/0/subtitle"
+                },
+                "tapAction": {
+                  "functionCall": {
+                    "args": {
+                      "url": {
+                        "path": "/data/files/0/url"
+                      }
+                    },
+                    "call": "openUrl"
+                  }
+                },
+                "title": {
+                  "path": "/data/files/0/name"
+                }
+              },
+              {
+                "component": "LPListRow_Default",
+                "id": "b2.r2",
+                "itemId": {
+                  "path": "/data/files/1/id"
+                },
+                "leadingIcon": "file-code",
+                "subtitle": {
+                  "path": "/data/files/1/subtitle"
+                },
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "id": {
+                        "path": "/data/files/1/id"
+                      }
+                    },
+                    "name": "openFile"
+                  }
+                },
+                "title": {
+                  "path": "/data/files/1/name"
+                }
+              },
+              {
+                "component": "LPListRow_Default",
+                "id": "b2.r3",
+                "itemId": {
+                  "path": "/data/files/2/id"
+                },
+                "leadingIcon": "file-text",
+                "subtitle": {
+                  "path": "/data/files/2/subtitle"
+                },
+                "tapAction": {
+                  "functionCall": {
+                    "args": {
+                      "url": {
+                        "path": "/data/files/2/url"
+                      }
+                    },
+                    "call": "openUrl"
+                  }
+                },
+                "title": {
+                  "path": "/data/files/2/name"
+                }
+              },
+              {
+                "component": "LPListRow_Default",
+                "id": "b2.r4",
+                "itemId": {
+                  "path": "/data/files/3/id"
+                },
+                "leadingIcon": "file-spreadsheet",
+                "subtitle": {
+                  "path": "/data/files/3/subtitle"
+                },
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "id": {
+                        "path": "/data/files/3/id"
+                      }
+                    },
+                    "name": "openFile"
+                  }
+                },
+                "title": {
+                  "path": "/data/files/3/name"
+                }
+              },
+              {
+                "component": "LPListRow_Default",
+                "id": "b2.r5",
+                "itemId": {
+                  "path": "/data/files/4/id"
+                },
+                "leadingIcon": "image",
+                "subtitle": {
+                  "path": "/data/files/4/subtitle"
+                },
+                "tapAction": {
+                  "functionCall": {
+                    "args": {
+                      "url": {
+                        "path": "/data/files/4/url"
+                      }
+                    },
+                    "call": "openUrl"
+                  }
+                },
+                "title": {
+                  "path": "/data/files/4/name"
+                }
+              },
+              {
+                "component": "LPListRow_Default",
+                "id": "b2.r6",
+                "itemId": {
+                  "path": "/data/files/5/id"
+                },
+                "leadingIcon": "file-archive",
+                "subtitle": {
+                  "path": "/data/files/5/subtitle"
+                },
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "id": {
+                        "path": "/data/files/5/id"
+                      }
+                    },
+                    "name": "openFile"
+                  }
+                },
+                "title": {
+                  "path": "/data/files/5/name"
+                }
+              },
+              {
+                "component": "LPListRow_Default",
+                "id": "b2.r7",
+                "itemId": {
+                  "path": "/data/files/6/id"
+                },
+                "leadingIcon": "folder",
+                "subtitle": {
+                  "path": "/data/files/6/subtitle"
+                },
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "id": {
+                        "path": "/data/files/6/id"
+                      }
+                    },
+                    "name": "openFile"
+                  }
+                },
+                "title": {
+                  "path": "/data/files/6/name"
+                }
+              },
+              {
+                "component": "LPListRow_Default",
+                "id": "b2.r8",
+                "itemId": {
+                  "path": "/data/files/7/id"
+                },
+                "leadingIcon": "file",
+                "subtitle": {
+                  "path": "/data/files/7/subtitle"
+                },
+                "tapAction": {
+                  "event": {
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "invokesModel": false,
+                        "loadingBehavior": "component",
+                        "risk": "low"
+                      },
+                      "id": {
+                        "path": "/data/files/7/id"
+                      }
+                    },
+                    "name": "openFile"
+                  }
+                },
+                "title": {
+                  "path": "/data/files/7/name"
+                }
+              },
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b2.r1",
+                  "b2.r2",
+                  "b2.r3",
+                  "b2.r4",
+                  "b2.r5",
+                  "b2.r6",
+                  "b2.r7",
+                  "b2.r8"
+                ],
+                "component": "LPStack_Default",
+                "gap": "xs",
+                "id": "b2",
+                "justify": "start",
+                "wrap": false
+              }
+            ],
+            "dataModel": {
+              "data": {
+                "files": [
+                  {
+                    "id": "f-spec",
+                    "kind": "pdf",
+                    "name": "architecture-spec.pdf",
+                    "subtitle": "PDF · 1.8 MB · Updated 2h ago",
+                    "url": "https://example.com/files/architecture-spec.pdf"
+                  },
+                  {
+                    "id": "f-compiler",
+                    "kind": "code",
+                    "name": "answer/mdx.py",
+                    "subtitle": "Python · 42 KB · Local workspace"
+                  },
+                  {
+                    "id": "f-notes",
+                    "kind": "doc",
+                    "name": "Q4 Launch Brief.docx",
+                    "subtitle": "Document · Shared with Engineering",
+                    "url": "https://example.com/files/q4-launch-brief"
+                  },
+                  {
+                    "id": "f-budget",
+                    "kind": "spreadsheet",
+                    "name": "infra-costs-2026.xlsx",
+                    "subtitle": "Spreadsheet · 4 sheets"
+                  },
+                  {
+                    "id": "f-diagram",
+                    "kind": "image",
+                    "name": "surface-flow.png",
+                    "subtitle": "Image · 1920 × 1080",
+                    "url": "https://example.com/files/surface-flow.png"
+                  },
+                  {
+                    "id": "f-assets",
+                    "kind": "archive",
+                    "name": "release-bundle.zip",
+                    "subtitle": "Archive · 12.4 MB"
+                  },
+                  {
+                    "id": "f-folder",
+                    "kind": "folder",
+                    "name": "design-tokens/",
+                    "subtitle": "Folder · 8 files"
+                  },
+                  {
+                    "id": "f-raw",
+                    "kind": "file",
+                    "name": "checksums.txt",
+                    "subtitle": "SHA-256 manifest"
+                  }
+                ]
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "surface.file-list.catalog-check"
+          },
+          "version": "v1.0"
+        }
+      ],
+      "scripts": {}
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.dev/catalogs/base/v1",
+    "data": {
+      "files": [
+        {
+          "id": "f-spec",
+          "kind": "pdf",
+          "name": "architecture-spec.pdf",
+          "subtitle": "PDF · 1.8 MB · Updated 2h ago",
+          "url": "https://example.com/files/architecture-spec.pdf"
+        },
+        {
+          "id": "f-compiler",
+          "kind": "code",
+          "name": "answer/mdx.py",
+          "subtitle": "Python · 42 KB · Local workspace"
+        },
+        {
+          "id": "f-notes",
+          "kind": "doc",
+          "name": "Q4 Launch Brief.docx",
+          "subtitle": "Document · Shared with Engineering",
+          "url": "https://example.com/files/q4-launch-brief"
+        },
+        {
+          "id": "f-budget",
+          "kind": "spreadsheet",
+          "name": "infra-costs-2026.xlsx",
+          "subtitle": "Spreadsheet · 4 sheets"
+        },
+        {
+          "id": "f-diagram",
+          "kind": "image",
+          "name": "surface-flow.png",
+          "subtitle": "Image · 1920 × 1080",
+          "url": "https://example.com/files/surface-flow.png"
+        },
+        {
+          "id": "f-assets",
+          "kind": "archive",
+          "name": "release-bundle.zip",
+          "subtitle": "Archive · 12.4 MB"
+        },
+        {
+          "id": "f-folder",
+          "kind": "folder",
+          "name": "design-tokens/",
+          "subtitle": "Folder · 8 files"
+        },
+        {
+          "id": "f-raw",
+          "kind": "file",
+          "name": "checksums.txt",
+          "subtitle": "SHA-256 manifest"
+        }
+      ]
+    },
+    "done": true,
+    "format": "lp-mdx",
+    "markdown": "## Project Files\n\n<file-list data=\"/data/files\"/>",
+    "surface_id": "surface.file-list.catalog-check",
+    "widget_messages": null
+  }
+}

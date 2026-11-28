@@ -1,0 +1,110 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.antigravitycli/
+*.swp
+*.swo
+*.bak
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.mobileprovision
+*.provisionprofile
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+
+# Node / frontend
+node_modules/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.cache/
+.vite/
+.turbo/
+.next/
+
+# Python
+.venv/
+.models/
+.tools/
+*.egg-info/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyre/
+.coverage
+htmlcov/
+
+# Android / Gradle
+.gradle/
+.kotlin/
+**/.gradle/
+**/build/
+local.properties
+captures/
+*.apk
+*.aab
+*.ap_
+
+# iOS / Swift / Xcode
+DerivedData/
+**/DerivedData/
+.swiftpm/
+**/.swiftpm/
+.build/
+**/.build/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcuserstate
+*.ipa
+*.dSYM.zip
+ui-foundation/ios/DemoApp/*.xcodeproj/
+
+# Generated screenshots / local artifacts
+screenshots/
+artifacts/
+showcases/
+tmp/
+temp/
+
+# pnpm content-addressable store created by local installs
+.pnpm-store/
+
+# Website generated files
+/website/dist
+/website/dist-server
+/website/next-env.d.ts
+
+# Compose local output
+/ui-foundation/android/sdk-renderer-compose/bin/
+
+# Package notices are copied from their module owners by prepack.
+/ui-foundation/surface/typescript/packages/contracts/LICENSE
+/ui-foundation/surface/typescript/packages/contracts/NOTICE
+/ui-foundation/surface/typescript/packages/contracts/licenses/
+/integrations/typescript/LICENSE
+/integrations/typescript/NOTICE
+littlepress-*.tgz

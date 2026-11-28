@@ -1,0 +1,44 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "before"
+            },
+            {
+              "marks": [
+                "bold"
+              ],
+              "text": "（note）"
+            },
+            {
+              "text": "after"
+            }
+          ],
+          "id": "b1",
+          "role": "body",
+          "streaming": true
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1"
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "data": null,
+    "final": false,
+    "format": "markdown",
+    "text": "before**（note）**after"
+  }
+}

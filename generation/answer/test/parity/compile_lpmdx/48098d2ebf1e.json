@@ -1,0 +1,172 @@
+{
+  "entry": "compile_lpmdx",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Here are the files:"
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        },
+        "b2": {
+          "align": "stretch",
+          "axis": "vertical",
+          "children": [
+            "b2.r1",
+            "b2.r2",
+            "b2.r3"
+          ],
+          "component": "LPStack_Default",
+          "gap": "xs",
+          "id": "b2",
+          "justify": "start",
+          "wrap": false
+        },
+        "b2.r1": {
+          "component": "LPListRow_Default",
+          "id": "b2.r1",
+          "itemId": {
+            "path": "/data/files/0/id"
+          },
+          "leadingIcon": "file-text",
+          "subtitle": {
+            "path": "/data/files/0/subtitle"
+          },
+          "tapAction": {
+            "functionCall": {
+              "args": {
+                "url": {
+                  "path": "/data/files/0/url"
+                }
+              },
+              "call": "openUrl"
+            }
+          },
+          "title": {
+            "path": "/data/files/0/name"
+          }
+        },
+        "b2.r2": {
+          "component": "LPListRow_Default",
+          "id": "b2.r2",
+          "itemId": {
+            "path": "/data/files/1/id"
+          },
+          "leadingIcon": "file-code",
+          "subtitle": {
+            "path": "/data/files/1/subtitle"
+          },
+          "tapAction": {
+            "event": {
+              "context": {
+                "_littlepress": {
+                  "handler": "host",
+                  "invokesModel": false,
+                  "loadingBehavior": "component",
+                  "risk": "low"
+                },
+                "id": {
+                  "path": "/data/files/1/id"
+                }
+              },
+              "name": "openFile"
+            }
+          },
+          "title": {
+            "path": "/data/files/1/name"
+          }
+        },
+        "b2.r3": {
+          "component": "LPListRow_Default",
+          "id": "b2.r3",
+          "itemId": {
+            "path": "/data/files/2/id"
+          },
+          "leadingIcon": "file",
+          "tapAction": {
+            "event": {
+              "context": {
+                "_littlepress": {
+                  "handler": "host",
+                  "invokesModel": false,
+                  "loadingBehavior": "component",
+                  "risk": "low"
+                },
+                "id": {
+                  "path": "/data/files/2/id"
+                }
+              },
+              "name": "openFile"
+            }
+          },
+          "title": {
+            "path": "/data/files/2/name"
+          }
+        }
+      },
+      "data": {
+        "data": {
+          "files": [
+            {
+              "id": "f-spec",
+              "kind": "pdf",
+              "name": "spec.pdf",
+              "subtitle": "PDF · 1.2 MB",
+              "url": "https://example.com/files/spec.pdf"
+            },
+            {
+              "id": "f-code",
+              "kind": "code",
+              "name": "src/main.py",
+              "subtitle": "Python · 4 KB"
+            },
+            {
+              "id": "f-default",
+              "name": "notes.txt"
+            }
+          ]
+        }
+      },
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": false,
+      "scripts": {},
+      "top": [
+        "b1",
+        "b2"
+      ]
+    }
+  },
+  "input": {
+    "actions": [],
+    "data": {
+      "files": [
+        {
+          "id": "f-spec",
+          "kind": "pdf",
+          "name": "spec.pdf",
+          "subtitle": "PDF · 1.2 MB",
+          "url": "https://example.com/files/spec.pdf"
+        },
+        {
+          "id": "f-code",
+          "kind": "code",
+          "name": "src/main.py",
+          "subtitle": "Python · 4 KB"
+        },
+        {
+          "id": "f-default",
+          "name": "notes.txt"
+        }
+      ],
+      "unused": "ignored"
+    },
+    "final": true,
+    "text": "Here are the files:\n\n<file-list data=\"/data/files\"/>\n"
+  }
+}

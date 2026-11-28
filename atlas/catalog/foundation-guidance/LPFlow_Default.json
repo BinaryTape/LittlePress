@@ -1,0 +1,88 @@
+{
+  "id": "M39",
+  "componentType": "layout",
+  "desc": "把子组件排成高低不一的多列瀑布流：按顺序先排满第一列再排下一列，各列高度尽量拉平。屏幕太窄时自动减少列数，直到只剩一列。用来排列长短不一的卡片、笔记或图片。",
+  "descEn": "Lays out children in a masonry of up to 4 columns whose items differ in height: in order, down the first column and then the next, with the columns balanced to about the same height. Drops columns on narrow screens, down to one. Use it for cards, notes or images of uneven length.",
+  "bindings": "cols(1|2|3|4) · items[] · itemLayouts[]?",
+  "docs": {
+    "usage": {
+      "components": [
+        {
+          "id": "notes",
+          "component": "LPFlow_Default",
+          "columns": 2,
+          "gap": "sm",
+          "minItemWidth": "medium",
+          "children": [
+            "tip",
+            "detail",
+            "wide"
+          ],
+          "itemLayouts": [
+            {},
+            {
+              "aspectRatio": "portrait"
+            },
+            {
+              "fullWidth": true
+            }
+          ]
+        },
+        {
+          "id": "tip",
+          "component": "LPText_Default",
+          "text": "Pack light.",
+          "role": "body"
+        },
+        {
+          "id": "detail",
+          "component": "LPText_Default",
+          "text": "Trains run every ten minutes until midnight.",
+          "role": "body"
+        },
+        {
+          "id": "wide",
+          "component": "LPText_Default",
+          "text": "Book the return ticket a week ahead.",
+          "role": "body"
+        }
+      ],
+      "data": {}
+    },
+    "props": {
+      "columns": {
+        "zh": "最多几列（1–4）。宽度不够时会自动减少，窄屏上只剩一列。",
+        "en": "The most columns to use (1–4); fewer are used when space runs out, down to one on a narrow screen."
+      },
+      "gap": {
+        "zh": "列与列、上下两项之间的间距：`xs` 6、`sm` 10、`md` 16、`lg` 24（像素或 pt）。",
+        "en": "The space between columns and between items in a column: `xs` 6, `sm` 10, `md` 16, `lg` 24 (pixels or points)."
+      },
+      "minItemWidth": {
+        "zh": "每列最少多宽：`compact` 80、`medium` 160、`wide` 240（像素或 pt）。放不下这么宽时少排一列。",
+        "en": "The narrowest a column may get: `compact` 80, `medium` 160, `wide` 240 (pixels or points). A column is dropped when columns would get narrower."
+      },
+      "children": {
+        "zh": "要排的内容，写子组件 id。按这个顺序先排满第一列再排下一列，读屏也按这个顺序读。",
+        "en": "The items, as child component ids. They fill the first column and then the next in this order, and screen readers read them in this order."
+      },
+      "itemLayouts": {
+        "zh": "可选，和 `children` 一一对应。`fullWidth` 为真的项横跨所有列，把瀑布流分成上下两段；`aspectRatio`（`square` 1:1、`portrait` 4:5、`wide` 16:9、`feature` 3:2）让这一项至少有这个宽高比的高度，内容更多时还会变高。",
+        "en": "Optional, one entry per child in `children` order. An item with `fullWidth` true spans every column and splits the flow into a part above and a part below it; `aspectRatio` (`square` 1:1, `portrait` 4:5, `wide` 16:9, `feature` 3:2) makes the item at least as tall as that ratio gives, taller when its content needs more."
+      }
+    },
+    "limits": [
+      {
+        "zh": "排布规则三端一致（`ui-foundation/surface/contracts/fixtures/renderer/grid-flow-layout.json`）：在不超过列数的前提下，找能装下所有项的最小列高，再按顺序依次填满每一列。Web 用 CSS 多列布局（`columns`）得到同样结果，各浏览器的列高可能差几个像素。",
+        "en": "All three renderers use one rule (`ui-foundation/surface/contracts/fixtures/renderer/grid-flow-layout.json`): the smallest column height that holds every item in at most `columns` columns, then each column filled in order. Web gets the same result from CSS multi-column layout (`columns`); column heights can differ by a few pixels between browsers."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "title": "两列瀑布流",
+      "titleEn": "Two-column masonry",
+      "htmlFile": "foundation-guidance/examples/M39-0-html.html"
+    }
+  ]
+}

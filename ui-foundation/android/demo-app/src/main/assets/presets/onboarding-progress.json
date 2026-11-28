@@ -1,0 +1,233 @@
+{
+  "contract_version": "1.0",
+  "artifact_id": "saved.artifact.a340c39a05c65a3aa3caf0149c07b00b64d72fc0e4f8b02f8b8797855e37b715",
+  "request_id": "saved.request.a340c39a05c65a3aa3caf0149c07b00b64d72fc0e4f8b02f8b8797855e37b715",
+  "run_id": "saved.run.a340c39a05c65a3aa3caf0149c07b00b64d72fc0e4f8b02f8b8797855e37b715",
+  "surface_id": "widget.onboarding-progress.3a6037fc38",
+  "revision": 0,
+  "protocol": {
+    "version": "v1.0",
+    "schema": "agent_to_renderer",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+    "media_type": "application/a2ui+json"
+  },
+  "catalog": {
+    "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+    "version": "1.0.0"
+  },
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "widget.onboarding-progress.3a6037fc38",
+        "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+        "sendDataModel": true,
+        "metadata": {
+          "extensions": {
+            "littlepress": {
+              "surfaceTitle": "Connect one data source",
+              "surfaceType": "chat_widget",
+              "language": "en",
+              "stylePack": "neutral",
+              "mode": "system",
+              "flowModel": "widget",
+              "pageFormatPreset": "widget_medium",
+              "footprint": "medium",
+              "widgetState": "success",
+              "frame": "card",
+              "sectionDividers": "subtle",
+              "itemDividers": "inset"
+            }
+          }
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_01"
+            ]
+          },
+          {
+            "id": "column_01",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "row_02",
+              "text_06",
+              "timeline_07",
+              "divider_08",
+              "row_09"
+            ]
+          },
+          {
+            "id": "row_02",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "column_03"
+            ]
+          },
+          {
+            "id": "column_03",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "xs",
+            "align": "start",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "kicker_04",
+              "title_05"
+            ]
+          },
+          {
+            "id": "kicker_04",
+            "component": "LPKicker_Default",
+            "text": {
+              "path": "/data/v0"
+            },
+            "tone": "accent",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "title_05",
+            "component": "LPText_Default",
+            "role": "title",
+            "text": {
+              "path": "/data/v1"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "text_06",
+            "component": "LPText_Default",
+            "role": "body",
+            "text": {
+              "path": "/data/v2"
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "timeline_07",
+            "items": {
+              "path": "/data/v3"
+            },
+            "component": "BenefitList_StepFlow",
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          },
+          {
+            "id": "divider_08",
+            "component": "LPDivider_Default",
+            "emphasis": "normal"
+          },
+          {
+            "id": "row_09",
+            "component": "LPStack_Default",
+            "axis": "horizontal",
+            "gap": "sm",
+            "align": "center",
+            "justify": "end",
+            "wrap": false,
+            "children": [
+              "button_10"
+            ]
+          },
+          {
+            "id": "button_10",
+            "component": "LPButton_Default",
+            "label": "Connect a data source",
+            "intent": "accent",
+            "tapAction": {
+              "event": {
+                "name": "onboarding.continue",
+                "context": {
+                  "_littlepress": {
+                    "handler": "host",
+                    "risk": "low",
+                    "loadingBehavior": "component",
+                    "invokesModel": false,
+                    "benchmarkId": "onboarding-progress"
+                  }
+                }
+              }
+            },
+            "fallback": {
+              "strategy": "replace_with_text",
+              "text": "Content unavailable."
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "v0": "Step 3 of 5",
+            "v1": "Connect one data source",
+            "v2": "Identity and team access are complete. Choose a read-only source to continue.",
+            "v3": [
+              {
+                "detail": "Completed",
+                "state": "done",
+                "title": "Create workspace"
+              },
+              {
+                "detail": "4 members added",
+                "state": "done",
+                "title": "Invite team"
+              },
+              {
+                "detail": "Choose one source",
+                "state": "current",
+                "title": "Connect data"
+              },
+              {
+                "detail": "Not started",
+                "state": "pending",
+                "title": "Review permissions"
+              },
+              {
+                "detail": "Not started",
+                "state": "pending",
+                "title": "Publish first agent"
+              }
+            ]
+          },
+          "runtimeState": {
+            "widgetState": "success"
+          },
+          "meta": {
+            "benchmarkId": "onboarding-progress"
+          }
+        }
+      }
+    }
+  ],
+  "source": {
+    "id": "littlepress.playground.snapshot",
+    "version": "1"
+  }
+}

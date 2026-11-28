@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "littlepress-generation-core"
+version = "1.0.0"
+description = "LittlePress inference service and agent harness"
+requires-python = ">=3.13"
+license = "Apache-2.0"
+dependencies = [
+  "jsonschema==4.23.0",
+  "littlepress-ui-foundation==1.0.0",
+  "littlepress-atlas==1.0.0",
+  "markdown-it-py==4.2.0",
+  "mdit-py-plugins==0.6.1",
+  "pygments==2.21.0",
+  "pydantic==2.9.0",
+  "pydantic-settings==2.5.0"
+]
+
+[tool.uv.sources]
+littlepress-atlas = { path = "../atlas/retrieval", editable = true }
+littlepress-ui-foundation = { path = "../ui-foundation/surface/python", editable = true }
+
+[dependency-groups]
+dev = [
+  "httpx==0.27.0",
+  "pytest==8.3.0",
+  "ruff==0.6.0",
+  "mypy==1.11.0"
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+# The benchmark scenario library lives beside the benchmark scripts; the tests import it.
+mypy_path = "scripts"
+
+[tool.pytest.ini_options]
+# scripts/widget_scenarios.py: the benchmark scenarios, which several tests use as inputs.
+pythonpath = ["scripts"]
+markers = [
+  "integration: loads pinned local assets and tests module boundaries without network",
+]
+
+[[tool.mypy.overrides]]
+module = ["jsonschema"]
+ignore_missing_imports = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/littlepress_generation"]
+
+[[tool.mypy.overrides]]
+module = ["pygments", "pygments.*"]
+ignore_missing_imports = true

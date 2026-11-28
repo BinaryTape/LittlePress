@@ -1,0 +1,559 @@
+{
+  "events": [
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.f66f96e4e7927aa3bbcf2367716edd35",
+        "request_id": "answer.compound.zh.r1",
+        "run_id": "compile.f66f96e4e7927aa3bbcf2367716edd35",
+        "surface_id": "answer.compound.zh",
+        "revision": 1,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.compound.zh",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "heading",
+                  "content": [
+                    {
+                      "text": "复利怎么算"
+                    }
+                  ],
+                  "headingLevel": 2
+                },
+                {
+                  "id": "b2",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "本金 $P$ 按年利率 $r"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-markdown",
+          "version": "0.1"
+        }
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.compound.zh",
+        "base_revision": 1,
+        "revision": 2,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.compound.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3"
+                  ]
+                },
+                {
+                  "id": "b2",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "本金 $P$ 按年利率 $r$ 复利 $n$ 年后的金额是："
+                    }
+                  ]
+                },
+                {
+                  "id": "b3",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "$$ A ="
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.compound.zh",
+        "base_revision": 2,
+        "revision": 3,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.compound.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4"
+                  ]
+                },
+                {
+                  "id": "b3",
+                  "component": "LPMath_Default",
+                  "tex": "A = P(1 + r)^n"
+                },
+                {
+                  "id": "b4",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "例如 1 万元、"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.compound.zh",
+        "base_revision": 3,
+        "revision": 4,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.compound.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4",
+                    "b5"
+                  ]
+                },
+                {
+                  "id": "b4",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "例如 1 万元、年利率 5%、存 10 年："
+                    }
+                  ]
+                },
+                {
+                  "id": "b5",
+                  "component": "LPList_Default",
+                  "ordered": false,
+                  "children": [
+                    "b5.i1"
+                  ]
+                },
+                {
+                  "id": "b5.i1",
+                  "component": "LPListItem_Default",
+                  "children": [
+                    "b5.i1.p1"
+                  ]
+                },
+                {
+                  "id": "b5.i1.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "第 1 年末"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.compound.zh",
+        "base_revision": 4,
+        "revision": 5,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.compound.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPList_Default",
+                  "ordered": false,
+                  "children": [
+                    "b5.i1",
+                    "b5.i2"
+                  ]
+                },
+                {
+                  "id": "b5.i1.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "第 1 年末：10,500 元"
+                    }
+                  ]
+                },
+                {
+                  "id": "b5.i2",
+                  "component": "LPListItem_Default",
+                  "children": [
+                    "b5.i2.p1"
+                  ]
+                },
+                {
+                  "id": "b5.i2.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "第 5 年末：约 12,"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.compound.zh",
+        "base_revision": 5,
+        "revision": 6,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.compound.zh",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPList_Default",
+                  "ordered": false,
+                  "children": [
+                    "b5.i1",
+                    "b5.i2",
+                    "b5.i3"
+                  ]
+                },
+                {
+                  "id": "b5.i2.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "第 5 年末：约 12,763 元"
+                    }
+                  ]
+                },
+                {
+                  "id": "b5.i3",
+                  "component": "LPListItem_Default",
+                  "children": [
+                    "b5.i3.p1"
+                  ]
+                },
+                {
+                  "id": "b5.i3.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "第 10 年末：约 16,2"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.compound.zh",
+        "base_revision": 6,
+        "revision": 7,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.compound.zh",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4",
+                    "b5",
+                    "b6"
+                  ]
+                },
+                {
+                  "id": "b5.i3.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "第 10 年末：约 "
+                    },
+                    {
+                      "text": "16,289",
+                      "marks": [
+                        "bold"
+                      ]
+                    },
+                    {
+                      "text": " 元"
+                    }
+                  ]
+                },
+                {
+                  "id": "b6",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "单利",
+                      "marks": [
+                        "strikethrough"
+                      ]
+                    },
+                    {
+                      "text": " 每年只按本金算利息"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.compound.zh",
+        "base_revision": 7,
+        "revision": 8,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.compound.zh",
+              "components": [
+                {
+                  "id": "b6",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "单利",
+                      "marks": [
+                        "strikethrough"
+                      ]
+                    },
+                    {
+                      "text": " 每年只按本金算利息，10 年后是 15,000 元，比复利少 1,"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.compound.zh",
+        "base_revision": 8,
+        "revision": 9,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.compound.zh",
+              "components": [
+                {
+                  "id": "b6",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "单利",
+                      "marks": [
+                        "strikethrough"
+                      ]
+                    },
+                    {
+                      "text": " 每年只按本金算利息，10 年后是 15,000 元，比复利少 1,289 元。"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.compound.zh",
+        "base_revision": 9,
+        "revision": 10,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.compound.zh",
+              "components": [
+                {
+                  "id": "b6",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "单利",
+                      "marks": [
+                        "strikethrough"
+                      ]
+                    },
+                    {
+                      "text": " 每年只按本金算利息，10 年后是 15,000 元，比复利少 1,289 元。"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "version": "v1.0",
+            "updateDataModel": {
+              "surfaceId": "answer.compound.zh",
+              "path": "/runtimeState/answerState",
+              "value": "done"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

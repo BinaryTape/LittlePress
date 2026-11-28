@@ -1,0 +1,175 @@
+# Path filters for dorny/paths-filter, read by the `changes` job in
+# .github/workflows/checks.yml. The action uses "some-with-excludes": a file
+# must match an inclusion and none of that filter's exclusions. Excluding one file
+# does not suppress other changed files in the same PR.
+# The final !(*.md|*.mdx) is a picomatch filename pattern: match non-Markdown
+# files, including extensionless files. Documents consumed by tests or resource
+# validation are listed explicitly in their owner's filter below.
+#
+# `infra` is handled specially by the workflow (a "full" run, not just the `core` job) -- see
+# the `mode` step there. Workflow changes, shared tooling, and module build helpers
+# run the full gate. Local launchers are checked with their consumers.
+infra:
+  - ".github/workflows/**/!(*.md|*.mdx)"
+  - ".github/ci-paths.yml"
+  - "scripts/**/!(*.md|*.mdx)"
+  - "!scripts/dev.sh"
+  - "playground/compose-preview/scripts/{build-compose-preset-previews,build-compose-preview-image,check-compose-preview-image,check-compose-preview}.sh"
+  - "playground/swiftui-preview/scripts/check-swiftui-preview.sh"
+  - "playground/scripts/export-demo-samples.py"
+  - "ui-foundation/ios/scripts/{install-xcodegen,verify-ios-demo}.sh"
+
+# Core checks repository paths on Markdown changes as well as script and boundary changes.
+scripts:
+  - "VERSION"
+  - "scripts/**/!(*.md|*.mdx)"
+  - "playground/compose-preview/scripts/{build-compose-preset-previews,build-compose-preview-image,check-compose-preview-image,check-compose-preview,dev-compose-preview}.sh"
+  - "playground/swiftui-preview/scripts/{check-swiftui-preview,dev-swiftui-preview}.sh"
+  - "playground/scripts/export-demo-samples.py"
+  - "ui-foundation/ios/scripts/{install-xcodegen,verify-ios-demo}.sh"
+  - "docs/architecture/module-boundaries.toml"
+  - "**/*.md"
+  - "**/*.mdx"
+
+# Manifest/lockfile changes gate the network-dependent "dependency age" checks inside the `core`
+# job (scripts/ci/check-*-package-age.py) so they don't hit package registries on every push.
+deps:
+  - "**/package.json"
+  - "**/pnpm-lock.yaml"
+  - "**/pnpm-workspace.yaml"
+  - "**/pyproject.toml"
+  - "**/uv.lock"
+  - "**/*.gradle.kts"
+  - "**/gradle.lockfile"
+  - "**/libs.versions.toml"
+
+# ui-foundation/android/** and ui-foundation/ios/** are intentionally excluded here: mobile-only changes run the fast fixture and
+# preview-catalog freshness checks directly in scripts/ci/core.sh (~2s) instead of cascading
+# through ui-foundation -> atlas -> generation -> harness -> cloud -> playground.
+foundation:
+  - "ui-foundation/surface/**/!(*.md|*.mdx)"
+  # The Aegis runtime is built and tested in Foundation's TypeScript workspace.
+  - "ui-foundation/aegis/runtime/**/!(*.md|*.mdx)"
+  - "ui-foundation/aegis/spec/**/!(*.md|*.mdx)"
+
+atlas:
+  - "atlas/**/!(*.md|*.mdx)"
+  # The manifest validator checks existence, not prose. A rename is also a deletion
+  # of the old path; ordinary edits to these resource/provenance documents can skip CI.
+  - added|deleted:
+      - "atlas/catalog/README.md"
+      - "docs/brand/README.md"
+
+generation:
+  - "generation/**/!(*.md|*.mdx)"
+  # test_widget_documentation.py compiles the examples in this document.
+  - "generation/src/littlepress_generation/widget/README.md"
+
+harness:
+  - "integrations/**/!(*.md|*.mdx)"
+  - "server/contracts/fixtures/**"
+
+cloud:
+  - "server/**/!(*.md|*.mdx)"
+
+# The self-hosted image (the `image` job). server/api/Dockerfile copies exactly these four
+# Python trees into the build (generation/ includes the Node typesetter in generation/typeset), and
+# its Dockerfile.dockerignore sits in the last one; nothing else in the repository reaches the
+# image. No Markdown inside them is read at run time.
+image:
+  - "ui-foundation/surface/python/**/!(*.md|*.mdx)"
+  - "atlas/retrieval/**/!(*.md|*.mdx)"
+  - "generation/**/!(*.md|*.mdx)"
+  - "server/api/**/!(*.md|*.mdx)"
+  # The image builds the checker and typesetter from generation/, along with these
+  # Aegis runtime and contract dependencies.
+  - "ui-foundation/aegis/runtime/**/!(*.md|*.mdx)"
+  - "ui-foundation/aegis/spec/**"
+  - "ui-foundation/surface/contracts/**/!(*.md|*.mdx)"
+  - "ui-foundation/surface/typescript/package.json"
+  - "ui-foundation/surface/typescript/pnpm-lock.yaml"
+  - "ui-foundation/surface/typescript/pnpm-workspace.yaml"
+  - "ui-foundation/surface/typescript/packages/contracts/**/!(*.md|*.mdx)"
+
+# The public website (home page) is a static site with its own workspace.
+# Its installed renderer tarball draws the home page preview at build time. The package README
+# is included in that tarball, so its bytes also affect the frozen website integrity.
+website:
+  - "website/**/!(*.md|*.mdx)"
+  - "ui-foundation/surface/typescript/**/!(*.md|*.mdx)"
+  - "ui-foundation/surface/typescript/packages/renderer-web/README.md"
+
+# playground/compose-preview/** and playground/swiftui-preview/** are deliberately excluded --
+# they belong to the `android` / `apple` filters below, not to the Python/web `core` check.
+playground:
+  - "playground/service/**/!(*.md|*.mdx)"
+  - "playground/web/**/!(*.md|*.mdx)"
+  - "playground/scripts/**/!(*.md|*.mdx)"
+  - "server/contracts/fixtures/**"
+  # The partner docs' pages are .mdx files the build and the docs tests read, so they count here.
+  - "playground/web/content/**"
+  # playground-contracts.test.mjs checks the documented workspace capabilities.
+  - "playground/web/README.md"
+  - "scripts/dev.sh"
+
+android:
+  - "ui-foundation/android/**/!(*.md|*.mdx)"
+  - "ui-foundation/surface/contracts/**/!(*.md|*.mdx)"
+  - "server/contracts/fixtures/**"
+  # The registered runtime files the Android SDK packages.
+  - "ui-foundation/aegis/spec/**/!(*.md|*.mdx)"
+  - "playground/compose-preview/**/!(*.md|*.mdx)"
+  - "playground/compose-preview/scripts/dev-compose-preview.sh"
+
+# Linux x64 Compose preview + Playground container smoke check inside the `android` job.
+# Covers the preview worker, the Android SDK modules and Gradle config published into it by
+# ui-foundation/android/scripts/build-preview-sdk.sh, the preview fonts/scripts, and the Playground
+# Dockerfile/relay inputs exercised by playground/compose-preview/scripts/check-compose-preview-image.sh (plus weekly/manual
+# full runs). Other mobile changes (demo-app, sdk-aegis-android, sdk-images-coil)
+# still run Gradle + JVM preview checks without rebuilding both Docker images.
+compose_preview_image:
+  - "playground/compose-preview/**/!(*.md|*.mdx)"
+  - "ui-foundation/android/sdk-export/**/!(*.md|*.mdx)"
+  - "ui-foundation/android/sdk-runtime/**/!(*.md|*.mdx)"
+  - "ui-foundation/android/sdk-renderer-compose/**/!(*.md|*.mdx)"
+  - "ui-foundation/android/scripts/build-preview-sdk.sh"
+  - "ui-foundation/android/scripts/require-sdk.sh"
+  - "ui-foundation/android/gradle/**/!(*.md|*.mdx)"
+  - "ui-foundation/android/*.kts"
+  - "ui-foundation/android/gradle.properties"
+  - "playground/service/Dockerfile"
+  - "playground/service/Dockerfile.dockerignore"
+  - "playground/service/pyproject.toml"
+  - "playground/service/uv.lock"
+  - "playground/service/src/littlepress_playground/main.py"
+  - "playground/service/src/littlepress_playground/preview/**"
+  - "playground/web/public/samples/images/**"
+  - "playground/scripts/fetch-preview-fonts.sh"
+  - "playground/compose-preview/scripts/build-compose-preview-image.sh"
+  - "playground/compose-preview/scripts/check-compose-preview-image.sh"
+
+# Subset of `android`'s own paths: only the parts of ui-foundation/android that can affect whether the
+# KMP SDK modules still compile their iOS targets (see docs/architecture/surface-pipeline.md and scripts/ci/apple.sh).
+kn_ios:
+  - "ui-foundation/android/sdk-*/**/!(*.md|*.mdx)"
+  - "ui-foundation/android/gradle/**/!(*.md|*.mdx)"
+  - "ui-foundation/android/*.kts"
+  - "ui-foundation/android/gradle.properties"
+
+apple:
+  - "ui-foundation/ios/**/!(*.md|*.mdx)"
+  - "playground/swiftui-preview/**/!(*.md|*.mdx)"
+  - "ui-foundation/surface/contracts/catalog/**/!(*.md|*.mdx)"
+  - "server/contracts/fixtures/**"
+  - "playground/swiftui-preview/scripts/dev-swiftui-preview.sh"
+
+# Notes
+# - Do not switch the action back to the default "some" quantifier: a negated rule
+#   there matches almost every unrelated path instead of excluding the named file.
+# - Native-only changes still run the fast mobile fixture and preview-catalog freshness checks
+#   in `core` as well as their native platform job, without cascading through unrelated backend
+#   and web suites. Do not exclude whole docs/ folders: non-Markdown contracts, examples and
+#   assets may be build inputs.
+# - Ordinary Markdown (README, design notes, runbooks and agent instructions) runs
+#   Core's path checks and root helper tests. Keep the explicit document consumers above in sync
+#   when a test, generator or resource manifest starts reading another document.

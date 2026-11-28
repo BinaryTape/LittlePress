@@ -1,0 +1,104 @@
+{
+  "id": "S21",
+  "family": "PageHero",
+  "role": "variant",
+  "name": "StoryCover",
+  "cn": "故事封面",
+  "type": "semantic",
+  "cluster": "c",
+  "archetype": "hero",
+  "printSize": {
+    "mode": "fill",
+    "clamp": {
+      "kicker": 1,
+      "title": 2,
+      "sub": 2,
+      "cta": 1
+    },
+    "crop": "cover",
+    "note": "Cover fills the template's story-entry slot band (shared by illustrated color-block and photographic backgrounds) and never grows taller; artwork cover-crops to the frame. Clamps keep issue label and start button to 1 line, title to 2 lines, and subtitle to 2 lines across mixed scripts."
+  },
+  "events": "impression · cta_click",
+  "contract": {
+    "properties": {
+      "audioLabel": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "byline": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "caption": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "cta": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "dek": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "kicker": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "label": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      },
+      "media": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicValue"
+      },
+      "playAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "primaryAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "shareAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "tapAction": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action"
+      },
+      "title": {
+        "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DynamicString"
+      }
+    },
+    "required": [
+      "component",
+      "title"
+    ],
+    "dataShapes": {
+      "media": {
+        "type": "object",
+        "required": [
+          "alt"
+        ],
+        "properties": {
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "alt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fit": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "platforms": [
+    "web",
+    "compose",
+    "swiftui"
+  ]
+}
