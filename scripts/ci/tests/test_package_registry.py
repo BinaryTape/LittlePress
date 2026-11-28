@@ -23,9 +23,10 @@ def test_npm_retry_returns_only_missing_tarballs_in_dependency_order(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     archives = []
-    for package in registry.NPM_PACKAGES:
-        archive = tmp_path / f"littlepress-{package}-{VERSION}.tgz"
-        manifest = json.dumps({"name": f"@littlepress/{package}", "version": VERSION}).encode()
+    for name in registry.NPM_PACKAGES:
+        stem = name.removeprefix("@").replace("/", "-")
+        archive = tmp_path / f"{stem}-{VERSION}.tgz"
+        manifest = json.dumps({"name": name, "version": VERSION}).encode()
         with tarfile.open(archive, "w:gz") as tar:
             entry = tarfile.TarInfo("package/package.json")
             entry.size = len(manifest)
@@ -62,7 +63,7 @@ def test_pypi_retry_keeps_the_matching_wheel_and_selects_the_missing_sdist(
         "filename": wheel.name,
         "digests": {"sha256": hashlib.sha256(wheel.read_bytes()).hexdigest()},
     }]}).encode()
-    monkeypatch.setattr(registry, "remote", lambda url: metadata if "ui-foundation" in url else None)
+    monkeypatch.setattr(registry, "remote", lambda url: metadata if registry.PYPI_PACKAGES[0] in url else None)
 
     missing = registry.missing_pypi(tmp_path, VERSION)
     assert missing[0] == sdist
@@ -74,10 +75,11 @@ def test_maven_retry_stops_if_a_coordinate_is_only_partly_visible(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     archive = tmp_path / "maven.zip"
-    coordinate = f"ai/littlepress/foundation/sdk-export/{VERSION}"
+    module = registry.PACKAGE_NAMES["maven"]["multiplatform"][0]
+    coordinate = registry.MAVEN_GROUP / module / VERSION
     with ZipFile(archive, "w") as bundle:
-        bundle.writestr(f"{coordinate}/sdk-export-{VERSION}.pom", b"pom")
-        bundle.writestr(f"{coordinate}/sdk-export-{VERSION}.jar", b"jar")
+        bundle.writestr(f"{coordinate}/{module}-{VERSION}.pom", b"pom")
+        bundle.writestr(f"{coordinate}/{module}-{VERSION}.jar", b"jar")
     monkeypatch.setattr(registry, "remote", lambda url: b"pom" if url.endswith(".pom") else None)
 
     with ZipFile(archive) as bundle, pytest.raises(ValueError, match="only partly visible"):
@@ -87,7 +89,7 @@ def test_maven_retry_stops_if_a_coordinate_is_only_partly_visible(
 def test_maven_bundle_includes_kotlin_resources_and_tooling_metadata(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    coordinate = "sdk-renderer-compose-iosarm64"
+    coordinate = registry.PACKAGE_NAMES["maven"]["multiplatform"][2] + "-iosarm64"
     monkeypatch.setattr(registry, "COORDINATES", {coordinate})
     version_dir = tmp_path / registry.MAVEN_GROUP / coordinate / VERSION
     version_dir.mkdir(parents=True)
@@ -118,3 +120,73 @@ def test_maven_bundle_includes_kotlin_resources_and_tooling_metadata(
     with pytest.raises(ValueError, match="outside the bundle"):
         registry.bundle_maven(tmp_path, incomplete, VERSION)
     assert not incomplete.exists()
+
+
+def write_tar(path: Path, files: dict[str, bytes]) -> None:
+    with tarfile.open(path, "w:gz") as archive:
+        for name, contents in files.items():
+            entry = tarfile.TarInfo(name)
+            entry.size = len(contents)
+            archive.addfile(entry, BytesIO(contents))
+
+
+def test_package_name_docs_match_registry_and_product_names() -> None:
+    names = registry.PACKAGE_NAMES
+    text = SCRIPT.with_name("README.md").read_text()
+    table = text.split("## SDK package names\n\n", 1)[1].split("\n\n", 1)[0]
+    cells = {value.strip(" `") for row in table.splitlines() for value in row.split("|")}
+    maven = names["maven"]
+    assert {f'{maven["group"]}:{name}' for name in (*maven["multiplatform"], *maven["android"])} <= cells
+    assert set(names["npm"]) <= cells
+    assert set(registry.PYPI_PACKAGES) <= cells
+    assert set(names["swiftpm"]["products"]) <= cells
+    assert f'`{names["swiftpm"]["name"]}`' in text
+    assert all(f'`{project["import"]}`' in text for project in names["pypi"].values())
+
+
+@pytest.mark.parametrize("wrong", [None, "maven", "npm", "pypi", "swiftpm"])
+def test_release_reads_actual_package_identities(tmp_path: Path, wrong: str | None) -> None:
+    names = registry.PACKAGE_NAMES
+    group = registry.MAVEN_GROUP_ID
+    with ZipFile(tmp_path / "maven.zip", "w") as bundle:
+        for coordinate in sorted(registry.COORDINATES):
+            path = registry.MAVEN_GROUP / coordinate / VERSION / f"{coordinate}-{VERSION}.pom"
+            artifact = "old-artifact" if wrong == "maven" else coordinate
+            bundle.writestr(path.as_posix(), f"""
+                <project xmlns="http://maven.apache.org/POM/4.0.0">
+                  <groupId>{group}</groupId><artifactId>{artifact}</artifactId><version>{VERSION}</version>
+                </project>""")
+
+    npm = tmp_path / "npm"
+    npm.mkdir()
+    for name in names["npm"]:
+        filename = name.removeprefix("@").replace("/", "-")
+        manifest = {"name": "@littlepress/old" if wrong == "npm" else name, "version": VERSION}
+        write_tar(npm / f"{filename}-{VERSION}.tgz", {"package/package.json": json.dumps(manifest).encode()})
+
+    for project in names["pypi"].values():
+        name, module = project["name"], project["import"]
+        directory = tmp_path / "pypi" / name
+        directory.mkdir(parents=True)
+        stem = f'{name.replace("-", "_")}-{VERSION}'
+        metadata = f"Name: {name}\nVersion: {VERSION}\n".encode()
+        with ZipFile(directory / f"{stem}-py3-none-any.whl", "w") as wheel:
+            wheel.writestr(f"{stem}.dist-info/METADATA", metadata)
+            wheel.writestr(f"{module}/__init__.py", b"")
+        imported = "old_module" if wrong == "pypi" else module
+        write_tar(directory / f"{stem}.tar.gz", {
+            f"{stem}/PKG-INFO": metadata,
+            f"{stem}/src/{imported}/__init__.py": b"",
+        })
+
+    (tmp_path / "SWIFTPM.json").write_text(json.dumps({
+        "name": "LittlePressSDK" if wrong == "swiftpm" else names["swiftpm"]["name"],
+        "products": [{"name": product} for product in names["swiftpm"]["products"]],
+    }))
+    if wrong is None:
+        registry.verify_package_names(tmp_path, VERSION)
+    else:
+        error = {"maven": "Maven POM identity", "npm": "Wrong identity for",
+                 "pypi": "Missing littlepress_", "swiftpm": "SwiftPM name or products"}[wrong]
+        with pytest.raises(ValueError, match=error):
+            registry.verify_package_names(tmp_path, VERSION)

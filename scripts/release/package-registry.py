@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from email.parser import BytesParser
 import hashlib
 import json
 import os
@@ -16,23 +17,21 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import urlopen
 from uuid import UUID
-from zipfile import ZIP_DEFLATED, ZipFile
+from xml.etree import ElementTree
+from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
 
+PACKAGE_NAMES = json.loads(Path(__file__).with_name("package-names.json").read_text())
+MAVEN_GROUP_ID = PACKAGE_NAMES["maven"]["group"]
+MAVEN_GROUP = Path(*MAVEN_GROUP_ID.split("."))
 COORDINATES = {
     f"{module}{suffix}"
-    for module in ("sdk-export", "sdk-runtime", "sdk-renderer-compose")
+    for module in PACKAGE_NAMES["maven"]["multiplatform"]
     for suffix in ("", "-android", "-jvm", "-iosarm64", "-iossimulatorarm64")
-} | {"sdk-aegis-android", "sdk-images-coil"}
-NPM_PACKAGES = (
-    "ui-foundation-contracts",
-    "ui-foundation-aegis",
-    "renderer-web",
-    "harness-integrations",
-)
-PYPI_PACKAGES = ("littlepress-ui-foundation", "littlepress-harness-integrations")
+} | set(PACKAGE_NAMES["maven"]["android"])
+NPM_PACKAGES = tuple(PACKAGE_NAMES["npm"])
+PYPI_PACKAGES = tuple(project["name"] for project in PACKAGE_NAMES["pypi"].values())
 MAVEN_SIDECARS = {".asc", ".md5", ".sha1", ".sha256", ".sha512"}
-MAVEN_GROUP = Path("ai/littlepress/foundation")
 
 
 def remote(url: str) -> bytes | None:
@@ -123,16 +122,22 @@ def publish_maven(bundle: ZipFile, missing: set[str], output: Path, version: str
     print(f"Central Portal deployment {UUID(deployment)} awaits manual publication.")
 
 
+def checked_npm_archive(directory: Path, name: str, version: str) -> Path:
+    stem = name.removeprefix("@").replace("/", "-")
+    archive = directory / f"{stem}-{version}.tgz"
+    with tarfile.open(archive, "r:gz") as tar:
+        stream = tar.extractfile("package/package.json")
+        require(stream is not None, f"Missing manifest in {archive}")
+        metadata = json.load(stream)
+    require((metadata["name"], metadata["version"]) == (name, version),
+            f"Wrong identity for {archive.name}: expected {name}@{version}")
+    return archive
+
+
 def missing_npm(directory: Path, version: str) -> list[Path]:
     missing = []
-    for package in NPM_PACKAGES:
-        name = f"@littlepress/{package}"
-        archive = directory / f"littlepress-{package}-{version}.tgz"
-        with tarfile.open(archive, "r:gz") as tar:
-            stream = tar.extractfile("package/package.json")
-            require(stream is not None, f"Missing manifest in {archive}")
-            metadata = json.load(stream)
-        require(metadata["name"] == name and metadata["version"] == version, f"Wrong identity for {archive}")
+    for name in NPM_PACKAGES:
+        archive = checked_npm_archive(directory, name, version)
         data = remote(f"https://registry.npmjs.org/{quote(name, safe='')}/{version}")
         if data is None:
             missing.append(archive)
@@ -142,12 +147,76 @@ def missing_npm(directory: Path, version: str) -> list[Path]:
     return missing
 
 
+def pypi_archives(directory: Path, project: str) -> list[Path]:
+    files = sorted((directory / project).iterdir())
+    wheels = [file for file in files if file.suffix == ".whl"]
+    sdists = [file for file in files if file.name.endswith(".tar.gz")]
+    require(len(files) == 2 and len(wheels) == len(sdists) == 1,
+            f"Expected a wheel and sdist for {project}")
+    return files
+
+
+def check_pypi_identity(archive: Path, project: str, module: str, version: str) -> None:
+    if archive.suffix == ".whl":
+        with ZipFile(archive) as wheel:
+            members = wheel.namelist()
+            metadata = [name for name in members if name.endswith(".dist-info/METADATA")]
+            require(len(metadata) == 1, f"Expected METADATA in {archive.name}")
+            require(f"{module}/__init__.py" in members, f"Missing {module} in {archive.name}")
+            raw = wheel.read(metadata[0])
+    else:
+        with tarfile.open(archive, "r:gz") as sdist:
+            members = sdist.getnames()
+            metadata = [name for name in members if name.count("/") == 1 and name.endswith("/PKG-INFO")]
+            require(len(metadata) == 1, f"Expected PKG-INFO in {archive.name}")
+            root = metadata[0].split("/", 1)[0]
+            require(f"{root}/src/{module}/__init__.py" in members,
+                    f"Missing {module} in {archive.name}")
+            stream = sdist.extractfile(metadata[0])
+            require(stream is not None, f"Missing PKG-INFO in {archive.name}")
+            raw = stream.read()
+    metadata = BytesParser().parsebytes(raw)
+    require((metadata["Name"], metadata["Version"]) == (project, version),
+            f"Wrong identity for {archive.name}: expected {project} {version}")
+
+
+def verify_package_names(directory: Path, version: str) -> None:
+    with ZipFile(directory / "maven.zip") as bundle:
+        poms = [name for name in bundle.namelist() if name.endswith(".pom")]
+        expected = {
+            (MAVEN_GROUP / name / version / f"{name}-{version}.pom").as_posix()
+            for name in COORDINATES
+        }
+        require(len(poms) == len(expected) and set(poms) == expected,
+                "Maven POM paths differ from the approved coordinates")
+        for path in poms:
+            pom = ElementTree.fromstring(bundle.read(path))
+            identity = tuple(pom.findtext(f"{{*}}{key}") for key in ("groupId", "artifactId", "version"))
+            require(identity == (MAVEN_GROUP_ID, Path(path).parent.parent.name, version),
+                    f"Maven POM identity does not match its coordinate: {path}")
+
+    npm = directory / "npm"
+    archives = {checked_npm_archive(npm, name, version) for name in NPM_PACKAGES}
+    require(archives == set(npm.glob("*.tgz")), "Unexpected npm tarball in the release")
+
+    pypi = directory / "pypi"
+    require({path.name for path in pypi.iterdir()} == set(PYPI_PACKAGES),
+            "PyPI project directories differ from the approved names")
+    for project in PACKAGE_NAMES["pypi"].values():
+        for archive in pypi_archives(pypi, project["name"]):
+            check_pypi_identity(archive, project["name"], project["import"], version)
+
+    swift = json.loads((directory / "SWIFTPM.json").read_text())
+    expected_swift = PACKAGE_NAMES["swiftpm"]
+    products = [product["name"] for product in swift["products"]]
+    require(swift["name"] == expected_swift["name"] and sorted(products) == sorted(expected_swift["products"]),
+            f"SwiftPM name or products differ from the approved names: {swift['name']}, {products}")
+
+
 def missing_pypi(directory: Path, version: str) -> list[Path]:
     missing = []
     for project in PYPI_PACKAGES:
-        files = sorted((directory / project).iterdir())
-        require(len(files) == 2 and {file.suffix for file in files} == {".whl", ".gz"},
-                f"Expected a wheel and sdist for {project}")
+        files = pypi_archives(directory, project)
         data = remote(f"https://pypi.org/pypi/{project}/{version}/json")
         published = {file["filename"]: file["digests"]["sha256"] for file in json.loads(data)["urls"]} if data else {}
         require(published.keys() <= {file.name for file in files}, f"PyPI has unexpected files for {project}")
@@ -163,14 +232,16 @@ def missing_pypi(directory: Path, version: str) -> list[Path]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("registry", choices=("bundle-maven", "maven", "npm", "pypi"))
+    parser.add_argument("registry", choices=("verify-names", "bundle-maven", "maven", "npm", "pypi"))
     parser.add_argument("source", type=Path)
     parser.add_argument("version")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--require-published", action="store_true")
     args = parser.parse_args()
 
-    if args.registry == "bundle-maven":
+    if args.registry == "verify-names":
+        verify_package_names(args.source, args.version)
+    elif args.registry == "bundle-maven":
         require(args.output is not None, "A bundle output path is required")
         bundle_maven(args.source, args.output, args.version)
     elif args.registry == "maven":
@@ -195,5 +266,6 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
+    except (ValueError, KeyError, OSError, BadZipFile, tarfile.TarError, ElementTree.ParseError,
+            subprocess.CalledProcessError) as error:
         raise SystemExit(str(error)) from None

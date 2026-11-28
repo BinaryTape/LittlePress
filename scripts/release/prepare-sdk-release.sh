@@ -15,14 +15,21 @@ CI=true corepack pnpm --dir "$ROOT/ui-foundation/surface/typescript" install --f
 AEGIS_ARCHIVE="$("$ROOT/scripts/release/pack-aegis-runtime.sh" | tail -n 1)"
 cp "$AEGIS_ARCHIVE" "$OUT/npm/"
 
-uv build --directory "$ROOT/ui-foundation/surface/python" --out-dir "$OUT/pypi/littlepress-ui-foundation"
-uv build --directory "$ROOT/integrations/python" --out-dir "$OUT/pypi/littlepress-harness-integrations"
+PACKAGE_NAMES="$ROOT/scripts/release/package-names.json"
+CONTRACTS_PROJECT="$(jq -er '.pypi.contracts.name' "$PACKAGE_NAMES")"
+INTEGRATIONS_PROJECT="$(jq -er '.pypi.integrations.name' "$PACKAGE_NAMES")"
+uv build --directory "$ROOT/ui-foundation/surface/python" --out-dir "$OUT/pypi/$CONTRACTS_PROJECT"
+uv build --directory "$ROOT/integrations/python" --out-dir "$OUT/pypi/$INTEGRATIONS_PROJECT"
 
 "$TOOLS_PYTHON" "$ROOT/scripts/release/package-registry.py" bundle-maven \
   "$ROOT/ui-foundation/android/build/preview-maven" "$VERSION" --output "$OUT/maven.zip"
 
+swift package --package-path "$ROOT" dump-package |
+  jq -e '{name, products: [.products[] | {name}]}' > "$OUT/SWIFTPM.json"
+"$TOOLS_PYTHON" "$ROOT/scripts/release/package-registry.py" verify-names "$OUT" "$VERSION"
+
 git -C "$ROOT" rev-parse HEAD > "$OUT/REVISION"
 (
   cd "$OUT"
-  shasum -a 256 REVISION maven.zip npm/*.tgz pypi/*/* > SHA256SUMS
+  shasum -a 256 REVISION SWIFTPM.json maven.zip npm/*.tgz pypi/*/* > SHA256SUMS
 )

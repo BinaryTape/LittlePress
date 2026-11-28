@@ -72,6 +72,12 @@ jobs:
           [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
           git merge-base --is-ancestor "$source_sha" "$GITHUB_SHA"
           test "$VERSION" = "$(git show "$source_sha:VERSION")"
+          names=scripts/release/package-names.json
+          if ! git show "$source_sha:$names" > "$RUNNER_TEMP/rehearsed-package-names.json" ||
+             ! cmp -s "$names" "$RUNNER_TEMP/rehearsed-package-names.json"; then
+            echo "::error::The artifact predates the current package names. Rehearse again from main."
+            exit 1
+          fi
           echo "rehearsal-run=$run_id" >> "$GITHUB_OUTPUT"
           echo "source-sha=$source_sha" >> "$GITHUB_OUTPUT"
 
@@ -139,6 +145,7 @@ jobs:
           path: |
             ${{ runner.temp }}/sdk-release/REVISION
             ${{ runner.temp }}/sdk-release/SHA256SUMS
+            ${{ runner.temp }}/sdk-release/SWIFTPM.json
             ${{ runner.temp }}/sdk-release/maven.zip
             ${{ runner.temp }}/sdk-release/npm/
             ${{ runner.temp }}/sdk-release/pypi/
@@ -241,20 +248,21 @@ jobs:
         run: |
           python3 scripts/release/package-registry.py pypi "$RUNNER_TEMP/sdk-release/pypi" "$VERSION" \
             --output build/pypi-upload
-          if [[ -d build/pypi-upload/littlepress-ui-foundation ]]; then
-            echo "foundation=true" >> "$GITHUB_OUTPUT"
-          fi
-          if [[ -d build/pypi-upload/littlepress-harness-integrations ]]; then
-            echo "integrations=true" >> "$GITHUB_OUTPUT"
-          fi
+          for role in contracts integrations; do
+            project="$(jq -er --arg role "$role" '.pypi[$role].name' scripts/release/package-names.json)"
+            directory="build/pypi-upload/$project"
+            if [[ -d "$directory" ]]; then
+              printf '%s=%s\n' "$role" "$directory" >> "$GITHUB_OUTPUT"
+            fi
+          done
       - uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
-        if: steps.files.outputs.foundation == 'true'
+        if: steps.files.outputs.contracts != ''
         with:
-          packages-dir: build/pypi-upload/littlepress-ui-foundation
+          packages-dir: ${{ steps.files.outputs.contracts }}
       - uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
-        if: steps.files.outputs.integrations == 'true'
+        if: steps.files.outputs.integrations != ''
         with:
-          packages-dir: build/pypi-upload/littlepress-harness-integrations
+          packages-dir: ${{ steps.files.outputs.integrations }}
 
   verify:
     if: inputs.stage == 'verify' || inputs.stage == 'finalize'
@@ -283,12 +291,25 @@ jobs:
           python3 scripts/release/package-registry.py maven "$release/maven.zip" "$VERSION" --require-published
           python3 scripts/release/package-registry.py npm "$release/npm" "$VERSION" --require-published
           python3 scripts/release/package-registry.py pypi "$release/pypi" "$VERSION" --require-published
-          npm install --prefix "$RUNNER_TEMP/npm-consumer" --ignore-scripts --no-audit --no-fund \
-            "@littlepress/ui-foundation-contracts@$VERSION" "@littlepress/ui-foundation-aegis@$VERSION" \
-            "@littlepress/renderer-web@$VERSION" "@littlepress/harness-integrations@$VERSION"
-          uv run --no-project --isolated --python 3.13 \
-            --with "littlepress-ui-foundation==$VERSION" --with "littlepress-harness-integrations==$VERSION" \
-            python -c 'import littlepress_foundation, littlepress_integrations'
+          names=scripts/release/package-names.json
+          npm_names="$(jq -er --arg version "$VERSION" '.npm[] | . + "@" + $version' "$names")"
+          mapfile -t npm_packages <<< "$npm_names"
+          npm install --prefix "$RUNNER_TEMP/npm-consumer" --ignore-scripts --no-audit --no-fund "${npm_packages[@]}"
+          project_names="$(jq -er --arg version "$VERSION" '.pypi[].name | . + "==" + $version' "$names")"
+          import_names="$(jq -er '.pypi[].import' "$names")"
+          mapfile -t projects <<< "$project_names"
+          mapfile -t modules <<< "$import_names"
+          uv_args=()
+          for project in "${projects[@]}"; do
+            uv_args+=(--with "$project")
+          done
+          uv run --no-project --isolated --python 3.13 "${uv_args[@]}" python - "${modules[@]}" <<'PY'
+          import importlib
+          import sys
+
+          for module in sys.argv[1:]:
+              importlib.import_module(module)
+          PY
           printf 'Verified public SDKs at %s for tag %s.\n' "$(git rev-parse HEAD)" "$VERSION" >> "$GITHUB_STEP_SUMMARY"
 
   swiftpm:
@@ -332,4 +353,4 @@ jobs:
           test "$tagged" = "$(git rev-parse HEAD)"
           release="$RUNNER_TEMP/sdk-release"
           gh release create "$VERSION" --verify-tag --draft --generate-notes \
-            "$release/SHA256SUMS" "$release/REVISION" "$release/maven.zip" "$release/npm/"*.tgz "$release/pypi/"*/*
+            "$release/SHA256SUMS" "$release/REVISION" "$release/SWIFTPM.json" "$release/maven.zip" "$release/npm/"*.tgz "$release/pypi/"*/*

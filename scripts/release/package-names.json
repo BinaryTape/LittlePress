@@ -1,0 +1,21 @@
+{
+  "maven": {
+    "group": "ai.littlepress",
+    "multiplatform": ["contracts", "runtime", "compose"],
+    "android": ["aegis", "coil"]
+  },
+  "npm": [
+    "@littlepress/contracts",
+    "@littlepress/aegis",
+    "@littlepress/web",
+    "@littlepress/integrations"
+  ],
+  "pypi": {
+    "contracts": {"name": "littlepress-contracts", "import": "littlepress_contracts"},
+    "integrations": {"name": "littlepress-integrations", "import": "littlepress_integrations"}
+  },
+  "swiftpm": {
+    "name": "LittlePress",
+    "products": ["LittlePressContracts", "LittlePressAegis", "LittlePressSwiftUI"]
+  }
+}

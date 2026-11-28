@@ -33,6 +33,9 @@ runs:
         SOURCE_SHA: ${{ inputs.source-sha }}
       run: |
         test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
-        cd "$RUNNER_TEMP/sdk-release" || exit 1
-        test "$(cat REVISION)" = "$SOURCE_SHA"
-        sha256sum --check --strict SHA256SUMS
+        (
+          cd "$RUNNER_TEMP/sdk-release" || exit 1
+          test "$(cat REVISION)" = "$SOURCE_SHA"
+          sha256sum --check --strict SHA256SUMS
+        )
+        python3 scripts/release/package-registry.py verify-names "$RUNNER_TEMP/sdk-release" "$(cat VERSION)"
