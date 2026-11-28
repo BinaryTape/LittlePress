@@ -1,7 +1,12 @@
 // Browser checks for the 3D scene module of aegis-quickjs-ui: the branches a unit test cannot
 // reach because they need WebGL, a real frame and the Host's module read.
 //   corepack pnpm run build
-//   node test/browser-scene3d.mjs <new evidence directory>
+//   node test/browser-scene3d.mjs <new evidence directory> [pattern]
+// With a pattern, only the checks whose names match it run.
+// A check waits for what it needs (a text the program shows, a frame the scene draws) and never
+// for a length of time, so a slow machine makes it slower, not wrong. Its programs change when the
+// check presses a button, not by the clock. Only `quiet` watches the clock: saying that nothing
+// is drawn takes a while of looking.
 // It exports the run page with scripts/serve-ui.mjs --static-out, serves an intact copy, a copy
 // whose scene3d.js has one byte changed and a copy without scene3d.js, and mounts programs
 // through the real mountAegis. Chrome is used when installed, Playwright's Chromium otherwise.
@@ -15,6 +20,7 @@ import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.resolve(process.argv[2] ?? 'build/aegis-scene3d');
+const only = process.argv[3] ? new RegExp(process.argv[3]) : null;
 if (fs.existsSync(out)) throw new Error(`Use a new evidence directory: ${out}`);
 fs.mkdirSync(out, { recursive: true });
 
@@ -38,47 +44,50 @@ const programs = {
   return React.createElement(Scene3D, { height: 320, sky: { top: '#000010', horizon: '#201040' }, bloom: 0.8, camera: { position: [0, 30, 40], target: [0, 0, 0] } },
     React.createElement(Points3D, { count: 65536, layout: 'spiral' }));
 }`),
-  // The scene goes away after 3 s, so its module disposes it.
+  // "remove" takes the scene away, so its module disposes it.
   'unmount.js': mount(`function App() {
   const [shown, setShown] = useState(true);
-  useEffect(() => { const timer = setTimeout(() => setShown(false), 3000); return () => clearTimeout(timer); }, []);
-  return React.createElement('div', null, shown ? React.createElement(Scene3D, { height: 200 }, React.createElement(Sphere, {})) : React.createElement('p', null, 'gone'));
+  return React.createElement('div', null, React.createElement(Button, { onClick: () => setShown(false) }, 'remove'),
+    shown ? React.createElement(Scene3D, { height: 200 }, React.createElement(Sphere, {})) : React.createElement('p', null, 'gone'));
 }`),
   // 520 boxes that each listen for a click; the scene draws the first 500.
   'many.js': mount(`function App() {
   const boxes = Array.from({ length: 520 }, (_, index) => React.createElement(Box, { key: index, size: 0.25, position: [(index % 26) * 0.4 - 5, Math.floor(index / 26) * 0.4 - 4, 0], onClick: () => lp.report('box', { index }) }));
   return React.createElement(Scene3D, { height: 360, orbit: false, camera: { position: [0, 0, 16], target: [0, 0, 0] } }, boxes);
 }`),
-  // A sun that changes colour and strength every 150 ms under `shadows`, which end at step 30.
+  // A sun that takes a new colour and strength at each "change", under `shadows` that "end" takes away.
   'sun.js': mount(`function App() {
   const [step, setStep] = useState(0);
-  useEffect(() => { const timer = setInterval(() => setStep(value => value + 1), 150); return () => clearInterval(timer); }, []);
-  return React.createElement('div', null, React.createElement('p', null, String(step)),
-    React.createElement(Scene3D, { height: 240, orbit: false, shadows: step < 30, camera: { position: [4, 5, 6], target: [0, 0, 0] } },
+  const [shadows, setShadows] = useState(true);
+  return React.createElement('div', null, React.createElement('p', null, step + (shadows ? '' : ' end')),
+    React.createElement(Button, { onClick: () => setStep(value => value + 1) }, 'change'),
+    React.createElement(Button, { onClick: () => setShadows(false) }, 'end'),
+    React.createElement(Scene3D, { height: 240, orbit: false, shadows, camera: { position: [4, 5, 6], target: [0, 0, 0] } },
       React.createElement(DirectionalLight, { intensity: 1.5 + (step % 4) * 0.3, color: step % 2 ? '#fff1d6' : '#ffffff', position: [-4, 8, 4] }),
       React.createElement(Plane, { size: [12, 12], rotation: [-Math.PI / 2, 0, 0], color: '#88aa66' }),
       React.createElement(Box, { position: [0, 0.5, 0], color: '#cc5544' })));
 }`),
-  // Everything that moves by itself: clouds, stars, waves and birds, which unfold after 1 s.
+  // Everything that moves by itself: clouds, stars, waves and hanging glass, which "fly" unfolds into birds.
   'ambient.js': mount(`function App() {
   const [state, setState] = useState('shards');
-  useEffect(() => { const timer = setTimeout(() => setState('fly'), 1000); return () => clearTimeout(timer); }, []);
   return React.createElement('div', null, React.createElement('p', null, state),
+    React.createElement(Button, { onClick: () => setState('fly') }, 'fly'),
     React.createElement(Scene3D, { height: 240, orbit: false, sky: { top: '#0f55d0', horizon: '#a8d6ff', clouds: 0.9, stars: 0.5 }, camera: { position: [4, 3, 6], target: [0, 0, 0] } },
       React.createElement(Ocean3D, { wind: 4 }),
       React.createElement(Flock3D, { count: 9, state, from: [0, 3, -4], center: [0, 4, -8] }),
       React.createElement(Box, {})));
 }`),
-  // What moves by itself, and a box behind the camera that changes every 300 ms: a change the
+  // What moves by itself, and a box behind the camera that "change" recolours: a change the
   // picture does not show, so the frames it causes are told apart only by what moved meanwhile.
   'drift.js': mount(`function App() {
   const [step, setStep] = useState(0);
-  useEffect(() => { const timer = setInterval(() => setStep(value => value + 1), 300); return () => clearInterval(timer); }, []);
-  return React.createElement(Scene3D, { height: 240, orbit: false, tone: 'neutral', sky: { top: '#02030c', horizon: '#1a2450', stars: 0.8, clouds: 0.6 }, camera: { position: [0, 3, 12], target: [0, 1, 0] } },
-    React.createElement(Ocean3D, { wind: 4 }),
-    React.createElement(Flock3D, { count: 12, state: 'fly', center: [0, 5, -4], spread: [5, 1.5, 2], birdSize: 3 }),
-    React.createElement(Points3D, { count: 4000, layout: 'sphere', extent: 3, motion: 'spin', speed: 1.5 }),
-    React.createElement(Box, { position: [0, 3, 40], color: step % 2 ? '#aa3344' : '#3344aa' }));
+  return React.createElement('div', null, React.createElement('p', null, String(step)),
+    React.createElement(Button, { onClick: () => setStep(value => value + 1) }, 'change'),
+    React.createElement(Scene3D, { height: 160, orbit: false, quality: 'low', tone: 'neutral', sky: { top: '#02030c', horizon: '#1a2450', stars: 0.8, clouds: 0.6 }, camera: { position: [0, 3, 12], target: [0, 1, 0] } },
+      React.createElement(Ocean3D, { wind: 4 }),
+      React.createElement(Flock3D, { count: 12, state: 'fly', center: [0, 5, -4], spread: [5, 1.5, 2], birdSize: 3 }),
+      React.createElement(Points3D, { count: 60, layout: 'box', extent: [8, 3, 4], pointSize: 2, colors: ['#ff5a4d', '#59d98c', '#5aa8ff', '#ffd24d'], motion: 'spin', speed: 1.5 }),
+      React.createElement(Box, { position: [0, 3, 40], color: step % 2 ? '#aa3344' : '#3344aa' })));
 }`),
   // Flat ground seen from 10 units away, which says where it was clicked.
   'ground.js': mount(`function App() {
@@ -115,17 +124,22 @@ const chrome = process.env.LP_TEST_CHROME;
 const launch = args => chromium.launch({ headless: true, ...(chrome ? { executablePath: chrome } : {}), args });
 const withWebgl = await launch(['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader']);
 const withoutWebgl = await launch(['--disable-webgl', '--disable-3d-apis']);
-const result = { browser: withWebgl.version(), checks: [], valid: false };
+const result = { browser: withWebgl.version(), checks: [], unshot: [], valid: false };
+// How long a wait may last before its check fails. A check that passes never waits this long,
+// so the figure only has to be more than a slow machine needs.
+const PATIENCE = 30_000;
+const opened = [];
 
 async function open(browser, copy, program, options = {}) {
   const page = await browser.newPage({ viewport: { width: 520, height: 900 }, ...options });
+  opened.push(page);
   const errors = [], logged = [];
   page.on('pageerror', error => errors.push(String(error)));
   page.on('console', message => { if (message.type() === 'error') logged.push(message.text()); });
   await page.goto(`${base}/${copy}/run.html?program=programs/${program}&width=480`);
-  await page.waitForFunction(() => globalThis.__lpRun?.status === 'ready', null, { timeout: 15_000 });
+  await page.waitForFunction(() => globalThis.__lpRun?.status === 'ready', null, { timeout: PATIENCE });
   let frame = null;
-  for (const until = Date.now() + 10_000; !frame && Date.now() < until; await page.waitForTimeout(100)) {
+  for (const until = Date.now() + PATIENCE; !frame && Date.now() < until; await page.waitForTimeout(100)) {
     for (const candidate of page.frames()) {
       if (candidate === page.mainFrame()) continue;
       try { if (await candidate.evaluate(() => typeof __lpInspect === 'function')) frame = candidate; } catch (_) { /* not ready */ }
@@ -135,27 +149,25 @@ async function open(browser, copy, program, options = {}) {
   return { page, frame, errors, logged };
 }
 const said = frame => frame.evaluate(() => document.querySelector('p').textContent);
-// A WebGL canvas cannot be read back after it is shown, so measure a screenshot of it.
-async function brightness(page, frame) {
-  const png = (await frame.locator('canvas.lp-scene-canvas').first().screenshot()).toString('base64');
-  return page.evaluate(async data => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${data}`;
-    await image.decode();
-    const copy = document.createElement('canvas'), context = copy.getContext('2d');
-    copy.width = 64; copy.height = 40;
-    context.drawImage(image, 0, 0, 64, 40);
-    const pixels = context.getImageData(0, 0, 64, 40).data;
-    let sum = 0;
-    for (let index = 0; index < pixels.length; index += 4) sum += pixels[index] + pixels[index + 1] + pixels[index + 2];
-    return sum / (pixels.length / 4) / 3;
-  }, png);
-}
+const url = picture => (picture.startsWith('data:') ? picture : `data:image/png;base64,${picture}`);
+/** The mean brightness, 0 to 255, of a PNG picture (base64 or a data URL). */
+const brightness = (page, picture) => page.evaluate(async data => {
+  const image = new Image();
+  image.src = data;
+  await image.decode();
+  const copy = document.createElement('canvas'), context = copy.getContext('2d');
+  copy.width = 64; copy.height = 40;
+  context.drawImage(image, 0, 0, 64, 40);
+  const pixels = context.getImageData(0, 0, 64, 40).data;
+  let sum = 0;
+  for (let index = 0; index < pixels.length; index += 4) sum += pixels[index] + pixels[index + 1] + pixels[index + 2];
+  return sum / (pixels.length / 4) / 3;
+}, url(picture));
 /** How many pixels of two PNG pictures of one size differ by more than 4 of 255 in a channel. */
 const differing = (page, first, second) => page.evaluate(async pictures => {
   const [one, two] = await Promise.all(pictures.map(async data => {
     const image = new Image();
-    image.src = `data:image/png;base64,${data}`;
+    image.src = data;
     await image.decode();
     const copy = document.createElement('canvas'), context = copy.getContext('2d');
     copy.width = image.width; copy.height = image.height;
@@ -166,30 +178,83 @@ const differing = (page, first, second) => page.evaluate(async pictures => {
   let count = 0;
   for (let index = 0; index < one.length; index += 4) if (Math.abs(one[index] - two[index]) > 4 || Math.abs(one[index + 1] - two[index + 1]) > 4 || Math.abs(one[index + 2] - two[index + 2]) > 4) count++;
   return count;
-}, [first, second]);
-/** Counts the frame's calls to the named WebGL methods from now on, in `globalThis.__gl`. */
-const countGl = (frame, names) => frame.evaluate(list => {
-  const count = globalThis.__gl = {}, gl = WebGL2RenderingContext.prototype;
-  for (const [name, key] of list) { count[key] ??= 0; const original = gl[name]; gl[name] = function (...args) { count[key]++; return original.apply(this, args); }; }
-}, names);
-const DRAWS = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'].map(name => [name, 'draws']);
-const drawsIn = (frame, ms) => frame.evaluate(async time => { const from = globalThis.__gl.draws; await new Promise(resolve => setTimeout(resolve, time)); return globalThis.__gl.draws - from; }, ms);
+}, [url(first), url(second)]);
+// The picture of a scene that is not drawing can only come from a screenshot of the page, which
+// waits for the browser to show a frame: slow beside a busy scene, so it gets time.
+const screenshot = async frame => (await frame.locator('canvas.lp-scene-canvas').first().screenshot({ timeout: PATIENCE * 2 })).toString('base64');
+/**
+ * Watches the scene from inside its frame, in `globalThis.__scene`: the `frames` it draws (turns
+ * of the display in which WebGL drew), the framebuffers `made` and `freed`, and for each `want`
+ * the picture of the next frame, read from the canvas while the frame is still in it. Nothing
+ * here depends on how long a frame takes.
+ */
+const watch = frame => frame.evaluate(() => {
+  const scene = globalThis.__scene = { frames: 0, draws: 0, made: 0, freed: 0, want: 0, pictures: [] };
+  const gl = WebGL2RenderingContext.prototype, canvas = document.querySelector('canvas.lp-scene-canvas');
+  const count = (name, key) => { const original = gl[name]; gl[name] = function (...args) { scene[key]++; return original.apply(this, args); }; };
+  for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) count(name, 'draws');
+  count('createFramebuffer', 'made');
+  count('deleteFramebuffer', 'freed');
+  const request = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = callback => request(time => {
+    const before = scene.draws;
+    callback(time);
+    if (scene.draws === before) return;
+    scene.frames++;
+    if (scene.want > 0) { scene.want--; scene.pictures.push(canvas.toDataURL('image/png')); }
+  });
+});
+const seen = frame => frame.evaluate(() => { const { pictures, ...counts } = globalThis.__scene; return { ...counts, pictures: pictures.length }; });
+/** Asks for the picture of the next frame the scene draws; `taken` waits for it. */
+const ask = frame => frame.evaluate(() => { globalThis.__scene.want++; return globalThis.__scene.pictures.length + globalThis.__scene.want - 1; });
+async function taken(frame, index) {
+  const picture = await until(() => frame.evaluate(at => globalThis.__scene.pictures[at] ?? null, index), Boolean);
+  assert.ok(picture, 'the scene draws a frame to take a picture of');
+  return picture;
+}
+/** Keeps a picture the scene drew as evidence. A screenshot of the page beside a scene that is drawing takes seconds. */
+const keep = (name, picture) => fs.writeFileSync(path.join(out, `${name}.png`), Buffer.from(picture.slice(picture.indexOf(',') + 1), 'base64'));
+/** Two turns of the display: a frame the scene had asked for by now has been drawn. */
+const turns = frame => frame.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+/** Presses a button of the program, then waits until the program shows `text` and the scene has drawn since. */
+async function press(frame, name, text) {
+  const before = (await seen(frame)).frames;
+  await frame.getByRole('button', { name, exact: true }).click();
+  const after = await until(async () => ({ said: await said(frame), ...(await seen(frame)) }), value => value.said === text && value.frames > before);
+  assert.equal(after.said, text, `the program answers "${name}"`);
+  assert.ok(after.frames > before, `the scene draws what "${name}" changed`);
+  return after;
+}
+/** Waits until the scene has drawn nothing for 1.5 s. `still` is false if it never stopped. */
+async function quiet(frame) {
+  let frames = -1, same = 0;
+  for (const end = Date.now() + PATIENCE * 2; same < 6 && Date.now() < end; await new Promise(resolve => setTimeout(resolve, 250))) {
+    const now = (await seen(frame)).frames;
+    same = now === frames ? same + 1 : 0;
+    frames = now;
+  }
+  return { frames, still: same >= 6 };
+}
 const sceneState = frame => frame.evaluate(() => ({
   canvases: document.querySelectorAll('canvas.lp-scene-canvas').length,
   notes: [...document.querySelectorAll('.lp-scene-note')].map(note => note.textContent),
   sliders: document.querySelectorAll('input[type=range]').length,
 }));
-async function until(read, accept, ms = 10_000) {
+async function until(read, accept, ms = PATIENCE) {
   let value;
   for (const end = Date.now() + ms; Date.now() < end; await new Promise(resolve => setTimeout(resolve, 100))) { value = await read(); if (accept(value)) return value; }
   return value;
 }
 async function check(name, run) {
+  if (only && !only.test(name)) return;
   const started = Date.now();
   try { const detail = await run(); result.checks.push({ name, pass: true, ms: Date.now() - started, detail }); }
   catch (error) { result.checks.push({ name, pass: false, ms: Date.now() - started, error: String(error?.stack ?? error) }); }
+  // A check that fails half way leaves no page behind: a scene left drawing slows every check after it.
+  finally { for (const page of opened.splice(0)) await page.close().catch(() => {}); }
 }
-const shot = (page, name) => page.screenshot({ path: path.join(out, `${name}.png`), fullPage: true });
+// Evidence to look at. A check does not fail for want of it: `unshot` in the result names what is missing.
+const shot = (page, name) => page.screenshot({ path: path.join(out, `${name}.png`), fullPage: true, timeout: PATIENCE * 2 }).catch(() => { result.unshot.push(name); });
 
 // ---- Checks -----------------------------------------------------------------------------
 try {
@@ -200,7 +265,6 @@ try {
     assert.deepEqual(await page.evaluate(() => globalThis.__lpRun.moduleFailures), []);
     assert.deepEqual(errors, []);
     await shot(page, 'intact');
-    await page.close();
     return state;
   });
 
@@ -208,22 +272,23 @@ try {
     const { page, frame } = await open(withWebgl, 'intact', 'orbits.js');
     await until(() => sceneState(frame), value => value.canvases === 1);
     const detail = await frame.evaluate(async () => {
-      const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+      // Waits for what should happen, not for a time; after 20 s it goes on with whatever is there.
+      const when = async accept => { for (const end = Date.now() + 20_000; !accept() && Date.now() < end;) await new Promise(resolve => setTimeout(resolve, 50)); };
       const canvas = document.querySelector('canvas.lp-scene-canvas');
       const extension = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
       const notes = () => [...document.querySelectorAll('.lp-scene-note')].map(note => note.textContent);
       extension.loseContext();
-      await wait(500);
+      // The note is there once the module has handled the loss, which is when a restore can be asked for.
+      await when(() => notes().length === 1);
       const afterLoss = notes();
       extension.restoreContext();
-      await wait(1500);
+      await when(() => notes().length === 0 && !canvas.getContext('webgl2').isContextLost());
       return { afterLoss, afterRestore: notes(), lost: canvas.getContext('webgl2').isContextLost() };
     });
     assert.equal(detail.afterLoss.length, 1);
     assert.deepEqual(detail.afterRestore, []);
     assert.equal(detail.lost, false);
     await shot(page, 'restored');
-    await page.close();
     return detail;
   });
 
@@ -236,8 +301,11 @@ try {
       // Added after the module's own listener, so it sees whether the module asked to restore.
       canvas.addEventListener('webglcontextlost', event => globalThis.__disposed.lost.push(event.defaultPrevented));
     });
+    await frame.getByRole('button', { name: 'remove', exact: true }).click();
     await until(() => frame.evaluate(() => !globalThis.__disposed.canvas.isConnected), Boolean);
-    await page.waitForTimeout(1500);
+    // The loss is told a moment after the scene lets go; two turns on, a second telling would be in.
+    await until(() => frame.evaluate(() => globalThis.__disposed.lost.length), Boolean);
+    await turns(frame);
     const detail = await frame.evaluate(() => ({
       connected: globalThis.__disposed.canvas.isConnected,
       lostEvents: globalThis.__disposed.lost,
@@ -247,7 +315,6 @@ try {
     }));
     assert.deepEqual(detail, { connected: false, lostEvents: [false], contextLost: true, notes: 0, gone: true });
     assert.deepEqual(errors, []);
-    await page.close();
     return detail;
   });
 
@@ -259,7 +326,6 @@ try {
     assert.equal(listed.length, 500);
     assert.ok(listed.every(entry => entry.rect.width > 0 && entry.rect.width < canvas.width / 4), 'every listed object has its own small box');
     await shot(page, 'many');
-    await page.close();
     return { listed: listed.length, canvasWidth: canvas.width };
   });
 
@@ -271,7 +337,6 @@ try {
       assert.deepEqual(state, { canvases: 0, notes: [state.notes[0]], sliders: 2 });
       assert.deepEqual(host, { status: 'ready', moduleFailures: [{ module: 'scene3d.js', code }] });
       await shot(page, copy);
-      await page.close();
       return { state, host };
     });
   }
@@ -282,119 +347,117 @@ try {
     assert.deepEqual({ canvases: state.canvases, notes: state.notes.length, sliders: state.sliders }, { canvases: 0, notes: 1, sliders: 2 });
     assert.deepEqual(await page.evaluate(() => globalThis.__lpRun.moduleFailures), []);
     await shot(page, 'no-webgl');
-    await page.close();
     return state;
   });
   await check('a cinematic scene draws points placed at the origin', async () => {
     const { page, frame, errors } = await open(withWebgl, 'intact', 'cinematic.js');
     await until(() => sceneState(frame), value => value.canvases === 1);
-    const mean = await until(() => brightness(page, frame), value => value > 6, 8000);
+    const mean = await until(async () => brightness(page, await screenshot(frame)), value => value > 6);
     assert.ok(mean > 6, `the galaxy is drawn (mean brightness ${mean.toFixed(1)}; a black scene is about 2)`);
     assert.deepEqual(errors, []);
     await shot(page, 'cinematic');
-    await page.close();
     return { mean };
   });
 
   await check('a light that changes colour and strength keeps its shadow map, and gives it back when shadows end', async () => {
-    const { page, frame, errors } = await open(withWebgl, 'intact', 'sun.js');
+    const { frame, errors } = await open(withWebgl, 'intact', 'sun.js');
     await until(() => sceneState(frame), value => value.canvases === 1);
-    const step = async () => Number(await said(frame));
-    // Two steps on, the first frames are drawn and the shadow map exists: count from there.
-    const from = await step();
-    await until(step, value => value >= from + 2);
-    await countGl(frame, [['createFramebuffer', 'made'], ['deleteFramebuffer', 'freed']]);
-    await until(step, value => value >= from + 10);
-    const lit = await frame.evaluate(() => ({ ...globalThis.__gl }));
-    assert.ok(await step() < 28, 'the shadows are still on when the count is read');
-    const after = await until(() => frame.evaluate(() => ({ step: Number(document.querySelector('p').textContent), ...globalThis.__gl })), value => value.step >= 33);
-    assert.deepEqual(lit, { made: 0, freed: 0 }, 'eight changes of the light allocate nothing');
-    assert.deepEqual({ made: after.made, freed: after.freed }, { made: 0, freed: 1 }, 'the shadow map is freed once the scene has no shadows');
+    await watch(frame);
+    let step = 0;
+    const change = () => press(frame, 'change', String(++step));
+    // Once a change has been drawn, the first frames are behind and the shadow map exists.
+    await change();
+    const base = await seen(frame);
+    for (let index = 0; index < 8; index++) await change();
+    const lit = await seen(frame);
+    await press(frame, 'end', `${step} end`);
+    const ended = await seen(frame);
+    const since = (now, then) => ({ made: now.made - then.made, freed: now.freed - then.freed });
+    assert.deepEqual(since(lit, base), { made: 0, freed: 0 }, 'eight changes of the light allocate nothing');
+    assert.deepEqual(since(ended, lit), { made: 0, freed: 1 }, 'the shadow map is freed once the scene has no shadows');
     assert.deepEqual(errors, []);
-    await page.close();
-    return { lit, after };
+    return { lit: since(lit, base), ended: since(ended, lit), frames: ended.frames - base.frames };
   });
 
   await check('with reduced motion a change still plays, and ambient motion alone draws no frames', async () => {
     const still = await open(withWebgl, 'intact', 'ambient.js', { reducedMotion: 'reduce' });
     assert.equal(await still.frame.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), true, 'the program frame sees the setting');
     await until(() => sceneState(still.frame), value => value.canvases === 1);
-    await countGl(still.frame, DRAWS);
-    await until(() => said(still.frame), value => value === 'fly');
-    const unfolding = await drawsIn(still.frame, 600);
-    const settled = await until(() => drawsIn(still.frame, 1000), value => value === 0, 12_000);
-    await shot(still.page, 'reduced-motion');
+    await watch(still.frame);
+    const hanging = await quiet(still.frame);
+    await press(still.frame, 'fly', 'fly');
+    const flown = await quiet(still.frame);
     const moving = await open(withWebgl, 'intact', 'ambient.js');
     await until(() => sceneState(moving.frame), value => value.canvases === 1);
-    await countGl(moving.frame, DRAWS);
-    await until(() => said(moving.frame), value => value === 'fly');
-    await moving.page.waitForTimeout(5000);
-    const ambient = await drawsIn(moving.frame, 1000);
-    assert.ok(unfolding > 0, 'the birds unfold under reduced motion');
-    assert.equal(settled, 0, 'a settled scene draws nothing under reduced motion');
-    assert.ok(ambient > 0, 'the same scene keeps moving without the setting');
+    await watch(moving.frame);
+    const ambient = await until(async () => (await seen(moving.frame)).frames, value => value >= 10);
+    assert.ok(hanging.still, 'hanging glass, clouds, stars and waves draw no frames under reduced motion');
+    // The wait and the unfolding take 3.4 s of the scene's time, and one frame covers at most 0.1 s of it.
+    assert.ok(flown.frames - hanging.frames >= 30, `the birds unfold under reduced motion (${flown.frames - hanging.frames} frames)`);
+    assert.ok(flown.still, 'the scene comes to rest once the birds have unfolded');
+    assert.ok(ambient >= 10, 'the same scene keeps drawing without the setting');
     assert.deepEqual([...still.errors, ...moving.errors], []);
-    await still.page.close();
-    await moving.page.close();
-    return { unfolding, settled, ambient };
+    return { hanging, flown, unfolding: flown.frames - hanging.frames, ambient };
   });
 
   await check('with reduced motion the picture holds its place from one change to the next', async () => {
-    // Two pictures 700 ms apart, and the draw calls between them.
-    const pair = async ({ page, frame }) => {
-      const canvas = frame.locator('canvas.lp-scene-canvas').first(), draws = () => frame.evaluate(() => globalThis.__gl.draws);
-      const from = await draws(), first = (await canvas.screenshot()).toString('base64');
-      await page.waitForTimeout(700);
-      const second = (await canvas.screenshot()).toString('base64');
-      return { draws: (await draws()) - from, differing: await differing(page, first, second) };
-    };
     const still = await open(withWebgl, 'intact', 'drift.js', { reducedMotion: 'reduce' });
     await until(() => sceneState(still.frame), value => value.canvases === 1);
-    await countGl(still.frame, DRAWS);
-    const tries = [];
-    const held = await until(async () => { tries.push(await pair(still)); return tries.at(-1); }, value => value.draws > 0 && value.differing === 0, 12_000);
-    await shot(still.page, 'reduced-motion-held');
+    await watch(still.frame);
+    let step = 0;
+    const change = () => press(still.frame, 'change', String(++step));
+    // The picture of a frame drawn around a change that cannot be seen.
+    const changed = async () => { const asked = await ask(still.frame); await change(); return taken(still.frame, asked); };
+    const first = await changed(), from = (await seen(still.frame)).frames;
+    for (let index = 0; index < 6; index++) await change();
+    const second = await changed();
+    const held = { frames: (await seen(still.frame)).frames - from, differing: await differing(still.page, first, second) };
+    keep('reduced-motion-first', first);
+    keep('reduced-motion-second', second);
     const moving = await open(withWebgl, 'intact', 'drift.js');
     await until(() => sceneState(moving.frame), value => value.canvases === 1);
-    await countGl(moving.frame, DRAWS);
-    await moving.page.waitForTimeout(1500);
-    const moved = await pair(moving);
-    assert.ok(held.draws > 0, 'the unseen change draws frames between the two pictures');
+    await watch(moving.frame);
+    const one = await taken(moving.frame, await ask(moving.frame)), start = (await seen(moving.frame)).frames;
+    await until(async () => (await seen(moving.frame)).frames, value => value >= start + 10);
+    const moved = await differing(moving.page, one, await taken(moving.frame, await ask(moving.frame)));
+    assert.ok(held.frames >= 7, `frames are drawn between the two pictures (${held.frames})`);
     assert.equal(held.differing, 0, 'waves, birds, points and sky are where they were');
-    assert.ok(moved.differing > 0, 'the same scene moves without the setting');
+    assert.ok(moved > 0, 'the same scene moves without the setting');
     assert.deepEqual([...still.errors, ...moving.errors], []);
-    await still.page.close();
-    await moving.page.close();
-    return { held, moved, tries };
+    return { held, moved };
   });
 
   await check('a click on a mesh tells the program where in the scene it landed', async () => {
-    const { page, frame, errors } = await open(withWebgl, 'intact', 'ground.js');
+    const { frame, errors } = await open(withWebgl, 'intact', 'ground.js');
     await until(() => sceneState(frame), value => value.canvases === 1);
+    // The first frame puts the camera and the ground where a click is measured against.
+    await turns(frame);
     const canvas = frame.locator('canvas.lp-scene-canvas').first(), box = await canvas.boundingBox();
-    const clicked = async (x, y) => {
+    const clicked = async (x, y, previous) => {
       await canvas.click({ position: { x, y } });
-      const text = await until(() => said(frame), value => value !== 'none');
-      return text.split(' ').map(Number);
+      const text = await until(() => said(frame), value => value !== previous);
+      return { text, point: text.split(' ').map(Number) };
     };
     // The camera looks at the origin from 10 away with a 50 degree view: the centre of the picture
     // is the origin, and halfway to the right edge is tan(25 degrees) * aspect * 10 / 2 along x.
-    const centre = await clicked(box.width / 2, box.height / 2);
-    const right = await until(() => clicked(box.width * 0.75, box.height / 2), value => Math.abs(value[0]) > 0.5);
+    const centre = await clicked(box.width / 2, box.height / 2, 'none');
+    const right = await clicked(box.width * 0.75, box.height / 2, centre.text);
     const expected = Math.tan((25 * Math.PI) / 180) * (box.width / box.height) * 5;
     const near = (point, to) => point.length === 3 && point.every((value, index) => Math.abs(value - to[index]) < 0.06);
-    assert.ok(near(centre, [0, 0, 0]), `the centre is the origin (${centre})`);
-    assert.ok(near(right, [expected, 0, 0]), `halfway right is x = ${expected.toFixed(3)} (${right})`);
+    assert.ok(near(centre.point, [0, 0, 0]), `the centre is the origin (${centre.text})`);
+    assert.ok(near(right.point, [expected, 0, 0]), `halfway right is x = ${expected.toFixed(3)} (${right.text})`);
     assert.deepEqual(errors, []);
-    await page.close();
-    return { centre, right, expected };
+    return { centre: centre.point, right: right.point, expected };
   });
 
   await check('a scene with every part of the drawn look draws a picture and logs no error', async () => {
     const { page, frame, errors, logged } = await open(withWebgl, 'intact', 'drawn.js');
     await until(() => sceneState(frame), value => value.canvases === 1);
-    const mean = await until(() => brightness(page, frame), value => value > 60, 8000);
-    assert.ok(mean > 60, `a daylight picture is drawn (mean brightness ${mean.toFixed(1)}; a black scene is about 2)`);
+    await watch(frame);
+    // Its clouds keep the scene drawing, so the picture is that of a frame as the scene drew it.
+    const picture = await taken(frame, await ask(frame)), mean = await brightness(page, picture);
+    keep('drawn', picture);
+    assert.ok(mean > 60 && mean < 220, `a daylight picture is drawn (mean brightness ${mean.toFixed(1)}; a black scene is about 2, an empty canvas 255)`);
     // Each prop reaches the display as the attribute the scene reads.
     const attributes = await frame.evaluate(() => {
       const read = node => Object.fromEntries(node.getAttributeNames().map(name => [name, node.getAttribute(name)]));
@@ -406,13 +469,11 @@ try {
       ground: { material: 'toon', brush: 0.8, 'brush-size': 3 },
     };
     for (const [node, list] of Object.entries(wanted)) {
-      const seen = Object.fromEntries(Object.entries(list).map(([name, value]) => [name, typeof value === 'number' ? Number(attributes[node][name] ?? NaN) : attributes[node][name]]));
-      assert.deepEqual(seen, list, `${node}: ${JSON.stringify(attributes[node])}`);
+      const got = Object.fromEntries(Object.entries(list).map(([name, value]) => [name, typeof value === 'number' ? Number(attributes[node][name] ?? NaN) : attributes[node][name]]));
+      assert.deepEqual(got, list, `${node}: ${JSON.stringify(attributes[node])}`);
     }
     assert.deepEqual(logged.filter(text => /three|webgl|shader|program/i.test(text)), []);
     assert.deepEqual(errors, []);
-    await shot(page, 'drawn');
-    await page.close();
     return { mean, attributes };
   });
 } finally {
@@ -425,4 +486,4 @@ result.valid = result.checks.length === 13 && result.checks.every(entry => entry
 fs.writeFileSync(path.join(out, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
 for (const entry of result.checks) console.log(`${entry.pass ? 'pass' : 'FAIL'}  ${entry.name}${entry.pass ? '' : `\n${entry.error}`}`);
 console.log(`${result.checks.filter(entry => entry.pass).length}/${result.checks.length} checks passed; evidence in ${out}`);
-process.exit(result.valid ? 0 : 1);
+process.exit(result.valid || (only && result.checks.every(entry => entry.pass)) ? 0 : 1);
