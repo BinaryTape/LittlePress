@@ -25,6 +25,11 @@ Foundation owns the iOS decoding layer and native SwiftUI renderer (iOS 18+, see
 
 The SwiftPM package declares iOS 15 / macOS 14 (`swift-tools-version: 5.10`) so host apps that only decode specs do not raise their deployment target. SwiftUI views carry `@available(iOS 18.0, *)`.
 
+The repository root exposes the three core products through Swift Package
+Manager. The demo and Kingfisher image adapter use the nested
+`LittlePressSDK` package for local development. When integrating the core
+SDK, choose one package location so SwiftPM sees a single copy of its modules.
+
 ### UIKit Embedding and Deployment Targets
 
 UIKit hosts can wrap `LittlePressWidgetSurface` in `UIHostingController` (see `DemoApp`'s `SceneDelegate.swift`). Hosts supporting iOS 15–17 can use `LittlePressSurfaceSpec` for decoding, while SwiftUI rendering requires iOS 18+.

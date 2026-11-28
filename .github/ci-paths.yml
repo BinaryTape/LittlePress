@@ -157,6 +157,7 @@ kn_ios:
   - "ui-foundation/android/gradle.properties"
 
 apple:
+  - "Package.swift"
   - "ui-foundation/ios/**/!(*.md|*.mdx)"
   - "playground/swiftui-preview/**/!(*.md|*.mdx)"
   - "ui-foundation/surface/contracts/catalog/**/!(*.md|*.mdx)"

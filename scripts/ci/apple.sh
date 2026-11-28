@@ -40,7 +40,7 @@ fi
 
 if wants "$RUN_APPLE"; then
   "$REPO_ROOT/playground/swiftui-preview/scripts/check-swiftui-preview.sh"
-  (cd "$REPO_ROOT/ui-foundation/ios/LittlePressSDK" && swift test)
+  swift test --package-path "$REPO_ROOT"
   # The SwiftUI renderer (default registry, diagnostics and built-in name protection) is
   # UIKit-only, so `swift test` on macOS skips it. Run the same package tests on an iOS simulator.
   SIMULATOR_ID="$(xcrun simctl list devices available -j | python3 -c '
