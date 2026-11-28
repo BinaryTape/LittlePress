@@ -74,6 +74,18 @@ may use `MAX_TOKENS` (32000) tokens, thinking included, and `MAX_TOKENS_REVISION
 (32000) for a new version; an answer cut off at that limit fails with that
 reason instead of being checked.
 
+The Thinking chip beside the composer (model default, off, low, high) sets how
+much the model thinks before writing a screen. The page keeps the choice in
+`localStorage` and sends it with `POST /api/aegis/live/session` and
+`POST /api/aegis/live/session/thinking`; the generator sends it as
+`reasoning_effort` (`"none"` turns thinking off on DeepSeek and OpenAI), over
+the endpoint's own setting. It does not change the text agent. With
+`deepseek-flash`, thinking off wrote new screens in 15 to 28 s instead of 60
+to 155 s, with more programs needing one repair; an endpoint that rejects
+`reasoning_effort` fails the screen with its HTTP error. The Android and iOS
+demo apps offer the same choice under Settings → Thinking and keep it on the
+device. The default is the model's own setting (thinking on for `deepseek-flash`).
+
 Each `ui` event on `/api/aegis/live/events` reports a build:
 
 - `started`: for a new version, also `base` (the program changed) and `version`.

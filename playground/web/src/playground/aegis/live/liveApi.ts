@@ -86,7 +86,13 @@ export async function liveGet<T>(path: string, signal?: AbortSignal): Promise<T>
 export const listProfiles = (signal?: AbortSignal, lang?: "en" | "zh") =>
   liveGet<{ default?: string; profiles?: LiveProfile[] }>(lang ? `/profiles?lang=${encodeURIComponent(lang)}` : "/profiles", signal);
 
-export const startSession = (body: { profile?: string; local?: boolean; web?: boolean; search?: boolean; language?: "en" | "zh" }) =>
+/** How much the model thinks before writing a screen, sent as `reasoning_effort`; null: the endpoint's own setting. */
+export type Thinking = "none" | "low" | "high" | null;
+
+export const setThinking = (session: string, thinking: Thinking) =>
+  livePost<{ thinking?: Thinking }>("/session/thinking", { session, thinking });
+
+export const startSession = (body: { profile?: string; local?: boolean; web?: boolean; search?: boolean; language?: "en" | "zh"; thinking?: Thinking }) =>
   livePost<{ session: string; profile?: string; search?: boolean; web?: boolean; local?: boolean }>("/session", body);
 
 export const setSources = (session: string, sources: { local: boolean; web: boolean }) =>

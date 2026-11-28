@@ -75,6 +75,8 @@ data class AegisLiveUiState(
     val handedOff: Boolean = false,
     val hasProgram: Boolean = false,
     val sources: LiveSources = LiveSources(),
+    /** How much the model thinks before writing a screen: `none`, `low`, `high`, or null for the endpoint's own setting. */
+    val thinking: String? = null,
     val knowledge: String = "",
     val knowledgeNote: String = "",
     val renewing: Boolean = false,
@@ -90,6 +92,9 @@ data class AegisLiveUiState(
 }
 
 internal enum class Mounted { MOUNTED, FAILED, REPLACED }
+
+/** The thinking levels the service takes, besides null for the endpoint's own setting. */
+internal val THINKING_LEVELS = listOf("none", "low", "high")
 
 /** Thin abstraction over [AegisLiveSurfaceHost] so [AegisLiveController] can be unit-tested on JVM. */
 interface LiveProgramSurface {
@@ -116,6 +121,9 @@ class AegisLiveController(
     private val savedToken: (origin: String) -> String = { "" },
     /** Hears a token the user entered for [origin], so the app can keep it for that address. */
     private val onTokenSaved: (origin: String, token: String) -> Unit = { _, _ -> },
+    /** The thinking chosen on an earlier visit, and where a new choice is kept. */
+    private val savedThinking: () -> String? = { null },
+    private val onThinkingSaved: (String?) -> Unit = {},
     private val micKeepAlive: MicKeepAlive = NoOpMicKeepAlive,
     /** Where the reason a program failed goes, for whoever is debugging (logcat in the app). */
     private val logWarning: (String) -> Unit = {},
@@ -132,6 +140,7 @@ class AegisLiveController(
         AegisLiveUiState(
             origin = client.origin,
             token = client.token,
+            thinking = savedThinking()?.takeIf { it in THINKING_LEVELS },
             provider = providerList.firstOrNull() ?: VoiceProvider.GEMINI,
             availableProviders = providerList,
         )
@@ -206,6 +215,17 @@ class AegisLiveController(
     fun selectProvider(next: VoiceProvider) {
         if (_ui.value.voiceLive || next !in voiceFactories) return
         _ui.update { it.copy(provider = next) }
+    }
+
+    /** Applies to screens started from now on; a session started later is told when it starts. */
+    fun chooseThinking(level: String?) {
+        val next = level?.takeIf { it in THINKING_LEVELS }
+        _ui.update { it.copy(thinking = next) }
+        onThinkingSaved(next)
+        val activeSession = currentSession
+        if (activeSession.isBlank()) return
+        val activeClient = client
+        scope.launch { runCatching { activeClient.setThinking(activeSession, next) } }
     }
 
     fun chooseProfile(id: String) {
@@ -520,6 +540,7 @@ class AegisLiveController(
                 local = effectiveLocal,
                 web = effectiveWeb,
                 language = languageCode(),
+                thinking = _ui.value.thinking,
             )
             if (mine != conversation) return
             currentSession = started.id
@@ -635,6 +656,7 @@ class AegisLiveController(
                 local = requestedSources.local,
                 web = requestedSources.web,
                 language = languageCode(),
+                thinking = initial.thinking,
             )
             if (mine != conversation || client !== activeClient || currentSession != expiredSessionId) {
                 throw LiveError(0, "the conversation was replaced", "replaced")

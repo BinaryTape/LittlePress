@@ -51,6 +51,19 @@ class LiveClientTest {
     }
 
     @Test
+    fun theThinkingChosenGoesWithTheSessionAndCanChange() = runBlocking {
+        val service = server(200, """{"session": "s1", "thinking": "none"}""")
+        val client = LiveClient(service.origin)
+        client.startSession(null, local = false, web = false, thinking = "none")
+        client.startSession(null, local = false, web = false)
+        client.setThinking("s1", null)
+        assertTrue(service.requests[0][":body"].orEmpty().contains(""""thinking":"none""""))
+        assertFalse(service.requests[1][":body"].orEmpty().contains(""""thinking""""))  // the endpoint's own setting
+        assertEquals("/api/aegis/live/session/thinking", service.requests[2][":target"])
+        assertTrue(service.requests[2][":body"].orEmpty().contains(""""thinking":null"""))
+    }
+
+    @Test
     fun theStudiosOpenAiOfferCarriesTheTicketBesideTheToken() = runBlocking {
         val service = server(201, "v=0 answer")
         val client = LiveClient(service.origin, "studio-token")

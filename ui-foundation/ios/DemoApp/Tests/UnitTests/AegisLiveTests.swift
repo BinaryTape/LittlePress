@@ -688,6 +688,50 @@ final class AegisLiveTests: XCTestCase {
         XCTAssertEqual(fakeSurface.appliedInputs["length_m"]?.doubleValue ?? -1, 2, accuracy: 1e-9)
     }
 
+    func testThinkingGoesWithTheSessionAndChangesAtOnce() async throws {
+        let server = try makeServer { req in
+            switch req.path {
+            case let p where p.hasPrefix("/api/aegis/live/profiles"):
+                return .init(status: 200, contentType: "application/json", body: #"{"default":"p1","profiles":[{"id":"p1","name":"Lab","has_local":false,"starters":[]}]}"#)
+            case "/api/aegis/live/session":
+                return .init(status: 200, contentType: "application/json", body: #"{"session":"sess-1","profile":"p1"}"#)
+            case "/api/aegis/live/session/knowledge":
+                return .init(status: 200, contentType: "application/json", body: #"{"text":""}"#)
+            case let p where p.hasPrefix("/api/aegis/live/events"):
+                return .init(status: 200, contentType: "text/event-stream", body: ": ping\n\n", keepOpen: true)
+            default:
+                return .init(status: 200, contentType: "application/json", body: "{}")
+            }
+        }
+        final class Saved { var levels: [String?] = [] }
+        let saved = Saved()
+        let controller = AegisLiveController(
+            initialOrigin: server.origin,
+            isChinese: { false },
+            voiceFactories: [:],
+            savedToken: { _ in "" },
+            onTokenSaved: { _, _ in },
+            savedThinking: { "none" },
+            onThinkingSaved: { saved.levels.append($0) }
+        )
+        controllers.append(controller)
+        controller.start()
+        try await waitUntil { controller.ui.session == "sess-1" }
+
+        func body(_ path: String) -> [String: Any]? {
+            guard let found = server.requests.last(where: { $0.path == path }) else { return nil }
+            return (try? JSONSerialization.jsonObject(with: Data(found.body.utf8))) as? [String: Any]
+        }
+        // The choice from an earlier visit goes with the new session, and a new one at once.
+        XCTAssertEqual(body("/api/aegis/live/session")?["thinking"] as? String, "none")
+        controller.chooseThinking("low")
+        try await waitUntil { body("/api/aegis/live/session/thinking") != nil }
+        XCTAssertEqual(body("/api/aegis/live/session/thinking")?["thinking"] as? String, "low")
+        controller.chooseThinking("max")  // not a level the service takes: the endpoint's own setting
+        XCTAssertNil(controller.ui.thinking)
+        XCTAssertEqual(saved.levels, ["low", nil])
+    }
+
     // ---- GeminiVoice protocol state machine ----------------------------------------------
 
     func testGeminiVoiceProtocolSetupNoticesToolCallsAndInterruption() async throws {

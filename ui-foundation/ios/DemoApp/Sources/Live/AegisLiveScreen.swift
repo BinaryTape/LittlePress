@@ -78,6 +78,7 @@ struct AegisLiveScreen: View {
                 state: state,
                 onSwitchLocal: { model.controller.switchSource(local: $0) },
                 onSwitchWeb: { model.controller.switchSource(web: $0) },
+                onSelectThinking: model.controller.chooseThinking,
                 onUpdateKnowledge: model.controller.updateKnowledge,
                 onSaveKnowledge: model.controller.saveKnowledge,
                 onSelectProvider: model.controller.selectProvider,
@@ -598,6 +599,7 @@ private struct AegisLiveSettingsSheet: View {
     let state: AegisLiveUiState
     let onSwitchLocal: (Bool) -> Void
     let onSwitchWeb: (Bool) -> Void
+    let onSelectThinking: (String?) -> Void
     let onUpdateKnowledge: (String) -> Void
     let onSaveKnowledge: () -> Void
     let onSelectProvider: (LiveVoiceProvider) -> Void
@@ -611,6 +613,7 @@ private struct AegisLiveSettingsSheet: View {
         state: AegisLiveUiState,
         onSwitchLocal: @escaping (Bool) -> Void,
         onSwitchWeb: @escaping (Bool) -> Void,
+        onSelectThinking: @escaping (String?) -> Void,
         onUpdateKnowledge: @escaping (String) -> Void,
         onSaveKnowledge: @escaping () -> Void,
         onSelectProvider: @escaping (LiveVoiceProvider) -> Void,
@@ -620,6 +623,7 @@ private struct AegisLiveSettingsSheet: View {
         self.state = state
         self.onSwitchLocal = onSwitchLocal
         self.onSwitchWeb = onSwitchWeb
+        self.onSelectThinking = onSelectThinking
         self.onUpdateKnowledge = onUpdateKnowledge
         self.onSaveKnowledge = onSaveKnowledge
         self.onSelectProvider = onSelectProvider
@@ -643,6 +647,21 @@ private struct AegisLiveSettingsSheet: View {
                         isOn: Binding(get: { state.sources.web }, set: onSwitchWeb)
                     )
                     .disabled(state.renewing)
+                }
+
+                Section {
+                    Picker(
+                        cityWalkText("Thinking", "思考"),
+                        selection: Binding(get: { state.thinking ?? "default" }, set: { onSelectThinking($0 == "default" ? nil : $0) })
+                    ) {
+                        Text(cityWalkText("Model default", "模型默认")).tag("default")
+                        Text(cityWalkText("Off", "关")).tag("none")
+                        Text(cityWalkText("Low", "低")).tag("low")
+                        Text(cityWalkText("High", "高")).tag("high")
+                    }
+                    .accessibilityIdentifier("aegis-live-thinking")
+                } footer: {
+                    Text(cityWalkText("How much the model thinks before writing a screen. Off is fastest.", "生成界面前模型思考多少。关掉最快。"))
                 }
 
                 if state.availableProviders.count > 1 {

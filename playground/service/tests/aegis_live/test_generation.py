@@ -280,7 +280,7 @@ def _generator_with(checks: list[dict], monkeypatch) -> tuple[object, list[str]]
     generator = generation.Generator(settings, guide="g")
     prompts: list[str] = []
 
-    async def write(prompt: str, profile: object = None, max_tokens: int = 0, parse: object = None) -> generation.Draft:
+    async def write(prompt: str, profile: object = None, max_tokens: int = 0, parse: object = None, effort: object = None) -> generation.Draft:
         prompts.append(prompt)
         return generation.Draft(spec={"inputs": {"step": {"type": "number", "value": 1}}}, source=f"function App(){{return {len(prompts)}}}",
                                 model="m", model_ms=1, output_tokens=1)
@@ -365,7 +365,7 @@ def test_the_full_prompt_puts_the_persons_language_first_but_keeps_their_explici
     sent: list[tuple[str, str]] = []
     answer = '```json\n{"title": "t", "usage": [], "inputs": {"n": {"type": "number", "value": 1}}}\n```\n```jsx\nfunction App(){return null}\n```'
 
-    async def call(chat: ChatModel, prompt: str, system: str, max_tokens: int = 0, parse: object = None) -> generation.Draft:
+    async def call(chat: ChatModel, prompt: str, system: str, max_tokens: int = 0, parse: object = None, effort: object = None) -> generation.Draft:
         sent.append((system, prompt))
         spec, source = generation.parse_answer(answer)
         return generation.Draft(spec=spec, source=source, model="m", model_ms=1, output_tokens=1)
@@ -451,7 +451,7 @@ def test_a_new_version_changes_the_program_on_screen_and_reports_its_steps(tmp_p
 
     checked: list[str] = []
 
-    async def write(prompt: str, profile: object = None, max_tokens: int = 0, parse: Any = None) -> object:
+    async def write(prompt: str, profile: object = None, max_tokens: int = 0, parse: Any = None, effort: object = None) -> object:
         assert max_tokens == generation.MAX_TOKENS_REVISION and parse is not None  # edits, not a whole program
         prompts.append(prompt)
         answer = ('```json\n{"title": "Weather", "usage": ["Tap °C/°F."], "changes": ["Added a 6-hour line", "", 3]}\n```\n'
@@ -566,7 +566,7 @@ def test_edits_that_do_not_fit_get_the_program_written_whole(tmp_path, monkeypat
     generator = generation.Generator(settings, guide="g")
     asked: list[str] = []
 
-    async def write(prompt: str, profile: object = None, max_tokens: int = 0, parse: Any = None) -> object:
+    async def write(prompt: str, profile: object = None, max_tokens: int = 0, parse: Any = None, effort: object = None) -> object:
         if parse is not None:
             asked.append("edits")
             return parse("```json\n{}\n```\n<<<<<<< SEARCH\nnot in the program\n=======\nx\n>>>>>>> REPLACE")
@@ -777,3 +777,35 @@ def test_a_value_set_while_a_version_is_built_reaches_it_and_a_changed_screen_fa
     asyncio.run(change(done["job_id"]))
     failed = [e for e in session._backlog if e.get("status") == "failed"][-1]
     assert "changed while this version was being built" in failed["reason"]
+
+
+def test_the_thinking_chosen_for_a_session_is_sent_as_reasoning_effort(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    from littlepress_playground.aegis_live import generation
+    from littlepress_playground.aegis_live.config import ChatModel, Settings
+
+    settings = Settings(primary=None, fallback=None, openai_api_key=None, gemini_api_key=None,
+                        openai_realtime_model="m", gemini_live_model="m", voice_name_openai="v", voice_name_gemini="v")
+    generator = generation.Generator(settings, guide="g")
+    bodies: list[dict] = []  # type: ignore[type-arg]
+
+    class Answer:
+        status_code = 200
+
+        def json(self) -> dict:  # type: ignore[type-arg]
+            return {"choices": [{"message": {"content": "```json\n{}\n```\n```jsx\nfunction App(){}\n```"}, "finish_reason": "stop"}]}
+
+    class Client:
+        def __init__(self, **_: object) -> None: ...
+        async def __aenter__(self) -> "Client": return self
+        async def __aexit__(self, *_: object) -> None: ...
+        async def post(self, *_: object, json: dict, **__: object) -> Answer:  # type: ignore[type-arg]
+            bodies.append(json)
+            return Answer()
+
+    monkeypatch.setattr(generation.httpx, "AsyncClient", Client)  # type: ignore[attr-defined]
+    model = ChatModel(base_url="http://model.test", api_key="", model="m", extra_body={"reasoning_effort": "high"})
+    asyncio.run(generator._call(model, "p", "s", 100, None, "none"))
+    asyncio.run(generator._call(model, "p", "s", 100))
+    assert [body["reasoning_effort"] for body in bodies] == ["none", "high"]  # the endpoint's own setting without a choice

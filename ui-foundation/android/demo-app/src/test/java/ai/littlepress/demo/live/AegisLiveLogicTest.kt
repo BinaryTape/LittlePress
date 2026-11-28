@@ -359,4 +359,25 @@ class AegisLiveLogicTest {
             service.close()
         }
     }
+
+    @Test
+    fun theThinkingChosenIsKeptAndOnlyLevelsTheServiceTakesAreUsed() {
+        val saved = mutableListOf<String?>()
+        val controller = AegisLiveController(
+            isChinese = { false },
+            voiceFactories = emptyMap(),
+            savedThinking = { "none" },
+            onThinkingSaved = { saved += it },
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+        )
+        try {
+            assertEquals("none", controller.ui.value.thinking)  // the choice from an earlier visit
+            controller.chooseThinking("low")
+            controller.chooseThinking("max")  // not a level the service takes: the endpoint's own setting
+            assertEquals(listOf("low", null), saved)
+            assertNull(controller.ui.value.thinking)
+        } finally {
+            controller.dispose()
+        }
+    }
 }

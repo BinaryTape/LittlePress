@@ -53,6 +53,8 @@ struct AegisLiveUiState: Equatable {
     var handedOff: Bool = false
     var hasProgram: Bool = false
     var sources: LiveSources = LiveSources()
+    /// How much the model thinks before writing a screen: `none`, `low`, `high`, or nil for the endpoint's own setting.
+    var thinking: String?
     var knowledge: String = ""
     var knowledgeNote: String = ""
     var renewing: Bool = false
@@ -187,8 +189,11 @@ final class AegisLiveController: ObservableObject {
         ],
         clientFactory: @escaping (String, String) -> LiveClient = { LiveClient(origin: $0, token: $1) },
         savedToken: @escaping (String) -> String = { LiveTokenStore.read(origin: $0) },
-        onTokenSaved: @escaping (String, String) -> Void = { LiveTokenStore.write(origin: $0, raw: $1) }
+        onTokenSaved: @escaping (String, String) -> Void = { LiveTokenStore.write(origin: $0, raw: $1) },
+        savedThinking: @escaping () -> String? = { UserDefaults.standard.string(forKey: AegisLiveController.thinkingKey) },
+        onThinkingSaved: @escaping (String?) -> Void = { UserDefaults.standard.set($0, forKey: AegisLiveController.thinkingKey) }
     ) {
+        self.onThinkingSaved = onThinkingSaved
         self.isChinese = isChinese
         self.voiceFactories = voiceFactories
         self.clientFactory = clientFactory
@@ -206,6 +211,23 @@ final class AegisLiveController: ObservableObject {
             provider: orderedProviders.first ?? .gemini,
             availableProviders: orderedProviders
         )
+        self.ui.thinking = savedThinking().flatMap { Self.thinkingLevels.contains($0) ? $0 : nil }
+    }
+
+    /// The thinking levels the service takes, besides nil for the endpoint's own setting.
+    nonisolated static let thinkingLevels = ["none", "low", "high"]
+    nonisolated static let thinkingKey = "littlepress.aegisLive.thinking"
+    private let onThinkingSaved: (String?) -> Void
+
+    /// Applies to screens started from now on; a session started later is told when it starts.
+    func chooseThinking(_ level: String?) {
+        let next = level.flatMap { Self.thinkingLevels.contains($0) ? $0 : nil }
+        ui.thinking = next
+        onThinkingSaved(next)
+        let activeSession = currentSession
+        guard !activeSession.isEmpty else { return }
+        let activeClient = client
+        trackTask { _ = try? await activeClient.setThinking(session: activeSession, thinking: next) }
     }
 
     func attachSurface(_ target: LiveProgramSurface?) {
@@ -580,7 +602,8 @@ final class AegisLiveController: ObservableObject {
                 profile: wantedProfile,
                 local: effectiveLocal,
                 web: effectiveWeb,
-                language: languageCode
+                language: languageCode,
+                thinking: ui.thinking
             )
             guard mine == conversation else { return }
             currentSession = started.id
@@ -711,7 +734,8 @@ final class AegisLiveController: ObservableObject {
                 profile: initial.profileId,
                 local: requestedSources.local,
                 web: requestedSources.web,
-                language: languageCode
+                language: languageCode,
+                thinking: initial.thinking
             )
             guard mine == conversation, client === activeClient, currentSession == expiredSessionId else {
                 throw LiveError(status: 0, message: "the conversation was replaced", code: "replaced")

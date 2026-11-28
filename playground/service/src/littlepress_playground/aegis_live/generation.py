@@ -538,7 +538,8 @@ class Generator:
             if (problem := await checker_problem()) is not None:
                 raise GenerationError(problem)
             artifact, spec, inputs = await self._generate(ctx.session.profile, job_id, request, context, timing, language=ctx.session.language, words=ctx.session.last_words,
-                                                          base=base, values=ctx.session.inputs.get(base.job_id, []) if base else [], report=report)
+                                                          base=base, values=ctx.session.inputs.get(base.job_id, []) if base else [], report=report,
+                                                          effort=ctx.session.thinking)
             latest = ctx.session.latest_program()
             if base is not None and latest is not None and latest.job_id != base.job_id:
                 raise GenerationError("the screen on display changed while this version was being built")
@@ -585,6 +586,7 @@ class Generator:
     async def _generate(
         self, profile: Profile, job_id: str, request: str, context: str, timing: Timing, *, language: str | None = None, words: str = "",
         base: Artifact | None = None, values: list[dict[str, Any]] | None = None, report: Callable[[str], Awaitable[None]] | None = None,
+        effort: str | None = None,
     ) -> tuple[Artifact, dict[str, Any], list[dict[str, Any]]]:
         """Write a program for `request`, or, given `base`, a new version of that program changed as
         `request` says, starting from the input `values` the person has set on it."""
@@ -607,7 +609,7 @@ class Generator:
         limit = MAX_TOKENS_REVISION if base is not None else MAX_TOKENS
         if base is None:
             await step("write")
-            draft = await self._write(prompt, profile, limit)
+            draft = await self._write(prompt, profile, limit, effort=effort)
             timing.mark("model", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens, reasoning_tokens=draft.reasoning_tokens)
         else:
             # A new version as edits to the program on screen: a fraction of the tokens and time of
@@ -615,13 +617,13 @@ class Generator:
             prompt += f"\n\nThe program on screen now:\n```json\n{json.dumps(base.spec, ensure_ascii=False)}\n```\n```jsx\n{base.source}\n```"
             await step("revise")
             try:
-                draft = await self._write(f"{prompt}\n\n{EDIT_RULES}", profile, limit, parse=lambda text: parse_edits(text, base))
+                draft = await self._write(f"{prompt}\n\n{EDIT_RULES}", profile, limit, parse=lambda text: parse_edits(text, base), effort=effort)
                 timing.mark("model", edits=True, model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens, reasoning_tokens=draft.reasoning_tokens)
             except EditError as error:
                 timing.mark("edits_failed", reason=str(error)[:160])
                 log.info("ui %s: edits did not apply (%s); writing the program whole", job_id, str(error)[:160])
                 await step("rewrite_whole")
-                draft = await self._write(f"{prompt}\n\n{REVISE_RULES}", profile, limit)
+                draft = await self._write(f"{prompt}\n\n{REVISE_RULES}", profile, limit, effort=effort)
                 timing.mark("model", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens, reasoning_tokens=draft.reasoning_tokens)
             # Repairs below answer with the whole program, so they read the rules for that.
             prompt += f"\n\n{REVISE_RULES}"
@@ -631,7 +633,7 @@ class Generator:
             # Nothing the voice model could change: ask once more, naming the rule.
             timing.mark("no_inputs", spec_keys=sorted(draft.spec))
             await step("rewrite")
-            draft = await self._write(profile=profile, max_tokens=limit, prompt=f"{prompt}\n\nAnswer with both blocks. The ```json block must list in `inputs` the values a person may want to change by voice (at least one), named with English ASCII identifiers such as length_m, and the program must read them with useHostState() under those names.")
+            draft = await self._write(profile=profile, max_tokens=limit, prompt=f"{prompt}\n\nAnswer with both blocks. The ```json block must list in `inputs` the values a person may want to change by voice (at least one), named with English ASCII identifiers such as length_m, and the program must read them with useHostState() under those names.", effort=effort)
             timing.mark("model_again", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens, reasoning_tokens=draft.reasoning_tokens)
             inputs = clean_inputs(draft.spec.get("inputs"))
         inputs = keep_values(inputs, values or [])
@@ -642,7 +644,7 @@ class Generator:
             problems = "\n".join(f"- {describe_diagnostic(item)}" for item in check.get("diagnostics", [])[:12]) or "- (the checker gave no reason)"
             repair = f"{prompt}\n\nYour last program did not pass the check:\n{problems}\n\nYour last answer:\n```json\n{json.dumps(draft.spec, ensure_ascii=False)}\n```\n```jsx\n{draft.source}\n```\n\nFix it and answer again with both blocks."
             await step("fix")
-            draft = await self._write(repair, profile, limit)
+            draft = await self._write(repair, profile, limit, effort=effort)
             timing.mark("repair", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens, reasoning_tokens=draft.reasoning_tokens)
             inputs = keep_values(clean_inputs(draft.spec.get("inputs")), values or []) or inputs
             await step("check")
@@ -656,7 +658,7 @@ class Generator:
                 listed = "\n".join(f"- {item}" for item in lint)
                 fix = f"{prompt}\n\nYour program works, but breaks these rules for this screen:\n{listed}\n\nYour last answer:\n```json\n{json.dumps(draft.spec, ensure_ascii=False)}\n```\n```jsx\n{draft.source}\n```\n\nFix them and answer again with both blocks."
                 await step("polish")
-                fixed = await self._write(fix, profile, limit)
+                fixed = await self._write(fix, profile, limit, effort=effort)
                 timing.mark("repair", reason="lint", model=fixed.model, model_ms=fixed.model_ms, output_tokens=fixed.output_tokens, reasoning_tokens=fixed.reasoning_tokens)
                 fixed_inputs = keep_values(clean_inputs(fixed.spec.get("inputs")), values or []) or inputs
                 await step("check")
@@ -683,22 +685,24 @@ class Generator:
                             spec=draft.spec, source=draft.source, base=base.job_id if base else None, version=base.version + 1 if base else 1)
         return artifact, draft.spec, inputs
 
-    async def _write(self, prompt: str, profile: Profile | None = None, max_tokens: int = MAX_TOKENS, parse: Parse | None = None) -> Draft:
+    async def _write(self, prompt: str, profile: Profile | None = None, max_tokens: int = MAX_TOKENS, parse: Parse | None = None, effort: str | None = None) -> Draft:
         if not self.models or self.system is None:
             raise GenerationError("no model configured")
         errors: list[str] = []
         for model in self.models:
             try:
-                return await self._call(model, prompt, self.system + (ui_addendum(profile) if profile else ""), max_tokens, parse)
+                return await self._call(model, prompt, self.system + (ui_addendum(profile) if profile else ""), max_tokens, parse, effort)
             except GenerationError as error:
                 errors.append(f"{model.model}: {error}")
         raise GenerationError("; ".join(errors)[:300])
 
-    async def _call(self, model: ChatModel, prompt: str, system: str, max_tokens: int = MAX_TOKENS, parse: Parse | None = None) -> Draft:
+    async def _call(self, model: ChatModel, prompt: str, system: str, max_tokens: int = MAX_TOKENS, parse: Parse | None = None, effort: str | None = None) -> Draft:
         body = model.request_body(
             messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
             max_tokens=max_tokens,
         )
+        if effort is not None:
+            body["reasoning_effort"] = effort  # the page's choice wins over the endpoint's
         started = perf_counter()
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(90, connect=10)) as client:

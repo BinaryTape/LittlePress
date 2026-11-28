@@ -9,8 +9,8 @@ import { Composer, ComposerExample, composerText, exampleShown, putExample, take
 import { MenuSelect } from "../../MenuSelect";
 import { OptionsPanel, useOptionsPanel } from "../../flow/options/OptionsPanel";
 import {
-  LiveError, artifactUrl, listProfiles, openEvents, readKnowledge, saveKnowledge, sendTurn, sendUiEvent, setSources,
-  startSession, voiceToken, type LiveEvent, type LiveProfile, type UiInput
+  LiveError, artifactUrl, listProfiles, openEvents, readKnowledge, saveKnowledge, sendTurn, sendUiEvent, setSources, setThinking,
+  startSession, voiceToken, type LiveEvent, type LiveProfile, type Thinking, type UiInput
 } from "./liveApi";
 import { type Build, BuildCard } from "./BuildCard";
 import { createSurface, type Surface, type SurfaceEvent } from "./surface";
@@ -56,6 +56,13 @@ const unsentCode = (error: unknown) => (error instanceof LiveError && error.stat
 
 /** How a program that was announced as ready ended up: running, not running, or overtaken before it ran. */
 type Mounted = "mounted" | "failed" | "replaced";
+const THINKING_KEY = "littlepress.aegisLive.thinking";
+function readThinking(): Thinking {
+  try {
+    const kept = localStorage.getItem(THINKING_KEY);
+    return kept === "none" || kept === "low" || kept === "high" ? kept : null;
+  } catch { return null; }
+}
 // When the browser has given up on the event stream, the page opens it again this long after
 // each failure, then stops until the next request.
 const REOPEN_AFTER_MS = [1000, 2000, 5000, 10000];
@@ -122,6 +129,9 @@ export function AegisLive() {
   // Every interface written or changed in this conversation, and the one on the stage.
   const [builds, setBuilds] = useState<Record<string, Build>>({});
   const [onStage, setOnStage] = useState<{ title: string; version: number } | null>(null);
+  // How much the model thinks before writing a screen; kept for the next visit.
+  const [thinking, setThinkingState] = useState<Thinking>(() => readThinking());
+  const thinkingRef = useRef(thinking);
   const [sources, setSourceState] = useState<Sources>({ local: false, web: true });
   const [knowledge, setKnowledge] = useState("");
   const [knowledgeNote, setKnowledgeNote] = useState("");
@@ -407,6 +417,7 @@ export function AegisLive() {
         ...(chosen.current.web ? { web: now.web, search: now.web } : {}),
         ...(chosen.current.local ? { local: now.local } : {}),
         language: languageRef.current,
+        thinking: thinkingRef.current,
       });
       // Another scenario was chosen while this one was starting: its conversation is the one that counts.
       if (mine !== conversation.current) return;
@@ -556,6 +567,7 @@ export function AegisLive() {
         search: requestedSources.web,
         local: requestedSources.local,
         language: requestedLanguage,
+        thinking: thinkingRef.current,
       });
       // A scenario chosen meanwhile has started its own conversation; this one is not needed.
       if (mine !== conversation.current || live.current.session !== session) {
@@ -613,6 +625,14 @@ export function AegisLive() {
   const expired = (error: unknown) => error instanceof LiveError && error.status === 404;
 
   const profile = useMemo(() => profiles.find((item) => item.id === profileId) ?? null, [profiles, profileId]);
+  const chooseThinking = (next: string) => {
+    const value: Thinking = next === "none" || next === "low" || next === "high" ? next : null;
+    thinkingRef.current = value;
+    setThinkingState(value);
+    try { localStorage.setItem(THINKING_KEY, value ?? "default"); } catch { /* storage off */ }
+    const id = live.current.session;
+    if (id) void setThinking(id, value).catch(() => undefined);  // a renewed session gets it when it starts
+  };
   const chooseProfile = (next: string) => { shown.current.profileId = next; setProfileId(next); void begin(next); };
 
   const ask = useCallback(async (request: string, callId: string, transcript?: string) => {
@@ -967,6 +987,20 @@ export function AegisLive() {
                     title={profile?.description}
                   />
                 ) : null}
+                <MenuSelect
+                  look="chip"
+                  label={t("Thinking", "思考")}
+                  value={thinking ?? "default"}
+                  items={[
+                    { value: "default", label: t("Thinking: model default", "思考：模型默认") },
+                    { value: "none", label: t("Thinking: off", "思考：关") },
+                    { value: "low", label: t("Thinking: low", "思考：低") },
+                    { value: "high", label: t("Thinking: high", "思考：高") },
+                  ]}
+                  placeholder={t("Thinking", "思考")}
+                  onChange={chooseThinking}
+                  title={t("How much the model thinks before writing a screen. Off is fastest.", "生成界面前模型思考多少。关掉最快。")}
+                />
                 {voiceItems.length > 0 ? (
                   <Button
                     variant={voiceLive ? "default" : "ghost"}
