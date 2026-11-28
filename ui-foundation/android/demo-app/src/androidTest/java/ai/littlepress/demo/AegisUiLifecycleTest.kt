@@ -209,6 +209,102 @@ class AegisUiLifecycleTest {
         main { store.clear() }
     }
 
+    /**
+     * Holds a view the way Compose's AndroidView holder does for a lazy list item composed ahead of
+     * the scroll. It measures the view at once and lays it out only when [place] says the item came
+     * into view. Until then it counts as having a layout requested, so a request from below stops
+     * at it; one handed to it directly is noted, and answered with a new measure when it places
+     * the view.
+     */
+    private class LateHolder(context: Context) : FrameLayout(context) {
+        private var placed = false
+        private var measuredOnce = false
+        private var asked = false
+        private var widthSpec = 0
+        private var heightSpec = 0
+        override fun isLayoutRequested() = !placed || super.isLayoutRequested()
+        override fun requestLayout() { if (!placed && measuredOnce) asked = true else super.requestLayout() }
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            widthSpec = widthMeasureSpec; heightSpec = heightMeasureSpec; measuredOnce = childCount > 0
+        }
+        override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+            if (placed) super.onLayout(changed, left, top, right, bottom)
+        }
+        /** The item scrolls into view: measured again if that was asked for, then laid out as measured. */
+        fun place() {
+            placed = true
+            if (asked) { forceLayout(); measure(widthSpec, heightSpec) }
+            getChildAt(0).let { it.layout(0, 0, it.measuredWidth, it.measuredHeight) }
+        }
+    }
+
+    @Test fun aProgramStartedBeforeItsViewIsLaidOutIsReadyWhenItIs() {
+        val activity = activity()
+        lateinit var holder: LateHolder
+        val view = main {
+            holder = LateHolder(activity)
+            activity.addContentView(holder, ViewGroup.LayoutParams(-1, -2))
+            AegisView(activity, packaged(activity, "bounce", "late")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)) }
+        }
+        assertTrue("started while not laid out: ${history("late")}", waitStatus("late", "ready", 30_000))
+        val web = main { view.getChildAt(0) }
+        assertTrue("the program's page is in the view", web is android.webkit.WebView)
+        // The page has its width and its content height although nothing laid the view out: a page
+        // without a size lays itself out at no width and reports heights that are wrong.
+        assertTrue("the page takes its size before the view is laid out: page ${main { web.width }}x${main { web.height }}, wanted ${main { web.layoutParams.height }}",
+            waitFor(5_000) { main { web.width > 0 && web.height > 0 && web.height == web.layoutParams.height } })
+        SystemClock.sleep(1000)
+        val wanted = main { web.layoutParams.height }
+        assertTrue("the content height, not the starting one", wanted != (240 * activity.resources.displayMetrics.density).toInt())
+        assertEquals("the view itself is not laid out yet", 0, main { view.height })
+
+        // Laid out, the view has its content height at once: no starting height first, no empty area.
+        val placed = main { holder.place(); intArrayOf(view.width, view.height, web.width, web.height) }
+        assertEquals("the view is laid out at its content height: ${placed.toList()}", wanted, placed[1])
+        assertTrue("the page fills it: ${placed.toList()}", placed[2] == placed[0] && placed[3] == wanted && placed[0] > 0)
+    }
+
+    @Test fun aProgramLaidOutWithoutANewMeasureAsksAgain() {
+        // A container that never hears the request at all (it keeps no note of it) lays the view
+        // out as it measured it before the program had its page. The view asks again afterwards.
+        val activity = activity()
+        var placed = false
+        lateinit var holder: FrameLayout
+        val view = main {
+            holder = object : FrameLayout(activity) {
+                override fun isLayoutRequested() = !placed || super.isLayoutRequested()
+                override fun requestLayout() { if (placed || childCount == 0 || getChildAt(0).measuredHeight == 0) super.requestLayout() }
+                override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) { if (placed) super.onLayout(changed, left, top, right, bottom) }
+            }
+            activity.addContentView(holder, ViewGroup.LayoutParams(-1, -2))
+            AegisView(activity, packaged(activity, "bounce", "unheard")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)) }
+        }
+        assertTrue("started while not laid out: ${history("unheard")}", waitStatus("unheard", "ready", 30_000))
+        SystemClock.sleep(1500)
+        val web = main { view.getChildAt(0) }
+        val starting = (240 * activity.resources.displayMetrics.density).toInt()
+        main { placed = true; view.layout(0, 0, holder.measuredWidth, starting) }
+        assertTrue("the view takes its content height after a layout that did not know it: view ${main { view.height }}, page ${main { web.width }}x${main { web.height }}, wanted ${main { web.layoutParams.height }}",
+            waitFor(5_000) { main { web.width > 0 && view.height == web.layoutParams.height && web.height == view.height && view.height != starting } })
+    }
+
+    @Test fun aStartingProgramTakesItsHeightWithoutFoldingFirst() {
+        // The page reports the height of its empty root before its first frame and the real one
+        // just after. The area waits at its starting height for the real one.
+        val activity = activity()
+        val heights = Collections.synchronizedList(ArrayList<Int>())
+        main {
+            val view = AegisView(activity, packaged(activity, "bounce", "height").copy(onContentSize = { heights.add(it) }))
+            activity.addContentView(view, ViewGroup.LayoutParams(-1, -2))
+        }
+        assertTrue("started: ${history("height")}", waitStatus("height", "ready", 30_000))
+        SystemClock.sleep(1500)
+        val taken = synchronized(heights) { heights.toList() }
+        assertTrue("took a height: $taken", taken.isNotEmpty())
+        assertTrue("the first height taken is the content's, not the empty root's: $taken", taken.first() > 100)
+    }
+
     @Test fun anActionStillRunningKeepsItsProgramUntilItAnswers() {
         val activity = activity()
         val handled = AtomicBoolean(false)
