@@ -55,7 +55,7 @@ def test_check_reports_manifest_and_lock_drift_without_writing(
     preview = tmp_path / "playground/compose-preview"
     preview.mkdir(parents=True)
     lock = preview / "gradle.lockfile"
-    lock.write_text("ai.littlepress.foundation:sdk-runtime:1.0.0=runtimeClasspath\n")
+    lock.write_text("ai.littlepress:runtime:1.0.0=runtimeClasspath\n")
     monkeypatch.setattr(tool, "ROOT", tmp_path)
     monkeypatch.setattr(tool, "VERSION_FILE", version)
     monkeypatch.setattr(tool, "COMPOSE_PREVIEW", preview)
@@ -70,5 +70,5 @@ def test_check_reports_manifest_and_lock_drift_without_writing(
     assert ":1.0.0=" in lock.read_text()
 
     package.write_text(tool.synchronize(package, package.read_text(), "1.0.1"))
-    lock.write_text("ai.littlepress.foundation:sdk-runtime:1.0.1=runtimeClasspath\n")
+    lock.write_text("ai.littlepress:runtime:1.0.1=runtimeClasspath\n")
     assert tool.main() == 0

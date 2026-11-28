@@ -40,12 +40,14 @@ abstract class SdkLegalResources : DefaultTask() {
     }
 }
 
-val sdkDescriptions = mapOf(
-    "sdk-export" to "Typed LittlePress surface and artifact contracts",
-    "sdk-runtime" to "LittlePress surface state, validation, and streaming runtime",
-    "sdk-renderer-compose" to "LittlePress renderer for Jetpack Compose and Compose Multiplatform",
-    "sdk-aegis-android" to "LittlePress Aegis runtime host for Android WebView",
-    "sdk-images-coil" to "Coil image loader adapter for the LittlePress Compose renderer",
+data class SdkPublication(val artifactId: String, val description: String)
+
+val sdkPublications = mapOf(
+    "sdk-export" to SdkPublication("contracts", "Typed LittlePress surface and artifact contracts"),
+    "sdk-runtime" to SdkPublication("runtime", "LittlePress surface state, validation, and streaming runtime"),
+    "sdk-renderer-compose" to SdkPublication("compose", "LittlePress renderer for Jetpack Compose and Compose Multiplatform"),
+    "sdk-aegis-android" to SdkPublication("aegis", "LittlePress Aegis runtime host for Android WebView"),
+    "sdk-images-coil" to SdkPublication("coil", "Coil image loader adapter for the LittlePress Compose renderer"),
 )
 val sdkVersion = providers.fileContents(layout.projectDirectory.file("../../VERSION")).asText.map(String::trim)
 val centralEnabled = providers.gradleProperty("littlepressMavenCentral").map(String::toBoolean).getOrElse(false)
@@ -62,9 +64,10 @@ if (centralEnabled) {
     }
 }
 
-configure(subprojects.filter { it.name in sdkDescriptions }) {
+configure(subprojects.filter { it.name in sdkPublications }) {
     val sdkName = name
-    group = "ai.littlepress.foundation"
+    val publication = sdkPublications.getValue(sdkName)
+    group = "ai.littlepress"
     version = sdkVersion.get()
     apply(plugin = "com.vanniktech.maven.publish.base")
 
@@ -89,13 +92,14 @@ configure(subprojects.filter { it.name in sdkDescriptions }) {
         }
     }
     extensions.configure<MavenPublishBaseExtension> {
+        coordinates(artifactId = publication.artifactId)
         if (centralEnabled) {
             publishToMavenCentral(automaticRelease = false)
             signAllPublications()
         }
         pom {
-            name.set("LittlePress $sdkName")
-            description.set(sdkDescriptions.getValue(sdkName))
+            name.set("LittlePress ${publication.artifactId}")
+            description.set(publication.description)
             url.set(repositoryUrl)
             licenses {
                 license {

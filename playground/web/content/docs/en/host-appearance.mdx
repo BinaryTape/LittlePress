@@ -172,7 +172,7 @@ A2UI messages never rely on Host themes. Web, Compose, and SwiftUI renderers dra
 - **Host-computed typography**: SDKs compute final CSS pixel sizes (`body`, `title`, `heading`, `caption`) using platform scaling curves (Android converts `sp` to CSS px with WebView `textZoom = 100` to avoid double scaling). `boldText` adds `+300` weight.
 - **Radii, spacing, and control heights**: Exposed as CSS variables (`--lp-radius-control`, `--lp-space-sm`, etc.) and readable by program code via `lp.environment.appearance` for Canvas, SVG, and 3D drawing.
 - **Live updates**: Host appearance changes flow over the `environment` message envelope to update CSS variables and notify the program without restarting QuickJS.
-- **Helpers**: `aegisAppearance(resolved)` on Web, `ResolvedAppearance.aegisAppearanceJson { ... }` on Compose (`AegisAppearance.fromJson()` in `sdk-aegis-android`), and `ResolvedAppearance.aegisAppearanceJSON(cssPx:)` on SwiftUI (`LittlePressAegis`), all verified against the `aegis` field in `ui-foundation/surface/contracts/fixtures/renderer/appearance.json`.
+- **Helpers**: `aegisAppearance(resolved)` on Web, `ResolvedAppearance.aegisAppearanceJson { ... }` on Compose (`AegisAppearance.fromJson()` in `ai.littlepress:aegis`), and `ResolvedAppearance.aegisAppearanceJSON(cssPx:)` on SwiftUI (`LittlePressAegis`), all verified against the `aegis` field in `ui-foundation/surface/contracts/fixtures/renderer/appearance.json`.
 
 See `docs/architecture/surface-pipeline.md` for the wire format.
 

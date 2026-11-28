@@ -9,7 +9,7 @@ Configure `mavenCentral()` for LittlePress and `google()` for Android dependenci
 
 ```kotlin
 dependencies {
-    implementation("ai.littlepress.foundation:sdk-renderer-compose:1.0.0")
+    implementation("ai.littlepress:compose:1.0.0")
 }
 ```
 
@@ -40,18 +40,20 @@ bash scripts/build-widget-sample.sh :demo-app:installDebug
 adb shell am start -n ai.littlepress.demo/.MainActivity
 ```
 
-The demo app requires Android 10 (API 29) or higher. The Widget list includes the "A day in Kyoto" city walk example (rendered via the optional `sdk-aegis-android` WebView container), followed by the bundled presets rendered by the Compose SDK.
+The demo app requires Android 10 (API 29) or higher. The Widget list includes the "A day in Kyoto" city walk example (rendered via the optional `ai.littlepress:aegis` WebView container), followed by the bundled presets rendered by the Compose SDK.
 
 ## Module Layout
 
-- `sdk-export`: Public models, A2UI state machine, widget input and action contracts, and Aegis artifact decoding.
-- `sdk-runtime`: Protocol and manifest validation, data bindings, local calculation evaluator, widget draft state, and fallback handling.
-- `sdk-renderer-compose`: Native Compose renderer shipping all 41 Foundation primitives and all 29 Atlas compositions built in (70 built-in canonical names, covering all 67 Atlas catalog definitions across Web, Compose, and SwiftUI; see [native chart contract](../../docs/architecture/renderer-visual-contract.md#native-charts)). Shared implementation lives in `commonMain`; image decoding and platform hosts live in platform source sets.
-- `sdk-images-coil`: Optional HTTPS image loader adapter backed by Coil 3 (see [Images](#images)).
-- `sdk-aegis-android`: Optional Aegis artifact admission and sandboxed `AegisView` WebView container (API 29+). Standard widget rendering and KMP modules do not depend on it.
-- `demo-app`: Sample host app showcasing widgets, LP-MDX streaming, report pages, Playground generation, and Aegis programs.
+Maven artifacts use the group `ai.littlepress`. The corresponding Gradle project names appear in parentheses.
 
-`sdk-export`, `sdk-runtime`, and `sdk-renderer-compose` are Kotlin Multiplatform modules targeting Android, JVM, iOS ARM64, and iOS Simulator ARM64. They do not depend on `atlas/` modules; component names are generated from the shared catalog. See [architecture overview](../../docs/architecture/overview.md) for boundary rules.
+- `contracts` (Gradle project `sdk-export`) provides public models, the A2UI state machine, widget input and action contracts, and Aegis artifact decoding.
+- `runtime` (Gradle project `sdk-runtime`) handles protocol and manifest validation, data bindings, local calculations, widget draft state, and fallbacks.
+- `compose` (Gradle project `sdk-renderer-compose`) renders all 41 Foundation primitives and 29 Atlas compositions. Its 70 built-in canonical names cover all 67 Atlas catalog definitions across Web, Compose, and SwiftUI. See the [native chart contract](../../docs/architecture/renderer-visual-contract.md#native-charts). Shared rendering code lives in `commonMain`, and image decoding and platform hosts live in platform source sets.
+- `coil` (Gradle project `sdk-images-coil`) adds an optional HTTPS image loader backed by Coil 3. See [Images](#images).
+- `aegis` (Gradle project `sdk-aegis-android`) adds Aegis artifact admission and the sandboxed `AegisView` WebView container on API 29 or higher.
+- The `demo-app` Gradle project is a sample host app for widgets, LP-MDX streaming, report pages, Playground generation, and Aegis programs.
+
+`contracts`, `runtime`, and `compose` publish variants for Android, JVM, iOS ARM64, and iOS Simulator ARM64. They use component names generated from the shared catalog. See [architecture overview](../../docs/architecture/overview.md) for boundary rules.
 
 ## Integrating Widgets
 
@@ -87,7 +89,7 @@ LittlePressReportPage(
 
 ### Action Payload Contract
 
-`WidgetAction` (`sdk-export`) mirrors the Web renderer's `ResolvedAction`:
+`WidgetAction` (the `contracts` artifact) mirrors the Web renderer's `ResolvedAction`:
 
 - `payload`: Only fields bound by `payload_bindings` in the generation request, resolved from current data and user inputs. Pass it directly to `HostBridge` for closed `payload_schema` validation; LittlePress does not inject extra fields.
 - `metadata`: Compile-time action descriptors (`handler`, `risk`, `loadingBehavior`, `invokesModel`, and optional preset `benchmarkId`), kept separate from `payload`.
@@ -150,10 +152,10 @@ When an `Unknown` query completes, the Compose renderer converts the query contr
 
 Pass predecoded `images: Map<String, ImageBitmap>` keyed by full URL, or attach
 a `WidgetImageLoader` through `LittlePressWidgetSurface(imageLoader = loader)`.
-Predecoded images take precedence. The optional `sdk-images-coil` adapter
+Predecoded images take precedence. The optional Coil adapter
 provides `CoilWidgetImageLoader(context)` for HTTP and HTTPS (configurable via
 `allowedSchemes`). Use
-`ai.littlepress.foundation:sdk-images-coil:<version>` at your SDK release
+`ai.littlepress:coil:<version>` at your SDK release
 version, or build the adapter in this workspace. Reuse one loader per
 process so it owns a single disk cache. Its `allowsUrl` policy applies to both
 the initial request and redirects. It downsamples to the target dimensions up
@@ -176,7 +178,7 @@ fun interface LittlePressFileSaver {
 enum class LittlePressSaveResult { Saved, Cancelled } // throw when saving failed
 ```
 
-On Android, `rememberAndroidFileSaver()` (in `sdk-renderer-compose`'s Android target) opens the
+On Android, `rememberAndroidFileSaver()` (from the Android variant of `ai.littlepress:compose`) opens the
 system "Create document" picker (`ActivityResultContracts.CreateDocument`) and writes the bytes
 through `ContentResolver.openOutputStream`; backing out of the picker is `Cancelled`. It needs no
 storage permission. Call it inside an Activity's composition:
@@ -219,7 +221,7 @@ and data model. In `ui-foundation/android`, run `bash scripts/build-preview-sdk.
 to build the JVM SDK for the [Compose preview worker](../../playground/README.md#native-previews)
 and `node scripts/generate-preview-catalog.mjs --check` to check catalog freshness.
 The local Maven repository is `build/preview-maven` under group
-`ai.littlepress.foundation`. See [Verification](#verification) for the test and
+`ai.littlepress`. See [Verification](#verification) for the test and
 multiplatform compile commands.
 
 ### Status tones and motion
@@ -236,7 +238,9 @@ To embed a widget in an Android View, use
 `ComposeView(context).apply { setContent { LittlePressWidgetSurface(bundleJson = bundleJson) } }`.
 See the demo app's `MainActivity.kt` for a complete Host.
 
-## Optional Aegis Admission and Container (`sdk-aegis-android`)
+## Optional Aegis Admission and Container
+
+Add `ai.littlepress:aegis` at the same version as `compose` to host Aegis on Android.
 
 Build the optional Aegis module to the local preview repository:
 

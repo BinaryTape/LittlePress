@@ -42,9 +42,9 @@ ARCHIVE_VERSION = re.compile(
 NPM_DEPENDENCY = re.compile(rf'("@littlepress/[^"]+": "(?:workspace:)?){VERSION}(")')
 PYTHON_DEPENDENCY = re.compile(rf'("littlepress-[\w-]+==){VERSION}(")')
 COMPOSE_ARTIFACT_VERSION = re.compile(
-    r'(ai\.littlepress\.foundation:sdk-renderer-compose-jvm:)[^"]+(")'
+    r'(ai\.littlepress:compose-jvm:)[^"]+(")'
 )
-COMPOSE_LOCK_VERSION = re.compile(r"^ai\.littlepress\.foundation:[^:]+:([^=]+)=", re.MULTILINE)
+COMPOSE_LOCK_VERSION = re.compile(r"^ai\.littlepress:[^:]+:([^=]+)=", re.MULTILINE)
 REFERENCE_TYPES = {".md", ".mdx", ".py", ".sh", ".yaml"}
 PLAYGROUND = ROOT / "playground/web"
 COMPOSE_PREVIEW = ROOT / "playground/compose-preview"
@@ -149,7 +149,7 @@ def refresh_locks(paths: list[Path], version: str) -> None:
     run(
         COMPOSE_PREVIEW / "gradlew", "-p", COMPOSE_PREVIEW,
         f"-PfoundationRepository={ANDROID / 'build/preview-maven'}",
-        "test", "installDist", "--update-locks", "ai.littlepress.foundation:*", "--no-daemon",
+        "test", "installDist", "--update-locks", "ai.littlepress:*", "--no-daemon",
     )
 
 

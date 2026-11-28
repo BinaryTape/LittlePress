@@ -11,7 +11,7 @@ dependencyResolutionManagement {
         require(file(foundation).isAbsolute && file(foundation).isDirectory) { "foundationRepository must be an existing absolute directory" }
         exclusiveContent {
             forRepository { maven { name = "Foundation"; url = uri(foundation) } }
-            filter { includeGroup("ai.littlepress.foundation") }
+            filter { includeGroup("ai.littlepress") }
         }
         google()
         mavenCentral()

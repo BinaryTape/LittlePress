@@ -68,7 +68,7 @@ Python validates the same description using `from littlepress_foundation.contrac
 
 ## Android admission [#android]
 
-To use Aegis on Android, add `ai.littlepress.foundation:sdk-aegis-android:<version>` at the release version of the SDK you built. It requires Android 10 (API 29) or later and uses the `sdk-export` contract types. Ordinary Compose Widgets can run with the renderer alone. Use `AegisArtifactDecoder` in `sdk-export` to read the artifact description before authorizing the program or reading its source.
+To use Aegis on Android, add `ai.littlepress:aegis:<version>` at the release version of the SDK you built. It requires Android 10 (API 29) or later and uses the `contracts` artifact. Ordinary Compose Widgets can run with the renderer alone. Use `AegisArtifactDecoder` from `contracts` to read the artifact description before authorizing the program or reading its source.
 
 The example uses raw `receivedJsonBytes`, a trusted `AegisPolicy` named `aegisPolicy`, and your authenticated `hostAssets` reader. The reader returns `CompletionStage<ByteArray>` and must enforce the byte cap while reading.
 
