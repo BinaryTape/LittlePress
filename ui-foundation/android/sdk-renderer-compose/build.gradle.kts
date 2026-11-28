@@ -55,12 +55,6 @@ kotlin {
     }
 }
 
-group = "ai.littlepress.foundation"
-version = "1.0.0"
-publishing.repositories.maven {
-    name = "Preview"
-    url = rootProject.layout.buildDirectory.dir("preview-maven").get().asFile.toURI()
-}
 
 // AtlasContractTest compares the built-in registry with the catalog's `platforms`. Declaring the
 // files as inputs keeps Gradle from skipping the test when only the catalog changed.

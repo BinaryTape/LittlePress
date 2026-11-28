@@ -68,10 +68,10 @@ def synchronize(path: Path, text: str, version: str) -> str:
     elif path.name == "pyproject.toml" and "project" in tomllib.loads(text):
         text = replace_version(text, TOML_VERSION, version, path)
         text = PYTHON_DEPENDENCY.sub(lambda match: match[1] + version + match[2], text)
-    elif (
-        path.name == "build.gradle.kts" and relative.startswith("ui-foundation/android/")
-        and len(path.relative_to(ROOT).parts) == 4
-    ) or relative == "playground/compose-preview/build.gradle.kts":
+    elif relative in {
+        "ui-foundation/android/demo-app/build.gradle.kts",
+        "playground/compose-preview/build.gradle.kts",
+    }:
         text = replace_version(text, GRADLE_VERSION, version, path)
         if relative == "playground/compose-preview/build.gradle.kts":
             text = replace_version(text, COMPOSE_ARTIFACT_VERSION, version, path)

@@ -1,7 +1,14 @@
 {
   "name": "@littlepress/harness-integrations",
   "version": "1.0.0",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BinaryTape/LittlePress.git",
+    "directory": "integrations/typescript"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "license": "Apache-2.0",
   "homepage": "https://littlepress.ai",
   "type": "module",

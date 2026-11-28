@@ -1,7 +1,14 @@
 {
   "name": "@littlepress/ui-foundation-contracts",
   "version": "1.0.0",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BinaryTape/LittlePress.git",
+    "directory": "ui-foundation/surface/typescript/packages/contracts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "sideEffects": false,
   "license": "Apache-2.0",
   "homepage": "https://littlepress.ai",

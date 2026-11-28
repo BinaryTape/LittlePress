@@ -304,7 +304,7 @@ packages:
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@littlepress/renderer-web@file:../build/packages/littlepress-renderer-web-1.0.0.tgz':
-    resolution: {integrity: sha512-/Na9FOBX4yMaC/Q1DwD4rOThKWXPG1cVaIyLgg1EMiZDR5RzJjW1ecLt3DO6QOEzlUEEM+oRLN+nCbxXjaU1Kw==, tarball: file:../build/packages/littlepress-renderer-web-1.0.0.tgz}
+    resolution: {integrity: sha512-lcAOK8hYfHUN+uUaj6N+E0O5KdWkEs7smwJChm36YYw01G1nHu1wLVkVw7c3wz4/cXeeGacdrVUa+weZDMdvdw==, tarball: file:../build/packages/littlepress-renderer-web-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^18.3.1 || ^19.0.0

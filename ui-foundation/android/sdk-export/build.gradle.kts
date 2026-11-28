@@ -43,10 +43,3 @@ kotlin {
         }
     }
 }
-
-group = "ai.littlepress.foundation"
-version = "1.0.0"
-publishing.repositories.maven {
-    name = "Preview"
-    url = rootProject.layout.buildDirectory.dir("preview-maven").get().asFile.toURI()
-}

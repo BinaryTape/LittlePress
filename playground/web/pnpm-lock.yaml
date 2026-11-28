@@ -400,13 +400,13 @@ packages:
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@littlepress/renderer-web@file:../../build/packages/littlepress-renderer-web-1.0.0.tgz':
-    resolution: {integrity: sha512-/Na9FOBX4yMaC/Q1DwD4rOThKWXPG1cVaIyLgg1EMiZDR5RzJjW1ecLt3DO6QOEzlUEEM+oRLN+nCbxXjaU1Kw==, tarball: file:../../build/packages/littlepress-renderer-web-1.0.0.tgz}
+    resolution: {integrity: sha512-lcAOK8hYfHUN+uUaj6N+E0O5KdWkEs7smwJChm36YYw01G1nHu1wLVkVw7c3wz4/cXeeGacdrVUa+weZDMdvdw==, tarball: file:../../build/packages/littlepress-renderer-web-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^18.3.1 || ^19.0.0
 
   '@littlepress/ui-foundation-aegis@file:../../build/packages/littlepress-ui-foundation-aegis-1.0.0.tgz':
-    resolution: {integrity: sha512-6q5wZ02gjjClFv2XTmw2mBaOqdYlnZah/uPjZ5kd9nPydu5vkWvDFP9VJ7yGLMl97mvqvR5L7TNXZ6ntKcoBxQ==, tarball: file:../../build/packages/littlepress-ui-foundation-aegis-1.0.0.tgz}
+    resolution: {integrity: sha512-u87X6Swbxht1lTNQISaAUCSM1vCBCz8/heXhZwwqfkGU3HYwHCHPzeM8+t9s7o91wGNurYLyvZrigwDLIb/eLw==, tarball: file:../../build/packages/littlepress-ui-foundation-aegis-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^18.3.1 || ^19.0.0
@@ -415,7 +415,7 @@ packages:
         optional: true
 
   '@littlepress/ui-foundation-contracts@file:../../build/packages/littlepress-ui-foundation-contracts-1.0.0.tgz':
-    resolution: {integrity: sha512-DTOojD7FggTEeMY+Jb4lNXyBG1ZcP7/kRXQ++s6Fy+UHgdBLyJ3h4h9JV73f7rgKw3vjcdzNuV+hYgF0IUka8w==, tarball: file:../../build/packages/littlepress-ui-foundation-contracts-1.0.0.tgz}
+    resolution: {integrity: sha512-G+BeqXoFz16cQRSCN4GuU5efi6uGgup2RM+1gEZB4xpXi7sR0asiFeluRVi9Dejeisbmd47kEc3bgaDz9qbLLw==, tarball: file:../../build/packages/littlepress-ui-foundation-contracts-1.0.0.tgz}
     version: 1.0.0
 
   '@mdx-js/mdx@3.1.1':

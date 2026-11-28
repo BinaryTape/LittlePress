@@ -35,6 +35,16 @@ def test_synchronize_updates_release_and_own_dependency_versions() -> None:
     }
 
 
+def test_android_sdk_versions_are_supplied_by_gradle() -> None:
+    sdk = tool.ROOT / "ui-foundation/android/sdk-runtime/build.gradle.kts"
+    app = tool.ROOT / "ui-foundation/android/demo-app/build.gradle.kts"
+    sdk_manifest = "plugins { `maven-publish` }\n"
+    app_manifest = '        versionName = "1.0.0"\n'
+
+    assert tool.synchronize(sdk, sdk_manifest, "1.0.1") == sdk_manifest
+    assert tool.synchronize(app, app_manifest, "1.0.1") == '        versionName = "1.0.1"\n'
+
+
 def test_check_reports_manifest_and_lock_drift_without_writing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
 ) -> None:

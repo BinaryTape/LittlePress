@@ -13,6 +13,12 @@ bash scripts/build-widget-sample.sh
 
 The script verifies bundled presets, publishes the SDK modules to the local Maven repository (`build/preview-maven`), and builds `demo-app/build/outputs/apk/debug/demo-app-debug.apk`. Publish tasks write only to `build/preview-maven` and never upload to a remote registry.
 
+To verify every SDK publication locally, run `./gradlew publishAllPublicationsToPreviewRepository`
+from this directory on macOS with the Android SDK configured. The local repository
+contains the Android, JVM, and iOS variants, their sources and documentation
+archives, and their consumer dependency metadata. Its version comes from
+[`VERSION`](../../VERSION).
+
 Install and launch on a connected emulator or device:
 
 ```bash

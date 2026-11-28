@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "littlepress-harness-integrations"
 version = "1.0.0"
 description = "Cloud clients and Host bridges for LittlePress Harness integrations"
+readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
@@ -27,6 +28,7 @@ langchain = [
 
 [project.urls]
 Homepage = "https://littlepress.ai"
+Repository = "https://github.com/BinaryTape/LittlePress"
 
 [dependency-groups]
 dev = [

@@ -1,7 +1,14 @@
 {
   "name": "@littlepress/ui-foundation-aegis",
   "version": "1.0.0",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BinaryTape/LittlePress.git",
+    "directory": "ui-foundation/aegis/runtime"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "license": "Apache-2.0",
   "files": ["dist", "assets", "LICENSE", "NOTICE", "licenses"],

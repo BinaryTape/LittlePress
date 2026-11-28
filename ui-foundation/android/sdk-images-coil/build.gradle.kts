@@ -10,7 +10,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    publishing { singleVariant("release") }
+    publishing { singleVariant("release") { withSourcesJar() } }
 }
 dependencies {
     api(project(":sdk-renderer-compose"))
@@ -20,14 +20,8 @@ dependencies {
     implementation(libs.coilNetworkOkhttp)
     implementation(libs.cmpUi)
 }
-group = "ai.littlepress.foundation"
-version = "1.0.0"
 afterEvaluate {
     publishing {
         publications { create<MavenPublication>("release") { from(components["release"]) } }
-        repositories.maven {
-            name = "Preview"
-            url = rootProject.layout.buildDirectory.dir("preview-maven").get().asFile.toURI()
-        }
     }
 }
