@@ -161,12 +161,12 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ needs.validate.outputs.source-sha }}
           persist-credentials: false
       - uses: ./.github/actions/sdk-release-artifact
         with:
           artifact-id: ${{ inputs.artifact_id }}
           run-id: ${{ needs.validate.outputs.rehearsal-run }}
+          source-sha: ${{ needs.validate.outputs.source-sha }}
           token: ${{ github.token }}
       - name: Stage signed archives in Central Portal
         env:
@@ -190,12 +190,12 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ needs.validate.outputs.source-sha }}
           persist-credentials: false
       - uses: ./.github/actions/sdk-release-artifact
         with:
           artifact-id: ${{ inputs.artifact_id }}
           run-id: ${{ needs.validate.outputs.rehearsal-run }}
+          source-sha: ${{ needs.validate.outputs.source-sha }}
           token: ${{ github.token }}
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
@@ -229,12 +229,12 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ needs.validate.outputs.source-sha }}
           persist-credentials: false
       - uses: ./.github/actions/sdk-release-artifact
         with:
           artifact-id: ${{ inputs.artifact_id }}
           run-id: ${{ needs.validate.outputs.rehearsal-run }}
+          source-sha: ${{ needs.validate.outputs.source-sha }}
           token: ${{ github.token }}
       - name: Select files that still need uploading
         id: files
@@ -264,12 +264,12 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ needs.validate.outputs.source-sha }}
           persist-credentials: false
       - uses: ./.github/actions/sdk-release-artifact
         with:
           artifact-id: ${{ inputs.artifact_id }}
           run-id: ${{ needs.validate.outputs.rehearsal-run }}
+          source-sha: ${{ needs.validate.outputs.source-sha }}
           token: ${{ github.token }}
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
@@ -317,12 +317,12 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ needs.validate.outputs.source-sha }}
           persist-credentials: false
       - uses: ./.github/actions/sdk-release-artifact
         with:
           artifact-id: ${{ inputs.artifact_id }}
           run-id: ${{ needs.validate.outputs.rehearsal-run }}
+          source-sha: ${{ needs.validate.outputs.source-sha }}
           token: ${{ github.token }}
       - name: Draft the GitHub release for the approved tag
         env:

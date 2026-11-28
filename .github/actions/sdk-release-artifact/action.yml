@@ -1,11 +1,14 @@
 name: Download the approved SDK release artifact
-description: Download a release rehearsal artifact and verify its commit and file digests.
+description: Download and verify the approved release files and check out their source.
 inputs:
   artifact-id:
     description: Artifact ID reported by the rehearsal
     required: true
   run-id:
     description: Successful rehearsal run ID
+    required: true
+  source-sha:
+    description: Commit validated for the approved rehearsal artifact
     required: true
   token:
     description: Token with read access to workflow artifacts
@@ -19,10 +22,17 @@ runs:
         run-id: ${{ inputs.run-id }}
         github-token: ${{ inputs.token }}
         path: ${{ runner.temp }}/sdk-release
+        merge-multiple: true
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        ref: ${{ inputs.source-sha }}
+        persist-credentials: false
     - name: Verify staged release files
       shell: bash
+      env:
+        SOURCE_SHA: ${{ inputs.source-sha }}
       run: |
-        source_sha="$(git rev-parse HEAD)"
-        cd "$RUNNER_TEMP/sdk-release"
-        test "$(cat REVISION)" = "$source_sha"
+        test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+        cd "$RUNNER_TEMP/sdk-release" || exit 1
+        test "$(cat REVISION)" = "$SOURCE_SHA"
         sha256sum --check --strict SHA256SUMS
