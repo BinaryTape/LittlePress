@@ -125,11 +125,17 @@ function build(element, ctx) {
   if (tag === 'lp-flock3d') return createFlock(element, ctx.shared, () => ctx.tier.birds);
   if (tag === 'lp-shaft3d') return createShaft(element, ctx.shared);
   if (tag === 'lp-light') {
-    const kind = get('kind') ?? 'ambient', color = colour(get('color'), '#ffffff'), intensity = clamp(number(get('intensity'), 1), 0, 20);
-    if (kind === 'directional') return new DirectionalLight(color, intensity);
-    if (kind === 'point') return new PointLight(color, intensity, 0, 0);
-    if (kind === 'hemisphere') return new HemisphereLight(color, colour(get('ground-color'), '#44403c'), intensity);
-    return new AmbientLight(color, intensity);
+    const kind = get('kind') ?? 'ambient';
+    const light = kind === 'directional' ? new DirectionalLight() : kind === 'point' ? new PointLight('#ffffff', 1, 0, 0) : kind === 'hemisphere' ? new HemisphereLight() : new AmbientLight();
+    // A light of the same kind is changed where it is: a new one would cast into a new shadow map.
+    light.userData.kind = kind;
+    light.userData.update = node => {
+      light.color.copy(colour(node.getAttribute('color'), '#ffffff'));
+      light.groundColor?.copy(colour(node.getAttribute('ground-color'), '#44403c'));
+      light.intensity = clamp(number(node.getAttribute('intensity'), 1), 0, 20);
+    };
+    light.userData.update(element);
+    return light;
   }
   if (tag === 'lp-mesh') {
     const kind = get('geometry') ?? 'box', args = numbers(get('args')).slice(0, 8).map(value => (Number.isFinite(value) ? value : undefined));
@@ -334,7 +340,8 @@ function mount(element, options = {}) {
         if (child.localName === 'lp-label3d') { seen.add(child); labels.set(child, parent); continue; }
         const key = signature(child);
         let entry = entries.get(child);
-        if (entry && entry.key !== key && SCENE_LIVE.has(child.localName)) { entry.object.userData.update(child); entry.key = key; }
+        const live = SCENE_LIVE.has(child.localName) || child.localName === 'lp-light' && entry?.object.userData.kind === (child.getAttribute('kind') ?? 'ambient');
+        if (entry && entry.key !== key && live) { entry.object.userData.update(child); entry.key = key; }
         const fresh = !entry || entry.key !== key;
         // The operation check already holds the whole program to this budget; a scene never
         // builds past it, and counts each node once per build, not once per frame.
@@ -369,7 +376,8 @@ function mount(element, options = {}) {
     }
     const nextCaster = shadows ? (lights === 0 ? sun : [...entries.values()].map(entry => entry.object).find(object => object.isDirectionalLight && object.visible) ?? null) : null;
     if (nextCaster !== caster) {
-      if (caster) caster.castShadow = false;
+      // A light that stops casting gives its shadow map back.
+      if (caster) { caster.castShadow = false; caster.shadow.dispose(); caster.shadow.map = null; }
       caster = nextCaster;
       if (caster) { caster.castShadow = true; const size = tier.name === 'low' ? 1024 : 2048; caster.shadow.mapSize.set(size, size); caster.shadow.bias = -0.0004; caster.shadow.normalBias = 0.04; }
     }

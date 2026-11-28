@@ -49,6 +49,16 @@ const programs = {
   const boxes = Array.from({ length: 520 }, (_, index) => React.createElement(Box, { key: index, size: 0.25, position: [(index % 26) * 0.4 - 5, Math.floor(index / 26) * 0.4 - 4, 0], onClick: () => lp.report('box', { index }) }));
   return React.createElement(Scene3D, { height: 360, orbit: false, camera: { position: [0, 0, 16], target: [0, 0, 0] } }, boxes);
 }`),
+  // A sun that changes colour and strength every 150 ms under `shadows`, which end at step 30.
+  'sun.js': mount(`function App() {
+  const [step, setStep] = useState(0);
+  useEffect(() => { const timer = setInterval(() => setStep(value => value + 1), 150); return () => clearInterval(timer); }, []);
+  return React.createElement('div', null, React.createElement('p', null, String(step)),
+    React.createElement(Scene3D, { height: 240, orbit: false, shadows: step < 30, camera: { position: [4, 5, 6], target: [0, 0, 0] } },
+      React.createElement(DirectionalLight, { intensity: 1.5 + (step % 4) * 0.3, color: step % 2 ? '#fff1d6' : '#ffffff', position: [-4, 8, 4] }),
+      React.createElement(Plane, { size: [12, 12], rotation: [-Math.PI / 2, 0, 0], color: '#88aa66' }),
+      React.createElement(Box, { position: [0, 0.5, 0], color: '#cc5544' })));
+}`),
   // Flat ground seen from 10 units away, which says where it was clicked.
   'ground.js': mount(`function App() {
   const [point, setPoint] = useState(null);
@@ -249,6 +259,25 @@ try {
     return { mean };
   });
 
+  await check('a light that changes colour and strength keeps its shadow map, and gives it back when shadows end', async () => {
+    const { page, frame, errors } = await open(withWebgl, 'intact', 'sun.js');
+    await until(() => sceneState(frame), value => value.canvases === 1);
+    const step = async () => Number(await said(frame));
+    // Two steps on, the first frames are drawn and the shadow map exists: count from there.
+    const from = await step();
+    await until(step, value => value >= from + 2);
+    await countGl(frame, [['createFramebuffer', 'made'], ['deleteFramebuffer', 'freed']]);
+    await until(step, value => value >= from + 10);
+    const lit = await frame.evaluate(() => ({ ...globalThis.__gl }));
+    assert.ok(await step() < 28, 'the shadows are still on when the count is read');
+    const after = await until(() => frame.evaluate(() => ({ step: Number(document.querySelector('p').textContent), ...globalThis.__gl })), value => value.step >= 33);
+    assert.deepEqual(lit, { made: 0, freed: 0 }, 'eight changes of the light allocate nothing');
+    assert.deepEqual({ made: after.made, freed: after.freed }, { made: 0, freed: 1 }, 'the shadow map is freed once the scene has no shadows');
+    assert.deepEqual(errors, []);
+    await page.close();
+    return { lit, after };
+  });
+
   await check('a click on a mesh tells the program where in the scene it landed', async () => {
     const { page, frame, errors } = await open(withWebgl, 'intact', 'ground.js');
     await until(() => sceneState(frame), value => value.canvases === 1);
@@ -302,7 +331,7 @@ try {
   server.close();
 }
 
-result.valid = result.checks.length === 10 && result.checks.every(entry => entry.pass);
+result.valid = result.checks.length === 11 && result.checks.every(entry => entry.pass);
 fs.writeFileSync(path.join(out, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
 for (const entry of result.checks) console.log(`${entry.pass ? 'pass' : 'FAIL'}  ${entry.name}${entry.pass ? '' : `\n${entry.error}`}`);
 console.log(`${result.checks.filter(entry => entry.pass).length}/${result.checks.length} checks passed; evidence in ${out}`);

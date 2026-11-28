@@ -400,7 +400,7 @@ packages:
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@littlepress/aegis@file:../../build/packages/littlepress-aegis-1.0.0.tgz':
-    resolution: {integrity: sha512-60Kjg6lb+xjjneQoSLmsoLn3aVBPu6dmGcRR8eecplmkpQM6DWNkXK2+a//cRd8sEW7yJcfwcnGlbqwIGpdysQ==, tarball: file:../../build/packages/littlepress-aegis-1.0.0.tgz}
+    resolution: {integrity: sha512-KPMXd30uY3QSBoJ9rFbwriNCYDd8+RnvU7kyO+dRsk9dDgOF3o9NCqAQIE5Bmz4CyyMThvJyi5f1r0qDf/mcOA==, tarball: file:../../build/packages/littlepress-aegis-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^18.3.1 || ^19.0.0

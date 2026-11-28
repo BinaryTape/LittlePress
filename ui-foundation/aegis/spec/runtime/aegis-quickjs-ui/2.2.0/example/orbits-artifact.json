@@ -6,7 +6,7 @@
   "runtime": {
     "id": "aegis-quickjs-ui",
     "version": "2.2.0",
-    "manifest_sha256": "24a2703290ff95f85a5234063481dca0e14bf424e2dacb4e68259251264e5e87"
+    "manifest_sha256": "a401215ac8a6c9b4a4ab5db8f06da4b9120c416f46aec15b31f8653b8256122d"
   },
   "source": {
     "asset_key": "orbits.js",
