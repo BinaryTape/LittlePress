@@ -65,10 +65,15 @@ final class AegisUiExamplesUITests: XCTestCase {
         app.buttons["aegis-ui-example-picker"].tap()
         app.buttons["Seed hill"].tap()
         XCTAssertFalse(app.webViews.staticTexts["Monthly budget"].waitForExistence(timeout: 3))
+        let hint = app.webViews.staticTexts["Tap the grass to walk"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 25))
         sleep(4)
         keep(app.screenshot(), named: "ios-screen-seed-hill")
         let web = app.webViews.firstMatch
         web.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.75)).tap()
+        // The scene tells the program where on the hill the tap landed; the program then walks
+        // there and takes its hint away. A tap that never reached the program leaves the hint.
+        XCTAssertTrue(hint.waitForNonExistence(timeout: 10))
         sleep(2)
         keep(app.screenshot(), named: "ios-screen-seed-hill-after-tap")
     }

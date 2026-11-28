@@ -101,7 +101,7 @@ const Counter = ({ grown, label }) => (
   </div>
 );
 const Hint = ({ show, text }) => (
-  <div style={{ position: 'absolute', left: 0, right: 0, bottom: 14, display: 'flex', justifyContent: 'center', pointerEvents: 'none', opacity: show ? 1 : 0, transform: show ? 'translateY(0)' : 'translateY(8px)', transition: 'opacity 0.6s ease, transform 0.6s ease' }}>
+  <div aria-hidden={show ? 'false' : 'true'} style={{ position: 'absolute', left: 0, right: 0, bottom: 14, display: 'flex', justifyContent: 'center', pointerEvents: 'none', opacity: show ? 1 : 0, transform: show ? 'translateY(0)' : 'translateY(8px)', transition: 'opacity 0.6s ease, transform 0.6s ease' }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 15px 8px 11px', borderRadius: 999, background: 'rgba(24, 48, 60, 0.62)', color: '#fffdf4', fontSize: 14, fontWeight: 600 }}>
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#fffdf4" /><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255, 253, 244, 0.6)" stroke-width="2" /></svg>
       {text}
