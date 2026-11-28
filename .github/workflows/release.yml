@@ -1,0 +1,311 @@
+name: Release client SDKs
+
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Rehearse, publish approved files, verify registries, or draft a release for an existing tag
+        type: choice
+        options: [rehearse, publish, verify, finalize]
+        required: true
+      version:
+        description: Version in VERSION at the selected main commit
+        type: string
+        required: true
+      artifact_id:
+        description: Approved rehearsal artifact ID for publish, verify, and finalize
+        type: string
+      registry:
+        description: Registry to upload in the publish stage
+        type: choice
+        options: [all, maven, npm, pypi]
+        default: all
+      npm_bootstrap:
+        description: Verify first-time manual npm publication before enabling trusted publishing
+        type: boolean
+        default: true
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: sdk-release-${{ inputs.version }}
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  validate:
+    if: github.repository == 'BinaryTape/LittlePress' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      rehearsal-run: ${{ steps.check.outputs.rehearsal-run }}
+      source-sha: ${{ steps.check.outputs.source-sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check version and artifact provenance
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE: ${{ inputs.stage }}
+          ARTIFACT_ID: ${{ inputs.artifact_id }}
+        run: |
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          if [[ "$STAGE" == rehearse ]]; then
+            test "$VERSION" = "$(cat VERSION)"
+            exit 0
+          fi
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          artifact="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID")"
+          run_id="$(jq -er '
+            select((.name | startswith("sdk-release-")) and .expired == false) | .workflow_run.id
+          ' <<< "$artifact")"
+          source_sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" | jq -er '
+            select(.head_branch == "main" and .event == "workflow_dispatch" and
+            .conclusion == "success" and .path == ".github/workflows/release.yml") | .head_sha
+          ')"
+          [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$source_sha" "$GITHUB_SHA"
+          test "$VERSION" = "$(git show "$source_sha:VERSION")"
+          echo "rehearsal-run=$run_id" >> "$GITHUB_OUTPUT"
+          echo "source-sha=$source_sha" >> "$GITHUB_OUTPUT"
+
+  checks:
+    if: inputs.stage == 'rehearse'
+    needs: validate
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/checks.yml
+
+  rehearse:
+    name: Prepare and approve SDK release files
+    needs: [validate, checks]
+    runs-on: macos-latest
+    environment: release
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24"
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.10.10"
+      - uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Prepare toolchains
+        run: |
+          uv python install
+          source ui-foundation/android/scripts/require-sdk.sh
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36'
+          fi
+      - name: Build and sign the local Maven repository
+        working-directory: ui-foundation/android
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          source scripts/require-sdk.sh
+          ./gradlew -PlittlepressMavenCentral=true publishAllPublicationsToPreviewRepository --no-daemon
+      - name: Prepare the release files
+        run: ./scripts/release/prepare-sdk-release.sh "$RUNNER_TEMP/sdk-release"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: artifact
+        with:
+          name: sdk-release-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/sdk-release/REVISION
+            ${{ runner.temp }}/sdk-release/SHA256SUMS
+            ${{ runner.temp }}/sdk-release/maven.zip
+            ${{ runner.temp }}/sdk-release/npm/
+            ${{ runner.temp }}/sdk-release/pypi/
+      - name: Record the artifact to use for publication
+        env:
+          ARTIFACT_ID: ${{ steps.artifact.outputs.artifact-id }}
+          ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
+        run: |
+          {
+            printf 'Rehearsed %s at %s.\n' "$VERSION" "$GITHUB_SHA"
+            echo "[Download release artifact $ARTIFACT_ID]($ARTIFACT_URL)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish-maven:
+    if: inputs.stage == 'publish' && (inputs.registry == 'all' || inputs.registry == 'maven')
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ needs.validate.outputs.source-sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/sdk-release-artifact
+        with:
+          artifact-id: ${{ inputs.artifact_id }}
+          run-id: ${{ needs.validate.outputs.rehearsal-run }}
+          token: ${{ github.token }}
+      - name: Stage signed archives in Central Portal
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: |
+          set -o pipefail
+          python3 scripts/release/package-registry.py maven "$RUNNER_TEMP/sdk-release/maven.zip" "$VERSION" \
+            --output "$RUNNER_TEMP/central-pending.zip" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  publish-npm:
+    if: inputs.stage == 'publish' && (inputs.registry == 'all' || inputs.registry == 'npm')
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ needs.validate.outputs.source-sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/sdk-release-artifact
+        with:
+          artifact-id: ${{ inputs.artifact_id }}
+          run-id: ${{ needs.validate.outputs.rehearsal-run }}
+          token: ${{ github.token }}
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Verify bootstrap or publish through npm trusted publishing
+        env:
+          NPM_BOOTSTRAP: ${{ inputs.npm_bootstrap }}
+        run: |
+          archive_dir="$RUNNER_TEMP/sdk-release/npm"
+          if [[ "$NPM_BOOTSTRAP" == true ]]; then
+            python3 scripts/release/package-registry.py npm "$archive_dir" "$VERSION" --require-published
+          else
+            python3 scripts/release/package-registry.py npm "$archive_dir" "$VERSION" > "$RUNNER_TEMP/npm-missing"
+            while IFS= read -r archive; do
+              npm publish "$archive" --access public
+            done < "$RUNNER_TEMP/npm-missing"
+          fi
+
+  publish-pypi:
+    if: inputs.stage == 'publish' && (inputs.registry == 'all' || inputs.registry == 'pypi')
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ needs.validate.outputs.source-sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/sdk-release-artifact
+        with:
+          artifact-id: ${{ inputs.artifact_id }}
+          run-id: ${{ needs.validate.outputs.rehearsal-run }}
+          token: ${{ github.token }}
+      - name: Select files that still need uploading
+        id: files
+        run: |
+          python3 scripts/release/package-registry.py pypi "$RUNNER_TEMP/sdk-release/pypi" "$VERSION" \
+            --output build/pypi-upload
+          if [[ -d build/pypi-upload/littlepress-ui-foundation ]]; then
+            echo "foundation=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [[ -d build/pypi-upload/littlepress-harness-integrations ]]; then
+            echo "integrations=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
+        if: steps.files.outputs.foundation == 'true'
+        with:
+          packages-dir: build/pypi-upload/littlepress-ui-foundation
+      - uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
+        if: steps.files.outputs.integrations == 'true'
+        with:
+          packages-dir: build/pypi-upload/littlepress-harness-integrations
+
+  verify:
+    if: inputs.stage == 'verify' || inputs.stage == 'finalize'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ needs.validate.outputs.source-sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/sdk-release-artifact
+        with:
+          artifact-id: ${{ inputs.artifact_id }}
+          run-id: ${{ needs.validate.outputs.rehearsal-run }}
+          token: ${{ github.token }}
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24"
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.10.10"
+      - name: Compare registry files and install the public SDKs
+        run: |
+          release="$RUNNER_TEMP/sdk-release"
+          python3 scripts/release/package-registry.py maven "$release/maven.zip" "$VERSION" --require-published
+          python3 scripts/release/package-registry.py npm "$release/npm" "$VERSION" --require-published
+          python3 scripts/release/package-registry.py pypi "$release/pypi" "$VERSION" --require-published
+          npm install --prefix "$RUNNER_TEMP/npm-consumer" --ignore-scripts --no-audit --no-fund \
+            "@littlepress/ui-foundation-contracts@$VERSION" "@littlepress/ui-foundation-aegis@$VERSION" \
+            "@littlepress/renderer-web@$VERSION" "@littlepress/harness-integrations@$VERSION"
+          uv run --no-project --isolated --python 3.13 \
+            --with "littlepress-ui-foundation==$VERSION" --with "littlepress-harness-integrations==$VERSION" \
+            python -c 'import littlepress_foundation, littlepress_integrations'
+          printf 'Verified public SDKs at %s for tag %s.\n' "$(git rev-parse HEAD)" "$VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+  finalize:
+    if: inputs.stage == 'finalize'
+    needs: [validate, verify]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ needs.validate.outputs.source-sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/sdk-release-artifact
+        with:
+          artifact-id: ${{ inputs.artifact_id }}
+          run-id: ${{ needs.validate.outputs.rehearsal-run }}
+          token: ${{ github.token }}
+      - name: Draft the GitHub release for the approved tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tagged="$(git ls-remote origin "refs/tags/$VERSION" "refs/tags/$VERSION^{}" | tail -n 1 | cut -f 1)"
+          test "$tagged" = "$(git rev-parse HEAD)"
+          release="$RUNNER_TEMP/sdk-release"
+          gh release create "$VERSION" --verify-tag --draft --generate-notes \
+            "$release/SHA256SUMS" "$release/REVISION" "$release/maven.zip" "$release/npm/"*.tgz "$release/pypi/"*/*

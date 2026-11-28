@@ -21,7 +21,14 @@ Except in `answer_node`, which calls the chat model you pass it, the package doe
 
 ## Install [#install]
 
-Install the two wheel files built from this repository (also included in the self-hosted server bundle): `littlepress-ui-foundation` and `littlepress-harness-integrations` with the `langchain` extra:
+For a published SDK version, install the Python integration with its
+`langchain` extra:
+
+```bash
+pip install "littlepress-harness-integrations[langchain]==1.0.0"
+```
+
+Use the matching wheels for a local or offline installation:
 
 ```bash title="Terminal"
 pip install ./littlepress_ui_foundation-1.0.0-py3-none-any.whl "./littlepress_harness_integrations-1.0.0-py3-none-any.whl[langchain]"

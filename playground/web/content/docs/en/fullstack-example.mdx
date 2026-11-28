@@ -25,7 +25,11 @@ Before starting the servers, note how the four core flows work across the fronte
 
 ## Start the Python BFF & React frontend [#start]
 
-After completing [Step 1: Deploy the Service & Install Packages](./self-hosted-setup.mdx#server-install) and exporting `/secure/path/littlepress.token`, follow the commands in `examples/web-python-service/README.md` to install dependencies and start the BFF and frontend dev server. The commands below default to `LITTLEPRESS_GENERATION_ENGINE=offline` so you can verify the full loop before configuring live model keys:
+After completing [Step 1: Deploy the Service & Install Packages](./self-hosted-setup.mdx#server-install) and exporting `/secure/path/littlepress.token`, follow the commands in `examples/web-python-service/README.md` to install dependencies and start the BFF and frontend dev server. The commands default to `LITTLEPRESS_GENERATION_ENGINE=offline` so you can verify the full loop before configuring live model keys.
+
+The bundled example pins the SDK archives that ship with the server. For
+your own frontend and backend projects, see the
+[client package instructions](./self-hosted-setup.mdx#client-packages).
 
 ```bash title="Terminal"
 BUNDLE_DIR=/path/to/littlepress-server-<version>-linux-amd64

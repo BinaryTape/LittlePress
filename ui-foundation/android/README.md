@@ -2,6 +2,20 @@
 
 This directory contains the native Jetpack Compose / Compose Multiplatform SDK and an installable Android demo app (`demo-app`). The demo bundles the same 46 Widget presets as Web Playground, along with LP-MDX stream recordings, report presets, live Playground generation, and Aegis mini apps and live voice sessions. Saved presets open immediately without starting a backend or configuring model keys.
 
+## Install from Maven Central
+
+Use a version listed in [LittlePress Releases](https://github.com/BinaryTape/LittlePress/releases).
+Configure `mavenCentral()` for LittlePress and `google()` for Android dependencies.
+
+```kotlin
+dependencies {
+    implementation("ai.littlepress.foundation:sdk-renderer-compose:1.0.0")
+}
+```
+
+The same coordinate works in a Kotlin Multiplatform `commonMain` dependency
+block. The Gradle metadata selects the Android, JVM, or iOS variant.
+
 ## Build and Run
 
 Configure the Android SDK by setting `ANDROID_HOME` or `sdk.dir` in `local.properties` under this directory, then run:

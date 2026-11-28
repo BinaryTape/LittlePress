@@ -11,6 +11,7 @@
 # run the full gate. Local launchers are checked with their consumers.
 infra:
   - ".github/workflows/**/!(*.md|*.mdx)"
+  - ".github/actions/**/!(*.md|*.mdx)"
   - ".github/ci-paths.yml"
   - "scripts/**/!(*.md|*.mdx)"
   - "!scripts/dev.sh"

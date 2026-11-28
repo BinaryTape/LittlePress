@@ -179,7 +179,9 @@ export function Report({ report }) {
 - `report.sources` is the list of data sources you passed in the request (when supplied); render it in your host chrome or footer, since `report.body` does not duplicate it automatically.
 - Drafts and finished reports use the same component. Just swap in the new `report`.
 
-Install the tarball built from the LittlePress repository (the deployment bundle includes it too): `npm install ./littlepress-renderer-web-1.0.0.tgz react react-dom`. The one `@littlepress/renderer-web` package includes the complete runtime, React renderer, and stylesheet.
+Install `@littlepress/renderer-web`, React, and React DOM using the
+[client package instructions](../self-hosted-setup.mdx#client-packages). The
+renderer package includes the complete runtime, React renderer, and stylesheet.
 
 ## Display on iOS and Android [#native]
 

@@ -251,6 +251,11 @@ Runner labels are configured via repository variables `LINUX_RUNS_ON` (default `
 3. Pre-install Xcode (macOS), JDK 21, Android SDK (`platform-tools`, `platforms;android-36`, `build-tools;36.0.0`), Docker (for `core`, `android`, `image`), and `libegl1` on minimal Linux arm64 hosts (needed by Skiko). On Linux arm64 runners, enable x64 container emulation (e.g., `binfmt` for Rosetta with `--fix-binary yes`) because Compose preview image smoke runs `linux/amd64`.
 4. On Ubuntu runners, disable `unattended-upgrades` / `apt-daily` timers and configure `needrestart` to list-only so `playwright install --with-deps` does not collide with `apt` locks or restart the runner mid-job.
 
+## Client SDK releases
+
+Use the [client SDK release guide](release/README.md) to rehearse a version,
+publish the reviewed packages, and prepare its GitHub Release.
+
 ## Common Failures and Fixes
 
 | Symptom | Cause | Fix |

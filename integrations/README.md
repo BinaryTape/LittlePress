@@ -8,6 +8,9 @@
   and optional interactive LP-MDX answers inside DeepSeek Harness. It uses the
   TypeScript SDK.
 
+Use the [client installation guide](../playground/web/content/docs/en/self-hosted-setup.mdx#client-packages)
+for registry packages and deployment bundle archives.
+
 An agent harness runs your conversation and tools. The SDK sends the question,
 answer, and selected tool results to the generation service. Your application
 renders the resulting artifact and owns any action the user takes.

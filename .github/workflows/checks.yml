@@ -25,6 +25,12 @@ on:
         required: true
         default: false
         type: boolean
+  workflow_call:
+    inputs:
+      release_check:
+        description: Run the full gate for a release candidate
+        default: true
+        type: boolean
   schedule:
     - cron: "0 3 * * 1" # Monday 03:00 UTC: a quiet hour, and a weekly full run regardless of paths.
 
@@ -40,7 +46,7 @@ concurrency:
 jobs:
   changes:
     name: Decide what to run
-    if: github.event_name != 'workflow_dispatch' || !inputs.onprem_offline
+    if: inputs.release_check || github.event_name != 'workflow_dispatch' || !inputs.onprem_offline
     runs-on: ${{ fromJSON(vars.LINUX_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 5
     outputs:
@@ -67,7 +73,7 @@ jobs:
       # workflow_dispatch go straight to a full run below without needing this step's output.
       - name: Filter changed paths
         id: filter
-        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        if: "!inputs.release_check && (github.event_name == 'pull_request' || github.event_name == 'push')"
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           filters: .github/ci-paths.yml
@@ -75,8 +81,10 @@ jobs:
 
       - name: Decide full vs. filtered
         id: mode
+        env:
+          RELEASE_CHECK: ${{ inputs.release_check }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "$RELEASE_CHECK" = "true" ] || [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "full=true" >> "$GITHUB_OUTPUT"
           elif [ "${{ steps.filter.outputs.infra }}" = "true" ]; then
             echo "full=true" >> "$GITHUB_OUTPUT"

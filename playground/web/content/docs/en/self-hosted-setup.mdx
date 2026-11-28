@@ -79,6 +79,23 @@ If you expose the service to internal callers over HTTPS through a reverse proxy
 
 ## Install backend SDKs & the web renderer [#client-packages]
 
+For a version listed in [LittlePress Releases](https://github.com/BinaryTape/LittlePress/releases),
+install the SDK for your backend and the renderer for your frontend.
+
+```bash tab="Python" tab-group="language"
+pip install littlepress-harness-integrations==1.0.0
+```
+
+```bash tab="TypeScript"
+npm install @littlepress/harness-integrations@1.0.0
+```
+
+```bash tab="React"
+npm install @littlepress/renderer-web@1.0.0 react react-dom
+```
+
+### Install from a deployment bundle
+
 The client manifest lists five version-matched packages under `client/files/`:
 
 | Manifest `role` | Package name | Purpose |

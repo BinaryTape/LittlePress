@@ -18,6 +18,14 @@ LittlePress turns model output into [A2UI](https://github.com/google/A2UI) and r
 
 ![LittlePress architecture overview](docs/architecture/overview.svg)
 
+## Install a client SDK
+
+Use a version listed in [LittlePress Releases](https://github.com/BinaryTape/LittlePress/releases)
+for [Web and Python](playground/web/content/docs/en/self-hosted-setup.mdx#client-packages),
+[Android and Compose Multiplatform](ui-foundation/android/README.md#install-from-maven-central),
+or [Swift Package Manager](ui-foundation/ios/README.md#install-with-swift-package-manager).
+The local Playground also builds its SDKs from source.
+
 ## Quick start
 
 The local Playground runs on your machine: the generation service, the Playground web app and its backend service, the Atlas component catalog, and the project website, all listening on your own computer. There are no user accounts and no database.

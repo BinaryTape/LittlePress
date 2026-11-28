@@ -1,5 +1,17 @@
 # iOS SDK and SwiftUI Demo App
 
+## Install with Swift Package Manager
+
+In Xcode, add `https://github.com/BinaryTape/LittlePress.git` as a package
+dependency. Select a version in [LittlePress Releases](https://github.com/BinaryTape/LittlePress/releases).
+Choose `LittlePressSurfaceSpec` for decoding, `LittlePressSwiftUI` for native
+rendering, or `LittlePressAegis` for Aegis support.
+
+In a Swift package manifest, use `.package(url: "https://github.com/BinaryTape/LittlePress.git", exact: "1.0.0")`
+and add the desired products with the package identity `littlepress`.
+
+## SDK overview
+
 Foundation owns the iOS decoding layer and native SwiftUI renderer (iOS 18+, see [Surface Pipeline](../../docs/architecture/surface-pipeline.md)). `LittlePressSwiftUI` provides read-only snapshot rendering (`StaticSurfaceView`), interactive widgets (`LittlePressWidgetSurface`), and full-page reports (`LittlePressReportPage`).
 
 ## Package Structure and Public API

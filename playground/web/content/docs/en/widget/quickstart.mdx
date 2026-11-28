@@ -233,7 +233,10 @@ When the generation completes, `run.artifact` contains the `SurfaceArtifact` rea
 }
 ```
 
-Install `@littlepress/renderer-web` in your frontend, pass `artifact` to `readA2uiSurfaceState`, and handle button clicks via `actionHandler` (you can browse and preview all built-in Atlas components at `/atlas`):
+Install `@littlepress/renderer-web` using the
+[client package instructions](../self-hosted-setup.mdx#client-packages).
+Pass `artifact` to `readA2uiSurfaceState` and handle button clicks through
+`actionHandler`. Browse the built-in Atlas components at `/atlas`.
 
 ```tsx title="React"
 import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/renderer-web/react";

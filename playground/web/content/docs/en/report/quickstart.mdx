@@ -224,11 +224,14 @@ Here's roughly what the user sees:
 
 ## 5. Show it on a page [#display]
 
-Install the tarball built from the LittlePress repository (the deployment bundle includes it too):
+For a published SDK version, install the renderer from npm:
 
 ```bash
-npm install ./littlepress-renderer-web-1.0.0.tgz react react-dom
+npm install @littlepress/renderer-web@1.0.0 react react-dom
 ```
+
+For an offline deployment or a source checkout, see the
+[client package instructions](../self-hosted-setup.mdx#client-packages).
 
 ```tsx title="React"
 import { A2uiSurface } from "@littlepress/renderer-web/react";
