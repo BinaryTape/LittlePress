@@ -8,6 +8,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -160,6 +162,8 @@ class AegisLiveController(
     private var knowledgeTouched = false
 
     private val drawn = LinkedHashMap<String, CompletableDeferred<Mounted>>()
+    // One Thinking choice at a time, so a quick Off then High cannot arrive High then Off.
+    private val thinkingLock = Mutex()
     private val orderJobs = ArrayList<String>()
     private var shownIndex = -1
 
@@ -220,12 +224,35 @@ class AegisLiveController(
     /** Applies to screens started from now on; a session started later is told when it starts. */
     fun chooseThinking(level: String?) {
         val next = level?.takeIf { it in THINKING_LEVELS }
-        _ui.update { it.copy(thinking = next) }
-        onThinkingSaved(next)
+        val before = _ui.value.thinking
+        if (next == before) return
+        keepThinking(next)
         val activeSession = currentSession
-        if (activeSession.isBlank()) return
+        if (activeSession.isNotBlank()) sendThinking(activeSession, next, before)
+    }
+
+    private fun keepThinking(level: String?) {
+        _ui.update { it.copy(thinking = level) }
+        onThinkingSaved(level)
+    }
+
+    /** Tells [session] the choice, one at a time; if it is refused, shows again what is in force. */
+    private fun sendThinking(session: String, level: String?, before: String?) {
+        val mine = conversation
         val activeClient = client
-        scope.launch { runCatching { activeClient.setThinking(activeSession, next) } }
+        scope.launch {
+            thinkingLock.withLock {
+                try {
+                    activeClient.setThinking(session, level)
+                } catch (error: Throwable) {
+                    // An expired session tells nothing: the renewed one is started with the choice.
+                    if (error is LiveError && error.expired) return@withLock
+                    if (mine != conversation || client !== activeClient || currentSession != session || _ui.value.thinking != level) return@withLock
+                    keepThinking(before)
+                    say(ChatRole.ERROR, t("Thinking could not be changed: ${explain(error)}", "思考设置没能改：${explain(error)}"))
+                }
+            }
+        }
     }
 
     fun chooseProfile(id: String) {
@@ -535,15 +562,18 @@ class AegisLiveController(
             val profileHasLocal = _ui.value.profiles.firstOrNull { it.id == wantedProfile }?.hasLocal == true
             val effectiveLocal = if (chosenLocal) nowSources.local else profileHasLocal
             val effectiveWeb = if (chosenWeb) nowSources.web else true
+            val sentThinking = _ui.value.thinking
             val started = client.startSession(
                 profile = wantedProfile,
                 local = effectiveLocal,
                 web = effectiveWeb,
                 language = languageCode(),
-                thinking = _ui.value.thinking,
+                thinking = sentThinking,
             )
             if (mine != conversation) return
             currentSession = started.id
+            // Chosen while the conversation was starting, when there was no session to tell.
+            if (_ui.value.thinking != sentThinking) sendThinking(started.id, _ui.value.thinking, sentThinking)
             _ui.update {
                 it.copy(
                     session = started.id,
@@ -664,6 +694,7 @@ class AegisLiveController(
             currentSession = started.id
             currentInputs = emptyList()
             _ui.update { it.copy(session = started.id) }
+            if (_ui.value.thinking != initial.thinking) sendThinking(started.id, _ui.value.thinking, initial.thinking)
             startStream(started.id)
             // Re-read live switches and local knowledge after `startSession` resolves so any change
             // made while renewal was in flight lands on the renewed session.

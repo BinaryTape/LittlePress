@@ -84,7 +84,9 @@ the endpoint's own setting. It does not change the text agent. With
 to 155 s, with more programs needing one repair; an endpoint that rejects
 `reasoning_effort` fails the screen with its HTTP error. The Android and iOS
 demo apps offer the same choice under Settings → Thinking and keep it on the
-device. The default is the model's own setting (thinking on for `deepseek-flash`).
+device. On all three, choices go to the service one at a time; one made while a
+session starts is sent once it has started; one the service refuses is undone,
+with a line in the conversation. The default is the model's own setting (thinking on for `deepseek-flash`).
 
 Each `ui` event on `/api/aegis/live/events` reports a build:
 

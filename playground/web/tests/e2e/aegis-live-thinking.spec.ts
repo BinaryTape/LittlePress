@@ -33,3 +33,35 @@ test("the thinking chosen beside the composer reaches the session and is kept", 
   await expect(page.getByRole("combobox", { name: "Thinking" })).toContainText("Thinking: off");
   await page.screenshot({ path: test.info().outputPath("thinking-chip.png") });
 });
+
+test("a choice made while the session starts reaches it, and a refused one is undone", async ({ page }) => {
+  const changed: Array<Record<string, unknown>> = [];
+  let releaseSession!: () => void;
+  const sessionReady = new Promise<void>((resolve) => { releaseSession = resolve; });
+  let refuse = false;
+  await page.route("**/api/**", (route) => route.fulfill({ status: 404, json: { detail: "not found" } }));
+  await page.route("**/api/aegis/live/profiles*", (route) => route.fulfill({ json: { default: "general", profiles: [{ id: "general", name: "General" }] } }));
+  await page.route("**/api/aegis/live/session", async (route) => {
+    await sessionReady;  // the conversation is still starting while the choice is made
+    await route.fulfill({ json: { session: "s1", profile: "general", local: false, web: false, search: false } });
+  });
+  await page.route("**/api/aegis/live/session/knowledge*", (route) => route.fulfill({ json: { text: "" } }));
+  await page.route("**/api/aegis/live/session/thinking", (route) => {
+    changed.push(route.request().postDataJSON() as Record<string, unknown>);
+    return refuse ? route.fulfill({ status: 500, json: { detail: "the service is down" } }) : route.fulfill({ json: {} });
+  });
+  await page.route("**/api/aegis/live/events*", (route) => route.fulfill({ status: 200, contentType: "text/event-stream", body: "retry: 3600000\n\n: connected\n\n" }));
+
+  await page.goto("/playground/aegis");
+  const chip = page.getByRole("combobox", { name: "Thinking" });
+  await chip.click();
+  await page.getByRole("option", { name: "Thinking: off" }).click();
+  releaseSession();
+  await expect.poll(() => changed).toEqual([{ session: "s1", thinking: "none" }]);
+
+  refuse = true;
+  await chip.click();
+  await page.getByRole("option", { name: "Thinking: high" }).click();
+  await expect(page.getByRole("log", { name: "What was said" })).toContainText("Thinking could not be changed");
+  await expect(chip).toContainText("Thinking: off");  // what is really in force
+});

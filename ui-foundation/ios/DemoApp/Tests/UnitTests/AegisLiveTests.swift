@@ -513,7 +513,9 @@ final class AegisLiveTests: XCTestCase {
             savedToken: { kept[tokenKey($0) ?? ""] ?? "" },
             onTokenSaved: { origin, token in
                 if let key = tokenKey(origin) { kept[key] = token }
-            }
+            },
+            savedThinking: { nil },
+            onThinkingSaved: { _ in }
         )
         controllers.append(controller)
 
@@ -572,7 +574,9 @@ final class AegisLiveTests: XCTestCase {
                 return fakeVoice
             }],
             savedToken: { _ in "" },
-            onTokenSaved: { _, _ in }
+            onTokenSaved: { _, _ in },
+            savedThinking: { nil },
+            onThinkingSaved: { _ in }
         )
         controllers.append(controller)
         controller.attachSurface(fakeSurface)
@@ -654,7 +658,9 @@ final class AegisLiveTests: XCTestCase {
             isChinese: { false },
             voiceFactories: [:],
             savedToken: { _ in "" },
-            onTokenSaved: { _, _ in }
+            onTokenSaved: { _, _ in },
+            savedThinking: { nil },
+            onThinkingSaved: { _ in }
         )
         controllers.append(controller)
         controller.attachSurface(fakeSurface)
@@ -689,12 +695,24 @@ final class AegisLiveTests: XCTestCase {
     }
 
     func testThinkingGoesWithTheSessionAndChangesAtOnce() async throws {
+        final class Gate: @unchecked Sendable {
+            let lock = NSLock()
+            var refuse = false
+            var holdSession = true
+        }
+        let gate = Gate()
         let server = try makeServer { req in
             switch req.path {
             case let p where p.hasPrefix("/api/aegis/live/profiles"):
                 return .init(status: 200, contentType: "application/json", body: #"{"default":"p1","profiles":[{"id":"p1","name":"Lab","has_local":false,"starters":[]}]}"#)
             case "/api/aegis/live/session":
+                // The conversation is still starting while a choice is made.
+                while gate.lock.withLock({ gate.holdSession }) { usleep(10_000) }
                 return .init(status: 200, contentType: "application/json", body: #"{"session":"sess-1","profile":"p1"}"#)
+            case "/api/aegis/live/session/thinking":
+                return gate.lock.withLock({ gate.refuse })
+                    ? .init(status: 500, contentType: "application/json", body: #"{"detail":"down"}"#)
+                    : .init(status: 200, contentType: "application/json", body: "{}")
             case "/api/aegis/live/session/knowledge":
                 return .init(status: 200, contentType: "application/json", body: #"{"text":""}"#)
             case let p where p.hasPrefix("/api/aegis/live/events"):
@@ -716,20 +734,29 @@ final class AegisLiveTests: XCTestCase {
         )
         controllers.append(controller)
         controller.start()
-        try await waitUntil { controller.ui.session == "sess-1" }
 
-        func body(_ path: String) -> [String: Any]? {
-            guard let found = server.requests.last(where: { $0.path == path }) else { return nil }
-            return (try? JSONSerialization.jsonObject(with: Data(found.body.utf8))) as? [String: Any]
+        func bodies(_ path: String) -> [[String: Any]] {
+            server.requests.filter { $0.path == path }.compactMap { (try? JSONSerialization.jsonObject(with: Data($0.body.utf8))) as? [String: Any] }
         }
-        // The choice from an earlier visit goes with the new session, and a new one at once.
-        XCTAssertEqual(body("/api/aegis/live/session")?["thinking"] as? String, "none")
+        // The choice from an earlier visit goes with the new session; one made while it starts
+        // follows as soon as there is a session to tell.
+        try await waitUntil { !bodies("/api/aegis/live/session").isEmpty }
+        XCTAssertEqual(bodies("/api/aegis/live/session").first?["thinking"] as? String, "none")
         controller.chooseThinking("low")
-        try await waitUntil { body("/api/aegis/live/session/thinking") != nil }
-        XCTAssertEqual(body("/api/aegis/live/session/thinking")?["thinking"] as? String, "low")
+        gate.lock.withLock { gate.holdSession = false }
+        try await waitUntil { bodies("/api/aegis/live/session/thinking").count == 1 }
+        XCTAssertEqual(bodies("/api/aegis/live/session/thinking")[0]["thinking"] as? String, "low")
+
         controller.chooseThinking("max")  // not a level the service takes: the endpoint's own setting
         XCTAssertNil(controller.ui.thinking)
-        XCTAssertEqual(saved.levels, ["low", nil])
+        try await waitUntil { bodies("/api/aegis/live/session/thinking").count == 2 }
+        XCTAssertTrue(bodies("/api/aegis/live/session/thinking")[1]["thinking"] is NSNull)
+
+        gate.lock.withLock { gate.refuse = true }
+        controller.chooseThinking("high")
+        try await waitUntil { controller.ui.thinking == nil }  // undone: what is really in force
+        XCTAssertTrue(controller.ui.lines.contains { $0.role == .error && $0.text.contains("Thinking") })
+        XCTAssertEqual(saved.levels, ["low", nil, "high", nil])
     }
 
     // ---- GeminiVoice protocol state machine ----------------------------------------------
@@ -832,7 +859,9 @@ final class AegisLiveTests: XCTestCase {
                 return session
             }],
             savedToken: { _ in "" },
-            onTokenSaved: { _, _ in }
+            onTokenSaved: { _, _ in },
+            savedThinking: { nil },
+            onThinkingSaved: { _ in }
         )
         controllers.append(controller)
         controller.start()
@@ -1131,7 +1160,9 @@ final class AegisLiveTests: XCTestCase {
             isChinese: { false },
             voiceFactories: [:],
             savedToken: { _ in "" },
-            onTokenSaved: { _, _ in }
+            onTokenSaved: { _, _ in },
+            savedThinking: { nil },
+            onThinkingSaved: { _ in }
         )
         controllers.append(controller)
         controller.start()
@@ -1280,7 +1311,9 @@ final class AegisLiveTests: XCTestCase {
             isChinese: { true },
             voiceFactories: [:],
             savedToken: { _ in "" },
-            onTokenSaved: { _, _ in }
+            onTokenSaved: { _, _ in },
+            savedThinking: { nil },
+            onThinkingSaved: { _ in }
         )
         controllers.append(controller)
         controller.start()

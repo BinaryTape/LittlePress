@@ -132,6 +132,8 @@ export function AegisLive() {
   // How much the model thinks before writing a screen; kept for the next visit.
   const [thinking, setThinkingState] = useState<Thinking>(() => readThinking());
   const thinkingRef = useRef(thinking);
+  // One choice at a time, so a quick Off then High cannot arrive High then Off.
+  const thinkingQueue = useRef<Promise<void>>(Promise.resolve());
   const [sources, setSourceState] = useState<Sources>({ local: false, web: true });
   const [knowledge, setKnowledge] = useState("");
   const [knowledgeNote, setKnowledgeNote] = useState("");
@@ -411,18 +413,20 @@ export function AegisLive() {
     setSession(""); setLines([]); setBuilds({}); setOnStage(null); setBanner(null); setHandedOff(false); setHasProgram(false); setWaiting(0); setProblem(null); setKnowledge(""); setKnowledgeNote("");
     try {
       // The switches as the page shows them now (a ref: this function is made once).
-      const now = shown.current.sources;
+      const now = shown.current.sources, sentThinking = thinkingRef.current;
       const started = await startSession({
         ...(wanted ? { profile: wanted } : {}),
         ...(chosen.current.web ? { web: now.web, search: now.web } : {}),
         ...(chosen.current.local ? { local: now.local } : {}),
         language: languageRef.current,
-        thinking: thinkingRef.current,
+        thinking: sentThinking,
       });
       // Another scenario was chosen while this one was starting: its conversation is the one that counts.
       if (mine !== conversation.current) return;
       live.current.session = started.session;
       setSession(started.session);
+      // Chosen while the conversation was starting, when there was no session to tell.
+      if (thinkingRef.current !== sentThinking) sendThinking.current(started.session, thinkingRef.current, sentThinking);
       setSourceState((before) => ({ local: started.local ?? before.local, web: started.web ?? started.search ?? before.web }));
       void readKnowledge(started.session).then((found) => {
         // Not over a later scenario's document, and not over what was typed while this was on its way.
@@ -561,13 +565,14 @@ export function AegisLive() {
       const initial = shown.current;
       const requestedSources = initial.sources;
       const requestedLanguage = languageRef.current;
+      const sentThinking = thinkingRef.current;
       const started = await startSession({
         ...(initial.profileId ? { profile: initial.profileId } : {}),
         web: requestedSources.web,
         search: requestedSources.web,
         local: requestedSources.local,
         language: requestedLanguage,
-        thinking: thinkingRef.current,
+        thinking: sentThinking,
       });
       // A scenario chosen meanwhile has started its own conversation; this one is not needed.
       if (mine !== conversation.current || live.current.session !== session) {
@@ -576,6 +581,7 @@ export function AegisLive() {
       live.current.session = started.session;
       live.current.inputs = [];
       setSession(started.session);
+      if (thinkingRef.current !== sentThinking) sendThinking.current(started.session, thinkingRef.current, sentThinking);
       // Read live switches and local knowledge state after `startSession` resolves so any change
       // made while renewal was in flight is preserved accurately on the new session.
       const liveSources = shown.current.sources;
@@ -625,13 +631,30 @@ export function AegisLive() {
   const expired = (error: unknown) => error instanceof LiveError && error.status === 404;
 
   const profile = useMemo(() => profiles.find((item) => item.id === profileId) ?? null, [profiles, profileId]);
-  const chooseThinking = (next: string) => {
-    const value: Thinking = next === "none" || next === "low" || next === "high" ? next : null;
+  const keepThinking = (value: Thinking) => {
     thinkingRef.current = value;
     setThinkingState(value);
     try { localStorage.setItem(THINKING_KEY, value ?? "default"); } catch { /* storage off */ }
+  };
+  /** Tells session `id` the choice; if it is refused, the chip shows again what is in force. */
+  const sendThinking = useRef((id: string, value: Thinking, before: Thinking) => {});
+  sendThinking.current = (id, value, before) => {
+    const mine = conversation.current;
+    thinkingQueue.current = thinkingQueue.current.then(() => setThinking(id, value).then(() => undefined, (error: unknown) => {
+      // An expired session tells nothing: the renewed one is started with the choice.
+      if (error instanceof LiveError && error.status === 404) return;
+      if (mine !== conversation.current || live.current.session !== id || thinkingRef.current !== value) return;
+      keepThinking(before);
+      say("error", t(`Thinking could not be changed: ${explain(error)}`, `思考设置没能改：${explain(error)}`));
+    }));
+  };
+  const chooseThinking = (next: string) => {
+    const value: Thinking = next === "none" || next === "low" || next === "high" ? next : null;
+    const before = thinkingRef.current;
+    if (value === before) return;
+    keepThinking(value);
     const id = live.current.session;
-    if (id) void setThinking(id, value).catch(() => undefined);  // a renewed session gets it when it starts
+    if (id) sendThinking.current(id, value, before);
   };
   const chooseProfile = (next: string) => { shown.current.profileId = next; setProfileId(next); void begin(next); };
 

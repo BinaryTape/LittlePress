@@ -218,16 +218,42 @@ final class AegisLiveController: ObservableObject {
     nonisolated static let thinkingLevels = ["none", "low", "high"]
     nonisolated static let thinkingKey = "littlepress.aegisLive.thinking"
     private let onThinkingSaved: (String?) -> Void
+    private var thinkingTask: Task<Void, Never>?
 
     /// Applies to screens started from now on; a session started later is told when it starts.
     func chooseThinking(_ level: String?) {
         let next = level.flatMap { Self.thinkingLevels.contains($0) ? $0 : nil }
-        ui.thinking = next
-        onThinkingSaved(next)
+        let before = ui.thinking
+        guard next != before else { return }
+        keepThinking(next)
         let activeSession = currentSession
         guard !activeSession.isEmpty else { return }
+        sendThinking(session: activeSession, level: next, before: before)
+    }
+
+    private func keepThinking(_ level: String?) {
+        ui.thinking = level
+        onThinkingSaved(level)
+    }
+
+    /// Tells `session` the choice, one at a time (so a quick Off then High cannot arrive High then
+    /// Off); if it is refused, shows again what is in force.
+    private func sendThinking(session: String, level: String?, before: String?) {
+        let mine = conversation
         let activeClient = client
-        trackTask { _ = try? await activeClient.setThinking(session: activeSession, thinking: next) }
+        let previous = thinkingTask
+        thinkingTask = Task { @MainActor [weak self] in
+            await previous?.value
+            do {
+                try await activeClient.setThinking(session: session, thinking: level)
+            } catch {
+                // An expired session tells nothing: the renewed one is started with the choice.
+                if let refused = error as? LiveError, refused.status == 404 { return }
+                guard let self, mine == self.conversation, self.client === activeClient, self.currentSession == session, self.ui.thinking == level else { return }
+                self.keepThinking(before)
+                self.say(.error, self.t("Thinking could not be changed: \(self.explain(error))", "思考设置没能改：\(self.explain(error))"))
+            }
+        }
     }
 
     func attachSurface(_ target: LiveProgramSurface?) {
@@ -598,16 +624,19 @@ final class AegisLiveController: ObservableObject {
             let profileHasLocal = ui.profiles.first { $0.id == wantedProfile }?.hasLocal == true
             let effectiveLocal = chosenLocal ? nowSources.local : profileHasLocal
             let effectiveWeb = chosenWeb ? nowSources.web : true
+            let sentThinking = ui.thinking
             let started = try await activeClient.startSession(
                 profile: wantedProfile,
                 local: effectiveLocal,
                 web: effectiveWeb,
                 language: languageCode,
-                thinking: ui.thinking
+                thinking: sentThinking
             )
             guard mine == conversation else { return }
             currentSession = started.id
             ui.session = started.id
+            // Chosen while the conversation was starting, when there was no session to tell.
+            if ui.thinking != sentThinking { sendThinking(session: started.id, level: ui.thinking, before: sentThinking) }
             ui.sources = LiveSources(local: effectiveLocal, web: effectiveWeb)
             startStream(sessionId: started.id)
             trackTask {
@@ -743,6 +772,7 @@ final class AegisLiveController: ObservableObject {
             currentSession = started.id
             currentInputs = []
             ui.session = started.id
+            if ui.thinking != initial.thinking { sendThinking(session: started.id, level: ui.thinking, before: initial.thinking) }
             startStream(sessionId: started.id)
             // Re-read live switches and local knowledge after `startSession` resolves so any change
             // made while renewal was in flight lands on the renewed session.

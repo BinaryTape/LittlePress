@@ -212,8 +212,11 @@ class LiveClientTest {
 
     private fun server(status: Int, body: String): Server = Server(status, body).also { servers += it }
 
-    /** Answers every request with [status] and [body], one connection each, and keeps the headers it saw. */
-    internal class Server(status: Int, body: String) : AutoCloseable {
+    /**
+     * Answers every request with [status] and [body], or with what [answer] gives for its target,
+     * one connection each, and keeps the headers it saw.
+     */
+    internal class Server(status: Int, body: String, answer: ((target: String) -> Pair<Int, String>?)? = null) : AutoCloseable {
         private val socket = ServerSocket(0, 8, InetAddress.getLoopbackAddress())
         val origin = "http://127.0.0.1:${socket.localPort}"
         val requests: MutableList<Map<String, String>> = Collections.synchronizedList(mutableListOf())
@@ -244,9 +247,10 @@ class LiveClientTest {
                         }
                         headers[":body"] = String(bodyChars, 0, read)
                         requests += headers
-                        val bytes = body.toByteArray()
+                        val (code, text) = answer?.invoke(headers[":target"].orEmpty()) ?: (status to body)
+                        val bytes = text.toByteArray()
                         it.getOutputStream().apply {
-                            write("HTTP/1.1 $status X\r\nContent-Type: application/json\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+                            write("HTTP/1.1 $code X\r\nContent-Type: application/json\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
                             write(bytes)
                             flush()
                         }

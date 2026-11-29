@@ -380,4 +380,53 @@ class AegisLiveLogicTest {
             controller.dispose()
         }
     }
+
+    @Test
+    fun aThinkingChoiceReachesTheSessionAndARefusedOneIsUndone() = runBlocking {
+        val refuse = java.util.concurrent.atomic.AtomicBoolean(false)
+        val service = LiveClientTest.Server(200, "{}") { target ->
+            when {
+                target.startsWith("/api/aegis/live/profiles") -> 200 to """{"default": "p1", "profiles": [{"id": "p1", "name": "Lab"}]}"""
+                target == "/api/aegis/live/session" -> {
+                    Thread.sleep(300)  // the conversation is still starting while a choice is made
+                    200 to """{"session": "s1", "profile": "p1"}"""
+                }
+                target == "/api/aegis/live/session/thinking" -> if (refuse.get()) 500 to """{"detail": "down"}""" else 200 to "{}"
+                target.startsWith("/api/aegis/live/session/knowledge") -> 200 to """{"text": ""}"""
+                else -> null
+            }
+        }
+        val saved = java.util.Collections.synchronizedList(mutableListOf<String?>())
+        val controller = AegisLiveController(
+            initialOrigin = service.origin,
+            isChinese = { false },
+            voiceFactories = emptyMap(),
+            onThinkingSaved = { saved += it },
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+        )
+        fun sent() = service.requests.filter { it[":target"] == "/api/aegis/live/session/thinking" }.map { it[":body"].orEmpty() }
+        try {
+            controller.start()
+            // Asked for the session already (without a choice), and still waiting for it.
+            withTimeout(5_000) { while (service.requests.none { it[":target"] == "/api/aegis/live/session" }) kotlinx.coroutines.delay(5) }
+            assertTrue(service.requests.first { it[":target"] == "/api/aegis/live/session" }[":body"].orEmpty().let { "thinking" !in it })
+            controller.chooseThinking("low")
+            withTimeout(5_000) { while (sent().isEmpty()) kotlinx.coroutines.delay(20) }
+            assertTrue(sent().single().contains(""""session":"s1""""))
+            assertTrue(sent().single().contains(""""thinking":"low""""))
+
+            controller.chooseThinking("none")
+            withTimeout(5_000) { while (sent().size < 2) kotlinx.coroutines.delay(20) }
+            assertTrue(sent()[1].contains(""""thinking":"none""""))
+
+            refuse.set(true)
+            controller.chooseThinking("high")
+            withTimeout(5_000) { while (controller.ui.value.thinking != "none") kotlinx.coroutines.delay(20) }
+            assertTrue(controller.ui.value.lines.any { it.role == ChatRole.ERROR && "Thinking" in it.text })
+            assertEquals(listOf("low", "none", "high", "none"), saved.toList())
+        } finally {
+            controller.dispose()
+            service.close()
+        }
+    }
 }
