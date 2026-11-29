@@ -45,8 +45,10 @@ manifest against it before uploading the rehearsal artifact.
    **Restrict creations** selected. Use the existing version tag pattern and
    add the repository administrator role and the release App to the bypass list.
    Once that rule is active, keep **Restrict updates** and **Restrict deletions**
-   in the existing rule and clear **Restrict creations** there. The App can
-   create version tags, and the separate rule protects existing tags.
+   in the existing rule and clear **Restrict creations** there. Before the
+   first automated publish, confirm that only the creation rule lists the App.
+   The workflow authenticates as the App before it uploads packages. GitHub
+   applies the rules when the App creates a version tag.
    [Configure GitHub tag rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
 
 ## Configure registry access
@@ -88,16 +90,18 @@ npm and Python installations.
 
 ## Resume an interrupted publish
 
+Before dispatching another publish, check Central Portal for the deployment
+named **LittlePress** followed by the version. If a deployment exists, copy its
+ID from the original run summary or the Portal into `maven_deployment_id`.
+The workflow waits for that deployment and compares its published files.
+A new dispatch with an empty ID submits another bundle if Maven files are
+still missing from the public registry.
+
 - Reuse the artifact ID and version from the original publish. The workflow
   compares public files with the rehearsal and uploads missing files. A digest
   mismatch requires a new version.
-- If the Maven upload started, check the Central Portal deployment named
-  **LittlePress** followed by the version. Copy its deployment ID from the
-  original run summary or from the Portal into `maven_deployment_id` when you
-  dispatch the retry. The workflow waits for that deployment and compares the
-  published files. GitHub's **Re-run jobs** checks published Maven files when
-  there is no deployment ID in the original dispatch. If the upload response
-  was lost, check the Portal before starting another upload.
+- GitHub's **Re-run jobs** reuses the original inputs. If they do not include a
+  deployment ID, it checks public Maven files and reports any that are missing.
 - If the correct version tag already exists, the workflow resumes with
   registry verification and the SwiftPM build. The tag must resolve to
   `REVISION`.
