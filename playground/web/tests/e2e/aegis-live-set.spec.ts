@@ -56,3 +56,28 @@ test("a value the agent sets in words reaches the running program", async ({ pag
   await expect(program.getByText("length 2 m")).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => sets).toContainEqual({ session: "s1", job_id: "p1", kind: "set", name: "length_m", data: 2 });
 });
+
+for (const [value, shown, note] of [[2, "length 2 m", null], [9, "length 1 m", "length_m was not changed"]] as const) {
+  test(`a value sent with its program is ${note ? "refused when out of range" : "set once the program runs"}`, async ({ page }) => {
+    await page.route("**/api/**", (route) => route.fulfill({ status: 404, json: { detail: "not found" } }));
+    await page.route("**/api/aegis/live/profiles*", (route) => route.fulfill({ json: { default: "general", profiles: [{ id: "general", name: "General" }] } }));
+    await page.route("**/api/aegis/live/session", (route) => route.fulfill({ json: { session: "s1", profile: "general", local: false, web: false, search: false } }));
+    await page.route("**/api/aegis/live/session/knowledge*", (route) => route.fulfill({ json: { text: "" } }));
+    await page.route("**/api/aegis/live/artifacts/*", (route) => route.fulfill({ json: ARTIFACT }));
+    await page.route("**/api/aegis/live/ui-event", (route) => route.fulfill({ status: 204 }));
+    const events = [
+      { type: "ui", job_id: "p1", status: "started", request: "单摆" },
+      { type: "ui", job_id: "p1", status: "ready", title: "单摆", version: 1, inputs: INPUTS, timing: [{ step: "ready", ms: 1000 }] },
+      // In the same batch: the page has not mounted the program yet.
+      { type: "set", job_id: "p1", name: "length_m", value },
+    ];
+    await page.route("**/api/aegis/live/events*", (route) => route.fulfill({
+      status: 200, contentType: "text/event-stream",
+      body: `retry: 3600000\n\n${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}`,
+    }));
+
+    await page.goto("/playground/aegis");
+    await expect(page.frameLocator("iframe").first().getByText(shown)).toBeVisible({ timeout: 15_000 });
+    if (note) await expect(page.getByRole("log", { name: "What was said" })).toContainText(note);
+  });
+}

@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field, SecretStr
 from littlepress_playground.aegis_live.config import CHAT_SECONDS, ChatModel, chat_models
 from littlepress_playground.aegis_live.profiles import Profile
 from littlepress_playground.aegis_live.search import SearchResult, web_search
-from littlepress_playground.aegis_live.session import TurnContext
+from littlepress_playground.aegis_live.session import MAX_VALUE_CHARS, TurnContext
 
 MAX_HISTORY_ITEMS = 24
 # Web searches one turn may make (each is a paid call), and answers remembered across sessions.
@@ -138,7 +138,8 @@ class _ReviseUiInput(BaseModel):
 
 class _SetUiValueInput(BaseModel):
     name: str = Field(description="The adjustable input's name, as listed for the screen on display.")
-    value: str | float | bool = Field(description="The new value, in the input's type and range.")
+    # bool first, then int: 12345 stays an integer, and true stays a boolean.
+    value: bool | int | float | str = Field(description="The new value, in the input's type and range.")
 
 
 def coerce_input_value(item: dict[str, Any], raw: Any) -> tuple[bool, Any]:
@@ -149,7 +150,7 @@ def coerce_input_value(item: dict[str, Any], raw: Any) -> tuple[bool, Any]:
             number = float(raw) if not isinstance(raw, bool) else None
         except (TypeError, ValueError):
             number = None
-        if number is None or number != number:
+        if number is None or not math.isfinite(number):
             return False, "expected a number"
         if "min" in item and number < item["min"] or "max" in item and number > item["max"]:
             return False, f"out of range ({item.get('min')} to {item.get('max')})"
@@ -162,7 +163,10 @@ def coerce_input_value(item: dict[str, Any], raw: Any) -> tuple[bool, Any]:
     if kind == "enum":
         match = next((option for option in item.get("options", []) if str(option) == str(raw)), None)
         return (True, match) if match is not None else (False, f"not one of {item.get('options')}")
-    return True, str(raw)
+    text = str(raw)
+    if len(text) > MAX_VALUE_CHARS:
+        return False, f"longer than {MAX_VALUE_CHARS} characters"
+    return True, text
 
 
 class _LookupWeatherInput(BaseModel):
@@ -503,17 +507,19 @@ class Brain:
                     content = json.dumps({"error": str(error)[:240]}, ensure_ascii=False)
                 return ToolMessage(content=content, tool_call_id=call_id, name=name)
 
-            non_ui = [(idx, call) for idx, call in enumerate(tool_calls) if str(call.get("name", "")) not in ("generate_ui", "revise_ui")]
-            ui_only = [(idx, call) for idx, call in enumerate(tool_calls) if str(call.get("name", "")) in ("generate_ui", "revise_ui")]
+            # Lookups first, so a screen gets their data; values last, so one asked for together with
+            # a new screen is refused rather than set on the screen about to be replaced.
+            def group(call: dict[str, Any]) -> int:
+                name = str(call.get("name", ""))
+                return 1 if name in ("generate_ui", "revise_ui") else 2 if name == "set_ui_value" else 0
+
             results: list[ToolMessage | None] = [None] * len(tool_calls)
-            if non_ui:
-                done = await asyncio.gather(*(run_one(call) for _, call in non_ui))
-                for (idx, _), msg in zip(non_ui, done, strict=True):
-                    results[idx] = msg
-            if ui_only:
-                done = await asyncio.gather(*(run_one(call) for _, call in ui_only))
-                for (idx, _), msg in zip(ui_only, done, strict=True):
-                    results[idx] = msg
+            for stage in (0, 1, 2):
+                batch = [(idx, call) for idx, call in enumerate(tool_calls) if group(call) == stage]
+                if batch:
+                    done = await asyncio.gather(*(run_one(call) for _, call in batch))
+                    for (idx, _), msg in zip(batch, done, strict=True):
+                        results[idx] = msg
             outputs = [msg for msg in results if msg is not None]
             return {"messages": outputs, "tool_rounds": state["tool_rounds"] + 1}
 
@@ -619,6 +625,9 @@ class Brain:
             nonlocal business_tools_used, lookups
             if name == "set_ui_value":
                 parsed_set = _SetUiValueInput.model_validate(args)
+                if started_jobs:
+                    # The screen on display is about to be replaced by the one started this turn.
+                    return {"status": "rejected", "reason": "a new screen is being built this turn; set the value after it is shown"}
                 program = ctx.session.latest_program()
                 inputs = ctx.session.inputs.get(program.job_id, []) if program else []
                 item = next((entry for entry in inputs if entry.get("name") == parsed_set.name), None)

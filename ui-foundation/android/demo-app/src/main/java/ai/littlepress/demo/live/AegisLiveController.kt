@@ -768,11 +768,29 @@ class AegisLiveController(
                 // The agent set an adjustable input in words: checked and applied like a value the
                 // voice model set, and only on the program it was meant for.
                 val jobId = event.str("job_id") ?: return
-                if (surface?.jobId != jobId) return
-                applySetUiValue(buildJsonObject {
+                val args = buildJsonObject {
                     event["name"]?.let { put("name", it) }
                     event["value"]?.let { put("value", it) }
-                })
+                }
+                val apply = {
+                    val result = applySetUiValue(args)
+                    if (result.str("status") != "ok") {
+                        val name = args.str("name").orEmpty()
+                        val reason = result.str("reason").orEmpty()
+                        say(ChatRole.NOTE, t("$name was not changed: $reason", "$name 没有改：$reason"))
+                    }
+                }
+                if (surface?.jobId == jobId) {
+                    apply()
+                    return
+                }
+                // Sent right after its program was made, before it runs here: set it once it does,
+                // if it is still the program on screen in this conversation.
+                val pending = drawn[jobId] ?: return
+                val mine = conversation
+                scope.launch {
+                    if (pending.await() == Mounted.MOUNTED && mine == conversation && surface?.jobId == jobId) apply()
+                }
             }
 
             "transcript" -> {

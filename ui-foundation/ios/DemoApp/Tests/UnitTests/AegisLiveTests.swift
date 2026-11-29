@@ -670,14 +670,20 @@ final class AegisLiveTests: XCTestCase {
                 "min": .number(0.5), "max": .number(5.0), "value": .number(1),
             ])]),
         ])
-        try await waitUntil { fakeSurface.jobId == "job-1" }
-
         func set(_ job: String, _ value: Double) {
             controller.handleServerEvent(["type": .string("set"), "job_id": .string(job), "name": .string("length_m"), "value": .number(value)])
         }
+        set("job-1", 4)  // sent with its program, before it runs here
+        try await waitUntil { fakeSurface.jobId == "job-1" }
+        XCTAssertTrue(fakeSurface.appliedInputs.isEmpty)
+        controller.onSurfaceStatus(jobId: "job-1", status: "ready")
+        try await waitUntil { fakeSurface.appliedInputs["length_m"] != nil }
+        XCTAssertEqual(fakeSurface.appliedInputs.removeValue(forKey: "length_m")?.doubleValue ?? -1, 4, accuracy: 1e-9)
+
         set("job-2", 3)  // another program: not this one's value
         set("job-1", 9)  // out of range
         XCTAssertTrue(fakeSurface.appliedInputs.isEmpty)
+        XCTAssertTrue(controller.ui.lines.contains { $0.role == .note && $0.text.contains("length_m") })
         set("job-1", 2)
         XCTAssertEqual(fakeSurface.appliedInputs["length_m"]?.doubleValue ?? -1, 2, accuracy: 1e-9)
     }

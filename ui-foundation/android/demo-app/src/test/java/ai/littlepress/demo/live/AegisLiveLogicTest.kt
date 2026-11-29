@@ -333,18 +333,25 @@ class AegisLiveLogicTest {
         )
         try {
             controller.attachSurface(surface)
+            fun set(job: String, value: Double) = controller.handleServerEvent(kotlinx.serialization.json.Json.parseToJsonElement(
+                """{"type": "set", "job_id": "$job", "name": "length_m", "value": $value}""",
+            ).jsonObject)
             controller.handleServerEvent(kotlinx.serialization.json.Json.parseToJsonElement(
                 """{"type": "ui", "job_id": "job-1", "status": "ready",
                    "inputs": [{"name": "length_m", "type": "number", "min": 0.5, "max": 5, "value": 1}]}""",
             ).jsonObject)
-            withTimeout(5_000) { while (surface.jobId != "job-1") kotlinx.coroutines.delay(20) }
+            set("job-1", 4.0)  // sent with its program, before it runs here
+            // hasProgram is set after the program's inputs, on the state flow: safe to read here.
+            withTimeout(5_000) { while (!controller.ui.value.hasProgram) kotlinx.coroutines.delay(20) }
+            assertTrue(applied.isEmpty())
+            controller.onSurfaceStatus("job-1", "ready")
+            withTimeout(5_000) { while (applied["length_m"] == null) kotlinx.coroutines.delay(20) }
+            assertEquals(4.0, applied.remove("length_m")?.jsonPrimitive?.double ?: -1.0, 1e-9)
 
-            fun set(job: String, value: Double) = controller.handleServerEvent(kotlinx.serialization.json.Json.parseToJsonElement(
-                """{"type": "set", "job_id": "$job", "name": "length_m", "value": $value}""",
-            ).jsonObject)
             set("job-2", 3.0)  // another program: not this one's value
             set("job-1", 9.0)  // out of range
             assertTrue(applied.isEmpty())
+            assertTrue(controller.ui.value.lines.any { it.role == ChatRole.NOTE && "length_m" in it.text })
             set("job-1", 2.0)
             assertEquals(2.0, applied["length_m"]?.jsonPrimitive?.double ?: -1.0, 1e-9)
         } finally {

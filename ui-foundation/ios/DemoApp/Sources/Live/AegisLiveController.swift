@@ -849,11 +849,30 @@ final class AegisLiveController: ObservableObject {
         case "set":
             // The agent set an adjustable input in words: checked and applied like a value the
             // voice model set, and only on the program it was meant for.
-            guard let jobId = event.str("job_id"), surface?.jobId == jobId else { return }
+            guard let jobId = event.str("job_id") else { return }
             var args: [String: LiveJSON] = [:]
             args["name"] = event["name"]
             args["value"] = event["value"]
-            _ = applySetUiValue(args)
+            let apply = { [weak self] in
+                guard let self else { return }
+                let result = self.applySetUiValue(args)
+                if result.str("status") != "ok" {
+                    let name = args.str("name") ?? "", reason = result.str("reason") ?? ""
+                    self.say(.note, self.t("\(name) was not changed: \(reason)", "\(name) 没有改：\(reason)"))
+                }
+            }
+            if surface?.jobId == jobId {
+                apply()
+                return
+            }
+            // Sent right after its program was made, before it runs here: set it once it does, if
+            // it is still the program on screen in this conversation.
+            guard let pending = drawn[jobId] else { return }
+            let mine = conversation
+            trackTask {
+                guard let result = try? await pending.wait(), result == .mounted, mine == self.conversation, self.surface?.jobId == jobId else { return }
+                apply()
+            }
 
         case "transcript":
             let followUp = event.bool("follow_up") == true

@@ -292,7 +292,16 @@ export function AegisLive() {
       });
     } else if (event.type === "set") {
       // Checked again as a value the voice model set; the program reports it back as set.
-      if (surface.current?.jobId === event.job_id) setValue.current({ id: "", name: "set_ui_value", args: { name: event.name, value: event.value } }, () => {});
+      const jobId = event.job_id, mine = conversation.current;
+      const apply = () => setValue.current({ id: "", name: "set_ui_value", args: { name: event.name, value: event.value } }, (result) => {
+        if (result.status !== "ok") say("note", t(`${event.name} was not changed: ${String(result.reason ?? "")}`, `${event.name} 没有改：${String(result.reason ?? "")}`));
+      });
+      if (surface.current?.jobId === jobId) apply();
+      // Sent right after its program was made, before it runs here: set it once it does, if it
+      // is still the program on screen in this conversation.
+      else void drawn.current.get(jobId)?.mounted.then((how) => {
+        if (how === "mounted" && mine === conversation.current && surface.current?.jobId === jobId) apply();
+      });
     } else if (event.type === "transcript") {
       // A follow-up to something done on a screen is not the answer to a request in flight.
       if (!event.follow_up) {

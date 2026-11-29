@@ -573,3 +573,39 @@ def test_values_are_read_as_the_declared_type() -> None:
     assert coerce_input_value({"type": "boolean"}, "开") == (True, True)
     assert coerce_input_value({"type": "enum", "options": ["C", "F"]}, "F") == (True, "F")
     assert coerce_input_value({"type": "enum", "options": ["C", "F"]}, "K")[0] is False
+
+
+def test_values_keep_their_json_type_and_stay_finite_and_short() -> None:
+    from littlepress_playground.aegis_live.brain import _SetUiValueInput, coerce_input_value
+
+    assert _SetUiValueInput.model_validate({"name": "zip", "value": 12345}).value == 12345
+    assert coerce_input_value({"type": "string"}, _SetUiValueInput.model_validate({"name": "zip", "value": 12345}).value) == (True, "12345")
+    assert coerce_input_value({"type": "enum", "options": ["1", "2"]}, 2) == (True, "2")
+    assert coerce_input_value({"type": "boolean"}, 1) == (True, True)
+    for raw in ("inf", "1e999", float("nan")):
+        assert coerce_input_value({"type": "number"}, raw)[0] is False
+    assert coerce_input_value({"type": "string"}, "x" * 201)[0] is False
+
+
+async def test_a_value_is_not_set_on_a_screen_replaced_this_turn() -> None:
+    from littlepress_playground.aegis_live.session import Artifact
+
+    fake = ScriptedChatModel(
+        responses=[
+            AIMessage(content="", tool_calls=[
+                {"name": "generate_ui", "args": {"request": "A pendulum on the Moon"}, "id": "g1"},
+                {"name": "set_ui_value", "args": {"name": "length_m", "value": 2}, "id": "s1"},
+            ]),
+            AIMessage(content="正在做月球上的单摆。"),
+        ],
+        seen_messages=[],
+    )
+    session = Session(id="s1")
+    session.keep_program(Artifact(job_id="old", program="p", sha256="x", host_meta=None, source="function App(){}"),
+                         [{"name": "length_m", "type": "number", "value": 1, "min": 0.5, "max": 3}])
+    ctx, started = _make_ctx(session)
+
+    await Brain(PRIMARY, None, model_factory=lambda _cfg: fake).turn(ctx, "做一个月球上的单摆，摆长 2 米")
+
+    assert started and not [e for e in session._backlog if e["type"] == "set"]
+    assert session.inputs["old"][0]["value"] == 1
