@@ -7,6 +7,7 @@ from io import BytesIO
 import json
 from pathlib import Path
 import tarfile
+from uuid import UUID
 from zipfile import ZipFile
 
 import pytest
@@ -84,6 +85,52 @@ def test_maven_retry_stops_if_a_coordinate_is_only_partly_visible(
 
     with ZipFile(archive) as bundle, pytest.raises(ValueError, match="only partly visible"):
         registry.check_maven(bundle)
+
+
+def test_maven_upload_requests_automatic_publication(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    archive = tmp_path / "maven.zip"
+    pending = tmp_path / "pending.zip"
+    missing = f"ai/littlepress/contracts/{VERSION}"
+    artifact = f"{missing}/contracts-{VERSION}.pom"
+    deployment = UUID("00000000-0000-4000-8000-000000000042")
+
+    def portal(operation: str, query: dict, payload: Path) -> str:
+        assert operation == "upload"
+        assert query == {"name": f"LittlePress {VERSION}", "publishingType": "AUTOMATIC"}
+        with ZipFile(payload) as bundled:
+            assert set(bundled.namelist()) == {artifact, f"{artifact}.asc"}
+        return str(deployment)
+
+    monkeypatch.setattr(registry, "central_portal", portal)
+    with ZipFile(archive, "w") as bundle:
+        bundle.writestr(artifact, b"pom")
+        bundle.writestr(f"{artifact}.asc", b"signature")
+        bundle.writestr(f"ai/littlepress/runtime/{VERSION}/runtime-{VERSION}.pom", b"already public")
+    with ZipFile(archive) as bundle:
+        assert registry.publish_maven(bundle, {missing}, pending, VERSION) == deployment
+
+
+def test_maven_resume_waits_for_portal_and_public_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    archive = tmp_path / "maven.zip"
+    deployment = UUID("00000000-0000-4000-8000-000000000042")
+    states = iter(["PUBLISHING", "PUBLISHED"])
+    public = iter([None, b"pom"])
+
+    def portal(operation: str, query: dict) -> str:
+        assert operation == "status"
+        assert query == {"id": str(deployment)}
+        return json.dumps({"deploymentId": str(deployment), "deploymentName": f"LittlePress {VERSION}",
+                           "deploymentState": next(states)})
+
+    monkeypatch.setattr(registry, "central_portal", portal)
+    monkeypatch.setattr(registry, "remote", lambda url: next(public))
+    monkeypatch.setattr(registry, "sleep", lambda seconds: None)
+    monkeypatch.setattr(registry, "publish_maven", lambda *_: pytest.fail("resume issued a second upload"))
+    with ZipFile(archive, "w") as bundle:
+        bundle.writestr(f"ai/littlepress/contracts/{VERSION}/contracts-{VERSION}.pom", b"pom")
+    monkeypatch.setattr("sys.argv", [str(SCRIPT), "maven", str(archive), VERSION, "--deployment-id", str(deployment)])
+    registry.main()
+    assert list(states) == list(public) == []
 
 
 def test_maven_bundle_includes_kotlin_resources_and_tooling_metadata(

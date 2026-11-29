@@ -13,6 +13,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tarfile
+from time import monotonic, sleep
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import urlopen
@@ -85,7 +86,7 @@ def bundle_maven(repository: Path, output: Path, version: str) -> None:
             bundle.write(file, file.relative_to(repository))
 
 
-def check_maven(bundle: ZipFile) -> set[str]:
+def check_maven(bundle: ZipFile, *, allow_partial: bool = False) -> set[str]:
     missing = set()
     found = set()
     for name in bundle.namelist():
@@ -98,28 +99,59 @@ def check_maven(bundle: ZipFile) -> set[str]:
         else:
             require(published == bundle.read(name), f"Maven Central has different bytes for {name}")
             found.add(path.parent.as_posix())
-    require(not (missing & found), "A Maven coordinate is only partly visible. Check its deployment status.")
+    if not allow_partial:
+        require(not (missing & found), "A Maven coordinate is only partly visible. Check its deployment status.")
     require(bool(missing or found), "The prepared Maven bundle contains no publications")
     return missing
 
 
-def publish_maven(bundle: ZipFile, missing: set[str], output: Path, version: str) -> None:
+def central_portal(operation: str, query: dict[str, str], archive: Path | None = None) -> str:
+    auth = base64.b64encode(
+        f"{os.environ['MAVEN_CENTRAL_USERNAME']}:{os.environ['MAVEN_CENTRAL_PASSWORD']}".encode()
+    ).decode()
+    command = ["curl", "--fail", "--silent", "--show-error", "--request", "POST", "--config", "-"]
+    if archive is None:
+        command += ["--max-time", "45"]
+    else:
+        command += ["--max-time", "300", "--form", f"bundle=@{archive};type=application/octet-stream"]
+    command.append(f"https://central.sonatype.com/api/v1/publisher/{operation}?{urlencode(query)}")
+    return subprocess.check_output(command, input=f'header = "Authorization: Bearer {auth}"\n', text=True).strip()
+
+
+def publish_maven(bundle: ZipFile, missing: set[str], output: Path, version: str) -> UUID:
     with ZipFile(output, "x", compression=ZIP_DEFLATED) as subset:
         for name in bundle.namelist():
             if Path(name).parent.as_posix() in missing:
                 subset.writestr(name, bundle.read(name))
-    auth = base64.b64encode(
-        f"{os.environ['MAVEN_CENTRAL_USERNAME']}:{os.environ['MAVEN_CENTRAL_PASSWORD']}".encode()
-    ).decode()
-    query = urlencode({"name": f"LittlePress {version}", "publishingType": "USER_MANAGED"})
-    deployment = subprocess.check_output(
-        ["curl", "--fail", "--silent", "--show-error", "--max-time", "300",
-         "--config", "-", "--form", f"bundle=@{output};type=application/octet-stream",
-         f"https://central.sonatype.com/api/v1/publisher/upload?{query}"],
-        input=f'header = "Authorization: Bearer {auth}"\n',
-        text=True,
-    ).strip()
-    print(f"Central Portal deployment {UUID(deployment)} awaits manual publication.")
+    result = central_portal("upload", {"name": f"LittlePress {version}", "publishingType": "AUTOMATIC"}, output)
+    deployment = UUID(result)
+    print(f"Central Portal deployment ID: {deployment}", flush=True)
+    return deployment
+
+
+def wait_for_maven(bundle: ZipFile, version: str, deployment: UUID) -> None:
+    deadline = monotonic() + 30 * 60
+    while monotonic() < deadline:
+        status = json.loads(central_portal("status", {"id": str(deployment)}))
+        require(status["deploymentId"] == str(deployment) and status["deploymentName"] == f"LittlePress {version}",
+                "The Central Portal deployment does not match this release")
+        state = status["deploymentState"]
+        if state == "FAILED":
+            raise ValueError(f"Central Portal deployment {deployment} failed: {status.get('errors', {})}")
+        if state == "PUBLISHED":
+            break
+        require(state in {"PENDING", "VALIDATING", "VALIDATED", "PUBLISHING"},
+                f"Unexpected state for Central Portal deployment {deployment}: {state}")
+        sleep(15)
+    else:
+        raise TimeoutError(f"Central Portal deployment {deployment} is still pending. Resume using this deployment ID.")
+
+    while monotonic() < deadline:
+        if not check_maven(bundle, allow_partial=True):
+            print(f"Maven Central files match deployment {deployment}.")
+            return
+        sleep(30)
+    raise TimeoutError(f"Maven Central is still serving partial results for {deployment}. Resume using this deployment ID.")
 
 
 def checked_npm_archive(directory: Path, name: str, version: str) -> Path:
@@ -236,7 +268,9 @@ def main() -> None:
     parser.add_argument("source", type=Path)
     parser.add_argument("version")
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--require-published", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--require-published", action="store_true")
+    mode.add_argument("--deployment-id", type=UUID, help="Resume a Maven Central deployment by ID")
     args = parser.parse_args()
 
     if args.registry == "verify-names":
@@ -246,11 +280,15 @@ def main() -> None:
         bundle_maven(args.source, args.output, args.version)
     elif args.registry == "maven":
         with ZipFile(args.source) as bundle:
-            missing = check_maven(bundle)
-            if missing:
-                require(not args.require_published, "Maven artifacts are still missing: " + ", ".join(sorted(missing)))
-                require(args.output is not None, "Supply an output path for the pending Maven bundle")
-                publish_maven(bundle, missing, args.output, args.version)
+            if args.deployment_id is not None:
+                wait_for_maven(bundle, args.version, args.deployment_id)
+            else:
+                missing = check_maven(bundle)
+                if missing:
+                    require(not args.require_published, "Maven artifacts are still missing: " + ", ".join(sorted(missing)))
+                    require(args.output is not None, "Supply an output path for the pending Maven bundle")
+                    deployment = publish_maven(bundle, missing, args.output, args.version)
+                    wait_for_maven(bundle, args.version, deployment)
     else:
         missing = (missing_npm if args.registry == "npm" else missing_pypi)(args.source, args.version)
         require(not (args.require_published and missing),

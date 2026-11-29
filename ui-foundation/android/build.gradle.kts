@@ -51,13 +51,22 @@ val sdkPublications = mapOf(
 )
 val sdkVersion = providers.fileContents(layout.projectDirectory.file("../../VERSION")).asText.map(String::trim)
 val centralEnabled = providers.gradleProperty("littlepressMavenCentral").map(String::toBoolean).getOrElse(false)
+val signSdk = centralEnabled || providers.gradleProperty("littlepressSignSdk").map(String::toBoolean).getOrElse(false)
 val repositoryUrl = "https://github.com/BinaryTape/LittlePress"
 val apacheLicense = layout.projectDirectory.file("../../LICENSE")
 val repositoryNotice = layout.projectDirectory.file("../../NOTICE")
 
+if (signSdk) {
+    require(HostManager.hostIsMac) { "Signing SDK publications requires macOS to build the iOS variants." }
+    for (property in listOf("signingInMemoryKey", "signingInMemoryKeyPassword")) {
+        require(!providers.gradleProperty(property).orNull.isNullOrBlank()) {
+            "Signing SDK publications requires the Gradle property $property."
+        }
+    }
+}
+
 if (centralEnabled) {
-    require(HostManager.hostIsMac) { "Maven Central publication requires macOS to build the iOS variants." }
-    for (property in listOf("mavenCentralUsername", "mavenCentralPassword", "signingInMemoryKey", "signingInMemoryKeyPassword")) {
+    for (property in listOf("mavenCentralUsername", "mavenCentralPassword")) {
         require(!providers.gradleProperty(property).orNull.isNullOrBlank()) {
             "Maven Central publication requires the Gradle property $property."
         }
@@ -95,6 +104,8 @@ configure(subprojects.filter { it.name in sdkPublications }) {
         coordinates(artifactId = publication.artifactId)
         if (centralEnabled) {
             publishToMavenCentral(automaticRelease = false)
+        }
+        if (signSdk) {
             signAllPublications()
         }
         pom {

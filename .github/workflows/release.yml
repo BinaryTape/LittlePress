@@ -4,26 +4,20 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: Rehearse, publish approved files, verify registries, or draft a release for an existing tag
+        description: Rehearse, publish the approved release, or verify the registries
         type: choice
-        options: [rehearse, publish, verify, finalize]
+        options: [rehearse, publish, verify]
         required: true
       version:
         description: Version in VERSION at the selected main commit
         type: string
         required: true
       artifact_id:
-        description: Approved rehearsal artifact ID for publish, verify, and finalize
+        description: Approved rehearsal artifact ID for publish or verify
         type: string
-      registry:
-        description: Registry to upload in the publish stage
-        type: choice
-        options: [all, maven, npm, pypi]
-        default: all
-      npm_bootstrap:
-        description: Verify first-time manual npm publication before enabling trusted publishing
-        type: boolean
-        default: true
+      maven_deployment_id:
+        description: Existing Central Portal deployment ID when resuming a publish
+        type: string
 
 permissions:
   actions: read
@@ -54,6 +48,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           STAGE: ${{ inputs.stage }}
           ARTIFACT_ID: ${{ inputs.artifact_id }}
+          MAVEN_DEPLOYMENT_ID: ${{ inputs.maven_deployment_id }}
         run: |
           [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           if [[ "$STAGE" == rehearse ]]; then
@@ -61,6 +56,9 @@ jobs:
             exit 0
           fi
           [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          if [[ -n "$MAVEN_DEPLOYMENT_ID" ]]; then
+            [[ "$STAGE" == publish && "$MAVEN_DEPLOYMENT_ID" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]]
+          fi
           artifact="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID")"
           run_id="$(jq -er '
             select((.name | startswith("sdk-release-")) and .expired == false) | .workflow_run.id
@@ -90,10 +88,10 @@ jobs:
     uses: ./.github/workflows/checks.yml
 
   rehearse:
-    name: Prepare and approve SDK release files
+    name: Prepare signed SDK release files
     needs: [validate, checks]
     runs-on: macos-latest
-    environment: release
+    environment: sdk-rehearsal
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -128,13 +126,11 @@ jobs:
       - name: Build and sign the local Maven repository
         working-directory: ui-foundation/android
         env:
-          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           source scripts/require-sdk.sh
-          ./gradlew -PlittlepressMavenCentral=true publishAllPublicationsToPreviewRepository --no-daemon
+          ./gradlew -PlittlepressSignSdk=true publishAllPublicationsToPreviewRepository --no-daemon
       - name: Prepare the release files
         run: ./scripts/release/prepare-sdk-release.sh "$RUNNER_TEMP/sdk-release"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -159,37 +155,13 @@ jobs:
             echo "[Download release artifact $ARTIFACT_ID]($ARTIFACT_URL)."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  publish-maven:
-    if: inputs.stage == 'publish' && (inputs.registry == 'all' || inputs.registry == 'maven')
-    needs: validate
-    runs-on: ubuntu-latest
-    environment: release
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/sdk-release-artifact
-        with:
-          artifact-id: ${{ inputs.artifact_id }}
-          run-id: ${{ needs.validate.outputs.rehearsal-run }}
-          source-sha: ${{ needs.validate.outputs.source-sha }}
-          token: ${{ github.token }}
-      - name: Stage signed archives in Central Portal
-        env:
-          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-        run: |
-          set -o pipefail
-          python3 scripts/release/package-registry.py maven "$RUNNER_TEMP/sdk-release/maven.zip" "$VERSION" \
-            --output "$RUNNER_TEMP/central-pending.zip" | tee -a "$GITHUB_STEP_SUMMARY"
 
-  publish-npm:
-    if: inputs.stage == 'publish' && (inputs.registry == 'all' || inputs.registry == 'npm')
+  publish:
+    if: inputs.stage == 'publish'
     needs: validate
     runs-on: ubuntu-latest
     environment: release
-    timeout-minutes: 10
+    timeout-minutes: 50
     permissions:
       actions: read
       contents: read
@@ -204,47 +176,39 @@ jobs:
           run-id: ${{ needs.validate.outputs.rehearsal-run }}
           source-sha: ${{ needs.validate.outputs.source-sha }}
           token: ${{ github.token }}
+      - name: Check the public tag
+        id: tag
+        env:
+          SOURCE_SHA: ${{ needs.validate.outputs.source-sha }}
+        run: |
+          state="$(python3 scripts/release/github-release.py tag-state "$GITHUB_REPOSITORY" "$VERSION" "$SOURCE_SHA")"
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+      - name: Authorize creation of the version tag
+        if: steps.tag.outputs.state == 'missing'
+        id: tag-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
           node-version: "24"
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - name: Verify bootstrap or publish through npm trusted publishing
-        env:
-          NPM_BOOTSTRAP: ${{ inputs.npm_bootstrap }}
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.10.10"
+      - name: Publish missing npm tarballs
+        if: steps.tag.outputs.state == 'missing'
         run: |
-          archive_dir="$RUNNER_TEMP/sdk-release/npm"
-          if [[ "$NPM_BOOTSTRAP" == true ]]; then
-            python3 scripts/release/package-registry.py npm "$archive_dir" "$VERSION" --require-published
-          else
-            python3 scripts/release/package-registry.py npm "$archive_dir" "$VERSION" > "$RUNNER_TEMP/npm-missing"
-            while IFS= read -r archive; do
-              npm publish "$archive" --access public
-            done < "$RUNNER_TEMP/npm-missing"
-          fi
-
-  publish-pypi:
-    if: inputs.stage == 'publish' && (inputs.registry == 'all' || inputs.registry == 'pypi')
-    needs: validate
-    runs-on: ubuntu-latest
-    environment: release
-    timeout-minutes: 10
-    permissions:
-      actions: read
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/sdk-release-artifact
-        with:
-          artifact-id: ${{ inputs.artifact_id }}
-          run-id: ${{ needs.validate.outputs.rehearsal-run }}
-          source-sha: ${{ needs.validate.outputs.source-sha }}
-          token: ${{ github.token }}
-      - name: Select files that still need uploading
-        id: files
+          python3 scripts/release/package-registry.py npm "$RUNNER_TEMP/sdk-release/npm" "$VERSION" > "$RUNNER_TEMP/npm-missing"
+          while IFS= read -r archive; do
+            npm publish "$archive" --access public
+          done < "$RUNNER_TEMP/npm-missing"
+      - name: Select missing PyPI files
+        if: steps.tag.outputs.state == 'missing'
+        id: pypi
         run: |
           python3 scripts/release/package-registry.py pypi "$RUNNER_TEMP/sdk-release/pypi" "$VERSION" \
             --output build/pypi-upload
@@ -256,16 +220,41 @@ jobs:
             fi
           done
       - uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
-        if: steps.files.outputs.contracts != ''
+        if: steps.pypi.outputs.contracts != ''
         with:
-          packages-dir: ${{ steps.files.outputs.contracts }}
+          packages-dir: ${{ steps.pypi.outputs.contracts }}
       - uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
-        if: steps.files.outputs.integrations != ''
+        if: steps.pypi.outputs.integrations != ''
         with:
-          packages-dir: ${{ steps.files.outputs.integrations }}
+          packages-dir: ${{ steps.pypi.outputs.integrations }}
+      - name: Publish and verify Maven Central files
+        if: steps.tag.outputs.state == 'missing'
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          DEPLOYMENT_ID: ${{ inputs.maven_deployment_id }}
+        run: |
+          set -o pipefail
+          options=(--output "$RUNNER_TEMP/central-pending.zip")
+          if [[ -n "$DEPLOYMENT_ID" ]]; then
+            options+=(--deployment-id "$DEPLOYMENT_ID")
+          elif [[ "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
+            options=(--require-published)
+            echo "On a retry, Maven files must already be public or the original deployment ID must be supplied."
+          fi
+          python3 scripts/release/package-registry.py maven "$RUNNER_TEMP/sdk-release/maven.zip" "$VERSION" \
+            "${options[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare registry files and install the public SDKs
+        run: bash scripts/release/verify-published-sdk.sh "$RUNNER_TEMP/sdk-release" "$VERSION"
+      - name: Create the verified version tag
+        if: steps.tag.outputs.state == 'missing'
+        env:
+          GH_TOKEN: ${{ steps.tag-token.outputs.token }}
+          SOURCE_SHA: ${{ needs.validate.outputs.source-sha }}
+        run: python3 scripts/release/github-release.py create-tag "$GITHUB_REPOSITORY" "$VERSION" "$SOURCE_SHA"
 
   verify:
-    if: inputs.stage == 'verify' || inputs.stage == 'finalize'
+    if: inputs.stage == 'verify'
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -286,52 +275,26 @@ jobs:
         with:
           version: "0.10.10"
       - name: Compare registry files and install the public SDKs
-        run: |
-          release="$RUNNER_TEMP/sdk-release"
-          python3 scripts/release/package-registry.py maven "$release/maven.zip" "$VERSION" --require-published
-          python3 scripts/release/package-registry.py npm "$release/npm" "$VERSION" --require-published
-          python3 scripts/release/package-registry.py pypi "$release/pypi" "$VERSION" --require-published
-          names=scripts/release/package-names.json
-          npm_names="$(jq -er --arg version "$VERSION" '.npm[] | . + "@" + $version' "$names")"
-          mapfile -t npm_packages <<< "$npm_names"
-          npm install --prefix "$RUNNER_TEMP/npm-consumer" --ignore-scripts --no-audit --no-fund "${npm_packages[@]}"
-          project_names="$(jq -er --arg version "$VERSION" '.pypi[].name | . + "==" + $version' "$names")"
-          import_names="$(jq -er '.pypi[].import' "$names")"
-          mapfile -t projects <<< "$project_names"
-          mapfile -t modules <<< "$import_names"
-          uv_args=()
-          for project in "${projects[@]}"; do
-            uv_args+=(--with "$project")
-          done
-          uv run --no-project --isolated --python 3.13 "${uv_args[@]}" python - "${modules[@]}" <<'PY'
-          import importlib
-          import sys
-
-          for module in sys.argv[1:]:
-              importlib.import_module(module)
-          PY
-          printf 'Verified public SDKs at %s for tag %s.\n' "$(git rev-parse HEAD)" "$VERSION" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/release/verify-published-sdk.sh "$RUNNER_TEMP/sdk-release" "$VERSION"
 
   swiftpm:
-    if: inputs.stage == 'finalize'
-    needs: [validate, verify]
+    needs: [validate, publish]
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ needs.validate.outputs.source-sha }}
           persist-credentials: false
       - name: Build an external SwiftPM consumer through the published tag
+        env:
+          SOURCE_SHA: ${{ needs.validate.outputs.source-sha }}
         run: |
-          ./scripts/release/verify-swiftpm-release.sh \
-            "https://github.com/$GITHUB_REPOSITORY.git" "$VERSION" "$(git rev-parse HEAD)"
+          ./scripts/release/verify-swiftpm-release.sh "https://github.com/$GITHUB_REPOSITORY.git" "$VERSION" "$SOURCE_SHA"
 
-  finalize:
-    if: inputs.stage == 'finalize'
-    needs: [validate, verify, swiftpm]
+  github-release:
+    needs: [validate, swiftpm]
     runs-on: ubuntu-latest
-    environment: release
+    timeout-minutes: 15
     permissions:
       actions: read
       contents: write
@@ -345,12 +308,10 @@ jobs:
           run-id: ${{ needs.validate.outputs.rehearsal-run }}
           source-sha: ${{ needs.validate.outputs.source-sha }}
           token: ${{ github.token }}
-      - name: Draft the GitHub release for the approved tag
+      - name: Publish the verified GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.validate.outputs.source-sha }}
         run: |
-          tagged="$(git ls-remote origin "refs/tags/$VERSION" "refs/tags/$VERSION^{}" | tail -n 1 | cut -f 1)"
-          test "$tagged" = "$(git rev-parse HEAD)"
-          release="$RUNNER_TEMP/sdk-release"
-          gh release create "$VERSION" --verify-tag --draft --generate-notes \
-            "$release/SHA256SUMS" "$release/REVISION" "$release/SWIFTPM.json" "$release/maven.zip" "$release/npm/"*.tgz "$release/pypi/"*/*
+          python3 scripts/release/github-release.py publish "$GITHUB_REPOSITORY" "$VERSION" "$SOURCE_SHA" \
+            --files "$RUNNER_TEMP/sdk-release"
