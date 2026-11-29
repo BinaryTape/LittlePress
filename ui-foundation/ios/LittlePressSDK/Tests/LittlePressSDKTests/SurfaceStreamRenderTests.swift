@@ -13,30 +13,54 @@ import LittlePressContracts
     override func setUp() { super.setUp(); TestAccessibility.automation(true) }
     override func tearDown() { TestAccessibility.automation(false); super.tearDown() }
 
-    func testTheViewDrawsEachAppliedRevision() throws {
+    func testTheViewDrawsEachAppliedRevision() async throws {
         let url = try XCTUnwrap(Bundle.module.url(forResource: "answer-streaming.json", withExtension: nil, subdirectory: "Fixtures"))
         let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         let create = try XCTUnwrap(fixture["create"] as? [String: Any])
         let steps = try XCTUnwrap(fixture["steps"] as? [[String: Any]]).map { try XCTUnwrap($0["message"] as? [String: Any]) }
         let stream = LittlePressSurfaceStream()
-        let controller = UIHostingController(rootView: LittlePressWidgetSurface(stream: stream).frame(width: 390).frame(maxHeight: .infinity, alignment: .top))
+        let hostLabel = "Test host"
+        let controller = UIHostingController(rootView: VStack(spacing: 0) {
+            Text(hostLabel)
+            LittlePressWidgetSurface(stream: stream).frame(width: 390).frame(maxHeight: .infinity, alignment: .top)
+        })
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 800))
         window.rootViewController = controller
         window.isHidden = false
         defer { window.isHidden = true }
         func labels() -> [String] {
-            RunLoop.main.run(until: Date().addingTimeInterval(0.4))
             controller.view.layoutIfNeeded()
             return TestAccessibility.elements(controller.view).compactMap(\.accessibilityLabel)
         }
-        XCTAssertFalse(labels().contains { $0.contains("按你给的条件") }, "nothing before the first snapshot")
+        @discardableResult
+        func expectRendered(_ expected: String, replacing previous: String? = nil,
+                            file: StaticString = #filePath, line: UInt = #line) async throws -> [String] {
+            func matches(_ observed: [String]) -> Bool {
+                observed.contains(expected) && !observed.contains { $0 == previous }
+            }
+            let deadline = ContinuousClock.now + .seconds(3)
+            var observed = labels()
+            // Applying a revision publishes state before SwiftUI redraws and exposes its labels.
+            while !matches(observed) && ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(20))
+                observed = labels()
+            }
+            XCTAssertTrue(matches(observed), "Expected \(expected), saw \(observed)", file: file, line: line)
+            return observed
+        }
+        let firstRevisionLabel = "按你给的条件"
+        let beforeSnapshot = try await expectRendered(hostLabel)
+        XCTAssertFalse(beforeSnapshot.contains { $0.contains(firstRevisionLabel) }, "nothing before the first snapshot")
         XCTAssertEqual(stream.snapshot(try artifact([create, steps[0]], 1)), .applied(revision: 1))
-        XCTAssertTrue(labels().contains("按你给的条件"), "\(labels())")
+        try await expectRendered(firstRevisionLabel)
+        let secondRevisionLabel = "按你给的条件，贷款 ¥800"
         XCTAssertEqual(stream.update(try update(1, 2, steps[1])), .applied(revision: 2))
-        XCTAssertTrue(labels().contains("按你给的条件，贷款 ¥800"), "\(labels())")
+        try await expectRendered(secondRevisionLabel, replacing: firstRevisionLabel)
         // A missing revision is refused; the answer drawn stays.
         XCTAssertEqual(stream.update(try update(5, 6, steps[5])), .needsSnapshot(reason: .baseMismatch))
-        XCTAssertTrue(labels().contains("按你给的条件，贷款 ¥800"), "\(labels())")
+        XCTAssertEqual(stream.revision, 2)
+        let observed = labels()
+        XCTAssertTrue(observed.contains(secondRevisionLabel), "\(observed)")
     }
 
     private func update(_ base: Int64, _ revision: Int64, _ message: [String: Any]) throws -> String {
