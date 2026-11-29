@@ -33,15 +33,19 @@ import LittlePressContracts
             return TestAccessibility.elements(controller.view).compactMap(\.accessibilityLabel)
         }
         @discardableResult
-        func expectRendered(_ expected: String, file: StaticString = #filePath, line: UInt = #line) async throws -> [String] {
+        func expectRendered(_ expected: String, replacing previous: String? = nil,
+                            file: StaticString = #filePath, line: UInt = #line) async throws -> [String] {
+            func matches(_ observed: [String]) -> Bool {
+                observed.contains(expected) && !observed.contains { $0 == previous }
+            }
             let deadline = ContinuousClock.now + .seconds(3)
             var observed = labels()
             // Applying a revision publishes state before SwiftUI redraws and exposes its labels.
-            while !observed.contains(expected) && ContinuousClock.now < deadline {
+            while !matches(observed) && ContinuousClock.now < deadline {
                 try await Task.sleep(for: .milliseconds(20))
                 observed = labels()
             }
-            XCTAssertTrue(observed.contains(expected), "Expected \(expected), saw \(observed)", file: file, line: line)
+            XCTAssertTrue(matches(observed), "Expected \(expected), saw \(observed)", file: file, line: line)
             return observed
         }
         let firstRevisionLabel = "按你给的条件"
@@ -51,8 +55,7 @@ import LittlePressContracts
         try await expectRendered(firstRevisionLabel)
         let secondRevisionLabel = "按你给的条件，贷款 ¥800"
         XCTAssertEqual(stream.update(try update(1, 2, steps[1])), .applied(revision: 2))
-        let afterUpdate = try await expectRendered(secondRevisionLabel)
-        XCTAssertFalse(afterUpdate.contains(firstRevisionLabel), "the second revision replaces the first")
+        try await expectRendered(secondRevisionLabel, replacing: firstRevisionLabel)
         // A missing revision is refused; the answer drawn stays.
         XCTAssertEqual(stream.update(try update(5, 6, steps[5])), .needsSnapshot(reason: .baseMismatch))
         XCTAssertEqual(stream.revision, 2)
