@@ -435,6 +435,12 @@ async def relay_openai_ws(
         violation = validate_openai_client_event(text)
         if violation is not None:
             return ((f"disallowed event: {violation}", 1008, "disallowed event", False), None, None)
+        event = json.loads(text)
+        if event["type"] == "response.create":
+            # The native client requests a reply after a tool output. Speech detection
+            # creates user-turn replies separately using the session's tool settings.
+            event["response"] = {"tool_choice": "none"}
+            text = json.dumps(event)
         return (None, text, None)
 
     async def handle_client_message(message: dict[str, Any]) -> tuple[str, int, str, bool] | None:

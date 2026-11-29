@@ -76,12 +76,10 @@ class OpenAiVoice(
     private var generating = false
     private var audioPlaying = false
     private var userSpeaking = false
-    private var pendingToolReply = false
     private var state = VoiceState.IDLE
 
     private val notices = ArrayDeque<String>()
-    private val openCalls = HashSet<String>()
-    private val seenCalls = HashSet<String>()
+    private val tools = OpenAiToolExchange(::send) { callbacks.onToolCall(it) }
     private val heardUser = StringBuilder()
     private val heardAssistant = StringBuilder()
 
@@ -128,17 +126,7 @@ class OpenAiVoice(
     }
 
     override fun respondTool(id: String, result: JsonObject) {
-        if (!openCalls.remove(id)) return
-        if (!send(buildJsonObject {
-                put("type", "conversation.item.create")
-                put("item", buildJsonObject {
-                    put("type", "function_call_output")
-                    put("call_id", id)
-                    put("output", result.toString())
-                })
-            })) return
-        pendingToolReply = true
-        settle()
+        if (tools.respond(id, result)) settle()
     }
 
     override fun say(text: String) {
@@ -288,11 +276,11 @@ class OpenAiVoice(
 
     private fun settle() {
         if (stopped || !ready) return
-        // 1. Answer finished tool outputs as soon as no response is running.
-        if (pendingToolReply && !generating) {
-            pendingToolReply = false
+        // 1. Acknowledge the tool output without starting more work for the same utterance.
+        val acknowledgement = tools.takeAcknowledgement(generating)
+        if (acknowledgement != null) {
             generating = true
-            send(buildJsonObject { put("type", "response.create") })
+            send(acknowledgement)
             setState(VoiceState.SPEAKING)
             return
         }
@@ -312,21 +300,8 @@ class OpenAiVoice(
         })
         if (!delivered) { notices.addFirst(notice); return }
         generating = true
-        send(buildJsonObject { put("type", "response.create"); put("response", buildJsonObject { put("tool_choice", "none") }) })
+        send(spokenOpenAiResponse())
         setState(VoiceState.SPEAKING)
-    }
-
-    private fun emitToolCall(callId: JsonElement?, name: JsonElement?, rawArgs: JsonElement?) {
-        val id = callId.text() ?: return
-        val fn = name.text() ?: return
-        if (id.isEmpty() || fn.isEmpty() || !seenCalls.add(id)) return
-        openCalls.add(id)
-        val args = when (rawArgs) {
-            is JsonObject -> rawArgs
-            is JsonPrimitive -> runCatching { Json.parseToJsonElement(rawArgs.content) as? JsonObject }.getOrNull()
-            else -> null
-        } ?: JsonObject(emptyMap())
-        callbacks.onToolCall(ToolCall(id, fn, args))
     }
 
     private fun handleEvent(event: JsonObject) {
@@ -334,11 +309,7 @@ class OpenAiVoice(
             "response.created" -> { generating = true; settle() }
             "response.done" -> {
                 generating = false
-                val outputs = ((event["response"] as? JsonObject)?.get("output") as? JsonArray).orEmpty()
-                for (item in outputs) {
-                    val output = item as? JsonObject ?: continue
-                    if (output["type"].text() == "function_call") emitToolCall(output["call_id"], output["name"], output["arguments"])
-                }
+                tools.receive(event)
                 if (heardAssistant.isNotEmpty()) closeLine(Speaker.ASSISTANT)
                 settle()
             }
@@ -356,11 +327,7 @@ class OpenAiVoice(
                 setState(VoiceState.LISTENING)
             }
             "input_audio_buffer.speech_stopped" -> { userSpeaking = false; settle() }
-            "response.function_call_arguments.done" -> emitToolCall(event["call_id"], event["name"], event["arguments"])
-            "response.output_item.done" -> {
-                val item = event["item"] as? JsonObject
-                if (item?.get("type").text() == "function_call") emitToolCall(item?.get("call_id"), item?.get("name"), item?.get("arguments"))
-            }
+            "response.function_call_arguments.done", "response.output_item.done" -> tools.receive(event)
             "conversation.item.input_audio_transcription.delta" -> {
                 val delta = event["delta"].text()
                 if (!delta.isNullOrEmpty()) { heardUser.append(delta); callbacks.onTranscript(Speaker.USER, heardUser.toString(), false) }
@@ -397,8 +364,9 @@ class OpenAiVoice(
             micStarted = false
             if (hadMic) micKeepAlive.holdBetweenCalls()
         }
-        ready = false; generating = false; audioPlaying = false; userSpeaking = false; pendingToolReply = false
-        notices.clear(); openCalls.clear(); seenCalls.clear(); heardUser.setLength(0); heardAssistant.setLength(0)
+        ready = false; generating = false; audioPlaying = false; userSpeaking = false
+        tools.clear()
+        notices.clear(); heardUser.setLength(0); heardAssistant.setLength(0)
         main.removeCallbacks(pollLevels)
         micLevel = 0f; voiceLevel = 0f
         channel?.let { runCatching { it.unregisterObserver(); it.close(); it.dispose() } }
@@ -449,8 +417,6 @@ class OpenAiVoice(
             }
         }
 
-        private fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.contentOrNull
-
         /** Loudness of 16-bit PCM, 0..1, a little lifted so speech reads clearly on the bar. */
         private fun rms16(bytes: ByteArray): Float {
             if (bytes.size < 2) return 0f
@@ -478,6 +444,78 @@ class OpenAiVoice(
         }
     }
 }
+
+/** Tracks tool calls and their acknowledgements independently of WebRTC audio playback. */
+internal class OpenAiToolExchange(
+    private val send: (JsonObject) -> Boolean,
+    private val onToolCall: (ToolCall) -> Unit,
+) {
+    private val openCalls = HashSet<String>()
+    private val seenCalls = HashSet<String>()
+    private var pendingAcknowledgement = false
+
+    fun receive(event: JsonObject) {
+        when (event["type"].text()) {
+            "response.function_call_arguments.done" -> emit(event)
+            "response.output_item.done" -> emitFunction(event["item"])
+            "response.done" -> {
+                val outputs = (event["response"] as? JsonObject)?.get("output") as? JsonArray
+                outputs?.forEach(::emitFunction)
+            }
+        }
+    }
+
+    private fun emitFunction(item: JsonElement?) {
+        val output = item as? JsonObject ?: return
+        if (output["type"].text() == "function_call") emit(output)
+    }
+
+    private fun emit(item: JsonObject) {
+        val id = item["call_id"].text() ?: return
+        val name = item["name"].text() ?: return
+        if (id.isEmpty() || name.isEmpty() || !seenCalls.add(id)) return
+        openCalls.add(id)
+        val args = when (val raw = item["arguments"]) {
+            is JsonObject -> raw
+            is JsonPrimitive -> runCatching { Json.parseToJsonElement(raw.content) as? JsonObject }.getOrNull()
+            else -> null
+        } ?: JsonObject(emptyMap())
+        onToolCall(ToolCall(id, name, args))
+    }
+
+    fun respond(id: String, result: JsonObject): Boolean {
+        if (!openCalls.remove(id)) return false
+        val delivered = send(buildJsonObject {
+            put("type", "conversation.item.create")
+            put("item", buildJsonObject {
+                put("type", "function_call_output")
+                put("call_id", id)
+                put("output", result.toString())
+            })
+        })
+        if (delivered) pendingAcknowledgement = true
+        return delivered
+    }
+
+    fun takeAcknowledgement(generating: Boolean): JsonObject? {
+        if (!pendingAcknowledgement || generating) return null
+        pendingAcknowledgement = false
+        return spokenOpenAiResponse()
+    }
+
+    fun clear() {
+        openCalls.clear()
+        seenCalls.clear()
+        pendingAcknowledgement = false
+    }
+}
+
+private fun spokenOpenAiResponse() = buildJsonObject {
+    put("type", "response.create")
+    put("response", buildJsonObject { put("tool_choice", "none") })
+}
+
+private fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.contentOrNull
 
 // ---- WebRTC callbacks as suspending calls --------------------------------------------------
 

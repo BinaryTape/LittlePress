@@ -109,7 +109,8 @@ test('connects via GA WebRTC SDP exchange, handles tool calls, queues notices, a
   h.session.say('[UI] Pendulum is ready');
   h.receive({ type: 'response.done', response: { output: [] } });
   assert.equal(h.sent.length, 2);
-  assert.deepEqual(h.sent[1], { type: 'response.create' });
+  // Acknowledging the first job must not start another job for the same utterance.
+  assert.deepEqual(h.sent[1], { type: 'response.create', response: { tool_choice: 'none' } });
 
   // Model speaks filler; audio keeps playing after response.done, so queued notice waits!
   h.receive({ type: 'response.created' });
@@ -127,12 +128,17 @@ test('connects via GA WebRTC SDP exchange, handles tool calls, queues notices, a
   assert.equal(h.sent[2].item.content[0].text, '[UI] Pendulum is ready');
   assert.deepEqual(h.sent[3], { type: 'response.create', response: { tool_choice: 'none' } });
 
-  // User barge-in + mute + stop cleanup
-  h.receive({ type: 'conversation.item.input_audio_transcription.completed', transcript: 'Set the angle to 45 degrees' });
+  // A new user utterance can still start a new job.
+  h.receive({ type: 'input_audio_buffer.speech_started' });
+  h.receive({ type: 'input_audio_buffer.speech_stopped' });
+  h.receive({ type: 'conversation.item.input_audio_transcription.completed', transcript: 'Compare it with a spring' });
+  h.receive({ type: 'response.created' });
+  h.receive({ type: 'response.function_call_arguments.done', call_id: 'call_2', name: 'ask_agent', arguments: '{"request":"Compare it with a spring"}' });
+  assert.deepEqual(h.toolCalls.at(-1), { id: 'call_2', name: 'ask_agent', args: { request: 'Compare it with a spring' } });
   assert.deepEqual(h.transcripts, [
     ['assistant', 'Sure, ', false],
     ['assistant', 'Sure, one moment.', true],
-    ['user', 'Set the angle to 45 degrees', true],
+    ['user', 'Compare it with a spring', true],
   ]);
 
   h.session.setMuted(true);
