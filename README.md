@@ -103,7 +103,9 @@ The integration guide at `/docs` (source in `playground/web/content/docs/en/`) c
 2. **Call it from your backend** over HTTP ([OpenAPI](server/contracts/openapi.json)) or through the Python and TypeScript SDKs in [integrations/](integrations/README.md). The SDK's `HostBridge` validates action payloads before dispatching them to your handlers.
 3. **Render the artifact** with `@littlepress/web` on the Web, or with the native Compose and SwiftUI SDKs under `ui-foundation/`.
 
-Client packages are not published to npm or PyPI yet. Build them locally from a clean commit with `./scripts/release/build-client-artifacts.sh` (Python SDK and Foundation wheels, TypeScript SDK and contracts, and Web renderer); passing its `client-manifest.json` to `build-onprem-package.sh` bundles those same packages under `client/files/` alongside `examples/web-python-service/`. For native mobile builds, see [ui-foundation/android/README.md](ui-foundation/android/README.md) and [ui-foundation/ios/README.md](ui-foundation/ios/README.md).
+Install the published SDKs with the [installation instructions in the latest release](https://github.com/BinaryTape/LittlePress/releases/latest). They cover Maven Central, npm, PyPI, and Swift Package Manager. For native integration, see the [Android SDK guide](ui-foundation/android/README.md) and the [iOS SDK guide](ui-foundation/ios/README.md).
+
+For offline deployments, the server + client SDKs bundle puts locally built packages under `client/files/` alongside `examples/web-python-service/`.
 
 ## Repository layout
 
