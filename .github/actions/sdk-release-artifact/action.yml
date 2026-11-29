@@ -1,5 +1,5 @@
 name: Download the approved SDK release artifact
-description: Download and verify the approved release files and check out their source.
+description: Download the approved release files and verify them against their source.
 inputs:
   artifact-id:
     description: Artifact ID reported by the rehearsal
@@ -26,16 +26,18 @@ runs:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       with:
         ref: ${{ inputs.source-sha }}
+        path: sdk-release-source
         persist-credentials: false
     - name: Verify staged release files
       shell: bash
       env:
         SOURCE_SHA: ${{ inputs.source-sha }}
       run: |
-        test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+        source="$GITHUB_WORKSPACE/sdk-release-source"
+        test "$(git -C "$source" rev-parse HEAD)" = "$SOURCE_SHA"
         (
           cd "$RUNNER_TEMP/sdk-release" || exit 1
           test "$(cat REVISION)" = "$SOURCE_SHA"
           sha256sum --check --strict SHA256SUMS
         )
-        python3 scripts/release/package-registry.py verify-names "$RUNNER_TEMP/sdk-release" "$(cat VERSION)"
+        python3 "$source/scripts/release/package-registry.py" verify-names "$RUNNER_TEMP/sdk-release" "$(cat "$source/VERSION")"

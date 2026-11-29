@@ -25,135 +25,87 @@ The release workflow reads [package-names.json](package-names.json) and checks
 the prepared Maven POMs, npm manifests, Python distributions, and SwiftPM
 manifest against it before uploading the rehearsal artifact.
 
+## Configure GitHub environments
+
+1. Restrict the `release` environment to the `main` branch and keep one
+   required reviewer. Store `MAVEN_CENTRAL_USERNAME` and
+   `MAVEN_CENTRAL_PASSWORD` there. Use a Central Portal user token with access
+   to `ai.littlepress`. [Central Portal token setup](https://central.sonatype.org/publish/generate-portal-token/)
+2. Create an `sdk-rehearsal` environment. Under deployment branches and tags,
+   select only the `main` branch. Store the armored OpenPGP `SIGNING_KEY` and
+   its `SIGNING_KEY_PASSWORD` there. Leave the required reviewers list empty.
+   The rehearsal signs files in a local Maven repository.
+3. Create an organization-owned GitHub App. Set repository **Contents** to
+   **Read and write**, turn off webhooks, and install it on **LittlePress** only.
+   From the App's settings, copy its client ID and generate a private key.
+   In the `release` environment, set the variable `RELEASE_APP_CLIENT_ID`
+   and add the key as the secret `RELEASE_APP_PRIVATE_KEY`.
+   [GitHub App setup](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)
+4. In the repository's tag rulesets, add an active rule for version tags with
+   **Restrict creations** selected. Use the existing version tag pattern and
+   add the repository administrator role and the release App to the bypass list.
+   Once that rule is active, keep **Restrict updates** and **Restrict deletions**
+   in the existing rule and clear **Restrict creations** there. Before the
+   first automated publish, confirm that only the creation rule lists the App.
+   The workflow authenticates as the App before it uploads packages. GitHub
+   applies the rules when the App creates a version tag.
+   [Configure GitHub tag rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
+
 ## Configure registry access
 
-- Give the GitHub `release` environment a required reviewer and restrict it to
-  the `main` branch. Restrict creation, update, and deletion of version tags to
-  release maintainers.
-- Check that the Central Portal account can publish to `ai.littlepress`.
-  Add `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, and
-  `SIGNING_KEY_PASSWORD` to the `release` environment secrets. Use a Central Portal
-  user token and an armored OpenPGP signing key. [Central Portal documentation](https://central.sonatype.org/publish/generate-portal-token/)
-- Create the `littlepress` npm organization. For the first release, the
-  organization maintainer needs npm CLI 11.15.0 or later, Node.js 22.14.0 or
-  later, package publish access, and 2FA so the reviewed archives can use
-  [staged publishing](https://docs.npmjs.com/staged-publishing/).
-- For the first PyPI release, create a pending trusted publisher for
-  `littlepress-contracts`. Select `BinaryTape/LittlePress`, `release.yml`,
-  and the `release` environment. PyPI allows one pending project for this
-  configuration at a time.
-  [PyPI documentation](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+- On each npm package, set up a Trusted Publisher using
+  `BinaryTape/LittlePress`, `release.yml`, and the `release` environment.
+  Allow `npm publish`. Complete the first successful automated publish within
+  two days of setup. [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
+- On both PyPI projects, use `BinaryTape/LittlePress`, `release.yml`, and the
+  `release` environment as the Trusted Publisher.
+  [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
 
 ## Rehearse on the release commit
 
-1. Select `main`, the version from [VERSION](../../VERSION), and stage `rehearse`.
-   The workflow reports the source SHA in the run summary.
-2. After the full CI gate passes, approve the job that prepares the release files.
-   It builds and signs the Maven packages in a local repository, then packs the
-   npm and Python packages. Review the exact artifact ID and checksums in the
-   successful run. The rehearsal produces files for review and ends before upload.
-3. Use that artifact ID for the remaining stages. The workflow checks out its
-   approved source commit and verifies that the commit is still in main's
-   history. An artifact can expire under the repository's Actions retention policy.
+1. Select the `main` branch, the version in [VERSION](../../VERSION), and stage
+   `rehearse`. The workflow runs the full CI checks before it builds and signs
+   the local Maven packages and packs the npm and Python distributions.
+2. Review the successful run's source SHA, artifact ID, and checksums. Use that
+   artifact ID for publication. The workflow verifies the artifact's source is
+   in the history of `main` and checks each prepared file.
 
-## Publish the prepared files
+## Publish the reviewed files
 
-For the first npm release, download the rehearsal artifact and verify its files,
-then stage all four reviewed tarballs as an npm organization maintainer. Staging
-does not make version `1.0.0` public until a maintainer approves it with 2FA.
+Select `publish` on `main` with the version and reviewed artifact ID. Approve
+the `release` environment once to authorize the entire release.
 
-```bash
-shasum -a 256 -c SHA256SUMS
-npm stage publish npm/littlepress-contracts-1.0.0.tgz --access public
-npm stage publish npm/littlepress-aegis-1.0.0.tgz --access public
-npm stage publish npm/littlepress-web-1.0.0.tgz --access public
-npm stage publish npm/littlepress-integrations-1.0.0.tgz --access public
-```
+The job uploads missing npm and PyPI files, with Contracts before Integrations
+on PyPI. Central Portal validates and publishes the signed Maven bundle
+automatically. The job waits for the public files, compares them against the
+rehearsal, and installs the npm and Python packages from their registries.
 
-In the Staged Packages tab on npmjs.com, the npm organization owner checks
-the four package names and versions, adds them to one batch, and approves it
-with 2FA. Once the four versions are public, leave `npm_bootstrap=true` when
-the GitHub `publish` stage includes npm. The npm job compares the public
-tarballs with the reviewed rehearsal.
+Once those checks pass, the workflow creates the version tag at the reviewed
+commit. A fresh SwiftPM client resolves the public tag and builds the iOS 15
+decoder and iOS 18 renderer. The last job verifies the GitHub Release assets
+before it publishes the release with installation instructions.
 
-Configure trusted publishers just before the next automated npm release.
-Trusted publishing requires an existing package. For each of the four
-packages, select `BinaryTape/LittlePress`, `release.yml`, and the
-`release` environment, and allow `npm publish`. Set `npm_bootstrap=false`
-and complete the first successful OIDC publish within two days of setup.
-[npm trust prerequisites](https://docs.npmjs.com/cli/commands/npm-trust/#prerequisites) · [Configuration expiry](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry)
+Use the `verify` stage for a read-only check of all three registries and the
+npm and Python installations.
 
-Run stage `publish` for the registries ready to upload, using the reviewed
-artifact ID, and approve the registry jobs.
-The Maven job creates a user-managed Central Portal deployment. Review and
-publish that deployment in the Portal, then wait for `PUBLISHED`. The Python job
-uploads Contracts first so the integration package can resolve it. Follow
-[First PyPI release](#first-pypi-release) when creating the Python projects.
+## Resume an interrupted publish
 
-Run `verify` after the registry versions become visible. It compares the public
-Maven, npm, and PyPI files with the rehearsal and installs the public npm and
-Python packages.
+Before dispatching another publish, check Central Portal for the deployment
+named **LittlePress** followed by the version. If a deployment exists, copy its
+ID from the original run summary or the Portal into `maven_deployment_id`.
+The workflow waits for that deployment and compares its published files.
+A new dispatch with an empty ID submits another bundle if Maven files are
+still missing from the public registry.
 
-### First PyPI release
-
-Run `publish` with `registry=pypi` and the reviewed rehearsal artifact ID.
-The first upload step creates `littlepress-contracts` and activates its
-pending publisher. PyPI then rejects the upload of
-`littlepress-integrations` until that project has a publisher.
-
-Once both Contracts files are visible on PyPI, register a pending publisher
-for `littlepress-integrations` with the same repository, workflow, and
-environment. Start a new `publish` run with `registry=pypi` and the same
-artifact ID. The job checks the published Contracts files against the
-rehearsal and uploads the missing integration files. Run `verify` after the
-Maven, npm, and both PyPI distributions are available.
-
-### Resume after a partial upload
-
-Reuse the artifact ID from the rehearsal that supplied the published files.
-Choose the unfinished registry in the publish workflow. The job compares
-published files before sending missing files again. Review the Central Portal
-before retrying Maven after an interrupted upload. If the deployment already
-exists, finish it there and run `verify`. If a published file differs from its
-rehearsal file, resolve the release under a new version.
-
-## Make the Swift package and release available
-
-After `verify` succeeds, a release maintainer creates the version tag on the
-verified SHA. Pushing the tag makes SwiftPM installations available. Run stage
-`finalize` with the same artifact ID. It resolves the GitHub tag from a fresh
-Swift package and builds the iOS 15 decoder and iOS 18 renderer before drafting
-the GitHub Release with the reviewed files. Publish the draft once its notes
-and assets are ready.
-
-### Resume an interrupted draft upload
-
-If `finalize` fails during asset upload, set `VERSION` to the release version
-and look up the release as a repository maintainer.
-
-```bash
-gh release view "$VERSION" --repo BinaryTape/LittlePress \
-  --json isDraft,tagName,assets
-```
-
-If the release is absent, rerun `finalize` with the same rehearsal artifact ID.
-To resume an existing release, confirm `isDraft` is true and the release tag
-resolves to the commit in `REVISION`. Download the same rehearsal artifact and
-run `shasum -a 256 -c SHA256SUMS` from the extracted directory.
-
-A complete draft contains `REVISION`, `SHA256SUMS`, `SWIFTPM.json`,
-`maven.zip`, four npm tarballs, and the wheel and source archive for each
-Python distribution.
-Compare each uploaded asset's SHA-256 digest with the corresponding file.
-Get the checksum file's own digest with `shasum -a 256 SHA256SUMS`.
-Keep matching assets and upload only missing files. For example, if the
-verified Maven archive is missing, run:
-
-```bash
-gh release upload "$VERSION" maven.zip --repo BinaryTape/LittlePress
-```
-
-If GitHub reports an empty asset in the `starter` state, remove that entry before
-uploading the file again. List the assets again and investigate any digest
-mismatch before publishing.
-[GitHub release asset documentation](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset)
+- Reuse the artifact ID and version from the original publish. The workflow
+  compares public files with the rehearsal and uploads missing files. A digest
+  mismatch requires a new version.
+- GitHub's **Re-run jobs** reuses the original inputs. If they do not include a
+  deployment ID, it checks public Maven files and reports any that are missing.
+- If the correct version tag already exists, the workflow resumes with
+  registry verification and the SwiftPM build. The tag must resolve to
+  `REVISION`.
+- If a GitHub Release draft exists, the workflow keeps matching assets and
+  uploads missing files. If a failed upload left an empty asset in the
+  `starter` state, check the draft before removing that entry and retrying.
+  [GitHub release assets](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset)
