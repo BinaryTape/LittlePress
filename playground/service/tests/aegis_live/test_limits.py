@@ -395,6 +395,7 @@ async def test_openai_ws_relay_enforces_allowlist_timeout_cancel_and_never_logs_
             },
             {"type": "websocket.receive", "text": json.dumps({"type": "studio.say", "notice_id": issued_notice_id})},
             {"type": "websocket.receive", "text": json.dumps({"type": "studio.say", "code": "ui_not_shown"})},
+            {"type": "websocket.receive", "text": json.dumps({"type": "response.create", "event_id": "tool-reply"})},
             {"type": "websocket.disconnect", "code": 1000},
         ],
         wait_for_ready=True,
@@ -410,11 +411,12 @@ async def test_openai_ws_relay_enforces_allowlist_timeout_cancel_and_never_logs_
     )
     assert reason == "client closed"
     assert upstream_ok.closed and upstream_ok.exited
-    assert len(upstream_ok.sent) == 7
+    assert len(upstream_ok.sent) == 8
     first_sent = json.loads(upstream_ok.sent[0])
     assert first_sent["type"] == "session.update"
     assert "model" not in first_sent["session"]
     assert first_sent["session"] == expected_ws_setup
+    assert first_sent["session"]["tool_choice"] == "auto"  # Speech turns can still call tools.
     assert json.loads(upstream_ok.sent[1]) == {"type": "input_audio_buffer.append", "audio": "AQID"}
     assert json.loads(upstream_ok.sent[2]) == {
         "type": "conversation.item.truncate",
@@ -429,6 +431,9 @@ async def test_openai_ws_relay_enforces_allowlist_timeout_cancel_and_never_logs_
     fixed_item = json.loads(upstream_ok.sent[5])
     assert fixed_item["item"]["content"][0]["text"] == voice_tokens.TRUSTED_NOTICE_CODES["ui_not_shown"]
     assert json.loads(upstream_ok.sent[6]) == {"type": "response.create", "response": {"tool_choice": "none"}}
+    assert json.loads(upstream_ok.sent[7]) == {
+        "type": "response.create", "event_id": "tool-reply", "response": {"tool_choice": "none"},
+    }
     assert seen_headers == [{"Authorization": "Bearer sk-secret-canary-9981"}]
 
     # 1b. Reusing a consumed notice_id or sending a forged notice_id is rejected with 1008.

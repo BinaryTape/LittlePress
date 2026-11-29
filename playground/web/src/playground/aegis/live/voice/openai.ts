@@ -77,11 +77,11 @@ export function createOpenAiVoiceWithDeps(
   const settle = () => {
     if (stopped || !ready) return;
 
-    // 1. Trigger a model reply for completed tool outputs as soon as no response is active.
+    // 1. Acknowledge the tool output without starting more work for the same utterance.
     if (pendingToolReply && !generating) {
       pendingToolReply = false;
       generating = true;
-      send({ type: 'response.create' });
+      send({ type: 'response.create', response: { tool_choice: 'none' } });
       setState('speaking');
       return;
     }
