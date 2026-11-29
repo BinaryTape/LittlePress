@@ -71,3 +71,27 @@ test("a changed program shows its steps, what changed and its version", async ({
   await expect(page.frameLocator("iframe").first().getByText("Hangzhou weather v2")).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: test.info().outputPath("aegis-live-revise.png") });
 });
+
+test("a build whose result can no longer arrive stops saying it is running", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.route("**/api/**", (route) => route.fulfill({ status: 404, json: { detail: "not found" } }));
+  await page.route("**/api/aegis/live/profiles*", (route) => route.fulfill({ json: { default: "general", profiles: [{ id: "general", name: "General" }] } }));
+  await page.route("**/api/aegis/live/session", (route) => route.fulfill({ json: { session: "s1", profile: "general", local: false, web: false, search: false } }));
+  await page.route("**/api/aegis/live/session/knowledge*", (route) => route.fulfill({ json: { text: "" } }));
+  let streams = 0;
+  await page.route("**/api/aegis/live/events*", (route) => {
+    // The first stream starts a build and ends; every later one fails, as when the service is gone.
+    if (++streams > 1) return route.fulfill({ status: 500, body: "gone" });
+    const events = [
+      { type: "ui", job_id: "j1", status: "started", request: "A pendulum" },
+      { type: "ui", job_id: "j1", status: "progress", step: "write", ms: 0, output_tokens: 0 },
+    ];
+    return route.fulfill({ status: 200, contentType: "text/event-stream", body: `retry: 100\n\n${events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("")}` });
+  });
+
+  await page.goto("/playground/aegis");
+  const card = page.getByRole("log", { name: "What was said" }).getByRole("group", { name: "New interface: A pendulum" });
+  await expect(card).toContainText("Running");
+  await expect(card).toContainText("Not built: no result arrived before the connection was lost", { timeout: 40_000 });
+  await expect(card).not.toContainText("Running");
+});

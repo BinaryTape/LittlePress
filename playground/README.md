@@ -53,11 +53,23 @@ forecast", "make it blue"), the text agent calls `revise_ui` instead of
 generator sends the model the program's JSON description and source with the
 change and `EDIT_RULES`: the model answers with the new description and
 `SEARCH`/`REPLACE` edits, which `apply_edits` applies in order (each must match
-one place, exactly or line by line with surrounding spaces ignored). When an
-edit does not fit, the model writes the program whole under `REVISE_RULES`.
+whole lines in one place, as written or line by line with surrounding spaces
+ignored; markers count only as whole lines). Edits that do not fit, are written
+wrong, change nothing or leave a marker behind raise `EditError`, and the model
+writes the program whole under `REVISE_RULES`; a failed or cut-off model call
+fails the build instead. Inputs the edits' description leaves out are kept while
+the program still names them.
 Either way the new version goes through the same check and repairs as a new
 program (`aegis_live/generation.py`). Inputs of the same name
-and type keep the values set on the old version (`keep_values`). One answer
+and type keep the values set on the old version (`keep_values`), also values
+set while the new version is built.
+
+While a new version is built, no other screen starts in that session, and a
+new version waits for every screen in progress; the agent is told to ask the
+user to wait. The screen on display is the latest asked for that is ready
+(`Session.latest_program`), as on the page, not the latest to finish. Values
+set on a program are kept only in its input's declared type and range
+(`fits_input`). One answer
 may use `MAX_TOKENS` (32000) tokens, thinking included, and `MAX_TOKENS_REVISION`
 (32000) for a new version; an answer cut off at that limit fails with that
 reason instead of being checked.

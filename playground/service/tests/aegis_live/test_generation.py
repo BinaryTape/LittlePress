@@ -1,8 +1,11 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
+
+if TYPE_CHECKING:
+    from littlepress_playground.aegis_live.config import Settings
 
 from littlepress_playground.aegis_live.generation import GenerationError, clean_inputs, describe_inputs, host_meta, parse_answer
 
@@ -481,8 +484,9 @@ def test_a_new_version_changes_the_program_on_screen_and_reports_its_steps(tmp_p
     asyncio.run(run())
 
     assert "return <p>v1</p>;" in prompts[0] and generation.EDIT_RULES in prompts[0]
-    # The edit applied; the inputs its description left out are kept from version 1.
-    assert checked == ["function App() {\n    return <p>v2</p>;\n}"]
+    # Part of a line is not a match as written, so it matched line by line with the indentation
+    # ignored; the inputs the edits' description left out are kept from version 1.
+    assert checked == ["function App() {\n  return <p>v2</p>;\n}"]
     ui = [event for event in session._backlog if event.get("type") == "ui"]
     assert [event["status"] for event in ui] == ["started", "progress", "progress", "ready"]
     assert ui[0]["base"] == "v1" and ui[0]["version"] == 2
@@ -544,9 +548,10 @@ def test_apply_edits_needs_one_place_for_each_edit() -> None:
     assert apply_edits(source, [("a\n", "a\nx\n"), ("x\n  b", "x\n  B")]) == "a\nx\n  B\nc\nb2\n"  # in order
     assert apply_edits(source, [("b\n  c", "C")]) == "a\nC\nb2\n"  # spaces around lines ignored
     assert apply_edits(source, [("c", "")]) == "a\n  b\n\nb2\n"
-    for edit, why in (("b", "matches 2 places"), ("z", "matches no place"), ("  ", "nothing to search for")):
+    assert apply_edits("total = 5;\nsubtotal = 5;\n", [("total = 5;", "total = 6;")]) == "total = 6;\nsubtotal = 5;\n"  # whole lines only
+    for text, edit, why in (("a\nb\nb\n", "b", "matches 2 places"), (source, "z", "matches no place"), (source, "  ", "nothing to search for")):
         with pytest.raises(GenerationError, match=why):
-            apply_edits(source, [(edit, "q")])
+            apply_edits(text, [(edit, "q")])
 
 
 def test_edits_that_do_not_fit_get_the_program_written_whole(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
@@ -592,3 +597,183 @@ def test_edits_that_do_not_fit_get_the_program_written_whole(tmp_path, monkeypat
     assert [event.get("step") for event in ui if event["status"] == "progress"] == ["revise", "rewrite_whole", "check"]
     assert ui[-1]["status"] == "ready" and ui[-1]["changes"] == ["Made it blue"]
     assert any(step["step"] == "edits_failed" and "matches no place" in step["reason"] for step in ui[-1]["timing"])
+
+
+def _settings() -> "Settings":
+    from littlepress_playground.aegis_live.config import Settings
+
+    return Settings(primary=None, fallback=None, openai_api_key=None, gemini_api_key=None,
+                    openai_realtime_model="m", gemini_live_model="m", voice_name_openai="v", voice_name_gemini="v")
+
+
+def _base(source: str = "function App() {\n  const a = 1;\n  return <p>{a}</p>;\n}", inputs: dict | None = None):  # type: ignore[no-untyped-def,type-arg]
+    from littlepress_playground.aegis_live.session import Artifact
+
+    return Artifact(job_id="v1", program="p", sha256="x", host_meta=None, spec={"title": "T", "inputs": inputs or {}}, source=source)
+
+
+def _edit(search: str, replace: str, spec: str = '{"changes": ["c"]}') -> str:
+    return f"```json\n{spec}\n```\n<<<<<<< SEARCH\n{search}\n=======\n{replace}\n>>>>>>> REPLACE\n"
+
+
+def test_edit_markers_are_whole_lines_and_malformed_or_empty_edits_fall_back() -> None:
+    from littlepress_playground.aegis_live.generation import EditError, parse_edits
+
+    # `// =======` inside the program is code, not the middle marker.
+    base = _base("// ======= header\nconst a = 1;\n")
+    _, source = parse_edits(_edit("// ======= header\nconst a = 1;", "// ======= header\nconst a = 3;"), base)
+    assert source == "// ======= header\nconst a = 3;\n"
+    # Windows line ends in the answer.
+    _, source = parse_edits(_edit("const a = 1;", "const a = 2;").replace("\n", "\r\n"), base)
+    assert source == "// ======= header\nconst a = 2;\n"
+    bad = "<<<< SEARCH\nconst a = 1;\n====\nconst a = 9;\n>>>> REPLACE\n" + _edit("// ======= header", "// header")
+    for answer, why in ((bad, "not written in the SEARCH/REPLACE form"), (_edit("const a = 1;", "const a = 1;"), "change nothing"),
+                        (_edit("const a = 1;", "=======\nconst a = 2;"), "SEARCH/REPLACE form|marker")):
+        with pytest.raises(EditError, match=why):
+            parse_edits(answer, base)
+
+
+def test_inputs_left_out_of_an_edit_are_kept_while_the_program_reads_them() -> None:
+    from littlepress_playground.aegis_live.generation import parse_edits
+
+    inputs = {"x": {"type": "number", "value": 1}, "y": {"type": "number", "value": 2}}
+    base = _base("const { x, y } = useHostState();\nreturn x + y;", inputs)
+    spec, _ = parse_edits(_edit("return x + y;", "const { z } = useHostState();\nreturn x + z;", '{"inputs": {"z": {"type": "number", "value": 3}}}'), base)
+    assert sorted(spec["inputs"]) == ["x", "y", "z"]  # y is still named in the destructuring
+    spec, _ = parse_edits(_edit("const { x, y } = useHostState();\nreturn x + y;", "const { x } = useHostState();\nreturn x;", '{"inputs": {"x": {"type": "number", "value": 1}}}'), base)
+    assert sorted(spec["inputs"]) == ["x"]  # y is gone from the program
+
+
+def test_only_edits_that_do_not_fit_get_the_program_written_whole(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    from littlepress_playground.aegis_live.session import Session, TurnContext
+
+    generation = _fake_checker(tmp_path, monkeypatch, "fresh")
+    generator = generation.Generator(_settings(), guide="g")
+    calls: list[str] = []
+
+    async def write(prompt: str, profile: object = None, max_tokens: int = 0, parse: Any = None, **_: object) -> object:
+        calls.append("edits" if parse else "whole")
+        raise generation.GenerationError("the answer was cut off at the limit of 32000 tokens")
+
+    async def ready() -> None:
+        return None
+
+    monkeypatch.setattr(generator, "_write", write)
+    monkeypatch.setattr(generation, "checker_problem", lambda: ready())
+    session = Session(id="s")
+    session.keep_program(_base(), [])
+
+    async def run() -> None:
+        await generator.start(TurnContext(session=session, _start_ui=generator.start), "make it blue", "", base="v1")
+        await asyncio.gather(*generator._tasks)
+
+    asyncio.run(run())
+    assert calls == ["edits"]  # a cut-off answer is not retried as a whole program
+    assert [e["status"] for e in session._backlog if e.get("type") == "ui"][-1] == "failed"
+
+
+def test_a_new_version_waits_for_screens_in_progress_and_blocks_new_ones(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    from littlepress_playground.aegis_live import generation
+    from littlepress_playground.aegis_live.session import Session, TurnContext
+
+    generator = generation.Generator(_settings(), guide="g")
+    release = asyncio.Event()
+
+    async def slow_run(*_: object, **__: object) -> None:
+        await release.wait()
+
+    monkeypatch.setattr(generator, "_run", slow_run)
+    session = Session(id="s")
+    session.keep_program(_base(), [])
+    ctx = TurnContext(session=session, _start_ui=generator.start)
+
+    async def run() -> None:
+        await generator.start(ctx, "a mortgage calculator", "")
+        with pytest.raises(generation.GenerationError, match="still being built"):
+            await generator.start(ctx, "make it blue", "", base="v1")  # would revise the old screen
+        release.set()
+        await asyncio.gather(*generator._tasks)
+        release.clear()
+        await generator.start(ctx, "make it blue", "", base="v1")
+        for base in (None, "v1"):
+            with pytest.raises(generation.GenerationError, match="being changed"):
+                await generator.start(ctx, "another", "", base=base)
+        release.set()
+        await asyncio.gather(*generator._tasks)
+        await generator.start(ctx, "now it can", "")
+        release.set()
+        await asyncio.gather(*generator._tasks)
+
+    asyncio.run(run())
+
+
+def test_the_screen_on_display_is_the_latest_asked_for_not_the_latest_to_finish() -> None:
+    from dataclasses import replace
+
+    from littlepress_playground.aegis_live.session import Session
+
+    session = Session(id="s")
+    asked_second, asked_first = replace(_base(), job_id="b", seq=2), replace(_base(), job_id="a", seq=1)
+    session.keep_program(asked_second, [])
+    session.keep_program(asked_first, [])  # finished last
+    latest = session.latest_program()
+    assert latest is not None and latest.job_id == "b"
+
+
+def test_values_are_kept_only_in_the_inputs_type_and_range() -> None:
+    from littlepress_playground.aegis_live.generation import keep_values
+    from littlepress_playground.aegis_live.session import Session
+
+    session = Session(id="s")
+    session.keep_program(_base(), [{"name": "n", "type": "number", "value": 1, "max": 5}, {"name": "t", "type": "string", "value": "a"}])
+    for name, value in (("n", "text"), ("n", float("inf")), ("n", 9), ("n", True), ("t", 3), ("t", "x" * 201)):
+        session.set_value("v1", name, value)
+    assert [item["value"] for item in session.inputs["v1"]] == [1, "a"]
+    session.set_value("v1", "n", 4)
+    assert session.inputs["v1"][0]["value"] == 4
+    assert keep_values([{"name": "n", "type": "number", "value": 1}], [{"name": "n", "type": "number", "value": float("nan")}])[0]["value"] == 1
+
+
+def test_a_value_set_while_a_version_is_built_reaches_it_and_a_changed_screen_fails_it(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+    from dataclasses import replace
+
+    from littlepress_playground.aegis_live.session import Session, TurnContext
+
+    generation = _fake_checker(tmp_path, monkeypatch, "fresh")
+    generator = generation.Generator(_settings(), guide="g")
+    session = Session(id="s")
+    session.keep_program(_base(), [{"name": "n", "type": "number", "value": 1}])
+    newer: list[object] = []
+
+    async def generate(profile: object, job_id: str, *_: object, **kwargs: object) -> tuple:  # type: ignore[type-arg]
+        session.set_value("v1", "n", 7)  # set on the old version during the check
+        if newer:
+            session.keep_program(replace(_base(), job_id="other", seq=99), [])
+        inputs = [{"name": "n", "type": "number", "value": 1, "description": ""}]
+        return replace(_base(), job_id=job_id, host_meta=generation.host_meta(inputs)), {"title": "T", "changes": ["c"]}, inputs
+
+    async def ready() -> None:
+        return None
+
+    monkeypatch.setattr(generator, "_generate", generate)
+    monkeypatch.setattr(generation, "checker_problem", lambda: ready())
+    ctx = TurnContext(session=session, _start_ui=generator.start)
+
+    async def change(base: str) -> None:
+        await generator.start(ctx, "change", "", base=base)
+        await asyncio.gather(*generator._tasks)
+
+    asyncio.run(change("v1"))
+    done = [e for e in session._backlog if e.get("status") == "ready"][-1]
+    assert done["inputs"][0]["value"] == 7
+    assert session.artifacts[done["job_id"]].host_meta["state"]["inputs"]["n"] == 7  # type: ignore[index]
+
+    newer.append(True)  # this time another screen becomes the one on display meanwhile
+    asyncio.run(change(done["job_id"]))
+    failed = [e for e in session._backlog if e.get("status") == "failed"][-1]
+    assert "changed while this version was being built" in failed["reason"]

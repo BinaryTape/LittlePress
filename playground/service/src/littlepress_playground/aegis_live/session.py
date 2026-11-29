@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 import json
+import math
 import secrets
 import time
 from typing import Any
@@ -40,6 +41,26 @@ class Artifact:
     source: str = ""
     base: str | None = None
     version: int = 1
+    # When it was asked for, in its session: the screen on display is the latest asked for that is
+    # ready, as on the page, not the latest to finish.
+    seq: int = 0
+
+
+MAX_VALUE_CHARS = 200
+
+
+def fits_input(item: dict[str, Any], value: Any) -> bool:
+    """Whether `value` is one the declared input `item` can hold."""
+    kind = item.get("type")
+    if kind == "number":
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            return False
+        return not ("min" in item and value < item["min"] or "max" in item and value > item["max"])
+    if kind == "boolean":
+        return isinstance(value, bool)
+    if kind == "enum":
+        return value in item.get("options", [])
+    return isinstance(value, str) and len(value) <= MAX_VALUE_CHARS
 
 
 @dataclass
@@ -69,6 +90,9 @@ class Session:
     # Values the page or the voice model set on a program, waiting for the agent to record them
     # (one per program and name, so a dragged slider is one entry, not hundreds).
     pending_sets: dict[tuple[str, str], Any] = field(default_factory=dict)
+    # How many screens were asked for, and the number of each one still being built.
+    next_seq: int = 0
+    started_seq: dict[str, int] = field(default_factory=dict)
     # Turns and page events accepted but not yet handled; past a few, new ones are refused.
     pending_turns: int = 0
     pending_events: int = 0
@@ -104,13 +128,16 @@ class Session:
                 del store[next(iter(store))]
 
     def latest_program(self) -> Artifact | None:
-        """The program made last: the one on screen unless a newer one failed to run there."""
-        return next(reversed(self.artifacts.values()), None)
+        """The ready program asked for last: the one on screen unless it failed to run there."""
+        if not self.artifacts:
+            return None
+        return max(enumerate(self.artifacts.values()), key=lambda pair: (pair[1].seq, pair[0]))[1]
 
     def set_value(self, job_id: str, name: str, value: Any) -> None:
-        """Record a value the page or the voice model set, so a changed program starts from it."""
+        """Record a value the page or the voice model set, so a changed program starts from it.
+        Only a value of the input's declared type and range is kept."""
         for item in self.inputs.get(job_id, ()):
-            if item.get("name") == name and isinstance(value, (str, int, float, bool)):
+            if item.get("name") == name and fits_input(item, value):
                 item["value"] = value
 
     def input_names(self, job_id: str) -> set[str]:

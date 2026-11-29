@@ -39,7 +39,7 @@ export type LiveEvent =
     type: "ui"; job_id: string; status: "ready"; title?: string; usage?: string[]; inputs?: UiInput[];
     version?: number; base?: string; changes?: string[]; output_tokens?: number; timing?: { step: string; ms: number }[];
   }
-  | { type: "ui"; job_id: string; status: "failed"; reason?: string };
+  | { type: "ui"; job_id: string; status: "failed"; reason?: string; timing?: { step: string; ms: number }[] };
 
 /**
  * A refused call. `status` 429 with `code` "busy": too many requests of this conversation are

@@ -165,8 +165,9 @@ export function AegisLive() {
   );
   const waitingNow = useRef(0);
   waitingNow.current = waiting;
-  const words = useRef({ connectionLost: "", notShown: "" });
+  const words = useRef({ connectionLost: "", notShown: "", noResult: "" });
   words.current = {
+    noResult: t("no result arrived before the connection was lost", "连接断开前没有等到结果"),
     connectionLost: t(
       "The connection to the assistant was lost, so the answer to your last request cannot arrive. Ask again to reconnect.",
       "和助手的连接断了，上一句的回答收不到了。再问一次会重新连接。",
@@ -206,8 +207,17 @@ export function AegisLive() {
   const endBuilding = useCallback(() => {
     setHandedOff(false);
     setBanner((now) => (now && !now.bad ? null : now));
+    // The stream that would bring their result is gone, and events are not sent again.
+    setBuilds((before) => {
+      const stopped = Object.entries(before).filter(([, build]) => build.status === "working");
+      if (stopped.length === 0) return before;
+      const now = performance.now(), next = { ...before };
+      for (const [jobId, build] of stopped) next[jobId] = { ...build, status: "failed", ms: now - build.startedAt, reason: words.current.noResult };
+      return next;
+    });
   }, []);
-  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines]);
+  // A build card grows as its steps come in: keep the newest words in view.
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines, builds]);
 
   // ---- The program area --------------------------------------------------------------
   // What happens on a program goes to the text agent. A dragged slider reports many times a
@@ -347,7 +357,9 @@ export function AegisLive() {
       setBuilds((before) => {
         const build = before[jobId];
         if (!build) return before;
-        return { ...before, [jobId]: { ...build, status: "failed", ms: performance.now() - build.startedAt, reason: event.reason } };
+        // The service's own time when it says, like the steps; else the page's.
+        const ms = event.timing?.[event.timing.length - 1]?.ms ?? performance.now() - build.startedAt;
+        return { ...before, [jobId]: { ...build, status: "failed", ms, reason: event.reason } };
       });
       // A newer program is already on screen: the failure of an older one changes nothing there.
       if (placeOf(event.job_id) < order.current.shown) return;

@@ -15,6 +15,7 @@ import errno
 from dataclasses import dataclass, field
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -120,6 +121,10 @@ NODE_MISSING = "the checker could not start; the service needs Node 24 on its PA
 # Set once the checker was found usable, so later screens skip the probe. A check that then finds
 # the checker's modules gone clears it again (see _check).
 _checker_ready = False
+
+
+class EditError(GenerationError):
+    """The edits of a new version do not fit the program: write it whole instead."""
 
 
 def _ours() -> bool:
@@ -240,7 +245,15 @@ def parse_answer(text: str) -> tuple[dict[str, Any], str]:
     return spec or {}, max(programs, key=len)
 
 
-_EDIT = re.compile(r"<{5,9} ?SEARCH[^\n]*\n(.*?)\n?={5,9}[^\n]*\n(.*?)\n?>{5,9} ?REPLACE", re.DOTALL)
+# Each marker is a whole line, so `// =======` inside the program is not taken for one.
+_EDIT = re.compile(r"^<{5,9} ?SEARCH[ \t]*\n(.*?)\n?^={5,9}[ \t]*\n(.*?)\n?^>{5,9} ?REPLACE[ \t]*$", re.DOTALL | re.MULTILINE)
+_SEARCH_MARKER = re.compile(r"^<{3,}\s*SEARCH", re.MULTILINE)
+_ANY_MARKER = re.compile(r"^(?:<{5,9} ?SEARCH|={5,9}|>{5,9} ?REPLACE)[ \t]*$", re.MULTILINE)
+
+
+def _line_aligned(source: str, at: int, length: int) -> bool:
+    end = at + length
+    return (at == 0 or source[at - 1] == "\n") and (end == len(source) or source[end] == "\n" or source[end - 1] == "\n")
 
 
 def apply_edits(source: str, edits: list[tuple[str, str]]) -> str:
@@ -248,29 +261,34 @@ def apply_edits(source: str, edits: list[tuple[str, str]]) -> str:
     else line by line with the spaces around each line ignored (models re-indent)."""
     for number, (search, replace) in enumerate(edits, 1):
         if not search.strip():
-            raise GenerationError(f"edit {number} has nothing to search for")
-        count = source.count(search)
-        if count == 1:
-            source = source.replace(search, replace, 1)
+            raise EditError(f"edit {number} has nothing to search for")
+        # Whole lines as written; part of a line (`total` inside `subtotal`) is not a match.
+        places = [match.start() for match in re.finditer(re.escape(search), source) if _line_aligned(source, match.start(), len(search))]
+        if len(places) == 1:
+            source = source[:places[0]] + replace + source[places[0] + len(search):]
             continue
-        if count > 1:
-            raise GenerationError(f"edit {number} matches {count} places in the program")
+        if len(places) > 1:
+            raise EditError(f"edit {number} matches {len(places)} places in the program")
         lines = source.split("\n")
         wanted = [line.strip() for line in search.strip("\n").split("\n")]
         hits = [at for at in range(len(lines) - len(wanted) + 1) if [line.strip() for line in lines[at:at + len(wanted)]] == wanted]
         if len(hits) != 1:
-            raise GenerationError(f"edit {number} matches {'no place' if not hits else f'{len(hits)} places'} in the program")
+            raise EditError(f"edit {number} matches {'no place' if not hits else f'{len(hits)} places'} in the program")
         at, new = hits[0], replace.strip("\n")
         source = "\n".join(lines[:at] + (new.split("\n") if new else []) + lines[at + len(wanted):])
     return source
 
 
 def parse_edits(text: str, base: Artifact) -> tuple[dict[str, Any], str]:
-    """The description and the program of a new version written as edits to `base`. A description
-    that leaves out its inputs keeps those of `base`."""
+    """The description and the program of a new version written as edits to `base`. Inputs of
+    `base` the description leaves out are kept while the program still names them."""
+    text = text.replace("\r\n", "\n")
     edits = _EDIT.findall(text)
     if not edits:
-        raise GenerationError("the answer has no edits")
+        raise EditError("the answer has no edits")
+    if len(_SEARCH_MARKER.findall(text)) != len(edits):
+        # A block written wrong would be dropped silently, and its change claimed all the same.
+        raise EditError("an edit block is not written in the SEARCH/REPLACE form")
     spec: dict[str, Any] = {}
     for match in _FENCE.finditer(text):
         body = match.group(2).strip()
@@ -279,8 +297,18 @@ def parse_edits(text: str, base: Artifact) -> tuple[dict[str, Any], str]:
             if isinstance(parsed, dict) and ("inputs" in parsed or "title" in parsed or "changes" in parsed):
                 spec = parsed
                 break
+    source = apply_edits(base.source, edits)
+    if source == base.source:
+        raise EditError("the edits change nothing")
+    if _ANY_MARKER.search(source):
+        raise EditError("an edit marker was left in the program")
     kept = {key: value for key, value in base.spec.items() if key != "changes"}
-    return {**kept, **spec}, apply_edits(base.source, edits)
+    merged = {**kept, **spec}
+    old_inputs, new_inputs = base.spec.get("inputs"), spec.get("inputs")
+    if isinstance(old_inputs, dict) and isinstance(new_inputs, dict):
+        still_read = {name: port for name, port in old_inputs.items() if name not in new_inputs and re.search(rf"\b{re.escape(name)}\b", source)}
+        merged["inputs"] = {**still_read, **new_inputs}
+    return merged, source
 
 
 def clean_inputs(raw: Any) -> list[dict[str, Any]]:
@@ -326,7 +354,7 @@ def keep_values(inputs: list[dict[str, Any]], earlier: list[dict[str, Any]]) -> 
             continue
         value = old.get("value")
         if item["type"] == "number":
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
                 continue
             if "min" in item and value < item["min"] or "max" in item and value > item["max"]:
                 continue
@@ -447,6 +475,10 @@ class Generator:
         self.system = guide + DEMO_RULES if guide is not None else None
         self._tasks: set[asyncio.Task[None]] = set()
         self._jobs: dict[str, int] = {}
+        # Sessions with a new version being built. While one is, no other screen starts there, and
+        # a new version waits for every screen in progress: else two versions of one program, or a
+        # version and a new screen, would race to be the screen on display.
+        self._revising: set[str] = set()
         self._checks: tuple[asyncio.AbstractEventLoop, asyncio.Semaphore] | None = None
 
     def use_settings(self, settings: Settings) -> None:
@@ -461,13 +493,22 @@ class Generator:
         earlier = ctx.session.artifacts.get(base) if base is not None else None
         if base is not None and (earlier is None or not earlier.source):
             raise GenerationError("that screen is gone; make a new one with generate_ui")
+        if session_id in self._revising:
+            raise GenerationError("the screen on display is being changed; tell the user to wait until its new version is shown, then ask again")
+        if earlier is not None and self._jobs.get(session_id, 0):
+            raise GenerationError("a screen is still being built; tell the user to wait until it is shown, then ask for the change again")
         if self._jobs.get(session_id, 0) >= MAX_JOBS_PER_SESSION or sum(self._jobs.values()) >= MAX_JOBS:
             raise GenerationError("still building earlier screens; ask the user to wait a moment")
         job_id = secrets.token_urlsafe(9)
         self._jobs[session_id] = self._jobs.get(session_id, 0) + 1  # before any await: counted at once
+        if earlier is not None:
+            self._revising.add(session_id)
+        ctx.session.started_seq[job_id] = ctx.session.next_seq = ctx.session.next_seq + 1
 
         def done(task: asyncio.Task[None]) -> None:
             self._tasks.discard(task)
+            if earlier is not None:
+                self._revising.discard(session_id)
             left = self._jobs.get(session_id, 1) - 1
             if left > 0:
                 self._jobs[session_id] = left
@@ -498,15 +539,24 @@ class Generator:
                 raise GenerationError(problem)
             artifact, spec, inputs = await self._generate(ctx.session.profile, job_id, request, context, timing, language=ctx.session.language, words=ctx.session.last_words,
                                                           base=base, values=ctx.session.inputs.get(base.job_id, []) if base else [], report=report)
+            latest = ctx.session.latest_program()
+            if base is not None and latest is not None and latest.job_id != base.job_id:
+                raise GenerationError("the screen on display changed while this version was being built")
         except Exception as error:  # noqa: BLE001 - the page and the voice model must hear about it
             reason = str(error)[:200]
             timing.mark("failed")
             # The agent may already have said it is done; the conversation must say it is not.
             what = f'The change to "{str(base.spec.get("title") or "the screen")[:60]}"' if base is not None else "The new screen"
-            ctx.session.remember("ui", f"{what} ({request[:120]}) failed: {reason}. The screen on display is unchanged.")
+            outcome = "The screen on display is unchanged." if base is not None else "Nothing new is shown."
+            ctx.session.remember("ui", f"{what} ({request[:120]}) failed: {reason}. {outcome}")
             await ctx.session.emit({"type": "ui", "job_id": job_id, "status": "failed", "reason": reason, "timing": timing.steps})
             await ctx.say(f"[UI] The screen could not be built this time ({reason}). Tell the user briefly and offer to try again.", job_id)
             return
+        artifact.seq = ctx.session.started_seq.pop(job_id, 0)
+        if base is not None:
+            # A value set on the old version while this one was checked or repaired still counts.
+            inputs = keep_values(inputs, ctx.session.inputs.get(base.job_id, []))
+            artifact.host_meta = host_meta(inputs) if inputs else None
         ctx.session.keep_program(artifact, inputs)
         title = str(spec.get("title") or request)[:60]
         raw_usage = spec.get("usage")
@@ -567,7 +617,7 @@ class Generator:
             try:
                 draft = await self._write(f"{prompt}\n\n{EDIT_RULES}", profile, limit, parse=lambda text: parse_edits(text, base))
                 timing.mark("model", edits=True, model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens, reasoning_tokens=draft.reasoning_tokens)
-            except GenerationError as error:
+            except EditError as error:
                 timing.mark("edits_failed", reason=str(error)[:160])
                 log.info("ui %s: edits did not apply (%s); writing the program whole", job_id, str(error)[:160])
                 await step("rewrite_whole")

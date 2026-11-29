@@ -59,7 +59,8 @@ export function BuildCard({ build, t }: { build: Build; t: Text }) {
     <div className="mb-3 rounded-xl border border-border bg-background px-3.5 py-3 text-sm" role="group" aria-label={heading}>
       <div className="flex items-baseline gap-2">
         <b className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">{heading}</b>
-        <span className="flex-none text-muted-foreground tabular-nums">
+        {/* Ticks every second: hidden from screen readers, which would read it out each time. */}
+        <span className="flex-none text-muted-foreground tabular-nums" aria-hidden="true">
           {working ? t(`Running · ${seconds(total)}`, `进行中 · ${seconds(total)}`) : null}
         </span>
       </div>
@@ -90,13 +91,14 @@ export function BuildCard({ build, t }: { build: Build; t: Text }) {
           </ol>
         </div>
       ) : null}
-      <p className={cn("mt-2 text-muted-foreground tabular-nums", build.status === "failed" && "text-error [overflow-wrap:anywhere]")} aria-live="polite">
-        {build.status === "ready"
-          ? t(`Done in ${seconds(end)}`, `用时 ${seconds(end)}`) + (build.tokens ? ` · ${tokens(build.tokens)} tokens` : "")
-          : build.status === "failed"
-            ? (build.reason ? t(`Not built: ${build.reason}`, `没做出来：${build.reason}`) : t("Not built.", "没做出来。"))
-            : null}
-      </p>
+      {/* The conversation is a log, which already announces what is added to it. */}
+      {working ? null : (
+        <p className={cn("mt-2 text-muted-foreground tabular-nums", build.status === "failed" && "text-error [overflow-wrap:anywhere]")}>
+          {build.status === "ready"
+            ? t(`Done in ${seconds(end)}`, `用时 ${seconds(end)}`) + (build.tokens ? ` · ${tokens(build.tokens)} tokens` : "")
+            : build.reason ? t(`Not built: ${build.reason}`, `没做出来：${build.reason}`) : t("Not built.", "没做出来。")}
+        </p>
+      )}
     </div>
   );
 }
