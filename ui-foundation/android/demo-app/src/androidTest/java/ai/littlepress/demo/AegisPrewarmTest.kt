@@ -98,7 +98,10 @@ class AegisPrewarmTest {
     }
 
     @After fun release() {
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync { AegisPrewarm.release() }
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            AegisPrewarm.release()
+            AegisPrewarm.poolSize = 2
+        }
     }
 
     @Test fun preparedMountsStartAndDrawTheProgram() {
@@ -191,6 +194,45 @@ class AegisPrewarmTest {
             assertTrue(secondOrigin, secondOrigin.startsWith("lp-") && secondOrigin.endsWith(".invalid"))
             assertEquals("nothing of the first program is left", "\"undefined\"", leftBehind)
             scenario.onActivity { second.controller.dispose() }
+        }
+    }
+
+    @Test fun turningOffThePoolWhilePrewarmLoadsDoesNotCrashAndRecovers() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val column = column(scenario)
+            scenario.onActivity { activity ->
+                val context = activity.applicationContext
+                val artifact = (AegisArtifactDecoder.decode(readPackaged(context, "example/city-walk-artifact.json", 65536)) as AegisDecodeResult.Valid).artifact
+                AegisPrewarm.prepare(context, artifact.runtime, reader(context))
+                AegisPrewarm.poolSize = 0
+            }
+            SystemClock.sleep(1500)
+            val (first, firstStatuses) = mount(scenario, column)
+            assertEquals("ready", firstStatuses.last())
+            lateinit var firstWeb: WebView
+            scenario.onActivity {
+                firstWeb = web(first)!!
+                first.controller.dispose()
+                column.removeView(first)
+            }
+            SystemClock.sleep(1500)
+            val (second, secondStatuses) = mount(scenario, column)
+            assertEquals("ready", secondStatuses.last())
+            lateinit var secondWeb: WebView
+            scenario.onActivity {
+                secondWeb = web(second)!!
+                assertTrue("poolSize = 0 does not pool pages", secondWeb !== firstWeb)
+                AegisPrewarm.poolSize = 2
+                second.controller.dispose()
+                column.removeView(second)
+            }
+            SystemClock.sleep(1500)
+            val (third, thirdStatuses) = mount(scenario, column)
+            assertEquals("ready", thirdStatuses.last())
+            scenario.onActivity {
+                assertTrue("pool works again after poolSize is restored", web(third) === secondWeb)
+                third.controller.dispose()
+            }
         }
     }
 }

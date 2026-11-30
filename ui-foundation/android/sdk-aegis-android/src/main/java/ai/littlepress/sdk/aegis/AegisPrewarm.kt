@@ -41,24 +41,75 @@ import java.util.concurrent.Executors
  * opens. Call [release] to drop the spare and stop replacing it, for example from `onTrimMemory`
  * or when leaving the conversation. Without [prepare], every view creates its own WebView.
  */
+internal class AegisSparePool<T>(private val destroy: (T) -> Unit) {
+    private val items = ArrayDeque<T>()
+
+    var limit: Int = 2
+        set(value) {
+            require(value >= 0) { "poolSize must be 0 or more" }
+            field = value
+            while (items.size > value) destroy(items.removeFirst())
+        }
+
+    val size: Int get() = items.size
+
+    fun any(predicate: (T) -> Boolean): Boolean = items.any(predicate)
+
+    fun none(predicate: (T) -> Boolean): Boolean = items.none(predicate)
+
+    fun take(predicate: (T) -> Boolean): T? {
+        val index = items.indexOfFirst(predicate)
+        return if (index < 0) null else items.removeAt(index)
+    }
+
+    fun addPrepared(item: T): Boolean {
+        if (limit == 0) {
+            destroy(item)
+            return false
+        }
+        while (items.isNotEmpty() && items.size >= limit) destroy(items.removeFirst())
+        items.addLast(item)
+        return true
+    }
+
+    fun recycle(item: T, reset: (T) -> Boolean): Boolean {
+        if (limit == 0 || items.size >= limit || !reset(item)) {
+            destroy(item)
+            return false
+        }
+        items.addLast(item)
+        return true
+    }
+
+    fun remove(item: T): Boolean {
+        if (!items.remove(item)) return false
+        destroy(item)
+        return true
+    }
+
+    fun clear() {
+        while (items.isNotEmpty()) destroy(items.removeFirst())
+    }
+}
+
 object AegisPrewarm {
     private val main = Handler(Looper.getMainLooper())
     private val verifier = Executors.newSingleThreadExecutor { Thread(it, "littlepress-program-prewarm").apply { isDaemon = true } }
     private var target: Target? = null
     // Loaded pages that hold no program: a prepared spare, and pages handed back by released or
     // disposed programs after [AegisProgramPage.recycle] gave them a new origin. Oldest first.
-    private val spares = ArrayDeque<AegisProgramPage>()
+    private val spares = AegisSparePool<AegisProgramPage> { it.destroy() }
 
     /**
      * How many program-free pages are kept for reuse, like a RecyclerView pool: a program that
      * starts again takes one instead of creating a WebView and loading the bootstrap. 0 or more.
      */
-    @JvmStatic var poolSize: Int = 2
+    @JvmStatic var poolSize: Int
+        get() = spares.limit
         set(value) {
             checkMain()
-            require(value >= 0) { "poolSize must be 0 or more" }
-            field = value
-            while (spares.size > value) spares.removeFirst().destroy()
+            spares.limit = value
+            if (value > 0) replenish()
         }
     private var scheduled = false
 
@@ -79,8 +130,7 @@ object AegisPrewarm {
     /** A loaded spare for exactly this runtime, or null. The caller owns the returned page. */
     internal fun take(manifestSha256: String): AegisProgramPage? {
         checkMain()
-        val index = spares.indexOfFirst { it.manifestSha256 == manifestSha256 && it.usable }
-        return if (index < 0) null else spares.removeAt(index)
+        return spares.take { it.manifestSha256 == manifestSha256 && it.usable }
     }
 
     /**
@@ -89,8 +139,7 @@ object AegisPrewarm {
      */
     internal fun recycle(page: AegisProgramPage) {
         checkMain()
-        if (spares.size >= poolSize || !page.recycle()) { page.destroy(); return }
-        spares.addLast(page)
+        spares.recycle(page) { it.recycle() }
     }
 
     /**
@@ -107,11 +156,11 @@ object AegisPrewarm {
      * keeps failing would be restarted in a loop. The next settled start or [prepare] tries again.
      */
     internal fun lost(page: AegisProgramPage) {
-        if (spares.remove(page)) page.destroy()
+        spares.remove(page)
     }
 
     private fun dropSpare() {
-        while (spares.isNotEmpty()) spares.removeFirst().destroy()
+        spares.clear()
     }
 
     /** Verify off the main thread, then build the page when the main thread has nothing else to do. */
@@ -122,13 +171,12 @@ object AegisPrewarm {
         scheduled = true
         AegisRuntimeAssets.load(wanted.reference, wanted.reader, AegisCancellation(), verifier).whenComplete { runtime, error ->
             main.post {
-                if (error != null || runtime == null || target !== wanted) { scheduled = false; return@post }
+                if (error != null || runtime == null || target !== wanted || poolSize == 0) { scheduled = false; return@post }
                 Looper.myQueue().addIdleHandler {
                     scheduled = false
-                    if (target === wanted && spares.none { it.manifestSha256 == wanted.reference.manifestSha256 }) {
+                    if (target === wanted && poolSize > 0 && spares.none { it.manifestSha256 == wanted.reference.manifestSha256 }) {
                         runCatching { AegisProgramPage(wanted.context, runtime, wanted.reference.manifestSha256) }.getOrNull()?.let { page ->
-                            if (spares.size >= poolSize) spares.removeFirst().destroy()
-                            spares.addLast(page)
+                            spares.addPrepared(page)
                         }
                     }
                     false
