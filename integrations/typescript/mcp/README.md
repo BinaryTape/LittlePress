@@ -4,17 +4,22 @@
 
 ## Build
 
-From the repository root, build the dependencies once (as `integrations/scripts/check.sh` does), then the server:
+From the repository root, on a clean checkout:
 
 ```bash
-corepack pnpm --dir integrations/typescript install --frozen-lockfile
-corepack pnpm --dir integrations/typescript --filter @littlepress/mcp build
+./integrations/scripts/build-mcp-server.sh
 ```
 
-The output is `integrations/typescript/mcp/dist/main.js` (the server, with the LP-MDX compiler bundled) and `dist/view.html` (the view). Copy both files together; nothing else is needed at run time except Node 24.
+It installs and builds the prerequisites in the order `integrations/scripts/check.sh` uses (`@littlepress/contracts`, `@littlepress/aegis` and `@littlepress/web` in `ui-foundation/surface/typescript`, then `generation/aegis-check`, `generation/typeset` and `generation/answer`), then the server. After the first run, `corepack pnpm --dir integrations/typescript --filter @littlepress/mcp build` rebuilds only the server.
+
+The output in `integrations/typescript/mcp/dist/` is `main.js` (the server, with the LP-MDX compiler bundled), `view.html` (the view), `LICENSE`, `NOTICE` and `licenses/` (the licence of every bundled third-party package, derived from the bundles). Copy the directory as a whole; nothing else is needed at run time except Node 24.
 
 - stdio: `node /absolute/path/to/dist/main.js --stdio`
-- Streamable HTTP: `PORT=3001 node dist/main.js` serves `http://127.0.0.1:3001/mcp`. It binds `127.0.0.1` unless `HOST` says otherwise.
+- Streamable HTTP: `PORT=3001 node dist/main.js` serves `http://127.0.0.1:3001/mcp`. It binds `127.0.0.1` unless `HOST` says otherwise. Each client gets a session (`mcp-session-id`), so the server knows whether it declared MCP Apps support; at most 256 sessions stay open, and the least recently used one ends first.
+
+### Hosts without MCP Apps
+
+A client that does not declare the `io.modelcontextprotocol/ui` extension (with `text/html;profile=mcp-app`) gets the card as text in the tool result: the Markdown without tags, each chart's rows from `data`, table cells separated by `|` and follow-ups as suggested questions, with an instruction to give it to the user. A client that declares the extension gets only a short note that the card is shown.
 
 ### HTTP request checks
 

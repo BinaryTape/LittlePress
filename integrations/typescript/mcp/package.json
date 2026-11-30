@@ -1,6 +1,6 @@
 {
   "name": "@littlepress/mcp",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "license": "Apache-2.0",
   "description": "LittlePress cards in MCP Apps hosts: one tool compiles LP-MDX and a ui:// view renders it with the Web renderer.",

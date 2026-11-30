@@ -99,12 +99,59 @@ export async function compileCard(input: CardInput, options: CardOptions = {}): 
 
 const MAX_NOTES = 5;
 
+const MAX_TEXT_LENGTH = 2000;
+const MAX_TEXT_ROWS = 20;
+
+const attribute = (attrs: string, name: string): string | undefined =>
+  new RegExp(`\\b${name}="([^"]*)"`, "u").exec(attrs)?.[1];
+
+function rowText(row: unknown): string {
+  if (row && typeof row === "object" && !Array.isArray(row)) {
+    return Object.entries(row).map(([key, value]) => `${key}: ${typeof value === "object" ? JSON.stringify(value) : String(value)}`).join(", ");
+  }
+  return String(row);
+}
+
 /**
- * The `tools/call` result. The model reads only the short `content` text; the view reads the
- * artifact from `_meta`. A failed compile returns `isError` text and no artifact, so the host
- * shows plain text and the model can answer in prose or retry.
+ * The card as plain text, for hosts that cannot draw it: Markdown without tags, each chart as its
+ * title and rows from `data`, table cells separated by `|`, follow-ups as suggested questions.
  */
-export function cardToolResult(result: CardResult) {
+export function textVersion(input: CardInput): string {
+  const data = input.data ?? {};
+  let text = input.mdx.replace(/<(chart|pie-chart)\b([^>]*?)\/?>(?:\s*<\/\1>)?/gu, (_match, _tag, attrs: string) => {
+    const title = attribute(attrs, "title") ?? "Chart";
+    const unit = attribute(attrs, "unit");
+    const key = attribute(attrs, "data")?.replace(/^\/data\//u, "");
+    const rows = key === undefined ? undefined : data[key];
+    const lines = Array.isArray(rows) ? rows.slice(0, MAX_TEXT_ROWS).map((row) => `- ${rowText(row)}`) : [];
+    if (Array.isArray(rows) && rows.length > MAX_TEXT_ROWS) lines.push(`- and ${rows.length - MAX_TEXT_ROWS} more rows`);
+    return [`${title}${unit ? ` (${unit})` : ""}:`, ...lines].join("\n");
+  });
+  text = text
+    .replace(/<follow-up\b[^>]*?\bquery="([^"]*)"[^>]*?(?:\/>|>[\s\S]*?<\/follow-up>)/gu, "Suggested question: $1")
+    .replace(/<\/table-cell>\s*/gu, " | ")
+    .replace(/<\/table-row>/gu, "\n")
+    .replace(/<list-item\b[^>]*>/gu, "- ")
+    .replace(/<\/?[A-Za-z][\w-]*\b[^>]*>/gu, "")
+    .replace(/[ \t]+\n/gu, "\n")
+    .replace(/\n{3,}/gu, "\n\n")
+    .trim();
+  return text.length > MAX_TEXT_LENGTH ? `${text.slice(0, MAX_TEXT_LENGTH)}…` : text;
+}
+
+export interface Display {
+  /** Whether the client declared MCP Apps support (`io.modelcontextprotocol/ui`). */
+  ui: boolean;
+  input: CardInput;
+}
+
+/**
+ * The `tools/call` result. The view reads the artifact from `_meta`. For a client that declared
+ * MCP Apps support the model reads only a short text; for any other client the text carries the
+ * card's plain-text version and asks the model to give it to the user. A failed compile returns
+ * `isError` text and no artifact, so the model can answer in prose or retry.
+ */
+export function cardToolResult(result: CardResult, display: Display) {
   if (!result.ok) {
     return {
       isError: true,
@@ -117,9 +164,12 @@ export function cardToolResult(result: CardResult) {
   const components = countComponents(result.artifact);
   const notes = result.notes.slice(0, MAX_NOTES);
   const more = result.notes.length > MAX_NOTES ? ` and ${result.notes.length - MAX_NOTES} more` : "";
-  const text = notes.length
-    ? `Card shown (${components} components), with ${result.notes.length} compiler notes: ${notes.join("; ")}${more}. Parts the notes name were drawn as plain text. Do not repeat the card's content.`
-    : `Card shown to the user (${components} components). Do not repeat its content in your reply.`;
+  const noted = notes.length
+    ? ` The compiler drew some parts as plain text (${result.notes.length} notes: ${notes.join("; ")}${more}).`
+    : "";
+  const text = display.ui
+    ? `Card shown to the user (${components} components).${noted} Do not repeat its content in your reply.`
+    : `This client did not declare MCP Apps support, so the user may not see the card. Give the user this content in your reply:\n\n${textVersion(display.input)}${noted ? `\n\n${noted.trim()}` : ""}`;
   return {
     content: [{ type: "text" as const, text }],
     _meta: { [ARTIFACT_META_KEY]: result.artifact },

@@ -12,12 +12,16 @@ import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ARTIFACT_META_KEY } from "../card-meta.js";
 
+/** The package version, set by the build; `dev` when running from source. */
+declare const __LITTLEPRESS_MCP_VERSION__: string | undefined;
+const VERSION = typeof __LITTLEPRESS_MCP_VERSION__ === "string" ? __LITTLEPRESS_MCP_VERSION__ : "dev";
+
 type Card =
   | { kind: "waiting" }
   | { kind: "artifact"; stream: SurfaceStream; key: string }
   | { kind: "text"; text: string };
 
-const app = new App({ name: "LittlePress card", version: "0.0.0" }, {}, { autoResize: true });
+const app = new App({ name: "LittlePress card", version: VERSION }, {}, { autoResize: true });
 
 /** Plain text for a card that did not compile: the Markdown with its tags removed. */
 function plainText(mdx: string): string {

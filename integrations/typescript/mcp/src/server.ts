@@ -1,16 +1,20 @@
 // The LittlePress MCP Apps server: one card tool, the authoring guide, and the ui:// view.
-import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
+import { getUiCapability, registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { cardToolResult, compileCard, MAX_MDX_LENGTH, type CardOptions } from "./card.js";
 import { mcpAuthoringGuide } from "./guide.js";
+
+/** The package version, set by the build; `dev` when running from source. */
+declare const __LITTLEPRESS_MCP_VERSION__: string | undefined;
+const VERSION = typeof __LITTLEPRESS_MCP_VERSION__ === "string" ? __LITTLEPRESS_MCP_VERSION__ : "dev";
 
 export const CARD_TOOL = "show_littlepress_card";
 export const GUIDE_TOOL = "get_littlepress_guide";
 export const GUIDE_URI = "littlepress://guide/lp-mdx";
 export const VIEW_URI = "ui://littlepress/card.html";
 
-const CARD_DESCRIPTION = "Show an interactive card (chart, table, list, follow-up buttons, simple controls) to the user, written in LP-MDX. "
+const CARD_DESCRIPTION = "Show a card (chart, table, list, follow-up buttons, simple controls; no images or maps) to the user, written in LP-MDX. "
   + `Read the LP-MDX guide first (${GUIDE_TOOL}, or resource ${GUIDE_URI}). Use it only when structure helps; otherwise answer in plain text.`;
 
 export interface LittlePressServerOptions extends CardOptions {
@@ -19,18 +23,22 @@ export interface LittlePressServerOptions extends CardOptions {
 }
 
 export function createLittlePressServer(options: LittlePressServerOptions): McpServer {
-  const server = new McpServer({ name: "littlepress", version: "0.0.0" });
+  const server = new McpServer({ name: "littlepress", version: VERSION });
 
   registerAppTool(server, CARD_TOOL, {
     title: "Show LittlePress card",
     description: CARD_DESCRIPTION,
     inputSchema: z.object({
       mdx: z.string().min(1).max(MAX_MDX_LENGTH).describe("The card in LP-MDX."),
-      data: z.record(z.string(), z.unknown()).optional().describe("JSON the card reads at /data/<key>; chart and map rows go here (at most 200 KiB)."),
+      data: z.record(z.string(), z.unknown()).optional().describe("JSON the card reads at /data/<key>; chart rows go here (at most 200 KiB)."),
     }),
     annotations: { readOnlyHint: true, openWorldHint: false },
     _meta: { ui: { resourceUri: VIEW_URI } },
-  }, async ({ mdx, data }) => cardToolResult(await compileCard({ mdx, data }, options)));
+  }, async ({ mdx, data }) => {
+    const input = { mdx, data };
+    const ui = getUiCapability(server.server.getClientCapabilities())?.mimeTypes?.includes(RESOURCE_MIME_TYPE) ?? false;
+    return cardToolResult(await compileCard(input, options), { ui, input });
+  });
 
   server.registerTool(GUIDE_TOOL, {
     title: "LittlePress LP-MDX guide",

@@ -1,4 +1,5 @@
 // Entry point: `node dist/main.js --stdio` for desktop hosts, or Streamable HTTP on PORT (default 3001) at /mcp.
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer as createHttpServer, type ServerResponse } from "node:http";
 import { dirname, resolve } from "node:path";
@@ -11,6 +12,9 @@ import { createLittlePressServer } from "./server.js";
 const VIEW_FILE = resolve(dirname(fileURLToPath(import.meta.url)), "view.html");
 let view: Promise<string> | undefined;
 const viewHtml = () => (view ??= readFile(VIEW_FILE, "utf8"));
+
+/** Open HTTP sessions at most; a client ends its session with DELETE /mcp, and the least recently used one ends at the cap. */
+const MAX_SESSIONS = 256;
 
 async function serveStdio(): Promise<void> {
   await createLittlePressServer({ viewHtml }).connect(new StdioServerTransport());
@@ -31,6 +35,7 @@ function serveHttp(): void {
   }
   const host = process.env.HOST ?? "127.0.0.1";
   const policy = httpPolicy();
+  const sessions = new Map<string, NodeStreamableHTTPServerTransport>();
   const http = createHttpServer(async (req, res) => {
     // DNS-rebinding protection: only requests addressed to this server by a known name.
     if (!hostAllowed(req.headers.host, policy)) return refuse(res, 403, "Host not allowed.");
@@ -51,15 +56,29 @@ function serveHttp(): void {
     } catch (error) {
       return error instanceof BodyTooLarge ? refuse(res, 413, "Request body too large.") : refuse(res, 400, "Request body is not JSON.");
     }
-    // Stateless: one server and transport per request, as the ext-apps examples do.
-    const server = createLittlePressServer({ viewHtml });
-    const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-    res.on("close", () => {
-      void transport.close();
-      void server.close();
-    });
+    // Sessions: the tool result depends on the client's declared MCP Apps support, which only
+    // the server that answered `initialize` knows.
+    const sessionId = req.headers["mcp-session-id"];
+    let transport = typeof sessionId === "string" ? sessions.get(sessionId) : undefined;
+    if (typeof sessionId === "string" && !transport) return refuse(res, 404, "Unknown session.");
+    if (typeof sessionId === "string" && transport) {
+      sessions.delete(sessionId);
+      sessions.set(sessionId, transport);
+    }
     try {
-      await server.connect(transport);
+      if (!transport) {
+        // At the cap, the least recently used session ends (the map keeps use order).
+        if (sessions.size >= MAX_SESSIONS) void sessions.values().next().value?.close();
+        const created = new NodeStreamableHTTPServerTransport({
+          sessionIdGenerator: () => randomUUID(),
+          onsessioninitialized: (id) => void sessions.set(id, created),
+        });
+        created.onclose = () => {
+          if (created.sessionId) sessions.delete(created.sessionId);
+        };
+        await createLittlePressServer({ viewHtml }).connect(created);
+        transport = created;
+      }
       await transport.handleRequest(req, res, body);
     } catch (error) {
       console.error("LittlePress MCP request failed:", error);
