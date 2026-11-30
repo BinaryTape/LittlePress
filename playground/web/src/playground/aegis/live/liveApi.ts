@@ -31,9 +31,17 @@ export interface UiInput {
 export type LiveEvent =
   | { type: "say"; text: string; job_id?: string }
   | { type: "transcript"; role: string; text: string; follow_up?: boolean }
-  | { type: "ui"; job_id: string; status: "started"; title?: string }
-  | { type: "ui"; job_id: string; status: "ready"; title?: string; usage?: string[]; inputs?: UiInput[] }
-  | { type: "ui"; job_id: string; status: "failed"; reason?: string };
+  // `base` and `version`: a new version of program `base`, changed instead of written anew.
+  | { type: "ui"; job_id: string; status: "started"; title?: string; request?: string; base?: string; version?: number }
+  // What the job is doing now (`write`, `revise`, `check`, `fix`, ...), since when, and the tokens written so far.
+  | { type: "ui"; job_id: string; status: "progress"; step: string; ms: number; output_tokens?: number }
+  | {
+    type: "ui"; job_id: string; status: "ready"; title?: string; usage?: string[]; inputs?: UiInput[];
+    version?: number; base?: string; changes?: string[]; output_tokens?: number; timing?: { step: string; ms: number }[];
+  }
+  | { type: "ui"; job_id: string; status: "failed"; reason?: string; timing?: { step: string; ms: number }[] }
+  // The agent set an adjustable input of program `job_id` (asked in words, not by voice).
+  | { type: "set"; job_id: string; name: string; value: unknown };
 
 /**
  * A refused call. `status` 429 with `code` "busy": too many requests of this conversation are
@@ -78,7 +86,13 @@ export async function liveGet<T>(path: string, signal?: AbortSignal): Promise<T>
 export const listProfiles = (signal?: AbortSignal, lang?: "en" | "zh") =>
   liveGet<{ default?: string; profiles?: LiveProfile[] }>(lang ? `/profiles?lang=${encodeURIComponent(lang)}` : "/profiles", signal);
 
-export const startSession = (body: { profile?: string; local?: boolean; web?: boolean; search?: boolean; language?: "en" | "zh" }) =>
+/** How much the model thinks before writing a screen, sent as `reasoning_effort`; null: the endpoint's own setting. */
+export type Thinking = "none" | "low" | "high" | null;
+
+export const setThinking = (session: string, thinking: Thinking) =>
+  livePost<{ thinking?: Thinking }>("/session/thinking", { session, thinking });
+
+export const startSession = (body: { profile?: string; local?: boolean; web?: boolean; search?: boolean; language?: "en" | "zh"; thinking?: Thinking }) =>
   livePost<{ session: string; profile?: string; search?: boolean; web?: boolean; local?: boolean }>("/session", body);
 
 export const setSources = (session: string, sources: { local: boolean; web: boolean }) =>

@@ -11,7 +11,7 @@ import json
 import logging
 import secrets
 import time
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 import weakref
 
 import anyio
@@ -54,11 +54,22 @@ MAX_RETIRED_TICKETS = 256
 SessionId = Annotated[str, Field(max_length=32)]
 
 
+# How much the model thinks before writing a screen: sent as `reasoning_effort` ("none" turns
+# thinking off on DeepSeek and OpenAI); None keeps the chat endpoint's own setting.
+Thinking = Literal["none", "low", "high"] | None
+
+
 class NewSessionBody(BaseModel):
     profile: str = Field(default=DEFAULT_ID, max_length=64)
     search: bool = True
     local: bool = True
     language: str = Field(default="en", max_length=16)
+    thinking: Thinking = None
+
+
+class ThinkingBody(BaseModel):
+    session: SessionId
+    thinking: Thinking = None
 
 
 class SourcesBody(BaseModel):
@@ -282,10 +293,18 @@ def create_aegis_live_router(
         session = sessions.create(found[wanted])
         session.search = body.search if body else True
         session.local = body.local if body else True
+        session.thinking = body.thinking if body else None
         lang = (body.language if body else "en") or "en"
         session.local_text = session.profile.default_local_text(lang)
         session.local_customized = False
-        return {"session": session.id, "profile": session.profile.id, "search": session.search, "local": session.local}
+        return {"session": session.id, "profile": session.profile.id, "search": session.search, "local": session.local, "thinking": session.thinking}
+
+    @app.post("/session/thinking")
+    async def set_thinking(body: ThinkingBody) -> dict[str, Any]:
+        """The page's thinking choice; applies to screens started from now on."""
+        session = session_or_404(body.session)
+        session.thinking = body.thinking
+        return {"session": session.id, "thinking": session.thinking}
 
     @app.post("/session/sources")
     async def set_sources(body: SourcesBody) -> dict[str, Any]:
@@ -526,6 +545,7 @@ def create_aegis_live_router(
                 return Response(status_code=204)
             first = not session.pending_sets
             session.pending_sets[(body.job_id, body.name)] = body.data
+            session.set_value(body.job_id, body.name, body.data)
             if first:
                 background(record_sets(session))
             return Response(status_code=204)

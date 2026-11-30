@@ -948,3 +948,16 @@ async def test_a_follow_up_to_a_screen_is_marked_as_one() -> None:
     await ctx.transcript("Nice, that worked.", follow_up=True)
     await ctx.transcript("Here is your answer.")
     assert [event.get("follow_up") for event in session._backlog] == [True, None]
+
+
+def test_a_session_keeps_the_thinking_chosen_on_the_page() -> None:
+    application, store = app(QuietBrain())
+    with TestClient(application) as client:
+        started = client.post("/api/session", json={"thinking": "none"}).json()
+        assert started["thinking"] == "none"
+        session = store.get(started["session"])
+        assert session is not None and session.thinking == "none"
+        assert client.post("/api/session/thinking", json={"session": session.id, "thinking": "high"}).json()["thinking"] == "high"
+        assert client.post("/api/session/thinking", json={"session": session.id, "thinking": None}).json()["thinking"] is None
+        assert client.post("/api/session/thinking", json={"session": session.id, "thinking": "max"}).status_code == 422
+        assert session.thinking is None

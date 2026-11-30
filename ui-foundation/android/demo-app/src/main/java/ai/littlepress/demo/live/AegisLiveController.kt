@@ -8,6 +8,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -75,6 +77,8 @@ data class AegisLiveUiState(
     val handedOff: Boolean = false,
     val hasProgram: Boolean = false,
     val sources: LiveSources = LiveSources(),
+    /** How much the model thinks before writing a screen: `none`, `low`, `high`, or null for the endpoint's own setting. */
+    val thinking: String? = null,
     val knowledge: String = "",
     val knowledgeNote: String = "",
     val renewing: Boolean = false,
@@ -90,6 +94,9 @@ data class AegisLiveUiState(
 }
 
 internal enum class Mounted { MOUNTED, FAILED, REPLACED }
+
+/** The thinking levels the service takes, besides null for the endpoint's own setting. */
+internal val THINKING_LEVELS = listOf("none", "low", "high")
 
 /** Thin abstraction over [AegisLiveSurfaceHost] so [AegisLiveController] can be unit-tested on JVM. */
 interface LiveProgramSurface {
@@ -116,6 +123,9 @@ class AegisLiveController(
     private val savedToken: (origin: String) -> String = { "" },
     /** Hears a token the user entered for [origin], so the app can keep it for that address. */
     private val onTokenSaved: (origin: String, token: String) -> Unit = { _, _ -> },
+    /** The thinking chosen on an earlier visit, and where a new choice is kept. */
+    private val savedThinking: () -> String? = { null },
+    private val onThinkingSaved: (String?) -> Unit = {},
     private val micKeepAlive: MicKeepAlive = NoOpMicKeepAlive,
     /** Where the reason a program failed goes, for whoever is debugging (logcat in the app). */
     private val logWarning: (String) -> Unit = {},
@@ -132,6 +142,7 @@ class AegisLiveController(
         AegisLiveUiState(
             origin = client.origin,
             token = client.token,
+            thinking = savedThinking()?.takeIf { it in THINKING_LEVELS },
             provider = providerList.firstOrNull() ?: VoiceProvider.GEMINI,
             availableProviders = providerList,
         )
@@ -151,6 +162,8 @@ class AegisLiveController(
     private var knowledgeTouched = false
 
     private val drawn = LinkedHashMap<String, CompletableDeferred<Mounted>>()
+    // One Thinking choice at a time, so a quick Off then High cannot arrive High then Off.
+    private val thinkingLock = Mutex()
     private val orderJobs = ArrayList<String>()
     private var shownIndex = -1
 
@@ -206,6 +219,40 @@ class AegisLiveController(
     fun selectProvider(next: VoiceProvider) {
         if (_ui.value.voiceLive || next !in voiceFactories) return
         _ui.update { it.copy(provider = next) }
+    }
+
+    /** Applies to screens started from now on; a session started later is told when it starts. */
+    fun chooseThinking(level: String?) {
+        val next = level?.takeIf { it in THINKING_LEVELS }
+        val before = _ui.value.thinking
+        if (next == before) return
+        keepThinking(next)
+        val activeSession = currentSession
+        if (activeSession.isNotBlank()) sendThinking(activeSession, next, before)
+    }
+
+    private fun keepThinking(level: String?) {
+        _ui.update { it.copy(thinking = level) }
+        onThinkingSaved(level)
+    }
+
+    /** Tells [session] the choice, one at a time; if it is refused, shows again what is in force. */
+    private fun sendThinking(session: String, level: String?, before: String?) {
+        val mine = conversation
+        val activeClient = client
+        scope.launch {
+            thinkingLock.withLock {
+                try {
+                    activeClient.setThinking(session, level)
+                } catch (error: Throwable) {
+                    // An expired session tells nothing: the renewed one is started with the choice.
+                    if (error is LiveError && error.expired) return@withLock
+                    if (mine != conversation || client !== activeClient || currentSession != session || _ui.value.thinking != level) return@withLock
+                    keepThinking(before)
+                    say(ChatRole.ERROR, t("Thinking could not be changed: ${explain(error)}", "思考设置没能改：${explain(error)}"))
+                }
+            }
+        }
     }
 
     fun chooseProfile(id: String) {
@@ -515,14 +562,18 @@ class AegisLiveController(
             val profileHasLocal = _ui.value.profiles.firstOrNull { it.id == wantedProfile }?.hasLocal == true
             val effectiveLocal = if (chosenLocal) nowSources.local else profileHasLocal
             val effectiveWeb = if (chosenWeb) nowSources.web else true
+            val sentThinking = _ui.value.thinking
             val started = client.startSession(
                 profile = wantedProfile,
                 local = effectiveLocal,
                 web = effectiveWeb,
                 language = languageCode(),
+                thinking = sentThinking,
             )
             if (mine != conversation) return
             currentSession = started.id
+            // Chosen while the conversation was starting, when there was no session to tell.
+            if (_ui.value.thinking != sentThinking) sendThinking(started.id, _ui.value.thinking, sentThinking)
             _ui.update {
                 it.copy(
                     session = started.id,
@@ -635,6 +686,7 @@ class AegisLiveController(
                 local = requestedSources.local,
                 web = requestedSources.web,
                 language = languageCode(),
+                thinking = initial.thinking,
             )
             if (mine != conversation || client !== activeClient || currentSession != expiredSessionId) {
                 throw LiveError(0, "the conversation was replaced", "replaced")
@@ -642,6 +694,7 @@ class AegisLiveController(
             currentSession = started.id
             currentInputs = emptyList()
             _ui.update { it.copy(session = started.id) }
+            if (_ui.value.thinking != initial.thinking) sendThinking(started.id, _ui.value.thinking, initial.thinking)
             startStream(started.id)
             // Re-read live switches and local knowledge after `startSession` resolves so any change
             // made while renewal was in flight lands on the renewed session.
@@ -761,6 +814,35 @@ class AegisLiveController(
                         Mounted.FAILED -> tellVoice(NOT_SHOWN_VOICE_NOTICE)
                         Mounted.REPLACED -> Unit
                     }
+                }
+            }
+
+            "set" -> {
+                // The agent set an adjustable input in words: checked and applied like a value the
+                // voice model set, and only on the program it was meant for.
+                val jobId = event.str("job_id") ?: return
+                val args = buildJsonObject {
+                    event["name"]?.let { put("name", it) }
+                    event["value"]?.let { put("value", it) }
+                }
+                val apply = {
+                    val result = applySetUiValue(args)
+                    if (result.str("status") != "ok") {
+                        val name = args.str("name").orEmpty()
+                        val reason = result.str("reason").orEmpty()
+                        say(ChatRole.NOTE, t("$name was not changed: $reason", "$name 没有改：$reason"))
+                    }
+                }
+                if (surface?.jobId == jobId) {
+                    apply()
+                    return
+                }
+                // Sent right after its program was made, before it runs here: set it once it does,
+                // if it is still the program on screen in this conversation.
+                val pending = drawn[jobId] ?: return
+                val mine = conversation
+                scope.launch {
+                    if (pending.await() == Mounted.MOUNTED && mine == conversation && surface?.jobId == jobId) apply()
                 }
             }
 

@@ -178,6 +178,10 @@ internal fun AegisLiveScreen(
             initialOrigin = initialOrigin,
             savedToken = { origin -> LiveTokenStore.read(appContext, origin) },
             onTokenSaved = { origin, token -> LiveTokenStore.write(appContext, origin, token) },
+            savedThinking = { appContext.getSharedPreferences("aegis_live_settings", android.content.Context.MODE_PRIVATE).getString("thinking", null) },
+            onThinkingSaved = { level ->
+                appContext.getSharedPreferences("aegis_live_settings", android.content.Context.MODE_PRIVATE).edit().putString("thinking", level).apply()
+            },
             isChinese = { context.resources.configuration.locales[0].language == "zh" },
             micKeepAlive = micKeepAlive,
             logWarning = { message -> android.util.Log.w("AegisLive", message) },
@@ -468,6 +472,7 @@ internal fun AegisLiveScreen(
                         t = t,
                         onSwitchLocal = { controller.switchSource(local = it) },
                         onSwitchWeb = { controller.switchSource(web = it) },
+                        onSelectThinking = controller::chooseThinking,
                         onUpdateKnowledge = controller::updateKnowledge,
                         onSaveKnowledge = controller::saveKnowledge,
                         onSelectProvider = controller::selectProvider,
@@ -1156,6 +1161,7 @@ private fun AegisLiveSettingsSheet(
     t: (String, String) -> String,
     onSwitchLocal: (Boolean) -> Unit,
     onSwitchWeb: (Boolean) -> Unit,
+    onSelectThinking: (String?) -> Unit,
     onUpdateKnowledge: (String) -> Unit,
     onSaveKnowledge: () -> Unit,
     onSelectProvider: (VoiceProvider) -> Unit,
@@ -1202,6 +1208,28 @@ private fun AegisLiveSettingsSheet(
             }
             Text(
                 text = t("Enterprises can plug in their own knowledge base or search service.", "企业可以接入自己的知识库或搜索服务。"),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingDropdown(
+                label = t("Thinking", "思考"),
+                options = listOf(null) + THINKING_LEVELS,
+                selected = state.thinking,
+                name = { level ->
+                    when (level) {
+                        "none" -> t("Off", "关")
+                        "low" -> t("Low", "低")
+                        "high" -> t("High", "高")
+                        else -> t("Model default", "模型默认")
+                    }
+                },
+                onSelect = onSelectThinking,
+            )
+            Text(
+                text = t("How much the model thinks before writing a screen. Off is fastest.", "生成界面前模型思考多少。关掉最快。"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

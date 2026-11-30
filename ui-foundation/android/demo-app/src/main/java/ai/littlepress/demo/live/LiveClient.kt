@@ -83,13 +83,19 @@ class LiveClient(origin: String, token: String = "") : DeskTransport {
         return LiveProfiles(body.string("default"), list)
     }
 
-    suspend fun startSession(profile: String?, local: Boolean, web: Boolean, language: String? = null): LiveSession {
+    suspend fun startSession(profile: String?, local: Boolean, web: Boolean, language: String? = null, thinking: String? = null): LiveSession {
         val body = post("session", buildJsonObject {
             if (profile != null) put("profile", profile)
             put("local", local); put("search", web)
             if (language != null) put("language", language)
+            if (thinking != null) put("thinking", thinking)
         })
         return LiveSession(body.string("session") ?: throw LiveError(0, "no session in the answer"), body.string("profile"))
+    }
+
+    /** How much the model thinks before writing a screen (`none`, `low`, `high`); null: the endpoint's own setting. */
+    suspend fun setThinking(session: String, thinking: String?) {
+        post("session/thinking", buildJsonObject { put("session", session); put("thinking", thinking) })
     }
 
     suspend fun setSources(session: String, local: Boolean, web: Boolean) {

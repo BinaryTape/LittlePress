@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 import json
+import math
 import secrets
 import time
 from typing import Any
@@ -34,6 +35,32 @@ class Artifact:
     program: str
     sha256: str
     host_meta: dict[str, Any] | None
+    # What the model wrote (its description and source), kept so a later request can change this
+    # program instead of writing a new one; and which program it changed, as the how-many-th version.
+    spec: dict[str, Any] = field(default_factory=dict)
+    source: str = ""
+    base: str | None = None
+    version: int = 1
+    # When it was asked for, in its session: the screen on display is the latest asked for that is
+    # ready, as on the page, not the latest to finish.
+    seq: int = 0
+
+
+MAX_VALUE_CHARS = 200
+
+
+def fits_input(item: dict[str, Any], value: Any) -> bool:
+    """Whether `value` is one the declared input `item` can hold."""
+    kind = item.get("type")
+    if kind == "number":
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            return False
+        return not ("min" in item and value < item["min"] or "max" in item and value > item["max"])
+    if kind == "boolean":
+        return isinstance(value, bool)
+    if kind == "enum":
+        return value in item.get("options", [])
+    return isinstance(value, str) and len(value) <= MAX_VALUE_CHARS
 
 
 @dataclass
@@ -54,6 +81,9 @@ class Session:
     # The user's own words in the latest turn (the raw transcription when spoken); the screen
     # generator reads them for an explicit wish about language.
     last_words: str = ""
+    # How much the model thinks before writing a screen (`reasoning_effort`: "none", "low" or
+    # "high"); None leaves it to the chat endpoint's own setting.
+    thinking: str | None = None
     # Whether the agent may look things up on the web; off means it answers from its own knowledge.
     search: bool = True
     # The customer's own documents for this session (the local knowledge base) and its switch.
@@ -63,6 +93,9 @@ class Session:
     # Values the page or the voice model set on a program, waiting for the agent to record them
     # (one per program and name, so a dragged slider is one entry, not hundreds).
     pending_sets: dict[tuple[str, str], Any] = field(default_factory=dict)
+    # How many screens were asked for, and the number of each one still being built.
+    next_seq: int = 0
+    started_seq: dict[str, int] = field(default_factory=dict)
     # Turns and page events accepted but not yet handled; past a few, new ones are refused.
     pending_turns: int = 0
     pending_events: int = 0
@@ -96,6 +129,19 @@ class Session:
         for store in (self.artifacts, self.inputs):
             while len(store) > MAX_PROGRAMS:
                 del store[next(iter(store))]
+
+    def latest_program(self) -> Artifact | None:
+        """The ready program asked for last: the one on screen unless it failed to run there."""
+        if not self.artifacts:
+            return None
+        return max(enumerate(self.artifacts.values()), key=lambda pair: (pair[1].seq, pair[0]))[1]
+
+    def set_value(self, job_id: str, name: str, value: Any) -> None:
+        """Record a value the page or the voice model set, so a changed program starts from it.
+        Only a value of the input's declared type and range is kept."""
+        for item in self.inputs.get(job_id, ()):
+            if item.get("name") == name and fits_input(item, value):
+                item["value"] = value
 
     def input_names(self, job_id: str) -> set[str]:
         return {str(item.get("name")) for item in self.inputs.get(job_id, ()) if isinstance(item, dict)}
@@ -231,7 +277,8 @@ class Sessions:
                 self._forget(key)
 
 
-StartUi = Callable[["TurnContext", str, str], Awaitable[str]]
+# (context, request, data for it, the program to change or None for a new one) -> job id
+StartUi = Callable[..., Awaitable[str]]
 
 
 @dataclass
@@ -296,6 +343,9 @@ class TurnContext:
             event["follow_up"] = True
         await self.session.emit(event)
 
-    async def start_ui(self, request: str, context: str = "") -> str:
-        """Start generating an interface; returns the job id at once. Generation emits ui events."""
-        return await self._start_ui(self, request, context)
+    async def start_ui(self, request: str, context: str = "", *, base: str | None = None) -> str:
+        """Start generating an interface, or a new version of program `base`; returns the job id
+        at once. Generation emits ui events."""
+        if base is None:
+            return await self._start_ui(self, request, context)
+        return await self._start_ui(self, request, context, base=base)

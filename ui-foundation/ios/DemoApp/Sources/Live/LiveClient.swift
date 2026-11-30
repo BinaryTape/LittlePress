@@ -71,18 +71,27 @@ final class LiveClient: @unchecked Sendable {
         return LiveProfiles(defaultProfile: body.str("default"), profiles: list)
     }
 
-    func startSession(profile: String?, local: Bool, web: Bool, language: String? = nil) async throws -> LiveSession {
+    func startSession(profile: String?, local: Bool, web: Bool, language: String? = nil, thinking: String? = nil) async throws -> LiveSession {
         var payload: [String: LiveJSON] = [
             "local": .bool(local),
             "search": .bool(web),
         ]
         if let profile { payload["profile"] = .string(profile) }
         if let language { payload["language"] = .string(language) }
+        if let thinking { payload["thinking"] = .string(thinking) }
         let body = try await post("session", payload: payload)
         guard let id = body.str("session"), !id.isEmpty else {
             throw LiveError(status: 0, message: "no session in the answer")
         }
         return LiveSession(id: id, profile: body.str("profile"))
+    }
+
+    /// How much the model thinks before writing a screen (`none`, `low`, `high`); nil: the endpoint's own setting.
+    func setThinking(session: String, thinking: String?) async throws {
+        _ = try await post("session/thinking", payload: [
+            "session": .string(session),
+            "thinking": thinking.map { .string($0) } ?? .null,
+        ])
     }
 
     func setSources(session: String, local: Bool, web: Bool) async throws {
