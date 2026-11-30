@@ -30,7 +30,8 @@ COORDINATES = {
     for module in PACKAGE_NAMES["maven"]["multiplatform"]
     for suffix in ("", "-android", "-jvm", "-iosarm64", "-iossimulatorarm64")
 } | set(PACKAGE_NAMES["maven"]["android"])
-NPM_PACKAGES = tuple(PACKAGE_NAMES["npm"])
+# The DeepSeek Harness plugin is published with the SDKs but installed through `dsh plugin add`.
+NPM_PACKAGES = (*PACKAGE_NAMES["npm"], PACKAGE_NAMES["dshPlugin"])
 PYPI_PACKAGES = tuple(project["name"] for project in PACKAGE_NAMES["pypi"].values())
 MAVEN_SIDECARS = {".asc", ".md5", ".sha1", ".sha256", ".sha512"}
 
@@ -172,6 +173,11 @@ def missing_npm(directory: Path, version: str) -> list[Path]:
         archive = checked_npm_archive(directory, name, version)
         data = remote(f"https://registry.npmjs.org/{quote(name, safe='')}/{version}")
         if data is None:
+            # Trusted Publishing can only be set up on a package that exists, so the release cannot
+            # publish a new name. Stop before any upload rather than leave a partial release.
+            require(remote(f"https://registry.npmjs.org/{quote(name, safe='')}") is not None,
+                    f"{name} has never been published to npm. Publish the reviewed {archive.name} once by hand "
+                    "(scripts/release/README.md, First publish of a new npm package) and dispatch again.")
             missing.append(archive)
             continue
         digest = base64.b64encode(hashlib.sha512(archive.read_bytes()).digest()).decode()

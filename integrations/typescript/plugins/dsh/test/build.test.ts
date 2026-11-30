@@ -180,6 +180,16 @@ test("production bundles exclude LPML authoring and compiler modules and include
     for (const file of ["locale/en.json", "locale/zh.json", "locale/local/en.json", "locale/local/zh.json", "locale/server/en.json", "locale/server/zh.json"]) {
       assert.ok(JSON.parse(await readFile(join(output, file), "utf8")).meta.title, file);
     }
+    // The output is the npm package: no private workspace dependencies left to resolve, and every
+    // top-level entry it needs is listed in `files`.
+    const published = JSON.parse(await readFile(join(output, "package.json"), "utf8"));
+    assert.equal(published.private, undefined);
+    assert.equal(published.dependencies, undefined);
+    assert.equal(published.devDependencies, undefined);
+    assert.equal(published.scripts, undefined);
+    assert.ok(published.engines.dsh);
+    assert.ok((await readFile(join(output, published.icon))).byteLength > 0);
+    assert.deepEqual([...published.files].sort(), (await readdir(output)).filter((entry) => entry !== "package.json").sort());
     // The bundled typesetter loads its WASM engine and fonts from assets/typeset.
     for (const file of ["typeset.mjs", "node_modules/ratex-wasm/pkg/ratex_wasm_bg.wasm", "node_modules/ratex-wasm/fonts/KaTeX_Main-Regular.ttf"]) {
       assert.ok((await readFile(join(output, "assets/typeset", file))).byteLength > 0, file);
@@ -287,7 +297,7 @@ test("build accepts a new dedicated output under a directory alias and preserves
     await value.build(join(alias, "widget"));
     const destination = join(storage, "widget");
     const installed = JSON.parse(await readFile(join(destination, "package.json"), "utf8"));
-    assert.equal(installed.private, true);
+    assert.equal(installed.private, undefined);
     assert.equal(installed.scripts, undefined);
     assert.equal(installed.dependencies, undefined);
     assert.match(await readFile(join(destination, "dist/client.js"), "utf8"), /__ModuleLoader__/);

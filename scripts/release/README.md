@@ -21,6 +21,17 @@ a sibling package for local use. Gradle selects the platform variants of
 `contracts`, `runtime`, and `compose` from their published metadata. Python
 imports use `littlepress_contracts` and `littlepress_integrations`.
 
+The release also prepares the DeepSeek Harness plugin as `@littlepress/dsh`
+with the same version. Its npm package is the self-contained output of
+[build-dsh-plugin.sh](../../integrations/scripts/build-dsh-plugin.sh), packed by
+[pack-dsh-plugin.sh](pack-dsh-plugin.sh): the LP-MDX compiler and its assets
+are bundled, the manifest declares no dependencies, and DSH supplies the
+`@deepseek-ai/*` peers. Once a release has published it, users can install it
+into a DSH profile with `dsh plugin --profile web add @littlepress/dsh`
+(`web` is the DSH Web profile; `--profile` is required). Until the name exists on npm, publish
+stops before uploading anything; see
+[First publish of a new npm package](#first-publish-of-a-new-npm-package).
+
 The release workflow reads [package-names.json](package-names.json) and checks
 the prepared Maven POMs, npm manifests, Python distributions, and SwiftPM
 manifest against it before uploading the rehearsal artifact.
@@ -61,6 +72,36 @@ manifest against it before uploading the rehearsal artifact.
   `release` environment as the Trusted Publisher.
   [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
 
+## First publish of a new npm package
+
+npm sets up a Trusted Publisher only on a package that already exists, and a
+new Trusted Publisher expires unless it publishes within two days.
+[npm trust](https://docs.npmjs.com/cli/v12/commands/npm-trust),
+[Trusted publishing](https://docs.npmjs.com/trusted-publishers/) The workflow
+therefore never creates an npm name. When a package in
+[package-names.json](package-names.json) has never been published,
+`package-registry.py npm` fails before the first upload, so the release stops
+with nothing published on any registry. `@littlepress/dsh` is such a package
+until its first release. For it, a member of the npm `littlepress`
+organization with publish rights and two-factor authentication does this, in
+order:
+
+1. Run the `rehearse` stage for the release as usual and review its artifact.
+2. Download that artifact and check it with `shasum -a 256 --check SHA256SUMS`.
+3. Sign in to npm on that machine with `npm login`.
+4. Publish the reviewed tarball itself, not a local build, and enter the
+   one-time password when npm asks for it:
+   `npm publish npm/littlepress-dsh-<version>.tgz --access public`.
+   [npm publish](https://docs.npmjs.com/cli/commands/npm-publish)
+5. Dispatch `publish` with that artifact ID. The registry check finds the
+   plugin already public with the same bytes, skips its upload, and publishes
+   the SDK packages.
+6. Set up the Trusted Publisher on `@littlepress/dsh` (see above) within two
+   days before the next release's `publish` run, since that run is its first
+   automated publish and an unused setup expires. Then, under the package's
+   **Publishing access**, select **Require two-factor authentication and
+   disallow tokens**.
+
 ## Rehearse on the release commit
 
 1. Select the `main` branch, the version in [VERSION](../../VERSION), and stage
@@ -75,8 +116,8 @@ manifest against it before uploading the rehearsal artifact.
 Select `publish` on `main` with the version and reviewed artifact ID. Approve
 the `release` environment once to authorize the entire release.
 
-The job uploads missing npm and PyPI files, with Contracts before Integrations
-on PyPI. Central Portal validates and publishes the signed Maven bundle
+The job uploads missing npm and PyPI files, with the DSH plugin last on npm and
+Contracts before Integrations on PyPI. Central Portal validates and publishes the signed Maven bundle
 automatically. The job waits for the public files, compares them against the
 rehearsal, and installs the npm and Python packages from their registries.
 

@@ -10,6 +10,7 @@
     "@littlepress/web",
     "@littlepress/integrations"
   ],
+  "dshPlugin": "@littlepress/dsh",
   "pypi": {
     "contracts": {"name": "littlepress-contracts", "import": "littlepress_contracts"},
     "integrations": {"name": "littlepress-integrations", "import": "littlepress_integrations"}

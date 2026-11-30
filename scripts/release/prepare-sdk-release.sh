@@ -14,6 +14,7 @@ cp "$OUT/client/files/"*.tgz "$OUT/npm/"
 CI=true corepack pnpm --dir "$ROOT/ui-foundation/surface/typescript" install --frozen-lockfile
 AEGIS_ARCHIVE="$("$ROOT/scripts/release/pack-aegis-runtime.sh" | tail -n 1)"
 cp "$AEGIS_ARCHIVE" "$OUT/npm/"
+"$ROOT/scripts/release/pack-dsh-plugin.sh" "$OUT/npm" >/dev/null
 
 PACKAGE_NAMES="$ROOT/scripts/release/package-names.json"
 CONTRACTS_PROJECT="$(jq -er '.pypi.contracts.name' "$PACKAGE_NAMES")"
