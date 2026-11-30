@@ -121,8 +121,8 @@ with a partial report each time a section is finished. `engine="offline"` builds
 Run `./integrations/scripts/build-dsh-plugin.sh` from the repository root.
 Use **Plugins → Add plugin** in DSH Desktop to enable the absolute output
 directory (`build/littlepress-dsh` by default). The bundle targets DSH
-`0.2.2-rc.3` and `0.2.2-rc.5` (declared in both `engines.dsh` and
-`peerDependencies`). The script builds the LP-MDX compiler (`generation/answer/`)
+`0.2.2-rc.3`, `0.2.2-rc.5` and `0.2.3-alpha.3` (declared in both `engines.dsh`
+and `peerDependencies`). The script builds the LP-MDX compiler (`generation/answer/`)
 first and bundles it with the math typesetter assets (`assets/typeset/`).
 
 The DSH Android developer build on `0.2.2-rc.5` can load the Host from a
