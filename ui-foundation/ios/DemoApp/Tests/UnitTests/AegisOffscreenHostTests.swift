@@ -192,6 +192,8 @@ final class AegisOffscreenHostTests: XCTestCase {
         XCTAssertEqual(c2.phase, .ready)
 
         let w0 = try XCTUnwrap(c0.webView)
+
+        let w0Host = w0.url?.host
         let w1 = try XCTUnwrap(c1.webView)
         let h0 = try XCTUnwrap(c0.contentHeight)
         _ = try await evaluate(w0, "window.__offscreenMarker = 'p0'; return true")
@@ -232,7 +234,8 @@ final class AegisOffscreenHostTests: XCTestCase {
         XCTAssertEqual(c0.status, "ready")
         XCTAssertNil(c0.placeholderHeight)
         let newW0 = try XCTUnwrap(c0.webView)
-        XCTAssertFalse(newW0 === w0, "released program must create a new WKWebView on restart")
+        // The restart may reuse a pooled WebView, but always under a new origin (AegisPrewarm.recycle).
+        XCTAssertNotEqual(newW0.url?.host, w0Host, "released program must restart under a new origin")
         let marker0 = try await evaluate(newW0, "return String(window.__offscreenMarker ?? '')") as? String
         XCTAssertEqual(marker0, "", "restarted program must start fresh")
     }
@@ -505,6 +508,7 @@ final class AegisOffscreenHostTests: XCTestCase {
         try await wait(window, seconds: 25) { first.phase == .ready && first.contentHeight != nil }
         XCTAssertEqual(first.phase, .ready)
         let firstWebView = try XCTUnwrap(first.webView)
+        let firstHost = firstWebView.url?.host
         let firstText = try await evaluate(firstWebView, "return document.body.innerText") as? String ?? ""
         XCTAssertTrue(firstText.contains("Apply to account"), "expected budget content, got: \(firstText)")
 
@@ -522,7 +526,7 @@ final class AegisOffscreenHostTests: XCTestCase {
         XCTAssertTrue(second.isOnScreen, "replacement controller must be mounted on screen")
         XCTAssertEqual(second.phase, .ready, "replacement stayed in \(second.status) instead of reaching ready")
         let secondWebView = try XCTUnwrap(second.webView)
-        XCTAssertFalse(secondWebView === firstWebView)
+        XCTAssertNotEqual(secondWebView.url?.host, firstHost, "the replacement runs under a new origin")
 
         // Switching between two non-nil appearances on the same visible row must update in place.
         row.config = bounceNight

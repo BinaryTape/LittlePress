@@ -70,6 +70,20 @@
         "en": "3D cube & force-directed graph",
         "zh": "3D 立方体与力导向图"
       }
+    },
+    {
+      "id": "appblock-cinematic-world",
+      "title": {
+        "en": "Type a line, the world obeys",
+        "zh": "输入代码改变世界"
+      }
+    },
+    {
+      "id": "appblock-cinematic-galaxy",
+      "title": {
+        "en": "Galaxy forge",
+        "zh": "星系锻造炉"
+      }
     }
   ]
 }

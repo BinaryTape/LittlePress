@@ -32,7 +32,7 @@ public enum AegisUiRuntimeDecoder {
         switch manifest.runtimeVersion {
         case "2.0.0":
             guard manifest.imageLimits == nil else { throw AegisRuntimeDecodeError.invalidManifest }
-        case "2.1.0":
+        case "2.1.0", "2.2.0":
             guard let limits = manifest.imageLimits,
                   limits.totalBytes >= limits.maxBytes,
                   Int64(limits.maxPixels) <= Int64(limits.maxSide) * Int64(limits.maxSide),

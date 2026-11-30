@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Twenty requests for the Aegis UI runtime benchmark. Each request is what a user would type or say. must_have lists what a human reviewer ticks from the screenshots and recording; interaction is the one change an automatic probe must observe after one tap, drag or key press; change_request is the follow-up for the change-one-thing round. host, when present, is what the host app provides: actions with their consequence, inputs with their type and starting value, and outputs the program writes back; the harness turns it into the run page's meta file.",
+  "about": "Twenty-six requests for the Aegis UI runtime benchmark. Each request is what a user would type or say. must_have lists what a human reviewer ticks from the screenshots and recording; interaction is the one change an automatic probe must observe after one tap, drag or key press; change_request is the follow-up for the change-one-thing round. host, when present, is what the host app provides: actions with their consequence, inputs with their type and starting value, and outputs the program writes back; the harness turns it into the run page's meta file.",
   "scenarios": [
     {
       "id": "car-rule-game",
@@ -385,6 +385,114 @@
       ],
       "interaction": "Clicking an empty cell places an X",
       "change_request": "Add a difficulty selector with Easy (random moves) and Hard (blocks and takes wins)"
+    },
+    {
+      "id": "cinematic-galaxy",
+      "number": 21,
+      "title": "Cinematic 3D galaxy",
+      "capabilities": [
+        "3d",
+        "cinematic",
+        "controls"
+      ],
+      "prompt": "Make a stunning 3D galaxy: tens of thousands of stars form a slowly turning spiral galaxy. A \"Big Bang\" button makes every star burst out of a single point into the galaxy, and a \"Collapse\" button pulls them back into one point. Moving the pointer over the stars pushes them aside.",
+      "must_have": [
+        "A spiral galaxy of tens of thousands of stars that turns",
+        "Big Bang and Collapse buttons, with the stars flying continuously between shapes",
+        "The pointer pushes stars aside"
+      ],
+      "interaction": "After a button press the stars fly to the new shape",
+      "change_request": "Add a \"Supernova\" button that blasts the stars into a spherical shell"
+    },
+    {
+      "id": "typed-world",
+      "number": 22,
+      "title": "Type code, change the world",
+      "capabilities": [
+        "3d",
+        "cinematic",
+        "input"
+      ],
+      "prompt": "Make a 3D demo where typing code changes the world: type a line in an input and press Enter, and the scene becomes what the line describes. Support at least sea.wind = number (wave size), city.floors = number (building height) and time.scale = number (galaxy spin). Worlds must morph continuously into each other instead of cutting.",
+      "must_have": [
+        "Typing a line and pressing Enter turns the scene into the matching world",
+        "Sea, city and galaxy worlds, where the numbers change the effect",
+        "Worlds morph continuously"
+      ],
+      "interaction": "The scene changes after a line is entered",
+      "change_request": "Also support gravity = a negative number, which makes the city float up into the sky"
+    },
+    {
+      "id": "data-city-3d",
+      "number": 23,
+      "title": "3D night data city",
+      "capabilities": [
+        "3d",
+        "cinematic",
+        "data"
+      ],
+      "prompt": "Turn the monthly sales of 6 cities over 12 months into a 3D city at night: each building's height is one month's sales, the buildings have lit windows, and the city is reflected in water. The user can switch between 2024 and 2025, and the buildings grow or shrink when the year changes.",
+      "must_have": [
+        "Each building is one city in one month, with its height from the sales",
+        "A night scene with lit windows and a reflection in water",
+        "Switching the year changes building heights continuously"
+      ],
+      "interaction": "After switching the year the buildings' heights change",
+      "change_request": "Tapping a building shows its value"
+    },
+    {
+      "id": "sunset-birds",
+      "number": 24,
+      "title": "Sunset sea and a flock",
+      "capabilities": [
+        "3d",
+        "cinematic",
+        "controls"
+      ],
+      "prompt": "Make a 3D scene of a sunset sea: rolling waves, an evening sky, and a large flock of birds circling above the water. A \"Release\" button makes the birds unfold out of shards and take off, and a \"Dive\" button sends the flock plunging into the sea. Wind strength is adjustable.",
+      "must_have": [
+        "An evening sky over a rolling sea",
+        "A large circling flock, with Release and Dive buttons",
+        "A wind slider that changes the waves"
+      ],
+      "interaction": "After Release or Dive the flock's motion changes",
+      "change_request": "Make the camera follow the flock"
+    },
+    {
+      "id": "particle-morph",
+      "number": 25,
+      "title": "Particle sculpture that morphs",
+      "capabilities": [
+        "3d",
+        "cinematic",
+        "controls"
+      ],
+      "prompt": "Make a sculpture of tens of thousands of glowing particles that switches between a sphere, a cube, a DNA double helix and a heart, with the particles flying to their new places on each switch. A tap sends a shock wave through the particles.",
+      "must_have": [
+        "A shape made of tens of thousands of glowing particles",
+        "Switching between sphere, cube, DNA and heart",
+        "Particles fly continuously on a switch, and a tap sends a shock wave"
+      ],
+      "interaction": "After switching shapes the particles fly to their new places",
+      "change_request": "Add a mode where the particles rise and fall like waves"
+    },
+    {
+      "id": "cathedral-light",
+      "number": 26,
+      "title": "Stained-glass cathedral",
+      "capabilities": [
+        "3d",
+        "cinematic",
+        "controls"
+      ],
+      "prompt": "Make a 3D scene of a stained-glass cathedral: arcades, stained-glass windows and a rose window, sunlight through the windows forming colored light shafts, and a mirror-like floor. A slider sets the time of day, and the light and sky change with it.",
+      "must_have": [
+        "Arcades, stained-glass windows and a rose window",
+        "Colored light shafts and a mirror floor",
+        "A time-of-day slider changes the sky and the light"
+      ],
+      "interaction": "Dragging the time slider changes the light",
+      "change_request": "Add a \"Walk forward\" button that moves the camera along the arcade"
     }
   ]
 }

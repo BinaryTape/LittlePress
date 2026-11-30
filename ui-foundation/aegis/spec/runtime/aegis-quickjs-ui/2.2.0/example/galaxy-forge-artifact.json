@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "galaxy-forge",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-ui",
+    "version": "2.2.0",
+    "manifest_sha256": "6afb258cf163e08654362c891c9ce381251a881f17aa71f923f2d500e7fc79e9"
+  },
+  "source": {
+    "asset_key": "galaxy-forge.js",
+    "media_type": "text/javascript",
+    "size_bytes": 2936,
+    "sha256": "0910c2e17c05ab19f41e507783d167106c5d5e1438a0702423b05f3db53b5eda"
+  },
+  "dependencies": [],
+  "inputs": {},
+  "outputs": {},
+  "required_actions": [],
+  "client_effects": [],
+  "fallback": {
+    "text": "The galaxy-forge demo is unavailable. / 演示暂不可用。"
+  }
+}

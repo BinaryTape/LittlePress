@@ -20,7 +20,9 @@ import UIKit
 /// height). Programs of the first runtime (`aegis-quickjs-2d`) are not kept here.
 @available(iOS 18.0, *) @MainActor
 public enum AegisOffscreen {
-    public static let defaultKeep: Int = 3
+    // 1, as on Android: with 3 kept, a list of 3D programs ran out of WebView tile memory on a
+    // Pixel 5. The page pool (`AegisPrewarm.poolSize`) keeps a released program's restart quick.
+    public static let defaultKeep: Int = 1
     public static let defaultKeepMs: Int = 5 * 60_000
 
     private final class Box {

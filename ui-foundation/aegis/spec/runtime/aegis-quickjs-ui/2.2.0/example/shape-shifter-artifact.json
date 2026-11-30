@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "shape-shifter",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-ui",
+    "version": "2.2.0",
+    "manifest_sha256": "6afb258cf163e08654362c891c9ce381251a881f17aa71f923f2d500e7fc79e9"
+  },
+  "source": {
+    "asset_key": "shape-shifter.js",
+    "media_type": "text/javascript",
+    "size_bytes": 2536,
+    "sha256": "3662a6fd9961492f81be5781d81b38a3d5aa7503c9ee112c10759524f21e2e00"
+  },
+  "dependencies": [],
+  "inputs": {},
+  "outputs": {},
+  "required_actions": [],
+  "client_effects": [],
+  "fallback": {
+    "text": "The shape-shifter demo is unavailable. / 演示暂不可用。"
+  }
+}

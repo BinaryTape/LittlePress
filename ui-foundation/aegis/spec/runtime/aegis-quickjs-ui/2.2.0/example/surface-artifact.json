@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "surface",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-ui",
+    "version": "2.2.0",
+    "manifest_sha256": "6afb258cf163e08654362c891c9ce381251a881f17aa71f923f2d500e7fc79e9"
+  },
+  "source": {
+    "asset_key": "surface.js",
+    "media_type": "text/javascript",
+    "size_bytes": 2945,
+    "sha256": "d06ced8b647eadc1019be5e58fe76e6145e4f34949926e014daaa9051669565e"
+  },
+  "dependencies": [],
+  "inputs": {},
+  "outputs": {},
+  "required_actions": [],
+  "client_effects": [],
+  "fallback": {
+    "text": "The 3D demo is unavailable. / 3D 演示暂不可用。"
+  }
+}

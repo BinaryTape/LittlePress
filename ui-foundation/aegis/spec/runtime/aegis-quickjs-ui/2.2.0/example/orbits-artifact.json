@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "orbits",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-ui",
+    "version": "2.2.0",
+    "manifest_sha256": "6afb258cf163e08654362c891c9ce381251a881f17aa71f923f2d500e7fc79e9"
+  },
+  "source": {
+    "asset_key": "orbits.js",
+    "media_type": "text/javascript",
+    "size_bytes": 3054,
+    "sha256": "06fd0dd592c1b80165bbe4871d24f94e0d3b40e77bca79fa1a01a994e06e8ea9"
+  },
+  "dependencies": [],
+  "inputs": {},
+  "outputs": {},
+  "required_actions": [],
+  "client_effects": [],
+  "fallback": {
+    "text": "The planet orbits demo is unavailable. / 行星运动演示暂不可用。"
+  }
+}

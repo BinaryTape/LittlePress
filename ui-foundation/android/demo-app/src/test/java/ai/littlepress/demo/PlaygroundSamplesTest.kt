@@ -44,6 +44,8 @@ class PlaygroundSamplesTest {
                 "appblock-layered-sketch",
                 "appblock-physics-canvas",
                 "appblock-scene3d-graph",
+                "appblock-cinematic-world",
+                "appblock-cinematic-galaxy",
             ),
             entries.map { it.id },
         )

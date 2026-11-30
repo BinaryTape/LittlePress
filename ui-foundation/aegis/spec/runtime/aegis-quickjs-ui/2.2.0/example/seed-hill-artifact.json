@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "seed-hill",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-ui",
+    "version": "2.2.0",
+    "manifest_sha256": "6afb258cf163e08654362c891c9ce381251a881f17aa71f923f2d500e7fc79e9"
+  },
+  "source": {
+    "asset_key": "seed-hill.js",
+    "media_type": "text/javascript",
+    "size_bytes": 19957,
+    "sha256": "2beb52186794835c27452fb981abc3a808eae5f2bf80b8e46d8c1a654d59b0c0"
+  },
+  "dependencies": [],
+  "inputs": {},
+  "outputs": {},
+  "required_actions": [],
+  "client_effects": [],
+  "fallback": {
+    "text": "The seed-hill game is unavailable. / 种子山坡小游戏暂不可用。"
+  }
+}

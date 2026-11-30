@@ -35,7 +35,10 @@ object AegisOffscreen {
     private var listening = false
 
     /** How many programs that left the screen most recently stay as they were. 0 or more. */
-    @JvmStatic var keep: Int = 3
+    // 1 by default: on a Pixel 5, a list of 3D programs ran out of WebView tile memory with 3 kept
+    // (474 "tile memory limits exceeded" while scrolling) and not with 1 (15). The page pool
+    // ([AegisPrewarm.poolSize]) makes the restart of a released program quick.
+    @JvmStatic var keep: Int = 1
         set(value) {
             checkMain()
             require(value >= 0) { "keep must be 0 or more" }

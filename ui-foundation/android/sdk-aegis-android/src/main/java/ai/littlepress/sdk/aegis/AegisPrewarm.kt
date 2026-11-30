@@ -41,18 +41,82 @@ import java.util.concurrent.Executors
  * opens. Call [release] to drop the spare and stop replacing it, for example from `onTrimMemory`
  * or when leaving the conversation. Without [prepare], every view creates its own WebView.
  */
+internal class AegisSparePool<T>(private val destroy: (T) -> Unit) {
+    private val items = ArrayDeque<T>()
+
+    var limit: Int = 2
+        set(value) {
+            require(value >= 0) { "poolSize must be 0 or more" }
+            field = value
+            while (items.size > value) destroy(items.removeFirst())
+        }
+
+    val size: Int get() = items.size
+
+    fun any(predicate: (T) -> Boolean): Boolean = items.any(predicate)
+
+    fun none(predicate: (T) -> Boolean): Boolean = items.none(predicate)
+
+    fun take(predicate: (T) -> Boolean): T? {
+        val index = items.indexOfFirst(predicate)
+        return if (index < 0) null else items.removeAt(index)
+    }
+
+    fun addPrepared(item: T): Boolean {
+        if (limit == 0) {
+            destroy(item)
+            return false
+        }
+        while (items.isNotEmpty() && items.size >= limit) destroy(items.removeFirst())
+        items.addLast(item)
+        return true
+    }
+
+    fun recycle(item: T, reset: (T) -> Boolean): Boolean {
+        if (limit == 0 || items.size >= limit || !reset(item)) {
+            destroy(item)
+            return false
+        }
+        items.addLast(item)
+        return true
+    }
+
+    fun remove(item: T): Boolean {
+        if (!items.remove(item)) return false
+        destroy(item)
+        return true
+    }
+
+    fun clear() {
+        while (items.isNotEmpty()) destroy(items.removeFirst())
+    }
+}
+
 object AegisPrewarm {
     private val main = Handler(Looper.getMainLooper())
     private val verifier = Executors.newSingleThreadExecutor { Thread(it, "littlepress-program-prewarm").apply { isDaemon = true } }
     private var target: Target? = null
-    private var spare: AegisProgramPage? = null
+    // Loaded pages that hold no program: a prepared spare, and pages handed back by released or
+    // disposed programs after [AegisProgramPage.recycle] gave them a new origin. Oldest first.
+    private val spares = AegisSparePool<AegisProgramPage> { it.destroy() }
+
+    /**
+     * How many program-free pages are kept for reuse, like a RecyclerView pool: a program that
+     * starts again takes one instead of creating a WebView and loading the bootstrap. 0 or more.
+     */
+    @JvmStatic var poolSize: Int
+        get() = spares.limit
+        set(value) {
+            checkMain()
+            spares.limit = value
+            if (value > 0) replenish()
+        }
     private var scheduled = false
 
     private class Target(val context: Context, val reference: AegisRuntimeReference, val reader: AegisRuntimeReader)
 
     fun prepare(context: Context, runtime: AegisRuntimeReference, reader: AegisRuntimeReader) {
         checkMain()
-        if (target?.reference?.manifestSha256 != runtime.manifestSha256) dropSpare()
         target = Target(context.applicationContext, runtime, reader)
         replenish()
     }
@@ -66,9 +130,16 @@ object AegisPrewarm {
     /** A loaded spare for exactly this runtime, or null. The caller owns the returned page. */
     internal fun take(manifestSha256: String): AegisProgramPage? {
         checkMain()
-        val page = spare?.takeIf { it.manifestSha256 == manifestSha256 && it.usable } ?: return null
-        spare = null
-        return page
+        return spares.take { it.manifestSha256 == manifestSha256 && it.usable }
+    }
+
+    /**
+     * A program let go of [page] (released off the screen, or disposed). Keep it for the next
+     * program when there is room and it can take a new origin; otherwise destroy it.
+     */
+    internal fun recycle(page: AegisProgramPage) {
+        checkMain()
+        spares.recycle(page) { it.recycle() }
     }
 
     /**
@@ -85,27 +156,28 @@ object AegisPrewarm {
      * keeps failing would be restarted in a loop. The next settled start or [prepare] tries again.
      */
     internal fun lost(page: AegisProgramPage) {
-        if (spare === page) { spare = null; page.destroy() }
+        spares.remove(page)
     }
 
     private fun dropSpare() {
-        spare?.destroy()
-        spare = null
+        spares.clear()
     }
 
     /** Verify off the main thread, then build the page when the main thread has nothing else to do. */
     private fun replenish() {
         val wanted = target ?: return
-        if (spare != null || scheduled) return
+        if (poolSize == 0 || spares.any { it.manifestSha256 == wanted.reference.manifestSha256 } || scheduled) return
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
         scheduled = true
         AegisRuntimeAssets.load(wanted.reference, wanted.reader, AegisCancellation(), verifier).whenComplete { runtime, error ->
             main.post {
-                if (error != null || runtime == null || target !== wanted) { scheduled = false; return@post }
+                if (error != null || runtime == null || target !== wanted || poolSize == 0) { scheduled = false; return@post }
                 Looper.myQueue().addIdleHandler {
                     scheduled = false
-                    if (target === wanted && spare == null) {
-                        spare = runCatching { AegisProgramPage(wanted.context, runtime, wanted.reference.manifestSha256) }.getOrNull()
+                    if (target === wanted && poolSize > 0 && spares.none { it.manifestSha256 == wanted.reference.manifestSha256 }) {
+                        runCatching { AegisProgramPage(wanted.context, runtime, wanted.reference.manifestSha256) }.getOrNull()?.let { page ->
+                            spares.addPrepared(page)
+                        }
                     }
                     false
                 }
@@ -129,10 +201,11 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
 
     private val main = Handler(Looper.getMainLooper())
     private val base = MutableContextWrapper(context)
-    val nonce: String = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it.toInt() and 255) }
-    val origin = "https://lp-$nonce.invalid"
-    private val host = Uri.parse(origin).host
-    val pageUrl = "$origin/bootstrap.html#nonce=$nonce&transport=android"
+    // A fresh, single-use origin and nonce for every program the page serves (see [recycle]).
+    var nonce: String = ""; private set
+    var origin = ""; private set
+    private var host: String? = null
+    var pageUrl = ""; private set
     val web: AegisProgramWebView
     private var owner: Owner? = null
     private var early: Pair<String, JavaScriptReplyProxy>? = null
@@ -142,8 +215,54 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
     val usable get() = !broken && !destroyed && owner == null
 
     init {
+        renew()
         web = createWebView()
+        listen()
         web.loadUrl(pageUrl)
+    }
+
+    private fun renew() {
+        nonce = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+        origin = "https://lp-$nonce.invalid"
+        host = Uri.parse(origin).host
+        pageUrl = "$origin/bootstrap.html#nonce=$nonce&transport=android"
+    }
+
+    /**
+     * Ready the page for another program, like a RecyclerView holder: a new single-use origin and
+     * nonce, message listeners that accept only that origin, the view's settings reset, and a fresh
+     * load of the verified bootstrap. The navigation to another origin discards the previous
+     * document, its program and its WebGL contexts; messages it still sends are refused by origin.
+     * False when the page cannot be reused (broken, destroyed, or listeners cannot be replaced).
+     */
+    fun recycle(): Boolean {
+        if (destroyed || broken) return false
+        owner = null
+        early = null
+        base.baseContext = base.baseContext.applicationContext ?: base.baseContext
+        (web.parent as? android.view.ViewGroup)?.removeView(web)
+        // Undo what the last program's host did to the view: a released program was paused
+        // (WebView.onPause stops its frames, and would stop the next program's first frame too).
+        web.onResume()
+        web.scrollTo(0, 0)
+        web.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        web.isFocusable = true
+        web.isFocusableInTouchMode = true
+        web.canvasGestureRegions = emptyList()
+        web.sceneGestureRegions = emptyList()
+        web.internalScrollEnabled = true
+        web.settings.textZoom = 100
+        web.setBackgroundColor(Color.TRANSPARENT)
+        val replaced = runCatching {
+            WebViewCompat.removeWebMessageListener(web, NATIVE)
+            WebViewCompat.removeWebMessageListener(web, REGIONS)
+            renew()
+            listen()
+            web.stopLoading()
+            web.loadUrl(pageUrl)
+        }.isSuccess
+        if (!replaced) broken = true
+        return replaced
     }
 
     /** Hand the page to a controller; replays the bootstrap's ready message if it already came. */
@@ -193,7 +312,18 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
             blockNetworkLoads = true
             mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
-        WebViewCompat.addWebMessageListener(web, "LittlePressAegisNative", setOf(origin)) { source, message, sourceOrigin, isMainFrame, proxy ->
+        web.webViewClient = client()
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
+            override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?): Boolean = false
+        }
+        web.setDownloadListener(DownloadListener { _, _, _, _, _ -> })
+        return web
+    }
+
+    /** Message listeners that accept only the page's current origin. */
+    private fun listen() {
+        WebViewCompat.addWebMessageListener(web, NATIVE, setOf(origin)) { source, message, sourceOrigin, isMainFrame, proxy ->
             if (source !== web || !isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != host || sourceOrigin.port != -1) return@addWebMessageListener
             val text = message.data ?: return@addWebMessageListener
             main.post {
@@ -207,14 +337,16 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
                 }
             }
         }
-        WebViewCompat.addWebMessageListener(web, "LittlePressAegisCanvasRegions", setOf(origin)) { source, message, sourceOrigin, isMainFrame, _ ->
+        WebViewCompat.addWebMessageListener(web, REGIONS, setOf(origin)) { source, message, sourceOrigin, isMainFrame, _ ->
             if (source !== web || !isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != host || sourceOrigin.port != -1) return@addWebMessageListener
             val text = message.data ?: return@addWebMessageListener
             main.post {
-                if (!destroyed && !broken) web.canvasGestureRegions = AegisCanvasGestures.decode(text)
+                if (!destroyed && !broken) { web.canvasGestureRegions = AegisCanvasGestures.decode(text); web.sceneGestureRegions = AegisCanvasGestures.decodeScenes(text) }
             }
         }
-        web.webViewClient = object : WebViewClient() {
+    }
+
+    private fun client() = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
                 val url = request.url
                 val served = if (!destroyed && url.scheme == "https" && url.host == host && url.port == -1 && url.query == null && request.method == "GET")
@@ -239,13 +371,11 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
                 failed()
                 return true
             }
-        }
-        web.webChromeClient = object : WebChromeClient() {
-            override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
-            override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?): Boolean = false
-        }
-        web.setDownloadListener(DownloadListener { _, _, _, _, _ -> })
-        return web
+    }
+
+    private companion object {
+        const val NATIVE = "LittlePressAegisNative"
+        const val REGIONS = "LittlePressAegisCanvasRegions"
     }
 }
 
@@ -255,19 +385,47 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
  */
 internal class AegisProgramWebView(context: Context) : WebView(context) {
     var canvasGestureRegions: List<RectF> = emptyList()
+    var sceneGestureRegions: List<RectF> = emptyList()
     private var ownsCanvasGesture = false
+    // A touch that started on a 3D scene and has not moved enough to say what it is yet.
+    private var undecidedScene = false
+    private var downX = 0f
+    private var downY = 0f
+    private val touchSlop = android.view.ViewConfiguration.get(context).scaledTouchSlop
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            val scale = width.toFloat()
-            ownsCanvasGesture = scale > 0 && canvasGestureRegions.any { it.contains(event.x / scale, event.y / scale) }
-            if (ownsCanvasGesture) parent?.requestDisallowInterceptTouchEvent(true)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val scale = width.toFloat()
+                val x = event.x / scale
+                val y = event.y / scale
+                ownsCanvasGesture = scale > 0 && canvasGestureRegions.any { it.contains(x, y) }
+                undecidedScene = !ownsCanvasGesture && scale > 0 && sceneGestureRegions.any { it.contains(x, y) }
+                downX = event.x
+                downY = event.y
+                if (ownsCanvasGesture) parent?.requestDisallowInterceptTouchEvent(true)
+            }
+            // A second finger is a pinch: the scene's.
+            MotionEvent.ACTION_POINTER_DOWN -> if (undecidedScene) claimCanvasGesture()
+            MotionEvent.ACTION_MOVE -> if (undecidedScene) {
+                val dx = kotlin.math.abs(event.x - downX)
+                val dy = kotlin.math.abs(event.y - downY)
+                // Sideways turns the scene; vertical is left to the list, which takes it over.
+                if (dx > touchSlop && dx > dy) claimCanvasGesture() else if (dy > touchSlop) undecidedScene = false
+            }
         }
         val handled = super.dispatchTouchEvent(event)
         if (!handled || event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            undecidedScene = false
             releaseCanvasGesture()
         }
         return handled
+    }
+
+    private fun claimCanvasGesture() {
+        undecidedScene = false
+        ownsCanvasGesture = true
+        parent?.requestDisallowInterceptTouchEvent(true)
     }
 
     override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
@@ -275,6 +433,7 @@ internal class AegisProgramWebView(context: Context) : WebView(context) {
     }
 
     override fun onDetachedFromWindow() {
+        undecidedScene = false
         releaseCanvasGesture()
         super.onDetachedFromWindow()
     }

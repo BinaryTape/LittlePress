@@ -223,9 +223,93 @@ data class AegisEnvironment(
 class AegisView internal constructor(context: Context, options: AegisViewOptions, startHeight: Int) : FrameLayout(context) {
     constructor(context: Context, options: AegisViewOptions) : this(context, options, 0)
 
+    // The container (a list item, Compose's AndroidView holder) may measure this view long before
+    // it lays it out: a lazy list composes the next item ahead, and the program starts then.
+    // Compose's holder (AndroidViewHolder) is an ordinary view that is laid out only when its item
+    // is placed. Until then it has a layout requested, so View.requestLayout from here stops at
+    // it. A request made on the holder itself reaches AndroidViewsHandler.requestLayout, which
+    // asks Compose to measure the item again, and Compose does that when it places the item (seen
+    // with Compose UI 1.11.2). Left alone, the program's page has no size all that time, lays
+    // itself out at no width, and the item scrolls into view at its starting height before
+    // jumping to the real one.
+    // All this is declared before the controller, whose start below already asks for layout.
+
+    // Whether the container has laid this view out since it was attached to a window.
+    private var placed = false
+    // Whether the container has measured this view since its content last asked for layout.
+    private var known = true
+    // Whether the container was asked again since it last measured this view.
+    private var askedAgain = false
+    // The container's last measure of this view while it has been attached.
+    private var widthSpec = 0
+    private var heightSpec = 0
+    private var measured = false
+    // [contentKey] at the last measure.
+    private var measuredContent = 0
+    private var sizingItself = false
+    private var sizeItselfPosted = false
+
     val controller = AegisController(this, options, startHeight)
 
     init { controller.retry() }
+
+    /**
+     * Changes when the content does: which children there are, the sizes they ask for and whether
+     * they show. Margins and what is inside a child are not part of it.
+     */
+    private fun contentKey(): Int {
+        var key = childCount
+        for (index in 0 until childCount) {
+            val child = getChildAt(index)
+            key = 31 * key + System.identityHashCode(child)
+            key = 31 * key + (child.layoutParams?.width ?: 0)
+            key = 31 * key + (child.layoutParams?.height ?: 0)
+            key = 31 * key + child.visibility
+        }
+        return key
+    }
+
+    override fun requestLayout() {
+        // The content changed while the container has not placed this view. Not every request is
+        // one: Compose's holder sets a minimum size before each measure, which requests layout too.
+        val waiting = !placed && isAttachedToWindow && contentKey() != measuredContent
+        val unheard = waiting && (parent as? View)?.isLayoutRequested == true
+        known = false
+        super.requestLayout()
+        // Tell the container although it has a layout requested, so that it measures this view
+        // again when it places it. Only for a changed content: passing on the holder's own
+        // requests makes two such views measure each other without end.
+        if (unheard) (parent as? View)?.requestLayout()
+        // And take the new size now, at the width the container gave last.
+        if (waiting && measured && !sizeItselfPosted) { sizeItselfPosted = true; post(::sizeItself) }
+    }
+
+    private fun sizeItself() {
+        sizeItselfPosted = false
+        if (placed || !isAttachedToWindow || !isLayoutRequested) return
+        sizingItself = true
+        try { measure(widthSpec, heightSpec) } finally { sizingItself = false }
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (!sizingItself) { known = true; askedAgain = false; widthSpec = widthMeasureSpec; heightSpec = heightMeasureSpec; measured = true }
+        measuredContent = contentKey()
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        // The children's place inside this view is known as soon as it is measured.
+        if (!placed && isAttachedToWindow) super.onLayout(true, 0, 0, measuredWidth, measuredHeight)
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        // A container that did not hear of the change lays this view out as it measured it before:
+        // at the starting height, the page cut off or missing. Ask again once this layout is over
+        // and it listens.
+        val unanswered = !known
+        super.onLayout(changed, left, top, right, bottom)
+        placed = true
+        // Once for each measure by the container: one that drops requests while it moves this view
+        // about would otherwise be asked again on every frame.
+        if (unanswered && !askedAgain) { askedAgain = true; post { if (!known) requestLayout() } }
+    }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -234,6 +318,9 @@ class AegisView internal constructor(context: Context, options: AegisViewOptions
 
     override fun onDetachedFromWindow() {
         controller.detached()
+        placed = false
+        // The next container measures anew: its width need not be this one's.
+        measured = false
         super.onDetachedFromWindow()
     }
 
@@ -244,6 +331,7 @@ class AegisView internal constructor(context: Context, options: AegisViewOptions
 }
 
 private const val LOADING_TEXT = "Loading program…"
+private const val FIRST_HEIGHT_WAIT_MS = 250L
 
 class AegisController internal constructor(private val holder: FrameLayout, private val options: AegisViewOptions, startHeight: Int = 0) {
     private val main = Handler(Looper.getMainLooper())
@@ -293,6 +381,8 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
     private var deferredContentHeight: AegisPageMessages.Step.ContentHeight? = null
     /** The latest content height received before first_frame; retained so pre-paint heights do not flash and a sole early height is never lost. */
     private var pendingFirstFrameHeight: AegisPageMessages.Step.ContentHeight? = null
+    // A first height smaller than the area, waiting a moment for the one that follows it.
+    private var heldFirstHeight: AegisPageMessages.Step.ContentHeight? = null
     /** A release came while an action or output commit was still running; it waits for them. */
     private var releaseWaiting = false
     /** Set while [AegisViewStore] takes the view out of one place to put it in another. */
@@ -332,7 +422,7 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
         val result = CompletableFuture<Unit>()
         retryFuture = result
         settleAdoption()
-        stopCurrent()
+        stopCurrent(recyclePage = false)
         val run = ++epoch
         cancellation = AegisCancellation()
         // A released program keeps its place while it restarts, so a list does not jump. A new
@@ -606,9 +696,10 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
         notifyStatus("disposed")
     }
 
-    private fun stopCurrent() {
+    private fun stopCurrent(recyclePage: Boolean = true) {
         deferredContentHeight = null
         pendingFirstFrameHeight = null
+        heldFirstHeight = null
         val oldEpoch = epoch
         epoch++
         saveGeneration++
@@ -643,7 +734,9 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
         statusView = null
         admitted = null
         actionInvocations.retire()
-        page?.destroy()
+        // The page goes back to the pool with a new origin, or is destroyed when the pool is full.
+        // A retry starts on a new page, as on iOS: the old one may be why it is retried.
+        page?.let { if (recyclePage) AegisPrewarm.recycle(it) else it.destroy() }
         page = null
         view = null
         runtime = null
@@ -918,7 +1011,7 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
                 firstFrame?.cancel(false); hasFirstFrame = true
                 pendingFirstFrameHeight?.let { pending ->
                     pendingFirstFrameHeight = null
-                    resizeToContent(pending)
+                    settleFirstHeight(pending)
                 }
                 showStatus("", false); notifyStatus("ready")
                 snapshotView?.let(holder::removeView)
@@ -1183,11 +1276,26 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
         statusView = panel
     }
 
+    /**
+     * The height the page reported before its first frame. The page measures the frame it has just
+     * announced a moment after announcing it, so this one is often of its still empty root: taking
+     * it would fold an area that waits at its starting height down to a line and open it again.
+     * A height that would shrink the area waits briefly for the report that follows.
+     */
+    private fun settleFirstHeight(step: AegisPageMessages.Step.ContentHeight) {
+        val current = view?.layoutParams?.height ?: return
+        if (current <= 0 || (step.dp * holder.resources.displayMetrics.density).roundToInt() >= current) { resizeToContent(step); return }
+        heldFirstHeight = step
+        val run = epoch
+        main.postDelayed({ if (run == epoch && !disposed) heldFirstHeight?.let { held -> heldFirstHeight = null; resizeToContent(held) } }, FIRST_HEIGHT_WAIT_MS)
+    }
+
     private fun handleContentHeight(step: AegisPageMessages.Step.ContentHeight) {
         if (!hasFirstFrame) {
             pendingFirstFrameHeight = step
             return
         }
+        heldFirstHeight = null
         resizeToContent(step)
     }
 
