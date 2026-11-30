@@ -1,5 +1,6 @@
 packages:
   - plugins/dsh
+  - mcp
 overrides:
   # Keep plugin schemas and DSH projection types on the same mature Zod patch.
   zod: 4.6.6

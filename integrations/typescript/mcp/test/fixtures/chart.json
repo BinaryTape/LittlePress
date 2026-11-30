@@ -1,0 +1,11 @@
+{
+  "mdx": "Weekly active users rose **18%** in four weeks, with the biggest jump after the onboarding change in week 3.\n\n<chart type=\"line\" data=\"/data/weeks\" xAxis=\"week\" series=\"web,mobile\" seriesLabels=\"Web,Mobile\" title=\"Weekly active users\" unit=\"k\"/>\n\n<row gap=\"sm\">\n<badge color=\"positive\">+18% total</badge>\n<badge color=\"info\">Mobile leads</badge>\n</row>",
+  "data": {
+    "weeks": [
+      { "week": "W1", "web": 41, "mobile": 52 },
+      { "week": "W2", "web": 43, "mobile": 55 },
+      { "week": "W3", "web": 47, "mobile": 63 },
+      { "week": "W4", "web": 49, "mobile": 66 }
+    ]
+  }
+}

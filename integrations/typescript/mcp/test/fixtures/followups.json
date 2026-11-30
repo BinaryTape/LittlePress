@@ -1,0 +1,3 @@
+{
+  "mdx": "<card padding=\"md\">\n<title size=\"sm\">Three things to see in Kyoto in one day</title>\n<list ordered>\n<list-item>**Fushimi Inari** at 7am, before the crowds.</list-item>\n<list-item>**Kiyomizu-dera** and the Higashiyama lanes by late morning.</list-item>\n<list-item>**Gion** at dusk, then dinner in Pontocho.</list-item>\n</list>\n<text size=\"sm\" color=\"muted\">Buy a one-day bus pass; [timetables](https://www.city.kyoto.lg.jp/kotsu/) are online.</text>\n</card>\n\n<follow-up query=\"What should I eat in Pontocho?\">Where to eat</follow-up>\n<follow-up query=\"How do I get from Kyoto Station to Fushimi Inari?\">Getting to Fushimi Inari</follow-up>"
+}

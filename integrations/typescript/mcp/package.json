@@ -1,0 +1,41 @@
+{
+  "name": "@littlepress/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "LittlePress cards in MCP Apps hosts: one tool compiles LP-MDX and a ui:// view renders it with the Web renderer.",
+  "type": "module",
+  "bin": {
+    "littlepress-mcp": "./dist/main.js"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@littlepress/contracts": "1.0.0",
+    "@littlepress/generation-answer": "1.0.0",
+    "@littlepress/web": "1.0.0",
+    "@modelcontextprotocol/client": "2.0.0",
+    "@modelcontextprotocol/core": "2.0.0",
+    "@modelcontextprotocol/ext-apps": "2.1.0",
+    "@modelcontextprotocol/node": "2.0.0",
+    "@modelcontextprotocol/server": "2.0.0",
+    "hono": "4.11.4",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "24.3.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.25.9",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tsx": "4.20.5",
+    "typescript": "5.8.3"
+  }
+}
