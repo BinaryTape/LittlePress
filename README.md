@@ -19,7 +19,7 @@ LittlePress turns model output into [A2UI](https://github.com/google/A2UI) and r
 ## Try LittlePress
 
 - **[Local Playground](#quick-start)**: try Widgets, LP-MDX answers, Reports, and Aegis programs in your browser. The examples need no model API key.
-- **[DeepSeek Harness](integrations/README.md#deepseek-harness)**: add the LittlePress plugin, built from source for now, and your DeepSeek Harness model's answers become interactive.
+- **[DeepSeek Harness](integrations/README.md#deepseek-harness)**: add the LittlePress plugin, built from source for now, and your DeepSeek Harness model's answers render with interactive controls.
 
 ## Build with LittlePress
 
