@@ -1,3 +1,4 @@
+import LittlePressContracts
 import XCTest
 import SwiftUI
 import WebKit
@@ -23,6 +24,7 @@ final class AegisPrewarmTests: XCTestCase {
         for host in hosts { host.controller.dispose() }
         hosts.removeAll()
         AegisPrewarm.release()
+        AegisPrewarm.poolSize = 2
         window.isHidden = true
         previousKey?.makeKey()
     }
@@ -137,5 +139,32 @@ final class AegisPrewarmTests: XCTestCase {
         XCTAssertNotEqual(secondWeb.url?.host, firstHost, "a new origin")
         let leftBehind = try await evaluate(secondWeb, "return typeof globalThis.__lpLeftBehind")
         XCTAssertEqual(leftBehind as? String, "undefined", "nothing of the first program is left")
+    }
+
+    func testTurningOffThePoolWhilePrewarmLoadsDoesNotCrashAndRecovers() async throws {
+        let bundle = try AegisExampleBundle.load()
+        let artifact = try AegisArtifactDecoder.decode(bundle.artifactBytes)
+        AegisPrewarm.release()
+        try prepareDemoPrograms()
+        AegisPrewarm.poolSize = 0
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertNil(AegisPrewarm.take(manifestSha256: artifact.runtime.manifestSha256),
+                     "Pool must stay empty after poolSize is set to 0 mid-prewarm")
+        AegisPrewarm.poolSize = 2
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        let replenished = try XCTUnwrap(AegisPrewarm.take(manifestSha256: artifact.runtime.manifestSha256),
+                                      "Prewarm replenishes once poolSize is restored")
+        replenished.destroy()
+        AegisPrewarm.release()
+        let first = try mount()
+        try await waitUntilStarted(first)
+        XCTAssertEqual(first.controller.phase, .ready)
+        let firstWeb = try XCTUnwrap(first.controller.webView)
+        first.controller.dispose()
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        let second = try mount()
+        try await waitUntilStarted(second)
+        XCTAssertEqual(second.controller.phase, .ready)
+        XCTAssertTrue(second.controller.webView === firstWeb, "Pool works again after poolSize is restored")
     }
 }

@@ -1,3 +1,64 @@
+struct AegisSparePool<T> {
+    private var items: [T] = []
+    private let destroy: (T) -> Void
+
+    init(destroy: @escaping (T) -> Void) {
+        self.destroy = destroy
+    }
+
+    var limit: Int = 2 {
+        didSet {
+            precondition(limit >= 0, "poolSize must be 0 or more")
+            while items.count > limit { destroy(items.removeFirst()) }
+        }
+    }
+
+    var count: Int { items.count }
+
+    func contains(where predicate: (T) -> Bool) -> Bool {
+        items.contains(where: predicate)
+    }
+
+    mutating func take(where predicate: (T) -> Bool) -> T? {
+        guard let index = items.firstIndex(where: predicate) else { return nil }
+        return items.remove(at: index)
+    }
+
+    @discardableResult
+    mutating func addPrepared(_ item: T) -> Bool {
+        guard limit > 0 else {
+            destroy(item)
+            return false
+        }
+        while !items.isEmpty && items.count >= limit { destroy(items.removeFirst()) }
+        items.append(item)
+        return true
+    }
+
+    @discardableResult
+    mutating func recycle(_ item: T, reset: (T) -> Bool) -> Bool {
+        guard limit > 0, items.count < limit, reset(item) else {
+            destroy(item)
+            return false
+        }
+        items.append(item)
+        return true
+    }
+
+    @discardableResult
+    mutating func removeFirst(where predicate: (T) -> Bool) -> Bool {
+        guard let index = items.firstIndex(where: predicate) else { return false }
+        let removed = items.remove(at: index)
+        destroy(removed)
+        return true
+    }
+
+    mutating func clear() {
+        for item in items { destroy(item) }
+        items.removeAll()
+    }
+}
+
 #if os(iOS)
 import Foundation
 import LittlePressContracts
@@ -31,14 +92,15 @@ public enum AegisPrewarm {
     private static var target: Target?
     // Loaded pages that hold no program: a prepared spare, and pages handed back by released or
     // disposed programs after `AegisProgramPage.recycle` gave them a new origin. Oldest first.
-    private static var spares: [AegisProgramPage] = []
+    private static var spares = AegisSparePool<AegisProgramPage> { $0.destroy() }
 
     /// How many program-free pages are kept for reuse, like a RecyclerView pool: a program that
     /// starts again takes one instead of creating a WebView and loading the bootstrap. 0 or more.
-    public static var poolSize: Int = 2 {
-        didSet {
-            precondition(poolSize >= 0, "poolSize must be 0 or more")
-            while spares.count > poolSize { spares.removeFirst().destroy() }
+    public static var poolSize: Int {
+        get { spares.limit }
+        set {
+            spares.limit = newValue
+            if newValue > 0 { replenish() }
         }
     }
     private static var scheduled = false
@@ -63,15 +125,13 @@ public enum AegisPrewarm {
 
     /// A loaded spare for exactly this runtime, or nil. The caller owns the returned page.
     static func take(manifestSha256: String) -> AegisProgramPage? {
-        guard let index = spares.firstIndex(where: { $0.manifestSha256 == manifestSha256 && $0.usable }) else { return nil }
-        return spares.remove(at: index)
+        spares.take { $0.manifestSha256 == manifestSha256 && $0.usable }
     }
 
     /// A program let go of `page` (released off the screen, or disposed). Keep it for the next
     /// program when there is room and it can take a new origin; otherwise destroy it.
     static func recycle(_ page: AegisProgramPage) {
-        if spares.count >= poolSize || !page.recycle() { page.destroy(); return }
-        spares.append(page)
+        spares.recycle(page) { $0.recycle() }
     }
 
     /// The adopting controller finished starting: ready, failed, fell back or went away.
@@ -80,14 +140,11 @@ public enum AegisPrewarm {
     /// The spare failed before adoption. It is not rebuilt at once, so a WebContent process that
     /// keeps failing is not restarted in a loop; the next settled start or `prepare` tries again.
     static func lost(_ page: AegisProgramPage) {
-        guard let index = spares.firstIndex(where: { $0 === page }) else { return }
-        spares.remove(at: index)
-        page.destroy()
+        spares.removeFirst { $0 === page }
     }
 
     private static func dropSpare() {
-        for page in spares { page.destroy() }
-        spares.removeAll()
+        spares.clear()
     }
 
     private static func replenish() {
@@ -96,15 +153,15 @@ public enum AegisPrewarm {
         scheduled = true
         Task { @MainActor in
             let assets = try? await VerifiedAegisAssets.load(reference: wanted.reference, reader: wanted.reader)
-            guard let assets, target === wanted else { scheduled = false; return }
+            guard let assets, target === wanted, poolSize > 0 else { scheduled = false; return }
             // Default mode only: not while the user is scrolling.
             RunLoop.main.perform(inModes: [.default]) {
                 MainActor.assumeIsolated {
                     scheduled = false
-                    guard target === wanted, !spares.contains(where: { $0.manifestSha256 == wanted.reference.manifestSha256 }),
+                    guard target === wanted, poolSize > 0,
+                          !spares.contains(where: { $0.manifestSha256 == wanted.reference.manifestSha256 }),
                           let page = AegisProgramPage(assets: assets, manifestSha256: wanted.reference.manifestSha256) else { return }
-                    if spares.count >= poolSize { spares.removeFirst().destroy() }
-                    spares.append(page)
+                    spares.addPrepared(page)
                 }
             }
         }
