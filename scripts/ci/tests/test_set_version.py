@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
+import re
 import sys
 
 import pytest
@@ -33,6 +34,20 @@ def test_synchronize_updates_release_and_own_dependency_versions() -> None:
         "@littlepress/web": "workspace:1.0.1",
         "react": "18.3.1",
     }
+
+
+def test_example_keeps_published_littlepress_pins() -> None:
+    package = tool.EXAMPLE / "frontend/package.json"
+    before = json.loads(package.read_text(encoding="utf-8"))
+    after = json.loads(tool.synchronize(package, json.dumps(before, indent=2), "9.9.9"))
+    assert after["version"] == "9.9.9"
+    assert after["dependencies"] == before["dependencies"]
+
+    project = tool.EXAMPLE / "pyproject.toml"
+    source = project.read_text(encoding="utf-8")
+    pin = re.compile(r'"littlepress-[\w-]+==[^"]+"')
+    assert pin.findall(source), "the example should pin a published LittlePress Python package"
+    assert pin.findall(tool.synchronize(project, source, "9.9.9")) == pin.findall(source)
 
 
 def test_synchronize_updates_public_npm_and_python_archive_versions() -> None:

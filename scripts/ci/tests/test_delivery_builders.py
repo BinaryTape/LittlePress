@@ -399,7 +399,13 @@ def test_onprem_builder_archives_only_committed_example_files(tmp_path: Path) ->
     shutil.copy2(REPO_ROOT / "scripts/release/validate-client-artifacts.py", scripts)
     (scripts / "onprem").mkdir()
     (scripts / "onprem/package_examples.py").write_text("print({})\n", encoding="utf-8")
+    shutil.copy2(REPO_ROOT / "scripts/release/onprem/pin_example_renderer.py", scripts / "onprem")
     (example / "tracked.txt").write_text("tracked\n", encoding="utf-8")
+    shutil.copytree(
+        REPO_ROOT / "integrations/examples/web-python-service/frontend",
+        example / "frontend",
+        ignore=shutil.ignore_patterns("node_modules", "dist", "*.tsbuildinfo"),
+    )
     (bundle / "README.md").write_text("bundle\n", encoding="utf-8")
     fixture = repo / "server/api/tests/fixtures/widget-request.json"
     fixture.parent.mkdir(parents=True)
@@ -464,6 +470,22 @@ elif args and args[0] == "save":
     assert result.returncode == 0, result.stderr
     packaged = output / "littlepress-server-test-linux-amd64/examples/web-python-service"
     assert (packaged / "tracked.txt").read_text(encoding="utf-8") == "tracked\n"
+    # The packaged frontend installs the bundled renderer; the source example keeps the registry.
+    renderer = next(
+        item["file"]
+        for item in json.loads(manifest.read_text(encoding="utf-8"))["artifacts"]
+        if item["role"] == "renderer-web"
+    )
+    spec = f"file:../../../client/{renderer}"
+    assert f'"@littlepress/web": "{spec}"' in (
+        packaged / "frontend/pnpm-workspace.yaml"
+    ).read_text(encoding="utf-8")
+    packaged_lock = (packaged / "frontend/pnpm-lock.yaml").read_text(encoding="utf-8")
+    assert f"overrides:\n  '@littlepress/web': {spec}\n" in packaged_lock
+    assert f"tarball: {spec}}}" in packaged_lock
+    assert "overrides:" not in (example / "frontend/pnpm-workspace.yaml").read_text(
+        encoding="utf-8"
+    )
     assert not (packaged / "logs").exists()
     assert not (packaged / ".vite").exists()
     assert not (packaged / "coverage").exists()

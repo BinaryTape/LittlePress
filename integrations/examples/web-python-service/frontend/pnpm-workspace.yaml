@@ -1,8 +1,9 @@
 packages:
   - "."
 
-overrides:
-  "@littlepress/web": "file:../../../client/files/littlepress-web-1.1.0.tgz"
+# First-party LittlePress packages are installed as soon as they are published.
+minimumReleaseAgeExclude:
+  - "@littlepress/*"
 
 allowBuilds:
   esbuild: true
