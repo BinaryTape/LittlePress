@@ -119,18 +119,23 @@ with a partial report each time a section is finished. `engine="offline"` builds
 ## DeepSeek Harness
 
 Once `@littlepress/dsh` is published to npm with an SDK release, install it
-into the current DSH profile:
+into a DSH profile. A profile is a named configuration under
+`$DSH_HOME/profiles/` with its own plugins; `dsh web` boots the `web` profile,
+so use `web` for DSH Web unless you run another profile:
 
 ```sh
-dsh plugin add @littlepress/dsh
+dsh plugin --profile web add @littlepress/dsh
 ```
 
+`dsh plugin` requires `--profile`. In DSH Web, **Plugins → Add plugin**
+installs into the current profile instead.
+
 To build from source instead, run `./integrations/scripts/build-dsh-plugin.sh`
-from the repository root and use **Plugins → Add plugin** in DSH Desktop to
-enable the absolute output directory (`build/littlepress-dsh` by default), or
-run `dsh plugin add link:<absolute output directory>`. The script builds the
-LP-MDX compiler (`generation/answer/`) first and bundles it with the math
-typesetter assets (`assets/typeset/`). The output directory is the npm
+from the repository root, then either use **Plugins → Add plugin** to enable the
+absolute output directory (`build/littlepress-dsh` by default) or run
+`dsh plugin --profile web add link:<absolute output directory>`. The script
+builds the LP-MDX compiler (`generation/answer/`) first and bundles it with the
+math typesetter assets (`assets/typeset/`). The output directory is the npm
 package: it declares no dependencies, so npm never resolves the private
 LittlePress workspace packages.
 
@@ -138,6 +143,8 @@ The bundle supports DSH `0.2.2-rc.3`, `0.2.2-rc.5` and `0.2.3-alpha.3`, the
 exact versions it was tested on (declared in `engines.dsh` and the
 `@deepseek-ai/dsh-*` `peerDependencies`). DSH refuses to install or start it
 on any other version; add a version to both lists only after testing it.
+The plugin requires Node 24 and DSH `0.2.3-alpha.3` requires Node
+`^24.22.3 || >=26.13.1`, so that version needs Node `24.22.3` or a later 24.x.
 
 The DSH Android developer build on `0.2.2-rc.5` can load the Host from a
 local plugin archive. An Android chat renderer can receive snapshots and

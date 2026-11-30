@@ -74,8 +74,10 @@ def release_notes(repository: str, version: str) -> str:
 
         ## DeepSeek Harness
 
+        Install the plugin into a DSH profile (`web` for DSH Web). It runs on Node 24; DSH 0.2.3-alpha.3 needs 24.22.3 or later.
+
         ```sh
-        dsh plugin add {dsh_plugin}
+        dsh plugin --profile web add {dsh_plugin}
         ```
 
         ## Python
