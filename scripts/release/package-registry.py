@@ -173,6 +173,11 @@ def missing_npm(directory: Path, version: str) -> list[Path]:
         archive = checked_npm_archive(directory, name, version)
         data = remote(f"https://registry.npmjs.org/{quote(name, safe='')}/{version}")
         if data is None:
+            # Trusted Publishing can only be set up on a package that exists, so the release cannot
+            # publish a new name. Stop before any upload rather than leave a partial release.
+            require(remote(f"https://registry.npmjs.org/{quote(name, safe='')}") is not None,
+                    f"{name} has never been published to npm. Publish the reviewed {archive.name} once by hand "
+                    "(scripts/release/README.md, First publish of a new npm package) and dispatch again.")
             missing.append(archive)
             continue
         digest = base64.b64encode(hashlib.sha512(archive.read_bytes()).digest()).decode()

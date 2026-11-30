@@ -21,12 +21,15 @@ a sibling package for local use. Gradle selects the platform variants of
 `contracts`, `runtime`, and `compose` from their published metadata. Python
 imports use `littlepress_contracts` and `littlepress_integrations`.
 
-The DeepSeek Harness plugin is published to npm as `@littlepress/dsh` with the
-same version. Its npm package is the self-contained output of
-[build-dsh-plugin.sh](../../integrations/scripts/build-dsh-plugin.sh): the
-LP-MDX compiler and its assets are bundled, the manifest declares no
-dependencies, and DSH supplies the `@deepseek-ai/*` peers. Users install it
-with `dsh plugin add @littlepress/dsh`.
+The release also prepares the DeepSeek Harness plugin as `@littlepress/dsh`
+with the same version. Its npm package is the self-contained output of
+[build-dsh-plugin.sh](../../integrations/scripts/build-dsh-plugin.sh), packed by
+[pack-dsh-plugin.sh](pack-dsh-plugin.sh): the LP-MDX compiler and its assets
+are bundled, the manifest declares no dependencies, and DSH supplies the
+`@deepseek-ai/*` peers. Once a release has published it, users can install it
+with `dsh plugin add @littlepress/dsh`. Until the name exists on npm, publish
+stops before uploading anything; see
+[First publish of a new npm package](#first-publish-of-a-new-npm-package).
 
 The release workflow reads [package-names.json](package-names.json) and checks
 the prepared Maven POMs, npm manifests, Python distributions, and SwiftPM
@@ -60,13 +63,41 @@ manifest against it before uploading the rehearsal artifact.
 
 ## Configure registry access
 
-- On each npm package, including `@littlepress/dsh`, set up a Trusted Publisher
-  using `BinaryTape/LittlePress`, `release.yml`, and the `release` environment.
+- On each npm package, set up a Trusted Publisher using
+  `BinaryTape/LittlePress`, `release.yml`, and the `release` environment.
   Allow `npm publish`. Complete the first successful automated publish within
   two days of setup. [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
 - On both PyPI projects, use `BinaryTape/LittlePress`, `release.yml`, and the
   `release` environment as the Trusted Publisher.
   [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
+
+## First publish of a new npm package
+
+npm sets up a Trusted Publisher only on a package that already exists, and a
+new Trusted Publisher expires unless it publishes within two days.
+[npm trust](https://docs.npmjs.com/cli/v12/commands/npm-trust) The workflow
+therefore never creates an npm name. When a package in
+[package-names.json](package-names.json) has never been published,
+`package-registry.py npm` fails before the first upload, so the release stops
+with nothing published on any registry. `@littlepress/dsh` is such a package
+until its first release. For it, an npm owner of the `@littlepress` scope does
+this, in order:
+
+1. Run the `rehearse` stage for the release as usual and review its artifact.
+2. Download that artifact and check it with `shasum -a 256 --check SHA256SUMS`.
+3. Create a granular access token with read and write access to the
+   `@littlepress` scope, expiring in one day.
+   [Access tokens](https://docs.npmjs.com/creating-and-viewing-access-tokens)
+4. Publish the reviewed tarball itself, not a local build:
+   `npm publish npm/littlepress-dsh-<version>.tgz --access public`.
+5. Revoke the token.
+6. Dispatch `publish` with that artifact ID. The registry check finds the
+   plugin already public with the same bytes, skips its upload, and publishes
+   the SDK packages.
+7. Set up the Trusted Publisher on `@littlepress/dsh` (see above) within two
+   days before the next release's `publish` run, since that run is its first
+   automated publish. Then, under the package's **Publishing access**, select
+   **Require two-factor authentication and disallow tokens**.
 
 ## Rehearse on the release commit
 

@@ -36,9 +36,18 @@ def test_npm_retry_returns_only_missing_tarballs_in_dependency_order(
 
     digest = base64.b64encode(hashlib.sha512(archives[0].read_bytes()).digest()).decode()
     metadata = json.dumps({"dist": {"integrity": f"sha512-{digest}"}}).encode()
-    monkeypatch.setattr(registry, "remote", lambda url: metadata if "contracts" in url else None)
+    def existing_packages(url: str) -> bytes | None:
+        if "contracts" in url:
+            return metadata
+        return None if url.endswith(f"/{VERSION}") else b"{}"
 
+    monkeypatch.setattr(registry, "remote", existing_packages)
     assert registry.missing_npm(tmp_path, VERSION) == archives[1:]
+
+    # A name that was never published stops the release before any upload.
+    monkeypatch.setattr(registry, "remote", lambda url: None if "dsh" in url else existing_packages(url))
+    with pytest.raises(ValueError, match="@littlepress/dsh has never been published"):
+        registry.missing_npm(tmp_path, VERSION)
 
     monkeypatch.setattr(registry, "remote", lambda url: metadata)
     with pytest.raises(ValueError, match="npm has different bytes"):

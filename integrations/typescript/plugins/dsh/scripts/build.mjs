@@ -212,6 +212,12 @@ const clientBuild = await build({
   target: "es2022",
   jsx: "automatic",
   loader: { ".css": "text" },
+  // Only modules whose single instance DSH shares with plugin clients stay external. The client
+  // bundles about 2.5 KB of @deepseek-ai/dsh-typert-protocol (the devDependency version, MIT, listed
+  // in NOTICE) although the Host entries take it as a peer: `createTypertRemoteInfo` is a stateless
+  // helper that turns the answer remote spec into method descriptors, and DSH does not expose the
+  // package to client modules. The descriptor format crosses the wire, so the versions in
+  // engines.dsh are the ones tested with this bundled copy.
   external: [
     "react",
     "react/jsx-runtime",
