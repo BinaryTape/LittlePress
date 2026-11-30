@@ -1,4 +1,4 @@
 overrides:
-  "@littlepress/web": "file:../build/packages/littlepress-web-1.0.0.tgz"
+  "@littlepress/web": "file:../build/packages/littlepress-web-1.1.0.tgz"
 allowBuilds:
   esbuild: true

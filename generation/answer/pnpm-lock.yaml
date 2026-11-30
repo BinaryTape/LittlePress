@@ -12,15 +12,15 @@ importers:
 
   .:
     dependencies:
+      '@littlepress/contracts':
+        specifier: link:../../ui-foundation/surface/typescript/packages/contracts
+        version: link:../../ui-foundation/surface/typescript/packages/contracts
       '@littlepress/generation-aegis-check':
         specifier: link:../aegis-check
         version: link:../aegis-check
       '@littlepress/generation-math-typeset':
         specifier: link:../typeset
         version: link:../typeset
-      '@littlepress/contracts':
-        specifier: link:../../ui-foundation/surface/typescript/packages/contracts
-        version: link:../../ui-foundation/surface/typescript/packages/contracts
       entities:
         specifier: 4.5.0
         version: 4.5.0

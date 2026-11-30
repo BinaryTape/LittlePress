@@ -15,7 +15,7 @@ export * from "./catalog.ts";
 export * from "./theme.ts";
 export * from "./lucideIcons.ts";
 
-export const rendererVersion = "1.0.0";
+export const rendererVersion = "1.1.0";
 /**
  * Advertise only semantics implemented by this installed Web renderer. `list-row-thumbnail`:
  * composed list rows draw side by side; `list-row-tap`: a composed row can be one button

@@ -48,6 +48,12 @@ importers:
 
   plugins/dsh:
     dependencies:
+      '@littlepress/aegis':
+        specifier: link:../../../../ui-foundation/aegis/runtime
+        version: link:../../../../ui-foundation/aegis/runtime
+      '@littlepress/contracts':
+        specifier: link:../../../../ui-foundation/surface/typescript/packages/contracts
+        version: link:../../../../ui-foundation/surface/typescript/packages/contracts
       '@littlepress/generation-answer':
         specifier: link:../../../../generation/answer
         version: link:../../../../generation/answer
@@ -57,12 +63,6 @@ importers:
       '@littlepress/web':
         specifier: link:../../../../ui-foundation/surface/typescript/packages/renderer-web
         version: link:../../../../ui-foundation/surface/typescript/packages/renderer-web
-      '@littlepress/aegis':
-        specifier: link:../../../../ui-foundation/aegis/runtime
-        version: link:../../../../ui-foundation/aegis/runtime
-      '@littlepress/contracts':
-        specifier: link:../../../../ui-foundation/surface/typescript/packages/contracts
-        version: link:../../../../ui-foundation/surface/typescript/packages/contracts
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: 4.1.0

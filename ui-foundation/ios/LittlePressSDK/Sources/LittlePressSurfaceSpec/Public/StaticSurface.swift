@@ -108,7 +108,7 @@ public struct StaticSurfaceError: Error, LocalizedError {
 /// with separate input-sized budgets for resolved JSON values and UTF-16 strings.
 /// High reuse may exceed these allowances; explicit large input is not a memory guarantee.
 public enum StaticSurfaceDecoder {
-    public static let rendererVersion = "1.0.0"
+    public static let rendererVersion = "1.1.0"
     public static let catalogVersion = "1.0.0"
 
     private static func require(_ condition: Bool, _ message: String) throws {

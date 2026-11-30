@@ -216,7 +216,7 @@ corepack pnpm --filter @littlepress/web test
 From the repository root, `./scripts/release/pack-renderer-web.sh` first builds its workspace
 dependencies, including contracts, then builds this package from a clean `dist/`,
 packs the same source twice, checks that both tarballs are byte-identical, and
-writes `build/packages/littlepress-web-1.0.0.tgz`. The clean fixture in
+writes `build/packages/littlepress-web-1.1.0.tgz`. The clean fixture in
 `test/package-host/` installs only that tarball plus React and browser test tools;
 it renders a Widget and Report and clicks a real action under React 18 and 19.
 The tarball declares `license: "Apache-2.0"` and includes this module's `LICENSE`,

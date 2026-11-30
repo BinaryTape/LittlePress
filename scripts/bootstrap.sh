@@ -17,7 +17,7 @@ printf '[bootstrap] Packing current-source Web contracts and renderer...\n'
     --pack-destination "$REPO_ROOT/build/packages" >/dev/null
 )
 "$PYTHON_BIN" "$SCRIPT_DIR/release/normalize-npm-archive.py" \
-  "$REPO_ROOT/build/packages/littlepress-contracts-1.0.0.tgz"
+  "$REPO_ROOT/build/packages/littlepress-contracts-1.1.0.tgz"
 "$SCRIPT_DIR/release/pack-aegis-runtime.sh" >/dev/null
 "$PYTHON_BIN" "$SCRIPT_DIR/ci/verify-playground-install.py"
 

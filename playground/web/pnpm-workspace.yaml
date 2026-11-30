@@ -2,9 +2,9 @@ packages:
   - "packages/*"
 overrides:
   source-map-js: 1.2.2
-  "@littlepress/web": "file:../../build/packages/littlepress-web-1.0.0.tgz"
-  "@littlepress/aegis": "file:../../build/packages/littlepress-aegis-1.0.0.tgz"
+  "@littlepress/web": "file:../../build/packages/littlepress-web-1.1.0.tgz"
+  "@littlepress/aegis": "file:../../build/packages/littlepress-aegis-1.1.0.tgz"
   "@littlepress/atlas-lab": "link:../../atlas/catalog/lab"
-  "@littlepress/contracts": "file:../../build/packages/littlepress-contracts-1.0.0.tgz"
+  "@littlepress/contracts": "file:../../build/packages/littlepress-contracts-1.1.0.tgz"
 allowBuilds:
   esbuild: true
