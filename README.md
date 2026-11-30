@@ -16,6 +16,22 @@ LittlePress turns model output into [A2UI](https://github.com/google/A2UI) and r
 - **Aegis** — a web sandbox on every platform where model-written mini apps run safely, while everything else stays native UI.
 - **Report** — a separate generator for structured, multi-section documents backed by your data.
 
+## Try LittlePress
+
+- **[Local Playground](#quick-start)**: try Widgets, LP-MDX answers, Reports, and Aegis programs in your browser. The examples need no model API key.
+- **[DeepSeek Harness](integrations/README.md#deepseek-harness)**: add the LittlePress plugin, built from source for now, and your DeepSeek Harness model's answers become interactive.
+
+## Build with LittlePress
+
+<a href="integrations/README.md#langgraph-demo">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/third-party/langchain/langchain-lockup-white.svg">
+    <img src="docs/brand/third-party/langchain/langchain-lockup-black.svg" width="160" alt="LangChain">
+  </picture>
+</a>
+
+**[LangChain / LangGraph](integrations/README.md#langgraph-demo)**: connect the Python answer node to your graph and render its output in your app.
+
 ![LittlePress architecture overview](docs/architecture/overview.svg)
 
 ## Install a client SDK
