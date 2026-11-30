@@ -44,9 +44,31 @@ interface Diagnostic {
   message?: string;
 }
 
+/** The longest `mdx` a card may have, in UTF-16 code units. */
+export const MAX_MDX_LENGTH = 20_000;
+/** The most `data` may hold, as serialized JSON in UTF-8 bytes. */
+export const MAX_DATA_BYTES = 200 * 1024;
+
+/** What the model is told for each refusal: fixed text, never the compiler's own message. */
+const REFUSALS: Record<string, string> = {
+  invalid_request: "the card does not match the request contract; `data` must be a JSON object",
+  invalid_widget: "the card does not match the component catalog",
+  widget_conflict: "the card's data conflicts with the answer",
+};
+
 /** Compile `input` once. A request the compiler refuses or a compiler failure becomes `ok: false`. */
 export async function compileCard(input: CardInput, options: CardOptions = {}): Promise<CardResult> {
-  if (typeof input.mdx !== "string" || input.mdx.trim() === "") return { ok: false, reason: "`mdx` is empty." };
+  if (typeof input.mdx !== "string" || input.mdx.trim() === "") return { ok: false, reason: "`mdx` is empty" };
+  if (input.mdx.length > MAX_MDX_LENGTH) return { ok: false, reason: `\`mdx\` is longer than ${MAX_MDX_LENGTH} characters; keep the card short` };
+  if (input.data !== undefined) {
+    let size: number;
+    try {
+      size = Buffer.byteLength(JSON.stringify(input.data) ?? "", "utf8");
+    } catch {
+      return { ok: false, reason: "`data` is not plain JSON" };
+    }
+    if (size > MAX_DATA_BYTES) return { ok: false, reason: `\`data\` is larger than ${MAX_DATA_BYTES / 1024} KiB; send only the rows the card shows` };
+  }
   const id = `mcp.${randomUUID()}`;
   const request: AnswerCompileRequest = {
     contract_version: "1.0",
@@ -68,8 +90,10 @@ export async function compileCard(input: CardInput, options: CardOptions = {}): 
     const notes = diagnostics.map((item) => [item.code, item.message].filter(Boolean).join(": ")).filter(Boolean);
     return { ok: true, artifact, notes };
   } catch (error) {
-    if (error instanceof AnswerRequestRejected) return { ok: false, reason: `${error.code}: ${error.message}` };
-    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+    // The details stay in the server log; the model gets a fixed reason.
+    console.error("LittlePress MCP: card compile failed:", error);
+    if (error instanceof AnswerRequestRejected) return { ok: false, reason: REFUSALS[error.code] ?? "the card request was refused" };
+    return { ok: false, reason: "the compiler failed" };
   }
 }
 

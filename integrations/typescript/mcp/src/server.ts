@@ -2,7 +2,7 @@
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { cardToolResult, compileCard, type CardOptions } from "./card.js";
+import { cardToolResult, compileCard, MAX_MDX_LENGTH, type CardOptions } from "./card.js";
 import { mcpAuthoringGuide } from "./guide.js";
 
 export const CARD_TOOL = "show_littlepress_card";
@@ -25,8 +25,8 @@ export function createLittlePressServer(options: LittlePressServerOptions): McpS
     title: "Show LittlePress card",
     description: CARD_DESCRIPTION,
     inputSchema: z.object({
-      mdx: z.string().min(1).describe("The card in LP-MDX."),
-      data: z.record(z.string(), z.unknown()).optional().describe("JSON the card reads at /data/<key>; chart and map rows go here."),
+      mdx: z.string().min(1).max(MAX_MDX_LENGTH).describe("The card in LP-MDX."),
+      data: z.record(z.string(), z.unknown()).optional().describe("JSON the card reads at /data/<key>; chart and map rows go here (at most 200 KiB)."),
     }),
     annotations: { readOnlyHint: true, openWorldHint: false },
     _meta: { ui: { resourceUri: VIEW_URI } },

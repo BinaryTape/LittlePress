@@ -55,7 +55,7 @@ You write this card through the \`show_littlepress_card\` tool: \`mdx\` is the c
 - Actions: none. Write no \`action\`, \`form\`, or \`payload\`; a \`<button>\` may only use \`href\`, \`toggle\`, \`set\` or \`copy\`. Links open through the host.
 - \`<follow-up query="…">Label</follow-up>\` (up to 3, at the end) sends \`query\` as the user's next message when tapped.
 - No sources, citations or entities (\`<cite>\`, \`<entity>\`), no \`<download>\`, no \`<script-block>\` and no \`<svg>\`.
-- Images and links need absolute HTTPS URLs; the host may block images from other sites.
+- No images, image groups, carousels of media, video or maps: the card cannot load anything from the network. Links (\`[text](https://…)\`, \`href\`) are fine; the host opens them.
 `;
 
 let cached: string | undefined;

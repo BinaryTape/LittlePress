@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
-import { ARTIFACT_META_KEY, cardToolResult, compileCard } from "../src/card.ts";
+import { ARTIFACT_META_KEY, cardToolResult, compileCard, MAX_DATA_BYTES, MAX_MDX_LENGTH } from "../src/card.ts";
 import { mcpAuthoringGuide } from "../src/guide.ts";
 import { CARD_TOOL, createLittlePressServer, GUIDE_TOOL, GUIDE_URI, VIEW_URI } from "../src/server.ts";
 
@@ -51,11 +51,12 @@ test("cut features degrade inside the card and the notes reach the model", async
   assert.match(text, /2 compiler notes/u);
 });
 
-test("a request the compiler refuses becomes a plain-text error result with no artifact", async () => {
+test("a request the compiler refuses becomes a plain-text error result with no artifact", async (t) => {
   const empty = cardToolResult(await compileCard({ mdx: "   " }));
   assert.equal(empty.isError, true);
   assert.equal("_meta" in empty, false);
   assert.match(empty.content[0].text, /Answer in plain text/u);
+  t.mock.method(console, "error", () => {});
   const badData = await compileCard({ mdx: "Hi", data: [] as unknown as Record<string, unknown> });
   assert.equal(badData.ok, false);
   assert.equal(cardToolResult(badData).isError, true);
@@ -86,6 +87,8 @@ test("the MCP guide drops programs and Host actions and adds the MCP host sectio
   assert.ok(!guide.includes("<script-block fallback"));
   assert.ok(!guide.includes('action="choose_plan"'));
   assert.match(guide, /## From the Host \(MCP\)/u);
+  assert.match(guide, /No images, image groups/u);
+  assert.ok(!guide.includes("absolute HTTPS URLs"));
   // Every example in the guide compiles without notes.
   const examples = [...guide.matchAll(/```lp-mdx\n([\s\S]*?)```/gu)].map((match) => match[1]);
   assert.equal(examples.length, 3);
@@ -95,4 +98,20 @@ test("the MCP guide drops programs and Host actions and adds the MCP host sectio
     assert.ok(result.ok);
     assert.deepEqual(result.notes, [], mdx);
   }
+});
+
+test("oversized input is refused with a fixed reason before compiling", async (t) => {
+  const tooLong = await compileCard({ mdx: "a".repeat(MAX_MDX_LENGTH + 1) });
+  assert.equal(tooLong.ok, false);
+  const tooBig = await compileCard({ mdx: "Hi", data: { rows: "x".repeat(MAX_DATA_BYTES) } });
+  assert.equal(tooBig.ok, false);
+  assert.match(cardToolResult(tooBig).content[0].text, /larger than 200 KiB/u);
+  // A refusal shows the model a fixed reason, not the compiler's message.
+  t.mock.method(console, "error", () => {});
+  const refused = await compileCard({ mdx: "Hi", data: [] as unknown as Record<string, unknown> });
+  assert.ok(!refused.ok);
+  assert.equal(refused.reason, "the card does not match the request contract; `data` must be a JSON object");
+  const client = await connect();
+  const viaTool = await client.callTool({ name: CARD_TOOL, arguments: { mdx: "a".repeat(MAX_MDX_LENGTH + 1) } });
+  assert.equal(viaTool.isError, true);
 });

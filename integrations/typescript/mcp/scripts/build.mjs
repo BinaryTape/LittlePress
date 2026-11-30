@@ -65,7 +65,7 @@ const html = `<!doctype html>
 <meta name="color-scheme" content="light dark">
 <title>LittlePress card</title>
 <style>${css}</style>
-<style>html,body{margin:0;padding:0;background:transparent}#root{padding:4px 0}.lp-mcp-text{white-space:pre-wrap;font:14px/1.5 var(--font-sans,system-ui,sans-serif);color:var(--color-text-primary,CanvasText);padding:8px 12px}</style>
+<style>html,body{margin:0;padding:0;background:transparent}#root{padding:4px 0}.lp-action-feedback[data-action-status=succeeded]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.lp-mcp-text{white-space:pre-wrap;font:14px/1.5 var(--font-sans,system-ui,sans-serif);color:var(--color-text-primary,CanvasText);padding:8px 12px}</style>
 </head>
 <body>
 <div id="root"></div>

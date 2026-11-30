@@ -97,6 +97,11 @@ function hostTheme(): Theme {
   return theme;
 }
 
+/** Follow-up questions being sent; a repeat tap on the same one is ignored until the host answers. */
+const sending = new Set<string>();
+
+// The renderer's outcome contract needs a message on success. The host already shows the sent
+// question or the opened link, so success text is announced to screen readers only (view CSS).
 const actions: A2uiActionHandler = {
   // What a click means belongs to the host: follow-ups become a user message, links an open-link request.
   canHandle: (action) =>
@@ -105,16 +110,22 @@ const actions: A2uiActionHandler = {
     if (action.name === "followUp") {
       const query = typeof action.payload.query === "string" ? action.payload.query.trim() : "";
       if (!query) return { status: "failed", code: "invalid_payload", message: "The follow-up has no question.", retryable: false };
-      const { isError } = await app.sendMessage({ role: "user", content: [{ type: "text", text: query }] });
-      return isError
-        ? { status: "failed", code: "host_refused", message: "The host did not send the question.", retryable: true }
-        : { status: "succeeded", message: "Sent." };
+      if (sending.has(query)) return { status: "cancelled" };
+      sending.add(query);
+      try {
+        const { isError } = await app.sendMessage({ role: "user", content: [{ type: "text", text: query }] });
+        return isError
+          ? { status: "failed", code: "host_refused", message: "The host did not send the question.", retryable: true }
+          : { status: "succeeded", message: "Question sent." };
+      } finally {
+        sending.delete(query);
+      }
     }
     const url = typeof action.payload.url === "string" ? action.payload.url : "";
     const { isError } = await app.openLink({ url });
     return isError
       ? { status: "failed", code: "host_refused", message: "The host did not open the link.", retryable: false }
-      : { status: "succeeded", message: "Opened." };
+      : { status: "succeeded", message: "Link opened." };
   },
 };
 
