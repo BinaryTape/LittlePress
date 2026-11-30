@@ -23,6 +23,17 @@ PACKAGES = {
     "typescript-sdk": "@littlepress/integrations",
     "renderer-web": "@littlepress/web",
 }
+# The packaged example pins the renderer only when its locked dependencies match the tarball's.
+_RENDERER_MANIFEST = json.loads(
+    (REPO_ROOT / "ui-foundation/surface/typescript/packages/renderer-web/package.json").read_text(
+        encoding="utf-8"
+    )
+)
+RENDERER_DEPENDENCIES = {
+    field: _RENDERER_MANIFEST[field]
+    for field in ("dependencies", "optionalDependencies", "peerDependencies")
+    if field in _RENDERER_MANIFEST
+}
 # Committed legal sources read by the validator; npm packages copy theirs in prepack.
 LEGAL_SOURCES = {
     "foundation-wheel": ("ui-foundation/surface/python/LICENSE", "ui-foundation/surface/python/NOTICE"),
@@ -87,8 +98,8 @@ def _write_legal_sources(repo: Path) -> None:
             (repo / relative).write_text(text, encoding="utf-8")
 
 
-def _npm(path: Path, name: str, version: str) -> None:
-    payload = json.dumps({"name": name, "version": version}, sort_keys=True).encode()
+def _npm(path: Path, name: str, version: str, **fields: object) -> None:
+    payload = json.dumps({"name": name, "version": version, **fields}, sort_keys=True).encode()
     output = io.BytesIO()
     with gzip.GzipFile(fileobj=output, mode="wb", mtime=0) as compressed:
         with tarfile.open(fileobj=compressed, mode="w") as archive:
@@ -130,7 +141,7 @@ def _client_batch(batch: Path, source_commit: str) -> Path:
                     f"Metadata-Version: 2.3\nName: {name}\nVersion: {version}\n",
                 )
         else:
-            _npm(path, name, version)
+            _npm(path, name, version, **(RENDERER_DEPENDENCIES if role == "renderer-web" else {}))
         data = path.read_bytes()
         artifacts.append(
             {

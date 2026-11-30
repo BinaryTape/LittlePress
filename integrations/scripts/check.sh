@@ -36,6 +36,8 @@ if [ "${HARNESS_WHEEL_MATRIX:-true}" != "true" ]; then
   exit 0
 fi
 
+"$MODULE_ROOT/scripts/check-example-published.sh"
+
 uv build --directory "$MODULE_ROOT/python" --out-dir "$DIST_DIR"
 
 # Exercise the customer BFF with installed wheels and both owners' frozen public dependencies.

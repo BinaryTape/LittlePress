@@ -1,9 +1,9 @@
 packages:
   - "."
 
-# First-party LittlePress packages are installed as soon as they are published.
+# The pinned first-party renderer may be newer than the minimum release age.
 minimumReleaseAgeExclude:
-  - "@littlepress/*"
+  - "@littlepress/web@1.0.0"
 
 allowBuilds:
   esbuild: true

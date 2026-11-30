@@ -216,7 +216,7 @@ To bundle client artifacts and the `integrations/examples/web-python-service` ex
   build/client-artifacts-1/client-manifest.json
 ```
 
-The source example installs `@littlepress/web` and `littlepress-integrations` from npm and PyPI. In the bundle, `scripts/release/onprem/pin_example_renderer.py` points the copied frontend's `pnpm-workspace.yaml` and `pnpm-lock.yaml` at the bundled renderer tarball; every other locked dependency stays unchanged. `set-version.py` leaves the example's LittlePress dependency pins on the latest published release.
+The source example installs `@littlepress/web` and `littlepress-integrations` from npm and PyPI. In the bundle, `scripts/release/onprem/pin_example_renderer.py` points the copied frontend's `pnpm-workspace.yaml` and `pnpm-lock.yaml` at the bundled renderer tarball; every other locked dependency stays unchanged. `set-version.py` leaves the example's LittlePress dependency pins on the latest published release; `scripts/ci/tests/test_example_pins.py` keeps those pins in agreement, and `integrations/scripts/check-example-published.sh` (run by `integrations/scripts/check.sh`) installs and tests the example from the registries the way a clone does.
 
 Outputs are written to `build/onprem/` (`.tar` and `.tar.sha256`). Pass `LP_ALLOW_DIRTY_REHEARSAL=1` only for local dirty-tree server-only rehearsals (`manifest.json` records `source_dirty: true`); full client-artifact bundles always require a clean checkout. See [`server/infra/onprem/bundle/README.md`](../server/infra/onprem/bundle/README.md) for operator installation commands.
 
