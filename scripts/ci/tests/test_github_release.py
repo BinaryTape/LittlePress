@@ -98,3 +98,10 @@ def test_release_refuses_a_mismatched_existing_asset(tmp_path: Path, monkeypatch
     monkeypatch.setattr(release, "gh", lambda *args, **kwargs: pytest.fail("unexpected release write"))
     with pytest.raises(ValueError, match="Release asset differs from rehearsal"):
         release.publish_release(REPOSITORY, VERSION, SOURCE, tmp_path)
+
+
+def test_release_notes_install_the_dsh_plugin_through_dsh() -> None:
+    notes = release.release_notes(REPOSITORY, VERSION)
+    assert f"dsh plugin add @littlepress/dsh@{VERSION}" in notes
+    npm_install = next(line for line in notes.splitlines() if line.startswith("npm install "))
+    assert "@littlepress/dsh@" not in npm_install

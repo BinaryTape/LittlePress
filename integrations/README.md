@@ -118,12 +118,26 @@ with a partial report each time a section is finished. `engine="offline"` builds
 
 ## DeepSeek Harness
 
-Run `./integrations/scripts/build-dsh-plugin.sh` from the repository root.
-Use **Plugins → Add plugin** in DSH Desktop to enable the absolute output
-directory (`build/littlepress-dsh` by default). The bundle targets DSH
-`0.2.2-rc.3`, `0.2.2-rc.5` and `0.2.3-alpha.3` (declared in both `engines.dsh`
-and `peerDependencies`). The script builds the LP-MDX compiler (`generation/answer/`)
-first and bundles it with the math typesetter assets (`assets/typeset/`).
+Once `@littlepress/dsh` is published to npm with an SDK release, install it
+into the current DSH profile:
+
+```sh
+dsh plugin add @littlepress/dsh
+```
+
+To build from source instead, run `./integrations/scripts/build-dsh-plugin.sh`
+from the repository root and use **Plugins → Add plugin** in DSH Desktop to
+enable the absolute output directory (`build/littlepress-dsh` by default), or
+run `dsh plugin add link:<absolute output directory>`. The script builds the
+LP-MDX compiler (`generation/answer/`) first and bundles it with the math
+typesetter assets (`assets/typeset/`). The output directory is the npm
+package: it declares no dependencies, so npm never resolves the private
+LittlePress workspace packages.
+
+The bundle supports DSH `0.2.2-rc.3`, `0.2.2-rc.5` and `0.2.3-alpha.3`, the
+exact versions it was tested on (declared in `engines.dsh` and the
+`@deepseek-ai/dsh-*` `peerDependencies`). DSH refuses to install or start it
+on any other version; add a version to both lists only after testing it.
 
 The DSH Android developer build on `0.2.2-rc.5` can load the Host from a
 local plugin archive. An Android chat renderer can receive snapshots and

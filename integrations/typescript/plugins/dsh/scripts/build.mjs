@@ -73,6 +73,7 @@ async function assertNotLinked(path) {
 for (const entry of [
   "package.json",
   "cordis.patch.yml",
+  "icon.svg",
   "LICENSE",
   "NOTICE",
   "dist",
@@ -311,9 +312,18 @@ for (const pkg of sortedThirdParty) {
   versionCounts.set(pkg.name, (versionCounts.get(pkg.name) ?? 0) + 1);
 }
 
-const { dependencies, devDependencies, scripts, ...installedManifest } = manifest;
+// The output directory is the npm package that `dsh plugin add` installs. Every LittlePress module
+// it imports is already bundled, so the manifest drops the private workspace dependencies, and it
+// drops `private` too: the source package stays unpublishable, this bundle is the published file.
+const { dependencies, devDependencies, scripts, private: _sourceOnly, ...publishedManifest } = manifest;
+const installedManifest = {
+  ...publishedManifest,
+  icon: "./icon.svg",
+  files: ["dist", "assets", "locale", "licenses", "cordis.patch.yml", "icon.svg", "LICENSE", "NOTICE"],
+};
 await writeFile(resolve(output, "package.json"), `${JSON.stringify(installedManifest, null, 2)}\n`);
 await copyFile(resolve(packageRoot, "cordis.patch.yml"), resolve(output, "cordis.patch.yml"));
+await copyFile(resolve(repositoryRoot, "docs/brand/logo.svg"), resolve(output, "icon.svg"));
 await copyFile(resolve(repositoryRoot, "LICENSE"), resolve(output, "LICENSE"));
 // Component titles and descriptions: locale/<lang>.json for the core, locale/<subpath>/<lang>.json for the others.
 await rm(resolve(output, "locale"), { recursive: true, force: true });

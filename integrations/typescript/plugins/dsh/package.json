@@ -4,6 +4,25 @@
   "private": true,
   "license": "Apache-2.0",
   "description": "LittlePress interactive answers (LP-MDX) and read-only cards inside DeepSeek Harness, as three components: card rendering, DSH model and LittlePress server.",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "littlepress",
+    "generative-ui",
+    "mdx"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BinaryTape/LittlePress.git",
+    "directory": "integrations/typescript/plugins/dsh"
+  },
+  "homepage": "https://github.com/BinaryTape/LittlePress/tree/main/integrations#deepseek-harness",
+  "bugs": {
+    "url": "https://github.com/BinaryTape/LittlePress/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "exports": {
     ".": "./dist/tool.js",

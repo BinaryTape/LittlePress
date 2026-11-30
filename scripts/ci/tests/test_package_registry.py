@@ -185,6 +185,7 @@ def test_package_name_docs_match_registry_and_product_names() -> None:
     maven = names["maven"]
     assert {f'{maven["group"]}:{name}' for name in (*maven["multiplatform"], *maven["android"])} <= cells
     assert set(names["npm"]) <= cells
+    assert f'`{names["dshPlugin"]}`' in text
     assert set(registry.PYPI_PACKAGES) <= cells
     assert set(names["swiftpm"]["products"]) <= cells
     assert f'`{names["swiftpm"]["name"]}`' in text
@@ -206,7 +207,7 @@ def test_release_reads_actual_package_identities(tmp_path: Path, wrong: str | No
 
     npm = tmp_path / "npm"
     npm.mkdir()
-    for name in names["npm"]:
+    for name in registry.NPM_PACKAGES:
         filename = name.removeprefix("@").replace("/", "-")
         manifest = {"name": "@littlepress/old" if wrong == "npm" else name, "version": VERSION}
         write_tar(npm / f"{filename}-{VERSION}.tgz", {"package/package.json": json.dumps(manifest).encode()})

@@ -14,6 +14,12 @@ cp "$OUT/client/files/"*.tgz "$OUT/npm/"
 CI=true corepack pnpm --dir "$ROOT/ui-foundation/surface/typescript" install --frozen-lockfile
 AEGIS_ARCHIVE="$("$ROOT/scripts/release/pack-aegis-runtime.sh" | tail -n 1)"
 cp "$AEGIS_ARCHIVE" "$OUT/npm/"
+# The DSH plugin's npm package is its self-contained build output (the LP-MDX compiler bundled in).
+DSH_PLUGIN_BUILD="$(mktemp -d)"
+trap 'rm -rf "$DSH_PLUGIN_BUILD"' EXIT
+"$ROOT/integrations/scripts/build-dsh-plugin.sh" --out-dir "$DSH_PLUGIN_BUILD/package"
+DSH_PLUGIN_ARCHIVE="$(cd "$DSH_PLUGIN_BUILD/package" && npm pack --silent --pack-destination "$OUT/npm" | tail -n 1)"
+"$TOOLS_PYTHON" "$ROOT/scripts/release/normalize-npm-archive.py" "$OUT/npm/$DSH_PLUGIN_ARCHIVE"
 
 PACKAGE_NAMES="$ROOT/scripts/release/package-names.json"
 CONTRACTS_PROJECT="$(jq -er '.pypi.contracts.name' "$PACKAGE_NAMES")"

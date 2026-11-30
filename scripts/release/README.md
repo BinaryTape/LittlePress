@@ -21,6 +21,13 @@ a sibling package for local use. Gradle selects the platform variants of
 `contracts`, `runtime`, and `compose` from their published metadata. Python
 imports use `littlepress_contracts` and `littlepress_integrations`.
 
+The DeepSeek Harness plugin is published to npm as `@littlepress/dsh` with the
+same version. Its npm package is the self-contained output of
+[build-dsh-plugin.sh](../../integrations/scripts/build-dsh-plugin.sh): the
+LP-MDX compiler and its assets are bundled, the manifest declares no
+dependencies, and DSH supplies the `@deepseek-ai/*` peers. Users install it
+with `dsh plugin add @littlepress/dsh`.
+
 The release workflow reads [package-names.json](package-names.json) and checks
 the prepared Maven POMs, npm manifests, Python distributions, and SwiftPM
 manifest against it before uploading the rehearsal artifact.
@@ -53,8 +60,8 @@ manifest against it before uploading the rehearsal artifact.
 
 ## Configure registry access
 
-- On each npm package, set up a Trusted Publisher using
-  `BinaryTape/LittlePress`, `release.yml`, and the `release` environment.
+- On each npm package, including `@littlepress/dsh`, set up a Trusted Publisher
+  using `BinaryTape/LittlePress`, `release.yml`, and the `release` environment.
   Allow `npm publish`. Complete the first successful automated publish within
   two days of setup. [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
 - On both PyPI projects, use `BinaryTape/LittlePress`, `release.yml`, and the
@@ -75,8 +82,8 @@ manifest against it before uploading the rehearsal artifact.
 Select `publish` on `main` with the version and reviewed artifact ID. Approve
 the `release` environment once to authorize the entire release.
 
-The job uploads missing npm and PyPI files, with Contracts before Integrations
-on PyPI. Central Portal validates and publishes the signed Maven bundle
+The job uploads missing npm and PyPI files, with the DSH plugin last on npm and
+Contracts before Integrations on PyPI. Central Portal validates and publishes the signed Maven bundle
 automatically. The job waits for the public files, compares them against the
 rehearsal, and installs the npm and Python packages from their registries.
 
