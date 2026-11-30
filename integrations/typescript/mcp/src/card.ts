@@ -8,6 +8,7 @@ import {
   type Typesetter,
 } from "@littlepress/generation-answer";
 import type { AnswerCompileRequest, SurfaceArtifact } from "@littlepress/contracts";
+import { readPointer } from "@littlepress/web";
 
 import { ARTIFACT_META_KEY } from "./card-meta.js";
 
@@ -121,8 +122,9 @@ export function textVersion(input: CardInput): string {
   let text = input.mdx.replace(/<(chart|pie-chart)\b([^>]*?)\/?>(?:\s*<\/\1>)?/gu, (_match, _tag, attrs: string) => {
     const title = attribute(attrs, "title") ?? "Chart";
     const unit = attribute(attrs, "unit");
-    const key = attribute(attrs, "data")?.replace(/^\/data\//u, "");
-    const rows = key === undefined ? undefined : data[key];
+    // The renderer's own JSON Pointer reader, over the data model the card draws from (`/data/…`).
+    const pointer = attribute(attrs, "data");
+    const rows = pointer?.startsWith("/data/") ? readPointer({ data }, pointer) : undefined;
     const lines = Array.isArray(rows) ? rows.slice(0, MAX_TEXT_ROWS).map((row) => `- ${rowText(row)}`) : [];
     if (Array.isArray(rows) && rows.length > MAX_TEXT_ROWS) lines.push(`- and ${rows.length - MAX_TEXT_ROWS} more rows`);
     return [`${title}${unit ? ` (${unit})` : ""}:`, ...lines].join("\n");

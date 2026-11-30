@@ -149,3 +149,17 @@ test("the text version keeps tables, lists and follow-ups readable", () => {
   assert.match(list, /- \*\*Fushimi Inari\*\*/u);
   assert.match(list, /Suggested question: What should I eat in Pontocho\?/u);
 });
+
+test("the text version reads chart rows at nested and escaped data paths", async () => {
+  const input = {
+    mdx: '<chart type="bar" data="/data/sales/months" xAxis="m" series="v" title="Sales"/>\n\n<chart type="bar" data="/data/a~1b/0/rows" xAxis="m" series="v" title="Escaped"/>',
+    data: { sales: { months: [{ m: "Jan", v: 3 }, { m: "Feb", v: 5 }] }, "a/b": [{ rows: [{ m: "Mar", v: 7 }] }] },
+  };
+  const result = await compileCard(input);
+  assert.ok(result.ok);
+  assert.deepEqual(result.notes, []);
+  const text = textVersion(input);
+  assert.match(text, /Sales:\n- m: Jan, v: 3\n- m: Feb, v: 5/u);
+  assert.match(text, /Escaped:\n- m: Mar, v: 7/u);
+  assert.equal(textVersion({ mdx: '<chart type="bar" data="/data/sales/missing" xAxis="m" series="v" title="None"/>', data: input.data }), "None:");
+});
