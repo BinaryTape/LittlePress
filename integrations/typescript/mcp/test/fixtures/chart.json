@@ -1,5 +1,5 @@
 {
-  "mdx": "Weekly active users rose **18%** in four weeks, with the biggest jump after the onboarding change in week 3.\n\n<chart type=\"line\" data=\"/data/weeks\" xAxis=\"week\" series=\"web,mobile\" seriesLabels=\"Web,Mobile\" title=\"Weekly active users\" unit=\"k\"/>\n\n<row gap=\"sm\">\n<badge color=\"positive\">+18% total</badge>\n<badge color=\"info\">Mobile leads</badge>\n</row>",
+  "mdx": "Weekly active users rose **24%** in four weeks (93k to 115k), with the biggest jump in week 3, after the onboarding change.\n\n<chart type=\"line\" data=\"/data/weeks\" xAxis=\"week\" series=\"web,mobile\" seriesLabels=\"Web,Mobile\" title=\"Weekly active users\" unit=\"k\"/>\n\n<row gap=\"sm\">\n<badge color=\"positive\">Mobile rose 27%</badge>\n<badge color=\"info\">Mobile leads</badge>\n</row>",
   "data": {
     "weeks": [
       { "week": "W1", "web": 41, "mobile": 52 },

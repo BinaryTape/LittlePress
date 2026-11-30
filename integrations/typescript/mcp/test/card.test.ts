@@ -133,7 +133,7 @@ test("a client without MCP Apps gets the card as text to pass on; a UI client ge
   const text = (plain.content as { text: string }[])[0].text;
   assert.match(text, /did not declare MCP Apps support/u);
   assert.match(text, /Weekly active users \(k\):\n- week: W1, web: 41, mobile: 52/u);
-  assert.match(text, /\+18% total/u);
+  assert.match(text, /Mobile rose 27%/u);
   assert.ok(!text.includes("<"), "no tags in the text version");
   assert.ok(!text.includes("Do not repeat"));
 
