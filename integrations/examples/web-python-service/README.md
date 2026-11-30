@@ -6,10 +6,11 @@ The example supports Widget and Report success, the Report API's real `missing_m
 
 ## Prerequisites
 
-- Node.js 24 with Corepack (`corepack pnpm`), `uv`, and Python 3.11 or later.
-- A running LittlePress service and a token it accepts. From a clone of this repository, start the local Playground in its own terminal at the repository root:
+- Node.js 24 with Corepack (`corepack pnpm`) and `uv`. The example runs on Python 3.11 or later; `uv sync` installs one if needed.
+- A running LittlePress service and a token it accepts. From a clone of this repository, start the local Playground in its own terminal at the repository root. It needs the Python version named in the repository's `.python-version`:
 
   ```bash
+  uv python install "$(cat .python-version)"
   ./scripts/dev.sh --no-native
   ```
 
@@ -33,10 +34,10 @@ corepack pnpm --dir frontend install --frozen-lockfile
 
 ## Run
 
-Start the BFF with the service URL and token. It never sends the token to the browser.
+Start the BFF with the service URL and token. Replace two values: `<cloud-api-url>` with the `Cloud API` URL from `./scripts/dev.sh --list` (or your service's base URL), and `<token>` with the `Playground token (Demo Apps)` value (or your server credential). The BFF never sends the token to the browser.
 
 ```bash
-export LITTLEPRESS_API_BASE_URL=http://127.0.0.1:<cloud-api-port>
+export LITTLEPRESS_API_BASE_URL=<cloud-api-url>
 export LITTLEPRESS_API_TOKEN=<token>
 uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000
 ```
@@ -81,6 +82,14 @@ uv pip install --python .venv/bin/python \
 
 Then always start the BFF with `uv run --no-sync`: a plain `uv sync` or `uv run` replaces the bundled wheels with the registry packages. Other public dependencies still come from your configured PyPI and npm sources.
 
+For the optional LangChain node below, install the bundled SDK wheel's `langchain` extra instead of the registry command:
+
+```bash
+uv pip install --python .venv/bin/python \
+  "$(ls ../../client/files/littlepress_integrations-*.whl)[langchain]"
+uv run --no-sync python langchain_fixed_material.py
+```
+
 ## Saved results and the action bridge
 
 Each completed result receives a server-generated `saved_id`. The list and detail endpoints read those JSON records after a restart without calling a generation endpoint. The app creates one process-level `HostBridge` and registers `ticket.escalate` once. Retrying one click with the same `invocationId` and content returns the original handler result; reusing that ID with different content returns a conflict; a new click uses a new ID. This in-memory deduplication does not continue across process restarts and does not coordinate multiple workers. A production Host that needs those guarantees must store its own idempotency records.
@@ -97,7 +106,7 @@ The SDK allows up to one second for a cancellation request after a disconnect. C
 
 ## Optional LangChain node
 
-The core BFF does not require LangChain. To run the small fixed-material Report node against the same service, add the SDK's optional dependencies for one run:
+The core BFF does not require LangChain. To run the small fixed-material Report node against the same service from a clone, add the SDK's optional dependencies from PyPI for one run (in the offline server bundle, use the command under **Offline server bundle**):
 
 ```bash
 uv run --no-sync --with 'littlepress-integrations[langchain]==1.0.0' python langchain_fixed_material.py

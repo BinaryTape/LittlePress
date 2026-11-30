@@ -17,6 +17,11 @@ def test_example_pins_one_published_littlepress_release() -> None:
     pyproject = tomllib.loads((EXAMPLE / "pyproject.toml").read_text(encoding="utf-8"))
     uv_lock = tomllib.loads((EXAMPLE / "uv.lock").read_text(encoding="utf-8"))
     readme = (EXAMPLE / "README.md").read_text(encoding="utf-8")
+    python_age_exceptions = tomllib.loads(
+        (EXAMPLE.parents[2] / "scripts/ci/python-package-age-exceptions.toml").read_text(
+            encoding="utf-8"
+        )
+    )
 
     python_pins = [
         requirement.split("==", 1)[1]
@@ -37,8 +42,20 @@ def test_example_pins_one_published_littlepress_release() -> None:
             for item in uv_lock["package"]
             if item["name"] in {"littlepress-integrations", "littlepress-contracts"}
         ],
+        "scripts/ci/python-package-age-exceptions.toml": [
+            entry.split("==", 1)[1]
+            for group in python_age_exceptions.get("exceptions", [])
+            for entry in group["packages"]
+            if entry.startswith("littlepress-integrations==")
+        ],
         "README.md": re.findall(r"littlepress-integrations\[langchain\]==([\w.]+)", readme),
     }
 
-    assert all(pins.values()), pins
+    # Release-age exemptions are removed once the release is old enough; while present they must
+    # name the pinned release.
+    optional = {
+        "frontend/pnpm-workspace.yaml release-age exemption",
+        "scripts/ci/python-package-age-exceptions.toml",
+    }
+    assert all(found for source, found in pins.items() if source not in optional), pins
     assert {version for found in pins.values() for version in found} == {python_pins[0]}, pins
