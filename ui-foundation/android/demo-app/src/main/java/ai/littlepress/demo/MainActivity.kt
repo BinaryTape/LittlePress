@@ -16,12 +16,12 @@ import android.os.Handler
 import android.os.Looper
 import ai.littlepress.sdk.compose.LittlePressColors
 import ai.littlepress.sdk.compose.LocalLittlePressColors
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -161,8 +161,8 @@ private fun LittlePressDemoApp(repository: AssetPresetRepository) {
 @Composable
 private fun DemoSystemBars(color: Color) {
     val view = LocalView.current
+    val activity = LocalActivity.current ?: return
     SideEffect {
-        val activity = view.context as? Activity ?: return@SideEffect
         activity.window.statusBarColor = color.toArgb()
         activity.window.navigationBarColor = color.toArgb()
         val light = wantsDarkBarIcons(color)
@@ -202,18 +202,17 @@ private fun PresetNavigator(
     // `adb shell am start -n ai.littlepress.demo/.MainActivity --ez aegisLive true` opens the
     // live Aegis voice/text assistant directly; add `--es aegisLiveOrigin <address>` for another
     // service and `--es aegisLiveToken <token>` for its studio token (kept for that address only).
-    val activity = LocalContext.current as? android.app.Activity
-    val requestedCards = activity?.intent?.getIntExtra("aegisUiCards", 0) ?: 0
-    val requestedLive = activity?.intent?.getBooleanExtra("aegisLive", false) ?: false
-    val liveOrigin = requestedLiveOrigin(activity?.intent)
+    val activity = checkNotNull(LocalActivity.current)
+    val requestedCards = activity.intent.getIntExtra("aegisUiCards", 0)
+    val requestedLive = activity.intent.getBooleanExtra("aegisLive", false)
+    val liveOrigin = requestedLiveOrigin(activity.intent)
     var uiCards by rememberSaveable { mutableStateOf(requestedCards) }
     var liveOpen by rememberSaveable { mutableStateOf(requestedLive) }
     val selectedIndex = catalog.entries.indexOfFirst { it.id == selectedId }
     val selected = catalog.entries.getOrNull(selectedIndex)
-    val appContext = LocalContext.current.applicationContext
     // The sample list and the program screens share one prepared container scope.
-    DisposableEffect(Unit) {
-        runCatching { prepareDemoPrograms(appContext) }
+    DisposableEffect(activity) {
+        runCatching { prepareDemoPrograms(activity) }
         onDispose { AegisPrewarm.release() }
     }
 

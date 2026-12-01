@@ -22,6 +22,7 @@ junit4 = "4.13.2"
 androidxTestRunner = "1.6.2"
 androidxTestExtJunit = "1.2.1"
 androidxRecyclerView = "1.2.0"
+androidxWeb = "1.0.0-alpha01"
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
@@ -34,6 +35,7 @@ mavenPublish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublis
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 
 [libraries]
+androidxWeb = { module = "androidx.web:web", version.ref = "androidxWeb" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 streamWebrtc = { module = "io.getstream:stream-webrtc-android", version.ref = "streamWebrtc" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }

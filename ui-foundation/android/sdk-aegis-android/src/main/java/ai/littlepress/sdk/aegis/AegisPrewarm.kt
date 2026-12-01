@@ -2,7 +2,9 @@ package ai.littlepress.sdk.aegis
 
 import ai.littlepress.sdk.export.aegis.AegisRuntimeReference
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.MutableContextWrapper
 import android.graphics.Color
 import android.graphics.RectF
@@ -19,27 +21,44 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.web.DetachedWebContentView
+import androidx.web.WebContent
+import androidx.web.WebContentView
+import androidx.web.WebFeature
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import java.io.ByteArrayInputStream
+import java.lang.ref.WeakReference
 import java.security.SecureRandom
 import java.util.concurrent.Executors
+
+private fun Context.aegisActivity(): Activity? {
+    var current = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        val next = current.baseContext
+        if (next === current) return null
+        current = next
+    }
+    return null
+}
 
 /**
  * Prepares program containers before a program arrives, so the first frame does not wait for
  * WebView start-up or the fixed bootstrap page.
  *
  * [prepare] verifies the installed runtime in the background, then, when the main thread is idle,
- * keeps one spare WebView that has loaded only the verified fixed bootstrap page. The next
- * [AegisView] for the same runtime adopts it instead of creating a WebView. Once that view has
+ * keeps one spare page that has loaded only the verified fixed bootstrap page. The next
+ * [AegisView] for the same runtime adopts its session or legacy WebView. Once that view has
  * drawn its first frame, or failed, another spare is prepared at the next idle moment; building it
  * earlier would slow that start down. A spare holds no program, state or Host data. It costs one
- * extra WebView: a few megabytes in the shared WebView renderer process.
+ * extra page in the shared WebView renderer process.
  *
  * Call [prepare] on the main thread when programs are likely, for example when a conversation
  * opens. Call [release] to drop the spare and stop replacing it, for example from `onTrimMemory`
- * or when leaving the conversation. Without [prepare], every view creates its own WebView.
+ * or when leaving the conversation. An Activity context enables WebContent sessions when supported;
+ * an application context uses legacy holders. The runtime reader must not retain the Activity.
  */
 internal class AegisSparePool<T>(private val destroy: (T) -> Unit) {
     private val items = ArrayDeque<T>()
@@ -113,11 +132,15 @@ object AegisPrewarm {
         }
     private var scheduled = false
 
-    private class Target(val context: Context, val reference: AegisRuntimeReference, val reader: AegisRuntimeReader)
+    private class Target(context: Context, val reference: AegisRuntimeReference, val reader: AegisRuntimeReader) {
+        val applicationContext = context.applicationContext
+        val activity = WeakReference(context.aegisActivity())
+        fun context(): Context = activity.get()?.takeUnless { it.isDestroyed || it.isFinishing } ?: applicationContext
+    }
 
     fun prepare(context: Context, runtime: AegisRuntimeReference, reader: AegisRuntimeReader) {
         checkMain()
-        target = Target(context.applicationContext, runtime, reader)
+        target = Target(context, runtime, reader)
         replenish()
     }
 
@@ -128,9 +151,9 @@ object AegisPrewarm {
     }
 
     /** A loaded spare for exactly this runtime, or null. The caller owns the returned page. */
-    internal fun take(manifestSha256: String): AegisProgramPage? {
+    internal fun take(manifestSha256: String, context: Context): AegisProgramPage? {
         checkMain()
-        return spares.take { it.manifestSha256 == manifestSha256 && it.usable }
+        return spares.take { it.manifestSha256 == manifestSha256 && it.usable && it.canAttach(context) }
     }
 
     /**
@@ -175,7 +198,8 @@ object AegisPrewarm {
                 Looper.myQueue().addIdleHandler {
                     scheduled = false
                     if (target === wanted && poolSize > 0 && spares.none { it.manifestSha256 == wanted.reference.manifestSha256 }) {
-                        runCatching { AegisProgramPage(wanted.context, runtime, wanted.reference.manifestSha256) }.getOrNull()?.let { page ->
+                        runCatching { AegisProgramPage(wanted.context(), runtime, wanted.reference.manifestSha256) }.getOrNull()?.let { page ->
+                            if (!runCatching { page.park() }.isSuccess) { page.destroy(); return@let }
                             spares.addPrepared(page)
                         }
                     }
@@ -189,7 +213,7 @@ object AegisPrewarm {
 }
 
 /**
- * One WebView serving only the verified fixed bootstrap page from a fresh, single-use origin and
+ * One web session serving only the verified fixed bootstrap page from a fresh, single-use origin and
  * nonce. Until a controller adopts it, it keeps at most the bootstrap's ready message; anything
  * else, a navigation away or a renderer crash makes it unusable.
  */
@@ -200,25 +224,62 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private val base = MutableContextWrapper(context)
+    private var base = MutableContextWrapper(context)
+    private val content = if (context.aegisActivity() != null && WebFeature.isFeatureSupported(WebFeature.WEB_CONTENT))
+        WebContent.Builder().build() else null
     // A fresh, single-use origin and nonce for every program the page serves (see [recycle]).
     var nonce: String = ""; private set
     var origin = ""; private set
     private var host: String? = null
     var pageUrl = ""; private set
-    val web: AegisProgramWebView
+    private var web: AegisProgramWebView? = null
+    private var listenerView = WeakReference<WebView>(null)
     private var owner: Owner? = null
     private var early: Pair<String, JavaScriptReplyProxy>? = null
+    private var readyDelivery: Runnable? = null
     private var broken = false
     @Volatile private var destroyed = false
 
     val usable get() = !broken && !destroyed && owner == null
 
+    fun canAttach(context: Context): Boolean = content == null || context.aegisActivity() != null
+
     init {
         renew()
-        web = createWebView()
-        listen()
-        web.loadUrl(pageUrl)
+        try {
+            val initial = if (content != null) content.attach(base, ::AegisProgramWebView) else AegisProgramWebView(base)
+            web = initial
+            configureWebView(initial)
+            listen(initial)
+            initial.loadUrl(pageUrl)
+        } catch (error: Throwable) {
+            destroy()
+            throw error
+        }
+    }
+
+    /** Bind the pooled session to the receiving Activity before inserting its view. */
+    fun attach(context: Context): AegisProgramWebView {
+        check(!destroyed && !broken)
+        if (content == null) base.baseContext = context
+        return web ?: run {
+            // The WebView provider may keep the view used to register a message listener.
+            // Give each attachment its own wrapper; a retired view must not regain an Activity.
+            base = MutableContextWrapper(context)
+            checkNotNull(content).attach(base, ::AegisProgramWebView).also { web = it }
+        }
+    }
+
+    /** Pooled sessions retain no Activity-backed view. Legacy providers keep their old holder. */
+    fun park() {
+        val current = web ?: return
+        cancelReadyDelivery()
+        (current.parent as? android.view.ViewGroup)?.removeView(current)
+        if (content != null) {
+            content.detach()
+            web = null
+        }
+        base.baseContext = base.baseContext.applicationContext
     }
 
     private fun renew() {
@@ -237,6 +298,8 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
      */
     fun recycle(): Boolean {
         if (destroyed || broken) return false
+        val web = web ?: return false
+        cancelReadyDelivery()
         owner = null
         early = null
         base.baseContext = base.baseContext.applicationContext ?: base.baseContext
@@ -256,9 +319,10 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
             WebViewCompat.removeWebMessageListener(web, NATIVE)
             WebViewCompat.removeWebMessageListener(web, REGIONS)
             renew()
-            listen()
+            listen(web)
             web.stopLoading()
             web.loadUrl(pageUrl)
+            park()
         }.isSuccess
         if (!replaced) broken = true
         return replaced
@@ -266,26 +330,44 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
 
     /** Hand the page to a controller; replays the bootstrap's ready message if it already came. */
     fun adopt(context: Context, newOwner: Owner) {
-        base.baseContext = context
+        cancelReadyDelivery()
+        if (content == null) base.baseContext = context
         owner = newOwner
         if (broken) { newOwner.pageFailed(); return }
         val ready = early ?: return
         early = null
         // A spare was loaded while detached, which WebView treats as hidden. Launch on the next
         // frame after the Host attaches it, once the page is visible again.
-        web.postOnAnimation {
+        val delivery = Runnable {
+            readyDelivery = null
             if (!destroyed && owner === newOwner) newOwner.pageMessage(ready.first, ready.second)
         }
+        readyDelivery = delivery
+        checkNotNull(web).postOnAnimation(delivery)
+    }
+
+    private fun cancelReadyDelivery() {
+        // A retired view must not retain the old controller through an undelivered frame callback.
+        readyDelivery?.let { web?.removeCallbacks(it) }
+        readyDelivery = null
     }
 
     fun destroy() {
         if (destroyed) return
+        cancelReadyDelivery()
         destroyed = true
         owner = null
         early = null
-        (web.parent as? android.view.ViewGroup)?.removeView(web)
-        runCatching { web.stopLoading(); web.loadUrl("about:blank") }
-        runCatching { web.destroy() }
+        val current = web
+        val session = content
+        (current?.parent as? android.view.ViewGroup)?.removeView(current)
+        if (session != null) runCatching { session.close() }
+        else {
+            runCatching { current?.stopLoading(); current?.loadUrl("about:blank") }
+            runCatching { current?.destroy() }
+        }
+        web = null
+        base.baseContext = base.baseContext.applicationContext
     }
 
     private fun failed() {
@@ -296,8 +378,7 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun createWebView(): AegisProgramWebView {
-        val web = AegisProgramWebView(base)
+    private fun configureWebView(web: AegisProgramWebView) {
         web.setBackgroundColor(Color.TRANSPARENT)
         web.settings.apply {
             javaScriptEnabled = true
@@ -317,16 +398,17 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
             override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?): Boolean = false
         }
         web.setDownloadListener(DownloadListener { _, _, _, _, _ -> })
-        return web
     }
 
     /** Message listeners that accept only the page's current origin. */
-    private fun listen() {
+    private fun listen(web: AegisProgramWebView) {
+        listenerView = WeakReference(web)
+        val listeningNonce = nonce
         WebViewCompat.addWebMessageListener(web, NATIVE, setOf(origin)) { source, message, sourceOrigin, isMainFrame, proxy ->
-            if (source !== web || !isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != host || sourceOrigin.port != -1) return@addWebMessageListener
+            if (!acceptsSource(source) || listeningNonce != nonce || !isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != host || sourceOrigin.port != -1) return@addWebMessageListener
             val text = message.data ?: return@addWebMessageListener
             main.post {
-                if (destroyed || broken) return@post
+                if (destroyed || broken || listeningNonce != nonce) return@post
                 val current = owner
                 when {
                     current != null -> current.pageMessage(text, proxy)
@@ -337,13 +419,19 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
             }
         }
         WebViewCompat.addWebMessageListener(web, REGIONS, setOf(origin)) { source, message, sourceOrigin, isMainFrame, _ ->
-            if (source !== web || !isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != host || sourceOrigin.port != -1) return@addWebMessageListener
+            if (!acceptsSource(source) || listeningNonce != nonce || !isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != host || sourceOrigin.port != -1) return@addWebMessageListener
             val text = message.data ?: return@addWebMessageListener
             main.post {
-                if (!destroyed && !broken) web.canvasGestureRegions = AegisCanvasGestures.decode(text)
+                if (!destroyed && !broken && listeningNonce == nonce) this.web?.canvasGestureRegions = AegisCanvasGestures.decode(text)
             }
         }
     }
+
+    // WebView 157 keeps the registration view in message callbacks across WebContent.attach,
+    // although WebViewClient callbacks use the current (possibly detached) view. Accept only
+    // those identities; listen() independently checks the registration nonce, origin and frame.
+    private fun acceptsSource(source: WebView): Boolean =
+        source === web || (content != null && (source === listenerView.get() || (web == null && source is DetachedWebContentView)))
 
     private fun client() = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
@@ -382,7 +470,7 @@ internal class AegisProgramPage(context: Context, private val runtime: VerifiedR
  * WebView subclass that yields vertical scroll gestures to its parent list when `autoHeight`
  * sizes the program to its full content (below `maxContentHeightDp`).
  */
-internal class AegisProgramWebView(context: Context) : WebView(context) {
+internal class AegisProgramWebView(context: Context) : WebContentView(context) {
     var canvasGestureRegions: List<RectF> = emptyList()
     private var ownsCanvasGesture = false
 
