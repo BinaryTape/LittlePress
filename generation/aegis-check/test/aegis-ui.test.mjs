@@ -449,3 +449,22 @@ test('plain text mentioning CanvasExport stays on 2.0.0; real CanvasExport or lp
     assert.deepEqual(result.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.1.0' }, exportSource);
   }
 });
+
+test('InstancedMesh3D, procedural scene environments, and emissiveIntensity pin to 2.2.0', async () => {
+  const instanced = await checkUiProgram({
+    source: `function App() {
+      const bars = [[0, 0.5, 0, 0.5, 1, 0.5, 0.1, 0.8, 1], [1, 1, 0, 0.5, 2, 0.5, 1.4, 0.6, 0.2]];
+      return <Scene3D height={260} environment="cyber" bloom={0.6}><InstancedMesh3D geometry="box" args={[1, 1, 1]} instances={bars} metalness={0.7} roughness={0.25} /></Scene3D>;
+    }`,
+  });
+  assert.equal(instanced.status, 'ok', JSON.stringify(instanced.diagnostics));
+  assert.deepEqual(instanced.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.2.0' });
+
+  const envOnly = await checkUiProgram({
+    source: `function App() {
+      return <Scene3D height={240} environment="studio"><Box color="#38bdf8" metalness={0.8} roughness={0.2} emissive="#0ea5e9" emissiveIntensity={1.6} /></Scene3D>;
+    }`,
+  });
+  assert.equal(envOnly.status, 'ok', JSON.stringify(envOnly.diagnostics));
+  assert.deepEqual(envOnly.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.2.0' });
+});

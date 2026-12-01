@@ -5,8 +5,8 @@ import { largeTextEnvironment, trialRun } from "@littlepress/aegis/trial";
 import { compileUiProgram } from "./compile.js";
 import { AEGIS_UI_IMAGE_TARGET, AEGIS_UI_SCENE_TARGET, AEGIS_UI_TARGET, type UiCheckRequest, type UiCheckResult, type UiDiagnostic } from "./types.js";
 
-const SCENE_TAGS = ["lp-points3d", "lp-ocean3d", "lp-flock3d", "lp-shaft3d"];
-const SCENE_SOURCE = /<(Points3D|Ocean3D|Flock3D|Shaft3D)\b|\b(sky|bloom|mirror|pulse|transition|easing)=\{|<Scene3D\b[^>]*\bmirror\b/;
+const SCENE_TAGS = ["lp-points3d", "lp-ocean3d", "lp-flock3d", "lp-shaft3d", "lp-instanced-mesh"];
+const SCENE_SOURCE = /<(Points3D|Ocean3D|Flock3D|Shaft3D|InstancedMesh3D)\b|\b(sky|bloom|mirror|pulse|transition|easing|environment|emissiveIntensity)=\{|<Scene3D\b[^>]*\bmirror\b|\benvironment=["'`]/;
 // The drawn look is drawn by 2.2.0 as well: toon shading, ink lines, brushwork, fog, a neutral
 // tone, a followed node, the point a pointer meets. Missing one would hand the program to a
 // runtime that ignores it. These names also occur outside 3D (`Badge` has a `tone`, any object
