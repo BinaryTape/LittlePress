@@ -10,7 +10,7 @@ const PALETTES = {
   box: ['#9cc2ff', '#ffd27a'], arcade: ['#86b8ff', '#ff2a3f', '#2a5cff', '#1fd16b', '#ff9a1a', '#9b3dff'], bars: ['#ffb45c', '#b8cfff', '#3ce0cc'], scatter: ['#9cc2ff', '#ffd27a', '#ff6b8a'],
 };
 // Additive points pile up into white where they are dense far away; these thin them by distance.
-const DENSITY = { plane: [9, 0.12], arcade: [12, 0.15] };
+const DENSITY = { plane: [9, 0.12], arcade: [12, 0.15], bars: [18, 0.34] };
 
 const vertexShader = `
   attribute vec3 aFrom, aTo; attribute vec4 cFrom, cTo; attribute float aSeed, aDelay, aGroup;
@@ -87,7 +87,7 @@ const vertexShader = `
   }`;
 const fragmentShader = `
   varying vec3 vColor; varying float vAlpha;
-  void main(){ vec2 c = gl_PointCoord - 0.5; float r2 = dot(c, c) * 4.0; if (r2 > 1.0) discard; gl_FragColor = vec4(min(vColor, vec3(16.0)), exp(-r2 * 3.2) * vAlpha); }`;
+  void main(){ vec2 c = gl_PointCoord - 0.5; float r2 = dot(c, c) * 4.0; if (r2 > 1.0) discard; gl_FragColor = vec4(min(vColor, vec3(12.0)), exp(-r2 * 4.0) * vAlpha); }`;
 
 const nums = text => (text ? text.split(' ').map(Number).filter(Number.isFinite) : []);
 function palette(text, layout) {
@@ -234,7 +234,8 @@ function layout(params, P, C, D, G, from) {
         const z = face === 0 ? b.z + hz : face === 1 ? b.z + b.d / 2 - a : face === 2 ? b.z - hz : b.z - b.d / 2 + a;
         setP(i, x, y, z);
         const key = lo * 100003 + face * 10007 + fl * 101 + cl;
-        if (hash(key, 81) < 0.3) setC(i, darkWindow, 1, 1.5); else setC(i, colors[Math.floor(hash(key, 82) * colors.length)], 1.7, 1.5);
+        if (hash(key, 81) < 0.32) setC(i, darkWindow, 1, 1.0);
+        else setC(i, colors[Math.floor(hash(key, 82) * colors.length)], 0.95 + 0.55 * hash(key, 83), 1.05);
         D[i] = clamp(b.delay + (y / Math.max(b.h, 1)) * 0.28 * (1 - b.delay), 0, MAX_DELAY);
         G[i] = b.group;
       }
@@ -328,8 +329,8 @@ export function createPoints(element, shared, budget) {
     U.uGrav.value = target.grav; U.uSpin.value += (target.spin - U.uSpin.value) * Math.min(1, dt * 1.5);
     U.uRayOn.value += (U.uInteractive.value * shared.rayOn - U.uRayOn.value) * Math.min(1, dt * 8);
     // Additive points pile up into white when many share a small canvas: keep the same look at
-    // any size by thinning each point as points per CSS pixel rise (tuned at ~7 px per point).
-    U.uFill.value = clamp(shared.area / (n * 7), 0.3, 1);
+    // any size by thinning each point as points per CSS pixel rise.
+    U.uFill.value = clamp(shared.area / (n * 10), 0.25, 1);
     const changing = U.uProgress.value < 1 || U.uRayOn.value > 0.01 || (U.uInteractive.value > 0 && shared.uBurstT.value < 6) || Math.abs(target.wind - U.uWind.value) > 0.01 || Math.abs(target.spin - U.uSpin.value) > 0.001;
     const moving = U.uMotTo.value.lengthSq() > 0 || U.uMotFrom.value.lengthSq() > 0;
     return changing ? 2 : moving ? 1 : 0;

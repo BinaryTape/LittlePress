@@ -4,12 +4,13 @@
 import {
   AmbientLight, BoxGeometry, BufferGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DataTexture,
   DirectionalLight, DoubleSide, BackSide, Float32BufferAttribute, Fog, GridHelper, Group, HemisphereLight,
-  IcosahedronGeometry, Line, LineBasicMaterial, LineDashedMaterial, LineLoop, Mesh,
+  IcosahedronGeometry, InstancedMesh, Line, LineBasicMaterial, LineDashedMaterial, LineLoop, Matrix4, Mesh,
   MeshBasicMaterial, MeshStandardMaterial, MeshToonMaterial, NearestFilter, OctahedronGeometry, PerspectiveCamera, PlaneGeometry,
-  PointLight, Raycaster, RedFormat, RingGeometry, Scene, SphereGeometry, Spherical, TetrahedronGeometry,
+  PMREMGenerator, PointLight, Quaternion, Raycaster, RedFormat, RingGeometry, Scene, SphereGeometry, Spherical, TetrahedronGeometry,
   TorusGeometry, Vector2, Vector3, WebGLRenderer, Box3, FrontSide, SRGBColorSpace, Plane, NoToneMapping,
   ACESFilmicToneMapping, NeutralToneMapping, BasicShadowMap,
 } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { UI_LIMITS as limits, SCENE_PLACEMENT, SCENE_LIVE, sceneVertices } from './catalog.js';
 import { createPoints } from './scene/points.js';
 import { createOcean } from './scene/ocean.js';
@@ -64,9 +65,14 @@ function shaded(get, common, ctx, base = { metalness: 0.1, roughness: 0.6 }) {
 }
 function lit(get, common, ctx, base) {
   const kind = get('material'), emissive = colour(get('emissive'), '#000000');
-  if (kind === 'basic') return new MeshBasicMaterial(common);
-  if (kind === 'toon') return new MeshToonMaterial({ ...common, emissive, gradientMap: ctx.ramp() });
-  return new MeshStandardMaterial({ ...common, metalness: clamp(number(get('metalness'), base.metalness), 0, 1), roughness: clamp(number(get('roughness'), base.roughness), 0, 1), emissive, flatShading: kind === 'flat' });
+  const emissiveIntensity = clamp(number(get('emissive-intensity'), 1), 0, 10);
+  if (kind === 'basic') {
+    const material = new MeshBasicMaterial({ ...common, toneMapped: emissiveIntensity <= 1.01 });
+    if (emissiveIntensity > 1) material.color.multiplyScalar(emissiveIntensity);
+    return material;
+  }
+  if (kind === 'toon') return new MeshToonMaterial({ ...common, emissive, emissiveIntensity, gradientMap: ctx.ramp() });
+  return new MeshStandardMaterial({ ...common, metalness: clamp(number(get('metalness'), base.metalness), 0, 1), roughness: clamp(number(get('roughness'), base.roughness), 0, 1), emissive, emissiveIntensity, flatShading: kind === 'flat' });
 }
 
 // Brushwork: the colour breaks into flat patches, lighter and warmer here, darker and cooler
@@ -154,6 +160,31 @@ function build(element, ctx) {
     mesh.receiveShadow = true;
     return mesh;
   }
+  if (tag === 'lp-instanced-mesh') {
+    const kind = get('geometry') ?? 'box';
+    const args = numbers(get('args')).slice(0, 8).map(value => (Number.isFinite(value) ? value : undefined));
+    const vals = numbers(get('instances')).filter(Number.isFinite);
+    const total = clamp(Math.floor(vals.length / 9), 0, limits.scene_instances);
+    const geometry = (Object.hasOwn(geometries, kind) ? geometries[kind] : geometries.box)(args);
+    const common = { color: colour(get('color'), '#ffffff'), wireframe: element.hasAttribute('wireframe'), transparent: opacity < 1, opacity, side: element.hasAttribute('double-sided') ? DoubleSide : FrontSide };
+    const inst = new InstancedMesh(geometry, lit(get, common, ctx, { metalness: 0.45, roughness: 0.3 }), Math.max(1, total));
+    inst.count = total;
+    const mat4 = new Matrix4(), pos = new Vector3(), quat = new Quaternion(), scl = new Vector3(), col = new Color();
+    for (let i = 0; i < total; i++) {
+      const o = i * 9;
+      pos.set(vals[o], vals[o + 1], vals[o + 2]);
+      scl.set(vals[o + 3] || 1, vals[o + 4] || 1, vals[o + 5] || 1);
+      mat4.compose(pos, quat, scl);
+      inst.setMatrixAt(i, mat4);
+      col.setRGB(clamp(vals[o + 6], 0, 4), clamp(vals[o + 7], 0, 4), clamp(vals[o + 8], 0, 4));
+      inst.setColorAt(i, col);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    inst.castShadow = opacity >= 1 && !common.wireframe;
+    inst.receiveShadow = true;
+    return inst;
+  }
   if (tag === 'lp-line3d') {
     const values = numbers(get('points')).slice(0, limits.scene_line_points * 3).filter(Number.isFinite);
     const points = values.slice(0, values.length - (values.length % 3));
@@ -211,6 +242,7 @@ const shapeOf = element => {
   if (tag === 'lp-surface3d') return { rows: Number(get('rows')), cols: Number(get('cols')) };
   if (tag === 'lp-line3d') return { points: get('points') ? get('points').split(' ').length : 0, arrow: element.hasAttribute('arrow') };
   if (tag === 'lp-mesh') return { geometry: get('geometry') ?? undefined, args: numbers(get('args')).slice(0, 8) };
+  if (tag === 'lp-instanced-mesh') return { geometry: get('geometry') ?? undefined, args: numbers(get('args')).slice(0, 8), instances: get('instances') ? get('instances').split(' ').length : 0 };
   return {};
 };
 const signature = element => { let text = ''; for (const attribute of element.attributes) if (!BUILD_ATTRIBUTES.has(attribute.name) || element.localName === 'lp-light' && attribute.name !== 'position') text += `${attribute.name}=${attribute.value};`; return text; };
@@ -261,6 +293,22 @@ function mount(element, options = {}) {
   let lastDrawn = 0, post = null, cinematic = false, pulse, kick = 0, follow = null, cameraTween = null, cameraPlaced = false, baseFov = 50;
   const lastCamera = new Vector3(), focus = new Vector3(), shake = new Vector3();
   let caster = null; // the directional light that casts the scene's shadows, when it asks for them
+  // Procedural PMREM environment reflections (`environment`: 'studio' | 'cyber'): zero external textures.
+  let pmrem = null, envRT = null, envMode = 'none';
+  const applyEnvironment = nextMode => {
+    const mode = nextMode === 'studio' || nextMode === 'cyber' ? nextMode : 'none';
+    if (mode === envMode) return;
+    envMode = mode;
+    if (envRT) { envRT.dispose(); envRT = null; }
+    scene.environment = null;
+    if (mode === 'none') return;
+    if (!pmrem) pmrem = new PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    envRT = pmrem.fromScene(room, 0.04);
+    room.dispose();
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = mode === 'cyber' ? 0.55 : 0.85;
+  };
   const entries = new Map(), labels = new Map();
   const target = new Vector3(), spherical = new Spherical(), offset = new Vector3();
   let width = 0, height = 0, dirty = true, frame = null, paused = false, disposed = false, lost = false;
@@ -384,6 +432,7 @@ function mount(element, options = {}) {
     autoRotate = number(element.getAttribute('auto-rotate'), 0);
     const background = element.getAttribute('background');
     scene.background = background ? colour(background, '#000000') : null;
+    applyEnvironment(element.getAttribute('environment'));
     // Haze: the fixed materials of meshes, lines and surfaces fade to one colour with distance.
     const fogFar = number(element.getAttribute('fog-far'), 0);
     if (fogFar > 0) {
@@ -667,6 +716,7 @@ function mount(element, options = {}) {
         // many scenes stays within a phone's budget; resuming rebuilds them.
         if (frame !== null) { cancelAnimationFrame(frame); frame = null; }
         post?.dispose(); post = null;
+        if (envRT) { envRT.dispose(); envRT = null; scene.environment = null; envMode = 'none'; }
         renderer.setSize(1, 1, false);
         width = 0;
       } else { last = performance.now(); dirty = true; sync(); }
@@ -678,6 +728,8 @@ function mount(element, options = {}) {
       observer.disconnect();
       for (const entry of entries.values()) release(entry.object);
       entries.clear();
+      if (envRT) { envRT.dispose(); envRT = null; }
+      if (pmrem) { pmrem.dispose(); pmrem = null; }
       rampTexture?.dispose();
       post?.dispose();
       sky.mesh.geometry.dispose();
