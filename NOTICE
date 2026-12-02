@@ -43,21 +43,27 @@ RaTeX (ratex-wasm 0.1.16): MIT License, Copyright (c) erweixin
   assets/typeset/typeset.mjs. Licence texts: the LICENSE file of each
   installed package.
 
-LP-MDX answer compiler dependencies (generation/answer): MIT and BSD licenses
-  markdown-it 14.1.0: MIT License, Copyright (c) 2014 Vitaly Puzrin, Alex Kocharin.
-  markdown-it-dollarmath 0.5.0: MIT License, Copyright (c) 2021 Chris Sewell.
-  highlight.js 11.12.0: BSD 3-Clause License, Copyright (c) 2006 Ivan Sagalaev.
-  entities 4.5.0: BSD 2-Clause License, Copyright (c) Felix Boehm.
-  ajv 8.17.1 (the runtime helpers behind the generated catalog validator):
-  MIT License, Copyright (c) 2015-2021 Evgeny Poberezkin.
-  generation/answer/patches/ holds local patches to markdown-it and
-  markdown-it-dollarmath, applied at install time; the patched copies keep
-  their licences. Not stored in this repository except the patches.
+LP-MDX answer compiler dependencies (generation/answer-core and generation/answer): MIT, Apache-2.0, and BSD licenses
+  The deterministic LP-MDX and Markdown compiler core (generation/answer-core/) is
+  written in Rust and compiled into a Python extension (PyO3) and a WebAssembly module
+  (wasm-bindgen) consumed by generation/answer/. Direct Rust crate dependencies (pinned
+  in generation/answer-core/Cargo.lock, not stored as source in this repository):
+    markdown-it 0.6.1 (MIT), serde / serde_json 1.x (MIT OR Apache-2.0),
+    roxmltree 0.21.x (MIT OR Apache-2.0), regex 1.x (MIT OR Apache-2.0),
+    indexmap 2.x (MIT OR Apache-2.0), sha2 0.10.x (MIT OR Apache-2.0),
+    html-escape 0.2.x (MIT), unicode-general-category 1.x (Apache-2.0),
+    url 2.x (MIT OR Apache-2.0), pyo3 0.25.x (MIT OR Apache-2.0),
+    wasm-bindgen 0.2.130 (MIT OR Apache-2.0).
+  TypeScript host-adapter dependencies (generation/answer/):
+    highlight.js 11.12.0: BSD 3-Clause License, Copyright (c) 2006 Ivan Sagalaev.
+    ajv 8.17.1 (the runtime helpers behind the generated catalog validator):
+    MIT License, Copyright (c) 2015-2021 Evgeny Poberezkin.
   The DeepSeek Harness plugin bundle (integrations/typescript/plugins/dsh)
-  includes these packages in dist/tool.js, and RaTeX, its KaTeX fonts (the
-  `KaTeX_*.ttf` files) and opentype.js listed above in assets/typeset/.
-  The standalone plugin build ships LICENSE, NOTICE, and the bundled
-  dependency licence texts under licenses/.
+  includes the TypeScript adapter in dist/tool.js, copies the compiled answer-core
+  WebAssembly binary into assets/answer-core/littlepress_answer_wasm_bg.wasm, and
+  ships RaTeX, its KaTeX fonts (the `KaTeX_*.ttf` files) and opentype.js listed above
+  in assets/typeset/. The standalone plugin build ships LICENSE, NOTICE, and the
+  bundled dependency licence texts under licenses/.
 
 Aegis checker in the DeepSeek Harness plugin (assets/aegis-check/): MIT License
   oxc-parser and oxc-transform 0.154.0 (via @oxc-parser/binding-wasm32-wasip1 and
