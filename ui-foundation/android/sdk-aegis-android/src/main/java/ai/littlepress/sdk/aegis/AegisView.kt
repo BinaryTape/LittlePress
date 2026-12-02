@@ -658,17 +658,12 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
             return
         }
         // A prepared spare already loaded the same verified bootstrap; otherwise start one now.
-        val spare = AegisPrewarm.take(preparation.artifact.runtime.manifestSha256, holder.context)
+        val spare = AegisPrewarm.take(preparation.artifact.runtime.manifestSha256)
         adoptedSpare = spare != null
-        val page = runCatching {
-            spare ?: AegisProgramPage(holder.context, runtime, preparation.artifact.runtime.manifestSha256)
-        }.getOrElse { fail(preparation.artifact.fallback.text, AegisPageMessages.PAGE_FAILED); return }
+        val page = spare
+            ?: AegisProgramPage(holder.context, runtime, preparation.artifact.runtime.manifestSha256)
         nonce = page.nonce
-        val web = runCatching { page.attach(holder.context) }.getOrElse {
-            page.destroy()
-            fail(preparation.artifact.fallback.text, AegisPageMessages.PAGE_FAILED)
-            return
-        }
+        val web = page.web
         web.internalScrollEnabled = !(runtime.ui && options.autoHeight)
         web.settings.textZoom = textZoom
         // The appearance's background from the start, so the area does not flash before the first frame.

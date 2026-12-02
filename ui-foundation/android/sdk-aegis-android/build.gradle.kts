@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "ai.littlepress.sdk.aegis"
-    compileSdk = 37
+    compileSdk = 36
     defaultConfig { minSdk = 29 }
     buildFeatures { compose = true }
     compileOptions {
@@ -21,7 +21,6 @@ dependencies {
     api(project(":sdk-runtime"))
     implementation(libs.cmpUi)
     implementation("androidx.webkit:webkit:1.15.0")
-    implementation(libs.androidxWeb)
     testImplementation(libs.junit4)
 }
 

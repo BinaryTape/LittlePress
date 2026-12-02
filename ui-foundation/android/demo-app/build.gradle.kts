@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "ai.littlepress.demo"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "ai.littlepress.demo"
@@ -60,7 +60,6 @@ dependencies {
     androidTestImplementation(libs.androidxRecyclerView)
     androidTestImplementation(libs.androidxTestRunner)
     androidTestImplementation(libs.androidxTestExtJunit)
-    androidTestImplementation(libs.androidxWeb)
     androidTestImplementation(platform(libs.composeBom))
     androidTestImplementation(libs.composeUiTestJunit4)
     debugImplementation(libs.composeUiTestManifest)

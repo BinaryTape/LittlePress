@@ -8,12 +8,6 @@ logos (section 6).
 This product includes the third-party material listed below. Each item keeps
 its own licence; the licence texts are kept next to the material as noted.
 
-AndroidX Web (androidx.web:web:1.0.0-alpha01): Apache License, Version 2.0
-  Copyright 2026 The Android Open Source Project.
-  The Android Aegis host uses WebContent sessions with a platform WebView fallback.
-  Retrieved from Google Maven; not vendored in this repository.
-  Source and licence: https://android.googlesource.com/platform/frameworks/support/+/androidx-main/web/
-
 Fonts: SIL Open Font License, Version 1.1
   atlas/catalog/assets/fonts/*.woff2 are Latin subsets of:
     Google Sans 13.002: Copyright 2025 The Google Sans Project Authors

@@ -195,14 +195,13 @@ internal fun readPackaged(context: Context, path: String, maximum: Int, cancella
  * conversation opens. Every packaged example uses this one installed runtime.
  */
 internal fun prepareDemoPrograms(context: Context) {
-    val assetsContext = context.applicationContext
-    val manifest = readPackaged(assetsContext, "manifest.json", AegisRuntimeLimits.manifestBytes)
+    val manifest = readPackaged(context, "manifest.json", AegisRuntimeLimits.manifestBytes)
     val runtime = AegisRuntimeDecoder.decodeManifest(manifest)
     AegisPrewarm.prepare(context, AegisRuntimeReference(runtime.runtimeId, runtime.runtimeVersion, hash(manifest)),
         AegisRuntimeReader { key, maximum, cancellation ->
             CompletableFuture.supplyAsync {
                 require(key in setOf("manifest.json", "bootstrap.html", "bootstrap.js", "display.js", "worker.js"))
-                readPackaged(assetsContext, key, maximum, cancellation)
+                readPackaged(context, key, maximum, cancellation)
             }
         })
 }
