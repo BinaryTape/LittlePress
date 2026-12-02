@@ -23,13 +23,18 @@ Widget 负责将 Agent 调用工具得到的结构化结果，直接压制成对
       {
         "name": "ticket.escalate",
         "label": "升级工单",
+        "risk": "medium",
+        "loading_behavior": "surface",
+        "invokes_model": false,
         "payload_schema": {
           "type": "object",
           "additionalProperties": false,
           "properties": { "ticket_id": { "type": "string" } },
           "required": ["ticket_id"]
         },
-        "payload_bindings": { "ticket_id": "/ticket/id" }
+        "payload_bindings": {
+          "ticket_id": { "source": "data", "path": "/ticket/id" }
+        }
       }
     ],
     "required": ["ticket.escalate"]

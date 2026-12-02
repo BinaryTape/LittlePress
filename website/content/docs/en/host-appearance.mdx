@@ -16,9 +16,11 @@ Visual appearance and accessibility preferences belong entirely to your Host app
 Wrap your app or chat thread with `<LittlePressAppearance>` from `@littlepress/web/react`, or pass `pack` and `mode` directly to `<A2uiSurface>`:
 
 ```tsx
+import { themePresets } from "@littlepress/web";
 import { A2uiSurface, LittlePressAppearance } from "@littlepress/web/react";
 
-<LittlePressAppearance theme="neutral" mode="light" textScale={1} reducedMotion="system">
+// Omit `reducedMotion` to follow the OS preference, or pass `reducedMotion={true}` to turn motion off.
+<LittlePressAppearance theme={themePresets.neutral} colorMode="light" textScale={1}>
   <A2uiSurface state={surface} layout="flow" actionHandler={actionHandler} />
 </LittlePressAppearance>;
 ```

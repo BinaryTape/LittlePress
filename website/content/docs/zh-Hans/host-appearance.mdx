@@ -16,9 +16,11 @@ description: "在宿主应用中统一控制主题风格、明暗模式、字号
 使用 `@littlepress/web/react` 提供的 `<LittlePressAppearance>` 包裹聊天区，或在 `<A2uiSurface>` 上直接传入 `pack` 与 `mode`：
 
 ```tsx
+import { themePresets } from "@littlepress/web";
 import { A2uiSurface, LittlePressAppearance } from "@littlepress/web/react";
 
-<LittlePressAppearance theme="neutral" mode="light" textScale={1} reducedMotion="system">
+// 省略 `reducedMotion` 即跟随系统偏好；需要强制关闭动效时传 `reducedMotion={true}`。
+<LittlePressAppearance theme={themePresets.neutral} colorMode="light" textScale={1}>
   <A2uiSurface state={surface} layout="flow" actionHandler={actionHandler} />
 </LittlePressAppearance>;
 ```

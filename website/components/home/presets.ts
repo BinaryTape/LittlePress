@@ -120,9 +120,9 @@ function buildItem(id: PresetId): PresetShowcaseItem {
 
 export const HERO_PRESET_IDS: readonly PresetId[] = [
   "vendor-fit-profile",
-  "interactive-quote",
   "workshop-registration",
   "metered-cost-rings",
+  "interactive-quote",
 ];
 
 export const GALLERY_PRESET_IDS: readonly PresetId[] = [

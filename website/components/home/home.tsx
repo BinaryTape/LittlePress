@@ -15,9 +15,7 @@ const GITHUB_URL = "https://github.com/BinaryTape/LittlePress";
 
 export function Home({ lang }: { lang: string }) {
   const { language, copy } = homeCopy(lang);
-  const [heroId, setHeroId] = useState<PresetId>(
-    language === "zh" ? "interactive-quote" : HERO_PRESET_IDS[0]!,
-  );
+  const [heroId, setHeroId] = useState<PresetId>(HERO_PRESET_IDS[0]!);
   const [burstKey, setBurstKey] = useState(0);
   const [pressKey, setPressKey] = useState(0);
   const [pressing, setPressing] = useState(false);
