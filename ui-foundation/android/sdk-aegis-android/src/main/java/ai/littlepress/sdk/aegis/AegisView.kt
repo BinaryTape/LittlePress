@@ -267,10 +267,20 @@ class AegisView internal constructor(context: Context, options: AegisViewOptions
      */
     private fun startIfShown() {
         if (!controller.startPending || controller.isDisposed) { stopWatchingStart(); return }
-        val shown = placed && isShown && getGlobalVisibleRect(visibleRect)
-        if (!aegisShouldStart(isAttachedToWindow, width, height, shown)) return
+        val shown = placed && isShown && withinWindow()
+        if (!aegisShouldStart(isAttachedToWindow, width, shown)) return
         stopWatchingStart()
         controller.startShown()
+    }
+
+    /**
+     * Whether some of this view is within its window's visible area. A view laid out without a
+     * height (a Host that keeps the area closed until `ready`) counts when its top edge is.
+     */
+    private fun withinWindow(): Boolean {
+        if (height > 0) return getGlobalVisibleRect(visibleRect)
+        visibleRect.set(0, 0, width, 1)
+        return (parent as? ViewGroup)?.getChildVisibleRect(this, visibleRect, null) == true
     }
 
     private fun watchStart() {
@@ -372,11 +382,20 @@ internal fun aegisOffscreenRuntime(runtimeId: String?) =
 internal const val AEGIS_2D_RUNTIME_ID = "aegis-quickjs-2d"
 
 /**
- * Whether a waiting program may start: its view is attached, laid out at a size, and [shown]
- * (placed by its container, [View.isShown], and within its window's visible area).
+ * Whether a waiting program may start: its view is attached, laid out at a width, and [shown]
+ * (placed by its container, [View.isShown], and within its window's visible area; a view laid
+ * out without a height counts when its top edge is). Its height is not required: a Host may keep
+ * the area closed until `ready`.
  */
-internal fun aegisShouldStart(attached: Boolean, width: Int, height: Int, shown: Boolean) =
-    attached && width > 0 && height > 0 && shown
+internal fun aegisShouldStart(attached: Boolean, width: Int, shown: Boolean) = attached && width > 0 && shown
+
+/**
+ * Whether a program off the screen is one [AegisOffscreen] keeps and releases: of either runtime,
+ * and running ([holdsView]) or still [starting]. One that is [disposed], already [released], or
+ * [waiting] to be shown holds no WebView, as a failed one or a fallback does not, and is not.
+ */
+internal fun aegisReleasable(runtimeId: String?, disposed: Boolean, released: Boolean, waiting: Boolean, holdsView: Boolean, starting: Boolean) =
+    !disposed && !released && !waiting && aegisOffscreenRuntime(runtimeId) && (holdsView || starting)
 private const val FIRST_HEIGHT_WAIT_MS = 250L
 
 class AegisController internal constructor(private val holder: FrameLayout, private val options: AegisViewOptions, startHeight: Int = 0) {
@@ -471,7 +490,18 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
      * Starts the program over, now: also one whose view has not been shown yet. A program released
      * off the screen starts when its view comes back instead.
      */
-    fun retry(): CompletionStage<Unit> = start(announce = true)
+    fun retry(): CompletionStage<Unit> = launch(announce = true)
+
+    /**
+     * Starts a program that waits for its view to be shown, now: for a Host that loads a program
+     * out of sight (a background tab, a pager page), as `start()` does on iOS. One that has
+     * started goes on as it is; [retry] starts it over.
+     */
+    fun start(): CompletionStage<Unit> {
+        checkMain()
+        if (!startPending) return retryFuture ?: CompletableFuture.completedFuture(Unit)
+        return launch(announce = true)
+    }
 
     /** The view was made: hold its place and report `loading`; the program starts once it is shown. */
     internal fun awaitShown() {
@@ -487,17 +517,18 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
     internal fun startShown() {
         checkMain()
         if (!startPending || disposed) return
-        start(announce = !announced)
+        launch(announce = true)
     }
 
-    // `loading` was already reported for the start that waits.
+    /** Whether `loading` was already reported for the start that waits, so it is not reported twice. */
     private var announced = false
 
-    private fun start(announce: Boolean): CompletionStage<Unit> {
+    private fun launch(announce: Boolean): CompletionStage<Unit> {
         checkMain()
         if (disposed) return CompletableFuture.failedFuture(IllegalStateException("disposed"))
         // Released off the screen: it starts when it comes back, so it stays within AegisOffscreen's count.
         if (released && !onScreen) return CompletableFuture.completedFuture(Unit)
+        val alreadyAnnounced = announced
         startPending = false
         announced = false
         retryFuture?.takeIf { !it.isDone }?.let { return it }
@@ -508,7 +539,7 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
         val run = ++epoch
         cancellation = AegisCancellation()
         showStarting()
-        if (announce) notifyStatus("loading")
+        if (announce && !alreadyAnnounced) notifyStatus("loading")
         // Every registration states its consequence before anything is read or shown.
         if (!registrationsValid(options.actions)) {
             fail("Program unavailable.", "invalid_registration")
@@ -585,6 +616,9 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
     }
 
     private fun leaveScreen() {
+        // A program waiting to be shown holds no WebView: there is nothing to pause, keep or
+        // release. It keeps its place and starts once its view is shown again.
+        if (startPending) return
         // A program that has not drawn yet keeps starting: [AegisOffscreen] releases it at once,
         // or it comes back first and goes on. Pausing it here would leave it paused in the middle
         // of its start, before "resume" can reach it, and it would never draw.
@@ -615,8 +649,8 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
      * still starting. A failed one, a fallback, or one waiting to be shown holds no WebView and
      * stays as it is.
      */
-    private fun releasable() = !disposed && !released && aegisOffscreenRuntime(artifactRuntimeId) &&
-        (view != null || retryFuture?.isDone == false)
+    private fun releasable() = aegisReleasable(artifactRuntimeId, disposed = disposed, released = released,
+        waiting = startPending, holdsView = view != null, starting = retryFuture?.isDone == false)
 
     internal fun activityGone() = activity?.let { it.isDestroyed || it.isFinishing } == true
 
@@ -673,7 +707,8 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
      */
     internal fun stopOffscreen() {
         checkMain()
-        if (disposed || onScreen || released) return
+        // A program waiting to be shown holds nothing to stop; released means one that had started.
+        if (disposed || onScreen || released || startPending) return
         releasedHeight = holder.height.takeIf { it > 0 } ?: releasedHeight
         released = true
         snapshot = null

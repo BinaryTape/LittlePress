@@ -29,11 +29,29 @@ class AegisOffscreenRuntimeTest {
     }
 
     @Test fun aProgramStartsOnlyOnceItsViewIsPlacedAndShown() {
-        assertTrue(aegisShouldStart(attached = true, width = 320, height = 240, shown = true))
+        assertTrue(aegisShouldStart(attached = true, width = 320, shown = true))
         // Measured ahead by a lazy list but not attached, not laid out, or scrolled out of the window.
-        assertFalse(aegisShouldStart(attached = false, width = 320, height = 240, shown = true))
-        assertFalse(aegisShouldStart(attached = true, width = 0, height = 240, shown = true))
-        assertFalse(aegisShouldStart(attached = true, width = 320, height = 0, shown = true))
-        assertFalse(aegisShouldStart(attached = true, width = 320, height = 240, shown = false))
+        assertFalse(aegisShouldStart(attached = false, width = 320, shown = true))
+        assertFalse(aegisShouldStart(attached = true, width = 0, shown = true))
+        assertFalse(aegisShouldStart(attached = true, width = 320, shown = false))
+    }
+
+    /** Off the screen, a 2D program is kept and released on the same terms as a UI one. */
+    @Test fun a2dProgramOffTheScreenIsReleasableOnTheSameTermsAsAUiProgram() {
+        for (runtime in listOf("aegis-quickjs-2d", AegisUiRuntimeDecoder.runtimeId)) {
+            assertTrue(runtime, aegisReleasable(runtime, disposed = false, released = false, waiting = false, holdsView = true, starting = false))
+            assertTrue("$runtime still starting", aegisReleasable(runtime, disposed = false, released = false, waiting = false, holdsView = false, starting = true))
+            // Disposed, already released, or failed (no view and not starting): nothing to release.
+            assertFalse(aegisReleasable(runtime, disposed = true, released = false, waiting = false, holdsView = true, starting = false))
+            assertFalse(aegisReleasable(runtime, disposed = false, released = true, waiting = false, holdsView = true, starting = false))
+            assertFalse(aegisReleasable(runtime, disposed = false, released = false, waiting = false, holdsView = false, starting = false))
+        }
+        assertFalse(aegisReleasable("aegis-quickjs-3d", disposed = false, released = false, waiting = false, holdsView = true, starting = false))
+    }
+
+    /** A program waiting to be shown holds no WebView: a list that drops it is not a release. */
+    @Test fun aProgramWaitingToBeShownIsNotReleasedWhenItsViewLeaves() {
+        assertFalse(aegisReleasable("aegis-quickjs-2d", disposed = false, released = false, waiting = true, holdsView = false, starting = false))
+        assertFalse(aegisReleasable(AegisUiRuntimeDecoder.runtimeId, disposed = false, released = false, waiting = true, holdsView = false, starting = false))
     }
 }

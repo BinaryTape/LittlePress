@@ -260,6 +260,29 @@ class AegisUiLifecycleTest {
         assertTrue("starts once shown: ${history("unshown")}", waitStatus("unshown", "ready", 30_000))
     }
 
+    @Test fun aViewAListDropsBeforeItIsShownKeepsItsPlaceAndStartsOnceShown() {
+        // A lazy list builds an item ahead, lets it go before it is shown, then shows it. The
+        // program never started, so there is nothing to stop or release: the view keeps its
+        // "Loading" placeholder and its height, and starts once it is placed and shown.
+        val activity = activity()
+        val store = AegisViewStore()
+        lateinit var holder: LateHolder
+        val view = main {
+            holder = LateHolder(activity)
+            activity.addContentView(holder, ViewGroup.LayoutParams(-1, -2))
+            store.view("dropped", activity, packaged(activity, "bounce", "dropped")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)) }
+        }
+        SystemClock.sleep(1500)
+        main { holder.removeView(view) }
+        SystemClock.sleep(1500)
+        assertEquals("not suspended or released while waiting: ${history("dropped")}", listOf("loading"), history("dropped"))
+        assertTrue("the placeholder is kept", main { view.childCount } > 0)
+        assertTrue("the place is held", main { view.measuredHeight } > 0)
+        main { holder.addView(view, FrameLayout.LayoutParams(-1, -2)); holder.place() }
+        assertTrue("starts once shown: ${history("dropped")}", waitStatus("dropped", "ready", 30_000))
+        main { store.clear() }
+    }
+
     @Test fun aProgramStartedBeforeItsViewIsLaidOutIsReadyWhenItIs() {
         val activity = activity()
         lateinit var holder: LateHolder
