@@ -227,7 +227,7 @@ function App() {
 | `Ocean3D` | `wind` (0–60), `color` (the deep water), `opacity` (lower it to see `mirror` reflections). It lies at y = 0 and reflects the `sky` |
 | `Flock3D` | `count` (up to 4096 for all flocks), `colors`, `state` (`shards`: glass pieces hanging at `from`; `fly`: birds circling `center` within `spread`; `dive`: down to `diveTo`), `birdSize`, `glow`, `name` |
 | `Shaft3D` | `from`, `to`, `radius` (one number, or `[top, bottom]`), `color`, `intensity`: a beam of light |
-| Any 3D component | `transition` (seconds) and `easing` (`linear`, `ease`, `ease-in`, `ease-out`, `spring`): a new `position`, `rotation` or `scale` animates there; `Mesh` / `Surface3D` also accept `emissiveIntensity` (0–10) for selective bloom highlights |
+| Any 3D component | `transition` (seconds) and `easing` (`linear`, `ease`, `ease-in`, `ease-out`, `spring`): a new `position`, `rotation` or `scale` animates there; `Mesh` and `InstancedMesh3D` also accept `emissiveIntensity` (0–10, with an `emissive` colour) for selective bloom highlights |
 
 - A spectacular scene has a `sky` with a bright `horizon`, `bloom` near 1, one big `Points3D` or `Flock3D` as its subject, `Ocean3D` or `mirror` for depth, and `pulse` plus a `camera` change with `transition` on every user action.
 - Light the scene for its story: `sun` only for a sunset or daylight (it puts a bright disc in the sky at `sunDirection`); space and night scenes use `sun: 0` with `stars`.

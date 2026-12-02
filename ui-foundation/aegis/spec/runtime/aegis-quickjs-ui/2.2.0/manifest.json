@@ -8,33 +8,33 @@
       "asset_key": "bootstrap.html",
       "media_type": "text/html",
       "size_bytes": 637,
-      "sha256": "c358553d55a69111f9cfc8622c8ea206edff91c48398b81b9c1d97e00395b7ce"
+      "sha256": "ff638eb2a2d677b1dc182ec130c819246b695319223fe0bc62828a7f32d8dfd6"
     },
     "bootstrap_script": {
       "asset_key": "bootstrap.js",
       "media_type": "text/javascript",
       "size_bytes": 364118,
-      "sha256": "83e57668cfa9ee8fab823ec20c3e2450310eae5669597b4c19d4f7f12c05c8c4"
+      "sha256": "0f1f4ff6978e287dd3adb2f1fdb2891a07e37b1c88487ff0b5809cb632d7ace8"
     },
     "display_script": {
       "asset_key": "display.js",
       "media_type": "text/javascript",
-      "size_bytes": 59265,
-      "sha256": "78ccdaf8edc8f1595d929238a29471338d509d5add19a28baa7a01ac5bba5bd9"
+      "size_bytes": 59240,
+      "sha256": "cae8542fe6d307c8577024adb1a325d3b6bd8690890d666bb1aa988362a07b44"
     },
     "worker_script": {
       "asset_key": "worker.js",
       "media_type": "text/javascript",
-      "size_bytes": 1157117,
-      "sha256": "5c0142af32fb6f69a6a5e31e028a5430b63afba62d0841f957a4892d7757714e"
+      "size_bytes": 1157067,
+      "sha256": "9c73d62a995a5bac240ca1b027c4d1b9fe5ce6d3ff29c6c1c6685160e7b9d78e"
     }
   },
   "modules": [
     {
       "asset_key": "scene3d.js",
       "media_type": "text/javascript",
-      "size_bytes": 653977,
-      "sha256": "fd048c081ebfdc150dd9c299ed2bee1e39a35c2bf9aadbb144ec4f39a3c09967"
+      "size_bytes": 653952,
+      "sha256": "3fbed3c44a012c9eb697607a50b706506a3dad731e3d24d897ed5c66d47b4aa3"
     }
   ],
   "image_limits": {

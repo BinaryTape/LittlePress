@@ -150,7 +150,7 @@ export const SCENE_NODES = Object.freeze({
   'lp-light': { kind: ['ambient', 'directional', 'point', 'hemisphere'], color: 'color', 'ground-color': 'color', intensity: 'n', position: 'v3' },
   'lp-line3d': { ...SCENE_NODE, points: 'nums', color: 'color', opacity: 'n', dashed: 'bool', closed: 'bool', arrow: 'bool' },
   'lp-label3d': { ...SCENE_NODE, text: 'text', color: 'color', size: 'n', background: 'color' },
-  'lp-surface3d': { ...SCENE_NODE, rows: 'n', cols: 'n', values: 'nums', 'x-range': 'v2', 'z-range': 'v2', 'color-low': 'color', 'color-high': 'color', wireframe: 'bool', opacity: 'n', material: ['standard', 'basic', 'flat', 'toon'], 'emissive-intensity': 'n', brush: 'n', 'brush-size': 'n' },
+  'lp-surface3d': { ...SCENE_NODE, rows: 'n', cols: 'n', values: 'nums', 'x-range': 'v2', 'z-range': 'v2', 'color-low': 'color', 'color-high': 'color', wireframe: 'bool', opacity: 'n', material: ['standard', 'basic', 'flat', 'toon'], brush: 'n', 'brush-size': 'n' },
   // 2.2.0: a field of points that morphs on the GPU whenever its layout or values change.
   'lp-points3d': {
     ...SCENE_NODE, count: 'n', layout: ['point', 'plane', 'sphere', 'spiral', 'box', 'arcade', 'bars', 'scatter'], extent: 'v3', rows: 'n', cols: 'n',
