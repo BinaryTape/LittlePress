@@ -19,6 +19,7 @@ import { applyLocalOverrides, draftsAfterLocalWrite, overridesAfterEdit } from "
 import { isChineseLanguage, surfaceLanguage } from "../controls/fieldMessages.ts";
 import { formatAspectRatio, type PageFormatSpec } from "../page/pageFormat.ts";
 import { foundationRendererRegistry, RenderComponent } from "./registry.tsx";
+import { withHostComponents, type HostComponentRenderers } from "./hostComponents.ts";
 import { locateComponentIn, surfaceAnchorPrefix, type A2uiSurfaceHandle } from "../report/locate.ts";
 import { createSurfaceMotion } from "./surfaceMotion.ts";
 import { actionRevisionOf, createActionSession, surfaceIsStreaming, type A2uiActionHandler } from "../controls/actionDispatch.ts";
@@ -71,6 +72,11 @@ export type A2uiSurfaceProps = {
   valueFunctions?: Readonly<Record<string, ValueFunction>>;
   /** Optional component extension. Foundation remains the default registry. */
   registry?: RendererRegistry;
+  /**
+   * Native renderers for the Host's declared `host:<org>.<name>` components. A node without
+   * one draws its compiled `fallback` text. Names outside the `host:` namespace throw.
+   */
+  hostComponents?: HostComponentRenderers;
   /** Optional Host renderer for inline `LPAegisBlock_Default` blocks (keeps Aegis optional). */
   renderAegisBlock?: AegisBlockRenderer;
   /**
@@ -192,6 +198,7 @@ export const A2uiSurface = forwardRef<A2uiSurfaceHandle, A2uiSurfaceProps>(funct
   onInputChange,
   valueFunctions,
   registry,
+  hostComponents,
   renderAegisBlock,
   saveFile,
   images,
@@ -513,7 +520,7 @@ export const A2uiSurface = forwardRef<A2uiSurfaceHandle, A2uiSurfaceProps>(funct
 
   const context: RenderContext = {
     state,
-    registry: registry ?? foundationRendererRegistry,
+    registry: withHostComponents(registry ?? foundationRendererRegistry, hostComponents),
     componentMetadata,
     binding,
     valueFunctions,
