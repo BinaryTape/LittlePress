@@ -34,7 +34,7 @@ export interface UiCheckResult {
    * error, also with large text. `invalid`: at least one error diagnostic. `incomplete`: the compiler or the trial failed to run, so there is no conclusion.
    */
   status: "ok" | "invalid" | "incomplete";
-  target: { runtimeId: "aegis-quickjs-ui"; runtimeVersion: "2.0.0" | "2.1.0" };
+  target: { runtimeId: "aegis-quickjs-ui"; runtimeVersion: "2.0.0" | "2.1.0" | "2.2.0" };
   diagnostics: UiDiagnostic[];
   /**
    * The script to deliver as the artifact source. Present only when `status` is `ok`: a program
@@ -66,3 +66,5 @@ export interface UiCheckResult {
 
 export const AEGIS_UI_TARGET = Object.freeze({ runtimeId: "aegis-quickjs-ui", runtimeVersion: "2.0.0" } as const);
 export const AEGIS_UI_IMAGE_TARGET = Object.freeze({ runtimeId: "aegis-quickjs-ui", runtimeVersion: "2.1.0" } as const);
+/** Programs that use the cinematic 3D scene (points, ocean, flock, shafts, sky, bloom, transitions) need 2.2.0, which also keeps the 2.1.0 image contract. */
+export const AEGIS_UI_SCENE_TARGET = Object.freeze({ runtimeId: "aegis-quickjs-ui", runtimeVersion: "2.2.0" } as const);

@@ -1,5 +1,8 @@
 package ai.littlepress.demo.live
 
+import kotlinx.serialization.json.jsonObject
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.runBlocking
 import ai.littlepress.sdk.aegis.AegisStateSnapshot
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -310,5 +313,120 @@ class AegisLiveLogicTest {
         assertTrue(banner!!.bad)
         assertFalse("runtime_digest_mismatch" in banner.text)
         assertEquals(listOf("program job-1: failed:runtime_digest_mismatch"), logged)
+    }
+
+    @Test
+    fun aValueSetInWordsReachesOnlyTheProgramOnScreen() = runBlocking {
+        val service = LiveClientTest.Server(200, """{"program": "x", "sha256": ""}""")
+        val applied = mutableMapOf<String, kotlinx.serialization.json.JsonElement>()
+        val surface = object : LiveProgramSurface {
+            override var jobId: String? = null
+            override fun show(artifact: LiveArtifact) { jobId = artifact.jobId }
+            override fun setInput(name: String, value: kotlinx.serialization.json.JsonElement): Boolean { applied[name] = value; return true }
+            override fun clear() { jobId = null }
+        }
+        val controller = AegisLiveController(
+            initialOrigin = service.origin,
+            isChinese = { false },
+            voiceFactories = emptyMap(),
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+        )
+        try {
+            controller.attachSurface(surface)
+            fun set(job: String, value: Double) = controller.handleServerEvent(kotlinx.serialization.json.Json.parseToJsonElement(
+                """{"type": "set", "job_id": "$job", "name": "length_m", "value": $value}""",
+            ).jsonObject)
+            controller.handleServerEvent(kotlinx.serialization.json.Json.parseToJsonElement(
+                """{"type": "ui", "job_id": "job-1", "status": "ready",
+                   "inputs": [{"name": "length_m", "type": "number", "min": 0.5, "max": 5, "value": 1}]}""",
+            ).jsonObject)
+            set("job-1", 4.0)  // sent with its program, before it runs here
+            // hasProgram is set after the program's inputs, on the state flow: safe to read here.
+            withTimeout(5_000) { while (!controller.ui.value.hasProgram) kotlinx.coroutines.delay(20) }
+            assertTrue(applied.isEmpty())
+            controller.onSurfaceStatus("job-1", "ready")
+            withTimeout(5_000) { while (applied["length_m"] == null) kotlinx.coroutines.delay(20) }
+            assertEquals(4.0, applied.remove("length_m")?.jsonPrimitive?.double ?: -1.0, 1e-9)
+
+            set("job-2", 3.0)  // another program: not this one's value
+            set("job-1", 9.0)  // out of range
+            assertTrue(applied.isEmpty())
+            assertTrue(controller.ui.value.lines.any { it.role == ChatRole.NOTE && "length_m" in it.text })
+            set("job-1", 2.0)
+            assertEquals(2.0, applied["length_m"]?.jsonPrimitive?.double ?: -1.0, 1e-9)
+        } finally {
+            controller.dispose()
+            service.close()
+        }
+    }
+
+    @Test
+    fun theThinkingChosenIsKeptAndOnlyLevelsTheServiceTakesAreUsed() {
+        val saved = mutableListOf<String?>()
+        val controller = AegisLiveController(
+            isChinese = { false },
+            voiceFactories = emptyMap(),
+            savedThinking = { "none" },
+            onThinkingSaved = { saved += it },
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+        )
+        try {
+            assertEquals("none", controller.ui.value.thinking)  // the choice from an earlier visit
+            controller.chooseThinking("low")
+            controller.chooseThinking("max")  // not a level the service takes: the endpoint's own setting
+            assertEquals(listOf("low", null), saved)
+            assertNull(controller.ui.value.thinking)
+        } finally {
+            controller.dispose()
+        }
+    }
+
+    @Test
+    fun aThinkingChoiceReachesTheSessionAndARefusedOneIsUndone() = runBlocking {
+        val refuse = java.util.concurrent.atomic.AtomicBoolean(false)
+        val service = LiveClientTest.Server(200, "{}") { target ->
+            when {
+                target.startsWith("/api/aegis/live/profiles") -> 200 to """{"default": "p1", "profiles": [{"id": "p1", "name": "Lab"}]}"""
+                target == "/api/aegis/live/session" -> {
+                    Thread.sleep(300)  // the conversation is still starting while a choice is made
+                    200 to """{"session": "s1", "profile": "p1"}"""
+                }
+                target == "/api/aegis/live/session/thinking" -> if (refuse.get()) 500 to """{"detail": "down"}""" else 200 to "{}"
+                target.startsWith("/api/aegis/live/session/knowledge") -> 200 to """{"text": ""}"""
+                else -> null
+            }
+        }
+        val saved = java.util.Collections.synchronizedList(mutableListOf<String?>())
+        val controller = AegisLiveController(
+            initialOrigin = service.origin,
+            isChinese = { false },
+            voiceFactories = emptyMap(),
+            onThinkingSaved = { saved += it },
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+        )
+        fun sent() = service.requests.filter { it[":target"] == "/api/aegis/live/session/thinking" }.map { it[":body"].orEmpty() }
+        try {
+            controller.start()
+            // Asked for the session already (without a choice), and still waiting for it.
+            withTimeout(5_000) { while (service.requests.none { it[":target"] == "/api/aegis/live/session" }) kotlinx.coroutines.delay(5) }
+            assertTrue(service.requests.first { it[":target"] == "/api/aegis/live/session" }[":body"].orEmpty().let { "thinking" !in it })
+            controller.chooseThinking("low")
+            withTimeout(5_000) { while (sent().isEmpty()) kotlinx.coroutines.delay(20) }
+            assertTrue(sent().single().contains(""""session":"s1""""))
+            assertTrue(sent().single().contains(""""thinking":"low""""))
+
+            controller.chooseThinking("none")
+            withTimeout(5_000) { while (sent().size < 2) kotlinx.coroutines.delay(20) }
+            assertTrue(sent()[1].contains(""""thinking":"none""""))
+
+            refuse.set(true)
+            controller.chooseThinking("high")
+            withTimeout(5_000) { while (controller.ui.value.thinking != "none") kotlinx.coroutines.delay(20) }
+            assertTrue(controller.ui.value.lines.any { it.role == ChatRole.ERROR && "Thinking" in it.text })
+            assertEquals(listOf("low", "none", "high", "none"), saved.toList())
+        } finally {
+            controller.dispose()
+            service.close()
+        }
     }
 }

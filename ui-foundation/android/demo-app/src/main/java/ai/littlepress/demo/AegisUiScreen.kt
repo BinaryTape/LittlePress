@@ -47,6 +47,8 @@ internal object AegisUiStats {
 
 /** Where the `aegis-quickjs-ui` runtime and its examples are packaged (see build.gradle.kts). */
 private const val UI_RUNTIME_DIR = "2.0.0"
+/** The cinematic 3D examples run on 2.2.0, the runtime that draws their scene effects. */
+private const val UI_SCENE_RUNTIME_DIR = "2.2.0"
 private val UI_RUNTIME_KEYS = setOf("manifest.json", "bootstrap.html", "bootstrap.js", "display.js", "worker.js")
 
 /**
@@ -54,7 +56,7 @@ private val UI_RUNTIME_KEYS = setOf("manifest.json", "bootstrap.html", "bootstra
  * page's meta file describes (declared inputs and outputs, actions and their consequence, the
  * starting state).
  */
-internal class UiProgram(val name: String, val source: ByteArray, val meta: JsonObject)
+internal class UiProgram(val name: String, val source: ByteArray, val meta: JsonObject, val runtimeDir: String = UI_RUNTIME_DIR)
 
 /**
  * The programs this screen shows: the runtime's packaged examples, then any program pushed to
@@ -62,18 +64,20 @@ internal class UiProgram(val name: String, val source: ByteArray, val meta: Json
  * which is how the benchmark's generated programs reach a device without a rebuild.
  */
 internal fun loadUiPrograms(context: Context): List<UiProgram> {
-    val packaged = listOf("projectile", "bounce", "budget", "orbits", "surface").mapNotNull { name ->
+    val examples = listOf("projectile", "bounce", "budget", "orbits", "surface").map { it to UI_RUNTIME_DIR } +
+        listOf("world-obeys", "galaxy-forge", "shape-shifter", "sunset-flock", "data-city", "glass-nave", "seed-hill").map { it to UI_SCENE_RUNTIME_DIR }
+    val packaged = examples.mapNotNull { (name, runtimeDir) ->
         runCatching {
-            val artifact = Json.parseToJsonElement(readPackaged(context, "$UI_RUNTIME_DIR/example/$name-artifact.json", 65536).decodeToString()).jsonObject
-            val state = Json.parseToJsonElement(readPackaged(context, "$UI_RUNTIME_DIR/example/$name-state.json", 65536).decodeToString())
+            val artifact = Json.parseToJsonElement(readPackaged(context, "$runtimeDir/example/$name-artifact.json", 65536).decodeToString()).jsonObject
+            val state = Json.parseToJsonElement(readPackaged(context, "$runtimeDir/example/$name-state.json", 65536).decodeToString())
             val actions = buildJsonObject { artifact["required_actions"]?.jsonArray?.forEach { put(it.jsonPrimitive.content, "confirm") } }
-            UiProgram(name, readPackaged(context, "$UI_RUNTIME_DIR/example/$name.js", AegisUiRuntimeLimits.runtimeBytes),
+            UiProgram(name, readPackaged(context, "$runtimeDir/example/$name.js", AegisUiRuntimeLimits.runtimeBytes),
                 buildJsonObject {
                     put("inputs", artifact["inputs"] ?: JsonObject(emptyMap()))
                     put("outputs", artifact["outputs"] ?: JsonObject(emptyMap()))
                     put("actions", actions)
                     put("state", state)
-                })
+                }, runtimeDir)
         }.getOrNull()
     }
     val folder = context.getExternalFilesDir("aegis-ui")
@@ -88,10 +92,10 @@ internal fun loadUiPrograms(context: Context): List<UiProgram> {
 private fun sha256(bytes: ByteArray): String =
     MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
 
-/** Allow-list the exact installed Answer runtimes (2.0.0 and 2.1.0) and read only their declared files. */
+/** Allow-list the exact installed Answer runtimes (2.0.0, 2.1.0 and 2.2.0) and read only their declared files. */
 internal fun installedAnswerRuntime(context: Context): (AegisRuntimeReference) -> AegisRuntimeReader? {
     val readers = buildMap<AegisRuntimeReference, AegisRuntimeReader> {
-        for (versionDir in listOf("2.0.0", "2.1.0")) {
+        for (versionDir in listOf("2.0.0", "2.1.0", "2.2.0")) {
             val bytes = runCatching {
                 readPackaged(context, "$versionDir/manifest.json", AegisUiRuntimeLimits.manifestBytes)
             }.getOrNull() ?: continue
@@ -111,7 +115,7 @@ internal fun installedAnswerRuntime(context: Context): (AegisRuntimeReference) -
 
 /** Builds the delivery for one program, the way a Host receives it from LittlePress. */
 internal fun uiProgramOptions(context: Context, program: UiProgram, card: Int = -1, onReport: (AegisReport) -> Unit): AegisViewOptions {
-    val manifestBytes = readPackaged(context, "$UI_RUNTIME_DIR/manifest.json", AegisUiRuntimeLimits.manifestBytes)
+    val manifestBytes = readPackaged(context, "${program.runtimeDir}/manifest.json", AegisUiRuntimeLimits.manifestBytes)
     val manifest = AegisUiRuntimeDecoder.decodeManifest(manifestBytes)
     val pin = AegisRuntimeReference(manifest.runtimeId, manifest.runtimeVersion, sha256(manifestBytes))
     val actions = program.meta["actions"]?.jsonObject.orEmpty()
@@ -172,7 +176,7 @@ internal fun uiProgramOptions(context: Context, program: UiProgram, card: Int = 
         } },
         runtimeReader = AegisRuntimeReader { key, maximum, cancellation -> CompletableFuture.supplyAsync {
             require(key in UI_RUNTIME_KEYS || manifest.modules.any { it.assetKey == key })
-            readPackaged(context, "$UI_RUNTIME_DIR/$key", maximum, cancellation)
+            readPackaged(context, "${program.runtimeDir}/$key", maximum, cancellation)
         } },
         state = binding,
         actions = registrations,

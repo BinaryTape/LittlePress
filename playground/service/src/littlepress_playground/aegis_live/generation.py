@@ -15,12 +15,14 @@ import errno
 from dataclasses import dataclass, field
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
 import secrets
 import tempfile
 from time import perf_counter
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import httpx
@@ -44,6 +46,30 @@ LANGUAGES = {"en": "English", "zh": "Chinese"}
 INPUT_TYPES = {"number", "string", "boolean"}
 # Screens one session may be building at once, and all sessions together.
 MAX_JOBS_PER_SESSION = 2
+# What a new version of a program says it changed, shown under it on the page.
+MAX_CHANGES = 4
+# Tokens one answer may use, thinking included. A new version repeats the whole program with
+# more in it, and a thinking model (deepseek-flash) spends part of the budget before writing.
+# deepseek-flash at its default (high) effort thinks 9k to 12k tokens before writing a calculator
+# or a checklist, and ran out of 16k on a game and a timer; editing a program once took over 24k.
+# Edits that are cut off fall back to writing the whole program.
+MAX_TOKENS = 32000
+MAX_TOKENS_REVISION = 32000
+
+EDIT_RULES = """Answer with a ```json block and then your edits to the program, nothing else.
+
+1. The ```json block: the whole description of the new version, as for a new program (`title` unchanged unless the change asks for another, `usage`, every input in `inputs`), and `changes`: one to four short lines in the person's language, each naming one thing you changed, such as "Added a 6-hour temperature line".
+2. Each edit, exactly in this form:
+<<<<<<< SEARCH
+lines copied exactly from the program on screen
+=======
+the lines that take their place
+>>>>>>> REPLACE
+
+Copy into SEARCH only a few lines, enough to match one place in the program. Edits apply in order, each to the program as the edits before it left it. To add something, SEARCH for the lines where it goes and repeat them in REPLACE together with the new lines. Change only what the change asks: everything else stays as it is, including the names and meaning of the inputs."""
+
+# A new version written whole: when the edits above did not fit the program, and for repairs.
+REVISE_RULES = """Answer with both blocks again, with the whole new program, not only the changed lines. Keep everything the change does not mention as it is: the `title` (do not add the change to it), the data, the words, the colours, and the names and meaning of the inputs (add an input the change needs; drop one only when the change removes it). In the ```json block, also give `changes`: one to four short lines in the person's language, each naming one thing you changed, such as "Added a 6-hour temperature line"."""
 MAX_JOBS = 8
 # Checker runs at once (each is a Node process running QuickJS; the hosted machine has 2 CPUs).
 MAX_CHECKS = int(os.environ.get("AEGIS_LIVE_MAX_CHECKS", "2") or "2")
@@ -95,6 +121,10 @@ NODE_MISSING = "the checker could not start; the service needs Node 24 on its PA
 # Set once the checker was found usable, so later screens skip the probe. A check that then finds
 # the checker's modules gone clears it again (see _check).
 _checker_ready = False
+
+
+class EditError(GenerationError):
+    """The edits of a new version do not fit the program: write it whole instead."""
 
 
 def _ours() -> bool:
@@ -159,6 +189,10 @@ async def checker_problem() -> str | None:
     return None
 
 
+# Reads a model answer into the program's description and its source.
+Parse = Callable[[str], tuple[dict[str, Any], str]]
+
+
 @dataclass
 class Draft:
     spec: dict[str, Any]
@@ -166,6 +200,8 @@ class Draft:
     model: str
     model_ms: int
     output_tokens: int | None
+    # Of those, the tokens a thinking model spent before answering (when the service says).
+    reasoning_tokens: int | None = None
 
 
 @dataclass
@@ -209,6 +245,72 @@ def parse_answer(text: str) -> tuple[dict[str, Any], str]:
     return spec or {}, max(programs, key=len)
 
 
+# Each marker is a whole line, so `// =======` inside the program is not taken for one.
+_EDIT = re.compile(r"^<{5,9} ?SEARCH[ \t]*\n(.*?)\n?^={5,9}[ \t]*\n(.*?)\n?^>{5,9} ?REPLACE[ \t]*$", re.DOTALL | re.MULTILINE)
+_SEARCH_MARKER = re.compile(r"^<{3,}\s*SEARCH", re.MULTILINE)
+_ANY_MARKER = re.compile(r"^(?:<{5,9} ?SEARCH|={5,9}|>{5,9} ?REPLACE)[ \t]*$", re.MULTILINE)
+
+
+def _line_aligned(source: str, at: int, length: int) -> bool:
+    end = at + length
+    return (at == 0 or source[at - 1] == "\n") and (end == len(source) or source[end] == "\n" or source[end - 1] == "\n")
+
+
+def apply_edits(source: str, edits: list[tuple[str, str]]) -> str:
+    """Apply SEARCH/REPLACE edits in order. Each must match exactly one place: as written, or
+    else line by line with the spaces around each line ignored (models re-indent)."""
+    for number, (search, replace) in enumerate(edits, 1):
+        if not search.strip():
+            raise EditError(f"edit {number} has nothing to search for")
+        # Whole lines as written; part of a line (`total` inside `subtotal`) is not a match.
+        places = [match.start() for match in re.finditer(re.escape(search), source) if _line_aligned(source, match.start(), len(search))]
+        if len(places) == 1:
+            source = source[:places[0]] + replace + source[places[0] + len(search):]
+            continue
+        if len(places) > 1:
+            raise EditError(f"edit {number} matches {len(places)} places in the program")
+        lines = source.split("\n")
+        wanted = [line.strip() for line in search.strip("\n").split("\n")]
+        hits = [at for at in range(len(lines) - len(wanted) + 1) if [line.strip() for line in lines[at:at + len(wanted)]] == wanted]
+        if len(hits) != 1:
+            raise EditError(f"edit {number} matches {'no place' if not hits else f'{len(hits)} places'} in the program")
+        at, new = hits[0], replace.strip("\n")
+        source = "\n".join(lines[:at] + (new.split("\n") if new else []) + lines[at + len(wanted):])
+    return source
+
+
+def parse_edits(text: str, base: Artifact) -> tuple[dict[str, Any], str]:
+    """The description and the program of a new version written as edits to `base`. Inputs of
+    `base` the description leaves out are kept while the program still names them."""
+    text = text.replace("\r\n", "\n")
+    edits = _EDIT.findall(text)
+    if not edits:
+        raise EditError("the answer has no edits")
+    if len(_SEARCH_MARKER.findall(text)) != len(edits):
+        # A block written wrong would be dropped silently, and its change claimed all the same.
+        raise EditError("an edit block is not written in the SEARCH/REPLACE form")
+    spec: dict[str, Any] = {}
+    for match in _FENCE.finditer(text):
+        body = match.group(2).strip()
+        if body.startswith("{"):
+            parsed = _loads_lenient(body)
+            if isinstance(parsed, dict) and ("inputs" in parsed or "title" in parsed or "changes" in parsed):
+                spec = parsed
+                break
+    source = apply_edits(base.source, edits)
+    if source == base.source:
+        raise EditError("the edits change nothing")
+    if _ANY_MARKER.search(source):
+        raise EditError("an edit marker was left in the program")
+    kept = {key: value for key, value in base.spec.items() if key != "changes"}
+    merged = {**kept, **spec}
+    old_inputs, new_inputs = base.spec.get("inputs"), spec.get("inputs")
+    if isinstance(old_inputs, dict) and isinstance(new_inputs, dict):
+        still_read = {name: port for name, port in old_inputs.items() if name not in new_inputs and re.search(rf"\b{re.escape(name)}\b", source)}
+        merged["inputs"] = {**still_read, **new_inputs}
+    return merged, source
+
+
 def clean_inputs(raw: Any) -> list[dict[str, Any]]:
     """The declared inputs the page and the voice model may rely on, typed and bounded."""
     if not isinstance(raw, dict):
@@ -240,6 +342,28 @@ def clean_inputs(raw: Any) -> list[dict[str, Any]]:
                 item["options"] = options
         cleaned.append(item)
     return cleaned
+
+
+def keep_values(inputs: list[dict[str, Any]], earlier: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A new version of a program starts from the values the person set on the old one: an input
+    of the same name and type keeps its value, within the new bounds and choices."""
+    before = {item["name"]: item for item in earlier if isinstance(item, dict) and "name" in item}
+    for item in inputs:
+        old = before.get(item["name"])
+        if old is None or old.get("type") != item["type"]:
+            continue
+        value = old.get("value")
+        if item["type"] == "number":
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                continue
+            if "min" in item and value < item["min"] or "max" in item and value > item["max"]:
+                continue
+        elif item["type"] == "enum" and value not in item.get("options", []):
+            continue
+        elif item["type"] == "string" and not isinstance(value, str) or item["type"] == "boolean" and not isinstance(value, bool):
+            continue
+        item["value"] = value
+    return inputs
 
 
 def host_meta(inputs: list[dict[str, Any]]) -> dict[str, Any]:
@@ -351,6 +475,10 @@ class Generator:
         self.system = guide + DEMO_RULES if guide is not None else None
         self._tasks: set[asyncio.Task[None]] = set()
         self._jobs: dict[str, int] = {}
+        # Sessions with a new version being built. While one is, no other screen starts there, and
+        # a new version waits for every screen in progress: else two versions of one program, or a
+        # version and a new screen, would race to be the screen on display.
+        self._revising: set[str] = set()
         self._checks: tuple[asyncio.AbstractEventLoop, asyncio.Semaphore] | None = None
 
     def use_settings(self, settings: Settings) -> None:
@@ -358,62 +486,118 @@ class Generator:
         self.settings = settings
         self.models = chat_models(settings.primary, settings.fallback)
 
-    async def start(self, ctx: TurnContext, request: str, context: str) -> str:
+    async def start(self, ctx: TurnContext, request: str, context: str, *, base: str | None = None) -> str:
         session_id = ctx.session.id
         if self.system is None:
             raise GenerationError("screens are not available on this server")
+        earlier = ctx.session.artifacts.get(base) if base is not None else None
+        if base is not None and (earlier is None or not earlier.source):
+            raise GenerationError("that screen is gone; make a new one with generate_ui")
+        if session_id in self._revising:
+            raise GenerationError("the screen on display is being changed; tell the user to wait until its new version is shown, then ask again")
+        if earlier is not None and self._jobs.get(session_id, 0):
+            raise GenerationError("a screen is still being built; tell the user to wait until it is shown, then ask for the change again")
         if self._jobs.get(session_id, 0) >= MAX_JOBS_PER_SESSION or sum(self._jobs.values()) >= MAX_JOBS:
             raise GenerationError("still building earlier screens; ask the user to wait a moment")
         job_id = secrets.token_urlsafe(9)
         self._jobs[session_id] = self._jobs.get(session_id, 0) + 1  # before any await: counted at once
+        if earlier is not None:
+            self._revising.add(session_id)
+        ctx.session.started_seq[job_id] = ctx.session.next_seq = ctx.session.next_seq + 1
 
         def done(task: asyncio.Task[None]) -> None:
             self._tasks.discard(task)
+            if earlier is not None:
+                self._revising.discard(session_id)
             left = self._jobs.get(session_id, 1) - 1
             if left > 0:
                 self._jobs[session_id] = left
             else:
                 self._jobs.pop(session_id, None)
 
-        task = asyncio.create_task(self._run(ctx, job_id, request, context))
+        task = asyncio.create_task(self._run(ctx, job_id, request, context, base=earlier) if earlier else self._run(ctx, job_id, request, context))
         self._tasks.add(task)
         task.add_done_callback(done)
-        await ctx.session.emit({"type": "ui", "job_id": job_id, "status": "started", "request": request})
+        started: dict[str, Any] = {"type": "ui", "job_id": job_id, "status": "started", "request": request}
+        if earlier is not None:
+            started.update(base=earlier.job_id, version=earlier.version + 1, title=str(earlier.spec.get("title") or "")[:60])
+        await ctx.session.emit(started)
         return job_id
 
-    async def _run(self, ctx: TurnContext, job_id: str, request: str, context: str) -> None:
+    async def _run(self, ctx: TurnContext, job_id: str, request: str, context: str, *, base: Artifact | None = None) -> None:
         timing = Timing()
+
+        async def report(step: str) -> None:
+            # What is being done now, how long the job has run, and the tokens written so far.
+            tokens = sum(item.get("output_tokens") or 0 for item in timing.steps)
+            await ctx.session.emit({"type": "ui", "job_id": job_id, "status": "progress", "step": step,
+                                    "ms": round((perf_counter() - timing.started) * 1000), "output_tokens": tokens})
+
         try:
             # Before any model call, and here rather than in start() so the page shows it too.
             if (problem := await checker_problem()) is not None:
                 raise GenerationError(problem)
-            artifact, spec, inputs = await self._generate(ctx.session.profile, job_id, request, context, timing, language=ctx.session.language, words=ctx.session.last_words)
+            artifact, spec, inputs = await self._generate(ctx.session.profile, job_id, request, context, timing, language=ctx.session.language, words=ctx.session.last_words,
+                                                          base=base, values=ctx.session.inputs.get(base.job_id, []) if base else [], report=report,
+                                                          effort=ctx.session.thinking)
+            latest = ctx.session.latest_program()
+            if base is not None and latest is not None and latest.job_id != base.job_id:
+                raise GenerationError("the screen on display changed while this version was being built")
         except Exception as error:  # noqa: BLE001 - the page and the voice model must hear about it
             reason = str(error)[:200]
             timing.mark("failed")
+            # The agent may already have said it is done; the conversation must say it is not.
+            what = f'The change to "{str(base.spec.get("title") or "the screen")[:60]}"' if base is not None else "The new screen"
+            outcome = "The screen on display is unchanged." if base is not None else "Nothing new is shown."
+            ctx.session.remember("ui", f"{what} ({request[:120]}) failed: {reason}. {outcome}")
             await ctx.session.emit({"type": "ui", "job_id": job_id, "status": "failed", "reason": reason, "timing": timing.steps})
             await ctx.say(f"[UI] The screen could not be built this time ({reason}). Tell the user briefly and offer to try again.", job_id)
             return
+        artifact.seq = ctx.session.started_seq.pop(job_id, 0)
+        if base is not None:
+            # A value set on the old version while this one was checked or repaired still counts.
+            inputs = keep_values(inputs, ctx.session.inputs.get(base.job_id, []))
+            artifact.host_meta = host_meta(inputs) if inputs else None
         ctx.session.keep_program(artifact, inputs)
         title = str(spec.get("title") or request)[:60]
         raw_usage = spec.get("usage")
         lines = [raw_usage] if isinstance(raw_usage, str) else raw_usage
         usage = [line[:120] for line in lines if isinstance(line, str)][:3] if isinstance(lines, list) else []
+        raw_changes = spec.get("changes") if base is not None else None
+        changes = [line[:120] for line in ([raw_changes] if isinstance(raw_changes, str) else raw_changes or []) if isinstance(line, str) and line.strip()][:MAX_CHANGES]
         timing.mark("ready")
         log.info("ui %s ready in %s ms; inputs=%s", job_id, timing.steps[-1]["ms"], [item["name"] for item in inputs])
-        await ctx.session.emit({
+        ready: dict[str, Any] = {
             "type": "ui", "job_id": job_id, "status": "ready", "title": title, "usage": usage, "inputs": inputs,
             "artifact": f"{self.artifact_prefix}/artifacts/{job_id}?session={ctx.session.id}", "timing": timing.steps,
-        })
+            "version": artifact.version, "output_tokens": sum(item.get("output_tokens") or 0 for item in timing.steps),
+        }
+        if base is not None:
+            ready.update(base=base.job_id, changes=changes)
+        await ctx.session.emit(ready)
         adjustable = describe_inputs(inputs)
-        ctx.session.remember("ui", f'Screen "{title}" is shown. {" ".join(usage)} Adjustable: {adjustable or "none"}')
-        note = f'[UI] "{title}" is on screen. How to use it: {" ".join(usage)}'
+        changed = f' (version {artifact.version}; changed: {"; ".join(changes) or request[:120]})' if base is not None else ""
+        ctx.session.remember("ui", f'Screen "{title}"{changed} is shown. {" ".join(usage)} Adjustable: {adjustable or "none"}')
+        note = f'[UI] "{title}" is on screen{" in a new version" if base is not None else ""}. How to use it: {" ".join(usage)}'
         if adjustable:
             note += f" Adjustable by voice: {adjustable}."
         await ctx.say(note, job_id)
 
-    async def _generate(self, profile: Profile, job_id: str, request: str, context: str, timing: Timing, *, language: str | None = None, words: str = "") -> tuple[Artifact, dict[str, Any], list[dict[str, Any]]]:
+    async def _generate(
+        self, profile: Profile, job_id: str, request: str, context: str, timing: Timing, *, language: str | None = None, words: str = "",
+        base: Artifact | None = None, values: list[dict[str, Any]] | None = None, report: Callable[[str], Awaitable[None]] | None = None,
+        effort: str | None = None,
+    ) -> tuple[Artifact, dict[str, Any], list[dict[str, Any]]]:
+        """Write a program for `request`, or, given `base`, a new version of that program changed as
+        `request` says, starting from the input `values` the person has set on it."""
+
+        async def step(name: str) -> None:
+            if report is not None:
+                await report(name)
+
         prompt = request if not context else f"{request}\n\nContext: {context}"
+        if base is not None:
+            prompt = f"Change the program below. The change: {prompt}"
         # The request reaches here in the agent's words, which are sometimes not the person's
         # language; name the person's language, and give their own words so that an explicit
         # wish (another language, two languages, a word kept as written) can win over it.
@@ -422,23 +606,48 @@ class Generator:
             if words.strip():
                 # Whole: a wish often comes last ("…, in English please"). /turn caps it at 2000.
                 prompt += f" Their own words: \"{words.strip()}\""
-        draft = await self._write(prompt, profile)
-        timing.mark("model", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens)
+        limit = MAX_TOKENS_REVISION if base is not None else MAX_TOKENS
+        if base is None:
+            await step("write")
+            draft = await self._write(prompt, profile, limit, effort=effort)
+            timing.mark("model", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens, reasoning_tokens=draft.reasoning_tokens)
+        else:
+            # A new version as edits to the program on screen: a fraction of the tokens and time of
+            # writing it again. Edits that do not fit it get the program written whole instead.
+            prompt += f"\n\nThe program on screen now:\n```json\n{json.dumps(base.spec, ensure_ascii=False)}\n```\n```jsx\n{base.source}\n```"
+            await step("revise")
+            try:
+                draft = await self._write(f"{prompt}\n\n{EDIT_RULES}", profile, limit, parse=lambda text: parse_edits(text, base), effort=effort)
+                timing.mark("model", edits=True, model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens, reasoning_tokens=draft.reasoning_tokens)
+            except EditError as error:
+                timing.mark("edits_failed", reason=str(error)[:160])
+                log.info("ui %s: edits did not apply (%s); writing the program whole", job_id, str(error)[:160])
+                await step("rewrite_whole")
+                draft = await self._write(f"{prompt}\n\n{REVISE_RULES}", profile, limit, effort=effort)
+                timing.mark("model", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens, reasoning_tokens=draft.reasoning_tokens)
+            # Repairs below answer with the whole program, so they read the rules for that.
+            prompt += f"\n\n{REVISE_RULES}"
+        changes = draft.spec.get("changes")
         inputs = clean_inputs(draft.spec.get("inputs"))
         if not inputs:
             # Nothing the voice model could change: ask once more, naming the rule.
             timing.mark("no_inputs", spec_keys=sorted(draft.spec))
-            draft = await self._write(profile=profile, prompt=f"{prompt}\n\nAnswer with both blocks. The ```json block must list in `inputs` the values a person may want to change by voice (at least one), named with English ASCII identifiers such as length_m, and the program must read them with useHostState() under those names.")
-            timing.mark("model_again", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens)
+            await step("rewrite")
+            draft = await self._write(profile=profile, max_tokens=limit, prompt=f"{prompt}\n\nAnswer with both blocks. The ```json block must list in `inputs` the values a person may want to change by voice (at least one), named with English ASCII identifiers such as length_m, and the program must read them with useHostState() under those names.", effort=effort)
+            timing.mark("model_again", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens, reasoning_tokens=draft.reasoning_tokens)
             inputs = clean_inputs(draft.spec.get("inputs"))
+        inputs = keep_values(inputs, values or [])
+        await step("check")
         check = await self._check(draft.source, inputs)
         timing.mark("check", status=check["status"])
         if check["status"] == "invalid":
             problems = "\n".join(f"- {describe_diagnostic(item)}" for item in check.get("diagnostics", [])[:12]) or "- (the checker gave no reason)"
             repair = f"{prompt}\n\nYour last program did not pass the check:\n{problems}\n\nYour last answer:\n```json\n{json.dumps(draft.spec, ensure_ascii=False)}\n```\n```jsx\n{draft.source}\n```\n\nFix it and answer again with both blocks."
-            draft = await self._write(repair, profile)
-            timing.mark("repair", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens)
-            inputs = clean_inputs(draft.spec.get("inputs")) or inputs
+            await step("fix")
+            draft = await self._write(repair, profile, limit, effort=effort)
+            timing.mark("repair", model=draft.model, model_ms=draft.model_ms, output_tokens=draft.output_tokens, reasoning_tokens=draft.reasoning_tokens)
+            inputs = keep_values(clean_inputs(draft.spec.get("inputs")), values or []) or inputs
+            await step("check")
             check = await self._check(draft.source, inputs)
             timing.mark("recheck", status=check["status"])
         if check["status"] == "ok":
@@ -448,14 +657,18 @@ class Generator:
             if lint and (shows_code(check) or not any(step["step"] == "repair" for step in timing.steps)):
                 listed = "\n".join(f"- {item}" for item in lint)
                 fix = f"{prompt}\n\nYour program works, but breaks these rules for this screen:\n{listed}\n\nYour last answer:\n```json\n{json.dumps(draft.spec, ensure_ascii=False)}\n```\n```jsx\n{draft.source}\n```\n\nFix them and answer again with both blocks."
-                fixed = await self._write(fix, profile)
-                timing.mark("repair", reason="lint", model=fixed.model, model_ms=fixed.model_ms, output_tokens=fixed.output_tokens)
-                fixed_inputs = clean_inputs(fixed.spec.get("inputs")) or inputs
+                await step("polish")
+                fixed = await self._write(fix, profile, limit, effort=effort)
+                timing.mark("repair", reason="lint", model=fixed.model, model_ms=fixed.model_ms, output_tokens=fixed.output_tokens, reasoning_tokens=fixed.reasoning_tokens)
+                fixed_inputs = keep_values(clean_inputs(fixed.spec.get("inputs")), values or []) or inputs
+                await step("check")
                 fixed_check = await self._check(fixed.source, fixed_inputs)
                 timing.mark("recheck", status=fixed_check["status"])
                 if fixed_check["status"] == "ok":  # keep the working first program if the fix breaks
                     draft, inputs, check = fixed, fixed_inputs, fixed_check
                     timing.mark("lint_again", problems=len(lint_source(draft.source, inputs, profile.checks) + unsupported_problems(check)))
+        if base is not None and "changes" not in draft.spec and changes is not None:
+            draft.spec["changes"] = changes  # a repair rewrote the program but not what changed
         if check["status"] == "ok" and shows_code(check):
             # Never hand over a program whose CSS or script would be shown to the person as text.
             raise GenerationError("the program writes <style> or <script>, whose text would show on screen")
@@ -468,25 +681,28 @@ class Generator:
             first = (check.get("diagnostics") or [{}])[0]
             raise GenerationError(f"the program did not pass the check: {describe_diagnostic(first) or check.get('error') or check['status']}")
         program = check["compiled"]
-        artifact = Artifact(job_id=job_id, program=program, sha256=hashlib.sha256(program.encode("utf-8")).hexdigest(), host_meta=host_meta(inputs) if inputs else None)
+        artifact = Artifact(job_id=job_id, program=program, sha256=hashlib.sha256(program.encode("utf-8")).hexdigest(), host_meta=host_meta(inputs) if inputs else None,
+                            spec=draft.spec, source=draft.source, base=base.job_id if base else None, version=base.version + 1 if base else 1)
         return artifact, draft.spec, inputs
 
-    async def _write(self, prompt: str, profile: Profile | None = None) -> Draft:
+    async def _write(self, prompt: str, profile: Profile | None = None, max_tokens: int = MAX_TOKENS, parse: Parse | None = None, effort: str | None = None) -> Draft:
         if not self.models or self.system is None:
             raise GenerationError("no model configured")
         errors: list[str] = []
         for model in self.models:
             try:
-                return await self._call(model, prompt, self.system + (ui_addendum(profile) if profile else ""))
+                return await self._call(model, prompt, self.system + (ui_addendum(profile) if profile else ""), max_tokens, parse, effort)
             except GenerationError as error:
                 errors.append(f"{model.model}: {error}")
         raise GenerationError("; ".join(errors)[:300])
 
-    async def _call(self, model: ChatModel, prompt: str, system: str) -> Draft:
+    async def _call(self, model: ChatModel, prompt: str, system: str, max_tokens: int = MAX_TOKENS, parse: Parse | None = None, effort: str | None = None) -> Draft:
         body = model.request_body(
             messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
-            max_tokens=9000,
+            max_tokens=max_tokens,
         )
+        if effort is not None:
+            body["reasoning_effort"] = effort  # the page's choice wins over the endpoint's
         started = perf_counter()
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(90, connect=10)) as client:
@@ -497,10 +713,18 @@ class Generator:
             log.warning("generation model %s: HTTP %s", model.model, response.status_code)
             raise GenerationError(f"the model service answered HTTP {response.status_code}")
         data = response.json()
-        text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
-        spec, source = parse_answer(text)
+        choice = (data.get("choices") or [{}])[0]
+        text = (choice.get("message") or {}).get("content") or ""
+        if choice.get("finish_reason") == "length":
+            # Never a whole program, even when a code block has begun: say why instead.
+            usage = data.get("usage") or {}
+            log.warning("generation model %s: answer cut off at %s tokens (thinking %s)", model.model, max_tokens,
+                        (usage.get("completion_tokens_details") or {}).get("reasoning_tokens"))
+            raise GenerationError(f"the answer was cut off at the limit of {max_tokens} tokens")
+        spec, source = (parse or parse_answer)(text)
+        usage = data.get("usage") or {}
         return Draft(spec=spec, source=source, model=model.model, model_ms=round((perf_counter() - started) * 1000),
-                     output_tokens=(data.get("usage") or {}).get("completion_tokens"))
+                     output_tokens=usage.get("completion_tokens"), reasoning_tokens=(usage.get("completion_tokens_details") or {}).get("reasoning_tokens"))
 
     def _check_slots(self) -> asyncio.Semaphore:
         """The checker slots of the running event loop (tests run several loops)."""

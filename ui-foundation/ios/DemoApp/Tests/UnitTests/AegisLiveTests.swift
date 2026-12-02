@@ -513,7 +513,9 @@ final class AegisLiveTests: XCTestCase {
             savedToken: { kept[tokenKey($0) ?? ""] ?? "" },
             onTokenSaved: { origin, token in
                 if let key = tokenKey(origin) { kept[key] = token }
-            }
+            },
+            savedThinking: { nil },
+            onThinkingSaved: { _ in }
         )
         controllers.append(controller)
 
@@ -572,7 +574,9 @@ final class AegisLiveTests: XCTestCase {
                 return fakeVoice
             }],
             savedToken: { _ in "" },
-            onTokenSaved: { _, _ in }
+            onTokenSaved: { _, _ in },
+            savedThinking: { nil },
+            onThinkingSaved: { _ in }
         )
         controllers.append(controller)
         controller.attachSurface(fakeSurface)
@@ -629,6 +633,130 @@ final class AegisLiveTests: XCTestCase {
         try await waitUntil { fakeVoice.toolResponses["tc-2"] != nil }
         XCTAssertEqual(fakeVoice.toolResponses["tc-2"]?.str("status"), "rejected")
         XCTAssertEqual(fakeVoice.toolResponses["tc-2"]?.arr("available")?.count, 1)
+    }
+
+    func testValuesSetInWordsReachOnlyTheProgramOnScreen() async throws {
+        let server = try makeServer { req in
+            switch req.path {
+            case let p where p.hasPrefix("/api/aegis/live/profiles"):
+                return .init(status: 200, contentType: "application/json", body: #"{"default":"p1","profiles":[{"id":"p1","name":"Lab","has_local":false,"starters":[]}]}"#)
+            case "/api/aegis/live/session":
+                return .init(status: 200, contentType: "application/json", body: #"{"session":"sess-1","profile":"p1"}"#)
+            case "/api/aegis/live/session/knowledge":
+                return .init(status: 200, contentType: "application/json", body: #"{"text":""}"#)
+            case let p where p.hasPrefix("/api/aegis/live/events"):
+                return .init(status: 200, contentType: "text/event-stream", body: ": ping\n\n", keepOpen: true)
+            case let p where p.hasPrefix("/api/aegis/live/artifacts/"):
+                return .init(status: 200, contentType: "application/json", body: #"{"program":"export default {}","sha256":""}"#)
+            default:
+                return .init(status: 200, contentType: "application/json", body: "{}")
+            }
+        }
+        let fakeSurface = FakeProgramSurface()
+        let controller = AegisLiveController(
+            initialOrigin: server.origin,
+            isChinese: { false },
+            voiceFactories: [:],
+            savedToken: { _ in "" },
+            onTokenSaved: { _, _ in },
+            savedThinking: { nil },
+            onThinkingSaved: { _ in }
+        )
+        controllers.append(controller)
+        controller.attachSurface(fakeSurface)
+        controller.start()
+        try await waitUntil { controller.ui.session == "sess-1" }
+
+        controller.handleServerEvent([
+            "type": .string("ui"),
+            "job_id": .string("job-1"),
+            "status": .string("ready"),
+            "inputs": .array([.object([
+                "name": .string("length_m"), "type": .string("number"),
+                "min": .number(0.5), "max": .number(5.0), "value": .number(1),
+            ])]),
+        ])
+        func set(_ job: String, _ value: Double) {
+            controller.handleServerEvent(["type": .string("set"), "job_id": .string(job), "name": .string("length_m"), "value": .number(value)])
+        }
+        set("job-1", 4)  // sent with its program, before it runs here
+        try await waitUntil { fakeSurface.jobId == "job-1" }
+        XCTAssertTrue(fakeSurface.appliedInputs.isEmpty)
+        controller.onSurfaceStatus(jobId: "job-1", status: "ready")
+        try await waitUntil { fakeSurface.appliedInputs["length_m"] != nil }
+        XCTAssertEqual(fakeSurface.appliedInputs.removeValue(forKey: "length_m")?.doubleValue ?? -1, 4, accuracy: 1e-9)
+
+        set("job-2", 3)  // another program: not this one's value
+        set("job-1", 9)  // out of range
+        XCTAssertTrue(fakeSurface.appliedInputs.isEmpty)
+        XCTAssertTrue(controller.ui.lines.contains { $0.role == .note && $0.text.contains("length_m") })
+        set("job-1", 2)
+        XCTAssertEqual(fakeSurface.appliedInputs["length_m"]?.doubleValue ?? -1, 2, accuracy: 1e-9)
+    }
+
+    func testThinkingGoesWithTheSessionAndChangesAtOnce() async throws {
+        final class Gate: @unchecked Sendable {
+            let lock = NSLock()
+            var refuse = false
+            var holdSession = true
+        }
+        let gate = Gate()
+        let server = try makeServer { req in
+            switch req.path {
+            case let p where p.hasPrefix("/api/aegis/live/profiles"):
+                return .init(status: 200, contentType: "application/json", body: #"{"default":"p1","profiles":[{"id":"p1","name":"Lab","has_local":false,"starters":[]}]}"#)
+            case "/api/aegis/live/session":
+                // The conversation is still starting while a choice is made.
+                while gate.lock.withLock({ gate.holdSession }) { usleep(10_000) }
+                return .init(status: 200, contentType: "application/json", body: #"{"session":"sess-1","profile":"p1"}"#)
+            case "/api/aegis/live/session/thinking":
+                return gate.lock.withLock({ gate.refuse })
+                    ? .init(status: 500, contentType: "application/json", body: #"{"detail":"down"}"#)
+                    : .init(status: 200, contentType: "application/json", body: "{}")
+            case "/api/aegis/live/session/knowledge":
+                return .init(status: 200, contentType: "application/json", body: #"{"text":""}"#)
+            case let p where p.hasPrefix("/api/aegis/live/events"):
+                return .init(status: 200, contentType: "text/event-stream", body: ": ping\n\n", keepOpen: true)
+            default:
+                return .init(status: 200, contentType: "application/json", body: "{}")
+            }
+        }
+        final class Saved { var levels: [String?] = [] }
+        let saved = Saved()
+        let controller = AegisLiveController(
+            initialOrigin: server.origin,
+            isChinese: { false },
+            voiceFactories: [:],
+            savedToken: { _ in "" },
+            onTokenSaved: { _, _ in },
+            savedThinking: { "none" },
+            onThinkingSaved: { saved.levels.append($0) }
+        )
+        controllers.append(controller)
+        controller.start()
+
+        func bodies(_ path: String) -> [[String: Any]] {
+            server.requests.filter { $0.path == path }.compactMap { (try? JSONSerialization.jsonObject(with: Data($0.body.utf8))) as? [String: Any] }
+        }
+        // The choice from an earlier visit goes with the new session; one made while it starts
+        // follows as soon as there is a session to tell.
+        try await waitUntil { !bodies("/api/aegis/live/session").isEmpty }
+        XCTAssertEqual(bodies("/api/aegis/live/session").first?["thinking"] as? String, "none")
+        controller.chooseThinking("low")
+        gate.lock.withLock { gate.holdSession = false }
+        try await waitUntil { bodies("/api/aegis/live/session/thinking").count == 1 }
+        XCTAssertEqual(bodies("/api/aegis/live/session/thinking")[0]["thinking"] as? String, "low")
+
+        controller.chooseThinking("max")  // not a level the service takes: the endpoint's own setting
+        XCTAssertNil(controller.ui.thinking)
+        try await waitUntil { bodies("/api/aegis/live/session/thinking").count == 2 }
+        XCTAssertTrue(bodies("/api/aegis/live/session/thinking")[1]["thinking"] is NSNull)
+
+        gate.lock.withLock { gate.refuse = true }
+        controller.chooseThinking("high")
+        try await waitUntil { controller.ui.thinking == nil }  // undone: what is really in force
+        XCTAssertTrue(controller.ui.lines.contains { $0.role == .error && $0.text.contains("Thinking") })
+        XCTAssertEqual(saved.levels, ["low", nil, "high", nil])
     }
 
     // ---- GeminiVoice protocol state machine ----------------------------------------------
@@ -731,7 +859,9 @@ final class AegisLiveTests: XCTestCase {
                 return session
             }],
             savedToken: { _ in "" },
-            onTokenSaved: { _, _ in }
+            onTokenSaved: { _, _ in },
+            savedThinking: { nil },
+            onThinkingSaved: { _ in }
         )
         controllers.append(controller)
         controller.start()
@@ -1030,7 +1160,9 @@ final class AegisLiveTests: XCTestCase {
             isChinese: { false },
             voiceFactories: [:],
             savedToken: { _ in "" },
-            onTokenSaved: { _, _ in }
+            onTokenSaved: { _, _ in },
+            savedThinking: { nil },
+            onThinkingSaved: { _ in }
         )
         controllers.append(controller)
         controller.start()
@@ -1179,7 +1311,9 @@ final class AegisLiveTests: XCTestCase {
             isChinese: { true },
             voiceFactories: [:],
             savedToken: { _ in "" },
-            onTokenSaved: { _, _ in }
+            onTokenSaved: { _, _ in },
+            savedThinking: { nil },
+            onThinkingSaved: { _ in }
         )
         controllers.append(controller)
         controller.start()

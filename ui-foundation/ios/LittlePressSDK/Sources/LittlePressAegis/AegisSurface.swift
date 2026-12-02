@@ -273,6 +273,8 @@ public final class AegisController: NSObject, ObservableObject {
     private let sessionID = UUID().uuidString.lowercased()
     private var nonce = ""
     private var scheme = ""
+    // The page's host for this program: a recycled page serves each program from a new host.
+    private var pageHost = ""
     private var launched = false
     private var runnerReady = false
     private var pendingFirstFrameRevision: Int?
@@ -766,7 +768,7 @@ public final class AegisController: NSObject, ObservableObject {
         } else if let releasedHeight, releasedHeight > 0 {
             placeholderHeight = releasedHeight
         }
-        invalidateCurrent()
+        invalidateCurrent(recycle: false)
         let currentEpoch = epoch
         failureCode = nil
         phase = .loading
@@ -890,7 +892,8 @@ public final class AegisController: NSObject, ObservableObject {
         phase = .loading
     }
 
-    private func invalidateCurrent() {
+    /// `recycle`: hand the page back to the pool (false for a retry, which starts on a new page).
+    private func invalidateCurrent(recycle: Bool = true) {
         let oldEpoch = epoch
         epoch += 1
         // Remove the panel; a call waiting for it keeps the retire record below (handle never started).
@@ -922,7 +925,8 @@ public final class AegisController: NSObject, ObservableObject {
                                       arguments: ["message": message], inFrame: nil, in: .page,
                                       completionHandler: { _, _ in })
         }
-        page?.destroy()
+        // The page goes back to the pool under a new origin; a retry starts on a new page.
+        if let page { if recycle { AegisPrewarm.recycle(page) } else { page.destroy() } }
         page = nil
         settleAdoption()
         for (id, entry) in Array(invocations) {
@@ -974,6 +978,7 @@ public final class AegisController: NSObject, ObservableObject {
         self.page = page
         nonce = page.nonce
         scheme = page.scheme
+        pageHost = page.host
         webView = page.webView
         syncWebViewScrollEnabled()
         if active { armFrameTimer() }
@@ -1674,7 +1679,7 @@ extension AegisController: AegisProgramPageOwner {
         guard !self.disposed, self.webView === message.webView,
               message.name == "littlepressProgram", message.frameInfo.isMainFrame,
               message.frameInfo.securityOrigin.protocol == self.scheme,
-              message.frameInfo.securityOrigin.host == "runtime",
+              message.frameInfo.securityOrigin.host == self.pageHost,
               message.frameInfo.request.url?.path == "/bootstrap.html" else {
             replyHandler(nil, "invalid_origin"); return
         }

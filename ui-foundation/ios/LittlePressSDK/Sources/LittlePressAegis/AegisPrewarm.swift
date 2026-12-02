@@ -1,3 +1,64 @@
+struct AegisSparePool<T> {
+    private var items: [T] = []
+    private let destroy: (T) -> Void
+
+    init(destroy: @escaping (T) -> Void) {
+        self.destroy = destroy
+    }
+
+    var limit: Int = 2 {
+        didSet {
+            precondition(limit >= 0, "poolSize must be 0 or more")
+            while items.count > limit { destroy(items.removeFirst()) }
+        }
+    }
+
+    var count: Int { items.count }
+
+    func contains(where predicate: (T) -> Bool) -> Bool {
+        items.contains(where: predicate)
+    }
+
+    mutating func take(where predicate: (T) -> Bool) -> T? {
+        guard let index = items.firstIndex(where: predicate) else { return nil }
+        return items.remove(at: index)
+    }
+
+    @discardableResult
+    mutating func addPrepared(_ item: T) -> Bool {
+        guard limit > 0 else {
+            destroy(item)
+            return false
+        }
+        while !items.isEmpty && items.count >= limit { destroy(items.removeFirst()) }
+        items.append(item)
+        return true
+    }
+
+    @discardableResult
+    mutating func recycle(_ item: T, reset: (T) -> Bool) -> Bool {
+        guard limit > 0, items.count < limit, reset(item) else {
+            destroy(item)
+            return false
+        }
+        items.append(item)
+        return true
+    }
+
+    @discardableResult
+    mutating func removeFirst(where predicate: (T) -> Bool) -> Bool {
+        guard let index = items.firstIndex(where: predicate) else { return false }
+        let removed = items.remove(at: index)
+        destroy(removed)
+        return true
+    }
+
+    mutating func clear() {
+        for item in items { destroy(item) }
+        items.removeAll()
+    }
+}
+
 #if os(iOS)
 import Foundation
 import LittlePressContracts
@@ -29,12 +90,23 @@ public enum AegisPrewarm {
     }
 
     private static var target: Target?
-    private static var spare: AegisProgramPage?
+    // Loaded pages that hold no program: a prepared spare, and pages handed back by released or
+    // disposed programs after `AegisProgramPage.recycle` gave them a new origin. Oldest first.
+    private static var spares = AegisSparePool<AegisProgramPage> { $0.destroy() }
+
+    /// How many program-free pages are kept for reuse, like a RecyclerView pool: a program that
+    /// starts again takes one instead of creating a WebView and loading the bootstrap. 0 or more.
+    public static var poolSize: Int {
+        get { spares.limit }
+        set {
+            spares.limit = newValue
+            if newValue > 0 { replenish() }
+        }
+    }
     private static var scheduled = false
     private static var memoryObserver: NSObjectProtocol?
 
     public static func prepare(runtime: AegisRuntimeReference, readRuntime: @escaping VerifiedAegisAssets.Reader) {
-        if target?.reference.manifestSha256 != runtime.manifestSha256 { dropSpare() }
         target = Target(reference: runtime, reader: readRuntime)
         if memoryObserver == nil {
             memoryObserver = NotificationCenter.default.addObserver(
@@ -53,9 +125,13 @@ public enum AegisPrewarm {
 
     /// A loaded spare for exactly this runtime, or nil. The caller owns the returned page.
     static func take(manifestSha256: String) -> AegisProgramPage? {
-        guard let page = spare, page.manifestSha256 == manifestSha256, page.usable else { return nil }
-        spare = nil
-        return page
+        spares.take { $0.manifestSha256 == manifestSha256 && $0.usable }
+    }
+
+    /// A program let go of `page` (released off the screen, or disposed). Keep it for the next
+    /// program when there is room and it can take a new origin; otherwise destroy it.
+    static func recycle(_ page: AegisProgramPage) {
+        spares.recycle(page) { $0.recycle() }
     }
 
     /// The adopting controller finished starting: ready, failed, fell back or went away.
@@ -64,28 +140,28 @@ public enum AegisPrewarm {
     /// The spare failed before adoption. It is not rebuilt at once, so a WebContent process that
     /// keeps failing is not restarted in a loop; the next settled start or `prepare` tries again.
     static func lost(_ page: AegisProgramPage) {
-        guard spare === page else { return }
-        spare = nil
-        page.destroy()
+        spares.removeFirst { $0 === page }
     }
 
     private static func dropSpare() {
-        spare?.destroy()
-        spare = nil
+        spares.clear()
     }
 
     private static func replenish() {
-        guard let wanted = target, spare == nil, !scheduled else { return }
+        guard let wanted = target, poolSize > 0, !scheduled,
+              !spares.contains(where: { $0.manifestSha256 == wanted.reference.manifestSha256 }) else { return }
         scheduled = true
         Task { @MainActor in
             let assets = try? await VerifiedAegisAssets.load(reference: wanted.reference, reader: wanted.reader)
-            guard let assets, target === wanted else { scheduled = false; return }
+            guard let assets, target === wanted, poolSize > 0 else { scheduled = false; return }
             // Default mode only: not while the user is scrolling.
             RunLoop.main.perform(inModes: [.default]) {
                 MainActor.assumeIsolated {
                     scheduled = false
-                    guard target === wanted, spare == nil else { return }
-                    spare = AegisProgramPage(assets: assets, manifestSha256: wanted.reference.manifestSha256)
+                    guard target === wanted, poolSize > 0,
+                          !spares.contains(where: { $0.manifestSha256 == wanted.reference.manifestSha256 }),
+                          let page = AegisProgramPage(assets: assets, manifestSha256: wanted.reference.manifestSha256) else { return }
+                    spares.addPrepared(page)
                 }
             }
         }
@@ -105,8 +181,12 @@ protocol AegisProgramPageOwner: AnyObject {
 @available(iOS 18.0, *) @MainActor
 final class AegisProgramPage: NSObject {
     let manifestSha256: String
-    let nonce = UUID().uuidString.lowercased()
+    // The scheme is fixed for the WebView's life (WebKit takes scheme handlers only at creation);
+    // every program gets a new host under it, and so a new origin, and a new nonce (see `recycle`).
     let scheme = "lp-program-\(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased())"
+    private(set) var nonce = ""
+    private(set) var host = ""
+    private let handler: VerifiedSchemeHandler
     let webView: AegisPageWebView
     private var canvasGestures: AegisCanvasGestures?
     private weak var owner: AegisProgramPageOwner?
@@ -121,10 +201,12 @@ final class AegisProgramPage: NSObject {
         self.manifestSha256 = manifestSha256
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
-        config.setURLSchemeHandler(VerifiedSchemeHandler(scheme: scheme, nonce: nonce, assets: assets), forURLScheme: scheme)
+        handler = VerifiedSchemeHandler(scheme: scheme, assets: assets)
+        config.setURLSchemeHandler(handler, forURLScheme: scheme)
         webView = AegisPageWebView(frame: .zero, configuration: config)
         super.init()
-        guard let url = URL(string: "\(scheme)://runtime/bootstrap.html#nonce=\(nonce)&transport=ios") else { return nil }
+        renew()
+        guard let url = bootstrapURL else { return nil }
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "littlepressProgram")
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "littlepressCanvasRegions")
         webView.navigationDelegate = self
@@ -132,6 +214,35 @@ final class AegisProgramPage: NSObject {
         webView.isOpaque = false
         webView.scrollView.isScrollEnabled = true
         webView.load(URLRequest(url: url))
+    }
+
+    private var bootstrapURL: URL? { URL(string: "\(scheme)://\(host)/bootstrap.html#nonce=\(nonce)&transport=ios") }
+
+    private func renew() {
+        nonce = UUID().uuidString.lowercased()
+        host = "p-\(nonce)"
+        handler.expect(host: host, nonce: nonce)
+    }
+
+    /// Ready the page for another program, like a reused RecyclerView holder: a new host under the
+    /// page's scheme (so a new origin) and a new nonce, the view's state reset, and a fresh load of
+    /// the verified bootstrap. The navigation discards the previous document, its program and its
+    /// WebGL contexts; messages it still sends are refused by origin. False when it cannot be reused.
+    func recycle() -> Bool {
+        guard !destroyed, !broken else { return false }
+        owner = nil
+        adopted = false
+        early?.reply(nil, "disposed")
+        early = nil
+        webView.removeFromSuperview()
+        if let canvasGestures { webView.removeGestureRecognizer(canvasGestures) }
+        canvasGestures = nil
+        webView.scrollView.isScrollEnabled = true
+        webView.scrollView.contentOffset = .zero
+        renew()
+        guard let url = bootstrapURL else { broken = true; return false }
+        webView.load(URLRequest(url: url))
+        return true
     }
 
     /// Hands the page to a controller and replays the bootstrap's ready message if it came already.
@@ -172,7 +283,7 @@ final class AegisProgramPage: NSObject {
 
     fileprivate func isBootstrap(_ url: URL?) -> Bool {
         guard let url else { return false }
-        return url.scheme == scheme && url.host == "runtime" && url.path == "/bootstrap.html"
+        return url.scheme == scheme && url.host == host && url.path == "/bootstrap.html"
             && url.fragment == "nonce=\(nonce)&transport=ios"
     }
 }
@@ -185,7 +296,7 @@ extension AegisProgramPage: WKScriptMessageHandlerWithReply {
         MainActor.assumeIsolated {
             guard !destroyed, !broken, message.webView === webView, message.frameInfo.isMainFrame,
                   message.frameInfo.securityOrigin.protocol == scheme,
-                  message.frameInfo.securityOrigin.host == "runtime" else {
+                  message.frameInfo.securityOrigin.host == host else {
                 replyHandler(nil, "invalid_origin"); return
             }
             if message.name == "littlepressCanvasRegions" {
@@ -287,17 +398,23 @@ final class AegisPageWebView: WKWebView {
 
 final class VerifiedSchemeHandler: NSObject, WKURLSchemeHandler {
     private let scheme: String
-    private let nonce: String
+    // The page's current host and nonce; a recycled page moves both (main thread only).
+    private var host = ""
+    private var nonce = ""
     private let assets: VerifiedAegisAssets
 
-    init(scheme: String, nonce: String, assets: VerifiedAegisAssets) {
+    init(scheme: String, assets: VerifiedAegisAssets) {
         self.scheme = scheme
-        self.nonce = nonce
         self.assets = assets
     }
 
+    func expect(host: String, nonce: String) {
+        self.host = host
+        self.nonce = nonce
+    }
+
     func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
-        guard let url = urlSchemeTask.request.url, url.scheme == scheme, url.host == "runtime",
+        guard let url = urlSchemeTask.request.url, url.scheme == scheme, !host.isEmpty, url.host == host,
               url.query == nil, url.user == nil, url.password == nil else {
             urlSchemeTask.didFailWithError(AegisRuntimeLoadError.invalidAsset); return
         }

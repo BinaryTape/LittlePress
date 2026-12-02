@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "littlepress-contracts"
-version = "1.0.0"
+version = "1.1.0"
 description = "Portable contracts and UI foundation for LittlePress"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -171,7 +171,7 @@ Live runs require explicit authorization and `--yes-spend`. A cross-run ledger e
 
 ### Aegis UI Benchmark
 
-`scripts/run-aegis-benchmark.py` and `scripts/aegis_benchmark.py` evaluate real models writing `aegis-quickjs-ui` programs against the 20 scenarios in [`scripts/aegis-scenarios.json`](scripts/aegis-scenarios.json).
+`scripts/run-aegis-benchmark.py` and `scripts/aegis_benchmark.py` evaluate real models writing `aegis-quickjs-ui` programs against the 26 scenarios in [`scripts/aegis-scenarios.json`](scripts/aegis-scenarios.json).
 
 Each run follows four steps:
 1. The model writes a program using the authoring guide (`generation/aegis-check/src/aegis-ui/authoring-guide.md`).

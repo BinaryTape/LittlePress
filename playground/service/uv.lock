@@ -772,8 +772,34 @@ wheels = [
 ]
 
 [[package]]
+name = "littlepress-contracts"
+version = "1.1.0"
+source = { editable = "../../ui-foundation/surface/python" }
+dependencies = [
+    { name = "idna" },
+    { name = "jsonschema" },
+    { name = "pydantic" },
+    { name = "referencing" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "idna", specifier = ">=3.10,<4" },
+    { name = "jsonschema", specifier = ">=4.23.0,<5" },
+    { name = "pydantic", specifier = ">=2.9.0,<3" },
+    { name = "referencing", specifier = ">=0.37.0,<0.38" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "mypy", specifier = "==1.11.0" },
+    { name = "pytest", specifier = "==8.3.0" },
+    { name = "ruff", specifier = "==0.6.0" },
+]
+
+[[package]]
 name = "littlepress-integrations"
-version = "1.0.0"
+version = "1.1.0"
 source = { editable = "../../integrations/python" }
 dependencies = [
     { name = "anyio" },
@@ -804,7 +830,7 @@ dev = [
 
 [[package]]
 name = "littlepress-playground"
-version = "1.0.0"
+version = "1.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },
@@ -814,8 +840,8 @@ dependencies = [
     { name = "langchain-core" },
     { name = "langchain-openai" },
     { name = "langgraph" },
-    { name = "littlepress-integrations" },
     { name = "littlepress-contracts" },
+    { name = "littlepress-integrations" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "websockets" },
 ]
@@ -837,8 +863,8 @@ requires-dist = [
     { name = "langchain-core", specifier = "==1.7.7" },
     { name = "langchain-openai", specifier = "==1.7.4" },
     { name = "langgraph", specifier = "==1.2.20" },
-    { name = "littlepress-integrations", editable = "../../integrations/python" },
     { name = "littlepress-contracts", editable = "../../ui-foundation/surface/python" },
+    { name = "littlepress-integrations", editable = "../../integrations/python" },
     { name = "uvicorn", extras = ["standard"], specifier = "==0.30.0" },
     { name = "websockets", specifier = "==16.0" },
 ]
@@ -846,32 +872,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "jsonschema", specifier = "==4.23.0" },
-    { name = "mypy", specifier = "==1.11.0" },
-    { name = "pytest", specifier = "==8.3.0" },
-    { name = "ruff", specifier = "==0.6.0" },
-]
-
-[[package]]
-name = "littlepress-contracts"
-version = "1.0.0"
-source = { editable = "../../ui-foundation/surface/python" }
-dependencies = [
-    { name = "idna" },
-    { name = "jsonschema" },
-    { name = "pydantic" },
-    { name = "referencing" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "idna", specifier = ">=3.10,<4" },
-    { name = "jsonschema", specifier = ">=4.23.0,<5" },
-    { name = "pydantic", specifier = ">=2.9.0,<3" },
-    { name = "referencing", specifier = ">=0.37.0,<0.38" },
-]
-
-[package.metadata.requires-dev]
-dev = [
     { name = "mypy", specifier = "==1.11.0" },
     { name = "pytest", specifier = "==8.3.0" },
     { name = "ruff", specifier = "==0.6.0" },

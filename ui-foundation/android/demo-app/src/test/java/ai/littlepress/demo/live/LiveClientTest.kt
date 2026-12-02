@@ -51,6 +51,19 @@ class LiveClientTest {
     }
 
     @Test
+    fun theThinkingChosenGoesWithTheSessionAndCanChange() = runBlocking {
+        val service = server(200, """{"session": "s1", "thinking": "none"}""")
+        val client = LiveClient(service.origin)
+        client.startSession(null, local = false, web = false, thinking = "none")
+        client.startSession(null, local = false, web = false)
+        client.setThinking("s1", null)
+        assertTrue(service.requests[0][":body"].orEmpty().contains(""""thinking":"none""""))
+        assertFalse(service.requests[1][":body"].orEmpty().contains(""""thinking""""))  // the endpoint's own setting
+        assertEquals("/api/aegis/live/session/thinking", service.requests[2][":target"])
+        assertTrue(service.requests[2][":body"].orEmpty().contains(""""thinking":null"""))
+    }
+
+    @Test
     fun theStudiosOpenAiOfferCarriesTheTicketBesideTheToken() = runBlocking {
         val service = server(201, "v=0 answer")
         val client = LiveClient(service.origin, "studio-token")
@@ -199,8 +212,11 @@ class LiveClientTest {
 
     private fun server(status: Int, body: String): Server = Server(status, body).also { servers += it }
 
-    /** Answers every request with [status] and [body], one connection each, and keeps the headers it saw. */
-    internal class Server(status: Int, body: String) : AutoCloseable {
+    /**
+     * Answers every request with [status] and [body], or with what [answer] gives for its target,
+     * one connection each, and keeps the headers it saw.
+     */
+    internal class Server(status: Int, body: String, answer: ((target: String) -> Pair<Int, String>?)? = null) : AutoCloseable {
         private val socket = ServerSocket(0, 8, InetAddress.getLoopbackAddress())
         val origin = "http://127.0.0.1:${socket.localPort}"
         val requests: MutableList<Map<String, String>> = Collections.synchronizedList(mutableListOf())
@@ -231,9 +247,10 @@ class LiveClientTest {
                         }
                         headers[":body"] = String(bodyChars, 0, read)
                         requests += headers
-                        val bytes = body.toByteArray()
+                        val (code, text) = answer?.invoke(headers[":target"].orEmpty()) ?: (status to body)
+                        val bytes = text.toByteArray()
                         it.getOutputStream().apply {
-                            write("HTTP/1.1 $status X\r\nContent-Type: application/json\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+                            write("HTTP/1.1 $code X\r\nContent-Type: application/json\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
                             write(bytes)
                             flush()
                         }

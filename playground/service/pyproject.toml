@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "littlepress-playground"
-version = "1.0.0"
+version = "1.1.0"
 description = "LittlePress v0.1 local playground service"
 requires-python = ">=3.13"
 license = "Apache-2.0"
@@ -16,8 +16,8 @@ dependencies = [
   "langchain-core==1.7.7",
   "langchain-openai==1.7.4",
   "langgraph==1.2.20",
-  "littlepress-integrations==1.0.0",
-  "littlepress-contracts==1.0.0",
+  "littlepress-integrations==1.1.0",
+  "littlepress-contracts==1.1.0",
   "uvicorn[standard]==0.30.0",
   "websockets==16.0"
 ]

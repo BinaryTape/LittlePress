@@ -75,10 +75,10 @@ print(json.dumps({"status": "ok", "diagnostics": [], "compiled": "globalThis.App
 """
 
 
-def test_the_twenty_scenarios_are_complete_and_numbered() -> None:
+def test_the_scenarios_are_complete_and_numbered() -> None:
     scenarios = BENCH.load_scenarios()
-    assert [item["number"] for item in scenarios] == list(range(1, 21))
-    assert len({item["id"] for item in scenarios}) == 20
+    assert [item["number"] for item in scenarios] == list(range(1, 27))
+    assert len({item["id"] for item in scenarios}) == 26
     for item in scenarios:
         assert 2 <= len(item["must_have"]) <= 3, item["id"]
         assert item["interaction"] and item["change_request"], item["id"]

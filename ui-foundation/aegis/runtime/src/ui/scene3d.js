@@ -2,14 +2,23 @@
 // three.js on a real WebGL canvas. A program never reaches three.js or WebGL: it only sets
 // the attributes that `protocol.js` has already checked, and this fixed code reads them.
 import {
-  AmbientLight, BoxGeometry, BufferGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry,
-  DirectionalLight, DoubleSide, Float32BufferAttribute, GridHelper, Group, HemisphereLight,
+  AmbientLight, BoxGeometry, BufferGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DataTexture,
+  DirectionalLight, DoubleSide, BackSide, Float32BufferAttribute, Fog, GridHelper, Group, HemisphereLight,
   IcosahedronGeometry, Line, LineBasicMaterial, LineDashedMaterial, LineLoop, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, PerspectiveCamera, PlaneGeometry,
-  PointLight, Raycaster, RingGeometry, Scene, SphereGeometry, Spherical, TetrahedronGeometry,
-  TorusGeometry, Vector2, Vector3, WebGLRenderer, Box3, FrontSide, SRGBColorSpace,
+  MeshBasicMaterial, MeshStandardMaterial, MeshToonMaterial, NearestFilter, OctahedronGeometry, PerspectiveCamera, PlaneGeometry,
+  PointLight, Raycaster, RedFormat, RingGeometry, Scene, SphereGeometry, Spherical, TetrahedronGeometry,
+  TorusGeometry, Vector2, Vector3, WebGLRenderer, Box3, FrontSide, SRGBColorSpace, Plane, NoToneMapping,
+  ACESFilmicToneMapping, NeutralToneMapping, BasicShadowMap,
 } from 'three';
-import { UI_LIMITS as limits, SCENE_PLACEMENT, sceneVertices } from './catalog.js';
+import { UI_LIMITS as limits, SCENE_PLACEMENT, SCENE_LIVE, sceneVertices } from './catalog.js';
+import { createPoints } from './scene/points.js';
+import { createOcean } from './scene/ocean.js';
+import { createFlock } from './scene/flock.js';
+import { createShaft } from './scene/shaft.js';
+import { createSky, skyUniforms } from './scene/sky.js';
+import { createPost } from './scene/post.js';
+import { autoTier, createPaceWatch, pickTier, reducedMotion, TIERS } from './scene/tier.js';
+import { EASE } from './scene/random.js';
 
 const numbers = (text, fallback = []) => (text ? text.split(' ').map(Number) : fallback);
 const number = (text, fallback) => { const value = Number(text); return text !== null && text !== '' && Number.isFinite(value) ? value : fallback; };
@@ -38,22 +47,95 @@ const geometries = {
 function release(object) {
   object.traverse(item => {
     item.geometry?.dispose();
+    if (item.isLight) item.dispose();
     for (const material of [].concat(item.material ?? [])) material.dispose();
   });
 }
 
+/**
+ * The material a mesh or surface asks for. `toon` lights the way a cel is painted: one flat
+ * shade, one flat light, a hard line between them. `base` holds the node's standard defaults.
+ */
+function shaded(get, common, ctx, base = { metalness: 0.1, roughness: 0.6 }) {
+  const strength = clamp(number(get('brush'), 0), 0, 1);
+  if (strength <= 0) return lit(get, common, ctx, base);
+  const at = numbers(get('position'), [0, 0, 0]);
+  return brushed(lit(get, common, ctx, base), strength, clamp(number(get('brush-size'), 1), 0.05, 100), ((at[0] || 0) * 1.7 + (at[1] || 0) * 3.1 + (at[2] || 0) * 5.3) % 50);
+}
+function lit(get, common, ctx, base) {
+  const kind = get('material'), emissive = colour(get('emissive'), '#000000');
+  if (kind === 'basic') return new MeshBasicMaterial(common);
+  if (kind === 'toon') return new MeshToonMaterial({ ...common, emissive, gradientMap: ctx.ramp() });
+  return new MeshStandardMaterial({ ...common, metalness: clamp(number(get('metalness'), base.metalness), 0, 1), roughness: clamp(number(get('roughness'), base.roughness), 0, 1), emissive, flatShading: kind === 'flat' });
+}
+
+// Brushwork: the colour breaks into flat patches, lighter and warmer here, darker and cooler
+// there, with short dabs across them, the way gouache is laid on a painted background. The
+// pattern is fixed to the shape, so it does not swim when the shape moves.
+const BRUSH = `
+varying vec3 vLpAt; uniform vec3 uBrush;
+float lpHash(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float lpNoise(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(lpHash(i), lpHash(i + vec3(1, 0, 0)), f.x), mix(lpHash(i + vec3(0, 1, 0)), lpHash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(lpHash(i + vec3(0, 0, 1)), lpHash(i + vec3(1, 0, 1)), f.x), mix(lpHash(i + vec3(0, 1, 1)), lpHash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+vec3 lpBrush(vec3 base){
+  vec3 p = vLpAt * uBrush.y + uBrush.z;
+  float wide = lpNoise(p) * 0.65 + lpNoise(p * 2.3 + 4.7) * 0.35, dabs = lpNoise(p * vec3(5.5, 5.5, 2.2) + 9.1);
+  float tone = smoothstep(0.46, 0.5, wide) * 0.55 + smoothstep(0.52, 0.58, dabs) * 0.45 - 0.5;
+  return mix(base, base * (tone > 0.0 ? vec3(1.14, 1.1, 0.86) : vec3(0.8, 0.92, 1.0)), uBrush.x * abs(tone) * 1.2);
+}`;
+function brushed(material, strength, size, seed) {
+  material.onBeforeCompile = shader => {
+    shader.uniforms.uBrush = { value: new Vector3(strength, 1 / size, seed) };
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLpAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLpAt = transformed;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${BRUSH}`).replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.rgb = lpBrush(diffuseColor.rgb);');
+  };
+  material.customProgramCacheKey = () => 'lp-brush';
+  return material;
+}
+
+// A flat shape has no rim to show: its hull is the same sheet, moved along its one normal.
+const FLAT = new Set(['plane', 'circle', 'ring']);
+/**
+ * An ink line around a mesh: the same shape drawn inside out, a little larger and in one colour,
+ * so only its rim shows behind the mesh. `width` is in scene units.
+ */
+function inked(geometry, width, color) {
+  const material = new MeshBasicMaterial({ color, side: BackSide });
+  // One program serves every width: it is a uniform, so a new or changing width compiles nothing.
+  material.onBeforeCompile = shader => {
+    shader.uniforms.uInk = { value: width };
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float uInk;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed += normalize(normal) * uInk;');
+  };
+  material.customProgramCacheKey = () => 'lp-ink';
+  const hull = new Mesh(geometry, material);
+  hull.raycast = () => {};
+  return hull;
+}
+
 /** Builds the three.js object for one scene node from its checked attributes. */
-function build(element) {
+function build(element, ctx) {
   const get = name => element.getAttribute(name);
   const tag = element.localName;
   const opacity = clamp(number(get('opacity'), 1), 0, 1);
   if (tag === 'lp-group3d') return new Group();
+  // 2.2.0 cinematic nodes: live objects that update in place (see SCENE_LIVE) and animate.
+  if (tag === 'lp-points3d') return createPoints(element, ctx.shared, () => ctx.tier.points);
+  if (tag === 'lp-ocean3d') return createOcean(element, ctx.shared, ctx.tier.ocean);
+  if (tag === 'lp-flock3d') return createFlock(element, ctx.shared, () => ctx.tier.birds);
+  if (tag === 'lp-shaft3d') return createShaft(element, ctx.shared);
   if (tag === 'lp-light') {
-    const kind = get('kind') ?? 'ambient', color = colour(get('color'), '#ffffff'), intensity = clamp(number(get('intensity'), 1), 0, 20);
-    if (kind === 'directional') return new DirectionalLight(color, intensity);
-    if (kind === 'point') return new PointLight(color, intensity, 0, 0);
-    if (kind === 'hemisphere') return new HemisphereLight(color, colour(get('ground-color'), '#44403c'), intensity);
-    return new AmbientLight(color, intensity);
+    const kind = get('kind') ?? 'ambient';
+    const light = kind === 'directional' ? new DirectionalLight() : kind === 'point' ? new PointLight('#ffffff', 1, 0, 0) : kind === 'hemisphere' ? new HemisphereLight() : new AmbientLight();
+    // A light of the same kind is changed where it is: a new one would cast into a new shadow map.
+    light.userData.kind = kind;
+    light.userData.update = node => {
+      light.color.copy(colour(node.getAttribute('color'), '#ffffff'));
+      light.groundColor?.copy(colour(node.getAttribute('ground-color'), '#44403c'));
+      light.intensity = clamp(number(node.getAttribute('intensity'), 1), 0, 20);
+    };
+    light.userData.update(element);
+    return light;
   }
   if (tag === 'lp-mesh') {
     const kind = get('geometry') ?? 'box', args = numbers(get('args')).slice(0, 8).map(value => (Number.isFinite(value) ? value : undefined));
@@ -64,9 +146,13 @@ function build(element) {
       return grid;
     }
     const common = { color: colour(get('color'), '#8aa4c8'), wireframe: element.hasAttribute('wireframe'), transparent: opacity < 1, opacity, side: element.hasAttribute('double-sided') ? DoubleSide : FrontSide };
-    const material = get('material') === 'basic' ? new MeshBasicMaterial(common)
-      : new MeshStandardMaterial({ ...common, metalness: clamp(number(get('metalness'), 0.1), 0, 1), roughness: clamp(number(get('roughness'), 0.6), 0, 1), emissive: colour(get('emissive'), '#000000'), flatShading: get('material') === 'flat' });
-    return new Mesh((Object.hasOwn(geometries, kind) ? geometries[kind] : geometries.box)(args), material);
+    const mesh = new Mesh((Object.hasOwn(geometries, kind) ? geometries[kind] : geometries.box)(args), shaded(get, common, ctx));
+    const outline = clamp(number(get('outline'), 0), 0, 0.5);
+    if (outline > 0 && opacity >= 1 && !common.wireframe && !FLAT.has(kind)) mesh.add(inked(mesh.geometry, outline, colour(get('outline-color'), '#2a2433')));
+    // Used when the scene asks for `shadows`: solid shapes cast them, lit ones receive them.
+    mesh.castShadow = opacity >= 1 && !common.wireframe;
+    mesh.receiveShadow = true;
+    return mesh;
   }
   if (tag === 'lp-line3d') {
     const values = numbers(get('points')).slice(0, limits.scene_line_points * 3).filter(Number.isFinite);
@@ -110,7 +196,10 @@ function build(element) {
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
-    return new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.7, metalness: 0, wireframe: element.hasAttribute('wireframe'), transparent: opacity < 1, opacity }));
+    const surface = new Mesh(geometry, shaded(get, { vertexColors: true, side: DoubleSide, wireframe: element.hasAttribute('wireframe'), transparent: opacity < 1, opacity }, ctx, { metalness: 0, roughness: 0.7 }));
+    surface.castShadow = opacity >= 1 && !element.hasAttribute('wireframe');
+    surface.receiveShadow = true;
+    return surface;
   }
   return new Group();
 }
@@ -146,8 +235,32 @@ function mount(element, options = {}) {
   defaults.add(new HemisphereLight('#ffffff', '#3a4250', 1.1));
   const sun = new DirectionalLight('#ffffff', 1.6);
   sun.position.set(4, 8, 6);
+  sun.userData.dir = sun.position.clone().normalize();
   defaults.add(sun);
   scene.add(defaults);
+  // What the 2.2.0 effects share: time, pixel ratio, the pointer's ray and the last tap.
+  const shared = { uTime: { value: 0 }, uPixelRatio: { value: 1 }, uRayO: { value: new Vector3() }, uRayD: { value: new Vector3(0, 0, -1) }, uBurstC: { value: new Vector3() }, uBurstT: { value: 99 }, rayOn: 0, area: 640 * 400, sky: skyUniforms(), reducedMotion: reducedMotion() };
+  const TIER_ORDER = ['low', 'medium', 'high'], deviceTier = autoTier();
+  let tier = pickTier(element.getAttribute('quality'), deviceTier), ratioCap = Infinity, bloomOn = true, drawn = false;
+  const keepsUp = createPaceWatch(() => tier);
+  // The two light steps of `toon` materials: one small texture per scene, made when first asked for.
+  let rampTexture = null;
+  const ramp = () => {
+    if (!rampTexture) {
+      rampTexture = new DataTexture(new Uint8Array([140, 140, 255, 255]), 4, 1, RedFormat);
+      rampTexture.minFilter = rampTexture.magFilter = NearestFilter;
+      rampTexture.needsUpdate = true;
+    }
+    return rampTexture;
+  };
+  const ctx = { shared, ramp, get tier() { return tier; } };
+  const content = new Group();
+  scene.add(content);
+  const sky = createSky(shared);
+  scene.add(sky.mesh);
+  let lastDrawn = 0, post = null, cinematic = false, pulse, kick = 0, follow = null, cameraTween = null, cameraPlaced = false, baseFov = 50;
+  const lastCamera = new Vector3(), focus = new Vector3(), shake = new Vector3();
+  let caster = null; // the directional light that casts the scene's shadows, when it asks for them
   const entries = new Map(), labels = new Map();
   const target = new Vector3(), spherical = new Spherical(), offset = new Vector3();
   let width = 0, height = 0, dirty = true, frame = null, paused = false, disposed = false, lost = false;
@@ -160,12 +273,20 @@ function mount(element, options = {}) {
       cameraKey = key;
       userMoved = false;
       const position = numbers(element.getAttribute('camera-position'), [4, 3, 6]), look = numbers(element.getAttribute('camera-target'), [0, 0, 0]);
-      target.set(look[0] ?? 0, look[1] ?? 0, look[2] ?? 0);
-      offset.set(position[0] ?? 4, position[1] ?? 3, position[2] ?? 6).sub(target);
+      const nextTarget = new Vector3(look[0] ?? 0, look[1] ?? 0, look[2] ?? 0);
+      offset.set(position[0] ?? 4, position[1] ?? 3, position[2] ?? 6).sub(nextTarget);
       if (offset.lengthSq() < 1e-6) offset.set(0, 0, 1);
-      spherical.setFromVector3(offset);
+      const nextSpherical = new Spherical().setFromVector3(offset);
+      // `camera-transition` (2.2.0): fly to the new view instead of cutting to it.
+      const seconds = clamp(number(element.getAttribute('camera-transition'), 0), 0, 30);
+      if (cameraPlaced && seconds > 0 && !shared.reducedMotion) {
+        let dTheta = nextSpherical.theta - spherical.theta;
+        dTheta -= Math.round(dTheta / (Math.PI * 2)) * Math.PI * 2;
+        cameraTween = { target: [target.clone(), nextTarget], radius: [spherical.radius, nextSpherical.radius], phi: [spherical.phi, nextSpherical.phi], theta: [spherical.theta, spherical.theta + dTheta], start: performance.now() / 1000, duration: seconds };
+      } else { cameraTween = null; target.copy(nextTarget); spherical.copy(nextSpherical); }
+      cameraPlaced = true;
     }
-    camera.fov = clamp(number(element.getAttribute('fov'), 50), 10, 120);
+    baseFov = camera.fov = clamp(number(element.getAttribute('fov'), 50), 10, 120);
     camera.position.setFromSpherical(spherical).add(target);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
@@ -175,22 +296,37 @@ function mount(element, options = {}) {
     if (nextWidth === width && nextHeight === height) return;
     width = nextWidth; height = nextHeight;
     element.style.height = `${height}px`;
-    const ratio = Math.min(window.devicePixelRatio || 1, limits.scene_pixel_ratio, Math.sqrt(limits.canvas_pixels / (width * height)));
+    const ratio = Math.min(window.devicePixelRatio || 1, limits.scene_pixel_ratio, !cinematic ? Infinity : drawn ? tier.drawn : tier.ratio, ratioCap, Math.sqrt(limits.canvas_pixels / (width * height)));
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
+    post?.setSize(width, height, ratio);
+    shared.uPixelRatio.value = ratio;
+    shared.area = width * height;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     dirty = true;
   }
+  function place(object, to, light) {
+    if (object.userData.keepXZ) object.position.y = to.p[1]; else object.position.fromArray(to.p);
+    if (!light) { object.rotation.set(to.r[0], to.r[1], to.r[2]); object.scale.fromArray(to.s); }
+  }
   function apply(entry, node) {
-    const object = entry.object, position = numbers(node.getAttribute('position'), [0, 0, 0]), rotation = numbers(node.getAttribute('rotation'), [0, 0, 0]), scale = numbers(node.getAttribute('scale'), [1, 1, 1]);
-    object.position.set(position[0] || 0, position[1] || 0, position[2] || 0);
-    if (node.localName !== 'lp-light') {
-      object.rotation.set(rotation[0] || 0, rotation[1] || 0, rotation[2] || 0);
-      object.scale.set(scale[0] ?? 1, scale[1] ?? 1, scale[2] ?? 1);
-    }
+    const object = entry.object;
     object.visible = !node.hasAttribute('hidden');
     entry.listens = node.hasAttribute('data-lp-on');
+    if (object.userData.fixedPlacement) return;
+    const position = numbers(node.getAttribute('position'), [0, 0, 0]), rotation = numbers(node.getAttribute('rotation'), [0, 0, 0]), scale = numbers(node.getAttribute('scale'), [1, 1, 1]);
+    const to = { p: [position[0] || 0, position[1] || 0, position[2] || 0], r: [rotation[0] || 0, rotation[1] || 0, rotation[2] || 0], s: [scale[0] ?? 1, scale[1] ?? 1, scale[2] ?? 1] };
+    const key = `${to.p}|${to.r}|${to.s}`;
+    if (key === entry.placedKey) return;
+    // `transition` (2.2.0): the display animates the move itself, with no round trip per frame.
+    const seconds = clamp(number(node.getAttribute('transition'), 0), 0, 30), light = node.localName === 'lp-light';
+    if (entry.placedKey !== undefined && seconds > 0 && !shared.reducedMotion) {
+      entry.tween = { from: { p: object.position.toArray(), r: [object.rotation.x, object.rotation.y, object.rotation.z], s: object.scale.toArray() }, to, start: performance.now() / 1000, duration: seconds, ease: EASE[node.getAttribute('easing') ?? 'ease'] ?? EASE.ease, light };
+    } else { entry.tween = null; place(object, to, light); }
+    // A directional light's place is where its light comes from; a shadow caster is moved to keep that.
+    if (object.isDirectionalLight) { object.userData.dir = new Vector3().fromArray(to.p); if (object.userData.dir.lengthSq() < 1e-8) object.userData.dir.set(0, 1, 0); object.userData.dir.normalize(); }
+    entry.placedKey = key;
   }
   /** Brings the three.js objects in line with the checked nodes. Cheap when nothing changed. */
   function sync() {
@@ -204,6 +340,8 @@ function mount(element, options = {}) {
         if (child.localName === 'lp-label3d') { seen.add(child); labels.set(child, parent); continue; }
         const key = signature(child);
         let entry = entries.get(child);
+        const live = SCENE_LIVE.has(child.localName) || child.localName === 'lp-light' && entry?.object.userData.kind === (child.getAttribute('kind') ?? 'ambient');
+        if (entry && entry.key !== key && live) { entry.object.userData.update(child); entry.key = key; }
         const fresh = !entry || entry.key !== key;
         // The operation check already holds the whole program to this budget; a scene never
         // builds past it, and counts each node once per build, not once per frame.
@@ -212,7 +350,7 @@ function mount(element, options = {}) {
         seen.add(child);
         if (child.localName === 'lp-light') lights++;
         if (fresh) {
-          const object = build(child);
+          const object = build(child, ctx);
           if (entry) { for (const kid of [...entry.object.children].filter(kid => kid.userData.node)) object.add(kid); entry.object.removeFromParent(); release(entry.object); }
           object.userData.node = child;
           object.traverse(item => { item.userData.owner ??= child; });
@@ -224,15 +362,56 @@ function mount(element, options = {}) {
         if (child.localName === 'lp-group3d') visit(child, entry.object);
       }
     };
-    visit(element, scene);
+    visit(element, content);
     for (const [node, entry] of entries) if (!seen.has(node)) { entry.object.removeFromParent(); release(entry.object); entries.delete(node); }
     for (const node of labels.keys()) if (!seen.has(node)) { labels.delete(node); labelNodes.get(node)?.remove(); labelNodes.delete(node); }
     defaults.visible = lights === 0;
+    // `shadows`: the first directional light casts them over what the camera looks at.
+    const shadows = element.hasAttribute('shadows');
+    if (shadows !== renderer.shadowMap.enabled) {
+      // The basic kind compares depths in the shader. The filtered kind relies on a hardware
+      // comparison sampler, which reads everything as shadowed in iOS WebKit.
+      renderer.shadowMap.enabled = shadows; renderer.shadowMap.type = BasicShadowMap;
+      scene.traverse(item => { for (const material of [].concat(item.material ?? [])) material.needsUpdate = true; });
+    }
+    const nextCaster = shadows ? (lights === 0 ? sun : [...entries.values()].map(entry => entry.object).find(object => object.isDirectionalLight && object.visible) ?? null) : null;
+    if (nextCaster !== caster) {
+      // A light that stops casting gives its shadow map back.
+      if (caster) { caster.castShadow = false; caster.shadow.dispose(); caster.shadow.map = null; }
+      caster = nextCaster;
+      if (caster) { caster.castShadow = true; const size = tier.name === 'low' ? 1024 : 2048; caster.shadow.mapSize.set(size, size); caster.shadow.bias = -0.0004; caster.shadow.normalBias = 0.04; }
+    }
     autoRotate = number(element.getAttribute('auto-rotate'), 0);
     const background = element.getAttribute('background');
     scene.background = background ? colour(background, '#000000') : null;
+    // Haze: the fixed materials of meshes, lines and surfaces fade to one colour with distance.
+    const fogFar = number(element.getAttribute('fog-far'), 0);
+    if (fogFar > 0) {
+      const fogNear = clamp(number(element.getAttribute('fog-near'), 0), 0, fogFar), fogColour = colour(element.getAttribute('fog-color') ?? element.getAttribute('sky-horizon') ?? background, '#ffffff');
+      if (scene.fog) { scene.fog.color.copy(fogColour); scene.fog.near = fogNear; scene.fog.far = fogFar; } else scene.fog = new Fog(fogColour, fogNear, fogFar);
+    } else scene.fog = null;
     canvas.setAttribute('aria-label', element.getAttribute('label') ?? '3D scene');
-    canvas.style.touchAction = element.hasAttribute('orbit') ? 'none' : '';
+    // Vertical touch pans stay with the page (or the Host's list); sideways drags and pinches
+    // turn and zoom the scene. A mouse drag still turns it every way.
+    canvas.style.touchAction = element.hasAttribute('orbit') ? 'pan-y' : '';
+    // Cinematic scene (2.2.0): sky, reflections, bloom and impacts go through the fixed passes.
+    const nextTier = pickTier(element.getAttribute('quality'), deviceTier);
+    if (nextTier !== tier && TIER_ORDER.indexOf(nextTier.name) < TIER_ORDER.indexOf(tier.name)) { tier = nextTier; width = 0; }
+    const hasSky = sky.update(element);
+    if (hasSky) scene.background = null;
+    cinematic = hasSky || element.hasAttribute('bloom') || element.hasAttribute('mirror') || element.hasAttribute('pulse') || element.hasAttribute('dof') || element.hasAttribute('ink');
+    // A drawn picture has its edges smoothed in the buffer the scene is drawn into, so its passes are made anew.
+    if ((element.getAttribute('tone') === 'neutral') !== drawn) { drawn = !drawn; width = 0; post?.dispose(); post = null; }
+    if (cinematic && !post) { post = createPost(renderer, scene, camera, content, () => [sky.mesh, ...[...entries.values()].filter(entry => entry.object.userData.isOcean).map(entry => entry.object)], tier, drawn ? 4 : 0); width = 0; }
+    // `tone="neutral"` leaves colours below the highlights as written: flat, painted looks need that.
+    renderer.toneMapping = !cinematic ? NoToneMapping : element.getAttribute('tone') === 'neutral' ? NeutralToneMapping : ACESFilmicToneMapping;
+    // A filmed sky glows unless told otherwise. A drawn one washes out under bloom, so it glows only when asked.
+    post?.set({ mirror: element.hasAttribute('mirror'), bloomStrength: bloomOn ? clamp(number(element.getAttribute('bloom'), hasSky && !drawn ? 0.8 : 0), 0, 3) : 0, exposure: clamp(number(element.getAttribute('exposure'), 1), 0.1, 4), lens: element.getAttribute('tone') === 'neutral' ? 0 : 1,
+      dof: clamp(number(element.getAttribute('dof'), 0), 0, 1), ink: clamp(number(element.getAttribute('ink'), 0), 0, 1), inkColor: colour(element.getAttribute('ink-color'), '#22304a') });
+    const nextPulse = element.getAttribute('pulse');
+    if (nextPulse !== null && pulse !== undefined && nextPulse !== pulse && !shared.reducedMotion) kick = 1;
+    pulse = nextPulse;
+    follow = element.getAttribute('camera-follow');
     placeCamera();
     resize();
     dirty = true;
@@ -264,21 +443,98 @@ function mount(element, options = {}) {
     const delta = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (autoRotate && !dragging) { spherical.theta += autoRotate * delta; dirty = true; }
-    if (!dirty) return;
+    // 2.2.0: live nodes, transitions, camera moves and impacts animate here, frame by frame.
+    const t = now / 1000;
+    // Reduced motion: what moves by itself holds still. Its clock stops here, and below a scene
+    // with nothing else to show draws no frames. Changes the program makes still play.
+    shared.uTime.value = shared.reducedMotion ? 0 : t;
+    shared.uBurstT.value += delta;
+    // 2: something is changing now (full rate); 1: ambient motion only (paced); 0: still.
+    let need = sky.mesh.visible && (shared.sky.uStars.value > 0 || shared.sky.uClouds.value > 0) ? 1 : 0;
+    let animating = false;
+    for (const entry of entries.values()) {
+      if (entry.tween) {
+        const tw = entry.tween, k = clamp((t - tw.start) / tw.duration, 0, 1), e = tw.ease(k), mix = (a, b) => a.map((value, i) => value + (b[i] - value) * e);
+        place(entry.object, { p: mix(tw.from.p, tw.to.p), r: mix(tw.from.r, tw.to.r), s: mix(tw.from.s, tw.to.s) }, tw.light);
+        if (k >= 1) entry.tween = null;
+        animating = true;
+      }
+      const tick = entry.object.userData.tick;
+      if (entry.object.visible) { const level = tick ? Number(tick(t, delta, camera)) || 0 : entry.object.userData.animated ? 1 : 0; if (level > need) need = level; }
+    }
+    if (cameraTween) {
+      const c = cameraTween, e = EASE.ease(clamp((t - c.start) / c.duration, 0, 1));
+      target.lerpVectors(c.target[0], c.target[1], e);
+      spherical.radius = c.radius[0] + (c.radius[1] - c.radius[0]) * e; spherical.phi = c.phi[0] + (c.phi[1] - c.phi[0]) * e; spherical.theta = c.theta[0] + (c.theta[1] - c.theta[0]) * e;
+      if (e >= 1) cameraTween = null;
+      animating = true;
+    }
+    if (follow && !cameraTween) {
+      for (const entry of entries.values()) {
+        if (entry.object.userData.node?.getAttribute('name') !== follow) continue;
+        // A flock says where its birds are; any other named node is followed at its own place,
+        // and only while the view still has to catch up, so a still scene stays still. Birds
+        // that reduced motion holds in place are followed the same way.
+        const live = entry.object.userData.focus;
+        if (live) live(focus); else entry.object.getWorldPosition(focus);
+        focus.sub(target);
+        if ((live && !shared.reducedMotion) || focus.lengthSq() > 1e-8) { target.add(focus.multiplyScalar(Math.min(1, delta * (live ? 1.2 : 3)))); animating = true; }
+        break;
+      }
+    }
+    if (kick > 0.002) { kick *= Math.exp(-delta * 3.2); animating = true; } else kick = 0;
+    if (need === 1 && shared.reducedMotion) need = 0;
+    if (animating || autoRotate || dragging || dirty) need = 2;
+    if (!need) return;
+    // Ambient motion alone is drawn at the tier's pace (30 fps on phones) whatever the screen's own
+    // rate, leaving the GPU to the list: the frame waits until that much time has passed.
+    if (need === 1 && cinematic && now - lastDrawn < 1000 / tier.ambientFps - 2) { schedule(); return; }
+    const gap = now - lastDrawn, ambientOnly = need === 1;
+    lastDrawn = now;
     dirty = false;
     resize();
     camera.position.setFromSpherical(spherical).add(target);
     camera.lookAt(target);
-    renderer.render(scene, camera);
+    const speed = camera.position.distanceTo(lastCamera) / Math.max(delta, 1e-3);
+    lastCamera.copy(camera.position);
+    shake.set((Math.random() - 0.5) * kick * 0.22, (Math.random() - 0.5) * kick * 0.22, 0).applyQuaternion(camera.quaternion);
+    camera.position.add(shake);
+    camera.fov = baseFov + kick * 7;
+    camera.updateProjectionMatrix();
+    sky.mesh.position.copy(camera.position);
+    if (caster) {
+      // The shadow map covers what the camera looks at, from where the light is described to come.
+      const reach = clamp(spherical.radius * 2.2, 6, 90), box = caster.shadow.camera;
+      if (Math.abs(box.right - reach) > reach * 0.1) { box.left = box.bottom = -reach; box.right = box.top = reach; box.near = 1; box.far = reach * 6; box.updateProjectionMatrix(); }
+      caster.target.position.copy(target);
+      caster.position.copy(target).addScaledVector(caster.userData.dir, reach * 3);
+      caster.target.updateMatrixWorld();
+    }
+    if (cinematic && post) {
+      const look = post.look;
+      look.uDepth.value.set(camera.near, camera.far, spherical.radius);
+      look.uTime.value = t;
+      look.uSpeed.value += ((shared.reducedMotion ? 0 : clamp(speed / 45, 0, 1)) - look.uSpeed.value) * Math.min(1, delta * 6);
+      look.uCA.value = kick * 0.8 + look.uSpeed.value * 0.3;
+      look.uFlash.value = kick * 0.5;
+      post.render(delta);
+    } else renderer.render(scene, camera);
+    camera.position.sub(shake);
+    camera.fov = baseFov;
     drawLabels();
     options.onFrame?.();
-    if (autoRotate) schedule();
+    // A cinematic scene that stays slow lowers its pixel ratio, then drops bloom.
+    if (cinematic && keepsUp(now, gap, ambientOnly)) {
+      if (renderer.getPixelRatio() > 1) { ratioCap = Math.max(1, renderer.getPixelRatio() - 0.25); width = 0; } else if (bloomOn) { bloomOn = false; post?.dropBloom(); }
+    }
+    if (need) schedule();
   }
   function schedule() { if (frame === null && !paused && !disposed) frame = requestAnimationFrame(render); }
 
   // ---- Looking around and picking, handled here so a drag needs no round trip -----------
   const raycaster = new Raycaster(), pointer = new Vector2();
   let dragging = null, hovered = null;
+  const met = new Vector3();
   const pinch = new Map();
   function pick(event) {
     const rect = canvas.getBoundingClientRect();
@@ -287,28 +543,42 @@ function mount(element, options = {}) {
     for (const hit of raycaster.intersectObjects(scene.children, true)) {
       for (let object = hit.object; object; object = object.parent) {
         const node = object.userData.node ?? object.userData.owner;
-        if (node && object.visible) { for (let at = node; at && at !== element; at = at.parentElement) if (at.hasAttribute('data-lp-on')) return node; break; }
+        if (node && object.visible) { for (let at = node; at && at !== element; at = at.parentElement) if (at.hasAttribute('data-lp-on')) { met.copy(hit.point); return node; } break; }
       }
     }
     return null;
   }
   // A picked node receives a page event of its own, so the display's ordinary event path
   // (listeners, bubbling to the scene, payload) applies to 3D objects without special cases.
-  const emit = (node, type, event) => node.dispatchEvent(new PointerEvent(type, { bubbles: type !== 'pointerenter' && type !== 'pointerleave', cancelable: true, composed: true, clientX: event.clientX, clientY: event.clientY, pointerId: event.pointerId, pointerType: event.pointerType, isPrimary: event.isPrimary, button: event.button, buttons: event.buttons }));
+  // `at` is where the pointer's ray met the object; the display passes it on as `event.point`.
+  const emit = (node, type, event, at) => {
+    const out = new PointerEvent(type, { bubbles: type !== 'pointerenter' && type !== 'pointerleave', cancelable: true, composed: true, clientX: event.clientX, clientY: event.clientY, pointerId: event.pointerId, pointerType: event.pointerType, isPrimary: event.isPrimary, button: event.button, buttons: event.buttons });
+    if (at) out.lpPoint = [at.x, at.y, at.z];
+    node.dispatchEvent(out);
+  };
+  /** Where the pointer's ray meets one node's own object now, or null: a drag may leave it. */
+  const meet = (node, event) => {
+    const entry = entries.get(node), rect = canvas.getBoundingClientRect();
+    if (!entry) return null;
+    pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObject(entry.object, true)[0];
+    return hit ? met.copy(hit.point) : null;
+  };
   const signal = options.signal;
   // Capture keeps a drag alive outside the canvas. It is refused for a pointer that is already
   // up and for events a test dispatches by hand; the press itself still counts.
   const capture = event => { try { canvas.setPointerCapture(event.pointerId); } catch (_) { /* no capture, plain events still arrive */ } };
   canvas.addEventListener('pointerdown', event => {
     const node = pick(event);
-    if (node) { event.stopPropagation(); emit(node, 'pointerdown', event); dragging = { node, moved: false }; capture(event); return; }
+    if (node) { event.stopPropagation(); emit(node, 'pointerdown', event, met); dragging = { node, moved: false }; capture(event); return; }
     if (!element.hasAttribute('orbit')) return;
     pinch.set(event.pointerId, { x: event.clientX, y: event.clientY });
     dragging = { x: event.clientX, y: event.clientY, moved: false };
     capture(event);
   }, { signal });
   canvas.addEventListener('pointermove', event => {
-    if (dragging?.node) { event.stopPropagation(); dragging.moved = true; emit(dragging.node, 'pointermove', event); return; }
+    if (dragging?.node) { event.stopPropagation(); dragging.moved = true; emit(dragging.node, 'pointermove', event, meet(dragging.node, event)); return; }
     if (dragging) {
       const previous = pinch.get(event.pointerId);
       if (pinch.size === 2 && previous) {
@@ -326,12 +596,12 @@ function mount(element, options = {}) {
       return;
     }
     const node = pick(event);
-    if (node !== hovered) { if (hovered) emit(hovered, 'pointerleave', event); if (node) emit(node, 'pointerenter', event); hovered = node; canvas.style.cursor = node ? 'pointer' : ''; }
-    if (node) emit(node, 'pointermove', event);
+    if (node !== hovered) { if (hovered) emit(hovered, 'pointerleave', event); if (node) emit(node, 'pointerenter', event, met); hovered = node; canvas.style.cursor = node ? 'pointer' : ''; }
+    if (node) emit(node, 'pointermove', event, met);
   }, { signal });
   const end = event => {
     pinch.delete(event.pointerId);
-    if (dragging?.node) { event.stopPropagation(); emit(dragging.node, 'pointerup', event); if (event.type === 'pointerup' && pick(event) === dragging.node) emit(dragging.node, 'click', event); }
+    if (dragging?.node) { event.stopPropagation(); emit(dragging.node, 'pointerup', event, meet(dragging.node, event)); if (event.type === 'pointerup' && pick(event) === dragging.node) emit(dragging.node, 'click', event, met); }
     if (!pinch.size) dragging = null;
   };
   canvas.addEventListener('pointerup', end, { signal });
@@ -349,6 +619,28 @@ function mount(element, options = {}) {
   // dispose() loses the context on purpose to give it back.
   canvas.addEventListener('webglcontextlost', event => { if (disposed) return; event.preventDefault(); lost = true; options.onLost?.(); }, { signal });
   canvas.addEventListener('webglcontextrestored', () => { if (disposed) return; lost = false; dirty = true; options.onRestored?.(); schedule(); }, { signal });
+  // Interactive points (2.2.0): the pointer's ray pushes them aside and a tap sends out a ring,
+  // both inside the display, with no round trip.
+  const rayFrom = event => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    shared.uRayO.value.copy(raycaster.ray.origin); shared.uRayD.value.copy(raycaster.ray.direction);
+  };
+  let tap = null;
+  canvas.addEventListener('pointermove', event => { rayFrom(event); shared.rayOn = event.pointerType === 'mouse' || event.buttons ? 1 : 0; schedule(); }, { signal });
+  canvas.addEventListener('pointerleave', () => schedule(), { signal });
+  canvas.addEventListener('pointerleave', () => { shared.rayOn = 0; }, { signal });
+  canvas.addEventListener('pointerdown', event => { tap = { x: event.clientX, y: event.clientY, at: performance.now() }; }, { signal });
+  canvas.addEventListener('pointerup', event => {
+    if (tap && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 8 && performance.now() - tap.at < 350) {
+      rayFrom(event);
+      const plane = new Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new Vector3()).negate(), target);
+      if (raycaster.ray.intersectPlane(plane, shared.uBurstC.value)) { shared.uBurstT.value = 0; dirty = true; schedule(); }
+    }
+    tap = null;
+    if (event.pointerType !== 'mouse') shared.rayOn = 0;
+  }, { signal });
   const observer = new ResizeObserver(() => { dirty = true; schedule(); });
   observer.observe(element);
 
@@ -368,7 +660,17 @@ function mount(element, options = {}) {
       return { x: left, y: top, width: right - left, height: bottom - top };
     },
     get userMoved() { return userMoved; },
-    setPaused(value) { paused = value; if (!paused) { last = performance.now(); dirty = true; schedule(); } },
+    setPaused(value) {
+      paused = value;
+      if (paused) {
+        // A paused scene gives its GPU memory back (passes and the drawing buffer), so a list of
+        // many scenes stays within a phone's budget; resuming rebuilds them.
+        if (frame !== null) { cancelAnimationFrame(frame); frame = null; }
+        post?.dispose(); post = null;
+        renderer.setSize(1, 1, false);
+        width = 0;
+      } else { last = performance.now(); dirty = true; sync(); }
+    },
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -376,6 +678,10 @@ function mount(element, options = {}) {
       observer.disconnect();
       for (const entry of entries.values()) release(entry.object);
       entries.clear();
+      rampTexture?.dispose();
+      post?.dispose();
+      sky.mesh.geometry.dispose();
+      sky.mesh.material.dispose();
       renderer.dispose();
       // Give the context back at once: a page may hold only a few WebGL contexts.
       renderer.forceContextLoss();

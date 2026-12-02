@@ -31,7 +31,7 @@ question + answer / JSON data + instructions
 
 ### Aegis Runtime Asset Setup
 
-`scripts/release/pack-aegis-runtime.sh` builds `@littlepress/aegis` into `build/packages/littlepress-aegis-1.0.0.tgz`, installed via `pnpm-workspace.yaml`. Vite serves `/program-assets/` from the installed package's `assets/*`. By default (`VITE_LITTLEPRESS_PROGRAM_BOOTSTRAP_URL` unset), Web verifies same-origin fixed assets fetched with `credentials: "same-origin"` (programs never receive cookies) and constructs an embedded sandbox; hosts with strict CSP can follow [Partner Aegis Docs](content/docs/en/foundation/aegis.mdx#web-runtime). Setting `VITE_LITTLEPRESS_PROGRAM_BOOTSTRAP_URL` uses an isolated HTTPS origin with anonymous CORS and SRI.
+`scripts/release/pack-aegis-runtime.sh` builds `@littlepress/aegis` into `build/packages/littlepress-aegis-1.1.0.tgz`, installed via `pnpm-workspace.yaml`. Vite serves `/program-assets/` from the installed package's `assets/*`. By default (`VITE_LITTLEPRESS_PROGRAM_BOOTSTRAP_URL` unset), Web verifies same-origin fixed assets fetched with `credentials: "same-origin"` (programs never receive cookies) and constructs an embedded sandbox; hosts with strict CSP can follow [Partner Aegis Docs](content/docs/en/foundation/aegis.mdx#web-runtime). Setting `VITE_LITTLEPRESS_PROGRAM_BOOTSTRAP_URL` uses an isolated HTTPS origin with anonymous CORS and SRI.
 
 ## Service Proxying
 

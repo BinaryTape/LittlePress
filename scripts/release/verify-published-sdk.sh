@@ -20,6 +20,14 @@ while IFS= read -r package; do
 done <<< "$npm_names"
 npm install --prefix "$consumer" --ignore-scripts --no-audit --no-fund "${npm_packages[@]}"
 
+# DSH supplies the plugin's @deepseek-ai peers at `dsh plugin add`; here the package must install
+# from npm without them and carry its bundled entries.
+plugin="$(jq -er '.dshPlugin' "$names")"
+npm install --prefix "$consumer/dsh" --ignore-scripts --no-audit --no-fund --legacy-peer-deps "$plugin@$version"
+for entry in dist/tool.js dist/local.js dist/server.js dist/client.js cordis.patch.yml; do
+  test -s "$consumer/dsh/node_modules/$plugin/$entry"
+done
+
 project_names="$(jq -er --arg version "$version" '.pypi[].name | . + "==" + $version' "$names")"
 uv_args=()
 while IFS= read -r project; do

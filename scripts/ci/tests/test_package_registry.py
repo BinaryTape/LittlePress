@@ -36,9 +36,18 @@ def test_npm_retry_returns_only_missing_tarballs_in_dependency_order(
 
     digest = base64.b64encode(hashlib.sha512(archives[0].read_bytes()).digest()).decode()
     metadata = json.dumps({"dist": {"integrity": f"sha512-{digest}"}}).encode()
-    monkeypatch.setattr(registry, "remote", lambda url: metadata if "contracts" in url else None)
+    def existing_packages(url: str) -> bytes | None:
+        if "contracts" in url:
+            return metadata
+        return None if url.endswith(f"/{VERSION}") else b"{}"
 
+    monkeypatch.setattr(registry, "remote", existing_packages)
     assert registry.missing_npm(tmp_path, VERSION) == archives[1:]
+
+    # A name that was never published stops the release before any upload.
+    monkeypatch.setattr(registry, "remote", lambda url: None if "dsh" in url else existing_packages(url))
+    with pytest.raises(ValueError, match="@littlepress/dsh has never been published"):
+        registry.missing_npm(tmp_path, VERSION)
 
     monkeypatch.setattr(registry, "remote", lambda url: metadata)
     with pytest.raises(ValueError, match="npm has different bytes"):
@@ -185,6 +194,7 @@ def test_package_name_docs_match_registry_and_product_names() -> None:
     maven = names["maven"]
     assert {f'{maven["group"]}:{name}' for name in (*maven["multiplatform"], *maven["android"])} <= cells
     assert set(names["npm"]) <= cells
+    assert f'`{names["dshPlugin"]}`' in text
     assert set(registry.PYPI_PACKAGES) <= cells
     assert set(names["swiftpm"]["products"]) <= cells
     assert f'`{names["swiftpm"]["name"]}`' in text
@@ -206,7 +216,7 @@ def test_release_reads_actual_package_identities(tmp_path: Path, wrong: str | No
 
     npm = tmp_path / "npm"
     npm.mkdir()
-    for name in names["npm"]:
+    for name in registry.NPM_PACKAGES:
         filename = name.removeprefix("@").replace("/", "-")
         manifest = {"name": "@littlepress/old" if wrong == "npm" else name, "version": VERSION}
         write_tar(npm / f"{filename}-{VERSION}.tgz", {"package/package.json": json.dumps(manifest).encode()})

@@ -9,9 +9,10 @@ import { Composer, ComposerExample, composerText, exampleShown, putExample, take
 import { MenuSelect } from "../../MenuSelect";
 import { OptionsPanel, useOptionsPanel } from "../../flow/options/OptionsPanel";
 import {
-  LiveError, artifactUrl, listProfiles, openEvents, readKnowledge, saveKnowledge, sendTurn, sendUiEvent, setSources,
-  startSession, voiceToken, type LiveEvent, type LiveProfile, type UiInput,
+  LiveError, artifactUrl, listProfiles, openEvents, readKnowledge, saveKnowledge, sendTurn, sendUiEvent, setSources, setThinking,
+  startSession, voiceToken, type LiveEvent, type LiveProfile, type Thinking, type UiInput
 } from "./liveApi";
+import { type Build, BuildCard } from "./BuildCard";
 import { createSurface, type Surface, type SurfaceEvent } from "./surface";
 import { VoiceBar } from "./VoiceBar";
 import { providerNames, providers } from "./voice";
@@ -19,7 +20,8 @@ import type { ToolCall, VoiceProvider, VoiceSession, VoiceState } from "./voice/
 
 declare const __LP_UI_PROGRAM_MANIFEST_SHA256__: string;
 
-type Line = { id: number; role: "user" | "assistant" | "agent" | "error" | "note"; text: string; open: boolean };
+// A "build" line shows the build of program `job` (see BuildCard) instead of text.
+type Line = { id: number; role: "user" | "assistant" | "agent" | "error" | "note" | "build"; text: string; open: boolean; job?: string };
 type Sources = { local: boolean; web: boolean };
 type Reply = (result: Record<string, unknown>) => void;
 
@@ -54,6 +56,13 @@ const unsentCode = (error: unknown) => (error instanceof LiveError && error.stat
 
 /** How a program that was announced as ready ended up: running, not running, or overtaken before it ran. */
 type Mounted = "mounted" | "failed" | "replaced";
+const THINKING_KEY = "littlepress.aegisLive.thinking";
+function readThinking(): Thinking {
+  try {
+    const kept = localStorage.getItem(THINKING_KEY);
+    return kept === "none" || kept === "low" || kept === "high" ? kept : null;
+  } catch { return null; }
+}
 // When the browser has given up on the event stream, the page opens it again this long after
 // each failure, then stops until the next request.
 const REOPEN_AFTER_MS = [1000, 2000, 5000, 10000];
@@ -117,6 +126,14 @@ export function AegisLive() {
   // so at once (the agent may first think or look something up for a few seconds).
   const [handedOff, setHandedOff] = useState(false);
   const [hasProgram, setHasProgram] = useState(false);
+  // Every interface written or changed in this conversation, and the one on the stage.
+  const [builds, setBuilds] = useState<Record<string, Build>>({});
+  const [onStage, setOnStage] = useState<{ title: string; version: number } | null>(null);
+  // How much the model thinks before writing a screen; kept for the next visit.
+  const [thinking, setThinkingState] = useState<Thinking>(() => readThinking());
+  const thinkingRef = useRef(thinking);
+  // One choice at a time, so a quick Off then High cannot arrive High then Off.
+  const thinkingQueue = useRef<Promise<void>>(Promise.resolve());
   const [sources, setSourceState] = useState<Sources>({ local: false, web: true });
   const [knowledge, setKnowledge] = useState("");
   const [knowledgeNote, setKnowledgeNote] = useState("");
@@ -160,8 +177,9 @@ export function AegisLive() {
   );
   const waitingNow = useRef(0);
   waitingNow.current = waiting;
-  const words = useRef({ connectionLost: "", notShown: "" });
+  const words = useRef({ connectionLost: "", notShown: "", noResult: "" });
   words.current = {
+    noResult: t("no result arrived before the connection was lost", "连接断开前没有等到结果"),
     connectionLost: t(
       "The connection to the assistant was lost, so the answer to your last request cannot arrive. Ask again to reconnect.",
       "和助手的连接断了，上一句的回答收不到了。再问一次会重新连接。",
@@ -201,8 +219,17 @@ export function AegisLive() {
   const endBuilding = useCallback(() => {
     setHandedOff(false);
     setBanner((now) => (now && !now.bad ? null : now));
+    // The stream that would bring their result is gone, and events are not sent again.
+    setBuilds((before) => {
+      const stopped = Object.entries(before).filter(([, build]) => build.status === "working");
+      if (stopped.length === 0) return before;
+      const now = performance.now(), next = { ...before };
+      for (const [jobId, build] of stopped) next[jobId] = { ...build, status: "failed", ms: now - build.startedAt, reason: words.current.noResult };
+      return next;
+    });
   }, []);
-  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines]);
+  // A build card grows as its steps come in: keep the newest words in view.
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines, builds]);
 
   // ---- The program area --------------------------------------------------------------
   // What happens on a program goes to the text agent. A dragged slider reports many times a
@@ -275,6 +302,18 @@ export function AegisLive() {
         if (how === "mounted" && surface.current?.jobId === jobId) tell(event.text);
         else if (how === "failed") tell(words.current.notShown);
       });
+    } else if (event.type === "set") {
+      // Checked again as a value the voice model set; the program reports it back as set.
+      const jobId = event.job_id, mine = conversation.current;
+      const apply = () => setValue.current({ id: "", name: "set_ui_value", args: { name: event.name, value: event.value } }, (result) => {
+        if (result.status !== "ok") say("note", t(`${event.name} was not changed: ${String(result.reason ?? "")}`, `${event.name} 没有改：${String(result.reason ?? "")}`));
+      });
+      if (surface.current?.jobId === jobId) apply();
+      // Sent right after its program was made, before it runs here: set it once it does, if it
+      // is still the program on screen in this conversation.
+      else void drawn.current.get(jobId)?.mounted.then((how) => {
+        if (how === "mounted" && mine === conversation.current && surface.current?.jobId === jobId) apply();
+      });
     } else if (event.type === "transcript") {
       // A follow-up to something done on a screen is not the answer to a request in flight.
       if (!event.follow_up) {
@@ -285,10 +324,32 @@ export function AegisLive() {
     } else if (event.status === "started") {
       placeOf(event.job_id);
       setHandedOff(false);
-      setBanner({ text: event.title ? t(`Building: ${event.title}…`, `正在做：${event.title}……`) : t("Building the interface…", "正在做界面……"), bad: false });
+      const revising = Boolean(event.base), title = event.title || event.request?.slice(0, 40) || t("Interface", "界面"), jobId = event.job_id;
+      setBuilds((before) => ({ ...before, [jobId]: { title, version: event.version ?? 1, revising, steps: [], startedAt: performance.now(), status: "working" } }));
+      hasActivity.current = true;
+      setLines((before) => [...before, { id: live.current.nextLine++, role: "build", text: "", open: false, job: jobId }]);
+      setBanner({
+        text: revising ? t(`Changing: ${title} → v${event.version}…`, `正在修改：${title} → v${event.version}……`)
+          : event.title ? t(`Building: ${event.title}…`, `正在做：${event.title}……`) : t("Building the interface…", "正在做界面……"),
+        bad: false,
+      });
+    } else if (event.status === "progress") {
+      const jobId = event.job_id;
+      setBuilds((before) => {
+        const build = before[jobId];
+        if (!build || build.status !== "working") return before;
+        return { ...before, [jobId]: { ...build, steps: [...build.steps, { step: event.step, ms: event.ms }], tokens: event.output_tokens } };
+      });
     } else if (event.status === "ready") {
       setHandedOff(false);
       const jobId = event.job_id, next = event.inputs ?? [], mine = conversation.current, at = placeOf(jobId);
+      const finished = event.timing?.[event.timing.length - 1]?.ms, version = event.version ?? 1, title = event.title ?? "";
+      setBuilds((before) => {
+        const build = before[jobId];
+        if (!build) return before;
+        // A change keeps the name of the program it changed ("Changing <that> to v2").
+        return { ...before, [jobId]: { ...build, status: "ready", title: build.revising ? build.title : title || build.title, version, ms: finished, tokens: event.output_tokens ?? build.tokens, changes: event.changes } };
+      });
       if (at < order.current.shown) {
         // Asked for before the program on screen and finished after it: it is not shown, and the
         // notice that follows it is not spoken.
@@ -307,6 +368,7 @@ export function AegisLive() {
         if (mine !== conversation.current || surface.current?.jobId !== jobId) return;
         live.current.inputs = next;
         setHasProgram(true);
+        setOnStage({ title, version });
         setBanner(null);
       }, (error: unknown) => {
         settle("failed");
@@ -315,11 +377,21 @@ export function AegisLive() {
       });
     } else if (event.status === "failed") {
       setHandedOff(false);
+      const jobId = event.job_id;
+      setBuilds((before) => {
+        const build = before[jobId];
+        if (!build) return before;
+        // The service's own time when it says, like the steps; else the page's.
+        const ms = event.timing?.[event.timing.length - 1]?.ms ?? performance.now() - build.startedAt;
+        return { ...before, [jobId]: { ...build, status: "failed", ms, reason: event.reason } };
+      });
       // A newer program is already on screen: the failure of an older one changes nothing there.
       if (placeOf(event.job_id) < order.current.shown) return;
       setBanner({ text: event.reason ? t(`This interface was not built: ${event.reason}`, `这个界面没做出来：${event.reason}`) : t("This interface was not built.", "这个界面没做出来。"), bad: true });
     }
   }, [explain, say, t]);
+  // Assigned below, where the fast path is defined.
+  const setValue = useRef<(call: ToolCall, reply: Reply) => void>(() => {});
   const onEventRef = useRef(onEvent);
   onEventRef.current = onEvent;
 
@@ -338,20 +410,23 @@ export function AegisLive() {
     knowledgeTouched.current = false;
     hasActivity.current = false;
     setIsRenewing(false);
-    setSession(""); setLines([]); setBanner(null); setHandedOff(false); setHasProgram(false); setWaiting(0); setProblem(null); setKnowledge(""); setKnowledgeNote("");
+    setSession(""); setLines([]); setBuilds({}); setOnStage(null); setBanner(null); setHandedOff(false); setHasProgram(false); setWaiting(0); setProblem(null); setKnowledge(""); setKnowledgeNote("");
     try {
       // The switches as the page shows them now (a ref: this function is made once).
-      const now = shown.current.sources;
+      const now = shown.current.sources, sentThinking = thinkingRef.current;
       const started = await startSession({
         ...(wanted ? { profile: wanted } : {}),
         ...(chosen.current.web ? { web: now.web, search: now.web } : {}),
         ...(chosen.current.local ? { local: now.local } : {}),
         language: languageRef.current,
+        thinking: sentThinking,
       });
       // Another scenario was chosen while this one was starting: its conversation is the one that counts.
       if (mine !== conversation.current) return;
       live.current.session = started.session;
       setSession(started.session);
+      // Chosen while the conversation was starting, when there was no session to tell.
+      if (thinkingRef.current !== sentThinking) sendThinking.current(started.session, thinkingRef.current, sentThinking);
       setSourceState((before) => ({ local: started.local ?? before.local, web: started.web ?? started.search ?? before.web }));
       void readKnowledge(started.session).then((found) => {
         // Not over a later scenario's document, and not over what was typed while this was on its way.
@@ -490,12 +565,14 @@ export function AegisLive() {
       const initial = shown.current;
       const requestedSources = initial.sources;
       const requestedLanguage = languageRef.current;
+      const sentThinking = thinkingRef.current;
       const started = await startSession({
         ...(initial.profileId ? { profile: initial.profileId } : {}),
         web: requestedSources.web,
         search: requestedSources.web,
         local: requestedSources.local,
         language: requestedLanguage,
+        thinking: sentThinking,
       });
       // A scenario chosen meanwhile has started its own conversation; this one is not needed.
       if (mine !== conversation.current || live.current.session !== session) {
@@ -504,6 +581,7 @@ export function AegisLive() {
       live.current.session = started.session;
       live.current.inputs = [];
       setSession(started.session);
+      if (thinkingRef.current !== sentThinking) sendThinking.current(started.session, thinkingRef.current, sentThinking);
       // Read live switches and local knowledge state after `startSession` resolves so any change
       // made while renewal was in flight is preserved accurately on the new session.
       const liveSources = shown.current.sources;
@@ -553,6 +631,31 @@ export function AegisLive() {
   const expired = (error: unknown) => error instanceof LiveError && error.status === 404;
 
   const profile = useMemo(() => profiles.find((item) => item.id === profileId) ?? null, [profiles, profileId]);
+  const keepThinking = (value: Thinking) => {
+    thinkingRef.current = value;
+    setThinkingState(value);
+    try { localStorage.setItem(THINKING_KEY, value ?? "default"); } catch { /* storage off */ }
+  };
+  /** Tells session `id` the choice; if it is refused, the chip shows again what is in force. */
+  const sendThinking = useRef((id: string, value: Thinking, before: Thinking) => {});
+  sendThinking.current = (id, value, before) => {
+    const mine = conversation.current;
+    thinkingQueue.current = thinkingQueue.current.then(() => setThinking(id, value).then(() => undefined, (error: unknown) => {
+      // An expired session tells nothing: the renewed one is started with the choice.
+      if (error instanceof LiveError && error.status === 404) return;
+      if (mine !== conversation.current || live.current.session !== id || thinkingRef.current !== value) return;
+      keepThinking(before);
+      say("error", t(`Thinking could not be changed: ${explain(error)}`, `思考设置没能改：${explain(error)}`));
+    }));
+  };
+  const chooseThinking = (next: string) => {
+    const value: Thinking = next === "none" || next === "low" || next === "high" ? next : null;
+    const before = thinkingRef.current;
+    if (value === before) return;
+    keepThinking(value);
+    const id = live.current.session;
+    if (id) sendThinking.current(id, value, before);
+  };
   const chooseProfile = (next: string) => { shown.current.profileId = next; setProfileId(next); void begin(next); };
 
   const ask = useCallback(async (request: string, callId: string, transcript?: string) => {
@@ -692,6 +795,8 @@ export function AegisLive() {
     reply({ status: "ok", name: input.name, value });
     forward(jobId, { kind: "set", name: input.name, data: value });
   };
+
+  setValue.current = setUiValue;
 
   const voiceLive = voiceState === "connecting" || voiceState === "listening" || voiceState === "speaking";
   const startVoice = () => {
@@ -851,7 +956,9 @@ export function AegisLive() {
                 </ul>
               </div>
             ) : null}
-            {lines.map((line) => (
+            {lines.map((line) => line.role === "build" ? (
+              line.job && builds[line.job] ? <BuildCard key={line.id} build={builds[line.job]} t={t} /> : null
+            ) : (
               <p key={line.id} className="mb-3 grid grid-cols-[4.5em_minmax(0,1fr)] gap-2 text-sm leading-relaxed">
                 <b className={cn("font-medium", line.role === "user" ? "text-foreground" : line.role === "error" ? "text-error" : "text-muted-foreground")}>{roleName(line.role)}</b>
                 <span className={cn("[overflow-wrap:anywhere]", line.role === "error" && "text-error")}>{line.text}</span>
@@ -903,6 +1010,20 @@ export function AegisLive() {
                     title={profile?.description}
                   />
                 ) : null}
+                <MenuSelect
+                  look="chip"
+                  label={t("Thinking", "思考")}
+                  value={thinking ?? "default"}
+                  items={[
+                    { value: "default", label: t("Thinking: model default", "思考：模型默认") },
+                    { value: "none", label: t("Thinking: off", "思考：关") },
+                    { value: "low", label: t("Thinking: low", "思考：低") },
+                    { value: "high", label: t("Thinking: high", "思考：高") },
+                  ]}
+                  placeholder={t("Thinking", "思考")}
+                  onChange={chooseThinking}
+                  title={t("How much the model thinks before writing a screen. Off is fastest.", "生成界面前模型思考多少。关掉最快。")}
+                />
                 {voiceItems.length > 0 ? (
                   <Button
                     variant={voiceLive ? "default" : "ghost"}
@@ -953,6 +1074,12 @@ export function AegisLive() {
         <section className="min-h-0 min-w-0 overflow-y-auto bg-page px-5 py-5" aria-label={t("The interface the assistant made", "助手做出来的界面")}>
           {stageBanner ? (
             <p className={cn("mb-3 rounded-lg border px-3 py-2 text-sm", stageBanner.bad ? "border-error-border bg-error-surface text-error" : "border-border bg-background text-foreground")} role="status">{stageBanner.text}</p>
+          ) : null}
+          {hasProgram && onStage ? (
+            <div className="mb-2 flex items-center gap-2">
+              <h2 className="min-w-0 truncate text-sm font-medium">{onStage.title}</h2>
+              <span className="flex-none rounded-full border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground tabular-nums">v{onStage.version}</span>
+            </div>
           ) : null}
           <div ref={stage} className={cn("overflow-hidden rounded-xl bg-background", hasProgram && "border border-border")} />
           {!hasProgram && !stageBanner ? (

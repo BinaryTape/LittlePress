@@ -11,8 +11,8 @@ Run these commands from this directory. They install public Python dependencies 
 ```bash
 uv sync --frozen --no-dev
 uv pip install --python .venv/bin/python \
-  ../../client/files/littlepress_contracts-1.0.0-py3-none-any.whl \
-  ../../client/files/littlepress_integrations-1.0.0-py3-none-any.whl
+  ../../client/files/littlepress_contracts-1.1.0-py3-none-any.whl \
+  ../../client/files/littlepress_integrations-1.1.0-py3-none-any.whl
 
 corepack pnpm --dir frontend install --frozen-lockfile
 ```
@@ -22,7 +22,7 @@ An exact `uv sync` removes packages outside this example's public-dependency loc
 including the separately installed wheels. If you run it again, repeat
 the wheel-install command before starting the BFF.
 
-The frontend installs the renderer from the same release as the server. Its `pnpm-workspace.yaml` maps that dependency to `../../../client/files/littlepress-web-1.0.0.tgz` from its own directory, which is the same delivery file named by the client manifest. React and the other public frontend dependencies come from your configured npm source.
+The frontend installs the renderer from the same release as the server. Its `pnpm-workspace.yaml` maps that dependency to `../../../client/files/littlepress-web-1.1.0.tgz` from its own directory, which is the same delivery file named by the client manifest. React and the other public frontend dependencies come from your configured npm source.
 
 When moving this dependency into your own pnpm project, keep the workspace override and adjust its local archive path. A version-only dependency on `@littlepress/web` makes the package manager look for it on the public registry. For npm or Yarn, use the manager's syntax for a local `.tgz` dependency.
 
@@ -59,7 +59,7 @@ The core BFF does not require LangChain. To run the small fixed-material Report 
 
 ```bash
 uv pip install --python .venv/bin/python \
-  '../../client/files/littlepress_integrations-1.0.0-py3-none-any.whl[langchain]'
+  '../../client/files/littlepress_integrations-1.1.0-py3-none-any.whl[langchain]'
 uv run --no-sync python langchain_fixed_material.py
 ```
 

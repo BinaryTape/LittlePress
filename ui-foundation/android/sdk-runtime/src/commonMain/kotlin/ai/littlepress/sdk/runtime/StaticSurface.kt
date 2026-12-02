@@ -79,7 +79,7 @@ fun interface CalculationFieldCheck {
  * High reuse may exceed these allowances; explicit large input is not a memory guarantee.
  */
 object StaticSurfaceDecoder {
-    const val RENDERER_VERSION = "1.0.0"
+    const val RENDERER_VERSION = "1.1.0"
     const val CATALOG_VERSION = "1.0.0"
     const val MAX_DEPTH = 32
     const val MAX_JSON_DEPTH = 48

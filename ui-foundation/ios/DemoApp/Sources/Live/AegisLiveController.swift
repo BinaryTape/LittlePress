@@ -53,6 +53,8 @@ struct AegisLiveUiState: Equatable {
     var handedOff: Bool = false
     var hasProgram: Bool = false
     var sources: LiveSources = LiveSources()
+    /// How much the model thinks before writing a screen: `none`, `low`, `high`, or nil for the endpoint's own setting.
+    var thinking: String?
     var knowledge: String = ""
     var knowledgeNote: String = ""
     var renewing: Bool = false
@@ -187,8 +189,11 @@ final class AegisLiveController: ObservableObject {
         ],
         clientFactory: @escaping (String, String) -> LiveClient = { LiveClient(origin: $0, token: $1) },
         savedToken: @escaping (String) -> String = { LiveTokenStore.read(origin: $0) },
-        onTokenSaved: @escaping (String, String) -> Void = { LiveTokenStore.write(origin: $0, raw: $1) }
+        onTokenSaved: @escaping (String, String) -> Void = { LiveTokenStore.write(origin: $0, raw: $1) },
+        savedThinking: @escaping () -> String? = { UserDefaults.standard.string(forKey: AegisLiveController.thinkingKey) },
+        onThinkingSaved: @escaping (String?) -> Void = { UserDefaults.standard.set($0, forKey: AegisLiveController.thinkingKey) }
     ) {
+        self.onThinkingSaved = onThinkingSaved
         self.isChinese = isChinese
         self.voiceFactories = voiceFactories
         self.clientFactory = clientFactory
@@ -206,6 +211,49 @@ final class AegisLiveController: ObservableObject {
             provider: orderedProviders.first ?? .gemini,
             availableProviders: orderedProviders
         )
+        self.ui.thinking = savedThinking().flatMap { Self.thinkingLevels.contains($0) ? $0 : nil }
+    }
+
+    /// The thinking levels the service takes, besides nil for the endpoint's own setting.
+    nonisolated static let thinkingLevels = ["none", "low", "high"]
+    nonisolated static let thinkingKey = "littlepress.aegisLive.thinking"
+    private let onThinkingSaved: (String?) -> Void
+    private var thinkingTask: Task<Void, Never>?
+
+    /// Applies to screens started from now on; a session started later is told when it starts.
+    func chooseThinking(_ level: String?) {
+        let next = level.flatMap { Self.thinkingLevels.contains($0) ? $0 : nil }
+        let before = ui.thinking
+        guard next != before else { return }
+        keepThinking(next)
+        let activeSession = currentSession
+        guard !activeSession.isEmpty else { return }
+        sendThinking(session: activeSession, level: next, before: before)
+    }
+
+    private func keepThinking(_ level: String?) {
+        ui.thinking = level
+        onThinkingSaved(level)
+    }
+
+    /// Tells `session` the choice, one at a time (so a quick Off then High cannot arrive High then
+    /// Off); if it is refused, shows again what is in force.
+    private func sendThinking(session: String, level: String?, before: String?) {
+        let mine = conversation
+        let activeClient = client
+        let previous = thinkingTask
+        thinkingTask = Task { @MainActor [weak self] in
+            await previous?.value
+            do {
+                try await activeClient.setThinking(session: session, thinking: level)
+            } catch {
+                // An expired session tells nothing: the renewed one is started with the choice.
+                if let refused = error as? LiveError, refused.status == 404 { return }
+                guard let self, mine == self.conversation, self.client === activeClient, self.currentSession == session, self.ui.thinking == level else { return }
+                self.keepThinking(before)
+                self.say(.error, self.t("Thinking could not be changed: \(self.explain(error))", "思考设置没能改：\(self.explain(error))"))
+            }
+        }
     }
 
     func attachSurface(_ target: LiveProgramSurface?) {
@@ -576,15 +624,19 @@ final class AegisLiveController: ObservableObject {
             let profileHasLocal = ui.profiles.first { $0.id == wantedProfile }?.hasLocal == true
             let effectiveLocal = chosenLocal ? nowSources.local : profileHasLocal
             let effectiveWeb = chosenWeb ? nowSources.web : true
+            let sentThinking = ui.thinking
             let started = try await activeClient.startSession(
                 profile: wantedProfile,
                 local: effectiveLocal,
                 web: effectiveWeb,
-                language: languageCode
+                language: languageCode,
+                thinking: sentThinking
             )
             guard mine == conversation else { return }
             currentSession = started.id
             ui.session = started.id
+            // Chosen while the conversation was starting, when there was no session to tell.
+            if ui.thinking != sentThinking { sendThinking(session: started.id, level: ui.thinking, before: sentThinking) }
             ui.sources = LiveSources(local: effectiveLocal, web: effectiveWeb)
             startStream(sessionId: started.id)
             trackTask {
@@ -711,7 +763,8 @@ final class AegisLiveController: ObservableObject {
                 profile: initial.profileId,
                 local: requestedSources.local,
                 web: requestedSources.web,
-                language: languageCode
+                language: languageCode,
+                thinking: initial.thinking
             )
             guard mine == conversation, client === activeClient, currentSession == expiredSessionId else {
                 throw LiveError(status: 0, message: "the conversation was replaced", code: "replaced")
@@ -719,6 +772,7 @@ final class AegisLiveController: ObservableObject {
             currentSession = started.id
             currentInputs = []
             ui.session = started.id
+            if ui.thinking != initial.thinking { sendThinking(session: started.id, level: ui.thinking, before: initial.thinking) }
             startStream(sessionId: started.id)
             // Re-read live switches and local knowledge after `startSession` resolves so any change
             // made while renewal was in flight lands on the renewed session.
@@ -844,6 +898,34 @@ final class AegisLiveController: ObservableObject {
                 case .replaced:
                     break
                 }
+            }
+
+        case "set":
+            // The agent set an adjustable input in words: checked and applied like a value the
+            // voice model set, and only on the program it was meant for.
+            guard let jobId = event.str("job_id") else { return }
+            var args: [String: LiveJSON] = [:]
+            args["name"] = event["name"]
+            args["value"] = event["value"]
+            let apply = { [weak self] in
+                guard let self else { return }
+                let result = self.applySetUiValue(args)
+                if result.str("status") != "ok" {
+                    let name = args.str("name") ?? "", reason = result.str("reason") ?? ""
+                    self.say(.note, self.t("\(name) was not changed: \(reason)", "\(name) 没有改：\(reason)"))
+                }
+            }
+            if surface?.jobId == jobId {
+                apply()
+                return
+            }
+            // Sent right after its program was made, before it runs here: set it once it does, if
+            // it is still the program on screen in this conversation.
+            guard let pending = drawn[jobId] else { return }
+            let mine = conversation
+            trackTask {
+                guard let result = try? await pending.wait(), result == .mounted, mine == self.conversation, self.surface?.jobId == jobId else { return }
+                apply()
             }
 
         case "transcript":

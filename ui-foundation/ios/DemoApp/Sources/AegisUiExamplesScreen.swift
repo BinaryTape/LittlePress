@@ -3,13 +3,15 @@ import LittlePressAegis
 import LittlePressContracts
 import SwiftUI
 
-/// The five example programs packaged with the `aegis-quickjs-ui` runtime: programs that draw real
-/// controls, charts and a 3D scene. Nothing here calls a model.
+/// The example programs packaged with the `aegis-quickjs-ui` runtime: programs that draw real
+/// controls, charts and 3D scenes, and (on 2.2.0) cinematic scenes. Nothing here calls a model.
 @available(iOS 18.0, *)
 struct AegisUiExamplesScreen: View {
     struct Example: Identifiable, Hashable {
         let id: String
         let title: String
+        /// The runtime folder the example is packaged in; the cinematic scenes need 2.2.0.
+        var runtime = "2.0.0"
     }
 
     static let examples: [Example] = [
@@ -17,7 +19,14 @@ struct AegisUiExamplesScreen: View {
         Example(id: "orbits", title: cityWalkText("Planet orbits", "行星轨道")),
         Example(id: "projectile", title: cityWalkText("Projectile", "抛体运动")),
         Example(id: "bounce", title: cityWalkText("Bouncing ball", "弹跳小球")),
-        Example(id: "surface", title: cityWalkText("3D surface", "三维曲面"))
+        Example(id: "surface", title: cityWalkText("3D surface", "三维曲面")),
+        Example(id: "world-obeys", title: cityWalkText("Type a line, the world obeys", "输入代码改变世界"), runtime: "2.2.0"),
+        Example(id: "galaxy-forge", title: cityWalkText("Galaxy forge", "星系锻造炉"), runtime: "2.2.0"),
+        Example(id: "shape-shifter", title: cityWalkText("Shape shifter", "变形雕塑"), runtime: "2.2.0"),
+        Example(id: "sunset-flock", title: cityWalkText("Sunset murmuration", "日落鸟群"), runtime: "2.2.0"),
+        Example(id: "data-city", title: cityWalkText("Sales city", "数据之城"), runtime: "2.2.0"),
+        Example(id: "glass-nave", title: cityWalkText("Nave of light", "光之长廊"), runtime: "2.2.0"),
+        Example(id: "seed-hill", title: cityWalkText("Seed hill", "种子山坡"), runtime: "2.2.0")
     ]
 
     @State private var selected = AegisUiExamplesScreen.examples[0]
@@ -52,7 +61,7 @@ struct AegisUiExamplesScreen: View {
             host?.controller.dispose()
             host = nil
             failure = false
-            do { host = try AegisUiExampleHost(example: selected.id) } catch { failure = true }
+            do { host = try AegisUiExampleHost(example: selected.id, runtime: selected.runtime) } catch { failure = true }
         }
         .onDisappear { host?.controller.dispose() }
     }
@@ -90,8 +99,8 @@ final class AegisUiExampleHost: ObservableObject {
     private var revision: Int
     private var inputs: [String: Any]
 
-    init(example name: String) throws {
-        guard let root = Bundle.main.resourceURL?.appendingPathComponent("2.0.0", isDirectory: true) else {
+    init(example name: String, runtime: String = "2.0.0") throws {
+        guard let root = Bundle.main.resourceURL?.appendingPathComponent(runtime, isDirectory: true) else {
             throw AegisSampleError.missingResource
         }
         let example = root.appendingPathComponent("example", isDirectory: true)

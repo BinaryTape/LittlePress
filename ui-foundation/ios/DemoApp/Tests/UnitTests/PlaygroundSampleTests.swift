@@ -11,7 +11,7 @@ import LittlePressSwiftUI
 
     func testEveryAnswerRecordingStreamsToAFinishedAnswer() throws {
         let entries = try samples.answerSamples()
-        XCTAssertEqual(entries.map(\.id), ["loan-interactive", "booking-form", "mortgage", "dedupe", "compound", "appblock-counter", "appblock-host-image", "appblock-layered-sketch", "appblock-physics-canvas", "appblock-scene3d-graph"])
+        XCTAssertEqual(entries.map(\.id), ["loan-interactive", "booking-form", "mortgage", "dedupe", "compound", "appblock-counter", "appblock-host-image", "appblock-layered-sketch", "appblock-physics-canvas", "appblock-scene3d-graph", "appblock-cinematic-world", "appblock-cinematic-galaxy"])
         for entry in entries {
             for language in languages {
                 let label = "\(entry.id).\(language)"

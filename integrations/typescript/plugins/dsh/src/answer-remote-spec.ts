@@ -6,7 +6,7 @@ export const PLUGIN_PKG = "@littlepress/dsh" as const;
 export const REMOTE_NS = "littlepressAnswer" as const;
 export const PLUGIN_RECORD_TYPE = "plugin:littlepress/answer" as const;
 export const AEGIS_UI_RUNTIME_ID = "aegis-quickjs-ui" as const;
-export const SUPPORTED_AEGIS_UI_VERSIONS = ["2.0.0", "2.1.0"] as const;
+export const SUPPORTED_AEGIS_UI_VERSIONS = ["2.0.0", "2.1.0", "2.2.0"] as const;
 export type SupportedAegisUiVersion = (typeof SUPPORTED_AEGIS_UI_VERSIONS)[number];
 
 export type AnswerRenderStatus = "streaming" | "done" | "interrupted";
@@ -184,7 +184,7 @@ export function createAnswerRemoteInfo(z: typeof ZodNS) {
         },
         "littlepressAnswer/readRuntimeAsset": {
           service: REMOTE_NS,
-          description: "Read one bundled aegis-quickjs-ui runtime asset (2.0.0 or 2.1.0) encoded as base64.",
+          description: "Read one bundled aegis-quickjs-ui runtime asset (2.0.0, 2.1.0 or 2.2.0) encoded as base64.",
           invocation: { kind: "direct" as const },
           parameters: [
             {

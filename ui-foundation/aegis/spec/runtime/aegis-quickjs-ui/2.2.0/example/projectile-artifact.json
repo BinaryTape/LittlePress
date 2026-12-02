@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "projectile",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-ui",
+    "version": "2.2.0",
+    "manifest_sha256": "6afb258cf163e08654362c891c9ce381251a881f17aa71f923f2d500e7fc79e9"
+  },
+  "source": {
+    "asset_key": "projectile.js",
+    "media_type": "text/javascript",
+    "size_bytes": 3514,
+    "sha256": "f03ba42f8e69af85aeab2944bea4d867e810c96242f93b444278d264825c6208"
+  },
+  "dependencies": [],
+  "inputs": {},
+  "outputs": {},
+  "required_actions": [],
+  "client_effects": [],
+  "fallback": {
+    "text": "The projectile demo is unavailable. / 抛物线演示暂不可用。"
+  }
+}

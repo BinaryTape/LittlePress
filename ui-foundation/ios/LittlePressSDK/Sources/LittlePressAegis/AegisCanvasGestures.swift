@@ -49,10 +49,14 @@ final class AegisCanvasGestures: UIGestureRecognizer, UIGestureRecognizerDelegat
                 if (r) svgRects.push(r);
               }
             }
-            const rects = [...canvasRects, ...sceneRects, ...svgRects];
+            // A 3D scene's row carries a fifth value, 1: a vertical drag that starts on it scrolls
+            // the Host's list, and a sideways drag or a second finger turns the scene.
+            const rects = [...canvasRects.map(r => [r, 0]), ...sceneRects.map(r => [r, 1]), ...svgRects.map(r => [r, 0])];
             const width = Math.max(1, window.innerWidth);
-            const next = JSON.stringify(rects.slice(0, 16).map(r =>
-              [r.x / width, r.y / width, (r.x + r.width) / width, (r.y + r.height) / width]));
+            const next = JSON.stringify(rects.slice(0, 16).map(([r, scene]) => {
+              const row = [r.x / width, r.y / width, (r.x + r.width) / width, (r.y + r.height) / width];
+              return scene ? [...row, 1] : row;
+            }));
             if (next === last) return;
             last = next;
             window.webkit.messageHandlers.littlepressCanvasRegions.postMessage(next).catch(() => {});
@@ -67,7 +71,14 @@ final class AegisCanvasGestures: UIGestureRecognizer, UIGestureRecognizerDelegat
         })()
         """
 
+    /// Regions whose touches the program keeps from the first touch (drawing, dragging).
     private(set) var regions: [CGRect] = []
+    /// 3D scene regions: sideways or with a second finger the touch turns the scene; vertical, it
+    /// scrolls the Host's list.
+    private(set) var sceneRegions: [CGRect] = []
+    private var undecidedScene = false
+    private var start = CGPoint.zero
+    private let slop: CGFloat = 10
     private weak var initialTouch: UITouch?
 
     init() {
@@ -81,14 +92,17 @@ final class AegisCanvasGestures: UIGestureRecognizer, UIGestureRecognizerDelegat
     func update(from message: String) {
         guard message.utf8.count <= 4096,
               let rows = try? JSONDecoder().decode([[CGFloat]].self, from: Data(message.utf8)),
-              rows.count <= 16, rows.allSatisfy({ $0.count == 4 && $0.allSatisfy(\.isFinite) }) else {
+              rows.count <= 16, rows.allSatisfy({ ($0.count == 4 || ($0.count == 5 && $0[4] == 1)) && $0.allSatisfy(\.isFinite) }) else {
             regions = []
+            sceneRegions = []
             return
         }
-        regions = rows.compactMap { row in
+        func rect(_ row: [CGFloat]) -> CGRect? {
             guard row[2] > row[0], row[3] > row[1] else { return nil }
             return CGRect(x: row[0], y: row[1], width: row[2] - row[0], height: row[3] - row[1])
         }
+        regions = rows.filter { $0.count == 4 }.compactMap(rect)
+        sceneRegions = rows.filter { $0.count == 5 }.compactMap(rect)
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -96,25 +110,44 @@ final class AegisCanvasGestures: UIGestureRecognizer, UIGestureRecognizerDelegat
         guard let view, view.bounds.width > 0, let touch = touches.first else { state = .failed; return }
         let point = touch.location(in: view)
         let normalized = CGPoint(x: point.x / view.bounds.width, y: point.y / view.bounds.width)
-        guard regions.contains(where: { $0.contains(normalized) }) else { state = .failed; return }
-        initialTouch = touch
-        state = .began
+        if regions.contains(where: { $0.contains(normalized) }) {
+            initialTouch = touch
+            state = .began
+        } else if sceneRegions.contains(where: { $0.contains(normalized) }) {
+            // Undecided until it moves: the list's scrolling still waits for this recognizer.
+            initialTouch = touch
+            undecidedScene = true
+            start = point
+        } else {
+            state = .failed
+        }
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let initialTouch, touches.contains(initialTouch) { state = .changed }
+        guard let initialTouch, touches.contains(initialTouch), let view else { return }
+        guard undecidedScene else { state = .changed; return }
+        // A second finger is a pinch, the scene's. Sideways turns the scene; vertical scrolls.
+        if (event.allTouches?.count ?? 1) > 1 { undecidedScene = false; state = .began; return }
+        let point = initialTouch.location(in: view)
+        let dx = abs(point.x - start.x), dy = abs(point.y - start.y)
+        if dx > slop && dx > dy { undecidedScene = false; state = .began }
+        else if dy > slop { undecidedScene = false; state = .failed }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let initialTouch, touches.contains(initialTouch) { state = .ended }
+        guard let initialTouch, touches.contains(initialTouch) else { return }
+        // A tap on a scene never began: fail, so it stays the page's tap.
+        state = undecidedScene ? .failed : .ended
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let initialTouch, touches.contains(initialTouch) { state = .cancelled }
+        guard let initialTouch, touches.contains(initialTouch) else { return }
+        state = undecidedScene ? .failed : .cancelled
     }
 
     override func reset() {
         initialTouch = nil
+        undecidedScene = false
         super.reset()
     }
 

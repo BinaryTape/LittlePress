@@ -50,6 +50,7 @@ def release_notes(repository: str, version: str) -> str:
     npm = " ".join(f"{name}@{version}" for name in names["npm"])
     pypi = " ".join(f"{project['name']}=={version}" for project in names["pypi"].values())
     swift = ", ".join(f"`{name}`" for name in names["swiftpm"]["products"])
+    dsh_plugin = f"{names['dshPlugin']}@{version}"
     return dedent(f"""\
         ## Android and Kotlin Multiplatform
 
@@ -70,6 +71,14 @@ def release_notes(repository: str, version: str) -> str:
         ```
 
         Import the React renderer from `@littlepress/web/react`.
+
+        ## DeepSeek Harness
+
+        Install the plugin into a DSH profile (`web` for DSH Web). It runs on Node 24; DSH 0.2.3-alpha.3 needs 24.22.3 or later.
+
+        ```sh
+        dsh plugin --profile web add {dsh_plugin}
+        ```
 
         ## Python
 

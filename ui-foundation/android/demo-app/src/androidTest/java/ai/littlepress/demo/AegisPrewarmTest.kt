@@ -1,5 +1,7 @@
 package ai.littlepress.demo
 
+import org.junit.Assert.assertNotEquals
+import android.net.Uri
 import ai.littlepress.sdk.aegis.AegisAction
 import ai.littlepress.sdk.aegis.AegisActionOutcome
 import ai.littlepress.sdk.aegis.AegisConsequence
@@ -96,7 +98,10 @@ class AegisPrewarmTest {
     }
 
     @After fun release() {
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync { AegisPrewarm.release() }
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            AegisPrewarm.release()
+            AegisPrewarm.poolSize = 2
+        }
     }
 
     @Test fun preparedMountsStartAndDrawTheProgram() {
@@ -150,4 +155,84 @@ class AegisPrewarmTest {
     }
 
     private fun ViewGroup.children() = (0 until childCount).map(::getChildAt)
+
+    /**
+     * A disposed program's WebView goes back to the pool and serves the next program, like a
+     * RecyclerView holder, but under a new single-use origin and with nothing of the first program.
+     */
+    @Test fun aDisposedProgramsWebViewServesTheNextOneUnderANewOrigin() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val column = column(scenario)
+            val (first, firstStatuses) = mount(scenario, column)
+            assertEquals("ready", firstStatuses.last())
+            lateinit var firstWeb: WebView
+            var firstOrigin = ""
+            val marked = CountDownLatch(1)
+            scenario.onActivity {
+                firstWeb = web(first)!!
+                firstOrigin = Uri.parse(firstWeb.url).host.orEmpty()
+                firstWeb.evaluateJavascript("window.__lpLeftBehind = 'first program'; 1") { marked.countDown() }
+            }
+            assertTrue(marked.await(3, TimeUnit.SECONDS))
+            scenario.onActivity { first.controller.dispose(); column.removeView(first) }
+            SystemClock.sleep(1500)
+            val (second, statuses) = mount(scenario, column)
+            assertEquals("ready", statuses.last())
+            var reused = false
+            var secondOrigin = ""
+            var leftBehind = ""
+            val read = CountDownLatch(1)
+            scenario.onActivity {
+                val secondWeb = web(second)!!
+                reused = secondWeb === firstWeb
+                secondOrigin = Uri.parse(secondWeb.url).host.orEmpty()
+                secondWeb.evaluateJavascript("typeof window.__lpLeftBehind") { leftBehind = it; read.countDown() }
+            }
+            assertTrue(read.await(3, TimeUnit.SECONDS))
+            assertTrue("the second program reuses the first one's WebView", reused)
+            assertNotEquals("a new origin", firstOrigin, secondOrigin)
+            assertTrue(secondOrigin, secondOrigin.startsWith("lp-") && secondOrigin.endsWith(".invalid"))
+            assertEquals("nothing of the first program is left", "\"undefined\"", leftBehind)
+            scenario.onActivity { second.controller.dispose() }
+        }
+    }
+
+    @Test fun turningOffThePoolWhilePrewarmLoadsDoesNotCrashAndRecovers() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val column = column(scenario)
+            scenario.onActivity { activity ->
+                val context = activity.applicationContext
+                val artifact = (AegisArtifactDecoder.decode(readPackaged(context, "example/city-walk-artifact.json", 65536)) as AegisDecodeResult.Valid).artifact
+                AegisPrewarm.prepare(context, artifact.runtime, reader(context))
+                AegisPrewarm.poolSize = 0
+            }
+            SystemClock.sleep(1500)
+            val (first, firstStatuses) = mount(scenario, column)
+            assertEquals("ready", firstStatuses.last())
+            lateinit var firstWeb: WebView
+            scenario.onActivity {
+                firstWeb = web(first)!!
+                first.controller.dispose()
+                column.removeView(first)
+            }
+            SystemClock.sleep(1500)
+            val (second, secondStatuses) = mount(scenario, column)
+            assertEquals("ready", secondStatuses.last())
+            lateinit var secondWeb: WebView
+            scenario.onActivity {
+                secondWeb = web(second)!!
+                assertTrue("poolSize = 0 does not pool pages", secondWeb !== firstWeb)
+                AegisPrewarm.poolSize = 2
+                second.controller.dispose()
+                column.removeView(second)
+            }
+            SystemClock.sleep(1500)
+            val (third, thirdStatuses) = mount(scenario, column)
+            assertEquals("ready", thirdStatuses.last())
+            scenario.onActivity {
+                assertTrue("pool works again after poolSize is restored", web(third) === secondWeb)
+                third.controller.dispose()
+            }
+        }
+    }
 }

@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field, SecretStr
 from littlepress_playground.aegis_live.config import CHAT_SECONDS, ChatModel, chat_models
 from littlepress_playground.aegis_live.profiles import Profile
 from littlepress_playground.aegis_live.search import SearchResult, web_search
-from littlepress_playground.aegis_live.session import TurnContext
+from littlepress_playground.aegis_live.session import MAX_VALUE_CHARS, TurnContext
 
 MAX_HISTORY_ITEMS = 24
 # Web searches one turn may make (each is a paid call), and answers remembered across sessions.
@@ -43,13 +43,15 @@ Rules:
    - Put clear interaction goals, visual details, and which quantities should be adjustable (described in plain words) in `request`.
    - Put key starting numbers or fetched/computed data in `context`. Do NOT invent or prescribe input variable names (especially never non-ASCII/Chinese variable names) — the UI generator chooses English identifiers itself.
    - IMPORTANT FOR LATENCY: if the user asks for BOTH a lookup/calculation (`lookup_weather` or `calculate_mortgage`) AND an interactive UI, emit `generate_ui` IN PARALLEL in the very first tool-calling turn alongside the calculation/lookup tool (the host runs local tools first and attaches their exact outputs to `generate_ui.context`).
-   - Call `generate_ui` at most once per turn. Never describe specific UI controls, sliders, or adjustable parameters in your own reply — the `[UI]` announcement will describe them once the screen is actually mounted.
-4. Use `lookup_weather` for demo city weather and `calculate_mortgage` for exact equal-payment mortgage math."""
+   - When a screen is shown and the user wants something on it changed, added, removed or restyled ("add a 6-hour forecast", "make it blue", "also show the total"), call `revise_ui` instead: it changes that screen and keeps the rest. To set one of its adjustable inputs ("make the length 2 m", "switch to °F"), call `set_ui_value` with the input's name: it changes the running screen at once, with no new version. Call `generate_ui` only for a different subject.
+   - Call `generate_ui` or `revise_ui` at most once per turn. Never describe specific UI controls, sliders, or adjustable parameters in your own reply — the `[UI]` announcement will describe them once the screen is actually mounted.
+4. A screen started by `generate_ui` or `revise_ui` is still being built when you reply: speak of it as in progress ("正在做…", "I'm adding…"), never as done ("已加上", "已经放到屏幕上", "is on screen"). Its own announcement says when it is shown.
+5. Use `lookup_weather` for demo city weather and `calculate_mortgage` for exact equal-payment mortgage math."""
 
 def _source_rule(*, local_enabled: bool, web_enabled: bool) -> str:
     if local_enabled and web_enabled:
         return (
-            "\n5. Knowledge sources (Local knowledge base + Web search): ALWAYS check the customer's local knowledge "
+            "\n6. Knowledge sources (Local knowledge base + Web search): ALWAYS check the customer's local knowledge "
             "base FIRST with `search_local(question)`. If it returns relevant passages, use those exact facts and cite "
             "the paragraph number (e.g. '本地知识库 · 第 N 段' in Chinese or 'Local knowledge base · paragraph N' in "
             "English) in `generate_ui.context`. Only if `search_local` finds nothing relevant (or does not cover a "
@@ -63,7 +65,7 @@ def _source_rule(*, local_enabled: bool, web_enabled: bool) -> str:
         )
     if local_enabled and not web_enabled:
         return (
-            "\n5. Knowledge sources (Local knowledge base ONLY; web search is OFF): check the customer's local "
+            "\n6. Knowledge sources (Local knowledge base ONLY; web search is OFF): check the customer's local "
             "knowledge base first with `search_local(question)`. When using matched passages, copy the exact facts "
             "into `generate_ui.context` and cite the paragraph number (e.g. '本地知识库 · 第 N 段' or 'Local knowledge "
             "base · paragraph N'). Web search is OFF: never try to search the web and never cite any website or book. "
@@ -72,7 +74,7 @@ def _source_rule(*, local_enabled: bool, web_enabled: bool) -> str:
         )
     if web_enabled:
         return (
-            "\n5. Verifying real-world steps or current public facts: use `look_up(question)` to search the web when "
+            "\n6. Verifying real-world steps or current public facts: use `look_up(question)` to search the web when "
             "the user asks how to operate a real device, app, or service, or needs verified public information. "
             "Include relevant user context (such as device model, OS version, and screen language) in `question`. Call "
             "`look_up` BEFORE `generate_ui` so you pass the verified steps, exact on-screen names, and source domain "
@@ -84,7 +86,7 @@ def _source_rule(*, local_enabled: bool, web_enabled: bool) -> str:
             "(such as private customer data or products covered by `get_customer_data`), never call `look_up`."
         )
     return (
-        "\n5. Both local knowledge base and web search are OFF for this session: do not try to search. Answer and "
+        "\n6. Both local knowledge base and web search are OFF for this session: do not try to search. Answer and "
         "build screens using your own knowledge (plus `get_customer_data`, `lookup_weather`, or `calculate_mortgage` "
         "when applicable). Never write a website name, book title, or 'Source:' / '依据：' citation. If you are not "
         "sure about a specific step, button location, or exact menu name, say plainly that you are unsure and remind "
@@ -127,6 +129,44 @@ class _GenerateUiInput(BaseModel):
         default="",
         description="Starting numbers, fetched customer records, or verbatim device layout and step-by-step instructions from Reference knowledge (do not specify input variable names).",
     )
+
+
+class _ReviseUiInput(BaseModel):
+    request: str = Field(description="The change to make to the screen on display, in the user's language, specific about what to add, remove or restyle.")
+    context: str = Field(default="", description="Fetched or computed data the change needs (do not specify input variable names).")
+
+
+class _SetUiValueInput(BaseModel):
+    name: str = Field(description="The adjustable input's name, as listed for the screen on display.")
+    # bool first, then int: 12345 stays an integer, and true stays a boolean.
+    value: bool | int | float | str = Field(description="The new value, in the input's type and range.")
+
+
+def coerce_input_value(item: dict[str, Any], raw: Any) -> tuple[bool, Any]:
+    """`raw` as a value of declared input `item`: (True, value), or (False, why not)."""
+    kind = item.get("type")
+    if kind == "number":
+        try:
+            number = float(raw) if not isinstance(raw, bool) else None
+        except (TypeError, ValueError):
+            number = None
+        if number is None or not math.isfinite(number):
+            return False, "expected a number"
+        if "min" in item and number < item["min"] or "max" in item and number > item["max"]:
+            return False, f"out of range ({item.get('min')} to {item.get('max')})"
+        return True, int(number) if number.is_integer() else number
+    if kind == "boolean":
+        word = str(raw).strip().lower()
+        if word not in ("true", "false", "on", "off", "开", "关", "1", "0"):
+            return False, "expected true or false"
+        return True, word in ("true", "on", "开", "1")
+    if kind == "enum":
+        match = next((option for option in item.get("options", []) if str(option) == str(raw)), None)
+        return (True, match) if match is not None else (False, f"not one of {item.get('options')}")
+    text = str(raw)
+    if len(text) > MAX_VALUE_CHARS:
+        return False, f"longer than {MAX_VALUE_CHARS} characters"
+    return True, text
 
 
 class _LookupWeatherInput(BaseModel):
@@ -467,17 +507,19 @@ class Brain:
                     content = json.dumps({"error": str(error)[:240]}, ensure_ascii=False)
                 return ToolMessage(content=content, tool_call_id=call_id, name=name)
 
-            non_ui = [(idx, call) for idx, call in enumerate(tool_calls) if str(call.get("name", "")) != "generate_ui"]
-            ui_only = [(idx, call) for idx, call in enumerate(tool_calls) if str(call.get("name", "")) == "generate_ui"]
+            # Lookups first, so a screen gets their data; values last, so one asked for together with
+            # a new screen is refused rather than set on the screen about to be replaced.
+            def group(call: dict[str, Any]) -> int:
+                name = str(call.get("name", ""))
+                return 1 if name in ("generate_ui", "revise_ui") else 2 if name == "set_ui_value" else 0
+
             results: list[ToolMessage | None] = [None] * len(tool_calls)
-            if non_ui:
-                done = await asyncio.gather(*(run_one(call) for _, call in non_ui))
-                for (idx, _), msg in zip(non_ui, done, strict=True):
-                    results[idx] = msg
-            if ui_only:
-                done = await asyncio.gather(*(run_one(call) for _, call in ui_only))
-                for (idx, _), msg in zip(ui_only, done, strict=True):
-                    results[idx] = msg
+            for stage in (0, 1, 2):
+                batch = [(idx, call) for idx, call in enumerate(tool_calls) if group(call) == stage]
+                if batch:
+                    done = await asyncio.gather(*(run_one(call) for _, call in batch))
+                    for (idx, _), msg in zip(batch, done, strict=True):
+                        results[idx] = msg
             outputs = [msg for msg in results if msg is not None]
             return {"messages": outputs, "tool_rounds": state["tool_rounds"] + 1}
 
@@ -531,6 +573,25 @@ class Brain:
                 args_schema=_CalculateMortgageInput,
             ),
         ]
+        shown_program = ctx.session.latest_program()
+        if shown_program is not None and ctx.session.inputs.get(shown_program.job_id):
+            tools.append(
+                StructuredTool.from_function(
+                    func=lambda name, value: "",
+                    name="set_ui_value",
+                    description="Set one adjustable input of the screen on display; it changes at once, without a new version.",
+                    args_schema=_SetUiValueInput,
+                )
+            )
+        if shown_program is not None:
+            tools.append(
+                StructuredTool.from_function(
+                    func=lambda request, context="": "",
+                    name="revise_ui",
+                    description="Start changing the screen on display (a new version of it, keeping what the change does not mention) in the background and return its job_id immediately.",
+                    args_schema=_ReviseUiInput,
+                )
+            )
         if ctx.local_enabled:
             tools.append(
                 StructuredTool.from_function(
@@ -562,8 +623,26 @@ class Brain:
 
         async def execute_tool(name: str, args: dict[str, Any]) -> Any:
             nonlocal business_tools_used, lookups
-            if name == "generate_ui":
-                parsed_ui = _GenerateUiInput.model_validate(args)
+            if name == "set_ui_value":
+                parsed_set = _SetUiValueInput.model_validate(args)
+                if started_jobs:
+                    # The screen on display is about to be replaced by the one started this turn.
+                    return {"status": "rejected", "reason": "a new screen is being built this turn; set the value after it is shown"}
+                program = ctx.session.latest_program()
+                inputs = ctx.session.inputs.get(program.job_id, []) if program else []
+                item = next((entry for entry in inputs if entry.get("name") == parsed_set.name), None)
+                if program is None or item is None:
+                    return {"status": "rejected", "reason": "no adjustable value with that name", "available": [entry.get("name") for entry in inputs]}
+                ok, value = coerce_input_value(item, parsed_set.value)
+                if not ok:
+                    return {"status": "rejected", "reason": value}
+                # The page pushes it into the running program, which reports the value back as set.
+                ctx.session.set_value(program.job_id, item["name"], value)
+                await ctx.session.emit({"type": "set", "job_id": program.job_id, "name": item["name"], "value": value})
+                return {"status": "ok", "name": item["name"], "value": value, "note": "The screen shows the new value now; say so in one short sentence."}
+            if name in ("generate_ui", "revise_ui"):
+                parsed_ui: _GenerateUiInput | _ReviseUiInput = _GenerateUiInput.model_validate(args) if name == "generate_ui" else _ReviseUiInput.model_validate(args)
+                shown = ctx.session.latest_program() if name == "revise_ui" else None
                 async with ui_lock:
                     if started_jobs:
                         return {
@@ -579,12 +658,21 @@ class Brain:
                         )
                         suffix = f"Tool data (use these exact figures; do not invent different values):\n{raw_lines}"
                         ui_context = f"{ui_context}\n\n{suffix}" if ui_context else suffix
-                    job_id = await ctx.start_ui(parsed_ui.request, ui_context)
+                    if shown is not None:
+                        job_id = await ctx.start_ui(parsed_ui.request, ui_context, base=shown.job_id)
+                    else:
+                        job_id = await ctx.start_ui(parsed_ui.request, ui_context)
                     started_jobs.append(job_id)
+                if shown is not None:
+                    return {
+                        "status": "started",
+                        "job_id": job_id,
+                        "note": "The screen is being changed in the background and is NOT changed yet; the new version announces itself once mounted. Say in one short sentence that you are changing it now; never say it is done or describe the result.",
+                    }
                 return {
                     "status": "started",
                     "job_id": job_id,
-                    "note": "UI is generating in the background and will announce itself once mounted. Reply briefly with any computed data only; do not mention controls or adjustable parameters.",
+                    "note": "UI is generating in the background and is NOT on screen yet; it will announce itself once mounted. Reply briefly with any computed data only; never say the screen is ready or shown, and do not mention controls or adjustable parameters.",
                 }
             if name == "lookup_weather":
                 business_tools_used = True

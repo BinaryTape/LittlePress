@@ -87,8 +87,8 @@ def verify_package_lock(*, lock_path: Path, packages: list[tuple[str, Path]]) ->
             "update the Playground lock intentionally:\n"
             '  tool_python="$(uv python find "$(cat .python-version)")"\n'
             '  "$tool_python" scripts/release/normalize-npm-archive.py '
-            "build/packages/littlepress-web-1.0.0.tgz "
-            "build/packages/littlepress-contracts-1.0.0.tgz\n"
+            "build/packages/littlepress-web-1.1.0.tgz "
+            "build/packages/littlepress-contracts-1.1.0.tgz\n"
             "  ./scripts/release/pack-aegis-runtime.sh\n"
             "  CI=false corepack pnpm --dir playground/web install --lockfile-only --force\n"
             "Then commit playground/web/pnpm-lock.yaml with the source change and rerun the command."
@@ -128,15 +128,15 @@ def verify_default_package_lock() -> None:
         packages=[
             (
                 "@littlepress/web",
-                REPO_ROOT / "build/packages/littlepress-web-1.0.0.tgz",
+                REPO_ROOT / "build/packages/littlepress-web-1.1.0.tgz",
             ),
             (
                 "@littlepress/contracts",
-                REPO_ROOT / "build/packages/littlepress-contracts-1.0.0.tgz",
+                REPO_ROOT / "build/packages/littlepress-contracts-1.1.0.tgz",
             ),
             (
                 "@littlepress/aegis",
-                REPO_ROOT / "build/packages/littlepress-aegis-1.0.0.tgz",
+                REPO_ROOT / "build/packages/littlepress-aegis-1.1.0.tgz",
             ),
         ],
     )

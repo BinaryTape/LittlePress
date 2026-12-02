@@ -502,3 +502,110 @@ async def test_turn_attaches_raw_speech_transcript_without_duplicating_user_mess
     human_msgs2 = [m for m in fake.seen_messages[1] if m.type == "human"]
     assert len(human_msgs2) == 1
     assert str(human_msgs2[0].content) == "Show a pendulum demo"
+
+
+async def test_a_change_to_the_screen_on_display_revises_it() -> None:
+    from littlepress_playground.aegis_live.session import Artifact
+
+    fake = ScriptedChatModel(
+        responses=[
+            AIMessage(content="", tool_calls=[{"name": "revise_ui", "args": {"request": "Add a 6-hour forecast line"}, "id": "r1"}]),
+            AIMessage(content="Adding it now."),
+        ],
+        seen_messages=[],
+    )
+    brain = Brain(PRIMARY, None, model_factory=lambda _cfg: fake)
+    session = Session(id="s1")
+    session.keep_program(Artifact(job_id="weather", program="p", sha256="x", host_meta=None, source="function App(){}"), [])
+    revised: list[tuple[str, str | None]] = []
+
+    async def start_ui(_ctx: TurnContext, request: str, context: str, *, base: str | None = None) -> str:
+        revised.append((request, base))
+        return "job-2"
+
+    await brain.turn(TurnContext(session=session, _start_ui=start_ui), "Add a 6-hour forecast")
+
+    assert "revise_ui" in fake.bound_tool_names
+    assert revised == [("Add a 6-hour forecast line", "weather")]
+
+
+async def test_revise_ui_is_offered_only_with_a_screen_on_display() -> None:
+    fake = ScriptedChatModel(responses=[AIMessage(content="Hi.")], seen_messages=[])
+    ctx, _ = _make_ctx()
+    await Brain(PRIMARY, None, model_factory=lambda _cfg: fake).turn(ctx, "Hello")
+    assert "revise_ui" not in fake.bound_tool_names
+
+
+async def test_setting_a_value_changes_the_running_screen_without_a_new_version() -> None:
+    from littlepress_playground.aegis_live.session import Artifact
+
+    fake = ScriptedChatModel(
+        responses=[
+            AIMessage(content="", tool_calls=[
+                {"name": "set_ui_value", "args": {"name": "length_m", "value": "2"}, "id": "s1"},
+                {"name": "set_ui_value", "args": {"name": "length_m", "value": 9}, "id": "s2"},
+                {"name": "set_ui_value", "args": {"name": "speed", "value": 1}, "id": "s3"},
+            ]),
+            AIMessage(content="摆长已经调到 2 米。"),
+        ],
+        seen_messages=[],
+    )
+    session = Session(id="s1")
+    session.keep_program(Artifact(job_id="pendulum", program="p", sha256="x", host_meta=None, source="function App(){}"),
+                         [{"name": "length_m", "type": "number", "value": 1, "min": 0.5, "max": 3}])
+    ctx, started = _make_ctx(session)
+
+    await Brain(PRIMARY, None, model_factory=lambda _cfg: fake).turn(ctx, "把摆长调到 2 米")
+
+    assert "set_ui_value" in fake.bound_tool_names and started == []
+    sets = [event for event in session._backlog if event["type"] == "set"]
+    assert sets == [{"type": "set", "job_id": "pendulum", "name": "length_m", "value": 2}]  # 9 is out of range, speed unknown
+    assert session.inputs["pendulum"][0]["value"] == 2
+    answers = [m.content for m in fake.seen_messages[1] if m.type == "tool"]
+    assert '"status": "ok"' in answers[0] and "out of range" in answers[1] and "no adjustable value" in answers[2]
+
+
+def test_values_are_read_as_the_declared_type() -> None:
+    from littlepress_playground.aegis_live.brain import coerce_input_value
+
+    assert coerce_input_value({"type": "number", "min": 0, "max": 10}, "2.5") == (True, 2.5)
+    assert coerce_input_value({"type": "number"}, "two")[0] is False
+    assert coerce_input_value({"type": "boolean"}, "开") == (True, True)
+    assert coerce_input_value({"type": "enum", "options": ["C", "F"]}, "F") == (True, "F")
+    assert coerce_input_value({"type": "enum", "options": ["C", "F"]}, "K")[0] is False
+
+
+def test_values_keep_their_json_type_and_stay_finite_and_short() -> None:
+    from littlepress_playground.aegis_live.brain import _SetUiValueInput, coerce_input_value
+
+    assert _SetUiValueInput.model_validate({"name": "zip", "value": 12345}).value == 12345
+    assert coerce_input_value({"type": "string"}, _SetUiValueInput.model_validate({"name": "zip", "value": 12345}).value) == (True, "12345")
+    assert coerce_input_value({"type": "enum", "options": ["1", "2"]}, 2) == (True, "2")
+    assert coerce_input_value({"type": "boolean"}, 1) == (True, True)
+    for raw in ("inf", "1e999", float("nan")):
+        assert coerce_input_value({"type": "number"}, raw)[0] is False
+    assert coerce_input_value({"type": "string"}, "x" * 201)[0] is False
+
+
+async def test_a_value_is_not_set_on_a_screen_replaced_this_turn() -> None:
+    from littlepress_playground.aegis_live.session import Artifact
+
+    fake = ScriptedChatModel(
+        responses=[
+            AIMessage(content="", tool_calls=[
+                {"name": "generate_ui", "args": {"request": "A pendulum on the Moon"}, "id": "g1"},
+                {"name": "set_ui_value", "args": {"name": "length_m", "value": 2}, "id": "s1"},
+            ]),
+            AIMessage(content="正在做月球上的单摆。"),
+        ],
+        seen_messages=[],
+    )
+    session = Session(id="s1")
+    session.keep_program(Artifact(job_id="old", program="p", sha256="x", host_meta=None, source="function App(){}"),
+                         [{"name": "length_m", "type": "number", "value": 1, "min": 0.5, "max": 3}])
+    ctx, started = _make_ctx(session)
+
+    await Brain(PRIMARY, None, model_factory=lambda _cfg: fake).turn(ctx, "做一个月球上的单摆，摆长 2 米")
+
+    assert started and not [e for e in session._backlog if e["type"] == "set"]
+    assert session.inputs["old"][0]["value"] == 1

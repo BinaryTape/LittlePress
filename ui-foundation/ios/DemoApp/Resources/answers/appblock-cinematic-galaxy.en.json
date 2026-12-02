@@ -1,0 +1,1118 @@
+{
+  "events": [
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.7c2e68df0ffd0f0ae9ad8d5e52b930fa",
+        "request_id": "answer.appblock-cinematic-galaxy.en.r1",
+        "run_id": "compile.7c2e68df0ffd0f0ae9ad8d5e52b930fa",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "revision": 1,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "A Big Bang from one poin"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-lp-mdx",
+          "version": "0.1"
+        }
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 1,
+        "revision": 2,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "A Big Bang from one point, a supernova or a coll"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 2,
+        "revision": 3,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "A Big Bang from one point, a supernova or a collapse. Move over the star"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 3,
+        "revision": 4,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "A Big Bang from one point, a supernova or a collapse. Move over the stars to push them aside; ta"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 4,
+        "revision": 5,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "A Big Bang from one point, a supernova or a collapse. Move over the stars to push them aside; tap to send a ring through"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 5,
+        "revision": 6,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "A Big Bang from one point, a supernova or a collapse. Move over the stars to push them aside; tap to send a ring through them."
+                    }
+                  ]
+                },
+                {
+                  "id": "b2",
+                  "component": "LPRichText_Default",
+                  "role": "heading",
+                  "content": [
+                    {
+                      "text": "How to play"
+                    }
+                  ],
+                  "headingLevel": 2,
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 6,
+        "revision": 7,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3"
+                  ]
+                },
+                {
+                  "id": "b2",
+                  "component": "LPRichText_Default",
+                  "role": "heading",
+                  "content": [
+                    {
+                      "text": "How to play"
+                    }
+                  ],
+                  "headingLevel": 2
+                },
+                {
+                  "id": "b3",
+                  "component": "LPList_Default",
+                  "ordered": false,
+                  "children": [
+                    "b3.i1"
+                  ]
+                },
+                {
+                  "id": "b3.i1",
+                  "component": "LPListItem_Default",
+                  "children": [
+                    "b3.i1.p1"
+                  ]
+                },
+                {
+                  "id": "b3.i1.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Use the buttons or the"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 7,
+        "revision": 8,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b3.i1.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Use the buttons or the code line under the sce"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 8,
+        "revision": 9,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b3.i1.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Use the buttons or the code line under the scene; every change animate"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 9,
+        "revision": 10,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPList_Default",
+                  "ordered": false,
+                  "children": [
+                    "b3.i1",
+                    "b3.i2"
+                  ]
+                },
+                {
+                  "id": "b3.i1.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Use the buttons or the code line under the scene; every change animates on its own."
+                    }
+                  ]
+                },
+                {
+                  "id": "b3.i2",
+                  "component": "LPListItem_Default",
+                  "children": [
+                    "b3.i2.p1"
+                  ]
+                },
+                {
+                  "id": "b3.i2.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Drag to"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 10,
+        "revision": 11,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b3.i2.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Drag to look around, pinch or sc"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 11,
+        "revision": 12,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b3",
+                  "component": "LPList_Default",
+                  "ordered": false,
+                  "children": [
+                    "b3.i1",
+                    "b3.i2",
+                    "b3.i3"
+                  ]
+                },
+                {
+                  "id": "b3.i2.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Drag to look around, pinch or scroll to zoom."
+                    }
+                  ]
+                },
+                {
+                  "id": "b3.i3",
+                  "component": "LPListItem_Default",
+                  "children": [
+                    "b3.i3.p1"
+                  ]
+                },
+                {
+                  "id": "b3.i3.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Move ove"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 12,
+        "revision": 13,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b3.i3.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Move over the points to push the"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 13,
+        "revision": 14,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b3.i3.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Move over the points to push them aside, and tap to send"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 14,
+        "revision": 15,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b3.i3.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Move over the points to push them aside, and tap to send a ring through them."
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "snapshot",
+      "body": {
+        "contract_version": "1.0",
+        "artifact_id": "answer.bcfa0fc817ab3081acb434a2fe114d0e",
+        "request_id": "answer.appblock-cinematic-galaxy.en.r125",
+        "run_id": "compile.bcfa0fc817ab3081acb434a2fe114d0e",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "revision": 125,
+        "protocol": {
+          "version": "v1.0",
+          "schema": "agent_to_renderer",
+          "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+          "media_type": "application/a2ui+json"
+        },
+        "catalog": {
+          "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "version": "1.0.0"
+        },
+        "messages": [
+          {
+            "version": "v1.0",
+            "createSurface": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4"
+                  ]
+                },
+                {
+                  "id": "b1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "A Big Bang from one point, a supernova or a collapse. Move over the stars to push them aside; tap to send a ring through them."
+                    }
+                  ]
+                },
+                {
+                  "id": "b2",
+                  "component": "LPRichText_Default",
+                  "role": "heading",
+                  "content": [
+                    {
+                      "text": "How to play"
+                    }
+                  ],
+                  "headingLevel": 2
+                },
+                {
+                  "id": "b3",
+                  "component": "LPList_Default",
+                  "ordered": false,
+                  "children": [
+                    "b3.i1",
+                    "b3.i2",
+                    "b3.i3"
+                  ]
+                },
+                {
+                  "id": "b3.i1",
+                  "component": "LPListItem_Default",
+                  "children": [
+                    "b3.i1.p1"
+                  ]
+                },
+                {
+                  "id": "b3.i1.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Use the buttons or the code line under the scene; every change animates on its own."
+                    }
+                  ]
+                },
+                {
+                  "id": "b3.i2",
+                  "component": "LPListItem_Default",
+                  "children": [
+                    "b3.i2.p1"
+                  ]
+                },
+                {
+                  "id": "b3.i2.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Drag to look around, pinch or scroll to zoom."
+                    }
+                  ]
+                },
+                {
+                  "id": "b3.i3",
+                  "component": "LPListItem_Default",
+                  "children": [
+                    "b3.i3.p1"
+                  ]
+                },
+                {
+                  "id": "b3.i3.p1",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Move over the points to push them aside, and tap to send a ring through them."
+                    }
+                  ]
+                },
+                {
+                  "id": "b4",
+                  "component": "LPAegisBlock_Default",
+                  "artifact": {
+                    "schema_version": "1.0",
+                    "artifact_id": "answer-script-73863c75e27904e6ba1f79a29c2b0c9d",
+                    "artifact_revision": 1,
+                    "runtime": {
+                      "id": "aegis-quickjs-ui",
+                      "version": "2.2.0",
+                      "manifest_sha256": "6afb258cf163e08654362c891c9ce381251a881f17aa71f923f2d500e7fc79e9"
+                    },
+                    "bridge_version": 1,
+                    "source": {
+                      "asset_key": "answer-script-73863c75e27904e6ba1f79a29c2b0c9d.js",
+                      "media_type": "text/javascript",
+                      "size_bytes": 3356,
+                      "sha256": "73863c75e27904e6ba1f79a29c2b0c9db76cd5d96e038a9171271594ff8c091a"
+                    },
+                    "dependencies": [],
+                    "inputs": {},
+                    "outputs": {},
+                    "required_actions": [],
+                    "client_effects": [],
+                    "fallback": {
+                      "text": "Galaxy forge"
+                    }
+                  },
+                  "fallback": {
+                    "strategy": "replace_with_text",
+                    "text": "Galaxy forge"
+                  },
+                  "title": "Galaxy forge",
+                  "chrome": "none"
+                }
+              ],
+              "dataModel": {
+                "runtimeState": {
+                  "answerState": "streaming"
+                }
+              }
+            }
+          }
+        ],
+        "source": {
+          "id": "littlepress.answer-compiler",
+          "version": "0.1"
+        },
+        "authoring": {
+          "id": "littlepress.answer-lp-mdx",
+          "version": "0.1"
+        },
+        "scripts": [
+          {
+            "asset_key": "answer-script-73863c75e27904e6ba1f79a29c2b0c9d.js",
+            "media_type": "text/javascript",
+            "size_bytes": 3356,
+            "sha256": "73863c75e27904e6ba1f79a29c2b0c9db76cd5d96e038a9171271594ff8c091a",
+            "content_base64": "KGZ1bmN0aW9uICgpIHsgInVzZSBzdHJpY3QiOyAvLyBGb3JnZSBhIGdhbGF4eTogYSBCaWcgQmFuZyBmcm9tIG9uZSBwb2ludCwgYSBzdXBlcm5vdmEgc2hlbGwsIG9yIGEgY29sbGFwc2UgYmFjayB0byBhIHBvaW50LgovLyBIb3ZlciBwdXNoZXMgc3RhcnMgYXNpZGUgYW5kIGEgdGFwIHNlbmRzIGEgcmluZyB0aHJvdWdoIHRoZW0sIGFsbCBpbnNpZGUgdGhlIGRpc3BsYXkuCmZ1bmN0aW9uIEFwcCgpIHsKCWNvbnN0IHpoID0gbHAuZW52aXJvbm1lbnQubG9jYWxlLnN0YXJ0c1dpdGgoInpoIik7Cgljb25zdCBbc2hhcGUsIHNldFNoYXBlXSA9IHVzZVN0YXRlKCJzcGlyYWwiKTsKCWNvbnN0IFtzZWVkLCBzZXRTZWVkXSA9IHVzZVN0YXRlKDEpOwoJY29uc3QgW3NwZWVkLCBzZXRTcGVlZF0gPSB1c2VTdGF0ZSguNCk7Cgljb25zdCBbcHVsc2UsIHNldFB1bHNlXSA9IHVzZVN0YXRlKDApOwoJY29uc3QgZ28gPSAobmV4dCkgPT4gewoJCXNldFNoYXBlKG5leHQpOwoJCXNldFB1bHNlKCh2YWx1ZSkgPT4gdmFsdWUgKyAxKTsKCQlscC5yZXBvcnQoImdhbGF4eV9zaGFwZSIsIHsgc2hhcGU6IG5leHQgfSk7Cgl9OwoJY29uc3QgbGFiZWwgPSB7CgkJcG9pbnQ6IHpoID8gIuWlh+eCuSIgOiAiU2luZ3VsYXJpdHkiLAoJCXNwaXJhbDogemggPyAi5peL6IeC5pif57O7IiA6ICJTcGlyYWwgZ2FsYXh5IiwKCQlzcGhlcmU6IHpoID8gIui2heaWsOaYn+Wjs+WxgiIgOiAiU3VwZXJub3ZhIHNoZWxsIiwKCQlib3g6IHpoID8gIuaYn+WboiIgOiAiU3RhciBjbHVzdGVyIgoJfVtzaGFwZV07CglyZXR1cm4gLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChDb2x1bW4sIHsgZ2FwOiAxMCB9LCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFJvdywgeyBqdXN0aWZ5OiAiYmV0d2VlbiIgfSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChUZXh0LCB7IHZhcmlhbnQ6ICJoZWFkaW5nIiB9LCB6aCA/ICLmmJ/ns7vplLvpgKDngokiIDogIkdhbGF4eSBmb3JnZSIpLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KEJhZGdlLCB7IHRvbmU6ICJhY2NlbnQiIH0sIGxhYmVsKSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoU2NlbmUzRCwgewoJCWhlaWdodDogNDAwLAoJCXNreTogewoJCQl0b3A6ICIjMDAwMDAyIiwKCQkJaG9yaXpvbjogIiMwMzAzMGMiLAoJCQlzdGFyczogMQoJCX0sCgkJYmxvb206IDEuMSwKCQlwdWxzZSwKCQljYW1lcmE6IHsKCQkJcG9zaXRpb246IHNoYXBlID09PSAicG9pbnQiID8gWwoJCQkJMCwKCQkJCTIsCgkJCQk5CgkJCV0gOiBbCgkJCQkwLAoJCQkJMzQsCgkJCQk0MAoJCQldLAoJCQl0YXJnZXQ6IFsKCQkJCTAsCgkJCQkwLAoJCQkJMAoJCQldLAoJCQlmb3Y6IDUwLAoJCQl0cmFuc2l0aW9uOiAyLjQKCQl9LAoJCWF1dG9Sb3RhdGU6IC4wNCwKCQlsYWJlbDogemggPyAi5Y+v5Lul5ouW5Yqo44CB5oKs5YGc44CB54K55Ye755qE5pif57O7IiA6ICJBIGdhbGF4eSB5b3UgY2FuIGRyYWcsIGhvdmVyIGFuZCB0YXAiCgl9LCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KFBvaW50czNELCB7CgkJbGF5b3V0OiBzaGFwZSwKCQljb3VudDogMWU1LAoJCXNlZWQsCgkJaW50ZXJhY3RpdmU6IHRydWUsCgkJdHJhbnNpdGlvbjogMywKCQlleHRlbnQ6IHNoYXBlID09PSAic3BpcmFsIiA/IFsKCQkJNTYsCgkJCTIuNSwKCQkJNTYKCQldIDogc2hhcGUgPT09ICJzcGhlcmUiID8gWwoJCQkzMCwKCQkJMzAsCgkJCTMwCgkJXSA6IFsKCQkJMjAsCgkJCTIwLAoJCQkyMAoJCV0sCgkJY29sb3JzOiBzaGFwZSA9PT0gInNwaGVyZSIgPyBbCgkJCSIjZmZkNmEwIiwKCQkJIiNmZjZiM2QiLAoJCQkiI2ZmZmZmZiIKCQldIDogWwoJCQkiI2ZmYzI3YSIsCgkJCSIjOGRiNGZmIiwKCQkJIiNmZjVjOWEiCgkJXSwKCQltb3Rpb246IHNoYXBlID09PSAic3BpcmFsIiA/ICJzcGluIiA6IHNoYXBlID09PSAicG9pbnQiID8gIm5vbmUiIDogImdsaW1tZXIiLAoJCXNwZWVkCgl9KSksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoUm93LCB7CgkJZ2FwOiA4LAoJCXdyYXA6IHRydWUKCX0sIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQnV0dG9uLCB7CgkJdmFyaWFudDogc2hhcGUgPT09ICJzcGlyYWwiID8gInByaW1hcnkiIDogInNlY29uZGFyeSIsCgkJb25DbGljazogKCkgPT4gZ28oInNwaXJhbCIpCgl9LCB6aCA/ICLlpKfniIbngrgiIDogIkJpZyBCYW5nIiksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQnV0dG9uLCB7CgkJdmFyaWFudDogc2hhcGUgPT09ICJzcGhlcmUiID8gInByaW1hcnkiIDogInNlY29uZGFyeSIsCgkJb25DbGljazogKCkgPT4gZ28oInNwaGVyZSIpCgl9LCB6aCA/ICLotoXmlrDmmJ8iIDogIlN1cGVybm92YSIpLCAvKiBAX19QVVJFX18gKi8gZ2xvYmFsVGhpcy5SZWFjdC5jcmVhdGVFbGVtZW50KEJ1dHRvbiwgewoJCXZhcmlhbnQ6IHNoYXBlID09PSAiYm94IiA/ICJwcmltYXJ5IiA6ICJzZWNvbmRhcnkiLAoJCW9uQ2xpY2s6ICgpID0+IGdvKCJib3giKQoJfSwgemggPyAi5pif5ZuiIiA6ICJDbHVzdGVyIiksIC8qIEBfX1BVUkVfXyAqLyBnbG9iYWxUaGlzLlJlYWN0LmNyZWF0ZUVsZW1lbnQoQnV0dG9uLCB7CgkJdmFyaWFudDogc2hhcGUgPT09ICJwb2ludCIgPyAicHJpbWFyeSIgOiAic2Vjb25kYXJ5IiwKCQlvbkNsaWNrOiAoKSA9PiBnbygicG9pbnQiKQoJfSwgemggPyAi5Z2N57ypIiA6ICJDb2xsYXBzZSIpKSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChTbGlkZXIsIHsKCQlsYWJlbDogemggPyAi5peL6L2s6YCf5bqmIiA6ICJTcGluIiwKCQltaW46IDAsCgkJbWF4OiAyLAoJCXN0ZXA6IC4wNSwKCQl2YWx1ZTogc3BlZWQsCgkJb25DaGFuZ2U6IHNldFNwZWVkCgl9KSwgLyogQF9fUFVSRV9fICovIGdsb2JhbFRoaXMuUmVhY3QuY3JlYXRlRWxlbWVudChTbGlkZXIsIHsKCQlsYWJlbDogemggPyAi6ZqP5py656eN5a2QIiA6ICJTZWVkIiwKCQltaW46IDEsCgkJbWF4OiAyMCwKCQlzdGVwOiAxLAoJCXZhbHVlOiBzZWVkLAoJCW9uQ2hhbmdlOiAodmFsdWUpID0+IHsKCQkJc2V0U2VlZCh2YWx1ZSk7CgkJCXNldFB1bHNlKChwKSA9PiBwICsgMSk7CgkJfQoJfSkpOwp9Cgo7Z2xvYmFsVGhpcy5fX2xwTW91bnQodHlwZW9mIEFwcCA9PT0gInVuZGVmaW5lZCIgPyB1bmRlZmluZWQgOiBBcHApOwp9KSgpOwo="
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 125,
+        "revision": 126,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "children": [
+                    "b1",
+                    "b2",
+                    "b3",
+                    "b4",
+                    "b5"
+                  ]
+                },
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "The scene runs in an is"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 126,
+        "revision": 127,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "The scene runs in an isolated Aegis program: it"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 127,
+        "revision": 128,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "The scene runs in an isolated Aegis program: it only describes points,"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 128,
+        "revision": 129,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "The scene runs in an isolated Aegis program: it only describes points, sea, birds and light, an"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 129,
+        "revision": 130,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "The scene runs in an isolated Aegis program: it only describes points, sea, birds and light, and the app's fixed 3D dis"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 130,
+        "revision": 131,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "The scene runs in an isolated Aegis program: it only describes points, sea, birds and light, and the app's fixed 3D display draws and animates"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 131,
+        "revision": 132,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "The scene runs in an isolated Aegis program: it only describes points, sea, birds and light, and the app's fixed 3D display draws and animates them on the GPU, with fe"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 132,
+        "revision": 133,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "The scene runs in an isolated Aegis program: it only describes points, sea, birds and light, and the app's fixed 3D display draws and animates them on the GPU, with fewer points on slower pho"
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 133,
+        "revision": 134,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "The scene runs in an isolated Aegis program: it only describes points, sea, birds and light, and the app's fixed 3D display draws and animates them on the GPU, with fewer points on slower phones."
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.appblock-cinematic-galaxy.en",
+        "base_revision": 134,
+        "revision": 135,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "components": [
+                {
+                  "id": "b5",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "The scene runs in an isolated Aegis program: it only describes points, sea, birds and light, and the app's fixed 3D display draws and animates them on the GPU, with fewer points on slower phones."
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "version": "v1.0",
+            "updateDataModel": {
+              "surfaceId": "answer.appblock-cinematic-galaxy.en",
+              "path": "/runtimeState/answerState",
+              "value": "done"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import { bundleGuest, bundleBrowser, bundleModule, bundleTrial } from './ui-bund
 
 export const UI_RUNTIME = { id: 'aegis-quickjs-ui', version: '2.0.0' };
 export const UI_IMAGE_RUNTIME = { id: 'aegis-quickjs-ui', version: '2.1.0' };
+export const UI_SCENE_RUNTIME = { id: 'aegis-quickjs-ui', version: '2.2.0' };
 export const UI_IMAGE_LIMITS = Object.freeze({
   max_bytes: 2 * 1024 * 1024,
   total_bytes: 6 * 1024 * 1024,
@@ -56,9 +57,17 @@ export async function buildUiRuntime({ root, writeArtifacts, notice }) {
   const manifest200Bytes = fs.readFileSync(path.join(registered200, 'manifest.json'));
   const manifest200Sha256 = digest(manifest200Bytes);
 
-  // 2.1.0 lives beside 2.0.0 with Host-authorized raster images (`img-src blob:` + `image_limits`).
-  const registered = path.resolve(root, `../spec/runtime/${UI_IMAGE_RUNTIME.id}/${UI_IMAGE_RUNTIME.version}`);
-  const packaged = path.join(packagedRoot, UI_IMAGE_RUNTIME.version);
+  // 2.1.0 (Host-authorized raster images) is frozen too: copied verbatim beside 2.0.0.
+  const registered210 = path.resolve(root, `../spec/runtime/${UI_IMAGE_RUNTIME.id}/${UI_IMAGE_RUNTIME.version}`);
+  if (!fs.existsSync(path.join(registered210, 'manifest.json'))) {
+    throw new Error(`Frozen 2.1.0 runtime missing at ${registered210}`);
+  }
+  copyDirectory(registered210, path.join(packagedRoot, UI_IMAGE_RUNTIME.version));
+  const manifest210Sha256 = digest(fs.readFileSync(path.join(registered210, 'manifest.json')));
+
+  // 2.2.0 is built from `src/`: the 2.1.0 contract plus the scene effects of its 3D module.
+  const registered = path.resolve(root, `../spec/runtime/${UI_SCENE_RUNTIME.id}/${UI_SCENE_RUNTIME.version}`);
+  const packaged = path.join(packagedRoot, UI_SCENE_RUNTIME.version);
   const publish = (name, bytes) => {
     const target = path.join(packaged, name), owner = path.join(registered, name);
     fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -67,7 +76,7 @@ export async function buildUiRuntime({ root, writeArtifacts, notice }) {
       fs.mkdirSync(path.dirname(owner), { recursive: true });
       fs.writeFileSync(owner, bytes);
     } else if (!fs.existsSync(owner) || !fs.readFileSync(owner).equals(Buffer.from(bytes))) {
-      throw new Error(`Registered runtime asset is stale: ${UI_IMAGE_RUNTIME.id}/${UI_IMAGE_RUNTIME.version}/${name}. Rebuild owner assets with pnpm run generate:assets.`);
+      throw new Error(`Registered runtime asset is stale: ${UI_SCENE_RUNTIME.id}/${UI_SCENE_RUNTIME.version}/${name}. Rebuild owner assets with pnpm run generate:assets.`);
     }
   };
   const guest = await bundleGuest();
@@ -87,7 +96,7 @@ export async function buildUiRuntime({ root, writeArtifacts, notice }) {
 <script src="bootstrap.js" integrity="${integrity}" crossorigin="anonymous"></script></body></html>\n`);
   const describe = name => ({ asset_key: name, media_type: name.endsWith('.html') ? 'text/html' : 'text/javascript', size_bytes: files[name].length, sha256: digest(files[name]) });
   const manifest = {
-    schema_version: '1.0', runtime_id: UI_IMAGE_RUNTIME.id, runtime_version: UI_IMAGE_RUNTIME.version, bridge_version: 1,
+    schema_version: '1.0', runtime_id: UI_SCENE_RUNTIME.id, runtime_version: UI_SCENE_RUNTIME.version, bridge_version: 1,
     assets: { bootstrap_html: describe('bootstrap.html'), bootstrap_script: describe('bootstrap.js'), display_script: describe('display.js'), worker_script: describe('worker.js') },
     modules: modules.map(describe),
     image_limits: UI_IMAGE_LIMITS,
@@ -96,7 +105,7 @@ export async function buildUiRuntime({ root, writeArtifacts, notice }) {
   for (const [name, bytes] of Object.entries(files)) publish(name, bytes);
   publish('manifest.json', manifestBytes);
   publish('NOTICE', notice);
-  const runtime = { ...UI_IMAGE_RUNTIME, manifest_sha256: digest(manifestBytes) };
+  const runtime = { ...UI_SCENE_RUNTIME, manifest_sha256: digest(manifestBytes) };
   // Hand-written examples use the delivery shape of generated programs.
   const examples = path.join(root, 'examples/ui');
   for (const file of fs.readdirSync(examples).filter(name => name.endsWith('.jsx')).sort()) {
@@ -115,5 +124,5 @@ export async function buildUiRuntime({ root, writeArtifacts, notice }) {
     publish(`example/${id}-state.json`, `${JSON.stringify(meta.state ?? { revision: 0, inputs: {} }, null, 2)}\n`);
   }
   const total = Object.values(files).reduce((sum, bytes) => sum + bytes.length, 0);
-  return { guest, manifestSha256: runtime.manifest_sha256, manifest200Sha256, total, trial: await bundleTrial(guest) };
+  return { guest, manifestSha256: runtime.manifest_sha256, manifest200Sha256, manifest210Sha256, total, trial: await bundleTrial(guest) };
 }
