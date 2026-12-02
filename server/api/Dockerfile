@@ -14,11 +14,11 @@
 # (LITTLEPRESS_HOST=0.0.0.0), so it refuses to start unless LITTLEPRESS_TOKEN is given, as an
 # environment variable or as the file LITTLEPRESS_TOKEN in LITTLEPRESS_SECRETS_DIR.
 
-FROM python:3.13-slim AS builder
+FROM python:3.13-slim-trixie AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.10.10 /uv /usr/local/bin/uv
-COPY --from=rust:1-slim /usr/local/cargo /usr/local/cargo
-COPY --from=rust:1-slim /usr/local/rustup /usr/local/rustup
+COPY --from=rust:1.97.1-slim-trixie /usr/local/cargo /usr/local/cargo
+COPY --from=rust:1.97.1-slim-trixie /usr/local/rustup /usr/local/rustup
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends gcc libc6-dev \
@@ -114,7 +114,7 @@ RUN node scripts/fetch-cjk-font.mjs fonts/NotoSansCJKsc-Regular.otf \
  && rm scripts/fetch-cjk-font.mjs
 
 
-FROM python:3.13-slim AS runtime
+FROM python:3.13-slim-trixie AS runtime
 
 # A shutdown that never finishes is worse than a slow one, so the service must receive
 # SIGTERM directly rather than through a shell.

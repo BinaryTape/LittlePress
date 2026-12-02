@@ -100,7 +100,7 @@ test("production bundles exclude LPML authoring and compiler modules and include
         }
       }
     }
-    assert.ok(contributingPackages.size >= 15, `expected >= 15 bundled third-party packages, got ${contributingPackages.size}`);
+    assert.ok(contributingPackages.size >= 16, `expected >= 16 bundled third-party packages, got ${contributingPackages.size}`);
     const noticeText = await readFile(join(output, "NOTICE"), "utf8");
     const noticeEntries = new Map<string, string>();
     for (const line of noticeText.split("\n")) {
