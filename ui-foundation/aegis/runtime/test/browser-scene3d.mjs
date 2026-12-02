@@ -112,7 +112,7 @@ const programs = {
     const h = 0.6 + ((Math.abs(x * 3 + z * 5) % 5) * 0.45);
     bars.push([x * 0.9, h / 2, z * 0.9, 0.55, h, 0.55, 0.2, 0.75, 1.0]);
   }
-  return React.createElement(Scene3D, { height: 320, orbit: false, background: '#040812', environment: 'cyber', bloom: 0.6, camera: { position: [5.5, 4.5, 6.5], target: [0, 0.8, 0] } },
+  return React.createElement(Scene3D, { height: 320, orbit: false, background: '#040812', reflections: 'cyber', bloom: 0.6, camera: { position: [5.5, 4.5, 6.5], target: [0, 0.8, 0] } },
     React.createElement(DirectionalLight, { color: '#e0f2fe', intensity: 1.6, position: [6, 10, 6] }),
     React.createElement(InstancedMesh3D, { geometry: 'box', args: [1, 1, 1], instances: bars, metalness: 0.7, roughness: 0.25 }),
     React.createElement(Sphere, { radius: 0.35, position: [0, 2.8, 0], color: '#38bdf8', emissive: '#22d3ee', emissiveIntensity: 2.2, material: 'basic' }));
@@ -489,12 +489,12 @@ try {
     return { mean, attributes };
   });
 
-  await check('an instanced scene with procedural environment reflections draws without errors', async () => {
+  await check('an instanced scene with procedural reflections draws without errors', async () => {
     const { page, frame, errors, logged } = await open(withWebgl, 'intact', 'instanced.js');
     await until(() => sceneState(frame), value => value.canvases === 1);
     const mean = await until(async () => brightness(page, await screenshot(frame)), value => value > 10);
     const attributes = await frame.evaluate(() => ({
-      env: document.querySelector('lp-scene3d')?.getAttribute('environment'),
+      env: document.querySelector('lp-scene3d')?.getAttribute('reflections'),
       hasInstanced: Boolean(document.querySelector('lp-instanced-mesh')?.getAttribute('instances')),
       emissiveIntensity: document.querySelector('lp-mesh')?.getAttribute('emissive-intensity'),
     }));
