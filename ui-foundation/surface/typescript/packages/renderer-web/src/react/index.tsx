@@ -24,6 +24,8 @@ export type {
   SurfaceImageLoader,
 } from "../core/context.ts";
 export type {
+  HostComponentErrorHandler,
+  HostComponentErrorInfo,
   HostComponentRenderer,
   HostComponentRenderers,
   HostComponentRenderProps,

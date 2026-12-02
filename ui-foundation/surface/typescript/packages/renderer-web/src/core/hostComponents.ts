@@ -5,7 +5,7 @@
  * action names; this module only resolves bindings and hands the Host a click handler per
  * action that still travels through the surface's normal action channel.
  */
-import { Component, createElement, type ReactNode } from "react";
+import { Component, createElement, useMemo, useRef, type ErrorInfo, type ReactNode } from "react";
 import { resolveValue } from "./binding.ts";
 import {
   actionHandler,
@@ -16,11 +16,13 @@ import {
   type RenderContext,
   type RendererRegistry,
 } from "./context.ts";
+import { accessibilityLabel, withFallback } from "./component-support.tsx";
 import { isRecord, type A2uiComponent } from "./messages.ts";
 import { surfaceIsStreaming } from "../controls/actionDispatch.ts";
 
-/** Same rule as the contract's `HOST_COMPONENT_NAME_PATTERN`. */
-export const hostComponentNamePattern = /^host:[a-z][a-z0-9-]{0,31}\.[a-z][a-z0-9-]{0,47}$/;
+import { hostComponentNamePattern } from "./hostComponentNames.ts";
+
+export { hostComponentNamePattern, isHostComponentName } from "./hostComponentNames.ts";
 
 export type HostComponentRenderProps = {
   /** The component id inside the surface. */
@@ -36,10 +38,24 @@ export type HostComponentRenderProps = {
   actions: Readonly<Record<string, ActionClickHandler>>;
   /** True while the surface is still streaming: draw, but do not act yet. */
   streaming: boolean;
+  /** The node's resolved `accessibility.label`, for the Host to put on its root element. */
+  accessibilityLabel?: string;
 };
 
 export type HostComponentRenderer = (props: HostComponentRenderProps) => ReactNode;
 export type HostComponentRenderers = Readonly<Record<string, HostComponentRenderer>>;
+
+export type HostComponentErrorInfo = {
+  /** The component id inside the surface. */
+  id: string;
+  /** The declared `host:<org>.<name>` name. */
+  name: string;
+  /** React's component stack for the throw, when React provides one. */
+  componentStack?: string | null;
+};
+
+/** Told when a Host renderer throws; the node shows its fallback until its props change. */
+export type HostComponentErrorHandler = (error: unknown, info: HostComponentErrorInfo) => void;
 
 export class HostComponentNameError extends Error {
   readonly componentNames: readonly string[];
@@ -51,18 +67,13 @@ export class HostComponentNameError extends Error {
   }
 }
 
-/** The text (or nothing) a client draws for a node it cannot draw itself. */
+/**
+ * What a client draws for a Host node it cannot draw: the catalog's own `fallback` markup
+ * (`withFallback`), or `undefined` when the node declares no fallback.
+ */
 export function renderComponentFallback(component: A2uiComponent): ReactNode | undefined {
-  const fallback = readFallback(component);
-  if (!fallback) return undefined;
-  if (fallback.strategy === "hide") return null;
-  if (fallback.strategy === "replace_with_text" && fallback.text) {
-    return createElement("p", {
-      className: "lp-body a2ui-host-fallback",
-      "data-a2ui-component": component.component,
-    }, fallback.text);
-  }
-  return undefined;
+  if (!readFallback(component)) return undefined;
+  return withFallback(component, false, null);
 }
 
 function resolvedProps(component: A2uiComponent, context: RenderContext): Record<string, unknown> {
@@ -86,9 +97,19 @@ function boundActions(component: A2uiComponent, context: RenderContext): Record<
   return Object.freeze(actions);
 }
 
-type BoundaryProps = { fallback: ReactNode; children?: ReactNode };
+type BoundaryProps = {
+  fallback: ReactNode;
+  /** Changes when the resolved props change; a failed boundary then tries the renderer again. */
+  resetKey: string;
+  info: Omit<HostComponentErrorInfo, "componentStack">;
+  onError?: HostComponentErrorHandler;
+  children?: ReactNode;
+};
 
-/** A Host renderer that throws falls back to the declared text instead of blanking the surface. */
+/**
+ * A Host renderer that throws falls back to the declared text instead of blanking the surface.
+ * While streaming, a bound prop may not have arrived yet, so new props get a fresh attempt.
+ */
 class HostComponentBoundary extends Component<BoundaryProps, { failed: boolean }> {
   override state = { failed: false };
 
@@ -96,24 +117,65 @@ class HostComponentBoundary extends Component<BoundaryProps, { failed: boolean }
     return { failed: true };
   }
 
+  override componentDidCatch(error: unknown, errorInfo: ErrorInfo): void {
+    this.props.onError?.(error, { ...this.props.info, componentStack: errorInfo.componentStack });
+  }
+
+  override componentDidUpdate(previous: BoundaryProps): void {
+    if (this.state.failed && previous.resetKey !== this.props.resetKey) this.setState({ failed: false });
+  }
+
   override render(): ReactNode {
     return this.state.failed ? this.props.fallback : this.props.children;
   }
 }
 
-function hostRenderer(name: string, render: HostComponentRenderer): ComponentRenderer {
+type HostComponentViewProps = { render: HostComponentRenderer; renderProps: HostComponentRenderProps };
+
+/**
+ * The one stable element type every Host node renders through. The Host's function is called,
+ * never used as a component type, so a new function identity (an inline map) does not remount.
+ */
+function HostComponentView({ render, renderProps }: HostComponentViewProps): ReactNode {
+  return render(renderProps);
+}
+
+function propsKey(props: Readonly<Record<string, unknown>>): string {
+  try {
+    return JSON.stringify(props);
+  } catch {
+    return "";
+  }
+}
+
+/** `lookup` returns the Host's current renderer for a name, so the registry can stay memoized. */
+function hostRenderer(
+  name: string,
+  lookup: (name: string) => HostComponentRenderer | undefined,
+  onError?: () => HostComponentErrorHandler | undefined,
+): ComponentRenderer {
   return (component, context) => {
-    const props: HostComponentRenderProps = {
+    const render = lookup(name);
+    const fallback = renderComponentFallback(component) ?? null;
+    if (!render) return fallback;
+    const label = accessibilityLabel(component, context);
+    const renderProps: HostComponentRenderProps = {
       id: component.id,
       name,
       props: resolvedProps(component, context),
       actions: boundActions(component, context),
       streaming: surfaceIsStreaming(context.state),
+      ...(label === undefined ? {} : { accessibilityLabel: label }),
     };
     return createElement(
       HostComponentBoundary,
-      { fallback: renderComponentFallback(component) ?? null },
-      createElement(render, props),
+      {
+        fallback,
+        resetKey: propsKey(renderProps.props),
+        info: { id: component.id, name },
+        onError: onError?.(),
+      },
+      createElement(HostComponentView, { render, renderProps }),
     );
   };
 }
@@ -122,11 +184,14 @@ function hostRenderer(name: string, render: HostComponentRenderer): ComponentRen
  * Turns the Host's `name -> renderer` map into a renderer registry. Every name must be in the
  * `host:` namespace, so a Host can never replace a catalog component.
  */
-export function hostComponentRegistry(renderers: HostComponentRenderers): RendererRegistry {
+export function hostComponentRegistry(
+  renderers: HostComponentRenderers,
+  onError?: HostComponentErrorHandler,
+): RendererRegistry {
   const invalid = Object.keys(renderers).filter((name) => !hostComponentNamePattern.test(name)).sort();
   if (invalid.length) throw new HostComponentNameError(invalid);
   return Object.freeze(Object.fromEntries(
-    Object.entries(renderers).map(([name, render]) => [name, hostRenderer(name, render)]),
+    Object.keys(renderers).map((name) => [name, hostRenderer(name, (key) => renderers[key], () => onError)]),
   ));
 }
 
@@ -134,4 +199,35 @@ export function hostComponentRegistry(renderers: HostComponentRenderers): Render
 export function withHostComponents(registry: RendererRegistry, renderers?: HostComponentRenderers): RendererRegistry {
   if (!renderers || Object.keys(renderers).length === 0) return registry;
   return composeRendererRegistries(registry, hostComponentRegistry(renderers));
+}
+
+/**
+ * The surface's registry with the Host's components, rebuilt only when the base registry or
+ * the set of Host names changes. Each render reads the latest renderer and `onError`, so an
+ * inline `hostComponents` map neither rebuilds the registry nor remounts Host components.
+ * Names outside `host:<org>.<name>` are skipped (their nodes draw the fallback) and logged once
+ * here, so a bad name never takes the surface down; a collision with the base registry throws.
+ */
+export function useHostComponentRegistry(
+  registry: RendererRegistry,
+  renderers?: HostComponentRenderers,
+  onError?: HostComponentErrorHandler,
+): RendererRegistry {
+  const latest = useRef({ renderers, onError });
+  latest.current = { renderers, onError };
+  const names = renderers ? Object.keys(renderers).sort().join("\n") : "";
+  return useMemo(() => {
+    if (!names) return registry;
+    const all = names.split("\n");
+    const valid = all.filter((name) => hostComponentNamePattern.test(name));
+    if (valid.length !== all.length) {
+      console.error(new HostComponentNameError(all.filter((name) => !valid.includes(name))));
+    }
+    if (!valid.length) return registry;
+    const lookup = (name: string) => latest.current.renderers?.[name];
+    const errorHandler = () => latest.current.onError;
+    return composeRendererRegistries(registry, Object.freeze(Object.fromEntries(
+      valid.map((name) => [name, hostRenderer(name, lookup, errorHandler)]),
+    )));
+  }, [registry, names]);
 }
