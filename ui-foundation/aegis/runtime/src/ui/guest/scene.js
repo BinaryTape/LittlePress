@@ -62,19 +62,25 @@ export function Mesh({ geometry = 'box', args, color, opacity, wireframe, materi
 /**
  * GPU-instanced meshes in a single WebGL2 draw call (up to 2,048 instances).
  * `instances`: array of `[x, y, z, sx, sy, sz, r, g, b]` tuples (or a flat numeric array).
+ * A short tuple keeps its place: a missing scale is 1 and a missing colour is white.
  */
 const MAX_INSTANCES = 2048;
+const INSTANCE_DEFAULTS = [0, 0, 0, 1, 1, 1, 1, 1, 1];
 const packedInstances = new WeakMap();
 function packInstances(instances) {
   if (!Array.isArray(instances)) return instances;
   let text = packedInstances.get(instances);
   if (text === undefined) {
-    const flat = instances.flat(2);
-    const limit = Math.min(flat.length - (flat.length % 9), MAX_INSTANCES * 9);
+    // Each tuple is packed on its own, so one short tuple cannot shift the ones after it.
+    const tuples = instances.some(Array.isArray) ? instances
+      : Array.from({ length: Math.floor(instances.length / 9) }, (_, i) => instances.slice(i * 9, i * 9 + 9));
     const out = [];
-    for (let i = 0; i < limit; i++) {
-      const value = Number(flat[i]);
-      out.push(Number.isFinite(value) ? Math.round(value * 1000) / 1000 : 0);
+    for (const tuple of tuples.slice(0, MAX_INSTANCES)) {
+      const item = Array.isArray(tuple) ? tuple : [];
+      for (let k = 0; k < 9; k++) {
+        const value = Number(item[k]);
+        out.push(Number.isFinite(value) ? Math.round(value * 1000) / 1000 : INSTANCE_DEFAULTS[k]);
+      }
     }
     text = out.join(' ');
     if (instances.length > 8) packedInstances.set(instances, text);
