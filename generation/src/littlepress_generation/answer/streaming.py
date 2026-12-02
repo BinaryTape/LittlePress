@@ -16,10 +16,12 @@ from littlepress_contracts.contracts import AnswerAction, AnswerEntity, AnswerSo
 from ._core import (
     highlight_callback,
     make_script_callback,
+    parse_core_error,
     rust_core,
     serialize_lpmdx_options,
     validate_payload_callback,
 )
+from .checks import AnswerCompileError
 from .markdown import STACK, Compiled, compiled_from_core_json
 from .mdx import append_math_typeset, data_writes
 from .scripts import CheckSession, ScriptChecker
@@ -80,15 +82,21 @@ def compile_partial(
         exports=exports,
         defer_typeset=True,
     )
-    raw = rust_core.compile_partial(
-        text,
-        format,
-        opts_json,
-        highlight_callback,
-        None,
-        script_cb,
-        validate_payload_callback,
-    )
+    try:
+        raw = rust_core.compile_partial(
+            text,
+            format,
+            opts_json,
+            highlight_callback,
+            None,
+            script_cb,
+            validate_payload_callback,
+        )
+    except ValueError as exc:
+        if isinstance(exc, AnswerCompileError):
+            raise
+        err = parse_core_error(exc)
+        raise AnswerCompileError(err["message"]) from None
     compiled = compiled_from_core_json(raw)
     if format == "lp-mdx":
         return append_math_typeset(compiled, typesetter)

@@ -2,6 +2,7 @@ declare module '../wasm/littlepress_answer_wasm.js' {
   export type SyncInitInput = BufferSource | WebAssembly.Module;
   export function initSync(module: { module: SyncInitInput } | SyncInitInput): unknown;
 
+  export function takeLastPanic(): string | undefined;
   export function engineInfo(): string;
   export function authoringGuide(): string;
   export function authoringGuideSha256(): string;

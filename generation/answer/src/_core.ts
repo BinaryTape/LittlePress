@@ -7,7 +7,52 @@ import * as wasm from '../wasm/littlepress_answer_wasm.js';
 import { codeTokens } from './highlight.js';
 import type { CheckSession, ScriptCheck } from './scripts.js';
 
-let initialized = false;
+let core: typeof wasm | null = null;
+let poisoned = false;
+
+/** The Rust core itself failed (a panic, not bad input). The module is unusable afterwards. */
+export class AnswerCoreError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AnswerCoreError';
+  }
+}
+
+function coreCrash(error: unknown): unknown {
+  if (error instanceof WebAssembly.RuntimeError) {
+    // A trap leaves the WASM instance in an undefined state (shadow stack not unwound), and
+    // wasm-bindgen's `initSync` will not re-instantiate, so fail every later call fast.
+    poisoned = true;
+    let detail = '';
+    try {
+      detail = wasm.takeLastPanic() ?? '';
+    } catch {
+      // instance already unusable
+    }
+    return new AnswerCoreError(`answer core panicked: ${detail || error.message}`);
+  }
+  return error;
+}
+
+function guardModule(mod: typeof wasm): typeof wasm {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(mod)) {
+    const value = (mod as unknown as Record<string, unknown>)[key];
+    if (typeof value !== 'function' || key === 'initSync' || key === 'default') {
+      out[key] = value;
+      continue;
+    }
+    const fn = value as (...args: unknown[]) => unknown;
+    out[key] = (...args: unknown[]) => {
+      try {
+        return fn(...args);
+      } catch (error) {
+        throw coreCrash(error);
+      }
+    };
+  }
+  return out as unknown as typeof wasm;
+}
 
 function resolveWasmPath(): string {
   const envPath = (process.env.LITTLEPRESS_ANSWER_WASM_PATH ?? '').trim();
@@ -24,12 +69,15 @@ function resolveWasmPath(): string {
 }
 
 export function wasmCore(): typeof wasm {
-  if (!initialized) {
+  if (poisoned) {
+    throw new AnswerCoreError('answer core is unusable after a previous panic; restart the process');
+  }
+  if (!core) {
     const bytes = readFileSync(resolveWasmPath());
     wasm.initSync({ module: new WebAssembly.Module(bytes) });
-    initialized = true;
+    core = guardModule(wasm);
   }
-  return wasm;
+  return core;
 }
 
 export function sanitizeJson(value: unknown): unknown {

@@ -1,6 +1,6 @@
 // Compile a whole answer, optionally followed by this turn's Widget, into one Surface.
 // Backed by the shared Rust WASM core.
-import { parseCoreError, sanitizeJson, wasmCore } from './_core.js';
+import { AnswerCoreError, parseCoreError, sanitizeJson, wasmCore } from './_core.js';
 import { AnswerCompileError, checkMessages } from './checks.js';
 import type { Json } from './markdown.js';
 import type { AnswerAction, AnswerEntity, AnswerSource } from './mdx.js';
@@ -67,6 +67,7 @@ export function appendWidget(components: Json[], dataModel: Json, widgetMessages
     );
     return JSON.parse(raw) as [Json[], Json];
   } catch (error) {
+    if (error instanceof AnswerCoreError) throw error;
     throw new AnswerCompileError(parseCoreError(error).message);
   }
 }
@@ -76,6 +77,7 @@ export function foldMessages(messages: Message[]): [Json[], Json] {
     const raw = wasmCore().foldMessages(JSON.stringify(sanitizeJson(messages)));
     return JSON.parse(raw) as [Json[], Json];
   } catch (error) {
+    if (error instanceof AnswerCoreError) throw error;
     throw new AnswerCompileError(parseCoreError(error).message);
   }
 }
@@ -89,6 +91,7 @@ export function setPointer(document: unknown, pointer: string, value: unknown): 
     );
     return JSON.parse(raw);
   } catch (error) {
+    if (error instanceof AnswerCoreError) throw error;
     throw new AnswerCompileError(parseCoreError(error).message);
   }
 }
