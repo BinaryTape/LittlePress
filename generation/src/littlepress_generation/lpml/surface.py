@@ -11,6 +11,7 @@ from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     ArtifactSource,
     CatalogManifest,
+    HostComponentDeclaration,
     SurfaceArtifact,
     SurfaceIR,
     pinned_protocol_descriptor,
@@ -35,6 +36,7 @@ def compile_surface_ir(
     source: ArtifactSource,
     revision: int = 0,
     catalog: CatalogManifest | None = None,
+    host_components: list[HostComponentDeclaration] | None = None,
 ) -> SurfaceArtifact:
     try:
         validated_ir = ir if isinstance(ir, SurfaceIR) else SurfaceIR.model_validate(ir)
@@ -44,7 +46,7 @@ def compile_surface_ir(
 
     if catalog is not None:
         try:
-            validate_surface_ir_catalog(validated_ir, catalog)
+            validate_surface_ir_catalog(validated_ir, catalog, host_components)
         except CatalogValidationError as exc:
             raise FoundationCompileError("invalid_catalog_component", "", str(exc)) from exc
 
