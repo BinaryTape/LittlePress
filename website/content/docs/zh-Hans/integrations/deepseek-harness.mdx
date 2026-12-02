@@ -3,7 +3,7 @@ title: "DeepSeek Harness 插件"
 description: "安装 @littlepress/dsh 插件，让 DeepSeek Harness 的模型回复直接呈现交互式 LP-MDX 控件、卡片与隔离 Aegis 小程序。"
 ---
 
-`@littlepress/dsh` 插件把 LittlePress 直接接入 **DeepSeek Harness（DSH）**——实时将模型回复编译为可交互控件、图表、卡片以及内嵌 Aegis 小程序（支持 `2.0.0` / `2.1.0` 运行时与画布 PNG 导出）。
+`@littlepress/dsh` 插件把 LittlePress 直接接入 **DeepSeek Harness（DSH）**——实时将模型回复编译为可交互控件、图表、卡片以及内嵌 Aegis 小程序（打包内置 `2.0.0`、`2.1.0` 与 `2.2.0` 运行时，涵盖宿主图片、画布 PNG 导出与 3D 场景）。
 
 ## 从 npm 安装（发布后） [#install]
 
@@ -21,10 +21,10 @@ dsh plugin --profile web add @littlepress/dsh
 
 ```bash title="仓库根目录"
 ./integrations/scripts/build-dsh-plugin.sh
-dsh plugin --profile web add link:/绝对路径/LittlePress/build/littlepress-dsh
+dsh plugin --profile web add "link:/绝对路径/LittlePress/build/littlepress-dsh"
 ```
 
-脚本会自动先构建 `generation/answer/` LP-MDX 编译器，打包数学排版资产与按版本路由的 `aegis-quickjs-ui` 运行时（`2.0.0` + `2.1.0`），输出目录为 `build/littlepress-dsh/`。
+脚本会自动先构建 `generation/answer/` LP-MDX 编译器，打包数学排版资产与按版本路由的 `aegis-quickjs-ui` 运行时（`2.0.0`、`2.1.0` 与 `2.2.0`），输出目录为 `build/littlepress-dsh/`。
 
 ## 兼容的 DSH 与 Node 版本 [#compatibility]
 

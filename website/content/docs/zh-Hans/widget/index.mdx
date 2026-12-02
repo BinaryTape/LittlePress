@@ -55,8 +55,8 @@ Widget 负责将 Agent 调用工具得到的结构化结果，直接压制成对
 从后端调用（加 `?engine=offline` 可在不配模型密钥时跑通离线测试）：
 
 ```bash title="终端"
-curl -sS -X POST "$LITTLEPRESS_BASE_URL/v1/widget-generations?engine=offline" \
-  -H "Authorization: Bearer $LITTLEPRESS_API_KEY" \
+curl -sS -X POST "$LITTLEPRESS_API_BASE_URL/v1/widget-generations?engine=offline" \
+  -H "Authorization: Bearer $LITTLEPRESS_API_TOKEN" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: ticket-esc-001" \
   --data @request.json

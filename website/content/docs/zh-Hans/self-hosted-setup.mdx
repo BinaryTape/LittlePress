@@ -22,9 +22,9 @@ description: "在 linux/amd64 主机上打包并安装 LittlePress 自托管服�
 将产物传至目标宿主机后，校验哈希、解压并依次执行 `./littlepress install` 和 `./littlepress check`：
 
 ```bash title="目标宿主机"
-sha256sum -c littlepress-server-<version>-linux-amd64.tar.sha256
-tar -xf littlepress-server-<version>-linux-amd64.tar
-cd littlepress-server-<version>-linux-amd64
+sha256sum -c "littlepress-server-<version>-linux-amd64.tar.sha256"
+tar -xf "littlepress-server-<version>-linux-amd64.tar"
+cd "littlepress-server-<version>-linux-amd64"
 
 ./littlepress install
 ./littlepress check

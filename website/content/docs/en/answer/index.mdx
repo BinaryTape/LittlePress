@@ -20,20 +20,42 @@ Supported elements include headings, paragraphs (including CJK bold/strikethroug
 
 ## Compile in your backend [#host]
 
-Fetch the authoring prompt once from `GET /v1/answers/authoring-guide` (or via the SDK helper) to instruct your model on available LP-MDX tags, then stream chunks through `AnswerStream`:
+Declare every business action the model is allowed to trigger (with a closed object `payload_schema`), pass those `actions` to both `answerSystemPrompt` / `answer_system_prompt` and `AnswerStream`, then stream model chunks through `AnswerStream`:
 
 ```ts tab="TypeScript" tab-group="answer-sdk"
-import { AnswerStream, CloudAnswerCompiler } from "@littlepress/integrations";
+import { AnswerStream, CloudAnswerCompiler, answerSystemPrompt } from "@littlepress/integrations";
+
+const actions = [
+  {
+    name: "budget.review",
+    risk: "low" as const,
+    loading_behavior: "component" as const,
+    invokes_model: false,
+    payload_schema: {
+      type: "object" as const,
+      additionalProperties: false,
+      required: ["month"],
+      properties: { month: { type: "string" as const } },
+    },
+  },
+];
 
 const compiler = new CloudAnswerCompiler({
-  baseUrl: process.env.LITTLEPRESS_BASE_URL!,
-  apiToken: process.env.LITTLEPRESS_API_KEY,
+  baseUrl: process.env.LITTLEPRESS_API_BASE_URL!,
+  apiToken: process.env.LITTLEPRESS_API_TOKEN!,
 });
+const guide = await compiler.getAuthoringGuide();
+const systemPrompt = answerSystemPrompt(guide, {
+  instructions: "Answer concisely and use LP-MDX components when helpful.",
+  actions,
+});
+
 const stream = new AnswerStream({
   compiler,
   surfaceId: "answer_8f2c",
   locale: "en-US",
   format: "lp-mdx",
+  actions,
 });
 
 stream.onSnapshot((artifact) => sendToApp({ type: "snapshot", artifact }));
@@ -44,14 +66,37 @@ await stream.finish();
 ```
 
 ```python tab="Python" tab-group="answer-sdk"
-from littlepress_integrations import AnswerStream, CloudAnswerCompiler
+from littlepress_integrations import AnswerStream, CloudAnswerCompiler, answer_system_prompt
 
-compiler = CloudAnswerCompiler(base_url=base_url, api_token=api_key)
+actions = [
+    {
+        "name": "budget.review",
+        "risk": "low",
+        "loading_behavior": "component",
+        "invokes_model": False,
+        "payload_schema": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["month"],
+            "properties": {"month": {"type": "string"}},
+        },
+    }
+]
+
+compiler = CloudAnswerCompiler(base_url=base_url, api_token=api_token)
+guide = await compiler.get_authoring_guide()
+system_prompt = answer_system_prompt(
+    guide,
+    instructions="Answer concisely and use LP-MDX components when helpful.",
+    actions=actions,
+)
+
 stream = AnswerStream(
     compiler=compiler,
     surface_id="answer_8f2c",
     locale="en-US",
     format="lp-mdx",
+    actions=actions,
 )
 stream.on_snapshot(lambda artifact: send_to_app("snapshot", artifact))
 stream.on_update(lambda update: send_to_app("update", update))
@@ -61,18 +106,32 @@ async for chunk in model_text:
 await stream.finish()
 ```
 
-## Render the stream on the client [#app]
+Any `<button action="...">` whose name is not declared in `actions` fails validation with `undeclared_action` and degrades cleanly to plain text.
+
+## Render the stream & handle `followUp` on the client [#app]
 
 ```tsx
 import { createSurfaceStream } from "@littlepress/web";
-import { A2uiSurface } from "@littlepress/web/react";
+import { A2uiSurface, type A2uiActionHandler } from "@littlepress/web/react";
 
 const stream = createSurfaceStream();
 // On each backend message:
 const res = msg.type === "snapshot" ? stream.snapshot(msg.artifact) : stream.update(msg.update);
 if (res.status === "needs_snapshot") askBackendForSnapshot(res.reason);
 
-<A2uiSurface stream={stream} pack="neutral" mode="light" actionHandler={actions} />;
+const actionHandler: A2uiActionHandler = {
+  canHandle: (action) =>
+    action.kind === "event" && (action.name === "budget.review" || action.name === "followUp"),
+  async execute({ action }) {
+    if (action.name === "followUp") {
+      sendNextUserTurn(String(action.payload.query ?? ""));
+      return { status: "succeeded" };
+    }
+    return callBackendAction(action);
+  },
+};
+
+<A2uiSurface stream={stream} pack="neutral" mode="light" actionHandler={actionHandler} />;
 ```
 
 ## Key LP-MDX tags & Host policy [#tags]
@@ -87,6 +146,6 @@ if (res.status === "needs_snapshot") askBackendForSnapshot(res.reason);
 <follow-up query="Break down GPU spend by model endpoint" />
 ```
 
-- **`<follow-up>` fallback**: If a model writes `<follow-up query="..." />` with an empty or omitted body, the compiler automatically uses the trimmed `query` text as the button label.
+- **Suggested follow-up buttons (`<follow-up>`)**: Place each suggestion on its own line at the end of the answer (up to 4 valid suggestions compile into buttons). Omitting the body uses the trimmed `query` as the button label. Clicking a suggestion dispatches event `followUp` with `{ query }` to your `actionHandler`; if `canHandle` returns `false` for `followUp`, the button takes up no space.
 - **Links & image security**: Scriptable schemes (`javascript:`, `vbscript:`, `data:text/html`, `data:image/svg+xml`) are always rendered inert. Host-handled links (`actionHandler.canHandle` returning `true` for `openUrl`) render as `<button type="button">` on Web with no `<a href>` bypass. Pass `imageLoader` to route every image through your own Host policy.
 - **Embedded `<script-block>` mini-apps**: Models can embed inline Aegis UI blocks (`2.0.0` / `2.1.0` / `2.2.0`) directly inside an LP-MDX reply. See [Aegis Sandbox Runtime](../foundation/aegis.mdx#host-policy).

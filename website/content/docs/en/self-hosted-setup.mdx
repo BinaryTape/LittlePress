@@ -22,9 +22,9 @@ Omit the third argument to produce a server-only bundle.
 On the target host, verify the checksum, extract the archive, install, and run the built-in offline verification check:
 
 ```bash title="Target host"
-sha256sum -c littlepress-server-<version>-linux-amd64.tar.sha256
-tar -xf littlepress-server-<version>-linux-amd64.tar
-cd littlepress-server-<version>-linux-amd64
+sha256sum -c "littlepress-server-<version>-linux-amd64.tar.sha256"
+tar -xf "littlepress-server-<version>-linux-amd64.tar"
+cd "littlepress-server-<version>-linux-amd64"
 
 ./littlepress install
 ./littlepress check

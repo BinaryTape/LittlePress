@@ -55,8 +55,8 @@ Every `GenerateRequest` enforces strict validation (`extra="forbid"`) and requir
 Send the request from your backend (append `?engine=offline` to test without a model key):
 
 ```bash title="Terminal"
-curl -sS -X POST "$LITTLEPRESS_BASE_URL/v1/widget-generations?engine=offline" \
-  -H "Authorization: Bearer $LITTLEPRESS_API_KEY" \
+curl -sS -X POST "$LITTLEPRESS_API_BASE_URL/v1/widget-generations?engine=offline" \
+  -H "Authorization: Bearer $LITTLEPRESS_API_TOKEN" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: ticket-esc-001" \
   --data @request.json

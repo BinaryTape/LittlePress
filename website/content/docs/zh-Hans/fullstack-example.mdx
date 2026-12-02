@@ -30,8 +30,8 @@ cd integrations/examples/web-python-service
 uv sync --frozen --no-dev
 corepack pnpm --dir frontend install --frozen-lockfile
 
-export LITTLEPRESS_API_BASE_URL=<cloud-api-url>
-export LITTLEPRESS_API_TOKEN=<playground-or-service-token>
+export LITTLEPRESS_API_BASE_URL="<cloud-api-url>"
+export LITTLEPRESS_API_TOKEN="<playground-or-service-token>"
 uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000
 ```
 

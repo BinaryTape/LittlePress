@@ -279,7 +279,7 @@ const en: HomeCopy = {
     ],
   },
   quickStart: {
-    heading: "Run the local Playground in 30 seconds.",
+    heading: "Run the local Playground on your machine.",
     lead: "Explore 46 saved Widget presets, streaming LP-MDX answers, Reports, and Aegis mini-apps locally—no API key or database required.",
     copyBtn: "Copy commands",
     copiedBtn: "Copied",
@@ -475,7 +475,7 @@ const zh: HomeCopy = {
     ],
   },
   quickStart: {
-    heading: "30 秒在本地跑起 Playground。",
+    heading: "一键在本地跑起 Playground。",
     lead: "无需配置模型 API Key 或数据库，即可在本地浏览器直接体验 46 个真实 Widget 样本、LP-MDX 流式编译、Report 报告与 Aegis 沙箱。",
     copyBtn: "复制命令",
     copiedBtn: "已复制",

@@ -3,7 +3,7 @@ title: "DeepSeek Harness Plugin"
 description: "Install the @littlepress/dsh plugin so DeepSeek Harness answers render interactive LP-MDX controls, widgets, and sandboxed Aegis mini-apps."
 ---
 
-The `@littlepress/dsh` plugin integrates LittlePress directly into **DeepSeek Harness (DSH)**—compiling streaming model replies into interactive controls, charts, widgets, and embedded Aegis mini-apps (including `2.0.0` / `2.1.0` runtimes and canvas PNG export).
+The `@littlepress/dsh` plugin integrates LittlePress directly into **DeepSeek Harness (DSH)**—compiling streaming model replies into interactive controls, charts, widgets, and embedded Aegis mini-apps (bundling `2.0.0`, `2.1.0`, and `2.2.0` runtimes, including Host images, canvas PNG export, and 3D scenes).
 
 ## Install from npm (once published) [#install]
 
@@ -21,10 +21,10 @@ To build the self-contained plugin directly from a `BinaryTape/LittlePress` chec
 
 ```bash title="Repository root"
 ./integrations/scripts/build-dsh-plugin.sh
-dsh plugin --profile web add link:/absolute/path/to/LittlePress/build/littlepress-dsh
+dsh plugin --profile web add "link:/absolute/path/to/LittlePress/build/littlepress-dsh"
 ```
 
-The build script compiles `generation/answer/`, bundles the math typesetter assets and version-routed `aegis-quickjs-ui` runtimes (`2.0.0` + `2.1.0`), and outputs a zero-external-dependency npm package under `build/littlepress-dsh/`.
+The build script compiles `generation/answer/`, bundles the math typesetter assets and version-routed `aegis-quickjs-ui` runtimes (`2.0.0`, `2.1.0`, and `2.2.0`), and outputs a zero-external-dependency npm package under `build/littlepress-dsh/`.
 
 ## Supported DSH & Node versions [#compatibility]
 
