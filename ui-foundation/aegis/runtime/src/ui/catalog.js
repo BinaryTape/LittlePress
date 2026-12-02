@@ -133,7 +133,7 @@ export const SCENE_NODES = Object.freeze({
     // Cast shadows from the first directional light; a depth of field that keeps the camera's
     // target sharp; ink lines where one thing ends against another; procedural PMREM reflections.
     shadows: 'bool', dof: 'n', ink: 'n', 'ink-color': 'color',
-    environment: ['none', 'studio', 'cyber'],
+    reflections: ['none', 'studio', 'cyber'],
   },
   'lp-group3d': { ...SCENE_NODE },
   'lp-mesh': { ...SCENE_NODE, geometry: ['box', 'sphere', 'cylinder', 'cone', 'torus', 'plane', 'circle', 'ring', 'tetrahedron', 'octahedron', 'icosahedron', 'grid'], args: 'nums', color: 'color', opacity: 'n', wireframe: 'bool', material: ['standard', 'basic', 'flat', 'toon'], metalness: 'n', roughness: 'n', emissive: 'color', 'emissive-intensity': 'n', 'double-sided': 'bool', outline: 'n', 'outline-color': 'color', brush: 'n', 'brush-size': 'n' },

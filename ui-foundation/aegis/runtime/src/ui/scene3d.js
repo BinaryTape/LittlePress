@@ -293,9 +293,10 @@ function mount(element, options = {}) {
   let lastDrawn = 0, post = null, cinematic = false, pulse, kick = 0, follow = null, cameraTween = null, cameraPlaced = false, baseFov = 50;
   const lastCamera = new Vector3(), focus = new Vector3(), shake = new Vector3();
   let caster = null; // the directional light that casts the scene's shadows, when it asks for them
-  // Procedural PMREM environment reflections (`environment`: 'studio' | 'cyber'): zero external textures.
+  // Procedural PMREM reflections (`reflections`): zero external textures. `studio` is a neutral
+  // white room; `cyber` darkens the walls and turns its lights cyan and magenta.
   let pmrem = null, envRT = null, envMode = 'none';
-  const applyEnvironment = nextMode => {
+  const applyReflections = nextMode => {
     const mode = nextMode === 'studio' || nextMode === 'cyber' ? nextMode : 'none';
     if (mode === envMode) return;
     envMode = mode;
@@ -304,6 +305,15 @@ function mount(element, options = {}) {
     if (mode === 'none') return;
     if (!pmrem) pmrem = new PMREMGenerator(renderer);
     const room = new RoomEnvironment();
+    if (mode === 'cyber') {
+      let light = 0;
+      room.traverse(item => {
+        const material = item.material;
+        if (!material) return;
+        if (material.side === BackSide) material.color.set('#0b1020');
+        else if (material.emissiveIntensity > 1) material.emissive.set(light++ % 2 ? '#e879f9' : '#22d3ee');
+      });
+    }
     envRT = pmrem.fromScene(room, 0.04);
     room.dispose();
     scene.environment = envRT.texture;
@@ -432,7 +442,7 @@ function mount(element, options = {}) {
     autoRotate = number(element.getAttribute('auto-rotate'), 0);
     const background = element.getAttribute('background');
     scene.background = background ? colour(background, '#000000') : null;
-    applyEnvironment(element.getAttribute('environment'));
+    applyReflections(element.getAttribute('reflections'));
     // Haze: the fixed materials of meshes, lines and surfaces fade to one colour with distance.
     const fogFar = number(element.getAttribute('fog-far'), 0);
     if (fogFar > 0) {
