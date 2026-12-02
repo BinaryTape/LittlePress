@@ -20,7 +20,17 @@ for (const route of routes) {
 // a static file at the same path can be served instead of the redirect.
 writeFileSync(
   new URL("_redirects", dist),
-  ["/ /en/ 302", "/docs /en/docs/ 302", "/docs/ /en/docs/ 302", ""].join("\n"),
+  [
+    "/ /en/ 302",
+    "/docs /en/docs/ 302",
+    "/docs/ /en/docs/ 302",
+    // The old site's demo-request pages; keep shared links working.
+    "/en/demo /en/ 301",
+    "/en/demo/ /en/ 301",
+    "/zh-Hans/demo /zh-Hans/ 301",
+    "/zh-Hans/demo/ /zh-Hans/ 301",
+    "",
+  ].join("\n"),
 );
 rmSync(new URL("index.html", dist));
 
