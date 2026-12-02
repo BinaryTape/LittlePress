@@ -1,0 +1,19 @@
+[package]
+name = "littlepress-answer-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+html-escape.workspace = true
+icu_properties.workspace = true
+idna.workspace = true
+indexmap.workspace = true
+markdown-it.workspace = true
+regex.workspace = true
+roxmltree.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+unicode-general-category.workspace = true
+unicode-normalization.workspace = true

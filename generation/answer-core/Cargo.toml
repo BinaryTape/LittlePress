@@ -1,0 +1,32 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/py",
+    "crates/wasm",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+html-escape = "0.2"
+icu_properties = "2"
+idna = "1.0"
+indexmap = { version = "2", features = ["serde"] }
+markdown-it = { version = "0.6.1", default-features = false }
+regex = "1"
+roxmltree = "0.21"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["preserve_order", "arbitrary_precision"] }
+sha2 = "0.10"
+unicode-general-category = "1.0"
+unicode-normalization = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"

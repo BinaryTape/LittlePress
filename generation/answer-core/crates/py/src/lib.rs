@@ -1,0 +1,642 @@
+//! Thin PyO3 binding over `littlepress-answer-core`.
+
+use littlepress_answer_core::{
+    CodeToken, CoreError, HostCallbacks, MvpCompileRequest, TypesetOutput,
+    compile_mvp as core_compile_mvp, compiler, download, engine_info as core_engine_info, guide,
+    host_values, markdown, mdx, registry, resolve_pointer as core_resolve_pointer, streaming, svg,
+};
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+
+struct PyHostCallbacks<'py> {
+    typeset_callback: Option<Bound<'py, PyAny>>,
+    highlight_callback: Option<Bound<'py, PyAny>>,
+    script_check_callback: Option<Bound<'py, PyAny>>,
+    validate_payload_callback: Option<Bound<'py, PyAny>>,
+}
+
+impl<'py> Default for PyHostCallbacks<'py> {
+    fn default() -> Self {
+        Self {
+            typeset_callback: None,
+            highlight_callback: None,
+            script_check_callback: None,
+            validate_payload_callback: None,
+        }
+    }
+}
+
+impl<'py> HostCallbacks for PyHostCallbacks<'py> {
+    fn typeset_formula(&self, tex: &str, display: bool) -> Option<TypesetOutput> {
+        let cb = self.typeset_callback.as_ref()?;
+        let result = cb.call1((tex, display)).ok()?;
+        if result.is_none() {
+            return None;
+        }
+        let json_str: String = result.extract().ok()?;
+        serde_json::from_str(&json_str).ok()
+    }
+
+    fn highlight_code(&self, code: &str, language: &str) -> Option<Vec<CodeToken>> {
+        let cb = self.highlight_callback.as_ref()?;
+        let result = cb.call1((code, language)).ok()?;
+        if result.is_none() {
+            return None;
+        }
+        let json_str: String = result.extract().ok()?;
+        serde_json::from_str(&json_str).ok()
+    }
+
+    fn check_script(&self, program: &str) -> Option<mdx::state::ScriptCheckOutput> {
+        let cb = self.script_check_callback.as_ref()?;
+        let result = cb.call1((program,)).ok()?;
+        if result.is_none() {
+            return None;
+        }
+        let json_str: String = result.extract().ok()?;
+        serde_json::from_str(&json_str).ok()
+    }
+
+    fn validate_payload(
+        &self,
+        schema: &serde_json::Value,
+        payload: &serde_json::Value,
+    ) -> Result<(), String> {
+        let Some(cb) = self.validate_payload_callback.as_ref() else {
+            return mdx::interactive::validate_payload_default(schema, payload);
+        };
+        let schema_json = serde_json::to_string(schema).unwrap_or_else(|_| "{}".to_string());
+        let payload_json = serde_json::to_string(payload).unwrap_or_else(|_| "{}".to_string());
+        let result = match cb.call1((schema_json, payload_json)) {
+            Ok(val) => val,
+            Err(_) => return Err("payload".to_string()),
+        };
+        if result.is_none() {
+            return Ok(());
+        }
+        match result.extract::<String>() {
+            Ok(detail) if !detail.is_empty() => Err(detail),
+            Ok(_) => Ok(()),
+            Err(_) => Err("payload".to_string()),
+        }
+    }
+}
+
+fn core_error_to_py(err: CoreError) -> PyErr {
+    let payload = serde_json::to_string(&err).unwrap_or_else(|_| err.message.clone());
+    PyValueError::new_err(payload)
+}
+
+#[pyfunction]
+fn engine_info() -> PyResult<String> {
+    serde_json::to_string(&core_engine_info())
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize engine info: {err}")))
+}
+
+#[pyfunction]
+fn authoring_guide() -> &'static str {
+    guide::authoring_guide()
+}
+
+#[pyfunction]
+fn authoring_guide_sha256() -> String {
+    guide::authoring_guide_sha256()
+}
+
+#[pyfunction]
+fn resolve_pointer(data_json: &str, pointer: &str) -> PyResult<String> {
+    let doc: serde_json::Value = serde_json::from_str(data_json)
+        .map_err(|err| core_error_to_py(CoreError::new("invalid_json", "/data", err.to_string())))?;
+    let resolved = core_resolve_pointer(&doc, pointer);
+    serde_json::to_string(&resolved)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize pointer result: {err}")))
+}
+
+#[pyfunction]
+#[pyo3(signature = (value, max_len=host_values::MAX_HTTPS_URL_LENGTH))]
+fn https_url(value: &str, max_len: usize) -> Option<String> {
+    host_values::https_url(value, max_len)
+}
+
+#[pyfunction]
+#[pyo3(signature = (value, max_len=host_values::MAX_HTTPS_URL_LENGTH))]
+fn ascii_https_url(value: &str, max_len: usize) -> Option<String> {
+    host_values::ascii_https_url(value, max_len)
+}
+
+#[pyfunction]
+#[pyo3(signature = (value, max_len=None))]
+fn image_reference(value: &str, max_len: Option<usize>) -> Option<String> {
+    host_values::image_reference(value, max_len)
+}
+
+#[pyfunction]
+#[pyo3(signature = (value, max_len=host_values::MAX_HTTPS_URL_LENGTH))]
+fn link_reference(value: &str, max_len: usize) -> Option<String> {
+    host_values::link_reference(value, max_len)
+}
+
+#[pyfunction]
+fn display_text(value: &str, max_len: usize) -> Option<String> {
+    host_values::display_text(value, max_len)
+}
+
+#[pyfunction]
+#[pyo3(signature = (value, max_len=host_values::MAX_STABLE_ID_LENGTH))]
+fn stable_id(value: &str, max_len: usize) -> Option<String> {
+    host_values::stable_id(value, max_len)
+}
+
+#[pyfunction]
+fn nfc_key(value: &str) -> String {
+    host_values::nfc_key(value)
+}
+
+#[pyfunction]
+fn has_duplicate_nfc_ids(ids: Vec<String>) -> bool {
+    host_values::has_duplicate_nfc_ids(ids.iter().map(String::as_str))
+}
+
+#[pyfunction]
+fn safe_filename(name: &str, format: &str) -> String {
+    download::safe_filename(name, format)
+}
+
+#[pyfunction]
+fn table_shape(value_json: &str) -> PyResult<Option<String>> {
+    let value: serde_json::Value = serde_json::from_str(value_json)
+        .map_err(|err| core_error_to_py(CoreError::new("invalid_json", "", err.to_string())))?;
+    Ok(download::table_shape(&value).map(|shape| match shape {
+        download::TableShape::Objects => "objects".to_string(),
+        download::TableShape::Rows => "rows".to_string(),
+    }))
+}
+
+#[pyfunction]
+fn unicode_clash(rows_json: &str, columns: Vec<String>) -> PyResult<Option<String>> {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(rows_json)
+        .map_err(|err| core_error_to_py(CoreError::new("invalid_json", "", err.to_string())))?;
+    Ok(download::unicode_clash(&rows, &columns).map(str::to_string))
+}
+
+#[pyfunction]
+fn leading_bom(rows_json: &str, columns: Vec<String>) -> PyResult<bool> {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(rows_json)
+        .map_err(|err| core_error_to_py(CoreError::new("invalid_json", "", err.to_string())))?;
+    Ok(download::leading_bom(&rows, &columns))
+}
+
+#[pyfunction]
+fn exported(path: &str, exports: Vec<String>) -> bool {
+    download::exported(path, &exports)
+}
+
+#[pyfunction]
+fn svg_program(markup: &str) -> PyResult<(String, String)> {
+    svg::svg_program(markup)
+        .map(|res| (res.program, res.fallback))
+        .map_err(|err| core_error_to_py(CoreError::new(err.code, "", err.detail)))
+}
+
+#[pyfunction]
+fn svg_fallback(markup: &str) -> String {
+    svg::svg_fallback(markup)
+}
+
+#[pyfunction]
+fn hold_unclosed_marks(block: &str) -> String {
+    streaming::hold_unclosed_marks(block)
+}
+
+#[pyfunction]
+#[pyo3(signature = (text, lpmdx=false))]
+fn open_tail(text: &str, lpmdx: bool) -> String {
+    streaming::open_tail(text, lpmdx)
+}
+
+#[pyfunction]
+#[pyo3(signature = (text, final_frame=true, highlight_callback=None))]
+fn compile_partial_markdown(
+    text: &str,
+    final_frame: bool,
+    highlight_callback: Option<Bound<'_, PyAny>>,
+) -> PyResult<String> {
+    let callbacks = PyHostCallbacks {
+        highlight_callback,
+        ..Default::default()
+    };
+    let compiled = streaming::compile_partial_markdown(text, final_frame, &callbacks);
+    serde_json::to_string(&compiled)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize compiled answer: {err}")))
+}
+
+#[pyfunction]
+#[pyo3(signature = (markdown, surface_id, catalog_id, done=true, widget_messages_json=None, highlight_callback=None))]
+fn compile_markdown_answer(
+    markdown: &str,
+    surface_id: &str,
+    catalog_id: &str,
+    done: bool,
+    widget_messages_json: Option<&str>,
+    highlight_callback: Option<Bound<'_, PyAny>>,
+) -> PyResult<String> {
+    let widget_messages: Option<Vec<serde_json::Value>> = match widget_messages_json {
+        Some(raw) => Some(serde_json::from_str(raw).map_err(|err| {
+            core_error_to_py(CoreError::new("invalid_widget", "/widget", err.to_string()))
+        })?),
+        None => None,
+    };
+    let callbacks = PyHostCallbacks {
+        highlight_callback,
+        ..Default::default()
+    };
+    let bundle = compiler::compile_markdown_answer(
+        markdown,
+        surface_id,
+        catalog_id,
+        done,
+        widget_messages.as_deref(),
+        &callbacks,
+    )
+    .map_err(core_error_to_py)?;
+    serde_json::to_string(&bundle)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize bundle: {err}")))
+}
+
+#[pyfunction]
+#[pyo3(signature = (text, options_json=None, highlight_callback=None, typeset_callback=None, script_check_callback=None, validate_payload_callback=None))]
+fn compile_lpmdx(
+    text: &str,
+    options_json: Option<&str>,
+    highlight_callback: Option<Bound<'_, PyAny>>,
+    typeset_callback: Option<Bound<'_, PyAny>>,
+    script_check_callback: Option<Bound<'_, PyAny>>,
+    validate_payload_callback: Option<Bound<'_, PyAny>>,
+) -> PyResult<String> {
+    let opts: mdx::LpMdxOptions = match options_json {
+        Some(raw) => serde_json::from_str(raw).map_err(|err| {
+            core_error_to_py(CoreError::new("invalid_options", "", err.to_string()))
+        })?,
+        None => mdx::LpMdxOptions::default(),
+    };
+    let callbacks = PyHostCallbacks {
+        typeset_callback,
+        highlight_callback,
+        script_check_callback,
+        validate_payload_callback,
+    };
+    let compiled = mdx::compile_lpmdx(text, &opts, &|s| s.to_string(), &callbacks);
+    serde_json::to_string(&compiled_to_json(&compiled))
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize compiled answer: {err}")))
+}
+
+#[pyfunction]
+#[pyo3(signature = (text, format="markdown", options_json=None, highlight_callback=None, typeset_callback=None, script_check_callback=None, validate_payload_callback=None))]
+fn compile_partial(
+    text: &str,
+    format: &str,
+    options_json: Option<&str>,
+    highlight_callback: Option<Bound<'_, PyAny>>,
+    typeset_callback: Option<Bound<'_, PyAny>>,
+    script_check_callback: Option<Bound<'_, PyAny>>,
+    validate_payload_callback: Option<Bound<'_, PyAny>>,
+) -> PyResult<String> {
+    let opts: mdx::LpMdxOptions = match options_json {
+        Some(raw) => serde_json::from_str(raw).map_err(|err| {
+            core_error_to_py(CoreError::new("invalid_options", "", err.to_string()))
+        })?,
+        None => mdx::LpMdxOptions::default(),
+    };
+    let callbacks = PyHostCallbacks {
+        typeset_callback,
+        highlight_callback,
+        script_check_callback,
+        validate_payload_callback,
+    };
+    let compiled = streaming::compile_partial(text, format, &opts, &callbacks);
+    serde_json::to_string(&compiled_to_json(&compiled))
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize compiled answer: {err}")))
+}
+
+fn compiled_to_json(compiled: &littlepress_answer_core::markdown::Compiled) -> serde_json::Value {
+    let scripts_b64 = mdx::interactive::script_assets_to_base64(&compiled.scripts);
+    serde_json::json!({
+        "top": compiled.top,
+        "components": compiled.components,
+        "data": compiled.data,
+        "diagnostics": compiled.diagnostics,
+        "open_last": compiled.open_last,
+        "scripts": scripts_b64,
+        "math_overflow": compiled.math_overflow,
+    })
+}
+
+#[pyfunction]
+#[pyo3(signature = (request_json, highlight_callback=None, typeset_callback=None, script_check_callback=None, validate_payload_callback=None))]
+fn compile_answer(
+    request_json: &str,
+    highlight_callback: Option<Bound<'_, PyAny>>,
+    typeset_callback: Option<Bound<'_, PyAny>>,
+    script_check_callback: Option<Bound<'_, PyAny>>,
+    validate_payload_callback: Option<Bound<'_, PyAny>>,
+) -> PyResult<String> {
+    let request: compiler::CompileAnswerRequest = serde_json::from_str(request_json)
+        .map_err(|err| core_error_to_py(CoreError::new("invalid_request", "", err.to_string())))?;
+    let callbacks = PyHostCallbacks {
+        typeset_callback,
+        highlight_callback,
+        script_check_callback,
+        validate_payload_callback,
+    };
+    let response = compiler::compile_answer_request(&request, &callbacks).map_err(core_error_to_py)?;
+    serde_json::to_string(&response)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize answer bundle: {err}")))
+}
+
+#[pyclass(name = "AnswerStream")]
+struct PyAnswerStream {
+    inner: streaming::AnswerStream,
+}
+
+#[pymethods]
+impl PyAnswerStream {
+    #[new]
+    #[pyo3(signature = (surface_id, catalog_id, min_interval=streaming::MIN_INTERVAL_SECONDS, format="markdown", options_json=None))]
+    fn new(
+        surface_id: String,
+        catalog_id: String,
+        min_interval: f64,
+        format: &str,
+        options_json: Option<&str>,
+    ) -> PyResult<Self> {
+        let opts: mdx::LpMdxOptions = match options_json {
+            Some(raw) => serde_json::from_str(raw).map_err(|err| {
+                core_error_to_py(CoreError::new("invalid_options", "", err.to_string()))
+            })?,
+            None => mdx::LpMdxOptions::default(),
+        };
+        Ok(Self {
+            inner: streaming::AnswerStream::new(surface_id, catalog_id)
+                .with_min_interval(min_interval)
+                .with_format(format)
+                .with_options(opts),
+        })
+    }
+
+    #[pyo3(signature = (delta, now_seconds, highlight_callback=None, typeset_callback=None, script_check_callback=None, validate_payload_callback=None))]
+    fn feed(
+        &mut self,
+        delta: &str,
+        now_seconds: f64,
+        highlight_callback: Option<Bound<'_, PyAny>>,
+        typeset_callback: Option<Bound<'_, PyAny>>,
+        script_check_callback: Option<Bound<'_, PyAny>>,
+        validate_payload_callback: Option<Bound<'_, PyAny>>,
+    ) -> PyResult<String> {
+        let callbacks = PyHostCallbacks {
+            typeset_callback,
+            highlight_callback,
+            script_check_callback,
+            validate_payload_callback,
+        };
+        let messages = self.inner.feed(delta, now_seconds, &callbacks);
+        serde_json::to_string(&messages)
+            .map_err(|err| PyValueError::new_err(format!("failed to serialize messages: {err}")))
+    }
+
+    #[pyo3(signature = (highlight_callback=None, typeset_callback=None, script_check_callback=None, validate_payload_callback=None))]
+    fn finish(
+        &mut self,
+        highlight_callback: Option<Bound<'_, PyAny>>,
+        typeset_callback: Option<Bound<'_, PyAny>>,
+        script_check_callback: Option<Bound<'_, PyAny>>,
+        validate_payload_callback: Option<Bound<'_, PyAny>>,
+    ) -> PyResult<String> {
+        let callbacks = PyHostCallbacks {
+            typeset_callback,
+            highlight_callback,
+            script_check_callback,
+            validate_payload_callback,
+        };
+        let messages = self.inner.finish(&callbacks);
+        serde_json::to_string(&messages)
+            .map_err(|err| PyValueError::new_err(format!("failed to serialize messages: {err}")))
+    }
+
+    fn scripts_base64(&self) -> PyResult<String> {
+        let map = mdx::interactive::script_assets_to_base64(&self.inner.scripts);
+        serde_json::to_string(&map)
+            .map_err(|err| PyValueError::new_err(format!("failed to serialize scripts: {err}")))
+    }
+}
+
+#[pyfunction]
+fn tag_attrs_json() -> PyResult<String> {
+    serde_json::to_string(&registry::tag_attrs_json())
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize tag_attrs: {err}")))
+}
+
+#[pyfunction]
+fn icon_names() -> Vec<&'static str> {
+    mdx::icons::ICON_NAMES.to_vec()
+}
+
+#[pyfunction]
+#[pyo3(signature = (text, final_frame=true))]
+fn extract_script_programs(text: &str, final_frame: bool) -> Vec<String> {
+    mdx::extract_script_programs(text, final_frame)
+}
+
+#[pyfunction]
+fn link_target(href: &str) -> Option<String> {
+    markdown::link_target(href)
+}
+
+#[pyfunction]
+fn plain_text(component_json: &str) -> PyResult<String> {
+    let val: serde_json::Value = serde_json::from_str(component_json)
+        .map_err(|err| core_error_to_py(CoreError::new("invalid_json", "", err.to_string())))?;
+    Ok(markdown::plain_text(&val))
+}
+
+#[pyfunction]
+fn normalize_input_bound(value: &str, input_type: &str) -> Option<String> {
+    mdx::interactive::normalize_input_bound(value, input_type)
+}
+
+#[pyfunction]
+fn data_writes(data_json: &str) -> PyResult<String> {
+    let map: serde_json::Map<String, serde_json::Value> = serde_json::from_str(data_json)
+        .map_err(|err| core_error_to_py(CoreError::new("invalid_json", "", err.to_string())))?;
+    let writes = streaming::data_writes(&map);
+    serde_json::to_string(&writes)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize data_writes: {err}")))
+}
+
+#[pyfunction]
+fn append_widget(
+    components_json: &str,
+    data_model_json: &str,
+    widget_messages_json: &str,
+) -> PyResult<String> {
+    let components: Vec<serde_json::Value> = serde_json::from_str(components_json)
+        .map_err(|err| core_error_to_py(CoreError::new("invalid_json", "", err.to_string())))?;
+    let data_model: serde_json::Map<String, serde_json::Value> =
+        serde_json::from_str(data_model_json)
+            .map_err(|err| core_error_to_py(CoreError::new("invalid_json", "", err.to_string())))?;
+    let widget_messages: Vec<serde_json::Value> = serde_json::from_str(widget_messages_json)
+        .map_err(|err| core_error_to_py(CoreError::new("invalid_json", "", err.to_string())))?;
+    let (out_components, out_data) =
+        compiler::append_widget(&components, &data_model, &widget_messages)
+            .map_err(core_error_to_py)?;
+    serde_json::to_string(&serde_json::json!([out_components, out_data]))
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize append_widget: {err}")))
+}
+
+#[pyfunction]
+fn fold_messages(messages_json: &str) -> PyResult<String> {
+    let messages: Vec<serde_json::Value> = serde_json::from_str(messages_json)
+        .map_err(|err| core_error_to_py(CoreError::new("invalid_json", "", err.to_string())))?;
+    let (comps, data) = compiler::fold_messages(&messages).map_err(core_error_to_py)?;
+    serde_json::to_string(&serde_json::json!([comps, data]))
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize fold_messages: {err}")))
+}
+
+#[pyfunction]
+fn set_pointer(document_json: &str, pointer: &str, value_json: &str) -> PyResult<String> {
+    let doc: serde_json::Value = serde_json::from_str(document_json)
+        .map_err(|err| core_error_to_py(CoreError::new("invalid_json", "", err.to_string())))?;
+    let val: serde_json::Value = serde_json::from_str(value_json)
+        .map_err(|err| core_error_to_py(CoreError::new("invalid_json", "", err.to_string())))?;
+    let out = compiler::set_pointer(doc, pointer, val).map_err(core_error_to_py)?;
+    serde_json::to_string(&out)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize set_pointer: {err}")))
+}
+
+fn byte_to_char_offset(text: &str, byte_idx: usize) -> usize {
+    text[..byte_idx.min(text.len())].chars().count()
+}
+
+fn char_to_byte_offset(text: &str, char_idx: usize) -> Option<usize> {
+    let mut chars = text.char_indices();
+    if let Some((b, _)) = chars.nth(char_idx) {
+        Some(b)
+    } else if char_idx == text.chars().count() {
+        Some(text.len())
+    } else {
+        None
+    }
+}
+
+#[pyfunction]
+#[pyo3(signature = (text, start=0))]
+fn parse_tag(text: &str, start: usize) -> PyResult<String> {
+    let Some(byte_start) = char_to_byte_offset(text, start) else {
+        return Ok(r#"["invalid",null]"#.to_string());
+    };
+    let (status, maybe_tag) = mdx::scan::parse_tag(text, byte_start);
+    let payload = match (status, maybe_tag) {
+        (mdx::scan::ParseStatus::Ok, Some(mut tag)) => {
+            tag.start = byte_to_char_offset(text, tag.start);
+            tag.end = byte_to_char_offset(text, tag.end);
+            serde_json::json!(["ok", tag])
+        }
+        (mdx::scan::ParseStatus::Partial, _) => serde_json::json!(["partial", null]),
+        _ => serde_json::json!(["invalid", null]),
+    };
+    serde_json::to_string(&payload)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize parse_tag: {err}")))
+}
+
+#[pyfunction]
+#[pyo3(signature = (text, final_frame=true))]
+fn scan_tags(text: &str, final_frame: bool) -> PyResult<String> {
+    let mut scanned = mdx::scan::scan(text, final_frame);
+    for item in &mut scanned.items {
+        match item {
+            mdx::scan::ScanItem::Text(t) => {
+                t.start = byte_to_char_offset(text, t.start);
+                t.end = byte_to_char_offset(text, t.end);
+            }
+            mdx::scan::ScanItem::Tag(tag) => {
+                tag.start = byte_to_char_offset(text, tag.start);
+                tag.end = byte_to_char_offset(text, tag.end);
+            }
+        }
+    }
+    scanned.partial = scanned.partial.map(|b| byte_to_char_offset(text, b));
+    if let Some(ref mut raw) = scanned.raw_unclosed {
+        raw.start = byte_to_char_offset(text, raw.start);
+        raw.end = byte_to_char_offset(text, raw.end);
+    }
+    scanned.esm = scanned
+        .esm
+        .into_iter()
+        .map(|b| byte_to_char_offset(text, b))
+        .collect();
+    serde_json::to_string(&scanned)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize scan: {err}")))
+}
+
+#[pyfunction]
+#[pyo3(signature = (request_json, typeset_callback=None))]
+fn compile_mvp(
+    request_json: &str,
+    typeset_callback: Option<Bound<'_, PyAny>>,
+) -> PyResult<String> {
+    let request: MvpCompileRequest = serde_json::from_str(request_json).map_err(|err| {
+        core_error_to_py(CoreError::new("invalid_request", "", err.to_string()))
+    })?;
+    let callbacks = PyHostCallbacks {
+        typeset_callback,
+        ..Default::default()
+    };
+    let compiled = core_compile_mvp(&request, &callbacks).map_err(core_error_to_py)?;
+    serde_json::to_string(&compiled)
+        .map_err(|err| PyValueError::new_err(format!("failed to serialize compile result: {err}")))
+}
+
+#[pymodule]
+fn _littlepress_answer_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PyAnswerStream>()?;
+    m.add_function(wrap_pyfunction!(engine_info, m)?)?;
+    m.add_function(wrap_pyfunction!(authoring_guide, m)?)?;
+    m.add_function(wrap_pyfunction!(authoring_guide_sha256, m)?)?;
+    m.add_function(wrap_pyfunction!(resolve_pointer, m)?)?;
+    m.add_function(wrap_pyfunction!(https_url, m)?)?;
+    m.add_function(wrap_pyfunction!(ascii_https_url, m)?)?;
+    m.add_function(wrap_pyfunction!(image_reference, m)?)?;
+    m.add_function(wrap_pyfunction!(link_reference, m)?)?;
+    m.add_function(wrap_pyfunction!(display_text, m)?)?;
+    m.add_function(wrap_pyfunction!(stable_id, m)?)?;
+    m.add_function(wrap_pyfunction!(nfc_key, m)?)?;
+    m.add_function(wrap_pyfunction!(has_duplicate_nfc_ids, m)?)?;
+    m.add_function(wrap_pyfunction!(safe_filename, m)?)?;
+    m.add_function(wrap_pyfunction!(table_shape, m)?)?;
+    m.add_function(wrap_pyfunction!(unicode_clash, m)?)?;
+    m.add_function(wrap_pyfunction!(leading_bom, m)?)?;
+    m.add_function(wrap_pyfunction!(exported, m)?)?;
+    m.add_function(wrap_pyfunction!(svg_program, m)?)?;
+    m.add_function(wrap_pyfunction!(svg_fallback, m)?)?;
+    m.add_function(wrap_pyfunction!(hold_unclosed_marks, m)?)?;
+    m.add_function(wrap_pyfunction!(open_tail, m)?)?;
+    m.add_function(wrap_pyfunction!(compile_partial_markdown, m)?)?;
+    m.add_function(wrap_pyfunction!(compile_markdown_answer, m)?)?;
+    m.add_function(wrap_pyfunction!(compile_lpmdx, m)?)?;
+    m.add_function(wrap_pyfunction!(compile_partial, m)?)?;
+    m.add_function(wrap_pyfunction!(compile_answer, m)?)?;
+    m.add_function(wrap_pyfunction!(tag_attrs_json, m)?)?;
+    m.add_function(wrap_pyfunction!(icon_names, m)?)?;
+    m.add_function(wrap_pyfunction!(extract_script_programs, m)?)?;
+    m.add_function(wrap_pyfunction!(link_target, m)?)?;
+    m.add_function(wrap_pyfunction!(plain_text, m)?)?;
+    m.add_function(wrap_pyfunction!(normalize_input_bound, m)?)?;
+    m.add_function(wrap_pyfunction!(data_writes, m)?)?;
+    m.add_function(wrap_pyfunction!(append_widget, m)?)?;
+    m.add_function(wrap_pyfunction!(fold_messages, m)?)?;
+    m.add_function(wrap_pyfunction!(set_pointer, m)?)?;
+    m.add_function(wrap_pyfunction!(parse_tag, m)?)?;
+    m.add_function(wrap_pyfunction!(scan_tags, m)?)?;
+    m.add_function(wrap_pyfunction!(compile_mvp, m)?)?;
+    Ok(())
+}

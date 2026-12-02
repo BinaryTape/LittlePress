@@ -1,0 +1,809 @@
+//! Configured `markdown-it` parser matching `generation/src/littlepress_generation/answer/markdown.py`.
+//!
+//! Includes:
+//! - CommonMark without raw HTML plugins (`html: false`)
+//! - GFM tables and strikethrough
+//! - CJK punctuation boundary relaxation on `*` emphasis and `~` strikethrough
+//! - `dollarmath` block (`$$...$$`) and inline (`$...$` / `$$...$$`) rules
+//! - Permissive `validate_link` so `inline_spans` decides which link targets are tappable
+//! - LP-MDX mode disabling 4-space indented code blocks
+
+use std::cmp::min;
+use std::sync::OnceLock;
+
+use icu_properties::CodePointMapData;
+use icu_properties::props::EastAsianWidth;
+use markdown_it::common::sourcemap::SourcePos;
+use markdown_it::parser::block::builtin::BlockParserRule;
+use markdown_it::parser::block::{BlockRule, BlockState};
+use markdown_it::parser::core::{CoreRule, Root};
+use markdown_it::parser::extset::{MarkdownItExt, NodeExt};
+use markdown_it::parser::inline::builtin::InlineParserRule;
+use markdown_it::parser::inline::{InlineRoot, InlineRule, InlineState, Text};
+use markdown_it::parser::linkfmt::{LinkFormatter, MDLinkFormatter};
+use markdown_it::plugins::cmark;
+use markdown_it::plugins::cmark::block::fence::FenceScanner;
+use markdown_it::plugins::cmark::block::fence::CodeFence;
+use markdown_it::plugins::cmark::block::list::ListItem;
+use markdown_it::plugins::cmark::block::paragraph::Paragraph;
+use markdown_it::plugins::cmark::inline::emphasis::{Em, Strong};
+use markdown_it::plugins::cmark::inline::escape::EscapeScanner;
+use markdown_it::plugins::extra::strikethrough::Strikethrough;
+use markdown_it::plugins::extra::tables;
+use markdown_it::{MarkdownIt, Node, NodeValue};
+use unicode_general_category::{GeneralCategory, get_general_category};
+
+// -----------------------------------------------------------------------------
+// Custom AST nodes for dollarmath
+// -----------------------------------------------------------------------------
+
+#[derive(Debug, Clone)]
+pub struct MathBlock {
+    pub content: String,
+    pub label: Option<String>,
+}
+
+impl NodeValue for MathBlock {}
+
+#[derive(Debug, Clone)]
+pub struct MathInline {
+    pub content: String,
+    pub double: bool,
+}
+
+impl NodeValue for MathInline {}
+
+// -----------------------------------------------------------------------------
+// Permissive LinkFormatter (matches `md.validateLink = lambda url: True`)
+// -----------------------------------------------------------------------------
+
+#[derive(Debug, Default)]
+struct AllowAllLinksFormatter(MDLinkFormatter);
+
+impl LinkFormatter for AllowAllLinksFormatter {
+    fn validate_link(&self, _url: &str) -> Option<()> {
+        Some(())
+    }
+
+    fn normalize_link(&self, url: &str) -> String {
+        self.0.normalize_link(url)
+    }
+
+    fn normalize_link_text(&self, url: &str) -> String {
+        self.0.normalize_link_text(url)
+    }
+}
+
+// -----------------------------------------------------------------------------
+// CJK-aware emphasis / strikethrough delimiter pairing
+// -----------------------------------------------------------------------------
+
+fn is_cjk_punctuation(ch: char) -> bool {
+    if matches!(ch, '“' | '”' | '‘' | '’' | '—' | '…') {
+        return true;
+    }
+    let is_punct = matches!(
+        get_general_category(ch),
+        GeneralCategory::ConnectorPunctuation
+            | GeneralCategory::DashPunctuation
+            | GeneralCategory::OpenPunctuation
+            | GeneralCategory::ClosePunctuation
+            | GeneralCategory::InitialPunctuation
+            | GeneralCategory::FinalPunctuation
+            | GeneralCategory::OtherPunctuation
+    );
+    if !is_punct {
+        return false;
+    }
+    matches!(
+        CodePointMapData::<EastAsianWidth>::new().get(ch),
+        EastAsianWidth::Wide | EastAsianWidth::Fullwidth
+    )
+}
+
+#[derive(Debug, Default)]
+struct PairConfig<const MARKER: char> {
+    inserted: bool,
+    fns: [Option<fn() -> Node>; 3],
+}
+impl<const MARKER: char> MarkdownItExt for PairConfig<MARKER> {}
+
+#[derive(Debug, Default)]
+struct OpenersBottom<const MARKER: char>([usize; 6]);
+impl<const MARKER: char> NodeExt for OpenersBottom<MARKER> {}
+
+#[derive(Debug, Clone)]
+struct CjkEmphMarker {
+    marker: char,
+    length: usize,
+    remaining: usize,
+    open: bool,
+    close: bool,
+}
+impl NodeValue for CjkEmphMarker {}
+
+fn add_emph_pair<const MARKER: char, const LENGTH: u8, const CAN_SPLIT_WORD: bool>(
+    md: &mut MarkdownIt,
+    f: fn() -> Node,
+) {
+    let pair_config = md.ext.get_or_insert_default::<PairConfig<MARKER>>();
+    pair_config.fns[LENGTH as usize - 1] = Some(f);
+
+    if !pair_config.inserted {
+        pair_config.inserted = true;
+        md.inline
+            .add_rule::<CjkEmphPairScanner<MARKER, CAN_SPLIT_WORD>>();
+    }
+
+    if !md.has_rule::<CjkFragmentsJoin>() {
+        md.add_rule::<CjkFragmentsJoin>()
+            .before_all()
+            .after::<InlineParserRule>();
+    }
+}
+
+struct CjkEmphPairScanner<const MARKER: char, const CAN_SPLIT_WORD: bool>;
+
+impl<const MARKER: char, const CAN_SPLIT_WORD: bool> InlineRule
+    for CjkEmphPairScanner<MARKER, CAN_SPLIT_WORD>
+{
+    const MARKER: char = MARKER;
+
+    fn check(_: &mut InlineState) -> Option<usize> {
+        None
+    }
+
+    fn run(state: &mut InlineState) -> Option<(Node, usize)> {
+        let mut chars = state.src[state.pos..state.pos_max].chars();
+        if chars.next()? != MARKER {
+            return None;
+        }
+
+        let start = state.pos;
+        let mut scanned = state.scan_delims(start, CAN_SPLIT_WORD);
+        let end = start + scanned.length;
+
+        // Matches `_with_cjk_boundaries` in `markdown.py` (applies to `*` and `~`, never `_`).
+        if (MARKER == '*' || MARKER == '~') && start > 0 && end < state.pos_max {
+            if let (Some(before), Some(after)) = (
+                state.src[..start].chars().next_back(),
+                state.src[end..state.pos_max].chars().next(),
+            ) {
+                if is_cjk_punctuation(after) {
+                    scanned.can_open = true;
+                }
+                if is_cjk_punctuation(before) {
+                    scanned.can_close = true;
+                }
+            }
+        }
+
+        let mut node = Node::new(CjkEmphMarker {
+            marker: MARKER,
+            length: scanned.length,
+            remaining: scanned.length,
+            open: scanned.can_open,
+            close: scanned.can_close,
+        });
+        node.srcmap = state.get_map(start, end);
+        node = scan_and_match_delimiters::<MARKER>(state, node);
+        let map = node.srcmap.unwrap().get_byte_offsets();
+        state.pos += scanned.length;
+        let token_len = map.1 - map.0;
+        state.pos -= token_len;
+        Some((node, token_len))
+    }
+}
+
+fn scan_and_match_delimiters<const MARKER: char>(
+    state: &mut InlineState,
+    mut closer_token: Node,
+) -> Node {
+    if state.node.children.is_empty() {
+        return closer_token;
+    }
+
+    let mut closer = closer_token.cast_mut::<CjkEmphMarker>().unwrap().clone();
+    if !closer.close {
+        return closer_token;
+    }
+
+    let openers_for_marker = state
+        .node
+        .ext
+        .get_or_insert_default::<OpenersBottom<MARKER>>();
+    let openers_parameter = (closer.open as usize) * 3 + closer.length % 3;
+    let min_opener_idx = openers_for_marker.0[openers_parameter];
+
+    let mut idx = state.node.children.len() - 1;
+    let mut new_min_opener_idx = idx;
+    while idx > min_opener_idx {
+        idx -= 1;
+
+        let Some(opener) = state.node.children[idx].cast::<CjkEmphMarker>() else {
+            continue;
+        };
+
+        let mut opener = opener.clone();
+        if opener.open && opener.marker == closer.marker && !is_odd_match(&opener, &closer) {
+            while closer.remaining > 0 && opener.remaining > 0 {
+                let max_marker_len = min(3, min(opener.remaining, closer.remaining));
+                let mut matched_rule = None;
+                let fns = &state.md.ext.get::<PairConfig<MARKER>>().unwrap().fns;
+                for marker_len in (1..=max_marker_len).rev() {
+                    if let Some(f) = fns[marker_len - 1] {
+                        matched_rule = Some((marker_len, f));
+                        break;
+                    }
+                }
+                let Some((marker_len, marker_fn)) = matched_rule else {
+                    break;
+                };
+
+                closer.remaining -= marker_len;
+                opener.remaining -= marker_len;
+
+                let mut new_token = marker_fn();
+                new_token.children = state.node.children.split_off(idx + 1);
+
+                let mut end_map_pos = 0;
+                if let Some(map) = closer_token.srcmap {
+                    let (start, end) = map.get_byte_offsets();
+                    closer_token.srcmap = Some(SourcePos::new(start + marker_len, end));
+                    end_map_pos = start + marker_len;
+                }
+
+                let mut start_map_pos = 0;
+                let opener_token = state.node.children.last_mut().unwrap();
+                if let Some(map) = opener_token.srcmap {
+                    let (start, end) = map.get_byte_offsets();
+                    opener_token.srcmap = Some(SourcePos::new(start, end - marker_len));
+                    start_map_pos = end - marker_len;
+                }
+
+                new_token.srcmap = state.get_map(start_map_pos, end_map_pos);
+
+                if opener.remaining == 0 {
+                    state.node.children.pop();
+                }
+
+                new_min_opener_idx = 0;
+                state.node.children.push(new_token);
+            }
+        }
+
+        if opener.remaining > 0 {
+            state.node.children[idx].replace(opener);
+        }
+    }
+
+    if new_min_opener_idx != 0 {
+        let openers_for_marker = state
+            .node
+            .ext
+            .get_or_insert_default::<OpenersBottom<MARKER>>();
+        openers_for_marker.0[openers_parameter] = new_min_opener_idx;
+    }
+
+    if closer.remaining > 0 {
+        closer_token.replace(closer);
+        closer_token
+    } else {
+        state.node.children.pop().unwrap()
+    }
+}
+
+fn is_odd_match(opener: &CjkEmphMarker, closer: &CjkEmphMarker) -> bool {
+    if (opener.close || closer.open)
+        && (opener.length + closer.length).is_multiple_of(3)
+        && (!opener.length.is_multiple_of(3) || !closer.length.is_multiple_of(3))
+    {
+        return true;
+    }
+    false
+}
+
+struct CjkFragmentsJoin;
+impl CoreRule for CjkFragmentsJoin {
+    fn run(node: &mut Node, _: &MarkdownIt) {
+        node.walk_mut(|node, _| fragments_join(node));
+    }
+}
+
+fn fragments_join(node: &mut Node) {
+    for token in node.children.iter_mut() {
+        if let Some(data) = token.cast::<CjkEmphMarker>() {
+            let content = data.marker.to_string().repeat(data.remaining);
+            token.replace(Text { content });
+        }
+    }
+
+    for idx in 1..node.children.len() {
+        let (tokens1, tokens2) = node.children.split_at_mut(idx);
+        let token1 = tokens1.last_mut().unwrap();
+        let Some(t1_data) = token1.cast_mut::<Text>() else {
+            continue;
+        };
+        let token2 = tokens2.first_mut().unwrap();
+        let Some(t2_data) = token2.cast_mut::<Text>() else {
+            continue;
+        };
+        let t2_content = std::mem::take(&mut t2_data.content);
+        t1_data.content += &t2_content;
+
+        if let (Some(map1), Some(map2)) = (token1.srcmap, token2.srcmap) {
+            token1.srcmap = Some(SourcePos::new(
+                map1.get_byte_offsets().0,
+                map2.get_byte_offsets().1,
+            ));
+        }
+        node.children.swap(idx - 1, idx);
+    }
+
+    node.children.retain(|token| {
+        if let Some(data) = token.cast::<Text>() {
+            !data.content.is_empty()
+        } else {
+            true
+        }
+    });
+}
+
+// -----------------------------------------------------------------------------
+// DollarMath plugin (mirrors `mdit_py_plugins.dollarmath`)
+// -----------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy)]
+struct DollarMathConfig {
+    allow_space: bool,
+    allow_digits: bool,
+    double_inline: bool,
+}
+impl MarkdownItExt for DollarMathConfig {}
+
+fn is_mdit_whitespace(ch: char) -> bool {
+    matches!(
+        ch,
+        '\t' | '\n'
+            | '\x0b'
+            | '\x0c'
+            | '\r'
+            | ' '
+            | '\u{00A0}'
+            | '\u{1680}'
+            | '\u{2000}'..='\u{200A}'
+            | '\u{202F}'
+            | '\u{205F}'
+            | '\u{3000}'
+    )
+}
+
+fn is_escaped_at(src: &str, byte_pos: usize) -> bool {
+    let bytes = src.as_bytes();
+    let mut backslashes = 0usize;
+    let mut i = byte_pos;
+    while i > 0 {
+        i -= 1;
+        if bytes[i] == b'\\' {
+            backslashes += 1;
+        } else {
+            break;
+        }
+    }
+    backslashes % 2 == 1
+}
+
+struct DollarMathInlineScanner;
+
+impl InlineRule for DollarMathInlineScanner {
+    const MARKER: char = '$';
+
+    fn run(state: &mut InlineState) -> Option<(Node, usize)> {
+        let cfg = *state.md.ext.get::<DollarMathConfig>()?;
+        let src = &state.src[..state.pos_max];
+        let start = state.pos;
+        if !src[start..].starts_with('$') {
+            return None;
+        }
+
+        if !cfg.allow_space {
+            let next_ch = src[start + 1..].chars().next()?;
+            if is_mdit_whitespace(next_ch) {
+                return None;
+            }
+        }
+
+        if !cfg.allow_digits && start > 0 {
+            if let Some(prev_ch) = src[..start].chars().next_back()
+                && prev_ch.is_ascii_digit()
+            {
+                return None;
+            }
+        }
+
+        if is_escaped_at(src, start) {
+            return None;
+        }
+
+        let is_double = cfg.double_inline && src[start + 1..].starts_with('$');
+        let mut search = start + if is_double { 2 } else { 1 };
+        if search >= src.len() {
+            return None;
+        }
+
+        let mut end = None;
+        while let Some(rel) = src[search..].find('$') {
+            let candidate = search + rel;
+            if is_escaped_at(src, candidate) {
+                search = candidate + 1;
+                continue;
+            }
+            if is_double {
+                if !src[candidate + 1..].starts_with('$') {
+                    search = candidate + 1;
+                    continue;
+                }
+                end = Some(candidate + 1);
+            } else {
+                end = Some(candidate);
+            }
+            break;
+        }
+
+        let end = end?;
+
+        if !cfg.allow_space {
+            let prev_idx = if is_double { end - 1 } else { end };
+            let prev_ch = src[..prev_idx].chars().next_back()?;
+            if is_mdit_whitespace(prev_ch) {
+                return None;
+            }
+        }
+
+        if !cfg.allow_digits && end + 1 < src.len() {
+            if let Some(after_ch) = src[end + 1..].chars().next()
+                && after_ch.is_ascii_digit()
+            {
+                return None;
+            }
+        }
+
+        let content_start = start + if is_double { 2 } else { 1 };
+        let content_end = if is_double { end - 1 } else { end };
+        if content_end <= content_start {
+            return None;
+        }
+        let text = src[content_start..content_end].to_string();
+        if text.is_empty() {
+            return None;
+        }
+
+        let consumed = end + 1 - start;
+        let node = Node::new(MathInline {
+            content: text,
+            double: is_double,
+        });
+        Some((node, consumed))
+    }
+}
+
+struct DollarMathBlockScanner;
+
+fn match_dollar_eqno(line: &str) -> Option<(usize, String)> {
+    // Matches `$$  (label)` at end of line (same as reversed `^\s*\)([^)$\r\n]+?)\(\s*\${2}`).
+    let trimmed_end = line.trim_end();
+    let without_close_paren = trimmed_end.strip_suffix(')')?;
+    let open_paren = without_close_paren.rfind('(')?;
+    let label = &without_close_paren[open_paren + 1..];
+    if label.is_empty() || label.contains(['$', ')', '\r', '\n']) {
+        return None;
+    }
+    let before_paren = without_close_paren[..open_paren].trim_end();
+    let before_dollars = before_paren.strip_suffix("$$")?;
+    Some((before_dollars.len(), label.to_string()))
+}
+
+impl BlockRule for DollarMathBlockScanner {
+    fn run(state: &mut BlockState) -> Option<(Node, usize)> {
+        let start_line = state.line;
+        if state.line_indent(start_line) >= state.md.max_indent {
+            return None;
+        }
+        let start_pos = state.line_offsets[start_line].first_nonspace;
+        let mut end_pos = state.line_offsets[start_line].line_end;
+        if start_pos + 2 > end_pos {
+            return None;
+        }
+        let first_line = &state.src[start_pos..end_pos];
+        if !first_line.starts_with("$$") {
+            return None;
+        }
+
+        let mut have_end = false;
+        let mut next_line = start_line;
+        let mut label: Option<String> = None;
+
+        let trimmed = first_line.trim();
+        if trimmed.len() > 3 {
+            if trimmed.ends_with("$$") {
+                have_end = true;
+                let trailing_ws = first_line.len() - first_line.trim_end().len();
+                end_pos -= 2 + trailing_ws;
+            } else if let Some((cut, eq_label)) = match_dollar_eqno(first_line) {
+                have_end = true;
+                label = Some(eq_label);
+                end_pos = start_pos + cut;
+            }
+        }
+
+        if !have_end {
+            while next_line + 1 < state.line_max {
+                next_line += 1;
+                let line_start = state.line_offsets[next_line].first_nonspace;
+                let line_end = state.line_offsets[next_line].line_end;
+                let line_text = &state.src[line_start..line_end];
+                if line_text.trim().ends_with("$$") {
+                    have_end = true;
+                    let trailing_ws = line_text.len() - line_text.trim_end().len();
+                    end_pos = line_end - 2 - trailing_ws;
+                    break;
+                }
+                if let Some((cut, eq_label)) = match_dollar_eqno(line_text) {
+                    have_end = true;
+                    label = Some(eq_label);
+                    end_pos = line_start + cut;
+                    break;
+                }
+            }
+        }
+
+        if !have_end {
+            return None;
+        }
+
+        let content_start = start_pos + 2;
+        let content = if end_pos >= content_start {
+            state.src[content_start..end_pos].to_string()
+        } else {
+            String::new()
+        };
+
+        let lines_consumed = next_line - start_line + 1;
+        let node = Node::new(MathBlock { content, label });
+        Some((node, lines_consumed))
+    }
+}
+
+/// Match `markdown-it-py`: an unclosed code fence at EOF without a trailing `\n` does not gain
+/// a synthetic trailing `\n` on its content.
+struct TrimUnclosedFenceNewline;
+
+fn is_closing_fence_line(line: &str, marker: char, marker_len: usize) -> bool {
+    let mut s = line;
+    loop {
+        let trimmed = s.trim_start_matches([' ', '\t']);
+        if let Some(rest) = trimmed.strip_prefix('>') {
+            s = rest;
+        } else {
+            s = trimmed;
+            break;
+        }
+    }
+    let count = s.chars().take_while(|&c| c == marker).count();
+    if count < marker_len {
+        return false;
+    }
+    s[count * marker.len_utf8()..]
+        .bytes()
+        .all(|b| b == b' ' || b == b'\t')
+}
+
+impl CoreRule for TrimUnclosedFenceNewline {
+    fn run(root: &mut Node, _: &MarkdownIt) {
+        let src = root
+            .cast::<markdown_it::parser::core::Root>()
+            .map(|r| r.content.clone())
+            .unwrap_or_default();
+        if src.is_empty() || src.ends_with('\n') {
+            return;
+        }
+        let last_line = src.rsplit('\n').next().unwrap_or("");
+        let src_len = src.len();
+        root.walk_mut(|node, _| {
+            if let Some(map) = node.srcmap
+                && map.get_byte_offsets().1 >= src_len
+                && let Some(fence) = node.cast_mut::<CodeFence>()
+                && fence.content.ends_with('\n')
+                && !is_closing_fence_line(last_line, fence.marker, fence.marker_len)
+            {
+                fence.content.pop();
+            }
+        });
+    }
+}
+
+/// Restore `Paragraph` wrappers around tight-list `InlineRoot` children before inline parsing,
+/// matching `markdown-it-py` (which emits `paragraph_open` with `hidden=True`).
+struct WrapTightInlineRoots;
+
+impl CoreRule for WrapTightInlineRoots {
+    fn run(root: &mut Node, _: &MarkdownIt) {
+        fn walk(node: &mut Node) {
+            if node.is::<ListItem>() {
+                for child in &mut node.children {
+                    if child.is::<InlineRoot>() {
+                        let inline_root = std::mem::take(child);
+                        let srcmap = inline_root.srcmap;
+                        let mut para = Node::new(Paragraph);
+                        para.srcmap = srcmap;
+                        para.children.push(inline_root);
+                        *child = para;
+                    }
+                }
+            }
+            for child in &mut node.children {
+                walk(child);
+            }
+        }
+        walk(root);
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Parser constructors
+// -----------------------------------------------------------------------------
+
+fn build_parser(lpmdx: bool) -> MarkdownIt {
+    let mut md = MarkdownIt::new();
+    md.link_formatter = Box::new(AllowAllLinksFormatter::default());
+
+    // Inline rules (CommonMark without HTML)
+    cmark::inline::newline::add(&mut md);
+    cmark::inline::escape::add(&mut md);
+    cmark::inline::backticks::add(&mut md);
+    // CJK-aware emphasis & strikethrough
+    add_emph_pair::<'*', 1, true>(&mut md, || Node::new(Em { marker: '*' }));
+    add_emph_pair::<'_', 1, false>(&mut md, || Node::new(Em { marker: '_' }));
+    add_emph_pair::<'*', 2, true>(&mut md, || Node::new(Strong { marker: '*' }));
+    add_emph_pair::<'_', 2, false>(&mut md, || Node::new(Strong { marker: '_' }));
+    add_emph_pair::<'~', 2, true>(&mut md, || Node::new(Strikethrough { marker: '~' }));
+    cmark::inline::link::add(&mut md);
+    cmark::inline::image::add(&mut md);
+    cmark::inline::autolink::add(&mut md);
+    cmark::inline::entity::add(&mut md);
+
+    // Block rules (CommonMark without HTML; indented code disabled in LP-MDX)
+    if !lpmdx {
+        cmark::block::code::add(&mut md);
+    } else {
+        // Without indented code blocks, max_indent stays huge so 4-space indented tags/blocks parse normally.
+        md.max_indent = i32::MAX / 2;
+    }
+    cmark::block::fence::add(&mut md);
+    cmark::block::blockquote::add(&mut md);
+    cmark::block::hr::add(&mut md);
+    cmark::block::list::add(&mut md);
+    cmark::block::reference::add(&mut md);
+    cmark::block::heading::add(&mut md);
+    cmark::block::lheading::add(&mut md);
+    cmark::block::paragraph::add(&mut md);
+
+    // GFM tables
+    tables::add(&mut md);
+
+    // Dollarmath
+    let cfg = if lpmdx {
+        DollarMathConfig {
+            allow_space: false,
+            allow_digits: false,
+            double_inline: true,
+        }
+    } else {
+        DollarMathConfig {
+            allow_space: true,
+            allow_digits: true,
+            double_inline: false,
+        }
+    };
+    md.ext.insert(cfg);
+    md.inline
+        .add_rule::<DollarMathInlineScanner>()
+        .before::<EscapeScanner>();
+    md.block
+        .add_rule::<DollarMathBlockScanner>()
+        .before::<FenceScanner>();
+    md.add_rule::<WrapTightInlineRoots>()
+        .before::<InlineParserRule>();
+    md.add_rule::<TrimUnclosedFenceNewline>()
+        .before::<InlineParserRule>();
+
+    md
+}
+
+/// Shared Markdown parser (`format: "markdown"`).
+pub fn md_parser() -> &'static MarkdownIt {
+    static MD: OnceLock<MarkdownIt> = OnceLock::new();
+    MD.get_or_init(|| build_parser(false))
+}
+
+/// Shared LP-MDX Markdown parser (`format: "lp-mdx"`).
+pub fn mdx_parser() -> &'static MarkdownIt {
+    static MDX: OnceLock<MarkdownIt> = OnceLock::new();
+    MDX.get_or_init(|| build_parser(true))
+}
+
+/// Inline-only LP-MDX parser matching `_MDX.parseInline(source)`.
+pub fn parse_inline_mdx(source: &str) -> Node {
+    static MDX_INLINE: OnceLock<MarkdownIt> = OnceLock::new();
+    let md = MDX_INLINE.get_or_init(|| {
+        let mut p = build_parser(true);
+        p.remove_rule::<BlockParserRule>();
+        p.remove_rule::<WrapTightInlineRoots>();
+        p.add_rule::<WrapRootAsInline>().before::<InlineParserRule>();
+        p
+    });
+    md.parse(source)
+}
+
+struct WrapRootAsInline;
+impl CoreRule for WrapRootAsInline {
+    fn run(root: &mut Node, _: &MarkdownIt) {
+        let content = root
+            .cast::<Root>()
+            .map(|r| r.content.clone())
+            .unwrap_or_default();
+        let len = content.len();
+        let mut inline_root = Node::new(InlineRoot::new(content, vec![(0, 0)]));
+        inline_root.srcmap = Some(SourcePos::new(0, len));
+        root.children.push(inline_root);
+    }
+}
+
+/// Convert every `Softbreak` inside `node` into a `Hardbreak` (used by `<writing-block>`).
+pub fn softbreaks_to_hardbreaks(node: &mut Node) {
+    use markdown_it::plugins::cmark::inline::newline::{Hardbreak, Softbreak};
+    node.walk_mut(|n, _| {
+        if n.is::<Softbreak>() {
+            n.replace(Hardbreak);
+        }
+    });
+}
+
+/// 0-indexed line ranges `[start, end)` of top-level blocks in `text`, matching `top_level_ranges`.
+pub fn top_level_ranges(text: &str, lpmdx: bool) -> Vec<(usize, usize)> {
+    let parser = if lpmdx { mdx_parser() } else { md_parser() };
+    let root = parser.parse(text);
+    // Precompute byte offsets of each 0-indexed line start.
+    let mut line_starts: Vec<usize> = vec![0];
+    for (idx, b) in text.bytes().enumerate() {
+        if b == b'\n' {
+            line_starts.push(idx + 1);
+        }
+    }
+    let byte_to_line = |offset: usize| -> usize {
+        match line_starts.binary_search(&offset) {
+            Ok(line) => line,
+            Err(next_line) => next_line.saturating_sub(1),
+        }
+    };
+
+    let mut ranges = Vec::new();
+    for child in &root.children {
+        if let Some(pos) = child.srcmap {
+            let (start_byte, end_byte) = pos.get_byte_offsets();
+            let start_line = byte_to_line(start_byte);
+            let end_line = if end_byte > start_byte {
+                let last_byte = end_byte.saturating_sub(1);
+                let mut line = byte_to_line(last_byte);
+                // If end_byte sits right after a '\n', last_byte is the '\n' on that line,
+                // so the exclusive end line is `line + 1`.
+                line += 1;
+                line
+            } else {
+                start_line + 1
+            };
+            ranges.push((start_line, end_line));
+        }
+    }
+    ranges
+}
