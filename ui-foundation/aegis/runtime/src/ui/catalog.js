@@ -54,6 +54,8 @@ export const UI_LIMITS = Object.freeze({
   // `lp-flock3d`. The display draws fewer on slower devices (see scene/tier.js).
   scene_points: 131072,
   scene_birds: 4096,
+  // GPU-instanced meshes per `lp-instanced-mesh` node (1 WebGL2 draw call).
+  scene_instances: 2048,
 });
 
 export const HTML_NS = 'http://www.w3.org/1999/xhtml';
@@ -129,11 +131,22 @@ export const SCENE_NODES = Object.freeze({
     // `filmic` is the cinematic default.
     tone: ['filmic', 'neutral'],
     // Cast shadows from the first directional light; a depth of field that keeps the camera's
-    // target sharp; ink lines where one thing ends against another.
+    // target sharp; ink lines where one thing ends against another; procedural PMREM reflections.
     shadows: 'bool', dof: 'n', ink: 'n', 'ink-color': 'color',
+    reflections: ['none', 'studio', 'cyber'],
   },
   'lp-group3d': { ...SCENE_NODE },
-  'lp-mesh': { ...SCENE_NODE, geometry: ['box', 'sphere', 'cylinder', 'cone', 'torus', 'plane', 'circle', 'ring', 'tetrahedron', 'octahedron', 'icosahedron', 'grid'], args: 'nums', color: 'color', opacity: 'n', wireframe: 'bool', material: ['standard', 'basic', 'flat', 'toon'], metalness: 'n', roughness: 'n', emissive: 'color', 'double-sided': 'bool', outline: 'n', 'outline-color': 'color', brush: 'n', 'brush-size': 'n' },
+  'lp-mesh': { ...SCENE_NODE, geometry: ['box', 'sphere', 'cylinder', 'cone', 'torus', 'plane', 'circle', 'ring', 'tetrahedron', 'octahedron', 'icosahedron', 'grid'], args: 'nums', color: 'color', opacity: 'n', wireframe: 'bool', material: ['standard', 'basic', 'flat', 'toon'], metalness: 'n', roughness: 'n', emissive: 'color', 'emissive-intensity': 'n', 'double-sided': 'bool', outline: 'n', 'outline-color': 'color', brush: 'n', 'brush-size': 'n' },
+  'lp-instanced-mesh': {
+    ...SCENE_NODE,
+    geometry: ['box', 'sphere', 'cylinder', 'cone', 'octahedron', 'icosahedron'],
+    args: 'nums',
+    // Flat stride-9 numeric list: [x, y, z, sx, sy, sz, r, g, b, ...]
+    instances: 'nums',
+    color: 'color', opacity: 'n', wireframe: 'bool',
+    material: ['standard', 'basic', 'flat', 'toon'],
+    metalness: 'n', roughness: 'n', emissive: 'color', 'emissive-intensity': 'n', 'double-sided': 'bool',
+  },
   'lp-light': { kind: ['ambient', 'directional', 'point', 'hemisphere'], color: 'color', 'ground-color': 'color', intensity: 'n', position: 'v3' },
   'lp-line3d': { ...SCENE_NODE, points: 'nums', color: 'color', opacity: 'n', dashed: 'bool', closed: 'bool', arrow: 'bool' },
   'lp-label3d': { ...SCENE_NODE, text: 'text', color: 'color', size: 'n', background: 'color' },
@@ -162,6 +175,12 @@ const whole = (value, low, high, fallback) => Math.min(high, Math.max(low, Math.
 export function sceneVertices(tag, shape, limits = UI_LIMITS) {
   if (tag === 'lp-surface3d') return whole(Number(shape.rows), 2, limits.scene_surface_side, 2) * whole(Number(shape.cols), 2, limits.scene_surface_side, 2);
   if (tag === 'lp-line3d') return Math.min(Math.floor((shape.points ?? 0) / 3), limits.scene_line_points) + (shape.arrow ? 64 : 0);
+  if (tag === 'lp-instanced-mesh') {
+    const base = sceneVertices('lp-mesh', { geometry: shape.geometry, args: shape.args }, limits);
+    // The GPU draws the whole geometry once per instance, so every copy is charged in full.
+    const count = Math.min(Math.floor((shape.instances ?? 0) / 9), limits.scene_instances);
+    return base * count;
+  }
   if (tag !== 'lp-mesh') return 0; // points, birds and the ocean have budgets of their own
   const a = shape.args ?? [], round = (index, low, high, fallback) => whole(a[index], low, high, fallback);
   switch (shape.geometry ?? 'box') {

@@ -6,7 +6,7 @@
   "runtime": {
     "id": "aegis-quickjs-ui",
     "version": "2.2.0",
-    "manifest_sha256": "6afb258cf163e08654362c891c9ce381251a881f17aa71f923f2d500e7fc79e9"
+    "manifest_sha256": "161e959306233d003c5a16bb18143c333f51a8df9602279f2d9643b301c6b807"
   },
   "source": {
     "asset_key": "shape-shifter.js",

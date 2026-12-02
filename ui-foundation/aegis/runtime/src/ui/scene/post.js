@@ -44,7 +44,7 @@ const lookShader = samples => ({
     float away(float z){ return 2.0 * uDepth.x * uDepth.y / (uDepth.y + uDepth.x - (z * 2.0 - 1.0) * (uDepth.y - uDepth.x)); }
     float soft(vec2 uv){ float a = away(texture2D(tDepth, uv).x); return clamp((abs(a - uDepth.z) - uDepth.z * 0.3) / (uDepth.z * 1.6), 0.0, a > uDepth.y * 0.9 ? 0.6 : 1.0); }
     void main(){
-      vec2 d = vUv - 0.5; float r = length(d), ca = (0.0015 * uLens + uCA * 0.01) * r;
+      vec2 d = vUv - 0.5; float r = length(d), ca = (0.0005 * uLens + uCA * 0.008) * r;
       vec4 acc = vec4(0.0);
       int samples = uSpeed < 0.002 ? 1 : SAMPLES;
       for (int i = 0; i < SAMPLES; i++){
@@ -94,7 +94,7 @@ export function createPost(renderer, scene, camera, content, skip, tier, samples
   composer.renderTarget2.dispose();
   const drawnInto = composer.renderTarget2 = composer.readBuffer = new WebGLRenderTarget(1, 1, { type, samples, depthTexture: new DepthTexture(1, 1) });
   const base = new MirrorRenderPass(scene, camera, content, skip);
-  const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.85, 0.5, 0.6);
+  const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.85, 0.42, 0.85);
   const look = new ShaderPass(lookShader(tier.blur));
   // The look pass reads the depth of the picture it is handed.
   const drawLook = look.render.bind(look);

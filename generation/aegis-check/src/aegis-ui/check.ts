@@ -5,8 +5,8 @@ import { largeTextEnvironment, trialRun } from "@littlepress/aegis/trial";
 import { compileUiProgram } from "./compile.js";
 import { AEGIS_UI_IMAGE_TARGET, AEGIS_UI_SCENE_TARGET, AEGIS_UI_TARGET, type UiCheckRequest, type UiCheckResult, type UiDiagnostic } from "./types.js";
 
-const SCENE_TAGS = ["lp-points3d", "lp-ocean3d", "lp-flock3d", "lp-shaft3d"];
-const SCENE_SOURCE = /<(Points3D|Ocean3D|Flock3D|Shaft3D)\b|\b(sky|bloom|mirror|pulse|transition|easing)=\{|<Scene3D\b[^>]*\bmirror\b/;
+const SCENE_TAGS = ["lp-points3d", "lp-ocean3d", "lp-flock3d", "lp-shaft3d", "lp-instanced-mesh"];
+const SCENE_SOURCE = /<(Points3D|Ocean3D|Flock3D|Shaft3D|InstancedMesh3D)\b|\b(sky|bloom|mirror|pulse|transition|easing|emissiveIntensity)=\{|<Scene3D\b[^>]*\b(mirror|reflections)\b/;
 // The drawn look is drawn by 2.2.0 as well: toon shading, ink lines, brushwork, fog, a neutral
 // tone, a followed node, the point a pointer meets. Missing one would hand the program to a
 // runtime that ignores it. These names also occur outside 3D (`Badge` has a `tone`, any object
@@ -42,7 +42,7 @@ const FAILURES: Readonly<Record<string, [string, string]>> = {
   listener_limit: ["NODE_LIMIT", "The program registered more than 2000 event listeners."],
   image_limit: ["NODE_LIMIT", "The program exceeded the Host image limits declared in the 2.1.0 runtime manifest."],
   empty_first_frame: ["EMPTY_FIRST_FRAME", "The program rendered nothing visible."],
-  scene_limit: ["NODE_LIMIT", "The 3D scenes ask for too much: at most 4 scenes, 1500 scene nodes, 300000 vertices in all and 100000 built or rebuilt in one step. A 128 × 128 surface is 16384 vertices. Use fewer or smaller surfaces, and change only position, rotation or scale while animating."],
+  scene_limit: ["NODE_LIMIT", "The 3D scenes ask for too much: at most 4 scenes, 1500 scene nodes, 300000 vertices in all and 100000 built or rebuilt in one step. A 128 × 128 surface is 16384 vertices; an InstancedMesh3D costs its shape's vertices once per instance (a box is 24, a default sphere 561). Use fewer or smaller surfaces, and change only position, rotation or scale while animating."],
   content_limit: ["OUTPUT_LIMIT", "The program holds more than 8 MB of attribute, style and text values on the page."],
   trial_time: ["CPU_LIMIT", "The program was too slow: its trial frames took more than 5 seconds together. Do less work per frame."],
 };
