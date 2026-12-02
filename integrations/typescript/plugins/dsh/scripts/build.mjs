@@ -86,6 +86,8 @@ for (const entry of [
   "licenses/third-party",
   "assets",
   "assets/aegis-quickjs-ui",
+  "assets/answer-core",
+  "assets/answer-core/littlepress_answer_wasm_bg.wasm",
   "assets/typeset",
   "assets/typeset/typeset.mjs",
   "assets/aegis-check",
@@ -137,6 +139,14 @@ const hostBuild = await build({
   logLevel: "info",
 });
 buildRecords.push({ workDir: packageRoot, metafile: hostBuild.metafile });
+
+// The deterministic LP-MDX answer compiler core is a WebAssembly module read from disk beside dist/.
+const answerCoreOut = resolve(output, "assets/answer-core");
+await mkdir(answerCoreOut, { recursive: true });
+await copyFile(
+  fileURLToPath(import.meta.resolve("@littlepress/generation-answer/wasm/littlepress_answer_wasm_bg.wasm")),
+  resolve(answerCoreOut, "littlepress_answer_wasm_bg.wasm"),
+);
 
 // The math typesetter reads its WASM engine and fonts from disk, so it ships as assets next to dist/.
 const typesetOut = resolve(output, "assets/typeset");
