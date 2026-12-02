@@ -18,8 +18,15 @@ export class AnswerCoreError extends Error {
   }
 }
 
-function coreCrash(error: unknown): unknown {
-  if (error instanceof WebAssembly.RuntimeError) {
+/** V8 reports exhausted native stack from deep WASM recursion as a `RangeError`, not a trap. */
+function isStackOverflow(error: unknown): boolean {
+  return error instanceof RangeError && /call stack/i.test(error.message);
+}
+
+/** Turns a WASM trap or a stack overflow into `AnswerCoreError` and poisons the module. */
+export function coreCrash(error: unknown): unknown {
+  if (error instanceof WebAssembly.RuntimeError || isStackOverflow(error)) {
+    const reason = (error as Error).message;
     // A trap leaves the WASM instance in an undefined state (shadow stack not unwound), and
     // wasm-bindgen's `initSync` will not re-instantiate, so fail every later call fast.
     poisoned = true;
@@ -29,7 +36,7 @@ function coreCrash(error: unknown): unknown {
     } catch {
       // instance already unusable
     }
-    return new AnswerCoreError(`answer core panicked: ${detail || error.message}`);
+    return new AnswerCoreError(`answer core panicked: ${detail || reason}`);
   }
   return error;
 }

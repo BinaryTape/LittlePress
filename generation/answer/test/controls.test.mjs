@@ -884,8 +884,8 @@ test('a checkpoint copies nothing the answer already holds', async (t) => {
   assert.equal(Object.keys(compiled.data.answer.options).length, 120);
   assert.ok(stored > 100_000);
   assert.deepEqual(codes(compiled), ['invalid_attribute']);
-  // The Rust core's O(1) rollback journal copies nothing in JS (`copied === 0`); cap stays < 2_000.
-  assert.ok(copied < 2_000, String(copied));
+  // The Rust core's O(1) rollback journal checkpoints inside WASM, so nothing is cloned in JS.
+  assert.equal(copied, 0);
 });
 
 test('a checkbox may strike its label through once checked', async () => {

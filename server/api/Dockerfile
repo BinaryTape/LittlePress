@@ -16,9 +16,18 @@
 
 FROM python:3.13-slim AS builder
 
-COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.10.10 /uv /usr/local/bin/uv
+COPY --from=rust:1-slim /usr/local/cargo /usr/local/cargo
+COPY --from=rust:1-slim /usr/local/rustup /usr/local/rustup
 
-ENV UV_COMPILE_BYTECODE=1 \
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gcc libc6-dev \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV PATH="/usr/local/cargo/bin:$PATH" \
+    CARGO_HOME=/usr/local/cargo \
+    RUSTUP_HOME=/usr/local/rustup \
+    UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never
 
@@ -36,12 +45,17 @@ WORKDIR /build/server/api
 # the source trees to stay where the build left them. `--no-dev` keeps the test and lint
 # toolchain out of the image.
 #
-# The four local packages are reinstalled explicitly because their versions never change.
+# The local packages are reinstalled explicitly because their versions never change.
 # uv keys its build cache on name and version, so a warm cache happily serves a wheel built
 # from older source, and the image then starts with code nobody wrote. This was not
 # hypothetical: an unpinned run on the host installed a five-day-old Foundation and died on
 # `ImportError: cannot import name 'AuthoringLimits'`. Third-party wheels stay cached.
-RUN uv sync --frozen --no-dev --no-editable       --reinstall-package littlepress-contracts       --reinstall-package littlepress-atlas       --reinstall-package littlepress-generation-core       --reinstall-package littlepress-cloud-platform
+RUN uv sync --frozen --no-dev --no-editable \
+      --reinstall-package littlepress-contracts \
+      --reinstall-package littlepress-atlas \
+      --reinstall-package littlepress-answer-core \
+      --reinstall-package littlepress-generation-core \
+      --reinstall-package littlepress-cloud-platform
 
 
 # The Aegis UI checker (generation/aegis-check) compiles and checks script blocks in answers before
