@@ -224,7 +224,7 @@ Restart Desktop after rebuilding the Host part of the plugin.
 
 The [LangGraph guide](../playground/web/content/docs/en/report/langchain.mdx)
 shows where the Report node fits, and the
-[Answer guide](../playground/web/content/docs/en/answer/index.mdx#langgraph)
+[Answer guide](../playground/web/content/docs/en/answer/index.mdx#in-a-langgraph-agent-langgraph)
 shows `answer_node`, which has your chat model write an answer LittlePress
 draws. For a runnable example, install the dependencies in
 `integrations/python`, configure the service URL and token, then run the
