@@ -243,13 +243,31 @@ class AegisUiLifecycleTest {
         }
     }
 
+    @Test fun aViewStartsItsProgramOnlyOnceItIsShown() {
+        // A lazy list may attach and measure an item ahead of showing it: that takes no WebView.
+        val activity = activity()
+        lateinit var holder: LateHolder
+        val view = main {
+            holder = LateHolder(activity)
+            activity.addContentView(holder, ViewGroup.LayoutParams(-1, -2))
+            AegisView(activity, packaged(activity, "bounce", "unshown")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)) }
+        }
+        SystemClock.sleep(3000)
+        assertEquals("only loading before it is shown: ${history("unshown")}", listOf("loading"), history("unshown"))
+        assertFalse("no page before it is shown", main { (0 until view.childCount).any { view.getChildAt(it) is android.webkit.WebView } })
+        assertTrue("the place is held", main { view.measuredHeight } > 0)
+        main { holder.place() }
+        assertTrue("starts once shown: ${history("unshown")}", waitStatus("unshown", "ready", 30_000))
+    }
+
     @Test fun aProgramStartedBeforeItsViewIsLaidOutIsReadyWhenItIs() {
         val activity = activity()
         lateinit var holder: LateHolder
         val view = main {
             holder = LateHolder(activity)
             activity.addContentView(holder, ViewGroup.LayoutParams(-1, -2))
-            AegisView(activity, packaged(activity, "bounce", "late")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)) }
+            // A view starts only once shown; retry() starts it now, before the view is laid out.
+            AegisView(activity, packaged(activity, "bounce", "late")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)); it.controller.retry() }
         }
         assertTrue("started while not laid out: ${history("late")}", waitStatus("late", "ready", 30_000))
         val web = main { view.getChildAt(0) }
@@ -283,7 +301,7 @@ class AegisUiLifecycleTest {
                 override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) { if (placed) super.onLayout(changed, left, top, right, bottom) }
             }
             activity.addContentView(holder, ViewGroup.LayoutParams(-1, -2))
-            AegisView(activity, packaged(activity, "bounce", "unheard")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)) }
+            AegisView(activity, packaged(activity, "bounce", "unheard")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)); it.controller.retry() }
         }
         assertTrue("started while not laid out: ${history("unheard")}", waitStatus("unheard", "ready", 30_000))
         SystemClock.sleep(1500)

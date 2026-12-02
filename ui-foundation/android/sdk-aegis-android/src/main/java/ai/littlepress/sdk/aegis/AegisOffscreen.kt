@@ -12,21 +12,24 @@ import android.os.SystemClock
 import android.view.ViewGroup
 
 /**
- * `aegis-quickjs-ui` programs off the screen, counted across the whole app: every WebView in it
+ * Programs off the screen, of either runtime (`aegis-quickjs-ui` and `aegis-quickjs-2d`), counted across the whole app: every WebView in it
  * shares one renderer process, so this is what bounds that process's memory. A program is off the
  * screen while its view is detached from the window, as when a list scrolls past it.
  *
  * The [keep] programs that left the screen most recently stay as they were, paused. When one more
  * leaves, the one that left earliest is released, and so is any that stays off the screen for
- * [keepMs]. One that leaves before it has drawn is released at once and takes no place. All of them are released when the app goes to the background, and when the Activity
+ * [keepMs]. One that leaves before it has drawn is released at once and takes no place. A view
+ * never starts its program before it is shown, so one a list made ahead and never showed holds no
+ * WebView and takes no place either. All of them are released when the app goes to the background, and when the Activity
  * they belong to is destroyed. Before Android 14 the system also tells the app when memory runs
  * low while it is in front, and they are released then too; since Android 14 it no longer does.
  *
  * Released means its WebView is destroyed. When the view is shown again, the program starts over
  * from the Host's state: what it held itself (a game in progress, text not yet sent) is gone.
  * Until the restart draws, the view keeps its height and shows a picture of its last frame when
- * one could be drawn; 3D and other accelerated content may not come through, and then the area
- * stays empty. Programs of the first runtime are not released. Main thread only.
+ * one could be drawn; 3D, a 2D canvas and other accelerated content may not come through, and a
+ * picture of a single colour is dropped, so the area stays empty. A program that failed or fell
+ * back holds no WebView and is not counted. Main thread only.
  */
 object AegisOffscreen {
     private val main by lazy { Handler(Looper.getMainLooper()) }
@@ -145,8 +148,8 @@ object AegisOffscreen {
  * keeps it is the same view, as the user left it; one that was released restarts in the same view,
  * at the same height. Of the released views this store keeps the 8 that were released most
  * recently; older ones are disposed and only their height is kept, so a new view for that key
- * takes the same place in the list. A view [AegisOffscreen] does not keep (a program of the first
- * runtime, or one that failed or fell back) is stopped as soon as it is off the screen and counts
+ * takes the same place in the list. A view [AegisOffscreen] does not keep (a program that failed
+ * or fell back, or one not started yet) is stopped as soon as it is off the screen and counts
  * as released the same way; shown again, it starts over.
  *
  * A list may also show a view again without asking for it, as a `RecyclerView` does with the
