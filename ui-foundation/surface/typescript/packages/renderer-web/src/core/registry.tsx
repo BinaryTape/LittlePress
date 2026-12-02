@@ -3,6 +3,7 @@ import { actionScope } from "../controls/actionDispatch.ts";
 import { isRecord, type A2uiComponent } from "./messages.ts";
 import { resolveBoolean, resolveValue } from "./binding.ts";
 import { legacyFoundationComponentAliases } from "./catalog.ts";
+import { renderComponentFallback } from "./hostComponents.ts";
 import {
   renderAegisBlock,
   renderBlockquote,
@@ -170,6 +171,8 @@ export function RenderComponent({ componentId, context }: { componentId: string;
     const scoped = { ...context, actionScopes: { ...context.actionScopes, [component.id]: scope } };
     return <>{renderer(component, scoped)}<ActionFeedback context={scoped} scope={scope} /></>;
   }
+  const fallback = renderComponentFallback(component);
+  if (fallback !== undefined) return fallback;
   if (hasRenderableChildren(component)) {
     return <div className="a2ui-degraded-container" data-a2ui-component={component.component}>{renderChildren(component, context)}</div>;
   }

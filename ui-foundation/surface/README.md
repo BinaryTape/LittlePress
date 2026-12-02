@@ -18,7 +18,9 @@ Foundation is the shared contract and renderer layer:
   but does not parse or compile LPML;
 - a **complete Web renderer** (`@littlepress/web`, React) for all 68
   public components, Host appearance and style packs, and Host action callbacks.
-  The v1 contract does not support registering custom components.
+  A Host can also register native renderers for components it declares itself
+  (`host:<org>.<name>`); see [Host components](../../docs/architecture/host-components.md).
+  Compose and SwiftUI registration is planned.
 
 Nothing here reads an API key, picks a model vendor, or calls a LittlePress
 service. Generation runs in the LittlePress service; a Host renders the returned
