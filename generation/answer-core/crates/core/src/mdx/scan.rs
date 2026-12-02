@@ -261,7 +261,7 @@ fn scan_attr_name(bytes: &[u8]) -> Option<usize> {
 fn scan_unquoted_value(s: &str) -> Option<usize> {
     let mut end = 0;
     for (idx, ch) in s.char_indices() {
-        if ch.is_whitespace() || matches!(ch, '"' | '\'' | '=' | '<' | '>' | '`' | '/' | '{' | '}')
+        if is_py_space(ch) || matches!(ch, '"' | '\'' | '=' | '<' | '>' | '`' | '/' | '{' | '}')
         {
             break;
         }
