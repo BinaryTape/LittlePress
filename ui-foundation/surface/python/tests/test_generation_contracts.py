@@ -655,3 +655,29 @@ def test_host_component_declarations_are_bounded_and_closed(change: Any, message
 
     with pytest.raises(ValidationError, match=message):
         GenerateRequest.model_validate(request)
+
+
+def _title_schema(request: dict[str, Any]) -> dict[str, Any]:
+    schema: dict[str, Any] = request["render_target"]["host_components"][0]["props_schema"]
+    return schema
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda s: s["properties"]["title"].update(type=["string"]), "needs one of the types"),
+        (lambda s: s.update(required=[["title"]]), "required must list declared property"),
+        (lambda s: s["properties"].update(price={"type": "number", "minimum": "x"}), "minimum must be a number"),
+        (lambda s: s["properties"]["title"].update(enum=5), "enum must be a non-empty array"),
+        (lambda s: s["properties"]["title"].update(maxLength=-1), "maxLength must be a non-negative"),
+    ],
+)
+def test_a_malformed_props_schema_is_a_validation_error_not_a_crash(
+    change: Any, message: str
+) -> None:
+    request = _host_component_request()
+    change(_title_schema(request))
+
+    with pytest.raises(ValidationError, match=message):
+        GenerateRequest.model_validate(request)
+    assert validate_contract("GenerateRequest", request)

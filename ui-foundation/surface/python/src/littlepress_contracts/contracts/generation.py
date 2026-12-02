@@ -13,7 +13,7 @@ from urllib.parse import unquote
 
 from .host_values import MAX_HTTPS_URL_LENGTH, display_text as _valid_display_text, image_reference, link_reference
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, SchemaError
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -113,6 +113,10 @@ _HOST_SCHEMA_KEYWORDS: Final = frozenset(
 _HOST_SCHEMA_MAX_DEPTH: Final = 4
 
 
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
 def _host_props_schema_problem(schema: Any, depth: int = 0) -> str | None:
     """Why ``schema`` is outside the Host component JSON Schema subset, or None.
 
@@ -127,8 +131,17 @@ def _host_props_schema_problem(schema: Any, depth: int = 0) -> str | None:
     if unsupported:
         return "uses unsupported keywords: " + ", ".join(unsupported)
     kind = schema.get("type")
-    if kind not in _HOST_PROP_TYPES:
+    if not isinstance(kind, str) or kind not in _HOST_PROP_TYPES:
         return "every schema node needs one of the types " + ", ".join(sorted(_HOST_PROP_TYPES))
+    for keyword in ("minimum", "maximum"):
+        if keyword in schema and not _is_number(schema[keyword]):
+            return f"{keyword} must be a number"
+    for keyword in ("minLength", "maxLength", "minItems", "maxItems"):
+        bound = schema.get(keyword, 0)
+        if not (_is_number(bound) and isinstance(bound, int) and bound >= 0):
+            return f"{keyword} must be a non-negative integer"
+    if "enum" in schema and (not isinstance(schema["enum"], list) or not schema["enum"]):
+        return "enum must be a non-empty array"
     if kind == "object":
         properties = schema.get("properties")
         if not isinstance(properties, dict) or not properties:
@@ -136,8 +149,12 @@ def _host_props_schema_problem(schema: Any, depth: int = 0) -> str | None:
         if schema.get("additionalProperties") is not False:
             return "object nodes must set additionalProperties to false"
         required = schema.get("required", [])
-        if not isinstance(required, list) or any(key not in properties for key in required):
-            return "required must list declared properties"
+        if (
+            not isinstance(required, list)
+            or any(not isinstance(key, str) or key not in properties for key in required)
+            or len(required) != len(set(required))
+        ):
+            return "required must list declared property names once each"
         for child in properties.values():
             problem = _host_props_schema_problem(child, depth + 1)
             if problem is not None:
@@ -177,6 +194,12 @@ class HostComponentDeclaration(ContractModel):
         problem = _host_props_schema_problem(value)
         if problem is not None:
             raise ValueError("host component props_schema " + problem)
+        try:
+            Draft202012Validator.check_schema(value)
+        except SchemaError as error:
+            raise ValueError(
+                "host component props_schema is not a valid JSON Schema: " + error.message
+            ) from None
         if len(value["properties"]) > MAX_HOST_COMPONENT_PROPS:
             raise ValueError(
                 f"host component props_schema allows at most {MAX_HOST_COMPONENT_PROPS} props"
