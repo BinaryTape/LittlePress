@@ -450,6 +450,26 @@ test('plain text mentioning CanvasExport stays on 2.0.0; real CanvasExport or lp
   }
 });
 
+test('an InstancedMesh3D is charged its shape once per instance against the vertex budget', async () => {
+  const dense = await checkUiProgram({
+    source: `function App() {
+      const spheres = Array.from({ length: 2048 }, (_, i) => [i % 64, Math.floor(i / 64), 0, 0.4, 0.4, 0.4, 1, 1, 1]);
+      return <Scene3D height={260}><InstancedMesh3D geometry="sphere" args={[0.5, 64, 48]} instances={spheres} /></Scene3D>;
+    }`,
+  });
+  assert.equal(dense.status, 'invalid', JSON.stringify(dense.diagnostics));
+  assert.equal(dense.diagnostics[0].code, 'NODE_LIMIT');
+  assert.match(dense.diagnostics[0].message, /once per instance/);
+
+  const boxes = await checkUiProgram({
+    source: `function App() {
+      const bars = Array.from({ length: 2048 }, (_, i) => [i % 64, 0.5, Math.floor(i / 64), 0.4, 1, 0.4, 0.2, 0.6, 1]);
+      return <Scene3D height={260}><InstancedMesh3D geometry="box" instances={bars} /></Scene3D>;
+    }`,
+  });
+  assert.equal(boxes.status, 'ok', JSON.stringify(boxes.diagnostics));
+});
+
 test('InstancedMesh3D, procedural scene environments, and emissiveIntensity pin to 2.2.0', async () => {
   const instanced = await checkUiProgram({
     source: `function App() {

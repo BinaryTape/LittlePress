@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createProtocol, ProtocolError } from '../src/ui/protocol.js';
-import { safeCss, UI_LIMITS } from '../src/ui/catalog.js';
+import { safeCss, sceneVertices, UI_LIMITS } from '../src/ui/catalog.js';
 
 function recorder() {
   const calls = [];
@@ -324,4 +324,19 @@ test('instanced meshes, emissive intensity, and procedural scene environments ar
   assert.ok(calls.some(c => c[0] === 'attribute' && c[1] === 3 && c[2] === 'emissive-intensity' && c[3] === '2.5'));
   assert.ok(calls.some(c => c[0] === 'attribute' && c[1] === 4 && c[2] === 'emissive-intensity' && c[3] === '1.8'));
   assert.ok(protocol.unsupported().some(u => u.what.includes('lp-scene3d environment')));
+});
+
+test('an instanced mesh is charged its whole geometry once per instance', () => {
+  const tuples = count => Array.from({ length: count }, (_, i) => `${i} 0 0 1 1 1 1 1 1`).join(' ');
+  // A box is 24 vertices; 2,048 boxes are 49,152 and fit.
+  assert.equal(sceneVertices('lp-instanced-mesh', { geometry: 'box', instances: 2048 * 9 }), 24 * 2048);
+  assert.equal(sceneVertices('lp-instanced-mesh', { geometry: 'sphere', args: [0.5, 64, 48], instances: 2048 * 9 }), 65 * 49 * 2048);
+  const node = (id, geometry, args, count) => [['c', id, 'lp-instanced-mesh', 0], ['i', 2, id, 0], ['a', id, 'geometry', geometry], ['a', id, 'args', args], ['a', id, 'instances', tuples(count)]];
+  const scene = [['c', 2, 'lp-scene3d', 0], ['i', 1, 2, 0]];
+  assert.equal(code(() => recorder().protocol.applyAll([...scene, ...node(3, 'box', '1 1 1', 2048)])), null);
+  // Five dense spheres of 2,048 instances each would draw millions of vertices a frame.
+  const spheres = [3, 4, 5, 6, 7].flatMap(id => node(id, 'sphere', '0.5 64 48', 2048));
+  assert.equal(code(() => recorder().protocol.applyAll([...scene, ...spheres])), 'scene_limit');
+  // One default sphere (33 × 17 vertices) of 2,048 instances is over the program-wide budget too.
+  assert.equal(code(() => recorder().protocol.applyAll([...scene, ...node(3, 'sphere', '0.5', 2048)])), 'scene_limit');
 });
