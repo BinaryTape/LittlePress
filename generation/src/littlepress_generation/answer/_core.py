@@ -19,6 +19,7 @@ from littlepress_contracts.contracts import (
 )
 from pydantic import BaseModel
 
+from .checks import AnswerCompileError
 from .highlight import code_tokens
 from .scripts import CheckSession
 
@@ -107,9 +108,14 @@ def serialize_lpmdx_options_predumped(
     }
     try:
         return json.dumps(payload, allow_nan=False)
-    except (ValueError, TypeError):
+    except ValueError:
+        # NaN / Infinity: replace with the sanitized marker form and retry.
         payload["data"] = sanitize_json(raw_data)
         return json.dumps(payload, allow_nan=False)
+    except TypeError as exc:
+        # `sanitize_json` does not coerce Decimal, datetime, set, ...; report it as a
+        # compile error instead of leaking a bare TypeError to callers.
+        raise AnswerCompileError(f"answer data is not JSON-serializable: {exc}") from exc
 
 
 def serialize_lpmdx_options(
