@@ -2,7 +2,7 @@
 
 This document is the human-readable reference for LittlePress licensing, delivery boundaries, module ownership, allowed dependencies, and cross-module APIs. The machine-enforced registry is [`module-boundaries.toml`](module-boundaries.toml), checked by `scripts/ci/check-repo-boundaries.py`.
 
-Product goals live in [README.md](../../README.md) and the surface authoring and rendering pipeline lives in [surface-pipeline.md](surface-pipeline.md). Exact types, schemas, and commands live in each module's own README and contract files.
+Product goals live in [README.md](../../README.md) and the surface authoring and rendering pipeline lives in [surface-pipeline.md](surface-pipeline.md). Exact types, schemas, and commands live in each module's own README and contract files. The [iOS baseline audit](ios-baseline-audit.md) evaluates lowering SwiftUI and Aegis rendering below iOS 18.
 
 ## 1. Open-source delivery and deployment model
 
