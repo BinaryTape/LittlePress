@@ -48,7 +48,8 @@ const geometries = {
 function release(object) {
   object.traverse(item => {
     item.geometry?.dispose();
-    if (item.isLight) item.dispose();
+    // An instanced mesh's own dispose() frees its per-instance matrix and colour buffers.
+    if (item.isLight || item.isInstancedMesh) item.dispose();
     for (const material of [].concat(item.material ?? [])) material.dispose();
   });
 }
@@ -442,7 +443,8 @@ function mount(element, options = {}) {
     autoRotate = number(element.getAttribute('auto-rotate'), 0);
     const background = element.getAttribute('background');
     scene.background = background ? colour(background, '#000000') : null;
-    applyReflections(element.getAttribute('reflections'));
+    // A paused scene has given its reflections back; resuming builds them again.
+    applyReflections(paused ? 'none' : element.getAttribute('reflections'));
     // Haze: the fixed materials of meshes, lines and surfaces fade to one colour with distance.
     const fogFar = number(element.getAttribute('fog-far'), 0);
     if (fogFar > 0) {
@@ -677,7 +679,17 @@ function mount(element, options = {}) {
   // Asking the browser to restore the context is only right while the scene is alive:
   // dispose() loses the context on purpose to give it back.
   canvas.addEventListener('webglcontextlost', event => { if (disposed) return; event.preventDefault(); lost = true; options.onLost?.(); }, { signal });
-  canvas.addEventListener('webglcontextrestored', () => { if (disposed) return; lost = false; dirty = true; options.onRestored?.(); schedule(); }, { signal });
+  // A restored context comes back with empty render targets, so the reflections are built again.
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (disposed) return;
+    lost = false; dirty = true;
+    if (envRT) { envRT.dispose(); envRT = null; }
+    pmrem?.dispose(); pmrem = null;
+    scene.environment = null; envMode = 'none';
+    options.onRestored?.();
+    sync();
+    schedule();
+  }, { signal });
   // Interactive points (2.2.0): the pointer's ray pushes them aside and a tap sends out a ring,
   // both inside the display, with no round trip.
   const rayFrom = event => {
