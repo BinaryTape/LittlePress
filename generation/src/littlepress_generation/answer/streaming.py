@@ -14,11 +14,14 @@ from typing import Any, cast
 from littlepress_contracts.contracts import AnswerAction, AnswerEntity, AnswerSource
 
 from ._core import (
+    dump_models,
     highlight_callback,
     make_script_callback,
+    may_have_script,
     parse_core_error,
     rust_core,
     serialize_lpmdx_options,
+    serialize_lpmdx_options_predumped,
     validate_payload_callback,
 )
 from .checks import AnswerCompileError, check_messages
@@ -65,22 +68,27 @@ def compile_partial(
     scripts: ScriptChecker | None = None,
     typesetter: MathTypesetter | None = None,
     exports: list[str] | None = None,
+    _opts_json: str | None = None,
 ) -> Compiled:
     script_cb = None
-    if format == "lp-mdx":
+    if format == "lp-mdx" and may_have_script(text):
         session = CheckSession(scripts)
         programs = rust_core.extract_script_programs(text, final)
         if programs:
             session.prefetch(programs)
         script_cb = make_script_callback(session)
-    opts_json = serialize_lpmdx_options(
-        final=final,
-        actions=actions,
-        data=data,
-        sources=sources,
-        entities=entities,
-        exports=exports,
-        defer_typeset=True,
+    opts_json = (
+        _opts_json
+        if _opts_json is not None
+        else serialize_lpmdx_options(
+            final=final,
+            actions=actions,
+            data=data,
+            sources=sources,
+            entities=entities,
+            exports=exports,
+            defer_typeset=True,
+        )
     )
     try:
         raw = rust_core.compile_partial(
@@ -98,7 +106,7 @@ def compile_partial(
         err = parse_core_error(exc)
         raise AnswerCompileError(err["message"]) from None
     compiled = compiled_from_core_json(raw)
-    if format == "lp-mdx":
+    if format == "lp-mdx" and "$" in text:
         return append_math_typeset(compiled, typesetter)
     return compiled
 
@@ -146,6 +154,10 @@ class AnswerStream:
         self.data_paths: set[str] = set()
         self.last_emit: float | None = None
         self.created = False
+        self._dumped_actions = dump_models(actions)
+        self._dumped_sources = dump_models(self.sources)
+        self._dumped_entities = dump_models(self.entities)
+        self._dumped_exports = list(exports) if exports else []
 
     def _create(self) -> dict[str, Any]:
         root = root_component([])
@@ -187,17 +199,22 @@ class AnswerStream:
         return messages
 
     def _update(self, *, final: bool) -> list[dict[str, Any]]:
+        opts_json = serialize_lpmdx_options_predumped(
+            final=final,
+            actions=self._dumped_actions,
+            data=self.data,
+            sources=self._dumped_sources,
+            entities=self._dumped_entities,
+            exports=self._dumped_exports,
+            defer_typeset=True,
+        )
         compiled = compile_partial(
             self.text,
             final=final,
             format=self.format,
-            actions=self.actions,
-            data=self.data,
-            sources=self.sources,
-            entities=self.entities,
             scripts=self.script_checker,
             typesetter=self.typesetter,
-            exports=self.exports,
+            _opts_json=opts_json,
         )
         self.scripts = dict(compiled.scripts)
         messages: list[dict[str, Any]] = []
