@@ -136,6 +136,7 @@ export function SpeedProofSection({ copy }: SpeedProofSectionProps) {
               <video
                 ref={videoRef}
                 className="block aspect-video w-full object-cover"
+                src={VIDEO_SRC}
                 poster={POSTER_SRC}
                 muted={muted}
                 loop
@@ -144,15 +145,7 @@ export function SpeedProofSection({ copy }: SpeedProofSectionProps) {
                 preload="metadata"
                 onTimeUpdate={handleTimeUpdate}
                 onVolumeChange={handleVolumeChange}
-              >
-                <source src={VIDEO_SRC} type="video/mp4" />
-                <track
-                  src="/media/littlepress-demo-35s.vtt"
-                  kind="captions"
-                  srcLang="en"
-                  label="English"
-                />
-              </video>
+              />
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 bg-slate-950/95 px-5 py-3.5 text-sm text-slate-300">
                 <span>{copy.attribution}</span>
                 <button

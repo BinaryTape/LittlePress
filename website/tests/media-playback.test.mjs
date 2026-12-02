@@ -49,8 +49,10 @@ test("demo video has faststart moov atom before mdat and poster image exists", (
 });
 
 test("SpeedProofSection configures mobile-safe video playback attributes", () => {
+  assert.match(speedProofSource, /src=\{VIDEO_SRC\}/);
   assert.match(speedProofSource, /poster=\{POSTER_SRC\}/);
-  assert.match(speedProofSource, /<source src=\{VIDEO_SRC\} type="video\/mp4" \/>/);
+  assert.doesNotMatch(speedProofSource, /<source\b/);
+  assert.doesNotMatch(speedProofSource, /<track\b/);
   assert.match(speedProofSource, /observer\.observe\(video\)/);
   assert.doesNotMatch(speedProofSource, /lp-reveal-card/);
 });
