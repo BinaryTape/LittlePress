@@ -6,6 +6,7 @@ import base64
 from collections.abc import Callable, Mapping, Sequence
 import json
 import math
+import re
 from typing import Any
 
 import _littlepress_answer_core as rust_core
@@ -22,6 +23,12 @@ from .highlight import code_tokens
 from .scripts import CheckSession
 
 MAX_DIAGNOSTICS = 32
+_MAY_HAVE_SCRIPT_RE = re.compile(r"<(?:script-block|svg)", re.IGNORECASE)
+
+
+def may_have_script(text: str) -> bool:
+    """Fast check for whether `text` could contain a `<script-block>` or `<svg>` tag."""
+    return _MAY_HAVE_SCRIPT_RE.search(text) is not None
 
 
 def sanitize_json(value: Any) -> Any:
@@ -78,6 +85,33 @@ def make_script_callback(session: CheckSession) -> Callable[[str], str]:
     return check
 
 
+def serialize_lpmdx_options_predumped(
+    *,
+    final: bool,
+    actions: list[Any],
+    data: Mapping[str, Any] | None,
+    sources: list[Any],
+    entities: list[Any],
+    exports: list[str],
+    defer_typeset: bool = True,
+) -> str:
+    raw_data: Any = data if isinstance(data, dict) else (dict(data) if data is not None else {})
+    payload: dict[str, Any] = {
+        "final_frame": final,
+        "actions": actions,
+        "data": raw_data,
+        "sources": sources,
+        "entities": entities,
+        "exports": exports,
+        "defer_typeset": defer_typeset,
+    }
+    try:
+        return json.dumps(payload, allow_nan=False)
+    except (ValueError, TypeError):
+        payload["data"] = sanitize_json(raw_data)
+        return json.dumps(payload, allow_nan=False)
+
+
 def serialize_lpmdx_options(
     *,
     final: bool,
@@ -88,16 +122,15 @@ def serialize_lpmdx_options(
     exports: Sequence[str] | None = None,
     defer_typeset: bool = True,
 ) -> str:
-    payload: dict[str, Any] = {
-        "final_frame": final,
-        "actions": dump_models(actions),
-        "data": sanitize_json(dict(data)) if data is not None else {},
-        "sources": dump_models(sources),
-        "entities": dump_models(entities),
-        "exports": list(exports) if exports else [],
-        "defer_typeset": defer_typeset,
-    }
-    return json.dumps(payload, allow_nan=False)
+    return serialize_lpmdx_options_predumped(
+        final=final,
+        actions=dump_models(actions),
+        data=data,
+        sources=dump_models(sources),
+        entities=dump_models(entities),
+        exports=list(exports) if exports else [],
+        defer_typeset=defer_typeset,
+    )
 
 
 def parse_core_error(exc: ValueError) -> dict[str, str]:
@@ -119,9 +152,11 @@ __all__ = [
     "dump_models",
     "highlight_callback",
     "make_script_callback",
+    "may_have_script",
     "parse_core_error",
     "rust_core",
     "sanitize_json",
     "serialize_lpmdx_options",
+    "serialize_lpmdx_options_predumped",
     "validate_payload_callback",
 ]

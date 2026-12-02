@@ -3,7 +3,9 @@
 import {
   compileWithLazyScripts,
   highlightCallback,
+  mayHaveScript,
   sanitizeJson,
+  stringifySanitizedJson,
   validatePayloadCallback,
   wasmCore,
 } from './_core.js';
@@ -272,8 +274,30 @@ export function iconNames(): ReadonlySet<string> {
   return cachedIcons;
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 export function dataWrites(data: Json): [string, unknown][] {
-  return JSON.parse(wasmCore().dataWrites(JSON.stringify(sanitizeJson(data)))) as [string, unknown][];
+  const writes: [string, unknown][] = [];
+  if (isPlainObject(data?.answer)) {
+    for (const [group, entries] of Object.entries(data.answer)) {
+      if (isPlainObject(entries)) {
+        for (const [key, value] of Object.entries(entries)) {
+          writes.push([`/answer/${group}/${key}`, value]);
+        }
+      } else {
+        writes.push([`/answer/${group}`, entries]);
+      }
+    }
+  }
+  if (isPlainObject(data?.data)) {
+    for (const [key, value] of Object.entries(data.data)) {
+      const escaped = key.replaceAll('~', '~0').replaceAll('/', '~1');
+      writes.push([`/data/${escaped}`, value]);
+    }
+  }
+  return writes;
 }
 
 export function declaredPaths(itemsOrText: readonly (Text | Tag)[] | string, data: Json = {}): [Map<string, unknown>, Set<number>] {
@@ -346,7 +370,7 @@ export function serializeLpmdxOptions(options: {
   exports?: readonly string[] | null;
   deferTypeset?: boolean;
 }): string {
-  return JSON.stringify(sanitizeJson({
+  return stringifySanitizedJson({
     final_frame: options.final,
     actions: options.actions ?? [],
     data: options.data ?? {},
@@ -354,11 +378,11 @@ export function serializeLpmdxOptions(options: {
     entities: (options.entities ?? []).map((e) => ({ category: 'other', ...e })),
     exports: options.exports ?? [],
     defer_typeset: options.deferTypeset ?? true,
-  }));
+  });
 }
 
 export async function compileLpmdx(text: string, options: CompileLpmdxOptions): Promise<Compiled> {
-  const session = new CheckSession(options.scripts);
+  const session = mayHaveScript(text) ? new CheckSession(options.scripts) : undefined;
   const optsJson = serializeLpmdxOptions({ ...options, deferTypeset: true });
   const raw = await compileWithLazyScripts(text, options.final, session, (scriptCb) =>
     wasmCore().compileLpmdx(
@@ -371,5 +395,6 @@ export async function compileLpmdx(text: string, options: CompileLpmdxOptions): 
     ),
   );
   const compiled = compiledFromCoreJson(raw);
+  if (!text.includes('$')) return compiled;
   return appendMathTypeset(compiled, options.typesetter);
 }

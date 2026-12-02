@@ -16,8 +16,8 @@ from ._core import (
     MAX_DIAGNOSTICS,
     highlight_callback,
     make_script_callback,
+    may_have_script,
     rust_core,
-    sanitize_json,
     serialize_lpmdx_options,
     validate_payload_callback,
 )
@@ -293,9 +293,21 @@ def icon_names() -> frozenset[str]:
 
 
 def data_writes(data: Mapping[str, Any]) -> list[tuple[str, Any]]:
-    encoded = json.dumps(sanitize_json(dict(data)), allow_nan=False)
-    raw: list[list[Any]] = json.loads(rust_core.data_writes(encoded))
-    return [(str(path), value) for path, value in raw]
+    writes: list[tuple[str, Any]] = []
+    answer_map = data.get("answer")
+    if isinstance(answer_map, Mapping):
+        for group, entries in answer_map.items():
+            if isinstance(entries, Mapping):
+                for key, value in entries.items():
+                    writes.append((f"/answer/{group}/{key}", value))
+            else:
+                writes.append((f"/answer/{group}", entries))
+    host_data = data.get("data")
+    if isinstance(host_data, Mapping):
+        for key, value in host_data.items():
+            escaped = str(key).replace("~", "~0").replace("/", "~1")
+            writes.append((f"/data/{escaped}", value))
+    return writes
 
 
 def append_math_typeset(compiled: Compiled, typesetter: MathTypesetter | None) -> Compiled:
@@ -325,10 +337,13 @@ def compile_lpmdx(
     exports: Sequence[str] = (),
 ) -> Compiled:
     del open_tail  # `compile_partial` handles streaming `open_tail(lpmdx=True)` inside Rust core.
-    session = CheckSession(scripts)
-    programs = rust_core.extract_script_programs(text, final)
-    if programs:
-        session.prefetch(programs)
+    script_cb = None
+    if may_have_script(text):
+        session = CheckSession(scripts)
+        programs = rust_core.extract_script_programs(text, final)
+        if programs:
+            session.prefetch(programs)
+        script_cb = make_script_callback(session)
     opts_json = serialize_lpmdx_options(
         final=final,
         actions=actions,
@@ -343,10 +358,12 @@ def compile_lpmdx(
         opts_json,
         highlight_callback,
         None,
-        make_script_callback(session),
+        script_cb,
         validate_payload_callback,
     )
     compiled = compiled_from_core_json(raw)
+    if "$" not in text:
+        return compiled
     return append_math_typeset(compiled, typesetter)
 
 
