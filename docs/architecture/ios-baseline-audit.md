@@ -20,10 +20,6 @@
 | `DemoApp` | iOS 18 | n/a |
 
 The 147 iOS 18 annotations are blanket gates, not each a use of an iOS 18 API.
-Branch `origin/sol/release-1.1.0-integration` (`df7a8143`) also has 147. Its
-iOS source diff against `main` (7 files, mostly `AegisPrewarm.swift` and
-`AegisSurface.swift` for page pooling) adds no availability gate and none of the
-APIs below.
 
 ## APIs that set the floor
 
@@ -45,7 +41,7 @@ SDK but is back-deployed to iOS 16; it needs no replacement.
 
 | API | Files | Where | Replacement for iOS 16 |
 | --- | --- | --- | --- |
-| Two-parameter `onChange(of:) { old, new in }` | 12 / 23 | e.g. `StaticCarousel.swift`, `AnswerBlocks.swift`, `StaticSurfaceView.swift`, `LittlePressMapKitAdapter.swift`, `LittlePressAegis/AegisConfirmationPanel.swift` | A small `onChangeCompat(of:)` modifier that calls the iOS 17 form or the one-parameter iOS 14 form (keeping the old value in `@State` where it is read). Mechanical. |
+| Two-parameter `onChange(of:) { old, new in }` | 12 files / 27 sites (`LittlePressSwiftUI` 22, `LittlePressAegis` 5) | e.g. `StaticCarousel.swift`, `AnswerBlocks.swift`, `StaticSurfaceView.swift`, `LittlePressMapKitAdapter.swift`, `LittlePressAegis/AegisConfirmationPanel.swift` | A small `onChangeCompat(of:)` modifier that calls the iOS 17 form or the one-parameter iOS 14 form (keeping the old value in `@State` where it is read). Mechanical. |
 | `containerRelativeFrame(_:alignment:_:)` | 2 / 2 | `StaticCarousel.swift`, `AnswerTableCode.swift` | Width from an enclosing `GeometryReader` (or the existing `onGeometryChange` value) passed down. |
 | `scrollTargetBehavior(.viewAligned)` + `scrollTargetLayout()` | 1 / 2 | `StaticCarousel.swift` | Paging on iOS 16 needs a `UIScrollView` bridge (`UIViewRepresentable`) or a drag-gesture snap; plain free scrolling is the cheap fallback. |
 | `scrollIndicatorsFlash(onAppear:)` | 1 / 1 | `LittlePressAegis/AegisConfirmationPanel.swift` | Omit below 17 (cosmetic). |
@@ -87,14 +83,17 @@ on iOS 16/17 WebKit is unverified and is the main runtime risk.
 
 ## Recommended staging
 
-1. **`LittlePressAegis` to iOS 16.** Only `onChange` (1 site) and
+1. **`LittlePressAegis` to iOS 16.** Only `onChange` (5 sites in
+   `AegisSurface.swift` and `AegisConfirmationPanel.swift`) and
    `scrollIndicatorsFlash` (1 site) need gating; the rest is lowering 22
-   annotations. Estimated 1–2 days plus device verification of the runtimes.
+   annotations. Estimated 2–3 days plus device verification. The estimate
+   rests on 6 gated call sites plus the 22 mechanical annotation edits; the
+   `onChange` shim is shared with stage 3.
 2. **`LittlePressSwiftUI` to iOS 17.** Gate `onScrollGeometryChange` (2) and
    `Text.LayoutKey` (1) behind `if #available(iOS 18, *)`, lower 125
    annotations. Estimated 3–4 days, mostly the `AnswerMath` link fallback and
    carousel position tracking, plus screenshot comparison.
-3. **`LittlePressSwiftUI` to iOS 16.** Add the `onChange` shim (23 sites),
+3. **`LittlePressSwiftUI` to iOS 16.** Add the `onChange` shim (22 sites),
    replace `containerRelativeFrame`, carousel paging and the SwiftUI `Map`.
    Estimated 4–6 days; the carousel and map replacements carry most of the
    visual-regression risk.
@@ -106,11 +105,10 @@ is cheaper than lowering the demo.
 
 - Package tests (`xcodebuild test -scheme LittlePress-Package`, as in
   [`scripts/ci/apple.sh`](../../scripts/ci/apple.sh)) on one simulator per
-  supported major: iOS 16.4, iOS 17.5, and the current iOS. `apple.sh` picks
+  supported major: an iOS 16 release, an iOS 17 release, and the current iOS. `apple.sh` picks
   the newest iPhone simulator only, so it needs a destination parameter.
-- This machine has only iOS 27.x simulator runtimes; 16.4 and 17.5 runtimes
-  must be installed, and whether the pinned Xcode 26 still runs them must be
-  checked first.
+- Verify on iOS 16 and iOS 17 simulators in addition to the current iOS; check
+  first that the pinned Xcode can install and run those runtimes.
 - Renderer screenshot comparison for carousel, map, answer math links and
   tables at each major.
 - Aegis on a real iOS 16 device: first frame within 10 s, offscreen release
