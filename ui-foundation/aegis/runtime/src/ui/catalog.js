@@ -177,8 +177,9 @@ export function sceneVertices(tag, shape, limits = UI_LIMITS) {
   if (tag === 'lp-line3d') return Math.min(Math.floor((shape.points ?? 0) / 3), limits.scene_line_points) + (shape.arrow ? 64 : 0);
   if (tag === 'lp-instanced-mesh') {
     const base = sceneVertices('lp-mesh', { geometry: shape.geometry, args: shape.args }, limits);
+    // The GPU draws the whole geometry once per instance, so every copy is charged in full.
     const count = Math.min(Math.floor((shape.instances ?? 0) / 9), limits.scene_instances);
-    return base + count * 8;
+    return base * count;
   }
   if (tag !== 'lp-mesh') return 0; // points, birds and the ocean have budgets of their own
   const a = shape.args ?? [], round = (index, low, high, fallback) => whole(a[index], low, high, fallback);

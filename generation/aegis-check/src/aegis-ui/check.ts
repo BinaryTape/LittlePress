@@ -42,7 +42,7 @@ const FAILURES: Readonly<Record<string, [string, string]>> = {
   listener_limit: ["NODE_LIMIT", "The program registered more than 2000 event listeners."],
   image_limit: ["NODE_LIMIT", "The program exceeded the Host image limits declared in the 2.1.0 runtime manifest."],
   empty_first_frame: ["EMPTY_FIRST_FRAME", "The program rendered nothing visible."],
-  scene_limit: ["NODE_LIMIT", "The 3D scenes ask for too much: at most 4 scenes, 1500 scene nodes, 300000 vertices in all and 100000 built or rebuilt in one step. A 128 × 128 surface is 16384 vertices. Use fewer or smaller surfaces, and change only position, rotation or scale while animating."],
+  scene_limit: ["NODE_LIMIT", "The 3D scenes ask for too much: at most 4 scenes, 1500 scene nodes, 300000 vertices in all and 100000 built or rebuilt in one step. A 128 × 128 surface is 16384 vertices; an InstancedMesh3D costs its shape's vertices once per instance (a box is 24, a default sphere 561). Use fewer or smaller surfaces, and change only position, rotation or scale while animating."],
   content_limit: ["OUTPUT_LIMIT", "The program holds more than 8 MB of attribute, style and text values on the page."],
   trial_time: ["CPU_LIMIT", "The program was too slow: its trial frames took more than 5 seconds together. Do less work per frame."],
 };
