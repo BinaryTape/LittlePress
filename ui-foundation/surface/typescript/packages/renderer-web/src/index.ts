@@ -63,6 +63,8 @@ import {
   type SurfaceStream,
 } from "./core/foundation.ts";
 import { coveredComponentIds } from "./core/coverage.ts";
+import { hostComponentNamePattern } from "./core/hostComponentNames.ts";
+import type { HostComponentRenderers } from "./core/hostComponents.ts";
 
 
 const rendererKnownComponents: ReadonlySet<string> = new Set([
@@ -96,16 +98,32 @@ export function readA2uiSurfaceStateFromMessages(
   return applyMessages(createEmptyA2uiState(), messages);
 }
 
-/** A snapshot-then-updates stream with the complete public component set as the default. */
-export function createSurfaceStream(options: ApplyMessagesOptions = {}): SurfaceStream {
+/** The public component set plus the Host's registered `host:<org>.<name>` components. */
+function knownComponentsWith(hostComponents?: HostComponentRenderers): ReadonlySet<string> {
+  const names = Object.keys(hostComponents ?? {}).filter((name) => hostComponentNamePattern.test(name));
+  return names.length ? new Set([...rendererKnownComponents, ...names]) : rendererKnownComponents;
+}
+
+/**
+ * A snapshot-then-updates stream with the complete public component set as the default. Pass
+ * the same `hostComponents` as the surface so registered Host components count as known.
+ */
+export function createSurfaceStream(
+  options: ApplyMessagesOptions & { hostComponents?: HostComponentRenderers } = {},
+): SurfaceStream {
+  const { hostComponents, ...rest } = options;
   return createFoundationSurfaceStream({
-    ...options,
-    knownComponents: options.knownComponents ?? rendererKnownComponents,
+    ...rest,
+    knownComponents: rest.knownComponents ?? knownComponentsWith(hostComponents),
   });
 }
 
-export function listUnsupportedComponents(state: A2uiSurfaceState): string[] {
-  return listFoundationUnsupportedComponents(state, rendererKnownComponents);
+/** Component names in `state` this renderer cannot draw; registered Host components are drawable. */
+export function listUnsupportedComponents(
+  state: A2uiSurfaceState,
+  hostComponents?: HostComponentRenderers,
+): string[] {
+  return listFoundationUnsupportedComponents(state, knownComponentsWith(hostComponents));
 }
 
 export function summarizeA2uiState(state: A2uiSurfaceState | null) {

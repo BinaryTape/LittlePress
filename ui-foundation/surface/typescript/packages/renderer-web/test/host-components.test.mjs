@@ -6,8 +6,13 @@ import {
   hostComponentRegistry,
   renderComponentFallback,
   withHostComponents,
-} from "../src/core/hostComponents.ts";
-import { RendererRegistryCollisionError } from "../src/core/context.ts";
+} from "../dist/core/hostComponents.js";
+import { RendererRegistryCollisionError } from "../dist/core/context.js";
+import { RenderComponent, UnsupportedComponent } from "../dist/core/registry.js";
+import { listUnsupportedComponents, readA2uiSurfaceStateFromMessages } from "../dist/index.js";
+
+// No DOM or test renderer is a dependency of this package, so these tests drive the rendered
+// element tree and the boundary's lifecycle methods directly instead of mounting the surface.
 
 const node = {
   id: "offer",
@@ -17,40 +22,117 @@ const node = {
     "group_buy.join": { event: { name: "group_buy.join", context: { sku_id: { path: "/sku/id" } } } },
     "group_buy.leave": { event: { name: "group_buy.join", context: {} } },
   },
+  accessibility: { label: "Tea set group-buy offer" },
   fallback: { strategy: "replace_with_text", text: "Open the app to join this group-buy offer." },
 };
 const dataModel = { sku: { id: "SKU-1", title: "Tea set", joined: 3 } };
 
-function contextWith(onAction) {
+function contextWith(onAction, components = { offer: node }, model = dataModel) {
   return {
-    state: { surfaceId: "surface", components: { offer: node }, dataModel },
-    binding: { dataModel, itemPointer: null },
+    state: { surfaceId: "surface", components, dataModel: model },
+    registry: {},
+    binding: { dataModel: model, itemPointer: null },
     ancestors: [],
+    actionScopes: {},
+    depth: 0,
     onAction,
   };
 }
 
-/** The boundary wraps one element whose type is the Host renderer and whose props it receives. */
-function hostElement(tree) {
-  return tree.props.children;
+/** The boundary element, and the stable view element it wraps. */
+function rendered(registry, context = contextWith(() => {})) {
+  const boundary = registry["host:acme.sku-group-buy"](node, context);
+  return { boundary, view: boundary.props.children };
 }
 
-test("a Host renderer receives resolved props and only actions whose event matches the key", () => {
+test("a Host renderer receives resolved props, its accessibility label, and matching actions", () => {
   const actions = [];
   const render = () => null;
   const registry = hostComponentRegistry({ "host:acme.sku-group-buy": render });
-  const element = hostElement(registry["host:acme.sku-group-buy"](node, contextWith((action) => actions.push(action))));
+  const { view } = rendered(registry, contextWith((action) => actions.push(action)));
+  const props = view.props.renderProps;
 
-  assert.equal(element.type, render);
-  assert.deepEqual(element.props.props, { title: "Tea set", price: 129, joined: 3 });
-  assert.deepEqual(Object.keys(element.props.actions), ["group_buy.join"]);
-  assert.equal(element.props.name, "host:acme.sku-group-buy");
+  assert.equal(view.props.render, render);
+  assert.deepEqual(props.props, { title: "Tea set", price: 129, joined: 3 });
+  assert.deepEqual(Object.keys(props.actions), ["group_buy.join"]);
+  assert.equal(props.name, "host:acme.sku-group-buy");
+  assert.equal(props.accessibilityLabel, "Tea set group-buy offer");
 
-  element.props.actions["group_buy.join"]();
+  props.actions["group_buy.join"]();
   assert.equal(actions.length, 1);
   assert.equal(actions[0].name, "group_buy.join");
   assert.deepEqual(actions[0].payload, { sku_id: "SKU-1" });
   assert.equal(actions[0].component, "host:acme.sku-group-buy");
+});
+
+test("an inline renderer map keeps one element type, so React does not remount the Host component", () => {
+  const first = rendered(hostComponentRegistry({ "host:acme.sku-group-buy": () => "a" })).view;
+  const second = rendered(hostComponentRegistry({ "host:acme.sku-group-buy": () => "b" })).view;
+
+  assert.equal(first.type, second.type);
+  assert.notEqual(first.props.render, second.props.render);
+  assert.equal(first.type(first.props), "a");
+  assert.equal(second.type(second.props), "b");
+});
+
+test("a Host renderer that throws shows the fallback, tells onError, and retries when props change", () => {
+  const errors = [];
+  const registry = hostComponentRegistry(
+    { "host:acme.sku-group-buy": () => null },
+    (error, info) => errors.push({ error, info }),
+  );
+  const { boundary } = rendered(registry);
+  const Boundary = boundary.type;
+  const instance = new Boundary(boundary.props);
+  instance.setState = (update) => { instance.state = { ...instance.state, ...update }; };
+
+  assert.equal(instance.render(), boundary.props.children);
+  const thrown = new Error("price is not bound yet");
+  instance.state = { ...instance.state, ...Boundary.getDerivedStateFromError(thrown) };
+  instance.componentDidCatch(thrown, { componentStack: "\n  at SkuCard" });
+
+  const fallback = instance.render();
+  assert.equal(fallback.props.className, "lp-body a2ui-fallback-text");
+  assert.equal(fallback.props.children, "Open the app to join this group-buy offer.");
+  assert.deepEqual(errors, [{
+    error: thrown,
+    info: { id: "offer", name: "host:acme.sku-group-buy", componentStack: "\n  at SkuCard" },
+  }]);
+
+  // The same props again: still the fallback.
+  instance.componentDidUpdate(boundary.props);
+  assert.equal(instance.state.failed, true);
+
+  // A streamed data-model update changes the resolved props: the renderer gets another try.
+  const next = rendered(registry, contextWith(() => {}, { offer: node }, {
+    sku: { ...dataModel.sku, joined: 4 },
+  })).boundary;
+  const previous = instance.props;
+  instance.props = next.props;
+  instance.componentDidUpdate(previous);
+  assert.equal(instance.state.failed, false);
+  assert.equal(instance.render(), next.props.children);
+});
+
+test("an unregistered host: node reuses the catalog replace_with_text fallback markup", () => {
+  const element = RenderComponent({ componentId: "offer", context: contextWith(() => {}) });
+
+  assert.equal(element.type, "p");
+  assert.equal(element.props.className, "lp-body a2ui-fallback-text");
+  assert.equal(element.props["data-a2ui-fallback"], "replace_with_text");
+  assert.equal(element.props.children, "Open the app to join this group-buy offer.");
+  assert.equal(renderComponentFallback({ ...node, fallback: { strategy: "hide" } }), null);
+  assert.equal(renderComponentFallback({ ...node, fallback: undefined }), undefined);
+});
+
+test("an unregistered non-host node with a fallback still draws the unsupported card", () => {
+  const custom = { ...node, id: "custom", component: "AcmeCard_Default" };
+  const element = RenderComponent({
+    componentId: "custom",
+    context: contextWith(() => {}, { custom }),
+  });
+
+  assert.equal(element.type, UnsupportedComponent);
 });
 
 test("Host names stay outside the catalog namespace and never replace a component", () => {
@@ -67,10 +149,12 @@ test("Host names stay outside the catalog namespace and never replace a componen
   assert.equal(withHostComponents(base, undefined), base);
 });
 
-test("a client without the Host renderer draws the compiled fallback", () => {
-  const text = renderComponentFallback(node);
-  assert.equal(text.type, "p");
-  assert.equal(text.props.children, "Open the app to join this group-buy offer.");
-  assert.equal(renderComponentFallback({ ...node, fallback: { strategy: "hide" } }), null);
-  assert.equal(renderComponentFallback({ ...node, fallback: undefined }), undefined);
+test("listUnsupportedComponents counts registered Host components as supported", () => {
+  const state = readA2uiSurfaceStateFromMessages([{
+    version: "v1.0",
+    createSurface: { surfaceId: "surface", catalogId: "base", components: [node], dataModel },
+  }]);
+
+  assert.deepEqual(listUnsupportedComponents(state), ["host:acme.sku-group-buy"]);
+  assert.deepEqual(listUnsupportedComponents(state, { "host:acme.sku-group-buy": () => null }), []);
 });
