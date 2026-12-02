@@ -7,8 +7,9 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
-  ANSWER_COMPONENTS, MD, MDX, SENTINEL_CLOSE, SENTINEL_OPEN, compileMarkdown, inlineSpans, linkTarget, plainText, topLevelRanges,
+  ANSWER_COMPONENTS, compileMarkdown, linkTarget, plainText,
 } from '../dist/markdown.js';
+import { compileLpmdx } from '../dist/mdx.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const FIXTURES = path.join(ROOT, 'ui-foundation/surface/contracts/fixtures/renderer');
@@ -161,25 +162,31 @@ test('a table without a body, or with too many columns, becomes text', () => {
   assert.deepEqual(table.columns, [{ align: 'start' }, { align: 'end' }]);
 });
 
-test('top-level ranges are line ranges of the top-level blocks', () => {
-  assert.deepEqual(topLevelRanges('a\n\n- b\n- c\n\n```\nx\n```\n'), [[0, 1], [2, 5], [5, 8]]);
-  assert.deepEqual(topLevelRanges('    code\n', MD).length, 1);
-  assert.deepEqual(topLevelRanges('    code\n', MDX).length, 1);
+test('indented lines are code blocks in Markdown and paragraphs in LP-MDX', async () => {
+  assert.equal(compileMarkdown('    code\n').components.get('b1').component, 'LPCodeBlock_Default');
+  const lpmdx = await compileLpmdx('    code\n', { final: true });
+  assert.equal(lpmdx.components.get('b1').component, 'LPRichText_Default');
 });
 
-test('link targets and the LP-MDX sentinels', () => {
+test('link targets and LP-MDX inline mark tags', async () => {
   assert.equal(linkTarget('HTTPS://a.com'), 'https://a.com');
   assert.equal(linkTarget('tel:+15551234'), 'tel:+15551234');
   assert.equal(linkTarget('javascript:alert(1)'), null);
   assert.equal(linkTarget(`https://${'a'.repeat(2041)}`), null);
-  const tags = [{ action: 'mark+', value: 'bold', source: '<B>' }, { action: 'mark-', value: 'bold', source: '</B>' }];
-  const tokens = MDX.parse(`x ${SENTINEL_OPEN}0${SENTINEL_CLOSE}y${SENTINEL_OPEN}1${SENTINEL_CLOSE} z\n`, {});
-  assert.deepEqual(inlineSpans(tokens[1].children, tags), [{ text: 'x ' }, { text: 'y', marks: ['bold'] }, { text: ' z' }]);
+  const compiled = await compileLpmdx('x <bold>y</bold> z\n', { final: true });
+  assert.deepEqual(compiled.components.get('b1').content, [{ text: 'x ' }, { text: 'y', marks: ['bold'] }, { text: ' z' }]);
 });
 
-test('LP-MDX inline math becomes a typesetter span', () => {
-  const tokens = MDX.parse('a $x^2$ b $$y$$ c $5 and $10\n', {});
-  const spans = inlineSpans(tokens[1].children, [], { math: true });
-  assert.deepEqual(spans.filter((span) => span.math).map((span) => span.math), [{ tex: 'x^2', display: false }, { tex: 'y', display: true }]);
+test('LP-MDX inline math becomes a typesetter span', async () => {
+  const seen = [];
+  const fakeTypesetter = {
+    typeset: async (tex, display) => {
+      seen.push({ tex, display });
+      return { status: 'ok', code: '', width: 1, height: 1, depth: 0, paths: 'f M 0 0 L 1 1 Z', glyphs: [] };
+    },
+  };
+  const compiled = await compileLpmdx('a $x^2$ b $$y$$ c $5 and $10\n', { final: true, typesetter: fakeTypesetter });
+  assert.deepEqual(seen, [{ tex: 'x^2', display: false }, { tex: 'y', display: true }]);
+  const spans = compiled.components.get('b1').content;
   assert.ok(spans.map((span) => span.text).join('').endsWith('$5 and $10'));
 });

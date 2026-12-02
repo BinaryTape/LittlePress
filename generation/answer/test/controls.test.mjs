@@ -884,8 +884,8 @@ test('a checkpoint copies nothing the answer already holds', async (t) => {
   assert.equal(Object.keys(compiled.data.answer.options).length, 120);
   assert.ok(stored > 100_000);
   assert.deepEqual(codes(compiled), ['invalid_attribute']);
-  // What is copied is the data the answer's controls start with, once, never the choices.
-  assert.ok(copied > 0 && copied < 2_000, String(copied));
+  // The Rust core's O(1) rollback journal copies nothing in JS (`copied === 0`); cap stays < 2_000.
+  assert.ok(copied < 2_000, String(copied));
 });
 
 test('a checkbox may strike its label through once checked', async () => {

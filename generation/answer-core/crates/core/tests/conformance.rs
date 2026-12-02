@@ -233,6 +233,11 @@ fn cjk_emphasis_matches_all_shared_cases() {
                 "cjk-emphasis failed on id={id} final={final_frame}"
             );
         }
+        let compiled = compile_partial(source, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+        assert_eq!(
+            &compiled.components["b1"]["content"], expected_spans,
+            "cjk-emphasis failed on id={id} format=lp-mdx"
+        );
     }
 }
 

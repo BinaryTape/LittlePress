@@ -13,10 +13,14 @@
 //! the rest of the compiler is unaffected. With `max_indent` at 4 they behave exactly like the
 //! originals, so both parsers use them: the list rule also keeps a tight paragraph's `srcmap`
 //! on its inline root, which the originals drop.
+//!
+//! Both parsers also count blockquote and list nesting here (`MAX_BLOCK_NESTING`), which the
+//! crate's own rules never do.
 
 use markdown_it::common::utils::find_indent_of;
 use markdown_it::parser::block::{BlockRule, BlockState};
 use markdown_it::parser::inline::InlineRoot;
+use markdown_it::plugins::cmark::block::blockquote::BlockquoteScanner;
 use markdown_it::plugins::cmark::block::hr::HrScanner;
 use markdown_it::plugins::cmark::block::list::{BulletList, ListItem, OrderedList};
 use markdown_it::plugins::cmark::block::paragraph::Paragraph;
@@ -24,6 +28,38 @@ use markdown_it::{MarkdownIt, Node};
 
 /// CommonMark's indented-code threshold, kept even when the code rule is not registered.
 const CODE_INDENT: i32 = 4;
+
+/// Block nesting limit, the `maxNesting` of markdown-it's `commonmark` preset that the
+/// Python and TypeScript compilers use.
+///
+/// markdown-it-py raises `state.level` once per container token it opens: one for a
+/// blockquote, two for a list item (the list and the item). Block tokenizing stops at this
+/// level and drops the rest of the container. markdown-it 0.6.1 keeps the check in
+/// `BlockParser::tokenize` but no rule raises `state.level`, so without the counting below
+/// `"> " * 16000` builds a 16000-deep tree that overflows the stack in the recursive walks.
+pub const MAX_BLOCK_NESTING: u32 = 20;
+
+/// The crate's blockquote rule, counted towards `state.level` like markdown-it-py's
+/// `blockquote_open`.
+pub fn add_blockquote(md: &mut MarkdownIt) {
+    md.max_nesting = MAX_BLOCK_NESTING;
+    md.block.add_rule::<LpBlockquoteScanner>();
+}
+
+#[doc(hidden)]
+pub struct LpBlockquoteScanner;
+impl BlockRule for LpBlockquoteScanner {
+    fn check(state: &mut BlockState) -> Option<()> {
+        BlockquoteScanner::check(state)
+    }
+
+    fn run(state: &mut BlockState) -> Option<(Node, usize)> {
+        state.level += 1;
+        let result = BlockquoteScanner::run(state);
+        state.level -= 1;
+        result
+    }
+}
 
 pub fn add_list(md: &mut MarkdownIt) {
     md.block.add_rule::<LpListScanner>().after::<HrScanner>();
@@ -291,7 +327,10 @@ impl BlockRule for LpListScanner {
                 }
             } else {
                 state.line = next_line;
+                // `bullet_list_open` + `list_item_open` in markdown-it-py.
+                state.level += 2;
                 state.md.block.tokenize(state);
+                state.level -= 2;
             }
 
             // If any of list item is tight, mark list as tight
