@@ -1,0 +1,47 @@
+---
+title: "LittlePress 概览"
+description: "给 AI Agent 的开源 Intelligent UI：将模型输出与工具数据实时压制成可交互的 Widget、LP-MDX 流式界面、Aegis 沙箱小程序与结构化报告。"
+---
+
+LittlePress 是一套采用 **Apache-2.0 协议开源** 的 AI Agent Intelligent UI 基础设施。模型流式输出回答或返回工具数据时，LittlePress 将其压制成可直接操作的界面——**LP-MDX 流式界面**、**Widget 交互卡片**、**Aegis 隔离沙箱小程序**与**结构化 Report 报告**，并把用户的点击和表单操作安全回传给你的业务后端。
+
+LittlePress 绝不直接执行你的业务工具、触碰你的数据库，也不会把模型密钥或服务凭证暴露到浏览器。
+
+## 四种交互形态 [#surfaces]
+
+| 形态 | 适用场景 | 核心入口 |
+| --- | --- | --- |
+| **LP-MDX** | 将模型输出的 Markdown 与 UI 标签（`<card>`、`<chart>`、`<form>`、`<follow-up>`、`<script-block>`）边流式生成边编译为原生界面，无需二次调用模型 | `POST /v1/answers/compile` + `AnswerStream` |
+| **Widget** | 根据工具返回数据生成对话内交互卡片，支持受控按钮回调、表单输入、本地计算与零模型调用的数据刷新 | `POST /v1/widget-generations` |
+| **Aegis** | 基于 QuickJS 与 WebGL 的跨平台隔离沙箱，安全运行模型现写的 2D/3D 可视化、计算器与小游戏 | `@littlepress/aegis`（`2.0.0` / `2.1.0` / `2.2.0`） |
+| **Report** | 面向多源数据的结构化分析报告，自带代码校验数值、目录导航、交互图表与数据冲突提示 | `POST /v1/report-generations` |
+
+## 三种安装与运行入口 [#install-paths]
+
+LittlePress 将公开稳定包、主干源码体验与私有离线部署包明确区分，避免版本混装：
+
+1. **已发布的 `1.0.0` 公开包（应用接入推荐）**：直接从 npm、PyPI、Maven Central 与 Swift Package Manager 安装稳定版本（版本列表见 [GitHub Releases](https://github.com/BinaryTape/LittlePress/releases)）。详见 [快速开始](./quickstart.mdx#published-sdks)。
+2. **`main`（`1.1.0`）主干源码与本地 Playground**：克隆 `BinaryTape/LittlePress` 后执行 `./scripts/doctor.sh && ./scripts/dev.sh --no-native`，无需模型 API Key 即可在本地体验 46 个真实 Widget 预设、LP-MDX 流式编译、Report 报告与 Aegis 沙箱。详见 [快速开始](./quickstart.mdx#local-playground)。
+3. **自托管离线部署包（`linux/amd64`）**：使用 Docker 打包 `littlepress-server-<version>-linux-amd64.tar` 及同版本 `client/files/` 安装包，适合内网或隔离环境。详见 [自托管部署与包安装](./self-hosted-setup.mdx#server-install)。
+
+## 架构与职责边界 [#architecture]
+
+整套接入清晰拆分为三层：
+
+1. **前端渲染层**：安装 `@littlepress/web`（或 Compose / SwiftUI 原生 SDK），用 `readA2uiSurfaceState` 解析产物并用 `<A2uiSurface>` 渲染。用户点击按钮时，`actionHandler` 请求的是你自己的后端，而非直接调用 LittlePress 服务。
+2. **业务后端 / BFF**：安装 `littlepress-integrations`（Python）或 `@littlepress/integrations`（TypeScript），保管 `LITTLEPRESS_TOKEN`，负责运行 Agent 工具、转发生成流，并通过 `HostBridge` 校验和去重按钮操作。
+3. **LittlePress 生成服务**：运行在本地 Playground 或你的内网容器中，仅凭单个 Bearer Token（`LITTLEPRESS_TOKEN`）鉴权，无账号体系、无外部数据库依赖。
+
+| 职责 | 你的宿主应用（前端 + 后端） | LittlePress 服务与客户端 SDK |
+| --- | --- | --- |
+| 凭证与鉴权 | 在后端保管 `LITTLEPRESS_TOKEN`，负责终端用户登录态 | 校验 `Authorization: Bearer <token>`，无效请求返回 `401` |
+| 业务数据与工具执行 | 执行 SQL、ERP/CRM 查询和 Agent 工具，传入筛选后的 `data` | 仅读取请求内的 `question`、`answer` 与 `data`，不连你的库 |
+| 界面生成与数值校验 | 选择调用 LP-MDX、Widget 或 Report 接口 | 编译 LP-MDX 或调用 OpenAI 兼容模型，校验绑定路径与公式 |
+| 按钮操作与数据变更 | 通过 `<A2uiSurface actionHandler>` 发往你的后端，经 `HostBridge` 校验后落库 | 校验 `HostAction` 白名单、参数 Schema 与 `invocation_id` 幂等 |
+
+## 推荐阅读顺序 [#next]
+
+- 本地跑起 Playground 或安装 `1.0.0` 公开包：[快速开始](./quickstart.mdx#local-playground)
+- 打包与部署 `linux/amd64` 自托管容器：[自托管部署与包安装](./self-hosted-setup.mdx#server-install)
+- 跑通 React + FastAPI 端到端示例：[Web + Python 全栈示例](./fullstack-example.mdx#layout)
+- 接入现有框架与工具：[DeepSeek Harness 插件](./integrations/deepseek-harness.mdx#install) · [LangChain 与 LangGraph](./integrations/langchain.mdx#overview)

@@ -1,0 +1,47 @@
+---
+title: "LittlePress Overview"
+description: "Open Intelligent UI for AI agents: turn raw model output and tool data into interactive Widgets, LP-MDX streams, Aegis mini-apps, and Reports."
+---
+
+LittlePress is an **Apache-2.0 open-source** Intelligent UI stack for AI agents. As your model writes a reply or returns tool data, LittlePress presses that output into interactive interfaces—**LP-MDX streams**, **Widgets**, **sandboxed Aegis mini-apps**, and **structured Reports**—and routes user actions back to your application.
+
+LittlePress never executes your business tools, touches your databases, or exposes model credentials in the browser.
+
+## Four surfaces [#surfaces]
+
+| Surface | Best for | Entry point |
+| --- | --- | --- |
+| **LP-MDX** | Streaming Markdown + UI tags (`<card>`, `<chart>`, `<form>`, `<follow-up>`, `<script-block>`) compiled incrementally without an extra model call | `POST /v1/answers/compile` + `AnswerStream` |
+| **Widget** | Interactive cards built directly from tool results with validated button actions, forms, local calculations, and zero-LLM data refreshes | `POST /v1/widget-generations` |
+| **Aegis** | Sandboxed QuickJS + WebGL web containers where model-written mini-apps (interactive 2D/3D visualizations, calculators, games) run safely | `@littlepress/aegis` (`2.0.0` / `2.1.0` / `2.2.0`) |
+| **Report** | Multi-section analytical documents with code-verified numbers, tables of contents, charts, and provenance notices | `POST /v1/report-generations` |
+
+## Three ways to install and run [#install-paths]
+
+LittlePress keeps published releases, active `main` source checkouts, and offline deployment bundles cleanly separated:
+
+1. **Published `1.0.0` packages (recommended for apps)**: Install version-pinned client SDKs from npm, PyPI, Maven Central, and Swift Package Manager via [GitHub Releases](https://github.com/BinaryTape/LittlePress/releases). See [Quick Start](./quickstart.mdx#published-sdks).
+2. **`main` (`1.1.0`) source checkout & local Playground**: Clone `BinaryTape/LittlePress` and run `./scripts/doctor.sh && ./scripts/dev.sh --no-native` to explore 46 Widget presets, streaming LP-MDX, Reports, and Aegis mini-apps locally with no API key. See [Quick Start](./quickstart.mdx#local-playground).
+3. **Self-hosted offline bundle (`linux/amd64`)**: Build `littlepress-server-<version>-linux-amd64.tar` with Docker plus matching `client/files/` wheels and tarballs for air-gapped or private-network deployments. See [Self-Hosted Deployment](./self-hosted-setup.mdx#server-install).
+
+## Architecture & responsibility boundary [#architecture]
+
+Deployments split cleanly across three layers:
+
+1. **Frontend renderer**: Installs `@littlepress/web` (or native Compose / SwiftUI SDKs), parses artifacts with `readA2uiSurfaceState`, and renders them with `<A2uiSurface>`. Clicking a button calls your own backend via `actionHandler`, never the LittlePress server directly.
+2. **Your backend / BFF**: Installs `littlepress-integrations` (Python) or `@littlepress/integrations` (TypeScript), holds `LITTLEPRESS_TOKEN`, runs your agent tools, streams generation events, and validates button callbacks with `HostBridge`.
+3. **LittlePress generation server**: Runs locally in Playground or inside your private network behind a single bearer token (`LITTLEPRESS_TOKEN`) with zero accounts or external database.
+
+| Responsibility | Your Host (Frontend + Backend) | LittlePress Server + Client SDKs |
+| --- | --- | --- |
+| Credentials & auth | Keep `LITTLEPRESS_TOKEN` on the backend; authenticate end users | Verify `Authorization: Bearer <token>`; reject invalid calls with `401` |
+| Business data & tools | Execute SQL, CRM/ERP queries, and agent tools; pass selected `data` | Read only supplied `question`, `answer`, and `data`; never query your systems |
+| UI generation & validation | Choose LP-MDX, Widget, or Report endpoints | Compile LP-MDX or call your OpenAI-compatible model; validate paths & calculations |
+| Actions & mutations | Dispatch `<A2uiSurface actionHandler>` to your backend; verify via `HostBridge` | Enforce `HostAction` allowlists, payload schemas, and `invocation_id` deduplication |
+
+## Where to go next [#next]
+
+- Start the local Playground or install `1.0.0` SDKs: [Quick Start](./quickstart.mdx#local-playground)
+- Deploy the self-hosted `linux/amd64` container & offline bundle: [Self-Hosted Deployment](./self-hosted-setup.mdx#server-install)
+- Run the end-to-end React + FastAPI example: [Full-Stack Web + Python Example](./fullstack-example.mdx#layout)
+- Connect an existing harness or framework: [DeepSeek Harness](./integrations/deepseek-harness.mdx#install) · [LangChain & LangGraph](./integrations/langchain.mdx#overview)

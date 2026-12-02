@@ -6,13 +6,16 @@
   "type": "module",
   "packageManager": "pnpm@11.22.0",
   "scripts": {
-    "dev": "node scripts/render-sdk-previews.mjs && vite",
-    "build": "node scripts/render-sdk-previews.mjs && vite build && vite build --ssr site/server.tsx --outDir dist-server && node scripts/prerender.mjs",
+    "dev": "node scripts/stage-real-presets.mjs && vite",
+    "build": "node scripts/stage-real-presets.mjs && vite build && vite build --ssr site/server.tsx --outDir dist-server && node scripts/prerender.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "corepack pnpm typecheck && node --test ./tests/home-surface.test.mjs ./tests/site-seo.test.mjs ./tests/site-address.test.mjs"
+    "test": "node scripts/stage-real-presets.mjs && corepack pnpm typecheck && node --test ./tests/home-surface.test.mjs ./tests/docs-links.test.mjs ./tests/site-seo.test.mjs ./tests/site-address.test.mjs"
   },
   "dependencies": {
     "@littlepress/web": "1.1.0",
+    "fumadocs-core": "16.15.15",
+    "fumadocs-mdx": "15.4.4",
+    "lucide-react": "1.33.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

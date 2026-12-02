@@ -1,0 +1,83 @@
+---
+title: "Aegis 隔离沙箱运行时（2.0–2.2）"
+description: "在 QuickJS + WebGL 隔离沙箱中校验并挂载模型编写的 2D/3D 交互小程序，覆盖 Web、Android 与 iOS。"
+---
+
+Aegis 让 Agent 编写的交互小程序——3D 粒子星系、物理模拟、交互计算器与自定义画布——在独立的 QuickJS Web Worker 与受限 iframe（Android 为 `WebView`，iOS 为 `WKWebView`）中安全运行。加载前会严格按宿主策略与 SHA-256 哈希做准入校验。
+
+## 三个并行版本能力 [#versions]
+
+`@littlepress/aegis` 同时提供三个可独立锁定在 `policy.runtimes` 中的 `aegis-quickjs-ui` 版本：
+
+| 版本 | 新增能力 |
+| --- | --- |
+| **`2.0.0`** | 冻结默认运行时：基础交互控件、状态管理、SVG、2D 画布、宿主操作与二次确认 |
+| **`2.1.0`** | 新增独立资源通道：宿主授权位图渲染（`<HostImage>`）与展示层主导的画布 PNG 导出（`<CanvasExport>`） |
+| **`2.2.0`** | 新增电影级 3D 场景能力（`<Scene3D>`、`<Points3D>`、`<Ocean3D>`、卡通渲染、泛光与悬停/点击星环交互，如 `galaxy-forge`、`data-city`、`orbits`、`seed-hill`） |
+
+## 1. 按宿主策略执行准入校验（`prepareAegisArtifact`） [#host-policy]
+
+允许的运行时列表（`id`、精确 `version` 与 `manifest_sha256`）、操作白名单及鉴权资产读取器必须由宿主独立配置，绝不信任产物自身声明的运行时。
+
+```ts
+import { prepareAegisArtifact } from "@littlepress/contracts/aegis";
+
+const controller = new AbortController();
+const result = await prepareAegisArtifact({
+  artifact: receivedArtifact,
+  policy: {
+    enabled: true,
+    runtimes: installedRuntimes,
+    surfaceActions: surfaceActionNames,
+    registeredActions: registeredActionNames,
+    clientEffects: allowedClientEffects,
+    maxSourceBytes: 1024 * 1024,
+    sourceTimeoutMs: 10_000,
+    fallbackText: "小程序暂不可用。",
+  },
+  readSource: (assetKey, { signal, maxBytes }) => hostAssets.read(assetKey, { signal, maxBytes }),
+  signal: controller.signal,
+});
+```
+
+## 2. 在浏览器挂载（`@littlepress/aegis`） [#web-runtime]
+
+安装 `@littlepress/aegis@1.0.0`（或从 `main` 构建以启用 `2.2.0` 3D 场景），通过 `mountAegis` 挂载：
+
+```ts
+import { mountAegis } from "@littlepress/aegis";
+
+const handle = mountAegis(containerElement, {
+  artifact: receivedArtifact,
+  policy: {
+    enabled: true,
+    runtimes: installedRuntimes,
+    surfaceActions: [],
+    registeredActions: [],
+    clientEffects: [],
+    fallbackText: "交互小程序暂不可用。",
+  },
+  readSource: (key, opts) => hostAssets.read(key, opts),
+  readRuntimeAsset: (runtime, key, opts) => installedRuntimeAssets.read(runtime, key, opts),
+  stateBinding,
+  actions,
+  environment: { theme: "dark", locale: "zh", reducedMotion: false },
+});
+
+// 卸载或切换程序时释放沙箱与 WebGL 上下文：
+handle.dispose();
+```
+
+### 内容安全策略（CSP） [#csp]
+
+内嵌 `srcdoc` iframe 使用 `sandbox="allow-scripts"`（不开启 `allow-same-origin`），并继承宿主页面的 CSP：
+
+- `script-src`：放行对应版本 `bootstrap.js` 的精确 SHA-256 摘要（`openssl dgst -sha256 -binary bootstrap.js | openssl base64 -A`）、`blob:` 与 `'wasm-unsafe-eval'`；
+- `worker-src`：放行 `blob:`；
+- `frame-src`：放行 `'self'`；
+- `img-src`：挂载含 `<HostImage>` 的 `2.1.0+` 程序时需包含 `blob:`。
+
+## 3. 宿主图片与画布 PNG 导出（`2.1.0+`） [#host-images]
+
+- **图片读取**：传入限定在当前回答作用域内的 `readImage` 与 `allowedImageKeys`。键名必须是不透明标识符（`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`），禁止 URL 或文件路径；SDK 会按 `image_limits` 校验 PNG/JPEG/WebP 魔数与尺寸。
+- **画布 PNG 导出**：传入 `saveImage` 后，`<CanvasExport>` 由可信展示层渲染导出按钮，PNG 字节经独立 `lp-image-save` 通道回传并二次校验（`<= 2 MiB`、单边 `<= 4096 px`），沙箱代码无法获知文件路径或保存结果。

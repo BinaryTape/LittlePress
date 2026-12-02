@@ -1,0 +1,19 @@
+{
+  "pages": [
+    "index",
+    "quickstart",
+    "self-hosted-setup",
+    "fullstack-example",
+    "host-appearance",
+    "---Surfaces---",
+    "answer/index",
+    "widget/index",
+    "foundation/aegis",
+    "report/index",
+    "---Integrations---",
+    "integrations/deepseek-harness",
+    "integrations/langchain",
+    "---Reference---",
+    "reference/api"
+  ]
+}

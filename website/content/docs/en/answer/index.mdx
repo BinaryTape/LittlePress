@@ -1,0 +1,154 @@
+---
+title: "LP-MDX Streaming UI"
+description: "Compile your model's streaming Markdown or LP-MDX reply into interactive UI incrementally, with charts, forms, follow-up buttons, and embedded Aegis mini-apps."
+---
+
+<Callout title="Zero extra model calls">
+LP-MDX compiles streaming replies written directly by your own agent model into live surfaces via `POST /v1/answers/compile`—no second LLM call is needed.
+</Callout>
+
+## How it works [#how-it-works]
+
+As your model streams Markdown or LP-MDX tags, your backend passes accumulated chunks to `AnswerStream`. The SDK sends throttled compiles (at most one in flight, every 150 ms while streaming, plus a guaranteed final compile on `finish()`), emitting one initial snapshot followed by small incremental `SurfaceUpdate` diffs.
+
+```text
+model tokens → AnswerStream (Host SDK) → POST /v1/answers/compile
+             → snapshot, SurfaceUpdate, SurfaceUpdate… → <A2uiSurface stream={stream} />
+```
+
+Supported elements include headings, paragraphs (including CJK bold/strikethrough around full-width punctuation such as `**预算：**8000元`), lists, task lists, tables, highlighted code blocks, block quotes, formulas, interactive LP-MDX tags, an optional trailing Widget, and inline `<script-block>` Aegis programs.
+
+## Compile in your backend [#host]
+
+Declare every business action the model is allowed to trigger (with a closed object `payload_schema`), pass those `actions` to both `answerSystemPrompt` / `answer_system_prompt` and `AnswerStream`, then stream model chunks through `AnswerStream`:
+
+```ts tab="TypeScript" tab-group="answer-sdk"
+import { AnswerStream, CloudAnswerCompiler, answerSystemPrompt } from "@littlepress/integrations";
+
+const actions = [
+  {
+    name: "budget.review",
+    risk: "low" as const,
+    loading_behavior: "component" as const,
+    invokes_model: false,
+    payload_schema: {
+      type: "object" as const,
+      additionalProperties: false,
+      required: ["month"],
+      properties: { month: { type: "string" as const } },
+    },
+  },
+];
+
+const compiler = new CloudAnswerCompiler({
+  baseUrl: process.env.LITTLEPRESS_API_BASE_URL!,
+  apiToken: process.env.LITTLEPRESS_API_TOKEN!,
+});
+const guide = await compiler.getAuthoringGuide();
+const systemPrompt = answerSystemPrompt(guide, {
+  instructions: "Answer concisely and use LP-MDX components when helpful.",
+  actions,
+});
+
+const stream = new AnswerStream({
+  compiler,
+  surfaceId: "answer_8f2c",
+  locale: "en-US",
+  format: "lp-mdx",
+  actions,
+});
+
+stream.onSnapshot((artifact) => sendToApp({ type: "snapshot", artifact }));
+stream.onUpdate((update) => sendToApp({ type: "update", update }));
+
+for await (const chunk of modelText) stream.append(chunk);
+await stream.finish();
+```
+
+```python tab="Python" tab-group="answer-sdk"
+from littlepress_integrations import AnswerStream, CloudAnswerCompiler, answer_system_prompt
+
+actions = [
+    {
+        "name": "budget.review",
+        "risk": "low",
+        "loading_behavior": "component",
+        "invokes_model": False,
+        "payload_schema": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["month"],
+            "properties": {"month": {"type": "string"}},
+        },
+    }
+]
+
+compiler = CloudAnswerCompiler(base_url=base_url, api_token=api_token)
+guide = await compiler.get_authoring_guide()
+system_prompt = answer_system_prompt(
+    guide,
+    instructions="Answer concisely and use LP-MDX components when helpful.",
+    actions=actions,
+)
+
+stream = AnswerStream(
+    compiler=compiler,
+    surface_id="answer_8f2c",
+    locale="en-US",
+    format="lp-mdx",
+    actions=actions,
+)
+stream.on_snapshot(lambda artifact: send_to_app("snapshot", artifact))
+stream.on_update(lambda update: send_to_app("update", update))
+
+async for chunk in model_text:
+    stream.append(chunk)
+await stream.finish()
+```
+
+Any `<button action="...">` whose name is not declared in `actions` fails validation with `undeclared_action` and degrades cleanly to plain text.
+
+## Render the stream & handle `followUp` on the client [#app]
+
+```tsx
+import { createSurfaceStream } from "@littlepress/web";
+import { A2uiSurface, type A2uiActionHandler } from "@littlepress/web/react";
+
+const stream = createSurfaceStream();
+// On each backend message:
+const res = msg.type === "snapshot" ? stream.snapshot(msg.artifact) : stream.update(msg.update);
+if (res.status === "needs_snapshot") askBackendForSnapshot(res.reason);
+
+const actionHandler: A2uiActionHandler = {
+  canHandle: (action) =>
+    action.kind === "event" && (action.name === "budget.review" || action.name === "followUp"),
+  async execute(invocation) {
+    if (invocation.action.name === "followUp") {
+      sendNextUserTurn(String(invocation.action.payload.query ?? ""));
+      return { status: "succeeded", message: "Follow-up sent." };
+    }
+    return callBackendAction({
+      invocationId: invocation.id,
+      action: invocation.action,
+    });
+  },
+};
+
+<A2uiSurface stream={stream} pack="neutral" mode="light" actionHandler={actionHandler} />;
+```
+
+## Key LP-MDX tags & Host policy [#tags]
+
+```text title="Example LP-MDX reply"
+<card padding="md">
+  <title>Q3 Cloud Spend</title>
+  <text color="muted">GPU inference rose <bold>+24%</bold> month over month.</text>
+  <button action="budget.review" payload='{"month": "2026-08"}'>Review breakdown</button>
+</card>
+
+<follow-up query="Break down GPU spend by model endpoint" />
+```
+
+- **Suggested follow-up buttons (`<follow-up>`)**: Place each suggestion on its own line at the end of the answer (up to 4 valid suggestions compile into buttons). Omitting the body uses the trimmed `query` as the button label. Clicking a suggestion dispatches event `followUp` with `{ query }` to your `actionHandler`; if `canHandle` returns `false` for `followUp`, the button takes up no space.
+- **Links & image security**: Scriptable schemes (`javascript:`, `vbscript:`, `data:text/html`, `data:image/svg+xml`) are always rendered inert. Host-handled links (`actionHandler.canHandle` returning `true` for `openUrl`) render as `<button type="button">` on Web with no `<a href>` bypass. Pass `imageLoader` to route every image through your own Host policy.
+- **Embedded `<script-block>` mini-apps**: Models can embed inline Aegis UI blocks (`2.0.0` / `2.1.0` / `2.2.0`) directly inside an LP-MDX reply. See [Aegis Sandbox Runtime](../foundation/aegis.mdx#host-policy).

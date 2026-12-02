@@ -1,0 +1,119 @@
+---
+title: "Web + Python 全栈示例"
+description: "通过源码克隆（PyPI/npm 公开包）或离线部署包运行 React + FastAPI 全栈示例，验证目录协商、SSE 流式转发与 HostBridge 操作回调。"
+---
+
+`integrations/examples/web-python-service/`（在离线部署包中位于 `examples/web-python-service/`）提供了完整的浏览器 → Python BFF → LittlePress 服务闭环，确保服务令牌绝不进入前端。
+
+## 目录结构与安全边界 [#layout]
+
+| 文件 | 职责说明 |
+| --- | --- |
+| `app.py` | FastAPI BFF：保管 `LITTLEPRESS_API_TOKEN`，校验组件目录版本，通过 `CloudGenerator` / `CloudReportClient` 转发 SSE 流，并用 `HostBridge` 校验按钮回调 |
+| `store.py` | 本地 JSON 存储（`JsonResultStore`），仅在收到 `completed` 终态并通过契约校验后原子落盘 |
+| `frontend/src/App.tsx` | React + Vite 前端：读取 `@littlepress/web` 目录常量，用 `<A2uiSurface>` 渲染产物，并把用户点击发回 BFF |
+| `langchain_fixed_material.py` | 可选单文件脚本，演示在同服务上运行 `report_node` |
+
+## 方式一：从源码克隆运行（安装 PyPI / npm 公开包） [#from-clone]
+
+先在一个终端启动本地服务（例如 [快速开始](./quickstart.mdx#local-playground) 中的本地 Playground）：
+
+```bash title="终端 1（仓库根目录）"
+uv python install "$(cat .python-version)"
+./scripts/dev.sh --no-native
+```
+
+记下终端打印的 `Playground token (Demo Apps)`，并用 `./scripts/dev.sh --list` 查看 `Cloud API` 地址；随后进入示例目录启动 BFF 与前端：
+
+```bash title="终端 2（Python BFF）"
+cd integrations/examples/web-python-service
+uv sync --frozen --no-dev
+corepack pnpm --dir frontend install --frozen-lockfile
+
+export LITTLEPRESS_API_BASE_URL="<cloud-api-url>"
+export LITTLEPRESS_API_TOKEN="<playground-or-service-token>"
+uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+```bash title="终端 3（React 前端）"
+cd integrations/examples/web-python-service
+corepack pnpm --dir frontend dev
+```
+
+默认 `LITTLEPRESS_GENERATION_ENGINE=offline`，无需付费模型调用即可走通全部流程；配置好真实模型后，将环境变量改为 `export LITTLEPRESS_GENERATION_ENGINE=live` 重启 BFF 即可。
+
+## 方式二：从离线部署包运行 [#from-bundle]
+
+在解压后的 `littlepress-server-<version>-linux-amd64` 离线包中，`frontend/pnpm-workspace.yaml` 已将 `@littlepress/web` 指向同版本 `../../../client/files/littlepress-web-<version>.tgz`。Python 端跳过公共仓库的 LittlePress 包，安装随包 wheel 并始终使用 `uv run --no-sync` 启动：
+
+```bash title="离线包 BFF 启动"
+BUNDLE_DIR=/path/to/littlepress-server-<version>-linux-amd64
+cd "$BUNDLE_DIR/examples/web-python-service"
+
+uv sync --frozen --no-dev \
+  --no-install-package littlepress-contracts --no-install-package littlepress-integrations
+uv pip install --python .venv/bin/python \
+  ../../client/files/littlepress_contracts-*.whl \
+  ../../client/files/littlepress_integrations-*.whl
+
+corepack pnpm --dir frontend install --frozen-lockfile
+
+export LITTLEPRESS_API_BASE_URL="http://127.0.0.1:8080"
+export LITTLEPRESS_API_TOKEN="$(cat /secure/path/littlepress.token)"
+export LITTLEPRESS_EXAMPLES_DIR="$BUNDLE_DIR/examples"
+export LITTLEPRESS_GENERATION_ENGINE="offline"
+
+uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+## 核心代码模式 [#code-walkthrough]
+
+```tsx tab="React 前端" tab-group="fullstack"
+import { readA2uiSurfaceState } from "@littlepress/web";
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/web/react";
+
+const surface = readA2uiSurfaceState(saved.artifact);
+
+const actionHandler: A2uiActionHandler = {
+  canHandle: (action) => action.kind === "event",
+  async execute({ id, action }) {
+    const res = await fetch(`/api/saved/${saved.id}/actions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: action.name,
+        payload: action.payload,
+        itemId: action.itemId,
+        invocationId: id,
+      }),
+    });
+    if (!res.ok) return { status: "unknown" };
+    const body: { outcome?: ActionOutcome } = await res.json();
+    return body.outcome ?? { status: "unknown" };
+  },
+};
+
+<A2uiSurface state={surface} pack="neutral" mode="light" layout="flow" actionHandler={actionHandler} />;
+```
+
+```python tab="Python BFF" tab-group="fullstack"
+from littlepress_integrations import CloudGenerator, HostBridge
+
+generator = CloudGenerator(base_url=api_base_url, api_token=api_token, engine="offline", partial_ui=True)
+bridge = HostBridge()
+
+async def escalate(event):
+    return {"accepted": True, "ticket_id": event.payload.get("ticket_id")}
+
+bridge.register("ticket.escalate", escalate)
+```
+
+## 浏览器内五项验收检查 [#verify]
+
+打开终端 3 打印的 Vite 地址，依次确认：
+
+1. **目录版本匹配**：顶部显示 `Renderer and service catalog match.`。
+2. **生成与持久化重开**：点击 **Generate Widget** 与 **Generate Report**，完成后出现在左侧 **Saved results**，刷新页面后无需重新生成即可直接打开。
+3. **规范校验不破坏旧结果**：点击 **Show formal failure**，页面展示 `422 missing_material` 提示，同时完整保留上一次已打开的成功卡片。
+4. **流式取消**：生成过程中点击 **Cancel current stream**（或关闭标签页），BFF 会立即向上游请求取消任务。
+5. **按钮操作回传**：在保存的工单卡片中点击 **Escalate**，操作经 `HostBridge` 校验后返回确认提示。

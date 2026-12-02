@@ -180,7 +180,7 @@ fi
 serve_args=(--artifact-python "$artifact_python")
 [ "$native" = 1 ] || serve_args+=(--no-native)
 if corepack pnpm --dir "$REPO_ROOT/website" install --frozen-lockfile &&
-  (cd "$REPO_ROOT/website" && node scripts/render-sdk-previews.mjs); then
+  (cd "$REPO_ROOT/website" && node scripts/stage-real-presets.mjs); then
   :
 else
   printf 'Website preparation failed; its entry will be unavailable.\n' >&2
