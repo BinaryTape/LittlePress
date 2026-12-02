@@ -32,7 +32,7 @@ from littlepress_generation import (
 )
 
 from littlepress_api.api.auth import CallerPrincipal
-from littlepress_api.platform.metrics import ANSWER_NOTE_CODES, clamp
+from littlepress_api.platform.metrics import ANSWER_DIAGNOSTIC_CODES, clamp
 from littlepress_api.api.errors import error_response, refusal
 from littlepress_api.api.input_budget import WidgetInputBudgetRoute
 from littlepress_api.runs.store import Principal
@@ -68,10 +68,10 @@ async def compile_answer(
         raise refusal(422, exc.code, str(exc), path=path) from exc
     metrics = getattr(request.app.state, "metrics", None)
     if metrics is not None and body.done:
-        # Closed sets only: the format enum and the compiler's own note codes.
+        # Closed sets only: the format enum and the diagnostic codes.
         metrics.answer_compiles.inc(clamp(body.format, ("markdown", "lp-mdx")))
         for note in artifact.get("diagnostics") or []:
-            metrics.answer_downgrades.inc(clamp(note.get("code"), ANSWER_NOTE_CODES))
+            metrics.answer_diagnostics.inc(clamp(note.get("code"), ANSWER_DIAGNOSTIC_CODES))
     # Usage is logged per call; no model is called.
     _log.info(
         "answer compiled",

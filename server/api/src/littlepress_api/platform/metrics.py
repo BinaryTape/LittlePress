@@ -15,19 +15,22 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Sequence
 from threading import Lock
-from typing import Any
+from typing import Any, get_args
+
+from littlepress_contracts.contracts import GenerationError
 
 MAX_SERIES = 256
 OTHER = "other"
 LATENCY_BUCKETS: tuple[float, ...] = (0.1, 0.25, 0.5, 1, 2.5, 5, 10, 20, 40, 80, 160, 320)
 CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
-#: `GenerationErrorCode` of the contract.
-ERROR_CODES = frozenset(
-    {"validation", "unsupported", "auth", "quota", "timeout", "provider", "cancelled", "internal"}
-)
-#: The LP-MDX compiler's note codes (`_REASONS` in generation's `answer/mdx.py`); a code added
-#: there counts as `other` here until this list follows.
-ANSWER_NOTE_CODES = frozenset(
+#: The contract's `GenerationErrorCode`, read from `GenerationError.code`, so a code added
+#: there is counted by name.
+ERROR_CODES = frozenset(get_args(GenerationError.model_fields["code"].annotation))
+#: The `code` values of `diagnostics` notes: the LP-MDX compiler's reasons and the math
+#: typesetter's. Generation exports no public list of them, so `tests/test_metrics.py` compares
+#: this set to generation's tables and fails when they drift; until it is updated a new code
+#: counts as `other`.
+ANSWER_DIAGNOSTIC_CODES = frozenset(
     {
         "unknown_tag",
         "invalid_attribute",
@@ -47,6 +50,7 @@ ANSWER_NOTE_CODES = frozenset(
         "unsupported_syntax",
         "invalid_path",
         "undeclared_path",
+        "conflicting_path",
         "unsafe_link",
         "tap_not_allowed",
         "invalid_chart_data",
@@ -57,6 +61,17 @@ ANSWER_NOTE_CODES = frozenset(
         "invalid_follow_up",
         "follow_up_limit",
         "invalid_video_data",
+        "script_invalid",
+        "script_timeout",
+        "script_unavailable",
+        "script_limit",
+        "unknown_source",
+        "unknown_entity",
+        "math_invalid",
+        "math_limit",
+        "math_unsupported",
+        "math_timeout",
+        "math_unavailable",
     }
 )
 
@@ -199,10 +214,15 @@ class Registry:
 class ServerMetrics:
     """The metrics this server derives from what it already observes."""
 
+    #: Bound on distinct model ids kept as labels over the process lifetime (rebinds add ids).
+    MAX_MODELS = 32
+
     def __init__(self, models: Iterable[str] = ()) -> None:
         self.registry = Registry()
         #: Model ids from the deployment's own settings, plus `offline`; anything else is `other`.
-        self.models: set[str] = {*models, "offline"}
+        #: `add_models` extends it when `rebind_endpoint` swaps the live models.
+        self.models: set[str] = {"offline"}
+        self.add_models(models)
         r = self.registry
         self.runs = r.counter(
             "littlepress_generation_runs_total",
@@ -210,12 +230,13 @@ class ServerMetrics:
         self.errors = r.counter(
             "littlepress_generation_errors_total",
             "Failed generation runs by error code.", ("product", "code"))
-        self.first_event = r.histogram(
-            "littlepress_generation_first_event_seconds",
-            "Seconds from run start to its first event.", ("product", "model"))
+        self.first_output = r.histogram(
+            "littlepress_generation_first_output_seconds",
+            "Seconds from run acceptance to its first progress or surface event (not `started`).",
+            ("product", "model"))
         self.duration = r.histogram(
             "littlepress_generation_duration_seconds",
-            "Seconds from run start to its terminal event.", ("product", "model", "outcome"))
+            "Seconds from run acceptance to its end.", ("product", "model", "outcome"))
         self.extra_calls_runs = r.counter(
             "littlepress_generation_runs_with_extra_model_calls_total",
             "Finished runs that sent more than one model call (a repair or a retry).",
@@ -229,12 +250,17 @@ class ServerMetrics:
         self.answer_compiles = r.counter(
             "littlepress_answer_compiles_total",
             "Completed answer compilations (`done=true`).", ("format",))
-        self.answer_downgrades = r.counter(
-            "littlepress_answer_downgrades_total",
-            "LP-MDX notes where a tag fell back to text, by compiler note code.", ("code",))
+        self.answer_diagnostics = r.counter(
+            "littlepress_answer_diagnostics_total",
+            "Entries of `diagnostics` in compiled answers, by code.", ("code",))
+
+    def add_models(self, models: Iterable[str]) -> None:
+        for model in models:
+            if len(self.models) < self.MAX_MODELS:
+                self.models.add(model)
 
     def model_label(self, model: str | None) -> str:
         return clamp(model, self.models)
 
 
-__all__ = ["Counter", "Histogram", "Registry", "ServerMetrics", "clamp", "ERROR_CODES", "ANSWER_NOTE_CODES"]
+__all__ = ["Counter", "Histogram", "Registry", "ServerMetrics", "clamp", "ERROR_CODES", "ANSWER_DIAGNOSTIC_CODES"]

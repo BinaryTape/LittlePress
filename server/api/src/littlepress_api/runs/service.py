@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime
 from collections.abc import AsyncIterator, Awaitable, Coroutine
 from functools import partial
 import logging
-import time
 from typing import Any, Callable, Literal, Protocol, TypeVar, cast, runtime_checkable
 from uuid import uuid4
 
@@ -345,6 +345,8 @@ class GenerationService:
         self.generator = widget_generators.get(widget) if widget is not None else None
         self.report_generator = report_generators.get(report) if report is not None else None
         self.live_model_ids = dict(live_model_ids)
+        if self.metrics is not None:
+            self.metrics.add_models((*widget_generators, *report_generators))
 
     def _live_generator(
         self, record: GenerationRecord
@@ -484,19 +486,33 @@ class GenerationService:
         assert self.metrics is not None
         return "offline" if record.engine == "offline" else self.metrics.model_label(record.selected_model_id)
 
-    def _observe_first_event(self, record: GenerationRecord, seconds: float) -> None:
-        assert self.metrics is not None
-        self.metrics.first_event.observe(record.product, self._model_label(record), value=seconds)
+    @staticmethod
+    def _seconds_since_accepted(record: GenerationRecord) -> float:
+        return max(0.0, (datetime.now(UTC) - record.created_at).total_seconds())
 
-    def _observe_terminal(self, record: GenerationRecord, event: Any, seconds: float) -> None:
+    def _observe_first_output(self, record: GenerationRecord) -> None:
+        """Acceptance to the first event that carries output (`progress`, `surface`, ...).
+
+        `started` is yielded before any model work, so it says nothing about latency; a run that
+        ends in `failed` or `cancelled` without output is not observed.
+        """
+        assert self.metrics is not None
+        self.metrics.first_output.observe(
+            record.product, self._model_label(record), value=self._seconds_since_accepted(record)
+        )
+
+    def _observe_run(self, record: GenerationRecord, outcome: str, code: str | None) -> None:
         """Count a finished run from values the server already holds; never from content."""
         metrics = self.metrics
         assert metrics is not None
-        product, model, outcome = record.product, self._model_label(record), event.event
-        metrics.runs.inc(product, model, outcome)
-        metrics.duration.observe(product, model, outcome, value=seconds)
-        if outcome == "failed" and event.error is not None:
-            metrics.errors.inc(product, clamp(event.error.code, ERROR_CODES))
+        product, model = record.product, self._model_label(record)
+        metrics.runs.inc(product, model, clamp(outcome, ("completed", "failed", "cancelled")))
+        metrics.duration.observe(
+            product, model, clamp(outcome, ("completed", "failed", "cancelled")),
+            value=self._seconds_since_accepted(record),
+        )
+        if outcome == "failed" and code is not None:
+            metrics.errors.inc(product, clamp(code, ERROR_CODES))
         usage = record.usage
         calls = usage.model_calls or 0
         if calls > 1:
@@ -522,6 +538,9 @@ class GenerationService:
         diagnostic_store = self.diagnostic_store
         collector: DiagnosticCollector | None = None
         capture_supported = False
+        #: Whether this run is already in the metrics; a run is counted exactly once, either from
+        #: its terminal event or where `finalize_unfinished` closes it.
+        counted = False
         try:
             if diagnostic_store is not None:
                 collector = diagnostic_store.prepare(
@@ -537,12 +556,16 @@ class GenerationService:
                     collector = admitted
             events, capture_supported = self._events(record, collector)
             terminal_seen = False
-            started = time.monotonic()
             first_seen = False
             async for event in events:
-                if self.metrics is not None and not first_seen and not terminal_seen:
+                if (
+                    self.metrics is not None
+                    and not first_seen
+                    and not terminal_seen
+                    and event.event not in {"started", "failed", "cancelled"}
+                ):
                     first_seen = True
-                    self._observe_first_event(record, time.monotonic() - started)
+                    self._observe_first_output(record)
                 if terminal_seen:
                     # A terminal event finishes the formal run. Keep driving the owned
                     # iterator to completion so its normal post-yield cleanup can run,
@@ -551,7 +574,9 @@ class GenerationService:
                 await self.store.append_event(run_id, event)
                 terminal_seen = event.event in {"completed", "failed", "cancelled"}
                 if terminal_seen and self.metrics is not None:
-                    self._observe_terminal(record, event, time.monotonic() - started)
+                    counted = True
+                    error = getattr(event, "error", None)
+                    self._observe_run(record, event.event, error.code if error is not None else None)
                 if diagnostic_store is not None:
                     if terminal_seen:
                         sealed = diagnostic_store.seal(
@@ -575,6 +600,8 @@ class GenerationService:
                 if self.diagnostic_store is not None
                 else None
             )
+            if self.metrics is not None and not counted:
+                self._observe_run(record, "cancelled", "cancelled")
             await self.store.finalize_unfinished(
                 run_id,
                 event="cancelled",
@@ -596,6 +623,8 @@ class GenerationService:
                 if self.diagnostic_store is not None
                 else None
             )
+            if self.metrics is not None and not counted:
+                self._observe_run(record, "failed", "internal")
             await self.store.finalize_unfinished(
                 run_id,
                 event="failed",
@@ -605,6 +634,8 @@ class GenerationService:
             if self.diagnostic_store is not None:
                 await self.diagnostic_store.persist_sealed(sealed)
             return
+        if self.metrics is not None and not counted:
+            self._observe_run(record, "failed", "internal")
         await self.store.finalize_unfinished(
             run_id,
             event="failed",

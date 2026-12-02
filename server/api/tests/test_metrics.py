@@ -2,15 +2,26 @@
 
 from __future__ import annotations
 
+import asyncio
 import threading
+from collections.abc import AsyncIterator
+from typing import Any
 
 from fastapi.testclient import TestClient
 
 from littlepress_api.core.config import Settings
 from littlepress_api.main import create_app
-from littlepress_api.platform.metrics import MAX_SERIES, OTHER, Registry, clamp
+from littlepress_api.platform.metrics import (
+    ANSWER_DIAGNOSTIC_CODES, ERROR_CODES, MAX_SERIES, OTHER, Registry, ServerMetrics, clamp,
+)
+from littlepress_api.runs.service import GenerationService
+from littlepress_api.runs.store import GenerationStore, Principal
 
-from test_widget_generations import FakeGenerator, _request
+from littlepress_generation.answer.mdx import _REASONS
+from littlepress_generation.answer.typeset import MATH_REASONS
+from littlepress_contracts.contracts import GenerateRequest, GenerationEvent
+
+from test_widget_generations import CATALOG_ID, FakeGenerator, _request
 
 TOKEN = "lp_test_metrics_token_00001"
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
@@ -104,8 +115,122 @@ def test_a_run_and_a_compile_produce_series_and_no_user_text() -> None:
         assert client.post("/v1/answers/compile", json=answer, headers=AUTH).status_code == 200
         text = client.get("/metrics", headers=AUTH).text
     assert 'littlepress_generation_runs_total{product="widget",model="other",outcome="completed"} 1' in text
-    assert 'littlepress_generation_first_event_seconds_count{product="widget",model="other"} 1' in text
+    assert 'littlepress_generation_first_output_seconds_count{product="widget",model="other"} 1' in text
     assert 'littlepress_generation_duration_seconds_count{product="widget",model="other",outcome="completed"} 1' in text
     assert 'littlepress_answer_compiles_total{format="lp-mdx"} 1' in text
-    assert 'littlepress_answer_downgrades_total{code="unknown_tag"} 1' in text
+    assert 'littlepress_answer_diagnostics_total{code="unknown_tag"} 1' in text
     assert SECRET_TEXT not in text and "bogus-tag" not in text and "m-1" not in text
+
+
+def _started(request: GenerateRequest, run_id: str, sequence: int = 0, event: Any = "started") -> GenerationEvent:
+    return GenerationEvent(
+        contract_version="1.0", event=event, request_id=request.request_id, run_id=run_id,
+        sequence=sequence, stage="accepted",
+    )
+
+
+class _Scripted(FakeGenerator):
+    """Yields `started`, then follows `mode`: `progress`, `raise`, `cancel` or `silent`."""
+
+    def __init__(self, mode: str) -> None:
+        self.mode = mode
+
+    async def generate(self, request: Any, *, run_id: str | None = None, **_: Any) -> AsyncIterator[Any]:
+        assert run_id is not None
+        yield _started(request, run_id)
+        if self.mode == "progress":
+            yield _started(request, run_id, 1, "progress")
+            async for event in FakeGenerator.generate(self, request, run_id=run_id):
+                if event.event == "completed":
+                    event = event.model_copy(update={"sequence": 2})
+                    yield event
+        elif self.mode == "raise":
+            raise RuntimeError(SECRET_TEXT)
+        elif self.mode == "cancel":
+            raise asyncio.CancelledError
+
+
+def _run_once(mode: str, models: tuple[str, ...] = ("model-a",)) -> tuple[ServerMetrics, str]:
+    metrics = ServerMetrics(models)
+    generator = _Scripted(mode)
+    service = GenerationService(
+        GenerationStore(), generator,
+        live_model_ids={"widget": "model-a"}, widget_generators={"model-a": generator}, metrics=metrics,
+    )
+    principal = Principal("tenant.alpha", "project.demo", "test", frozenset({CATALOG_ID}))
+
+    async def scenario() -> None:
+        record, _ = await service.submit(GenerateRequest.model_validate(_request()), principal, f"k-{mode}")
+        try:
+            await service.run(record.run_id)
+        except asyncio.CancelledError:
+            pass
+
+    asyncio.run(scenario())
+    return metrics, metrics.registry.render()
+
+
+def test_a_completed_run_carries_the_configured_model_and_first_output_latency() -> None:
+    _, text = _run_once("progress")
+    assert 'littlepress_generation_runs_total{product="widget",model="model-a",outcome="completed"} 1' in text
+    assert 'littlepress_generation_first_output_seconds_count{product="widget",model="model-a"} 1' in text
+    assert "first_event" not in text
+
+
+def test_a_run_with_only_started_has_no_first_output() -> None:
+    _, text = _run_once("silent")
+    assert "littlepress_generation_first_output_seconds_count" not in text
+
+
+def test_a_failed_terminal_event_is_counted_once_with_its_code() -> None:
+    metrics = ServerMetrics(("model-a",))
+    service = GenerationService(GenerationStore(), FakeGenerator(), metrics=metrics)
+    record = type("R", (), {})()
+    record.product, record.engine, record.selected_model_id = "widget", "live", "model-a"
+
+    from datetime import UTC, datetime
+
+    record.created_at = datetime.now(UTC)
+    record.usage = type("U", (), {"model_calls": 3, "input_tokens": 10, "output_tokens": 5})()
+    service._observe_run(record, "failed", "quota")
+    text = metrics.registry.render()
+    assert 'runs_total{product="widget",model="model-a",outcome="failed"} 1' in text
+    assert 'errors_total{product="widget",code="quota"} 1' in text
+    assert 'extra_model_calls_total{product="widget",model="model-a"} 2' in text
+
+
+def test_a_run_that_raises_is_counted_as_failed_internal_once() -> None:
+    _, text = _run_once("raise")
+    assert 'runs_total{product="widget",model="model-a",outcome="failed"} 1' in text
+    assert 'errors_total{product="widget",code="internal"} 1' in text
+    assert SECRET_TEXT not in text
+
+
+def test_a_cancelled_run_is_counted_as_cancelled_once() -> None:
+    _, text = _run_once("cancel")
+    assert 'runs_total{product="widget",model="model-a",outcome="cancelled"} 1' in text
+    assert "errors_total{" not in text
+
+
+def test_a_run_without_a_terminal_event_is_counted_as_failed_internal() -> None:
+    _, text = _run_once("silent")
+    assert 'runs_total{product="widget",model="model-a",outcome="failed"} 1' in text
+    assert 'errors_total{product="widget",code="internal"} 1' in text
+
+
+def test_a_model_bound_after_startup_is_labelled_by_name() -> None:
+    metrics = ServerMetrics(("model-a",))
+    service = GenerationService(GenerationStore(), FakeGenerator(), metrics=metrics)
+    service.use_live_generators(
+        {"model-b": FakeGenerator()}, {}, live_model_ids={"widget": "model-b", "report": None}
+    )
+    assert metrics.model_label("model-b") == "model-b"
+    assert metrics.model_label("model-zzz") == OTHER
+
+
+def test_diagnostic_and_error_code_sets_follow_generation_and_the_contract() -> None:
+    # `ANSWER_DIAGNOSTIC_CODES` is hard-coded because generation exports no public list; this
+    # fails when generation's compiler or typesetter tables and the set drift apart.
+    assert ANSWER_DIAGNOSTIC_CODES == frozenset({*_REASONS, *MATH_REASONS})
+    assert {"conflicting_path", "script_timeout", "math_invalid"} <= ANSWER_DIAGNOSTIC_CODES
+    assert "internal" in ERROR_CODES and "cancelled" in ERROR_CODES
