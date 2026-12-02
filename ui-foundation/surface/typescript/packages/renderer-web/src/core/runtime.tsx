@@ -34,6 +34,14 @@ export {
   type SurfaceImageLoader,
 } from "./context.ts";
 export {
+  HostComponentNameError,
+  hostComponentNamePattern,
+  hostComponentRegistry,
+  type HostComponentRenderer,
+  type HostComponentRenderers,
+  type HostComponentRenderProps,
+} from "./hostComponents.ts";
+export {
   measurePrintPage,
   observePrintSlot,
   validateSlotAllocation,
