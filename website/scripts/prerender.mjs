@@ -1,6 +1,7 @@
 // Writes the static site after `vite build` (browser bundle in dist/) and `vite build --ssr`
 // (site/server.tsx in dist-server/): each home and docs page in every language as
-// dist/<path>/index.html, plus /index.html -> /en, /docs/index.html -> /en/docs, robots.txt, and sitemap.xml.
+// dist/<path>/index.html, plus _redirects (/ -> /en/, /docs -> /en/docs/), robots.txt, and
+// sitemap.xml.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const dist = new URL("../dist/", import.meta.url);
@@ -14,15 +15,24 @@ for (const route of routes) {
   writeFileSync(new URL("index.html", folder), renderDocument(template, route));
 }
 
+// / and /docs have no page of their own: the host answers them with an HTTP redirect from _redirects,
+// so visitors never see an intermediate page. Do not write dist/index.html or dist/docs/index.html here:
+// a static file at the same path can be served instead of the redirect.
 writeFileSync(
-  new URL("index.html", dist),
-  '<!doctype html>\n<meta charset="utf-8" />\n<meta http-equiv="refresh" content="0; url=/en" />\n<title>LittlePress</title>\n<a href="/en">LittlePress</a>\n',
+  new URL("_redirects", dist),
+  [
+    "/ /en/ 302",
+    "/docs /en/docs/ 302",
+    "/docs/ /en/docs/ 302",
+    // The old site's demo-request pages; keep shared links working.
+    "/en/demo /en/ 301",
+    "/en/demo/ /en/ 301",
+    "/zh-Hans/demo /zh-Hans/ 301",
+    "/zh-Hans/demo/ /zh-Hans/ 301",
+    "",
+  ].join("\n"),
 );
-mkdirSync(new URL("./docs/", dist), { recursive: true });
-writeFileSync(
-  new URL("./docs/index.html", dist),
-  '<!doctype html>\n<meta charset="utf-8" />\n<meta http-equiv="refresh" content="0; url=/en/docs" />\n<title>LittlePress Docs</title>\n<a href="/en/docs">LittlePress Docs</a>\n',
-);
+rmSync(new URL("index.html", dist));
 
 writeFileSync(new URL("robots.txt", dist), robotsTxt());
 writeFileSync(new URL("sitemap.xml", dist), sitemapXml());
