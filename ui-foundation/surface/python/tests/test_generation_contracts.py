@@ -589,3 +589,69 @@ def test_answer_compile_request_sources_and_entities_shared_fixture() -> None:
         for i in range(65)
     ]
     assert validate_contract("AnswerCompileRequest", {**base, "entities": too_many_entities})
+
+
+def _host_component_request() -> dict[str, Any]:
+    request: dict[str, Any] = _load(FIXTURE_ROOT / "valid/generate-request-host-component.json")
+    return request
+
+
+def test_render_target_without_host_components_serializes_as_before() -> None:
+    request = GenerateRequest.model_validate(
+        _load(FIXTURE_ROOT / "valid/generate-request-prepared-data.json")
+    )
+
+    assert "host_components" not in request.model_dump(mode="json")["render_target"]
+
+
+def test_host_component_declaration_round_trips() -> None:
+    request = GenerateRequest.model_validate(_host_component_request())
+    declared = request.render_target.host_components
+
+    assert declared is not None
+    assert [component.name for component in declared] == ["host:acme.sku-group-buy"]
+    assert request.model_dump(mode="json")["render_target"]["host_components"][0]["actions"] == [
+        "group_buy.join"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda r: r["render_target"].update(capabilities=[]), "host-components-v1"),
+        (lambda r: r["render_target"]["host_components"][0].update(name="lp.text"), "pattern"),
+        (
+            lambda r: r["render_target"]["host_components"].append(
+                r["render_target"]["host_components"][0]
+            ),
+            "names must be unique",
+        ),
+        (lambda r: r["actions"].update(allowed=[]), "actions must be allowed"),
+        (
+            lambda r: r["render_target"]["host_components"][0]["props_schema"].pop(
+                "additionalProperties"
+            ),
+            "additionalProperties",
+        ),
+        (
+            lambda r: r["render_target"]["host_components"][0]["props_schema"]["properties"][
+                "title"
+            ].update(pattern="^(a+)+$"),
+            "unsupported keywords: pattern",
+        ),
+        (
+            lambda r: r["render_target"]["host_components"][0]["props_schema"]["properties"][
+                "title"
+            ].update({"$ref": "#"}),
+            "unsupported keywords",
+        ),
+        (lambda r: r["render_target"]["host_components"][0].update(fallback_text=""), "fallback_text"),
+        (lambda r: r["render_target"]["host_components"][0].update(guidance="x" * 1201), "guidance"),
+    ],
+)
+def test_host_component_declarations_are_bounded_and_closed(change: Any, message: str) -> None:
+    request = _host_component_request()
+    change(request)
+
+    with pytest.raises(ValidationError, match=message):
+        GenerateRequest.model_validate(request)
