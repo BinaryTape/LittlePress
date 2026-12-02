@@ -25,16 +25,16 @@
     "worker_script": {
       "asset_key": "worker.js",
       "media_type": "text/javascript",
-      "size_bytes": 1156986,
-      "sha256": "58de55b4142a68e5c671986374985dedbd09319aa83f3a8f82607da365a4ea6f"
+      "size_bytes": 1157117,
+      "sha256": "5c0142af32fb6f69a6a5e31e028a5430b63afba62d0841f957a4892d7757714e"
     }
   },
   "modules": [
     {
       "asset_key": "scene3d.js",
       "media_type": "text/javascript",
-      "size_bytes": 653877,
-      "sha256": "e40a039d973eec5a7d46eafad33efd8ce54b583d34bac367ee57e12199be0ff8"
+      "size_bytes": 653868,
+      "sha256": "b26cefd42be35d2431494f0e81720e8b2434cf680b8e656cc5ad93f84d7f1e5d"
     }
   ],
   "image_limits": {

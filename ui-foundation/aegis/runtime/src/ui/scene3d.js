@@ -173,7 +173,7 @@ function build(element, ctx) {
     for (let i = 0; i < total; i++) {
       const o = i * 9;
       pos.set(vals[o], vals[o + 1], vals[o + 2]);
-      scl.set(vals[o + 3] || 1, vals[o + 4] || 1, vals[o + 5] || 1);
+      scl.set(vals[o + 3], vals[o + 4], vals[o + 5]);
       mat4.compose(pos, quat, scl);
       inst.setMatrixAt(i, mat4);
       col.setRGB(clamp(vals[o + 6], 0, 4), clamp(vals[o + 7], 0, 4), clamp(vals[o + 8], 0, 4));
