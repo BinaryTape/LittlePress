@@ -6,7 +6,27 @@ use littlepress_answer_core::{
     compile_mvp as core_compile_mvp, compiler, download, engine_info as core_engine_info, guide,
     host_values, markdown, mdx, registry, resolve_pointer as core_resolve_pointer, streaming, svg,
 };
+use std::cell::RefCell;
+
 use wasm_bindgen::prelude::*;
+
+thread_local! {
+    static LAST_PANIC: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// Record the panic message so the JS side can surface it: on `wasm32-unknown-unknown` a panic
+/// traps as an opaque `RuntimeError: unreachable` and cannot be caught in Rust.
+#[wasm_bindgen(start)]
+pub fn init_panic_hook() {
+    std::panic::set_hook(Box::new(|info| {
+        LAST_PANIC.with(|slot| *slot.borrow_mut() = Some(info.to_string()));
+    }));
+}
+
+#[wasm_bindgen(js_name = "takeLastPanic")]
+pub fn take_last_panic() -> Option<String> {
+    LAST_PANIC.with(|slot| slot.borrow_mut().take())
+}
 
 #[derive(Default)]
 struct JsHostCallbacks {
@@ -14,6 +34,32 @@ struct JsHostCallbacks {
     highlight_callback: Option<Function>,
     script_check_callback: Option<Function>,
     validate_payload_callback: Option<Function>,
+    /// First JS exception thrown by a callback; re-thrown once the core call returns.
+    error: RefCell<Option<JsValue>>,
+}
+
+impl JsHostCallbacks {
+    fn record(&self, err: JsValue) {
+        let mut slot = self.error.borrow_mut();
+        if slot.is_none() {
+            *slot = Some(err);
+        }
+    }
+
+    fn take_error(&self) -> Option<JsValue> {
+        self.error.borrow_mut().take()
+    }
+}
+
+fn guarded<T>(
+    callbacks: &JsHostCallbacks,
+    f: impl FnOnce() -> Result<T, JsValue>,
+) -> Result<T, JsValue> {
+    let result = f();
+    if let Some(err) = callbacks.take_error() {
+        return Err(err);
+    }
+    result
 }
 
 impl HostCallbacks for JsHostCallbacks {
@@ -25,6 +71,7 @@ impl HostCallbacks for JsHostCallbacks {
                 &JsValue::from_str(tex),
                 &JsValue::from_bool(display),
             )
+            .map_err(|err| self.record(err))
             .ok()?;
         let json_str = value.as_string()?;
         serde_json::from_str(&json_str).ok()
@@ -38,6 +85,7 @@ impl HostCallbacks for JsHostCallbacks {
                 &JsValue::from_str(code),
                 &JsValue::from_str(language),
             )
+            .map_err(|err| self.record(err))
             .ok()?;
         let json_str = value.as_string()?;
         serde_json::from_str(&json_str).ok()
@@ -45,7 +93,10 @@ impl HostCallbacks for JsHostCallbacks {
 
     fn check_script(&self, program: &str) -> Option<mdx::state::ScriptCheckOutput> {
         let cb = self.script_check_callback.as_ref()?;
-        let value = cb.call1(&JsValue::NULL, &JsValue::from_str(program)).ok()?;
+        let value = cb
+            .call1(&JsValue::NULL, &JsValue::from_str(program))
+            .map_err(|err| self.record(err))
+            .ok()?;
         let json_str = value.as_string()?;
         serde_json::from_str(&json_str).ok()
     }
@@ -66,7 +117,10 @@ impl HostCallbacks for JsHostCallbacks {
                 &JsValue::from_str(&schema_json),
                 &JsValue::from_str(&payload_json),
             )
-            .map_err(|_| "payload".to_string())?;
+            .map_err(|err| {
+                self.record(err);
+                "payload".to_string()
+            })?;
         if value.is_null() || value.is_undefined() {
             return Ok(());
         }
@@ -215,9 +269,11 @@ pub fn compile_partial_markdown(
         highlight_callback,
         ..Default::default()
     };
-    let compiled = streaming::compile_partial_markdown(text, final_frame, &callbacks);
-    serde_json::to_string(&compiled)
-        .map_err(|err| JsValue::from_str(&format!("failed to serialize compiled answer: {err}")))
+    guarded(&callbacks, || {
+        let compiled = streaming::compile_partial_markdown(text, final_frame, &callbacks);
+        serde_json::to_string(&compiled)
+            .map_err(|err| JsValue::from_str(&format!("failed to serialize compiled answer: {err}")))
+    })
 }
 
 #[wasm_bindgen(js_name = "compileMarkdownAnswer")]
@@ -239,17 +295,19 @@ pub fn compile_markdown_answer(
         highlight_callback,
         ..Default::default()
     };
-    let bundle = compiler::compile_markdown_answer(
-        markdown,
-        surface_id,
-        catalog_id,
-        done,
-        widget_messages.as_deref(),
-        &callbacks,
-    )
-    .map_err(core_error_to_js)?;
-    serde_json::to_string(&bundle)
-        .map_err(|err| JsValue::from_str(&format!("failed to serialize bundle: {err}")))
+    guarded(&callbacks, || {
+        let bundle = compiler::compile_markdown_answer(
+            markdown,
+            surface_id,
+            catalog_id,
+            done,
+            widget_messages.as_deref(),
+            &callbacks,
+        )
+        .map_err(core_error_to_js)?;
+        serde_json::to_string(&bundle)
+            .map_err(|err| JsValue::from_str(&format!("failed to serialize bundle: {err}")))
+    })
 }
 
 fn compiled_to_json(compiled: &littlepress_answer_core::markdown::Compiled) -> serde_json::Value {
@@ -285,10 +343,13 @@ pub fn compile_lpmdx(
         highlight_callback,
         script_check_callback,
         validate_payload_callback,
+        error: RefCell::new(None),
     };
-    let compiled = mdx::compile_lpmdx(text, &opts, &|s| s.to_string(), &callbacks);
-    serde_json::to_string(&compiled_to_json(&compiled))
-        .map_err(|err| JsValue::from_str(&format!("failed to serialize compiled answer: {err}")))
+    guarded(&callbacks, || {
+        let compiled = mdx::compile_lpmdx(text, &opts, &|s| s.to_string(), &callbacks);
+        serde_json::to_string(&compiled_to_json(&compiled))
+            .map_err(|err| JsValue::from_str(&format!("failed to serialize compiled answer: {err}")))
+    })
 }
 
 #[wasm_bindgen(js_name = "compilePartial")]
@@ -312,10 +373,13 @@ pub fn compile_partial(
         highlight_callback,
         script_check_callback,
         validate_payload_callback,
+        error: RefCell::new(None),
     };
-    let compiled = streaming::compile_partial(text, format, &opts, &callbacks);
-    serde_json::to_string(&compiled_to_json(&compiled))
-        .map_err(|err| JsValue::from_str(&format!("failed to serialize compiled answer: {err}")))
+    guarded(&callbacks, || {
+        let compiled = streaming::compile_partial(text, format, &opts, &callbacks);
+        serde_json::to_string(&compiled_to_json(&compiled))
+            .map_err(|err| JsValue::from_str(&format!("failed to serialize compiled answer: {err}")))
+    })
 }
 
 #[wasm_bindgen(js_name = "compileAnswer")]
@@ -333,10 +397,13 @@ pub fn compile_answer(
         highlight_callback,
         script_check_callback,
         validate_payload_callback,
+        error: RefCell::new(None),
     };
-    let response = compiler::compile_answer_request(&request, &callbacks).map_err(core_error_to_js)?;
-    serde_json::to_string(&response)
-        .map_err(|err| JsValue::from_str(&format!("failed to serialize answer bundle: {err}")))
+    guarded(&callbacks, || {
+        let response = compiler::compile_answer_request(&request, &callbacks).map_err(core_error_to_js)?;
+        serde_json::to_string(&response)
+            .map_err(|err| JsValue::from_str(&format!("failed to serialize answer bundle: {err}")))
+    })
 }
 
 #[wasm_bindgen(js_name = "AnswerStream")]
@@ -382,10 +449,13 @@ impl WasmAnswerStream {
             highlight_callback,
             script_check_callback,
             validate_payload_callback,
+            error: RefCell::new(None),
         };
-        let messages = self.inner.feed(delta, now_seconds, &callbacks);
-        serde_json::to_string(&messages)
-            .map_err(|err| JsValue::from_str(&format!("failed to serialize messages: {err}")))
+        guarded(&callbacks, || {
+            let messages = self.inner.feed(delta, now_seconds, &callbacks);
+            serde_json::to_string(&messages)
+                .map_err(|err| JsValue::from_str(&format!("failed to serialize messages: {err}")))
+        })
     }
 
     pub fn finish(
@@ -400,10 +470,13 @@ impl WasmAnswerStream {
             highlight_callback,
             script_check_callback,
             validate_payload_callback,
+            error: RefCell::new(None),
         };
-        let messages = self.inner.finish(&callbacks);
-        serde_json::to_string(&messages)
-            .map_err(|err| JsValue::from_str(&format!("failed to serialize messages: {err}")))
+        guarded(&callbacks, || {
+            let messages = self.inner.finish(&callbacks);
+            serde_json::to_string(&messages)
+                .map_err(|err| JsValue::from_str(&format!("failed to serialize messages: {err}")))
+        })
     }
 
     #[wasm_bindgen(js_name = "scriptsBase64")]
@@ -590,7 +663,9 @@ pub fn compile_mvp(
         typeset_callback,
         ..Default::default()
     };
-    let compiled = core_compile_mvp(&request, &callbacks).map_err(core_error_to_js)?;
-    serde_json::to_string(&compiled)
-        .map_err(|err| JsValue::from_str(&format!("failed to serialize compile result: {err}")))
+    guarded(&callbacks, || {
+        let compiled = core_compile_mvp(&request, &callbacks).map_err(core_error_to_js)?;
+        serde_json::to_string(&compiled)
+            .map_err(|err| JsValue::from_str(&format!("failed to serialize compile result: {err}")))
+    })
 }

@@ -1910,7 +1910,7 @@ fn validate_map_places(places: &Value) -> Result<(bool, Option<Vec<Value>>), Deg
                 let mut updated = obj.clone();
                 match norm_url {
                     None => {
-                        updated.remove("url");
+                        updated.shift_remove("url");
                     }
                     Some(u) => {
                         updated.insert("url".to_string(), Value::String(u));
@@ -1992,7 +1992,7 @@ fn validate_file_list(
                 let mut updated = obj.clone();
                 match norm_url {
                     None => {
-                        updated.remove("url");
+                        updated.shift_remove("url");
                     }
                     Some(u) => {
                         updated.insert("url".to_string(), Value::String(u));

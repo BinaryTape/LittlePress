@@ -185,10 +185,15 @@ fn has_disallowed_declaration(cleaned: &str) -> bool {
             }
             if bytes[i + 1] == b'?' {
                 // Allowed only for `<?xml` followed by whitespace (case-insensitive).
-                let tail = &cleaned[i + 2..];
+                // Compare bytes: slicing `cleaned` by byte offsets would panic when the
+                // target starts with a multi-byte character (e.g. `<?éé ?>`).
+                let tail = &bytes[i + 2..];
                 let is_xml_decl = tail.len() >= 4
-                    && tail[..3].eq_ignore_ascii_case("xml")
-                    && tail[3..].chars().next().is_some_and(char::is_whitespace);
+                    && tail[..3].eq_ignore_ascii_case(b"xml")
+                    && cleaned
+                        .get(i + 5..)
+                        .and_then(|rest| rest.chars().next())
+                        .is_some_and(char::is_whitespace);
                 if !is_xml_decl {
                     return true;
                 }
@@ -232,14 +237,13 @@ fn local_name<'a>(node: Node<'a, '_>) -> Option<&'a str> {
 }
 
 fn collect_ids<'a, 'input>(node: Node<'a, 'input>, ids: &mut HashMap<String, Node<'a, 'input>>) {
-    if node.is_element() {
-        if let Some(id) = node.attribute("id")
+    // Iterative: roxmltree has no nesting limit, so recursing here could overflow the stack
+    // before `convert_node` ever reaches its `MAX_DEPTH` check.
+    for desc in node.descendants().filter(|n| n.is_element()) {
+        if let Some(id) = desc.attribute("id")
             && !id.is_empty()
         {
-            ids.insert(id.to_string(), node);
-        }
-        for child in node.children() {
-            collect_ids(child, ids);
+            ids.insert(id.to_string(), desc);
         }
     }
 }
@@ -255,17 +259,8 @@ fn fallback_of(root: Node<'_, '_>) -> String {
 }
 
 fn find_first_title<'a, 'input>(node: Node<'a, 'input>) -> Option<Node<'a, 'input>> {
-    if local_name(node) == Some("title") {
-        return Some(node);
-    }
-    for child in node.children() {
-        if child.is_element()
-            && let Some(found) = find_first_title(child)
-        {
-            return Some(found);
-        }
-    }
-    None
+    // Document-order walk without recursion (see `collect_ids`).
+    node.descendants().find(|n| local_name(*n) == Some("title"))
 }
 
 fn collect_itertext(node: Node<'_, '_>) -> String {
@@ -292,6 +287,7 @@ fn collapse_and_cap(words: &str) -> String {
 
 fn href_of<'a>(node: Node<'a, '_>) -> Option<&'a str> {
     node.attribute("href")
+        .filter(|href| !href.is_empty())
         .or_else(|| node.attribute((XLINK_NS, "href")))
 }
 
@@ -305,10 +301,16 @@ fn attributes_of(node: Node<'_, '_>, skip_id: bool) -> Map<String, Value> {
         if skip_id && name == "id" {
             continue;
         }
-        if name.len() >= 2 && name[..2].eq_ignore_ascii_case("on") {
+        // Byte-wise prefix check: `name[..2]` panics on attribute names that start with a
+        // multi-byte character, which XML permits.
+        if name
+            .as_bytes()
+            .get(..2)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"on"))
+        {
             continue;
         }
-        if name == "class" || name == "href" {
+        if name == "class" || name.eq_ignore_ascii_case("href") {
             continue;
         }
         if name == "style" {
@@ -326,7 +328,10 @@ fn parse_style(value: &str) -> Map<String, Value> {
         if let Some((name, setting)) = part.split_once(':') {
             let trimmed_name = name.trim();
             let trimmed_setting = setting.trim();
-            if !trimmed_name.is_empty() && !trimmed_setting.is_empty() {
+            if !trimmed_name.is_empty()
+                && !trimmed_setting.is_empty()
+                && !is_unsafe_style_value(trimmed_setting)
+            {
                 declarations.insert(
                     trimmed_name.to_ascii_lowercase(),
                     Value::String(trimmed_setting.to_string()),
@@ -335,6 +340,47 @@ fn parse_style(value: &str) -> Map<String, Value> {
         }
     }
     declarations
+}
+
+/// Elements that can execute script, load external resources, or embed HTML. Model output must
+/// never ship these (see AGENTS.md: no arbitrary scripts in surfaces).
+fn is_forbidden_element(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "script"
+            | "style"
+            | "foreignobject"
+            | "iframe"
+            | "embed"
+            | "object"
+            | "handler"
+            | "link"
+            | "meta"
+            | "base"
+            | "audio"
+            | "video"
+    )
+}
+
+/// A `style` declaration value that could fetch or execute: `url(...)` to anything but a
+/// local `#fragment`, `expression(...)`, or a `javascript:` scheme.
+fn is_unsafe_style_value(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    if lower.contains("expression(") || lower.contains("javascript:") {
+        return true;
+    }
+    let mut rest = lower.as_str();
+    while let Some(at) = rest.find("url(") {
+        let target = rest[at + 4..]
+            .trim_start()
+            .trim_start_matches(['"', '\''])
+            .trim_start();
+        if !target.starts_with('#') {
+            return true;
+        }
+        rest = &rest[at + 4..];
+    }
+    false
 }
 
 fn is_text_tag(name: &str) -> bool {
@@ -361,6 +407,9 @@ fn convert_node(
     };
     if matches!(name, "symbol" | "desc" | "metadata") {
         return Ok(None);
+    }
+    if is_forbidden_element(name) {
+        return Err(SvgError::new("script_invalid", name));
     }
     if name == "use" {
         return expand_use(node, ids, budget, depth, uses);

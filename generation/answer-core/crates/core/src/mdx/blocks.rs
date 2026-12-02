@@ -1223,7 +1223,7 @@ impl<'a> MdxBuilder<'a> {
                     .get_mut(&item_id)
                     .and_then(Value::as_object_mut)
                 {
-                    obj.remove("visible");
+                    obj.shift_remove("visible");
                 }
                 self.note(reason.code, item.tag.start, item.name(), reason.attr);
                 children = self.fallback(item, Some(&item_id));

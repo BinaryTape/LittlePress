@@ -81,7 +81,16 @@ External runtimes remain behind explicit callback hooks so `littlepress-answer-c
 ### Data Crossing Strategy (PyO3 & WASM)
 
 - **JSON boundary**: Structured request/response payloads cross FFI as UTF-8 JSON strings with `serde_json`'s `preserve_order` and `arbitrary_precision` features enabled to preserve deterministic key ordering and large integer parsing (`10**401`). Non-finite floats (`NaN`, `Infinity`) are tagged by the thin Python/TS wrappers before JSON serialization so validators reject them identically.
-- **Synchronous WASM init**: `build-wasm.sh` emits pure ESM (`wasm-bindgen --target web`) into the ignored `wasm` build directory inside `generation/answer/`. `generation/answer/src/_core.ts` loads `littlepress_answer_wasm_bg.wasm` synchronously with `initSync`, checking `LITTLEPRESS_ANSWER_WASM_PATH`, the local generated `wasm` directory, and the DSH bundle's `assets/answer-core` directory.
+- **Synchronous WASM init**: `build-wasm.sh` emits pure ESM (`wasm-bindgen --target web`) into the ignored `wasm` build directory inside `generation/answer/`. the `@littlepress/generation-answer` loader (`_core.ts`, which lands with the cutover) loads `littlepress_answer_wasm_bg.wasm` synchronously with `initSync`, checking `LITTLEPRESS_ANSWER_WASM_PATH`, the local generated `wasm` directory, and the DSH bundle's `assets/answer-core` directory.
+
+### Untrusted Input Limits and Failure Modes
+
+Model output is untrusted, so the core bounds every recursive walk and never relies on a panic being recoverable:
+
+- **LP-MDX nesting**: `build_tree` keeps at most `MAX_NESTING_DEPTH` (64) open elements; a deeper open tag is kept as literal text. The compiler, the AST `Drop`, and the fallback paths are recursive, and about 1,000 nested tags overflow the 1 MiB default WASM stack without this bound.
+- **SVG**: `svg_program` and `svg_fallback` walk the XML tree iteratively, cap element depth at `MAX_DEPTH` (64), reject `script`, `style`, `foreignObject`, `iframe`, `embed`, `object`, `handler`, `link`, `meta`, `base`, `audio` and `video` with `script_invalid`, strip `on*` and `href` attributes, and drop `style` declarations whose value contains `url(...)` to anything but a `#fragment`, `expression(...)`, or `javascript:`.
+- **Host callback exceptions**: a Python exception or JS throw inside a highlight, typeset, script-check or payload-validation callback is parked by the binding crate and re-raised to the caller after the core call returns; the core itself only sees "no result".
+- **Panics**: `littlepress-answer-py` catches panics from compile entry points and raises `RuntimeError("answer core panicked: ...")`, an ordinary `Exception` that API error middleware handles as a 500. On `wasm32-unknown-unknown` a panic traps and the instance cannot be re-initialised, so the `@littlepress/generation-answer` loader (`_core.ts`) records the panic message from the `takeLastPanic` export, throws `AnswerCoreError`, and fails every later call fast instead of running on a corrupted instance. The regression suite for these cases is `crates/core/tests/hardening.rs`, which runs each case on a 1 MiB thread.
 
 ## 5. Verification Commands
 

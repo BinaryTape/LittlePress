@@ -1091,7 +1091,7 @@ where
                 continue;
             }
             if let Some(obj) = span.as_object_mut() {
-                obj.remove("math");
+                obj.shift_remove("math");
             }
             let text = span
                 .get("text")

@@ -5,7 +5,10 @@ use littlepress_answer_core::{
     compile_mvp as core_compile_mvp, compiler, download, engine_info as core_engine_info, guide,
     host_values, markdown, mdx, registry, resolve_pointer as core_resolve_pointer, streaming, svg,
 };
-use pyo3::exceptions::PyValueError;
+use std::cell::RefCell;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
+use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 
 struct PyHostCallbacks<'py> {
@@ -13,6 +16,9 @@ struct PyHostCallbacks<'py> {
     highlight_callback: Option<Bound<'py, PyAny>>,
     script_check_callback: Option<Bound<'py, PyAny>>,
     validate_payload_callback: Option<Bound<'py, PyAny>>,
+    /// First Python exception raised by a callback. The core treats callback failures as
+    /// "no result", so the exception is parked here and re-raised once the core call returns.
+    error: RefCell<Option<PyErr>>,
 }
 
 impl<'py> Default for PyHostCallbacks<'py> {
@@ -22,14 +28,63 @@ impl<'py> Default for PyHostCallbacks<'py> {
             highlight_callback: None,
             script_check_callback: None,
             validate_payload_callback: None,
+            error: RefCell::new(None),
         }
     }
+}
+
+impl<'py> PyHostCallbacks<'py> {
+    fn call(&self, result: PyResult<Bound<'py, PyAny>>) -> Option<Bound<'py, PyAny>> {
+        match result {
+            Ok(value) => Some(value),
+            Err(err) => {
+                self.record(err);
+                None
+            }
+        }
+    }
+
+    fn record(&self, err: PyErr) {
+        let mut slot = self.error.borrow_mut();
+        if slot.is_none() {
+            *slot = Some(err);
+        }
+    }
+
+    fn take_error(&self) -> Option<PyErr> {
+        self.error.borrow_mut().take()
+    }
+}
+
+fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
+    if let Some(s) = payload.downcast_ref::<&str>() {
+        (*s).to_string()
+    } else if let Some(s) = payload.downcast_ref::<String>() {
+        s.clone()
+    } else {
+        "unknown panic".to_string()
+    }
+}
+
+/// Run a core call: re-raise any exception a Python callback raised, and turn a Rust panic
+/// into an ordinary `RuntimeError` instead of PyO3's `BaseException`-derived `PanicException`.
+fn guarded<T>(callbacks: &PyHostCallbacks<'_>, f: impl FnOnce() -> PyResult<T>) -> PyResult<T> {
+    let result = catch_unwind(AssertUnwindSafe(f));
+    if let Some(err) = callbacks.take_error() {
+        return Err(err);
+    }
+    result.unwrap_or_else(|payload| {
+        Err(PyRuntimeError::new_err(format!(
+            "answer core panicked: {}",
+            panic_message(payload.as_ref())
+        )))
+    })
 }
 
 impl<'py> HostCallbacks for PyHostCallbacks<'py> {
     fn typeset_formula(&self, tex: &str, display: bool) -> Option<TypesetOutput> {
         let cb = self.typeset_callback.as_ref()?;
-        let result = cb.call1((tex, display)).ok()?;
+        let result = self.call(cb.call1((tex, display)))?;
         if result.is_none() {
             return None;
         }
@@ -39,7 +94,7 @@ impl<'py> HostCallbacks for PyHostCallbacks<'py> {
 
     fn highlight_code(&self, code: &str, language: &str) -> Option<Vec<CodeToken>> {
         let cb = self.highlight_callback.as_ref()?;
-        let result = cb.call1((code, language)).ok()?;
+        let result = self.call(cb.call1((code, language)))?;
         if result.is_none() {
             return None;
         }
@@ -49,7 +104,7 @@ impl<'py> HostCallbacks for PyHostCallbacks<'py> {
 
     fn check_script(&self, program: &str) -> Option<mdx::state::ScriptCheckOutput> {
         let cb = self.script_check_callback.as_ref()?;
-        let result = cb.call1((program,)).ok()?;
+        let result = self.call(cb.call1((program,)))?;
         if result.is_none() {
             return None;
         }
@@ -69,7 +124,10 @@ impl<'py> HostCallbacks for PyHostCallbacks<'py> {
         let payload_json = serde_json::to_string(payload).unwrap_or_else(|_| "{}".to_string());
         let result = match cb.call1((schema_json, payload_json)) {
             Ok(val) => val,
-            Err(_) => return Err("payload".to_string()),
+            Err(err) => {
+                self.record(err);
+                return Err("payload".to_string());
+            }
         };
         if result.is_none() {
             return Ok(());
@@ -225,9 +283,11 @@ fn compile_partial_markdown(
         highlight_callback,
         ..Default::default()
     };
-    let compiled = streaming::compile_partial_markdown(text, final_frame, &callbacks);
-    serde_json::to_string(&compiled)
-        .map_err(|err| PyValueError::new_err(format!("failed to serialize compiled answer: {err}")))
+    guarded(&callbacks, || {
+        let compiled = streaming::compile_partial_markdown(text, final_frame, &callbacks);
+        serde_json::to_string(&compiled)
+            .map_err(|err| PyValueError::new_err(format!("failed to serialize compiled answer: {err}")))
+    })
 }
 
 #[pyfunction]
@@ -250,17 +310,19 @@ fn compile_markdown_answer(
         highlight_callback,
         ..Default::default()
     };
-    let bundle = compiler::compile_markdown_answer(
-        markdown,
-        surface_id,
-        catalog_id,
-        done,
-        widget_messages.as_deref(),
-        &callbacks,
-    )
-    .map_err(core_error_to_py)?;
-    serde_json::to_string(&bundle)
-        .map_err(|err| PyValueError::new_err(format!("failed to serialize bundle: {err}")))
+    guarded(&callbacks, || {
+        let bundle = compiler::compile_markdown_answer(
+            markdown,
+            surface_id,
+            catalog_id,
+            done,
+            widget_messages.as_deref(),
+            &callbacks,
+        )
+        .map_err(core_error_to_py)?;
+        serde_json::to_string(&bundle)
+            .map_err(|err| PyValueError::new_err(format!("failed to serialize bundle: {err}")))
+    })
 }
 
 #[pyfunction]
@@ -284,10 +346,13 @@ fn compile_lpmdx(
         highlight_callback,
         script_check_callback,
         validate_payload_callback,
+        error: RefCell::new(None),
     };
-    let compiled = mdx::compile_lpmdx(text, &opts, &|s| s.to_string(), &callbacks);
-    serde_json::to_string(&compiled_to_json(&compiled))
-        .map_err(|err| PyValueError::new_err(format!("failed to serialize compiled answer: {err}")))
+    guarded(&callbacks, || {
+        let compiled = mdx::compile_lpmdx(text, &opts, &|s| s.to_string(), &callbacks);
+        serde_json::to_string(&compiled_to_json(&compiled))
+            .map_err(|err| PyValueError::new_err(format!("failed to serialize compiled answer: {err}")))
+    })
 }
 
 #[pyfunction]
@@ -312,10 +377,13 @@ fn compile_partial(
         highlight_callback,
         script_check_callback,
         validate_payload_callback,
+        error: RefCell::new(None),
     };
-    let compiled = streaming::compile_partial(text, format, &opts, &callbacks);
-    serde_json::to_string(&compiled_to_json(&compiled))
-        .map_err(|err| PyValueError::new_err(format!("failed to serialize compiled answer: {err}")))
+    guarded(&callbacks, || {
+        let compiled = streaming::compile_partial(text, format, &opts, &callbacks);
+        serde_json::to_string(&compiled_to_json(&compiled))
+            .map_err(|err| PyValueError::new_err(format!("failed to serialize compiled answer: {err}")))
+    })
 }
 
 fn compiled_to_json(compiled: &littlepress_answer_core::markdown::Compiled) -> serde_json::Value {
@@ -347,10 +415,13 @@ fn compile_answer(
         highlight_callback,
         script_check_callback,
         validate_payload_callback,
+        error: RefCell::new(None),
     };
-    let response = compiler::compile_answer_request(&request, &callbacks).map_err(core_error_to_py)?;
-    serde_json::to_string(&response)
-        .map_err(|err| PyValueError::new_err(format!("failed to serialize answer bundle: {err}")))
+    guarded(&callbacks, || {
+        let response = compiler::compile_answer_request(&request, &callbacks).map_err(core_error_to_py)?;
+        serde_json::to_string(&response)
+            .map_err(|err| PyValueError::new_err(format!("failed to serialize answer bundle: {err}")))
+    })
 }
 
 #[pyclass(name = "AnswerStream")]
@@ -398,10 +469,13 @@ impl PyAnswerStream {
             highlight_callback,
             script_check_callback,
             validate_payload_callback,
+            error: RefCell::new(None),
         };
-        let messages = self.inner.feed(delta, now_seconds, &callbacks);
-        serde_json::to_string(&messages)
-            .map_err(|err| PyValueError::new_err(format!("failed to serialize messages: {err}")))
+        guarded(&callbacks, || {
+            let messages = self.inner.feed(delta, now_seconds, &callbacks);
+            serde_json::to_string(&messages)
+                .map_err(|err| PyValueError::new_err(format!("failed to serialize messages: {err}")))
+        })
     }
 
     #[pyo3(signature = (highlight_callback=None, typeset_callback=None, script_check_callback=None, validate_payload_callback=None))]
@@ -417,10 +491,13 @@ impl PyAnswerStream {
             highlight_callback,
             script_check_callback,
             validate_payload_callback,
+            error: RefCell::new(None),
         };
-        let messages = self.inner.finish(&callbacks);
-        serde_json::to_string(&messages)
-            .map_err(|err| PyValueError::new_err(format!("failed to serialize messages: {err}")))
+        guarded(&callbacks, || {
+            let messages = self.inner.finish(&callbacks);
+            serde_json::to_string(&messages)
+                .map_err(|err| PyValueError::new_err(format!("failed to serialize messages: {err}")))
+        })
     }
 
     fn scripts_base64(&self) -> PyResult<String> {
@@ -591,9 +668,11 @@ fn compile_mvp(
         typeset_callback,
         ..Default::default()
     };
-    let compiled = core_compile_mvp(&request, &callbacks).map_err(core_error_to_py)?;
-    serde_json::to_string(&compiled)
-        .map_err(|err| PyValueError::new_err(format!("failed to serialize compile result: {err}")))
+    guarded(&callbacks, || {
+        let compiled = core_compile_mvp(&request, &callbacks).map_err(core_error_to_py)?;
+        serde_json::to_string(&compiled)
+            .map_err(|err| PyValueError::new_err(format!("failed to serialize compile result: {err}")))
+    })
 }
 
 #[pymodule]

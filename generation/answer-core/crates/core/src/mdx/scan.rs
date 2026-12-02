@@ -13,6 +13,8 @@ use serde::Serialize;
 use crate::registry::{BLOCK_TAGS, INLINE_TAGS};
 
 pub const MAX_TAG_LENGTH: usize = 4000;
+/// Maximum depth of nested LP-MDX elements kept as elements; deeper open tags become text.
+pub const MAX_NESTING_DEPTH: usize = 64;
 pub const WRITING_BLOCK: &str = "writing-block";
 pub const RAW_TAGS: &[&str] = &["script-block", "svg"];
 pub const PHRASE_TAGS: &[&str] = &[
@@ -157,6 +159,12 @@ pub struct Tree {
     pub nodes: Vec<AstNode>,
     pub open_at_end: Vec<Element>,
     pub stray: Vec<Tag>,
+}
+
+/// Python's `str.isspace()` / `\s`: Unicode `White_Space` plus the C0 separators U+001C–U+001F.
+/// `char::is_whitespace` alone excludes the latter, which changed `line_start` decisions.
+pub fn is_py_space(ch: char) -> bool {
+    ch.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&ch)
 }
 
 fn is_ascii_space(b: u8) -> bool {
@@ -502,8 +510,14 @@ pub fn scan(text: &str, final_frame: bool) -> Scan {
                         end: index,
                     }));
                 }
-                let line_begin = text[..index].rfind('\n').map(|p| p + 1).unwrap_or(0);
-                tag.line_start = text[line_begin..index].trim().is_empty();
+                // Walk back only over the whitespace run before the tag. `rfind('\n')` plus
+                // `trim()` over the whole line prefix is quadratic on a long single line with
+                // many tags.
+                tag.line_start = text[..index]
+                    .chars()
+                    .rev()
+                    .take_while(|ch| *ch != '\n')
+                    .all(is_py_space);
                 let tag_end = tag.end;
                 let is_writing = tag.name == WRITING_BLOCK;
                 let tag_kind = tag.kind;
@@ -813,6 +827,20 @@ pub fn build_tree(text: &str, items: &[ScanItem]) -> Tree {
             }
             ScanItem::Tag(tag) => match tag.kind {
                 TagKind::Open => {
+                    if stack.len() >= MAX_NESTING_DEPTH {
+                        // Bound element nesting: the compiler (`element` → `draw` → ...) and
+                        // the AST `Drop` are recursive, and ~1000 nested tags overflow a 1 MiB
+                        // WASM stack. Deeper open tags are kept as literal text instead.
+                        push_node(
+                            &mut root,
+                            &mut stack,
+                            AstNode::Text(TextSpan {
+                                start: tag.start,
+                                end: tag.end,
+                            }),
+                        );
+                        continue;
+                    }
                     stack.push(Element::new(tag.clone()));
                 }
                 TagKind::SelfClosing => {

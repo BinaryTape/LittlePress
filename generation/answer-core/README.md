@@ -10,7 +10,7 @@ See [docs/architecture/answer-rust-core.md](../../docs/architecture/answer-rust-
 
 ## Build & Verify
 
-Requires `cargo`, the `wasm32-unknown-unknown` target, `wasm-bindgen` CLI (`0.2.130`), `uv`, and Node 24:
+Requires Rust 1.97.1 with the `wasm32-unknown-unknown` target (pinned in `rust-toolchain.toml`, installed by `rustup` on first use), the `wasm-bindgen` CLI at the version in `Cargo.lock` (`scripts/build-wasm.sh` refuses any other), `uv`, and Node 24:
 
 ```bash
 # Pure Rust unit & conformance tests

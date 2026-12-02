@@ -10,6 +10,7 @@ use regex::Regex;
 use serde_json::{Map, Value, json};
 
 use crate::HostCallbacks;
+use crate::mdx::scan::is_py_space;
 use crate::markdown::{CODE_BLOCK, Compiled, RICH_TEXT, STACK, TABLE, compile_markdown};
 use crate::markdown_parser::top_level_ranges;
 use crate::mdx::{LpMdxOptions, compile_lpmdx};
@@ -33,7 +34,7 @@ pub fn root_component(children: &[String]) -> Value {
 
 fn inside_fence(text: &str) -> bool {
     static FENCE_RE: OnceLock<Regex> = OnceLock::new();
-    let re = FENCE_RE.get_or_init(|| Regex::new(r"(?m)^\s{0,3}(```|~~~)").unwrap());
+    let re = FENCE_RE.get_or_init(|| Regex::new(r"(?m)^[\s\x1c-\x1f]{0,3}(```|~~~)").unwrap());
     re.find_iter(text).count() % 2 == 1
 }
 
@@ -50,7 +51,7 @@ pub fn hold_unclosed_marks(block: &str) -> String {
 
     static PREFIX_RE: OnceLock<Regex> = OnceLock::new();
     let prefix_re = PREFIX_RE.get_or_init(|| {
-        Regex::new(r"^(\s*(?:>\s*)*(?:[-*+]\s+|\d+[.)]\s+)?(?:\[[ xX]\]\s+)?)").unwrap()
+        Regex::new(r"^([\s\x1c-\x1f]*(?:>[\s\x1c-\x1f]*)*(?:[-*+][\s\x1c-\x1f]+|\d+[.)][\s\x1c-\x1f]+)?(?:\[[ xX]\][\s\x1c-\x1f]+)?)").unwrap()
     });
     let prefix = prefix_re
         .find(last)
@@ -116,7 +117,7 @@ fn last_single_opener(line: &str, marker: u8) -> Option<usize> {
         let prev_ok = if i == 0 {
             true
         } else {
-            line[..i].chars().next_back().is_some_and(char::is_whitespace)
+            line[..i].chars().next_back().is_some_and(is_py_space)
         };
         let next_ok = if i + 1 < bytes.len() {
             line[i + 1..]
