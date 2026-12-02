@@ -21,7 +21,7 @@ from ._core import (
     serialize_lpmdx_options,
     validate_payload_callback,
 )
-from .checks import AnswerCompileError
+from .checks import AnswerCompileError, check_messages
 from .markdown import STACK, Compiled, compiled_from_core_json
 from .mdx import append_math_typeset, data_writes
 from .scripts import CheckSession, ScriptChecker
@@ -256,6 +256,9 @@ class AnswerStream:
                     "components": changed,
                 },
             })
+        # Every frame is validated against the catalog before it reaches a renderer, as the
+        # pure-Python stream did; the cutover had dropped this check.
+        check_messages(messages)
         return messages
 
 
