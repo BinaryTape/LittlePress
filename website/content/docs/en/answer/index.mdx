@@ -122,12 +122,15 @@ if (res.status === "needs_snapshot") askBackendForSnapshot(res.reason);
 const actionHandler: A2uiActionHandler = {
   canHandle: (action) =>
     action.kind === "event" && (action.name === "budget.review" || action.name === "followUp"),
-  async execute({ action }) {
-    if (action.name === "followUp") {
-      sendNextUserTurn(String(action.payload.query ?? ""));
-      return { status: "succeeded" };
+  async execute(invocation) {
+    if (invocation.action.name === "followUp") {
+      sendNextUserTurn(String(invocation.action.payload.query ?? ""));
+      return { status: "succeeded", message: "Follow-up sent." };
     }
-    return callBackendAction(action);
+    return callBackendAction({
+      invocationId: invocation.id,
+      action: invocation.action,
+    });
   },
 };
 
