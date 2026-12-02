@@ -1,0 +1,103 @@
+{
+  "contract_version": "1.0",
+  "request_id": "req-host-component-catalog-name",
+  "actions": {
+    "allowed": [
+      {
+        "name": "group_buy.join",
+        "label": "Join group",
+        "risk": "medium",
+        "loading_behavior": "component",
+        "invokes_model": false,
+        "payload_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sku_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sku_id"
+          ]
+        },
+        "payload_bindings": {
+          "sku_id": {
+            "source": "data",
+            "path": "/sku/id"
+          }
+        }
+      }
+    ],
+    "required": []
+  },
+  "locale": "en",
+  "footprint": "narrow",
+  "state": "success",
+  "chrome": {
+    "frame": "none",
+    "section_dividers": "none",
+    "item_dividers": "none"
+  },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": {
+      "id": "https://littlepress.ai/catalogs/base",
+      "version": "0.1"
+    },
+    "capabilities": [
+      "host-components-v1"
+    ],
+    "host_components": [
+      {
+        "name": "lp.text",
+        "version": 1,
+        "summary": "One SKU's group-buy offer with progress toward the group size.",
+        "guidance": "Use for a single SKU group-buy offer. Bind title, price, joined and target from the SKU record.",
+        "props_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "price": {
+              "type": "number",
+              "minimum": 0
+            },
+            "joined": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "target": {
+              "type": "integer",
+              "minimum": 2
+            }
+          },
+          "required": [
+            "title",
+            "price",
+            "joined",
+            "target"
+          ]
+        },
+        "actions": [
+          "group_buy.join"
+        ],
+        "fallback_text": "Open the app to join this group-buy offer."
+      }
+    ]
+  },
+  "question": "Show the group-buy offer for this SKU.",
+  "data": {
+    "sku": {
+      "id": "SKU-1",
+      "title": "Tea set",
+      "price": 129.0,
+      "joined": 3,
+      "target": 5
+    }
+  }
+}
