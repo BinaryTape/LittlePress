@@ -411,6 +411,9 @@ jobs:
           cp -R "$clients/files" "$customer/client/"
           cp -R integrations/examples/web-python-service/frontend \
             "$customer/examples/web-python-service/"
+          python3 scripts/release/onprem/pin_example_renderer.py \
+            "$customer/examples/web-python-service/frontend" \
+            "$(ls "$customer"/client/files/littlepress-web-*.tgz)"
           CI=true corepack pnpm \
             --dir "$customer/examples/web-python-service/frontend" \
             install --frozen-lockfile

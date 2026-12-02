@@ -21,6 +21,8 @@ NOW = datetime.now(timezone.utc)
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BOUNDARY_MANIFEST = REPO_ROOT / "docs/architecture/module-boundaries.toml"
 
+EXCEPTIONS_FILE = REPO_ROOT / "scripts/ci/python-package-age-exceptions.toml"
+EXCEPTION_ENTRY_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+==\d+\.\d+\.\d+([A-Za-z0-9.+-]*)$")
 REQ_PATTERN = re.compile(r"^(?P<name>[A-Za-z0-9_.-]+)(?:\[[^]]+\])?==(?P<version>[^;,\s]+)$")
 LIBRARY_RANGE = re.compile(r"^(?P<name>[A-Za-z0-9_.-]+)(?:\[[^]]+\])?>=[0-9.]+,<[0-9.]+$")
 CLIENT_LIBRARIES = frozenset({"ui-foundation/surface/python", "integrations/python"})
@@ -52,6 +54,41 @@ def local_source_names(doc: dict[str, object]) -> set[str]:
     return set(sources.keys())
 
 
+def load_age_exceptions(path: Path) -> set[str]:
+    """Return the `name==version` entries allowed in before they reach the minimum age.
+
+    Each entry is one PyPI package at one exact version, so a later version of the same package
+    waits like any other. A group of entries has to say who approved it and why. The file is
+    optional: without it there are no exceptions.
+    """
+    if not path.is_file():
+        return set()
+    document = tomllib.loads(path.read_text(encoding="utf-8"))
+    unknown_keys = sorted(set(document) - {"exceptions"})
+    if unknown_keys:
+        raise ValueError(f"{path.name}: unknown keys {unknown_keys}")
+    groups = document.get("exceptions", [])
+    if not isinstance(groups, list) or not all(isinstance(group, dict) for group in groups):
+        raise ValueError(f"{path.name}: `exceptions` must be a list of [[exceptions]] tables")
+    allowed: set[str] = set()
+    for group in groups:
+        for field in ("approved", "reason"):
+            value = group.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{path.name}: every exception needs a non-empty `{field}`")
+        packages = group.get("packages")
+        if not isinstance(packages, list) or not packages:
+            raise ValueError(f"{path.name}: every exception needs a non-empty `packages` list")
+        for entry in packages:
+            if not isinstance(entry, str) or not EXCEPTION_ENTRY_PATTERN.match(entry):
+                raise ValueError(
+                    f"{path.name}: {entry!r} must be one package at one exact version, "
+                    "written name==version"
+                )
+            allowed.add(entry)
+    return allowed
+
+
 def read_pypi_json(url: str) -> dict:
     with urllib.request.urlopen(url, timeout=15) as response:
         return json.load(response)
@@ -79,7 +116,12 @@ def fetch_published_at(name: str, version: str) -> datetime:
     return datetime.fromisoformat(published_at.replace("Z", "+00:00"))
 
 
-def validate_project(pyproject_file: Path, repo: Path = REPO_ROOT) -> list[str]:
+def validate_project(
+    pyproject_file: Path,
+    repo: Path = REPO_ROOT,
+    age_exceptions: frozenset[str] = frozenset(),
+    used_exceptions: set[str] | None = None,
+) -> list[str]:
     failures: list[str] = []
     doc = tomllib.loads(pyproject_file.read_text())
     local_sources = local_source_names(doc)
@@ -130,6 +172,10 @@ def validate_project(pyproject_file: Path, repo: Path = REPO_ROOT) -> list[str]:
             published_at = fetch_published_at(name, version)
             age_days = (NOW - published_at).total_seconds() / (24 * 60 * 60)
             if age_days < MIN_DAYS:
+                if f"{name}=={version}" in age_exceptions:
+                    if used_exceptions is not None:
+                        used_exceptions.add(f"{name}=={version}")
+                    continue
                 failures.append(
                     f"{pyproject_file}: {name}=={version} is only {age_days:.2f} days old, below {MIN_DAYS} day minimum"
                 )
@@ -153,12 +199,22 @@ def main() -> int:
     )
     if not pyproject_files:
         raise RuntimeError("No Python pyproject.toml files were found")
-    failures = [failure for path in pyproject_files for failure in validate_project(path)]
+    age_exceptions = frozenset(load_age_exceptions(EXCEPTIONS_FILE))
+    used_exceptions: set[str] = set()
+    failures = [
+        failure
+        for path in pyproject_files
+        for failure in validate_project(path, REPO_ROOT, age_exceptions, used_exceptions)
+    ]
     if failures:
         print("LittlePress Python dependency age check failed:", file=sys.stderr)
         for failure in failures:
             print(f"- {failure}", file=sys.stderr)
         return 1
+    for entry in sorted(used_exceptions):
+        print(f"Allowed below the {MIN_DAYS} day minimum by {EXCEPTIONS_FILE.name}: {entry}")
+    for entry in sorted(age_exceptions - used_exceptions):
+        print(f"{EXCEPTIONS_FILE.name}: {entry} no longer needs an exception; remove the entry")
     print(f"LittlePress Python dependency age check passed (minimum age {MIN_DAYS} days).")
     return 0
 

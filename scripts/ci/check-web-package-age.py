@@ -28,6 +28,12 @@ VERSION_PREFIX_PATTERN = re.compile(r"^[~^]")
 WORKSPACE_PREFIX = "workspace:"
 LINK_PREFIX = "link:"
 NPM_ALIAS_PREFIX = "npm:"
+# Package files that install first-party packages from npm, as a clone of the repository does,
+# instead of from this checkout. Their LittlePress pins name a published release, which can lag
+# VERSION until the next release is published, so they are checked like any registry dependency.
+PUBLISHED_CONSUMERS = frozenset(
+    {REPO_ROOT / "integrations/examples/web-python-service/frontend/package.json"}
+)
 
 
 def workspace_package_patterns(root: Path) -> list[str]:
@@ -224,7 +230,11 @@ def main() -> None:
         package_json = json.loads(package_file.read_text())
         relative_file = package_file.relative_to(REPO_ROOT)
         for name, spec in dependency_entries(package_json):
-            local_failures = validate_local_dependency(package_file, name, spec, local_packages)
+            local_failures = (
+                None
+                if package_file.resolve() in PUBLISHED_CONSUMERS
+                else validate_local_dependency(package_file, name, spec, local_packages)
+            )
             if local_failures is not None:
                 failures.extend(f"{relative_file}: {failure}" for failure in local_failures)
                 continue

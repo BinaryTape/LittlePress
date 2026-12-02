@@ -36,6 +36,8 @@ if [ "${HARNESS_WHEEL_MATRIX:-true}" != "true" ]; then
   exit 0
 fi
 
+"$MODULE_ROOT/scripts/check-example-published.sh"
+
 uv build --directory "$MODULE_ROOT/python" --out-dir "$DIST_DIR"
 
 # Exercise the customer BFF with installed wheels and both owners' frozen public dependencies.
@@ -87,7 +89,9 @@ done
 uv export --directory "$MODULE_ROOT/python" --frozen --no-dev --no-emit-project \
   --no-emit-package littlepress-contracts --no-hashes \
   --output-file "$DIST_DIR/sdk-runtime-constraints.txt" >/dev/null
-uv sync --directory "$EXAMPLE_ROOT" --frozen
+# The example locks the published packages; install this checkout's wheels in their place.
+uv sync --directory "$EXAMPLE_ROOT" --frozen \
+  --no-install-package littlepress-contracts --no-install-package littlepress-integrations
 uv pip install --python "$EXAMPLE_ROOT/.venv/bin/python" \
   --constraint "$DIST_DIR/sdk-runtime-constraints.txt" "$FOUNDATION_WHEEL" "$SDK_WHEEL"
 uv pip check --python "$EXAMPLE_ROOT/.venv/bin/python"

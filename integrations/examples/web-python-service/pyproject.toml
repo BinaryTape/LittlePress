@@ -7,6 +7,7 @@ dependencies = [
   "anyio==4.15.1",
   "fastapi==0.115.2",
   "httpx==0.28.1",
+  "littlepress-integrations==1.0.0",
   "uvicorn==0.32.0",
 ]
 

@@ -121,7 +121,7 @@ The integration guide at `/docs` (source in `playground/web/content/docs/en/`) c
 
 Install the published SDKs with the [installation instructions in the latest release](https://github.com/BinaryTape/LittlePress/releases/latest). They cover Maven Central, npm, PyPI, and Swift Package Manager. For native integration, see the [Android SDK guide](ui-foundation/android/README.md) and the [iOS SDK guide](ui-foundation/ios/README.md).
 
-For offline deployments, the server + client SDKs bundle puts locally built packages under `client/files/` alongside `examples/web-python-service/`.
+To try a full Web + Python app, follow the [Web + Python service example](integrations/examples/web-python-service/README.md). Offline bundles ship the same example.
 
 ## Repository layout
 

@@ -1,45 +1,96 @@
 # Web + Python service example
 
-This example shows the full customer-owned path: a React browser declares the protocol and catalog exported by the installed Web renderer, a Python BFF checks that exact target with the same server credential used for generation, and the BFF streams Widget or Report events back to the browser. The credential never enters browser code.
+A React app and a Python backend-for-frontend (BFF) that generate LittlePress Widgets and Reports. The browser declares the protocol and catalog of its installed Web renderer, the BFF checks that exact target against the service with the server credential, and then streams Widget or Report events back to the browser. The credential never enters browser code.
 
 The example supports Widget and Report success, the Report API's real `missing_material` failure, cancellation before or after the first event, saved-result reopening after a process restart, and a simulated `ticket.escalate` action. A successful terminal result is written atomically under `LITTLEPRESS_SAVED_DIR`. Failed or cancelled runs do not replace an earlier result.
 
-## Install from the delivery package
+## Prerequisites
 
-Run these commands from this directory. They install public Python dependencies from your configured PyPI source, then install the two LittlePress wheels from the delivery package. The delivery package does not include a public-dependency wheelhouse.
+- Node.js 24 with Corepack (`corepack pnpm`) and `uv`. The example runs on Python 3.11 or later; `uv sync` installs one if needed.
+- A running LittlePress service and a token it accepts. From a clone of this repository, start the local Playground in its own terminal at the repository root. It needs the Python version named in the repository's `.python-version`:
+
+  ```bash
+  uv python install "$(cat .python-version)"
+  ./scripts/dev.sh --no-native
+  ```
+
+  It prints a `Playground token (Demo Apps)` line; the Cloud API accepts that token. Export `LITTLEPRESS_TOKEN` before starting to use your own value instead. Ports are chosen per run, and the BFF needs the `Cloud API` URL from `./scripts/dev.sh --list`. With `jq`:
+
+  ```bash
+  ./scripts/dev.sh --list | jq -r --arg checkout "$(basename "$PWD")" \
+    '.instances[] | select(.checkout == $checkout) | .services[] | select(.role == "cloud") | .url'
+  ```
+
+  To use a deployed service instead, use its base URL and a server credential.
+
+## Install
+
+Run these commands from this directory. `@littlepress/web` comes from npm, and `littlepress-integrations` (with `littlepress-contracts`) comes from PyPI.
 
 ```bash
 uv sync --frozen --no-dev
-uv pip install --python .venv/bin/python \
-  ../../client/files/littlepress_contracts-1.1.0-py3-none-any.whl \
-  ../../client/files/littlepress_integrations-1.1.0-py3-none-any.whl
-
 corepack pnpm --dir frontend install --frozen-lockfile
 ```
 
-After installing the LittlePress wheels, use `uv run --no-sync` as shown below.
-An exact `uv sync` removes packages outside this example's public-dependency lock,
-including the separately installed wheels. If you run it again, repeat
-the wheel-install command before starting the BFF.
+## Run
 
-The frontend installs the renderer from the same release as the server. Its `pnpm-workspace.yaml` maps that dependency to `../../../client/files/littlepress-web-1.1.0.tgz` from its own directory, which is the same delivery file named by the client manifest. React and the other public frontend dependencies come from your configured npm source.
-
-When moving this dependency into your own pnpm project, keep the workspace override and adjust its local archive path. A version-only dependency on `@littlepress/web` makes the package manager look for it on the public registry. For npm or Yarn, use the manager's syntax for a local `.tgz` dependency.
-
-Set the BFF configuration in its process environment. `LITTLEPRESS_EXAMPLES_DIR` is the delivery package's top-level `examples` directory, which contains `widget.json` and `report.json`.
+Start the BFF with the service URL and token. Replace two values: `<cloud-api-url>` with the `Cloud API` URL from `./scripts/dev.sh --list` (or your service's base URL), and `<token>` with the `Playground token (Demo Apps)` value (or your server credential). The BFF never sends the token to the browser.
 
 ```bash
-export LITTLEPRESS_API_BASE_URL=http://127.0.0.1:8080
-export LITTLEPRESS_API_TOKEN=replace-with-a-server-credential
-export LITTLEPRESS_EXAMPLES_DIR=..
-export LITTLEPRESS_SAVED_DIR=./saved-results
-export LITTLEPRESS_GENERATION_ENGINE=offline
-
+export LITTLEPRESS_API_BASE_URL=<cloud-api-url>
+export LITTLEPRESS_API_TOKEN=<token>
 uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+In a second terminal, start the frontend. Vite proxies `/api` to `http://127.0.0.1:8000`.
+
+```bash
 corepack pnpm --dir frontend dev
 ```
 
-Open the URL printed by Vite. Use **Generate Widget** or **Generate Report** for successful flows. **Show formal failure** sends a Report request without material and displays the server's `missing_material` refusal. **Cancel current stream** aborts only the open browser-to-BFF response; the BFF closes the SDK iterator, which asks the generation service to cancel the existing remote run.
+Optional BFF settings:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `LITTLEPRESS_GENERATION_ENGINE` | `offline` | `offline` builds results without calling a model. `live` uses the models configured on the service. |
+| `LITTLEPRESS_EXAMPLES_DIR` | `samples/` | Directory with the `widget.json` and `report.json` request templates. |
+| `LITTLEPRESS_SAVED_DIR` | `./saved-results` | Where completed results and action receipts are written. |
+
+## What you should see
+
+Open the URL printed by Vite. The header reports "Renderer and service catalog match." once the BFF has checked the installed renderer against the service; a mismatch is reported there instead, and every generation request is refused.
+
+- **Generate Widget** streams a "Cannot sign in" ticket card with an **Escalate** button. Clicking it shows "The demo escalation was recorded."
+- **Generate Report** streams a short report with a records table for the two sample channels.
+- **Show formal failure** sends a Report request without material and displays the service's `missing_material` refusal.
+- **Cancel current stream** aborts only the open browser-to-BFF response; the BFF closes the SDK iterator, which asks the service to cancel the remote run.
+- **Saved results** lists completed runs. They reopen after a BFF restart without calling the service.
+
+With `offline`, the Report says that no model read the data. Use `live` to see model-written text.
+
+## Offline server bundle
+
+The self-hosted server bundle ships this example under `examples/web-python-service/` next to `client/files/`, which holds the LittlePress packages built with that server. In the bundle, `frontend/pnpm-workspace.yaml` and `frontend/pnpm-lock.yaml` already point `@littlepress/web` at `../../../client/files/littlepress-web-<version>.tgz`, so the frontend install command above is unchanged. For Python, skip the registry LittlePress packages and install the bundled wheels:
+
+```bash
+uv sync --frozen --no-dev \
+  --no-install-package littlepress-contracts --no-install-package littlepress-integrations
+uv pip install --python .venv/bin/python \
+  ../../client/files/littlepress_contracts-*.whl \
+  ../../client/files/littlepress_integrations-*.whl
+```
+
+Then always start the BFF with `uv run --no-sync`: a plain `uv sync` or `uv run` replaces the bundled wheels with the registry packages. Other public dependencies still come from your configured PyPI and npm sources.
+
+For the optional LangChain node below, install the bundled SDK wheel's `langchain` extra instead of the registry command:
+
+```bash
+uv pip install --python .venv/bin/python \
+  "$(ls ../../client/files/littlepress_integrations-*.whl)[langchain]"
+uv run --no-sync python langchain_fixed_material.py
+```
+
+## Saved results and the action bridge
 
 Each completed result receives a server-generated `saved_id`. The list and detail endpoints read those JSON records after a restart without calling a generation endpoint. The app creates one process-level `HostBridge` and registers `ticket.escalate` once. Retrying one click with the same `invocationId` and content returns the original handler result; reusing that ID with different content returns a conflict; a new click uses a new ID. This in-memory deduplication does not continue across process restarts and does not coordinate multiple workers. A production Host that needs those guarantees must store its own idempotency records.
 
@@ -55,12 +106,10 @@ The SDK allows up to one second for a cancellation request after a disconnect. C
 
 ## Optional LangChain node
 
-The core BFF does not require LangChain. To run the small fixed-material Report node, install the SDK's optional dependencies into the same environment and run the script against the existing service:
+The core BFF does not require LangChain. To run the small fixed-material Report node against the same service from a clone, add the SDK's optional dependencies from PyPI for one run (in the offline server bundle, use the command under **Offline server bundle**):
 
 ```bash
-uv pip install --python .venv/bin/python \
-  '../../client/files/littlepress_integrations-1.1.0-py3-none-any.whl[langchain]'
-uv run --no-sync python langchain_fixed_material.py
+uv run --no-sync --with 'littlepress-integrations[langchain]==1.0.0' python langchain_fixed_material.py
 ```
 
 The script uses `engine="offline"`, so it makes no paid model call. It is one node script, not a second HTTP service.
