@@ -1292,6 +1292,63 @@ export const foundationContractSchema = {
       "title": "HostActions",
       "type": "object"
     },
+    "HostComponentDeclaration": {
+      "additionalProperties": false,
+      "description": "A Host-rendered component the model may place on this request's surface.\n\nThe Host owns the native renderer. LittlePress only compiles and validates the node: its\nprops against ``props_schema`` and its actions against ``actions``, each of which must be\none of the request's ``actions.allowed``.",
+      "properties": {
+        "name": {
+          "pattern": "^host:[a-z][a-z0-9-]{0,31}\\.[a-z][a-z0-9-]{0,47}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9999,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "summary": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "guidance": {
+          "maxLength": 1200,
+          "title": "Guidance",
+          "type": "string"
+        },
+        "props_schema": {
+          "title": "Props Schema",
+          "type": "object"
+        },
+        "actions": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Actions",
+          "type": "array"
+        },
+        "fallback_text": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Fallback Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "summary",
+        "guidance",
+        "props_schema",
+        "actions",
+        "fallback_text"
+      ],
+      "title": "HostComponentDeclaration",
+      "type": "object"
+    },
     "ProtocolDescriptor": {
       "additionalProperties": false,
       "properties": {
@@ -1366,6 +1423,22 @@ export const foundationContractSchema = {
           "maxItems": 32,
           "title": "Capabilities",
           "type": "array"
+        },
+        "host_components": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/HostComponentDeclaration"
+              },
+              "maxItems": 8,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Host Components"
         }
       },
       "required": [
