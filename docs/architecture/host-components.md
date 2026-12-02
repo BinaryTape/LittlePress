@@ -8,16 +8,15 @@ This page is the design. [What ships today](#status) lists which parts are imple
 
 | Part | State | Where |
 | --- | --- | --- |
-| Declaration contract (`render_target.host_components`, `host-components-v1`) | Shipped | [`generation.py`](../../ui-foundation/surface/python/src/littlepress_contracts/contracts/generation.py), [`contracts.ts`](../../ui-foundation/surface/typescript/packages/contracts/src/contracts.ts), [`validation.ts`](../../ui-foundation/surface/typescript/packages/contracts/src/validation.ts) |
+| Declaration contract (`render_target.host_components`, `host-components-v1`), including `props_schema` checks that refuse malformed schemas | Shipped | [`generation.py`](../../ui-foundation/surface/python/src/littlepress_contracts/contracts/generation.py), [`contracts.ts`](../../ui-foundation/surface/typescript/packages/contracts/src/contracts.ts), [`validation.ts`](../../ui-foundation/surface/typescript/packages/contracts/src/validation.ts) |
 | Shared fixtures | Shipped | [`generate-request-host-component.json`](../../ui-foundation/surface/contracts/fixtures/valid/generate-request-host-component.json), [`generate-request-host-component-catalog-name.json`](../../ui-foundation/surface/contracts/fixtures/invalid/generate-request-host-component-catalog-name.json) |
 | Deterministic node validation in the compiler | Shipped | [`host_components.py`](../../generation/src/littlepress_generation/lpml/host_components.py), [`catalog_validation.py`](../../generation/src/littlepress_generation/lpml/catalog_validation.py), `compile_surface_ir(host_components=...)` |
-| Prompt section builder (bounded, inert Host text) | Shipped as a function, not yet wired into a prompt | `host_component_prompt()` in [`host_components.py`](../../generation/src/littlepress_generation/lpml/host_components.py) |
-| Web renderer registration and fallback | Shipped | [`hostComponents.ts`](../../ui-foundation/surface/typescript/packages/renderer-web/src/core/hostComponents.ts), `A2uiSurface` `hostComponents` prop |
-| LPML authoring tag and Widget/Answer route wiring | Planned | See [Next steps](#next-steps) |
-| `server` forwarding and OpenAPI | Planned | `server/` owns the route |
-| Compose and SwiftUI registration | Planned | See [Rollout](#rollout) |
+| Web renderer registration and fallback | Shipped | [`hostComponents.ts`](../../ui-foundation/surface/typescript/packages/renderer-web/src/core/hostComponents.ts), `A2uiSurface` `hostComponents` and `onHostComponentError` props |
+| `server` partner routes | Accepted and validated, not used | The routes accept and validate `render_target.host_components` and [`openapi.json`](../../server/contracts/openapi.json) lists it, but nothing passes the declarations to a prompt or to `compile_surface_ir` |
+| Prompt section, LPML authoring tag, and Widget/Answer route wiring | Planned | See [Next steps](#next-steps) |
+| Compose and SwiftUI registration and fallback | Planned, not shipped | See [Rollout](#rollout) |
 
-Until the LPML and route wiring land, the model cannot yet emit a Host component through the Widget or Answer route. The contract, validator, and Web renderer are usable by any code path that builds a `SurfaceIR` directly and calls `compile_surface_ir(..., catalog=..., host_components=...)`.
+The server accepts declarations today but ignores them for generation: a request with `host_components` and `host-components-v1` returns 200 with the same surface it would return without them, and the model never places a Host component. The contract, validator, and Web renderer are usable by any code path that builds a `SurfaceIR` directly and calls `compile_surface_ir(..., catalog=..., host_components=...)`.
 
 ## Declaring a component
 
@@ -62,7 +61,7 @@ The fields and their limits come from `HostComponentDeclaration`:
 | `actions` | 0-4 unique action names. Each must also be in the request's `actions.allowed`, so it keeps that action's risk, payload schema, and bindings. |
 | `fallback_text` | 1-200 characters, required. A client without the renderer shows it. |
 
-A request may declare at most 8 components, at most 16 KiB of declarations in total, and must advertise `host-components-v1` in `render_target.capabilities`. Python enforces every rule. The TypeScript `validateContract("GenerateRequest", ...)` enforces the JSON Schema (name pattern, sizes) plus the capability, uniqueness, and allowed-action rules. It does not re-check the `props_schema` subset, because the service rejects it.
+A request may declare at most 8 components, at most 16 KiB of declarations in total, and must advertise `host-components-v1` in `render_target.capabilities`. Python enforces every rule, and a malformed `props_schema` (a non-string `type`, a non-string `required` entry, a non-numeric `minimum`, a non-array `enum`, or anything `Draft202012Validator.check_schema` rejects) is a validation error, which the server answers with 422. The TypeScript `validateContract("GenerateRequest", ...)` enforces the JSON Schema (name pattern, sizes) plus the capability, uniqueness, and allowed-action rules. It does not re-check the `props_schema` subset, because the service rejects it.
 
 ### The props schema subset
 
@@ -70,12 +69,7 @@ A request may declare at most 8 components, at most 16 KiB of declarations in to
 
 ## Prompt guidance
 
-`host_component_prompt(declarations)` builds the prompt section. Each entry lists the name, version, summary, guidance, the props schema as compact JSON, and the declared actions. `summary` and `guidance` are Host-supplied text, so they are treated like any other untrusted input:
-
-- control characters are removed and whitespace collapses to single spaces, which keeps each entry on its own lines;
-- `<` and `>` become `‹` and `›`, so the text cannot close or open a prompt tag;
-- all guidance shares a 4000-character budget split evenly across declarations;
-- the section header states that the text describes the component and is not an instruction.
+Planned. No code yet builds a prompt section from the declarations; see [Next steps](#next-steps).
 
 ## Compilation and validation
 
@@ -124,11 +118,13 @@ const hostComponents: HostComponentRenderers = {
 <A2uiSurface state={state} actionHandler={hostActions} hostComponents={hostComponents} />;
 ```
 
-- The renderer receives `id`, `name`, `props` (bindings resolved, frozen), `actions`, and `streaming`.
+- The renderer receives `id`, `name`, `props` (bindings resolved, frozen), `actions`, `streaming`, and `accessibilityLabel` (the node's resolved `accessibility.label`, when it has one).
 - `actions` holds one click handler per bound action. Each handler dispatches through the surface's normal action channel (`actionHandler`, pending and blocked state, payload context). The map only includes event actions whose event name equals their key.
-- A name outside `host:<org>.<name>` throws `HostComponentNameError`. A name that collides with an existing registry entry throws `RendererRegistryCollisionError`. A Host can never replace a catalog component.
-- An error boundary wraps each Host renderer. If the renderer throws, its node shows the declared fallback and the rest of the surface keeps working.
-- For any node without a renderer, `RenderComponent` honours a component `fallback`: `hide` draws nothing, and `replace_with_text` draws the text in `p.lp-body.a2ui-host-fallback`. Without a fallback, the existing "Unsupported component" card is shown. `listUnsupportedComponents` still reports unregistered Host names.
+- The renderer function is called inside one stable internal component, never used as a component type, and the composed registry is rebuilt only when the set of Host names or the base registry changes. An inline `hostComponents` map therefore keeps the Host component's state across parent renders.
+- `hostComponentRegistry()` throws `HostComponentNameError` for a name outside `host:<org>.<name>`. On `A2uiSurface` such a name is skipped and logged with `console.error` instead, so it never takes the surface down; its nodes draw their fallback. A name that collides with an existing registry entry throws `RendererRegistryCollisionError`. A Host can never replace a catalog component.
+- An error boundary wraps each Host renderer. If the renderer throws, its node shows the declared fallback, `onHostComponentError(error, { id, name, componentStack })` is called, and the rest of the surface keeps working. When the node's resolved props change (for example, a bound value arrives while streaming), the boundary tries the renderer again.
+- A `host:` node without a renderer honours its `fallback` with the catalog's own fallback markup: `hide` draws nothing, and `replace_with_text` draws `p.lp-body.a2ui-fallback-text[data-a2ui-fallback="replace_with_text"]`. Without a fallback, the existing "Unsupported component" card is shown. Unregistered names outside `host:` render exactly as before.
+- `listUnsupportedComponents(state, hostComponents)` and `createSurfaceStream({ hostComponents })` count registered Host components as known. Without `hostComponents` they still report every Host name.
 
 ## Versioning
 
@@ -138,15 +134,15 @@ const hostComponents: HostComponentRenderers = {
 
 ## Rollout
 
-1. **Web (this change):** contract, fixtures, compiler validation, prompt builder, and `@littlepress/web` registration and fallback.
+1. **Web (this change):** contract, fixtures, compiler validation, and `@littlepress/web` registration and fallback.
 2. **Planned, Compose:** a `hostComponents: Map<String, @Composable (HostComponentProps) -> Unit>` parameter on the surface composable, the same name rule, and fallback text for unregistered names.
 3. **Planned, SwiftUI:** a `hostComponents: [String: (HostComponentProps) -> AnyView]` parameter with the same rules.
 
-Until a platform ships its registration, it draws the `fallback` text only if it already honours `replace_with_text` for unknown components. Hosts should advertise `host-components-v1` only from clients that ship registration.
+Compose and SwiftUI Host component rendering is not shipped. Neither renderer registers Host renderers or draws the `replace_with_text` fallback for a `host:` node: SwiftUI shows its "Unsupported component" placeholder, and Compose uses its own handling for unknown components. Hosts should advertise `host-components-v1` only from Web clients until those platforms ship registration.
 
 ## Next steps
 
-- `generation`: add an LPML authoring form for Host nodes (for example `<host name="host:acme.sku-group-buy" title="/sku/title" .../>`), compile it to the node shape above with the declared `fallback_text`, pass `render_target.host_components` into `compile_surface_ir`, and append `host_component_prompt()` to the Widget and Answer prompts.
-- `server`: forward `render_target.host_components` and regenerate the OpenAPI contract.
+- `generation`: add an LPML authoring form for Host nodes (for example `<host name="host:acme.sku-group-buy" title="/sku/title" .../>`), compile it to the node shape above with the declared `fallback_text`, pass `render_target.host_components` into `compile_surface_ir`, and add a prompt section that lists the declarations as bounded, quoted Host data.
+- `server`: pass the accepted `render_target.host_components` to generation once that wiring exists, so the routes stop ignoring them.
 - `integrations`: expose the declaration in the Python and TypeScript SDK request builders.
 - Compose and SwiftUI registration as described in [Rollout](#rollout).
