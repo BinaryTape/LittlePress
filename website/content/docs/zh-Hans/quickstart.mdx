@@ -1,0 +1,85 @@
+---
+title: "快速开始"
+description: "无需模型 API Key 30 秒在本地跑起 Playground、配置实时模型生成，或安装已发布的 1.0.0 客户端 SDK。"
+---
+
+按你当前的目标任选一条路径：从 `main`（`1.1.0`）源码快速体验本地 Playground，或直接安装已发布的 `1.0.0` 公开包接入你的项目。
+
+## 1. 本地跑起 Playground（无需 API Key） [#local-playground]
+
+本地 Playground 会在空闲回环端口上一键拉起生成服务、Playground 网页应用、Atlas 组件目录和本地文档——无需注册账号、无需数据库、无需模型密钥。
+
+### 环境要求
+
+| 工具 | 版本要求 | 锁定位置 |
+| --- | --- | --- |
+| Node.js | 24（`>=24 <25`） | `mise.toml` |
+| pnpm | `11.22.0`（通过 Corepack 运行） | `packageManager` |
+| uv | `0.10.10` 及以上 | `mise.toml` |
+| Python | `3.13`（由 `uv` 管理） | `.python-version` |
+
+<Callout title="请使用 Node 24">
+Node 25 不再内置 Corepack，而仓库脚本会调用 `corepack pnpm`。推荐使用 Node 24（安装 `mise` 后在仓库根目录执行 `mise install` 可自动配齐 Node 与 `uv`）。
+</Callout>
+
+```bash title="终端"
+git clone https://github.com/BinaryTape/LittlePress.git
+cd LittlePress
+./scripts/doctor.sh
+./scripts/dev.sh --no-native
+```
+
+`doctor.sh` 会核对锁定工具链；`dev.sh` 启动完成后打开终端打印的 Playground 地址即可直接体验：
+
+- **Widget**：46 个真实保存的 Widget 预设，零模型调用即可本地渲染交互。
+- **LP-MDX**：通过 Python SDK 实时将 Markdown 与 LP-MDX 标签流式编译为界面。
+- **Report**：带目录导航与数据溯源视图的多章节结构化报告。
+- **Aegis**：内置在 QuickJS + WebGL 隔离沙箱中运行的交互小程序。
+
+在装有 Xcode（和可选 Android SDK）的 macOS 上去掉 `--no-native`，即可并排对照 Web、Compose 与 SwiftUI 的真实渲染结果。
+
+## 2. 开启实时模型生成 [#live-generation]
+
+在仓库根目录将 `.env.example` 复制为 `.env`，填入任意 OpenAI 兼容的 Chat Completions 接口：
+
+```dotenv title=".env"
+LITTLEPRESS_MODEL_BASE_URL=https://api.openai.com/v1
+LITTLEPRESS_MODEL_API_KEY=<你的模型密钥>
+LITTLEPRESS_MODEL=gpt-6-luna
+LITTLEPRESS_MODEL_REASONING_EFFORT=low
+```
+
+建议将 `LITTLEPRESS_MODEL_REASONING_EFFORT` 设为 `low`（在支持的极速端点上可设为 `none`），避免把时间耗在过长思考链上。如需为长报告指定单独模型，可设置 `LITTLEPRESS_REPORT_MODEL`，随后重新运行 `./scripts/dev.sh --no-native`。
+
+## 3. 安装已发布的 `1.0.0` 客户端 SDK [#published-sdks]
+
+要在现有应用中直接集成已发布的稳定包（最新版本号以 [GitHub Releases](https://github.com/BinaryTape/LittlePress/releases) 为准）：
+
+```bash tab="Web (React)" tab-group="sdk"
+npm install @littlepress/web@1.0.0 react react-dom
+```
+
+```bash tab="Aegis（可选）" tab-group="sdk"
+npm install @littlepress/aegis@1.0.0
+```
+
+```bash tab="TypeScript 后端" tab-group="sdk"
+npm install @littlepress/integrations@1.0.0
+```
+
+```bash tab="Python 后端" tab-group="sdk"
+pip install littlepress-integrations==1.0.0
+```
+
+- **Android 与 Compose Multiplatform**：从 Maven Central 安装 `ai.littlepress:*`（详见 [Android SDK 指南](https://github.com/BinaryTape/LittlePress/blob/main/ui-foundation/android/README.md#install-from-maven-central)）。
+- **iOS 与 SwiftUI**：通过 Swift Package Manager 添加 `https://github.com/BinaryTape/LittlePress`（详见 [iOS SDK 指南](https://github.com/BinaryTape/LittlePress/blob/main/ui-foundation/ios/README.md#install-with-swift-package-manager)）。
+
+<Callout title="区分 1.0.0 公开包、1.1.0 主干源码与离线部署包">
+公开仓库包对应最新正式标签（`1.0.0`）；克隆 `main` 分支包含 `1.1.0` 最新源码（含 Aegis `2.2.0` 3D 场景能力）；内网自托管请使用构建产出的同版本离线包，详见 [自托管部署与包安装](./self-hosted-setup.mdx#client-packages)。
+</Callout>
+
+## 下一步 [#next]
+
+- 跑通完整的 React + FastAPI 端到端闭环：[Web + Python 全栈示例](./fullstack-example.mdx#layout)
+- 私有化部署 `linux/amd64` 服务端容器：[自托管部署与包安装](./self-hosted-setup.mdx#server-install)
+- 将模型流式输出直接编译为交互界面：[LP-MDX 流式界面](./answer/index.mdx#how-it-works)

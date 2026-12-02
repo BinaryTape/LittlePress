@@ -1,0 +1,114 @@
+---
+title: "自托管部署与包安装"
+description: "在 linux/amd64 主机上打包并安装 LittlePress 自托管服务、配置模型与反向代理，并按需选择公开包或同版本离线包。"
+---
+
+本页介绍如何从源码打包并部署 `littlepress-server-<version>-linux-amd64.tar`，导出服务令牌，配置反向代理，以及在公开包与离线包之间选择正确的安装方式。
+
+## 打包与离线安装（`linux/amd64`） [#server-install]
+
+生产宿主机只需 Docker Engine、Docker Compose v2、Bash 与 `sha256sum`（或 `shasum`），不需要安装 Python、`jq` 或 `uv`。
+
+在装有 Docker 25+ 的构建机上从源码根目录执行：
+
+```bash title="打包服务端 + 同版本客户端包"
+./scripts/release/build-client-artifacts.sh /absolute/path/client-output
+./scripts/release/build-onprem-package.sh "$(cat VERSION)" /absolute/path/output \
+  /absolute/path/client-output/client-manifest.json
+```
+
+如只需纯服务端镜像包，省略第三个参数即可。
+
+将产物传至目标宿主机后，校验哈希、解压并依次执行 `./littlepress install` 和 `./littlepress check`：
+
+```bash title="目标宿主机"
+sha256sum -c littlepress-server-<version>-linux-amd64.tar.sha256
+tar -xf littlepress-server-<version>-linux-amd64.tar
+cd littlepress-server-<version>-linux-amd64
+
+./littlepress install
+./littlepress check
+```
+
+- `./littlepress install`：校验离线包哈希、离线导入 `images/api.tar`（`--pull never`），首次运行时自动生成 `config/instance.env` 与随机 `LITTLEPRESS_TOKEN`（重跑不会覆盖已有配置），并等待 `GET /health` 就绪。
+- `./littlepress check`：用内置脱敏示例执行离线自检，验证 `/health` 返回 `200`、未鉴权请求返回 `401`，以及 Widget 与 Report 离线生成均进入 `completed`，并将脱敏摘要写入 `checks/result.json`。
+
+运行记录仅保存在进程内存中（最多保留 24 小时或 500 条已结束任务），容器重启即清空；需要持久化展示的产物请由业务后端保存。
+
+## 导出服务令牌 [#export-credential]
+
+除 `GET /health` 外，所有接口均需 `Authorization: Bearer <token>`。将令牌以 `0600` 权限导出供业务后端读取：
+
+```bash title="终端"
+./littlepress export-credential /secure/path/littlepress.token
+```
+
+严禁将服务令牌写入浏览器前端代码、客户端二进制包或公开仓库。
+
+## 配置实时模型 [#configure-models]
+
+在 `config/instance.env` 中配置 `LITTLEPRESS_MODEL_BASE_URL` 与 `LITTLEPRESS_MODEL`（任意 OpenAI 兼容 Chat Completions 接口），把密钥写入 `secrets/LITTLEPRESS_MODEL_API_KEY`，可选设置 `LITTLEPRESS_REPORT_MODEL`。保存后执行：
+
+```bash title="终端"
+./littlepress start
+./littlepress models
+```
+
+## 端口绑定与反向代理要求 [#network]
+
+API 容器默认仅监听宿主机回环地址 `127.0.0.1:8080`（可在 `config/instance.env` 修改 `LP_API_PORT`）。若经内网 HTTPS 反向代理暴露给后端调用，请配置：
+
+- 读超时不少于 **310 秒**（覆盖长报告生成耗时）；
+- 请求体上限不少于 **4 MiB**；
+- 对 SSE 流式路由关闭响应缓冲（例如 Nginx 中设置 `proxy_buffering off;`）。
+
+## 客户端包安装：公开包 vs. 离线包 [#client-packages]
+
+### 方式 A：安装公开仓库的 `1.0.0` 稳定包
+
+版本列表见 [GitHub Releases](https://github.com/BinaryTape/LittlePress/releases)：
+
+```bash tab="Python" tab-group="pkg"
+pip install littlepress-integrations==1.0.0
+```
+
+```bash tab="TypeScript" tab-group="pkg"
+npm install @littlepress/integrations@1.0.0
+```
+
+```bash tab="React" tab-group="pkg"
+npm install @littlepress/web@1.0.0 react react-dom
+```
+
+### 方式 B：安装离线部署包内同版本归档（`client/files/`）
+
+部署来自 `main`（例如 `1.1.0`）的离线包时，直接安装随包产出的 5 个归档，确保客户端与服务端目录版本完全一致：
+
+| 清单角色 | 包名 | 用途 |
+| --- | --- | --- |
+| `foundation-wheel` | `littlepress-contracts` | Python 契约与校验基础包 |
+| `python-sdk-wheel` | `littlepress-integrations` | Python 后端 SDK（含 `CloudGenerator`、`CloudReportClient`、`HostBridge` 与可选 `[langchain]`） |
+| `typescript-contracts` | `@littlepress/contracts` | TypeScript 契约与 Aegis 准入校验 |
+| `typescript-sdk` | `@littlepress/integrations` | Node.js / TypeScript 后端 SDK |
+| `renderer-web` | `@littlepress/web` | React 浏览器渲染器（`readA2uiSurfaceState` 与 `<A2uiSurface>`） |
+
+```bash tab="Python" tab-group="bundle"
+BUNDLE_DIR=/path/to/littlepress-server-<version>-linux-amd64
+pip install \
+  "$BUNDLE_DIR"/client/files/littlepress_contracts-*.whl \
+  "$BUNDLE_DIR"/client/files/littlepress_integrations-*.whl
+```
+
+```bash tab="TypeScript / React" tab-group="bundle"
+BUNDLE_DIR=/path/to/littlepress-server-<version>-linux-amd64
+npm install \
+  "$BUNDLE_DIR"/client/files/littlepress-contracts-*.tgz \
+  "$BUNDLE_DIR"/client/files/littlepress-integrations-*.tgz \
+  "$BUNDLE_DIR"/client/files/littlepress-web-*.tgz
+```
+
+<Callout title="第三方传递依赖说明">
+离线部署包仅包含上述 5 个 LittlePress 包，不含 `httpx`、`pydantic`、`react`、`react-dom` 等公共三方库。纯内网环境请将 `pip` 与 `npm` 指向内部镜像源。
+</Callout>
+
+服务端就绪后，继续阅读 [Web + Python 全栈示例](./fullstack-example.mdx#layout) 验证端到端闭环。

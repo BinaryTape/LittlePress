@@ -1,7 +1,6 @@
 // Writes the static site after `vite build` (browser bundle in dist/) and `vite build --ssr`
-// (site/server.tsx in dist-server/): each page in every language as dist/<path>/index.html, from
-// the built index.html template, plus robots.txt and sitemap.xml. The dev server renders pages with
-// the same `renderDocument` (vite.config.ts).
+// (site/server.tsx in dist-server/): each home and docs page in every language as
+// dist/<path>/index.html, plus /index.html -> /en, /docs/index.html -> /en/docs, robots.txt, and sitemap.xml.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const dist = new URL("../dist/", import.meta.url);
@@ -14,9 +13,18 @@ for (const route of routes) {
   mkdirSync(folder, { recursive: true });
   writeFileSync(new URL("index.html", folder), renderDocument(template, route));
 }
-// "/" is answered by Caddy with a redirect to /en. A static host without that rule gets this small
-// page instead, which moves on to the English home page.
-writeFileSync(new URL("index.html", dist), '<!doctype html>\n<meta charset="utf-8" />\n<meta http-equiv="refresh" content="0; url=/en" />\n<title>LittlePress</title>\n<a href="/en">LittlePress</a>\n');
+
+writeFileSync(
+  new URL("index.html", dist),
+  '<!doctype html>\n<meta charset="utf-8" />\n<meta http-equiv="refresh" content="0; url=/en" />\n<title>LittlePress</title>\n<a href="/en">LittlePress</a>\n',
+);
+mkdirSync(new URL("./docs/", dist), { recursive: true });
+writeFileSync(
+  new URL("./docs/index.html", dist),
+  '<!doctype html>\n<meta charset="utf-8" />\n<meta http-equiv="refresh" content="0; url=/en/docs" />\n<title>LittlePress Docs</title>\n<a href="/en/docs">LittlePress Docs</a>\n',
+);
+
 writeFileSync(new URL("robots.txt", dist), robotsTxt());
 writeFileSync(new URL("sitemap.xml", dist), sitemapXml());
 rmSync(server, { recursive: true, force: true });
+console.log(`Prerendered ${routes.length} static routes into dist/`);

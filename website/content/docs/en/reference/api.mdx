@@ -1,0 +1,50 @@
+---
+title: "HTTP & SSE API Reference"
+description: "Complete endpoint index, authentication headers, SSE streaming behavior, and error codes for the LittlePress generation server."
+---
+
+## Endpoints [#endpoints]
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/health` | Check service health and model availability (no token required) |
+| `GET` | `/v1/models` | List configured generation models and per-product defaults |
+| `GET` | `/v1/catalogs` | List supported A2UI protocol versions and component catalogs |
+| `GET` | `/v1/themes` | List available theme presets |
+| `POST` | `/v1/widget-generations` | Generate an interactive Widget (`SurfaceArtifact`) |
+| `POST` | `/v1/widget-generations/{run_id}/data-updates` | Refresh Widget data without calling an LLM |
+| `POST` | `/v1/answers/compile` | Compile streaming Markdown or LP-MDX into a `SurfaceArtifact` |
+| `GET` | `/v1/answers/authoring-guide` | Retrieve the LP-MDX system-prompt authoring guide |
+| `POST` | `/v1/report-generations` | Generate a structured multi-section Report (`ReportDocument`) |
+| `GET` | `/v1/{product}-generations/{run_id}` | Read run status and latest result |
+| `GET` | `/v1/{product}-generations/{run_id}/events` | Stream SSE events for an active or finished run |
+| `POST` | `/v1/{product}-generations/{run_id}/cancel` | Cooperatively cancel an active run |
+
+## Headers & query options [#headers]
+
+All `/v1/*` routes require `Authorization: Bearer <LITTLEPRESS_TOKEN>` from your backend. Creation routes require an `Idempotency-Key` header (up to 160 characters; SDKs reuse `request_id`).
+
+| Option | Behavior |
+| --- | --- |
+| `Accept: text/event-stream` | Stream SSE events directly in the `POST` response |
+| `Prefer: respond-async` | Return `202 Accepted` immediately with `status_url` and `event_url` |
+| `Prefer: wait=<seconds>` | Cap synchronous wait (defaults: 30s for Widget, 300s for Report) |
+| `partial_ui=true` | Emit intermediate surfaces during streaming / async runs (`400` in sync JSON mode) |
+| `engine=live` | Use the requested `model` or configured default (`501 engine_not_configured` if unset) |
+| `engine=offline` | Deterministic preview generation without model calls (omit `model`) |
+
+## Retention & streaming [#events]
+
+- Runs are held in process memory for up to **24 hours** (maximum **500** finished runs) and cleared on container restart. Persist any artifact or report your app needs to keep.
+- Active SSE streams buffer up to 128 events, send `: keep-alive` every 15 seconds, and support `Last-Event-ID` resume.
+- Every request body uses `snake_case` with strict validation (`extra="forbid"` -> `422 unknown_field`). Errors never echo credentials, raw model output, or stack traces.
+
+## Common error codes [#errors]
+
+| HTTP | `error.code` / detail | Cause |
+| --- | --- | --- |
+| `400` | `unsupported_with_offline` | `model` was passed alongside `engine=offline` |
+| `401` | `unauthorized` | Missing or invalid `Authorization: Bearer` token |
+| `409` | `idempotency_conflict` | Reused `Idempotency-Key` with different request parameters |
+| `422` | `unknown_field` / `missing_material` / `unknown_model` | Undeclared request field, empty `answer`+`data`, or invalid model ID |
+| `501` | `engine_not_configured` | `engine=live` requested without a configured default model |

@@ -1,0 +1,62 @@
+---
+title: "LangChain & LangGraph"
+description: "Connect LittlePress Report and Widget generation nodes into LangChain / LangGraph agents and handle user actions safely via HostBridge."
+---
+
+The Python SDK (`littlepress-integrations[langchain]`) ships ready-made nodes for LangChain and LangGraph so your agent graph can produce interactive Widgets and Reports while keeping credentials and tool execution inside your backend.
+
+## Install [#overview]
+
+```bash tab="Published 1.0.0 (PyPI)" tab-group="lc-install"
+pip install 'littlepress-integrations[langchain]==1.0.0'
+```
+
+```bash tab="Offline server bundle" tab-group="lc-install"
+uv pip install --python .venv/bin/python \
+  "$(ls ../../client/files/littlepress_integrations-*.whl)[langchain]"
+```
+
+To try the runnable fixed-material Report node from a repository clone (zero paid model calls, `engine="offline"`):
+
+```bash title="integrations/examples/web-python-service"
+uv run --no-sync --with 'littlepress-integrations[langchain]==1.0.0' \
+  python langchain_fixed_material.py
+```
+
+## Wire user actions back to your backend [#actions]
+
+Render the artifact emitted by your LangGraph node with `<A2uiSurface>` and dispatch clicks through a single backend endpoint backed by `HostBridge`:
+
+```tsx title="ChatCard.tsx"
+import { readA2uiSurfaceState } from "@littlepress/web";
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/web/react";
+
+export function ChatCard({ artifact }: { artifact: unknown }) {
+  const surface = readA2uiSurfaceState(artifact);
+  if (!surface) return null;
+
+  const actionHandler: A2uiActionHandler = {
+    canHandle: (action) => action.kind === "event" && action.name === "campaign.budget.raise",
+    async execute({ id, action }) {
+      const response = await fetch("/api/chat/taps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          invocation_id: id,
+          surface_id: action.surfaceId,
+          action_name: action.name,
+          payload: action.payload,
+          item_id: action.itemId,
+        }),
+      });
+      if (!response.ok) return { status: "unknown" };
+      const body: { outcome?: ActionOutcome } = await response.json();
+      return body.outcome ?? { status: "unknown" };
+    },
+  };
+
+  return <A2uiSurface state={surface} pack="neutral" mode="light" actionHandler={actionHandler} />;
+}
+```
+
+On the server, validate the incoming payload with `HostBridge.attach(request, artifact).dispatch(...)` so unauthorized actions or mismatched row IDs are rejected before touching your database or downstream tools.

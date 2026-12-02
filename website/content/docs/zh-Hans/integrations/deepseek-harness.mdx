@@ -1,0 +1,33 @@
+---
+title: "DeepSeek Harness 插件"
+description: "安装 @littlepress/dsh 插件，让 DeepSeek Harness 的模型回复直接呈现交互式 LP-MDX 控件、卡片与隔离 Aegis 小程序。"
+---
+
+`@littlepress/dsh` 插件把 LittlePress 直接接入 **DeepSeek Harness（DSH）**——实时将模型回复编译为可交互控件、图表、卡片以及内嵌 Aegis 小程序（支持 `2.0.0` / `2.1.0` 运行时与画布 PNG 导出）。
+
+## 从 npm 安装（发布后） [#install]
+
+将 `@littlepress/dsh` 添加到你的 DSH 配置档（`dsh web` 默认启动 `web` 配置档）：
+
+```bash title="终端"
+dsh plugin --profile web add @littlepress/dsh
+```
+
+在 DSH Web 界面里也可以直接通过 **Plugins → Add plugin** 安装到当前配置档。
+
+## 从 `main` 源码构建并本地链接 [#from-source]
+
+在 `BinaryTape/LittlePress` 仓库根目录运行构建脚本即可产出零外部依赖的独立插件包：
+
+```bash title="仓库根目录"
+./integrations/scripts/build-dsh-plugin.sh
+dsh plugin --profile web add link:/绝对路径/LittlePress/build/littlepress-dsh
+```
+
+脚本会自动先构建 `generation/answer/` LP-MDX 编译器，打包数学排版资产与按版本路由的 `aegis-quickjs-ui` 运行时（`2.0.0` + `2.1.0`），输出目录为 `build/littlepress-dsh/`。
+
+## 兼容的 DSH 与 Node 版本 [#compatibility]
+
+- 已实测并在 `engines.dsh` 与 `peerDependencies` 中声明的 DSH 版本：**`0.2.2-rc.3`**、**`0.2.2-rc.5`** 与 **`0.2.3-alpha.3`**。
+- 需要 **Node 24**（使用 DSH `0.2.3-alpha.3` 时需 Node `24.22.3+`）。
+- DSH Android `0.2.2-rc.5` 开发版同样支持通过 `answer.presentation`、`littlepress/answer/resync` 与 `littlepress/answer/dispatch` 接收快照并调用原生渲染器与内置 Aegis 运行时。

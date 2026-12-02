@@ -1,0 +1,85 @@
+---
+title: "Quick Start"
+description: "Run the local Playground in 30 seconds without an API key, enable live generation, or install published 1.0.0 client SDKs."
+---
+
+Choose the entry path that matches what you are doing today: exploring locally from `main` (`1.1.0`), installing published `1.0.0` packages in your own app, or deploying an offline server bundle.
+
+## 1. Run the local Playground (no API key) [#local-playground]
+
+The local Playground starts the generation service, the Playground web app, the Atlas component catalog, and the local docs on free loopback ports—no accounts, no database, and no model key required.
+
+### Prerequisites
+
+| Tool | Version | Pinned in |
+| --- | --- | --- |
+| Node.js | 24 (`>=24 <25`) | `mise.toml` |
+| pnpm | `11.22.0` (via Corepack) | `packageManager` |
+| uv | `0.10.10+` | `mise.toml` |
+| Python | `3.13` (managed by `uv`) | `.python-version` |
+
+<Callout title="Node 24 required">
+Node 25 no longer bundles Corepack, and repository scripts call `corepack pnpm`. Use Node 24 (`mise install` sets up Node and `uv` automatically).
+</Callout>
+
+```bash title="Terminal"
+git clone https://github.com/BinaryTape/LittlePress.git
+cd LittlePress
+./scripts/doctor.sh
+./scripts/dev.sh --no-native
+```
+
+`doctor.sh` verifies your pinned toolchain. Once `dev.sh` finishes starting, open the printed Playground URL in your browser to explore:
+
+- **Widget**: 46 saved real Widget presets rendered locally with zero model calls.
+- **LP-MDX**: Streaming Markdown + LP-MDX answers compiled live through the Python SDK.
+- **Report**: Multi-section structured reports with table-of-contents navigation and provenance views.
+- **Aegis**: Interactive bundled mini-apps running in the QuickJS + WebGL sandbox.
+
+Omit `--no-native` on macOS with Xcode (and an Android SDK) to compare Web, Compose, and SwiftUI renders side by side.
+
+## 2. Enable live model generation [#live-generation]
+
+Copy `.env.example` to `.env` at the repository root and configure any OpenAI-compatible Chat Completions endpoint:
+
+```dotenv title=".env"
+LITTLEPRESS_MODEL_BASE_URL=https://api.openai.com/v1
+LITTLEPRESS_MODEL_API_KEY=<your-provider-key>
+LITTLEPRESS_MODEL=gpt-6-luna
+LITTLEPRESS_MODEL_REASONING_EFFORT=low
+```
+
+Set `LITTLEPRESS_MODEL_REASONING_EFFORT=low` (or `none` on supported fast endpoints) so interactive UI returns in seconds instead of waiting on extended reasoning. Set `LITTLEPRESS_REPORT_MODEL` if you want a separate model for long Reports, then re-run `./scripts/dev.sh --no-native`.
+
+## 3. Install published `1.0.0` SDKs [#published-sdks]
+
+To integrate LittlePress into an existing application using published registry packages (see [GitHub Releases](https://github.com/BinaryTape/LittlePress/releases) for the latest version):
+
+```bash tab="Web (React)" tab-group="sdk"
+npm install @littlepress/web@1.0.0 react react-dom
+```
+
+```bash tab="Aegis (Optional)" tab-group="sdk"
+npm install @littlepress/aegis@1.0.0
+```
+
+```bash tab="TypeScript Backend" tab-group="sdk"
+npm install @littlepress/integrations@1.0.0
+```
+
+```bash tab="Python Backend" tab-group="sdk"
+pip install littlepress-integrations==1.0.0
+```
+
+- **Android & Compose Multiplatform**: Install from Maven Central (`ai.littlepress:*`, see the [Android SDK guide](https://github.com/BinaryTape/LittlePress/blob/main/ui-foundation/android/README.md#install-from-maven-central)).
+- **iOS & SwiftUI**: Add `https://github.com/BinaryTape/LittlePress` via Swift Package Manager (see the [iOS SDK guide](https://github.com/BinaryTape/LittlePress/blob/main/ui-foundation/ios/README.md#install-with-swift-package-manager)).
+
+<Callout title="1.0.0 registry vs. 1.1.0 main source vs. offline bundle">
+Published registry packages are pinned to the latest tagged release (`1.0.0`). Cloning `main` gives you `1.1.0` source packages (including Aegis `2.2.0` 3D scenes). For air-gapped servers, build a self-contained deployment archive with version-matched wheels and tarballs in [Self-Hosted Deployment](./self-hosted-setup.mdx#client-packages).
+</Callout>
+
+## Next steps [#next]
+
+- Run the end-to-end React + FastAPI app: [Full-Stack Web + Python Example](./fullstack-example.mdx#layout)
+- Deploy the self-hosted `linux/amd64` service: [Self-Hosted Deployment](./self-hosted-setup.mdx#server-install)
+- Compile your model's streaming replies into UI: [LP-MDX Streaming UI](./answer/index.mdx#how-it-works)

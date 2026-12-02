@@ -1,0 +1,31 @@
+---
+title: "宿主外观与无障碍"
+description: "在宿主应用中统一控制主题风格、明暗模式、字号缩放、高对比度与减少动态效果，并实时同步至 Web、Aegis、Android 与 iOS。"
+---
+
+视觉风格与无障碍显示设置完全归属宿主应用。生成请求与编译后的 A2UI 产物保持主题无关——宿主切换主题、明暗模式或字号缩放时，已挂载的界面与 Aegis 小程序会原地重绘，无需重新调用模型。
+
+## 设计原则 [#principles]
+
+- **宿主掌控外观**：配色、字体、圆角、明暗模式、文字缩放、高对比度、减少动态效果与最小触控目标均通过客户端 SDK 传入。
+- **内置预设与自定义主题**：可直接使用 `neutral`、`editorial`、`minimal`、`system`、`m3` 等内置主题，也可自定义 token 并通过 `checkTheme()` 校验对比度。
+- **跨端无障碍一致**：遵守系统减弱动效、高对比度与动态字号偏好，保证键盘焦点环与触控点击区域清晰可达。
+
+## Web 端配置示例 [#web]
+
+使用 `@littlepress/web/react` 提供的 `<LittlePressAppearance>` 包裹聊天区，或在 `<A2uiSurface>` 上直接传入 `pack` 与 `mode`：
+
+```tsx
+import { A2uiSurface, LittlePressAppearance } from "@littlepress/web/react";
+
+<LittlePressAppearance theme="neutral" mode="light" textScale={1} reducedMotion="system">
+  <A2uiSurface state={surface} layout="flow" actionHandler={actionHandler} />
+</LittlePressAppearance>;
+```
+
+如需将同一套解析后的外观传入已挂载的 `aegis-quickjs-ui` 小程序（`2.0.0`–`2.2.0`），调用 `@littlepress/web` 的 `aegisAppearance(resolved)` 并传给 `mountAegis(..., { environment: { theme, locale, reducedMotion, appearance } })` 或 `handle.updateEnvironment(...)`。
+
+## 原生 SDK 一致性 [#native]
+
+- **Android / Compose Multiplatform**：向 `LittlePressWidgetSurface` 与 `AegisView` 传入 `LittlePressAppearance` 与系统字体/对比度设置。
+- **iOS / SwiftUI**：通过 `LittlePressAppearance` 修饰器自动适配 iOS Dynamic Type 与“减弱动态效果”。

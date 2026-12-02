@@ -1,0 +1,107 @@
+---
+title: "Widget、按钮操作与数据刷新"
+description: "从 Agent 工具数据生成交互卡片、通过 HostBridge 校验按钮与表单提交、运行本地报价计算，以及零模型调用原地刷新数据。"
+---
+
+Widget 负责将 Agent 调用工具得到的结构化结果，直接压制成对话内的交互卡片——指标卡、雷达/饼/柱/折线图、方案对比表、物流步骤条、表单与审批按钮。
+
+## 1. 发起 Widget 生成（`POST /v1/widget-generations`） [#quickstart]
+
+`GenerateRequest` 启用严格契约校验（`extra="forbid"`），顶层必须提供 9 个必填字段（`contract_version`、`request_id`、`question`、`actions`、`locale`、`footprint`、`state`、`chrome`、`render_target`），且 `answer` 或 `data` 至少其一非空。
+
+```json title="request.json"
+{
+  "contract_version": "1.0",
+  "request_id": "ticket-esc-001",
+  "question": "工单 T-4821 需要立即升级吗？",
+  "answer": "客户在 SSO 轮换后无法登录。",
+  "data": {
+    "ticket": { "id": "T-4821", "priority": "high", "owner": "值班工程师" }
+  },
+  "actions": {
+    "allowed": [
+      {
+        "name": "ticket.escalate",
+        "label": "升级工单",
+        "payload_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "ticket_id": { "type": "string" } },
+          "required": ["ticket_id"]
+        },
+        "payload_bindings": { "ticket_id": "/ticket/id" }
+      }
+    ],
+    "required": ["ticket.escalate"]
+  },
+  "locale": "zh-CN",
+  "footprint": "medium",
+  "state": "success",
+  "chrome": { "frame": "card", "section_dividers": "subtle", "item_dividers": "inset" },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": { "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json", "version": "1.0.0" },
+    "capabilities": ["local-calculation-v1"]
+  }
+}
+```
+
+从后端调用（加 `?engine=offline` 可在不配模型密钥时跑通离线测试）：
+
+```bash title="终端"
+curl -sS -X POST "$LITTLEPRESS_BASE_URL/v1/widget-generations?engine=offline" \
+  -H "Authorization: Bearer $LITTLEPRESS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: ticket-esc-001" \
+  --data @request.json
+```
+
+## 2. 渲染与 `HostBridge` 按钮校验 [#actions]
+
+前端 `<A2uiSurface actionHandler={...}>` 把 `action.name`、`action.payload`、`action.itemId` 与 `invocation.id` 发给你的后端；后端通过 `HostBridge` 复核白名单、参数 Schema、行标识与幂等键，通过后再执行业务逻辑：
+
+```ts tab="TypeScript" tab-group="widget-bridge"
+import { HostBridge } from "@littlepress/integrations";
+
+const bridge = new HostBridge();
+bridge.register("ticket.escalate", async (event) => {
+  return escalateTicket(String(event.payload.ticket_id));
+});
+
+const surface = bridge.attach(generateRequest, artifact);
+const outcome = await surface.dispatch({
+  actionName: body.name,
+  payload: body.payload,
+  itemId: body.itemId,
+  invocationId: body.invocationId,
+});
+```
+
+```python tab="Python" tab-group="widget-bridge"
+from littlepress_integrations import ActionEvent, ActionInvocation, HostBridge
+
+bridge = HostBridge()
+
+async def escalate(event: ActionEvent) -> dict[str, object]:
+    return {"escalated": True, "ticket_id": event.payload.get("ticket_id")}
+
+bridge.register("ticket.escalate", escalate)
+surface = bridge.attach(generate_request, artifact)
+outcome = await surface.dispatch(
+    ActionInvocation(
+        invocation_id=body["invocationId"],
+        action_name=body["name"],
+        payload=body["payload"],
+        item_id=body.get("itemId"),
+    )
+)
+```
+
+## 3. 零模型调用原地刷新数据 [#data-updates]
+
+当航班登机口、库存或审批状态更新时，向 `POST /v1/widget-generations/{run_id}/data-updates` 发送新的 `data`。LittlePress 会复用首次生成时固化的映射计划，输出单条递增版本号的 `updateDataModel` 更新——**不消耗任何模型 Token**，同时保留用户正在填写的表单草稿。
+
+## 4. 本地实时报价计算 [#calculations]
+
+在 `render_target.capabilities` 中声明 `"local-calculation-v1"`，卡片即可在浏览器和原生端本地实时完成数量、折扣与总价计算，无需往返后端或重调模型。

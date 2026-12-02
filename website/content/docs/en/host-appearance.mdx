@@ -1,0 +1,31 @@
+---
+title: "Host Appearance & Accessibility"
+description: "Control themes, light/dark mode, text scaling, contrast, and reduced motion from your Host app across Web, Aegis, Android, and iOS."
+---
+
+Visual appearance and accessibility preferences belong entirely to your Host application. Generation requests and compiled A2UI artifacts remain theme-agnostic—changing appearance settings redraws mounted surfaces and active Aegis programs in place with zero model calls.
+
+## Core principles [#principles]
+
+- **Host owns styling**: Colors, typography, radii, light/dark mode, text scale, high contrast, reduced motion, and touch targets are passed into the client SDK.
+- **Built-in theme presets**: Choose `neutral`, `editorial`, `minimal`, `system`, or `m3` directly, or derive a customized theme object verified by `checkTheme()`.
+- **Unified accessibility**: Every platform honors system reduced-motion, contrast, and scalable typography settings while preserving keyboard focus rings and minimum touch target floors.
+
+## Configure appearance on Web [#web]
+
+Wrap your app or chat thread with `<LittlePressAppearance>` from `@littlepress/web/react`, or pass `pack` and `mode` directly to `<A2uiSurface>`:
+
+```tsx
+import { A2uiSurface, LittlePressAppearance } from "@littlepress/web/react";
+
+<LittlePressAppearance theme="neutral" mode="light" textScale={1} reducedMotion="system">
+  <A2uiSurface state={surface} layout="flow" actionHandler={actionHandler} />
+</LittlePressAppearance>;
+```
+
+To propagate the same resolved appearance into mounted `aegis-quickjs-ui` programs (`2.0.0`–`2.2.0`), call `aegisAppearance(resolved)` from `@littlepress/web` and pass the result to `mountAegis(..., { environment: { theme, locale, reducedMotion, appearance } })` or `handle.updateEnvironment(...)`.
+
+## Native SDK parity [#native]
+
+- **Android / Compose Multiplatform**: Pass `LittlePressAppearance` and system typography/contrast preferences to `LittlePressWidgetSurface` and `AegisView`.
+- **iOS / SwiftUI**: Apply `LittlePressAppearance` modifiers around `LittlePressWidgetSurface` and `AegisSurface`, automatically scaling with iOS Dynamic Type and Reduce Motion.

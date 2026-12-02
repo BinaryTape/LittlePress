@@ -1,0 +1,62 @@
+---
+title: "LangChain 与 LangGraph 集成"
+description: "将 LittlePress Report / Widget 生成节点接入 LangChain 与 LangGraph 工作流，并通过 HostBridge 安全处理用户点击。"
+---
+
+Python SDK 的可选扩展 `littlepress-integrations[langchain]` 提供了可直接挂载到 LangChain / LangGraph 图中的节点，让 Agent 产出交互式 Widget 与 Report，同时把凭证和业务工具留在你自己的后端。
+
+## 安装 [#overview]
+
+```bash tab="公开包 1.0.0 (PyPI)" tab-group="lc-install"
+pip install 'littlepress-integrations[langchain]==1.0.0'
+```
+
+```bash tab="离线部署包" tab-group="lc-install"
+uv pip install --python .venv/bin/python \
+  "$(ls ../../client/files/littlepress_integrations-*.whl)[langchain]"
+```
+
+在源码克隆中可直接运行单文件离线示例（`engine="offline"`，零模型调用费）：
+
+```bash title="integrations/examples/web-python-service"
+uv run --no-sync --with 'littlepress-integrations[langchain]==1.0.0' \
+  python langchain_fixed_material.py
+```
+
+## 将按钮点击安全回传给后端 [#actions]
+
+前端用 `<A2uiSurface>` 渲染节点产出的产物，并通过单个后端接口回传给 `HostBridge`：
+
+```tsx title="ChatCard.tsx"
+import { readA2uiSurfaceState } from "@littlepress/web";
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/web/react";
+
+export function ChatCard({ artifact }: { artifact: unknown }) {
+  const surface = readA2uiSurfaceState(artifact);
+  if (!surface) return null;
+
+  const actionHandler: A2uiActionHandler = {
+    canHandle: (action) => action.kind === "event" && action.name === "campaign.budget.raise",
+    async execute({ id, action }) {
+      const response = await fetch("/api/chat/taps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          invocation_id: id,
+          surface_id: action.surfaceId,
+          action_name: action.name,
+          payload: action.payload,
+          item_id: action.itemId,
+        }),
+      });
+      if (!response.ok) return { status: "unknown" };
+      const body: { outcome?: ActionOutcome } = await response.json();
+      return body.outcome ?? { status: "unknown" };
+    },
+  };
+
+  return <A2uiSurface state={surface} pack="neutral" mode="light" actionHandler={actionHandler} />;
+}
+```
+
+服务端收到请求后调用 `HostBridge.attach(request, artifact).dispatch(...)`，在写库或调用下游工具前自动拦截越权动作、不匹配的行 ID 与重复提交。
