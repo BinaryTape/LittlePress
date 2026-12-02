@@ -52,10 +52,14 @@ fn deeply_nested_svg_groups_are_rejected_without_overflowing() {
 
 #[test]
 fn deeply_nested_lpmdx_tags_compile_on_a_wasm_sized_stack() {
-    let text = "<card>\n\n".repeat(20_000);
+    let text = format!("{}x", "<card>\n\n".repeat(5_000));
     on_small_stack(move || {
         let compiled = compile_partial(&text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
-        assert!(!compiled.components.is_empty());
+        // Every tag is dropped as unclosed and the content survives.
+        assert_eq!(compiled.components.len(), 1, "{:?}", compiled.components.keys().collect::<Vec<_>>());
+        // Diagnostics are capped (32), and every one of them is the dropped tag.
+        assert!(compiled.diagnostics.len() >= 32, "{}", compiled.diagnostics.len());
+        assert!(compiled.diagnostics.iter().all(|d| d["code"] == "unclosed_tag"));
     });
 }
 
@@ -66,7 +70,15 @@ fn nesting_deeper_than_the_limit_degrades_to_text() {
     let shallow = format!("{}x{}", "<card>\n\n".repeat(2), "\n\n</card>".repeat(2));
     let deep = compile_partial(&text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
     let ok = compile_partial(&shallow, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
-    assert!(deep.components.len() > ok.components.len());
+    assert!(ok.diagnostics.is_empty());
+    // Tags past the limit are dropped with `unclosed_tag`, their content kept, and their
+    // close tags reported as stray; nothing is rendered as literal `<card>` text.
+    let codes: Vec<&str> = deep.diagnostics.iter().filter_map(|d| d["code"].as_str()).collect();
+    assert!(codes.iter().filter(|c| **c == "unclosed_tag").count() >= 10, "{codes:?}");
+    assert!(codes.contains(&"stray_close_tag"), "{codes:?}");
+    let rendered = serde_json::to_string(&deep.components).unwrap();
+    assert!(rendered.contains("\"x\""), "{rendered}");
+    assert!(!rendered.contains("<card>"), "{rendered}");
 }
 
 #[test]
@@ -127,4 +139,29 @@ fn many_tags_on_one_line_scan_in_linear_time() {
     let scanned = scan(&text, true);
     assert_eq!(scanned.items.len(), 60_000);
     assert!(started.elapsed().as_secs() < 2, "took {:?}", started.elapsed());
+}
+
+#[test]
+fn markdown_edges_follow_python_strip_and_nul_normalization() {
+    fn first_text(text: &str) -> String {
+        let compiled = compile_partial(text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+        let component = compiled.components.values().next().expect("one block");
+        component["content"][0]["text"].as_str().unwrap_or("").to_string()
+    }
+    assert_eq!(first_text("# \u{3000} x \u{3000}"), "x");
+    assert_eq!(first_text("\u{3000} x"), "x");
+    assert_eq!(first_text("a\u{0}b"), "a\u{FFFD}b");
+    assert_eq!(first_text("a \u{3000} b"), "a \u{3000} b");
+    assert_eq!(first_text("&nbsp;"), "\u{a0}");
+    assert_eq!(first_text("a\r\n\r\nb"), "a");
+    assert_eq!(svg_fallback("<svg aria-label=\"a\u{1c}b\"/>"), "a b");
+}
+
+#[test]
+fn links_with_idna_hosts_keep_their_action() {
+    for text in ["[x](https://例え.jp/パス)", "<https://例え.jp/パス>", "###### a <https://例え.jp/パス>"] {
+        let compiled = compile_partial(text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+        let json = serde_json::to_string(&compiled.components).unwrap();
+        assert!(json.contains("https://xn--r8jz45g.jp/%E3%83%91%E3%82%B9"), "{text}: {json}");
+    }
 }

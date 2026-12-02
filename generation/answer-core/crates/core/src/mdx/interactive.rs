@@ -17,7 +17,7 @@ use crate::host_values::{
     MAX_HTTPS_URL_LENGTH, display_text, link_reference, nfc_key, stable_id,
 };
 use crate::markdown::{STACK, link_target};
-use crate::mdx::scan::{AttrRaw, Element};
+use crate::mdx::scan::{AttrRaw, Element, py_split_whitespace};
 use crate::mdx::state::{
     AEGIS, AREA_CHART, BAR_CHART, BUTTON, CHECKBOX, CHOICE_GROUP, DATA_PREFIX, DOWNLOAD, Degrade,
     FORM, FormScope, IMAGE_DATA_KEY, INPUT, JournalEntry, LINE_CHART, LIST_ROW, MAP,
@@ -924,7 +924,7 @@ impl<'a> MdxBuilder<'a> {
             return svg_fallback(&self.text[node.tag.start..end]);
         }
         match node.tag.attrs.get("fallback") {
-            Some(AttrRaw::Str(s)) => s.split_whitespace().collect::<Vec<_>>().join(" "),
+            Some(AttrRaw::Str(s)) => py_split_whitespace(s).collect::<Vec<_>>().join(" "),
             _ => String::new(),
         }
     }

@@ -19,7 +19,7 @@ use crate::markdown::{
 };
 use crate::markdown_parser::{mdx_parser, softbreaks_to_hardbreaks};
 use crate::mdx::icons::is_valid_icon;
-use crate::mdx::scan::{AstNode, AttrRaw, Element};
+use crate::mdx::scan::{AstNode, AttrRaw, Element, py_split_whitespace};
 use crate::mdx::state::{
     AEGIS, BUTTON, CARD, CAROUSEL_ITEMS, CHECKBOX, CHIP, CHOICE_GROUP, DATA_KEY, DATA_PREFIX,
     Degrade, FLOW, FORM, GRID, ICON, IMAGE_DATA_KEY, INPUT, JournalEntry, MAX_CAROUSEL_LABEL,
@@ -1774,7 +1774,7 @@ impl<'a> MdxBuilder<'a> {
         comp.insert("component".to_string(), json!(PAGER));
         comp.insert("children".to_string(), Value::Array(Vec::new()));
         if !label.trim().is_empty() {
-            let collapsed = label.split_whitespace().collect::<Vec<_>>().join(" ");
+            let collapsed = py_split_whitespace(label).collect::<Vec<_>>().join(" ");
             comp.insert("label".to_string(), json!(collapsed));
         }
         for key in ["gap", "visibleItems", "showArrows"] {
@@ -1836,7 +1836,8 @@ impl<'a> MdxBuilder<'a> {
         parent: Option<&str>,
     ) -> Vec<String> {
         let source = dedent(self.raw_source(node));
-        let mut root = mdx_parser().parse(&source);
+        let normalized_src = crate::markdown::normalized_source(&source);
+        let mut root = mdx_parser().parse(&normalized_src);
         softbreaks_to_hardbreaks(&mut root);
 
         let block_id = self.next_id(parent, "w");
@@ -1859,7 +1860,8 @@ impl<'a> MdxBuilder<'a> {
                 &self.tag_list,
                 true,
                 self.callbacks,
-            );
+            )
+            .with_source(&normalized_src);
             md.blocks(&root.children, Some(&block_id))
         };
 
@@ -1872,10 +1874,8 @@ impl<'a> MdxBuilder<'a> {
         let subject = values
             .get("subject")
             .and_then(Value::as_str)
-            .unwrap_or("")
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ");
+            .unwrap_or("");
+        let subject = py_split_whitespace(subject).collect::<Vec<_>>().join(" ");
 
         let mut card_children: Vec<String> = Vec::new();
         if !subject.is_empty() {

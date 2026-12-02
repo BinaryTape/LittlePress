@@ -2,6 +2,7 @@
 //!
 //! Mirrors `generation/src/littlepress_generation/answer/svg.py`.
 
+use crate::mdx::scan::py_split_whitespace;
 use std::collections::HashMap;
 
 use roxmltree::{Document, Node, NodeType};
@@ -276,7 +277,7 @@ fn collect_itertext(node: Node<'_, '_>) -> String {
 }
 
 fn collapse_and_cap(words: &str) -> String {
-    let collapsed = words.split_whitespace().collect::<Vec<_>>().join(" ");
+    let collapsed = py_split_whitespace(words).collect::<Vec<_>>().join(" ");
     let capped: String = collapsed.chars().take(4096).collect();
     if capped.is_empty() {
         DEFAULT_FALLBACK.to_string()

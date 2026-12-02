@@ -66,11 +66,49 @@ impl LinkFormatter for AllowAllLinksFormatter {
     }
 
     fn normalize_link(&self, url: &str) -> String {
-        self.0.normalize_link(url)
+        self.0.normalize_link(&punycode_host(url))
     }
 
     fn normalize_link_text(&self, url: &str) -> String {
         self.0.normalize_link_text(url)
+    }
+}
+
+/// markdown-it (JS and Python) `normalizeLink` punycodes the host of an `http(s)://` or
+/// protocol-relative link before percent-encoding the rest. The Rust crate only percent-encodes,
+/// which turns `https://例え.jp/パス` into `https://%E4%BE%8B%E3%81%88.jp/...`, a host the IDNA
+/// check downstream rejects, so the link was dropped.
+fn punycode_host(url: &str) -> std::borrow::Cow<'_, str> {
+    let Some(slashes) = url.find("//") else {
+        return std::borrow::Cow::Borrowed(url);
+    };
+    let scheme = &url[..slashes];
+    if !(scheme.is_empty() || scheme.eq_ignore_ascii_case("http:") || scheme.eq_ignore_ascii_case("https:")) {
+        return std::borrow::Cow::Borrowed(url);
+    }
+    let rest = &url[slashes + 2..];
+    let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let authority = &rest[..end];
+    if authority.is_ascii() {
+        return std::borrow::Cow::Borrowed(url);
+    }
+    let (userinfo, hostport) = match authority.rfind('@') {
+        Some(at) => (&authority[..=at], &authority[at + 1..]),
+        None => ("", authority),
+    };
+    let (host, port) = match hostport.rfind(':') {
+        Some(colon) if hostport[colon + 1..].chars().all(|ch| ch.is_ascii_digit()) => {
+            (&hostport[..colon], &hostport[colon..])
+        }
+        _ => (hostport, ""),
+    };
+    match idna::domain_to_ascii(host) {
+        Ok(ascii) if !ascii.is_empty() => std::borrow::Cow::Owned(format!(
+            "{}//{userinfo}{ascii}{port}{}",
+            scheme,
+            &rest[end..]
+        )),
+        _ => std::borrow::Cow::Borrowed(url),
     }
 }
 

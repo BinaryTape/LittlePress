@@ -19,7 +19,7 @@ use crate::markdown::{
 };
 use crate::markdown_parser::{mdx_parser, parse_inline_mdx};
 use crate::mdx::scan::{
-    AstNode, AttrRaw, Element, RAW_TAGS, ScanItem, Tag, TagKind, WRITING_BLOCK, is_submit_element,
+    AstNode, AttrRaw, Element, RAW_TAGS, ScanItem, Tag, TagKind, WRITING_BLOCK, is_submit_element, py_split_whitespace,
 };
 use crate::registry::{
     Attr, AttrKind, BLOCK_TAGS, CONTROL_TAGS, INLINE_TAGS, MAX_FOLLOW_UPS, TEXT_TAGS, tag_attrs,
@@ -563,7 +563,8 @@ impl<'a> MdxBuilder<'a> {
         } else {
             source.to_string()
         };
-        let root = mdx_parser().parse(&prepared);
+        let normalized_src = crate::markdown::normalized_source(&prepared);
+        let root = mdx_parser().parse(&normalized_src);
         let mut md = MarkdownBuilder::new(
             &mut self.out,
             &mut self.counts,
@@ -571,7 +572,8 @@ impl<'a> MdxBuilder<'a> {
             &self.tag_list,
             true,
             self.callbacks,
-        );
+        )
+        .with_source(&normalized_src);
         md.blocks(&root.children, parent)
     }
 
@@ -821,7 +823,7 @@ impl<'a> MdxBuilder<'a> {
                 raw.push_str(t);
             }
         }
-        raw.split_whitespace().collect::<Vec<_>>().join(" ")
+        py_split_whitespace(&raw).collect::<Vec<_>>().join(" ")
     }
 
     // -- data paths ---------------------------------------------------------------------------
@@ -1164,7 +1166,7 @@ pub fn attribute_text(node: &Element) -> String {
 }
 
 pub fn plain_escape(value: &str) -> String {
-    let collapsed = value.split_whitespace().collect::<Vec<_>>().join(" ");
+    let collapsed = py_split_whitespace(value).collect::<Vec<_>>().join(" ");
     let mut out = String::with_capacity(collapsed.len());
     for ch in collapsed.chars() {
         let b = ch as u32;

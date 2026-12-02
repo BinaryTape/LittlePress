@@ -167,6 +167,12 @@ pub fn is_py_space(ch: char) -> bool {
     ch.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&ch)
 }
 
+/// Python's `str.split()`: words separated by any run of `is_py_space` characters.
+/// `str::split_whitespace` would keep U+001C..U+001F inside words.
+pub fn py_split_whitespace(s: &str) -> impl Iterator<Item = &str> {
+    s.split(is_py_space).filter(|word| !word.is_empty())
+}
+
 fn is_ascii_space(b: u8) -> bool {
     matches!(b, b' ' | b'\t' | b'\r' | b'\n')
 }
@@ -775,6 +781,10 @@ pub fn build_tree(text: &str, items: &[ScanItem]) -> Tree {
     let mut root: Vec<AstNode> = Vec::new();
     let mut stack: Vec<Element> = Vec::new();
     let mut stray: Vec<Tag> = Vec::new();
+    // Open tags past `MAX_NESTING_DEPTH`: kept as childless, dropped elements so the
+    // compiler reports `unclosed_tag` and keeps the content, as the Python original did for
+    // tags it could not close.
+    let mut over_limit: Vec<Element> = Vec::new();
 
     fn push_node(root: &mut Vec<AstNode>, stack: &mut [Element], node: AstNode) {
         if let Some(parent) = stack.last_mut() {
@@ -830,15 +840,11 @@ pub fn build_tree(text: &str, items: &[ScanItem]) -> Tree {
                     if stack.len() >= MAX_NESTING_DEPTH {
                         // Bound element nesting: the compiler (`element` → `draw` → ...) and
                         // the AST `Drop` are recursive, and ~1000 nested tags overflow a 1 MiB
-                        // WASM stack. Deeper open tags are kept as literal text instead.
-                        push_node(
-                            &mut root,
-                            &mut stack,
-                            AstNode::Text(TextSpan {
-                                start: tag.start,
-                                end: tag.end,
-                            }),
-                        );
+                        // WASM stack. A deeper open tag is dropped and its content kept.
+                        let mut el = Element::new(tag.clone());
+                        el.broken = Some("unclosed_tag".to_string());
+                        over_limit.push(el.clone());
+                        push_node(&mut root, &mut stack, AstNode::Element(el));
                         continue;
                     }
                     stack.push(Element::new(tag.clone()));
@@ -878,6 +884,10 @@ pub fn build_tree(text: &str, items: &[ScanItem]) -> Tree {
     }
     while let Some(el) = stack.pop() {
         pop_into_parent(&mut root, &mut stack, el);
+    }
+    if !over_limit.is_empty() {
+        open_at_end.extend(over_limit);
+        open_at_end.sort_by_key(|el| el.tag.start);
     }
 
     Tree {

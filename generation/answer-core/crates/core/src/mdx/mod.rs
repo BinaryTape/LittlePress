@@ -103,6 +103,25 @@ pub fn extract_script_programs(raw_text: &str, final_frame: bool) -> Vec<String>
 }
 
 /// Compile an LP-MDX answer (streaming or final) into a `Compiled` surface bundle.
+/// markdown-it's `normalize` core rule: `\r\n` and `\r` become `\n`, NUL becomes U+FFFD.
+pub fn normalize_source(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '\r' => {
+                if chars.peek() == Some(&'\n') {
+                    chars.next();
+                }
+                out.push('\n');
+            }
+            '\0' => out.push('\u{FFFD}'),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
 pub fn compile_lpmdx(
     raw_text: &str,
     options: &LpMdxOptions,

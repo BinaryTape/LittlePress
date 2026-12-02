@@ -6,6 +6,8 @@ use std::collections::HashMap;
 
 use indexmap::IndexMap;
 use markdown_it::Node;
+
+use crate::mdx::scan::is_py_space;
 use markdown_it::parser::inline::{Text, TextSpecial};
 use markdown_it::plugins::cmark::block::blockquote::Blockquote;
 use markdown_it::plugins::cmark::block::code::CodeBlock;
@@ -99,13 +101,26 @@ impl Compiled {
     }
 }
 
+/// markdown-it's `normalize` core rule, which the Rust crate lacks: `\r\n` and `\r` become
+/// `\n`, NUL becomes U+FFFD. Applied right before every parse so `srcmap` offsets refer to the
+/// text the parser saw.
+pub fn normalized_source(text: &str) -> std::borrow::Cow<'_, str> {
+    if text.contains('\r') || text.contains('\0') {
+        std::borrow::Cow::Owned(crate::mdx::normalize_source(text))
+    } else {
+        std::borrow::Cow::Borrowed(text)
+    }
+}
+
 /// Compile a whole Markdown answer (`format: "markdown"`). Every block is complete.
 pub fn compile_markdown(text: &str, callbacks: &dyn HostCallbacks) -> Compiled {
-    let root = md_parser().parse(text);
+    let text = normalized_source(text);
+    let root = md_parser().parse(&text);
     let mut compiled = Compiled::default();
     let mut counts = HashMap::new();
     let mut journal = NoopIdJournal;
-    let mut builder = MarkdownBuilder::new(&mut compiled, &mut counts, &mut journal, &[], false, callbacks);
+    let mut builder = MarkdownBuilder::new(&mut compiled, &mut counts, &mut journal, &[], false, callbacks)
+        .with_source(&text);
     builder.blocks(&root.children, None);
     compiled
 }
@@ -116,11 +131,13 @@ pub fn compile_mdx_markdown(
     tags: &[InlineTag],
     callbacks: &dyn HostCallbacks,
 ) -> Compiled {
-    let root = mdx_parser().parse(text);
+    let text = normalized_source(text);
+    let root = mdx_parser().parse(&text);
     let mut compiled = Compiled::default();
     let mut counts = HashMap::new();
     let mut journal = NoopIdJournal;
-    let mut builder = MarkdownBuilder::new(&mut compiled, &mut counts, &mut journal, tags, true, callbacks);
+    let mut builder = MarkdownBuilder::new(&mut compiled, &mut counts, &mut journal, tags, true, callbacks)
+        .with_source(&text);
     builder.blocks(&root.children, None);
     compiled
 }
@@ -201,6 +218,8 @@ pub struct MarkdownBuilder<'a> {
     tags: &'a [InlineTag],
     math: bool,
     callbacks: &'a dyn HostCallbacks,
+    /// The exact (normalized) text the nodes were parsed from, for `srcmap` lookups.
+    source: Option<&'a str>,
 }
 
 impl<'a> MarkdownBuilder<'a> {
@@ -219,6 +238,77 @@ impl<'a> MarkdownBuilder<'a> {
             tags,
             math,
             callbacks,
+            source: None,
+        }
+    }
+
+    pub fn with_source(mut self, source: &'a str) -> Self {
+        self.source = Some(source);
+        self
+    }
+
+    /// Python's markdown-it `strip()`s the raw source of a paragraph or heading before inline
+    /// parsing. Find how much whitespace that raw source carried at each edge so the same
+    /// characters, and only those, can be dropped from the emitted spans.
+    fn source_edge_runs(&self, node: &Node) -> Option<(usize, usize)> {
+        let source = self.source?;
+        let (start, end) = node.srcmap.as_ref()?.get_byte_offsets();
+        let raw = source.get(start..end)?;
+        let mut body = raw;
+        if node.is::<SetextHeader>() {
+            body = body.rsplit_once('\n').map_or(body, |(head, _)| head);
+        }
+        if node.is::<ATXHeading>() {
+            body = body.trim_start_matches('#');
+            let without_trailing = body.trim_end_matches(is_py_space);
+            let closing = without_trailing.trim_end_matches('#');
+            if closing.len() != without_trailing.len()
+                && closing.chars().next_back().is_none_or(is_py_space)
+            {
+                body = closing;
+            }
+        }
+        let leading = body.chars().take_while(|ch| is_py_space(*ch)).count();
+        let trailing = body.chars().rev().take_while(|ch| is_py_space(*ch)).count();
+        Some((leading, trailing))
+    }
+
+    fn trim_edges(&self, node: &Node, spans: &mut Vec<Value>) {
+        let Some((leading, trailing)) = self.source_edge_runs(node) else {
+            trim_edge_spans(spans);
+            return;
+        };
+        fn plain_text_mut(span: &mut Value) -> Option<&mut String> {
+            let obj = span.as_object_mut()?;
+            if obj.len() != 1 {
+                return None;
+            }
+            match obj.get_mut("text") {
+                Some(Value::String(text)) => Some(text),
+                _ => None,
+            }
+        }
+        if leading > 0
+            && let Some(text) = spans.first_mut().and_then(plain_text_mut)
+        {
+            let trimmed = text.trim_start_matches(is_py_space);
+            if trimmed.len() != text.len() {
+                *text = trimmed.to_string();
+            }
+            if text.is_empty() {
+                spans.remove(0);
+            }
+        }
+        if trailing > 0
+            && let Some(text) = spans.last_mut().and_then(plain_text_mut)
+        {
+            let trimmed = text.trim_end_matches(is_py_space);
+            if trimmed.len() != text.len() {
+                *text = trimmed.to_string();
+            }
+            if text.is_empty() {
+                spans.pop();
+            }
         }
     }
 
@@ -281,7 +371,8 @@ impl<'a> MarkdownBuilder<'a> {
                         continue;
                     }
                 }
-                let content = inline_spans(&node.children, self.tags, self.math);
+                let mut content = inline_spans(&node.children, self.tags, self.math);
+                self.trim_edges(node, &mut content);
                 for chunk in content.chunks(MAX_SPANS) {
                     let block_id = self.next_id(parent, "p");
                     ids.push(self.add(
@@ -295,9 +386,9 @@ impl<'a> MarkdownBuilder<'a> {
                     ));
                 }
             } else if let Some(h) = node.cast::<ATXHeading>() {
-                self.emit_heading(h.level, &node.children, parent, &mut ids);
+                self.emit_heading(node, h.level, &node.children, parent, &mut ids);
             } else if let Some(h) = node.cast::<SetextHeader>() {
-                self.emit_heading(h.level, &node.children, parent, &mut ids);
+                self.emit_heading(node, h.level, &node.children, parent, &mut ids);
             } else if node.is::<BulletList>() {
                 ids.push(self.emit_list(node, false, None, parent));
             } else if let Some(ol) = node.cast::<OrderedList>() {
@@ -380,12 +471,14 @@ impl<'a> MarkdownBuilder<'a> {
 
     fn emit_heading(
         &mut self,
+        node: &Node,
         level: u8,
         children: &[Node],
         parent: Option<&str>,
         ids: &mut Vec<String>,
     ) {
-        let content = inline_spans(children, self.tags, self.math);
+        let mut content = inline_spans(children, self.tags, self.math);
+        self.trim_edges(node, &mut content);
         if !content.is_empty() {
             let block_id = self.next_id(parent, "h");
             let role = if level == 1 { "title" } else { "heading" };
@@ -567,7 +660,8 @@ impl<'a> MarkdownBuilder<'a> {
                         };
                         aligns.push(align);
                     }
-                    let spans = inline_spans(&cell_node.children, self.tags, self.math);
+                    let mut spans = inline_spans(&cell_node.children, self.tags, self.math);
+                    self.trim_edges(cell_node, &mut spans);
                     cells.push(json!({ "content": spans }));
                 }
                 if is_head {
@@ -700,6 +794,64 @@ fn task_marker_prefix(children: &[Node]) -> Option<(bool, usize)> {
 
 pub fn inline_spans(children: &[Node], tags: &[InlineTag], math: bool) -> Vec<Value> {
     inline_spans_with_leading_skip(children, tags, math, 0)
+}
+
+/// markdown-it-py and markdown-it (JS) `strip()` / `trim()` the raw source of a paragraph,
+/// heading or table cell before inline parsing, which removes every Unicode whitespace
+/// character (U+3000, U+001C..U+001F, U+2003, ...). The Rust crate only trims ASCII, so trim
+/// the plain-text spans at both edges to the rest of that set. ASCII whitespace is left to
+/// the crate (it already matches), and U+00A0 is left alone because it usually comes from an
+/// `&nbsp;` entity, which the raw-source strip never saw. Spans carrying marks, math or links
+/// are left alone too: their delimiter was the edge of the source, not the whitespace.
+fn is_edge_space(ch: char) -> bool {
+    is_py_space(ch) && ch != '\u{a0}'
+}
+
+/// The byte length of the leading (or trailing) whitespace run that Python would strip, or 0
+/// when that run is ASCII-only and therefore already handled by the crate.
+fn edge_run(text: &str, trailing: bool) -> usize {
+    let run: usize = if trailing {
+        text.chars().rev().take_while(|ch| is_edge_space(*ch)).map(char::len_utf8).sum()
+    } else {
+        text.chars().take_while(|ch| is_edge_space(*ch)).map(char::len_utf8).sum()
+    };
+    let slice = if trailing { &text[text.len() - run..] } else { &text[..run] };
+    if slice.chars().any(|ch| !ch.is_ascii_whitespace()) {
+        run
+    } else {
+        0
+    }
+}
+
+pub fn trim_edge_spans(spans: &mut Vec<Value>) {
+    fn plain_text_mut(span: &mut Value) -> Option<&mut String> {
+        let obj = span.as_object_mut()?;
+        if obj.len() != 1 {
+            return None;
+        }
+        match obj.get_mut("text") {
+            Some(Value::String(text)) => Some(text),
+            _ => None,
+        }
+    }
+    if let Some(text) = spans.first_mut().and_then(plain_text_mut) {
+        let run = edge_run(text, false);
+        if run > 0 {
+            *text = text[run..].to_string();
+        }
+        if text.is_empty() {
+            spans.remove(0);
+        }
+    }
+    if let Some(text) = spans.last_mut().and_then(plain_text_mut) {
+        let run = edge_run(text, true);
+        if run > 0 {
+            text.truncate(text.len() - run);
+        }
+        if text.is_empty() {
+            spans.pop();
+        }
+    }
 }
 
 pub fn inline_spans_with_leading_skip(
