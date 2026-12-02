@@ -9,7 +9,7 @@
     "dev": "node scripts/stage-real-presets.mjs && vite",
     "build": "node scripts/stage-real-presets.mjs && vite build && vite build --ssr site/server.tsx --outDir dist-server && node scripts/prerender.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/stage-real-presets.mjs && corepack pnpm typecheck && node --test ./tests/home-surface.test.mjs ./tests/docs-links.test.mjs ./tests/site-seo.test.mjs ./tests/site-address.test.mjs"
+    "test": "node scripts/stage-real-presets.mjs && corepack pnpm typecheck && node --test ./tests/home-surface.test.mjs ./tests/docs-links.test.mjs ./tests/site-seo.test.mjs ./tests/site-address.test.mjs ./tests/media-playback.test.mjs"
   },
   "dependencies": {
     "@littlepress/web": "1.1.0",
