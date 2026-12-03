@@ -6,7 +6,7 @@ ANSWER_ROOT="$(cd "$CORE_ROOT/../answer" && pwd)"
 OUT_DIR="${1:-$ANSWER_ROOT/wasm}"
 
 if command -v rustup >/dev/null 2>&1; then
-  TOOLCHAIN_BIN="$(dirname "$(rustup which cargo)")"
+  TOOLCHAIN_BIN="$(dirname "$(cd "$CORE_ROOT" && rustup which cargo)")"
   export PATH="$TOOLCHAIN_BIN:$PATH"
 fi
 
@@ -33,5 +33,6 @@ wasm-bindgen \
   "$CORE_ROOT/target/wasm32-unknown-unknown/release/littlepress_answer_wasm.wasm"
 
 # Remove unused wasm-bindgen package.json / .gitignore so pnpm & tsc stay clean.
+cp "$CORE_ROOT/crates/py/LICENSE.markdown-it" "$OUT_DIR/LICENSE.markdown-it"
 rm -f "$OUT_DIR/.gitignore" "$OUT_DIR/package.json"
 printf '[answer-core] Built WASM package into %s\n' "$OUT_DIR"
