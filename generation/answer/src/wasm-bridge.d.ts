@@ -44,6 +44,7 @@ declare module '../wasm/littlepress_answer_wasm.js' {
     typeset_callback?: Function | null,
     script_check_callback?: Function | null,
     validate_payload_callback?: Function | null,
+    open_tail?: (source: string) => string,
   ): string;
   export function compilePartial(
     text: string,

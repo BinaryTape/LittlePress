@@ -14,14 +14,12 @@ from typing import Any, cast
 from littlepress_contracts.contracts import AnswerAction, AnswerEntity, AnswerSource
 
 from ._core import (
-    dump_models,
     highlight_callback,
     make_script_callback,
     may_have_script,
     parse_core_error,
     rust_core,
     serialize_lpmdx_options,
-    serialize_lpmdx_options_predumped,
     validate_payload_callback,
 )
 from .checks import AnswerCompileError, check_messages
@@ -68,7 +66,6 @@ def compile_partial(
     scripts: ScriptChecker | None = None,
     typesetter: MathTypesetter | None = None,
     exports: list[str] | None = None,
-    _opts_json: str | None = None,
 ) -> Compiled:
     script_cb = None
     if format == "lp-mdx" and may_have_script(text):
@@ -77,18 +74,8 @@ def compile_partial(
         if programs:
             session.prefetch(programs)
         script_cb = make_script_callback(session)
-    opts_json = (
-        _opts_json
-        if _opts_json is not None
-        else serialize_lpmdx_options(
-            final=final,
-            actions=actions,
-            data=data,
-            sources=sources,
-            entities=entities,
-            exports=exports,
-            defer_typeset=True,
-        )
+    opts_json = serialize_lpmdx_options(
+        final=final, actions=actions, data=data, sources=sources, entities=entities, exports=exports,
     )
     try:
         raw = rust_core.compile_partial(
@@ -138,9 +125,9 @@ class AnswerStream:
         self.surface_id = surface_id
         self.catalog_id = catalog_id
         self.format = format
-        self._actions = actions
+        self.actions = actions
         self.data = data
-        self._exports = exports
+        self.exports = exports
         self._sources = list(sources) if sources is not None else None
         self._entities = list(entities) if entities is not None else None
         self.script_checker = scripts
@@ -154,19 +141,6 @@ class AnswerStream:
         self.data_paths: set[str] = set()
         self.last_emit: float | None = None
         self.created = False
-        self._refresh_dumped()
-
-    # `actions`, `sources`, `entities` and `exports` are serialized once and reused on every
-    # frame. Reassigning a property refreshes that snapshot; mutate-in-place is not tracked, so
-    # callers must assign a new value rather than append to the existing one.
-    @property
-    def actions(self) -> list[AnswerAction] | None:
-        return self._actions
-
-    @actions.setter
-    def actions(self, value: list[AnswerAction] | None) -> None:
-        self._actions = value
-        self._refresh_dumped()
 
     @property
     def sources(self) -> list[AnswerSource] | None:
@@ -175,7 +149,6 @@ class AnswerStream:
     @sources.setter
     def sources(self, value: Sequence[AnswerSource] | None) -> None:
         self._sources = list(value) if value is not None else None
-        self._refresh_dumped()
 
     @property
     def entities(self) -> list[AnswerEntity] | None:
@@ -184,22 +157,6 @@ class AnswerStream:
     @entities.setter
     def entities(self, value: Sequence[AnswerEntity] | None) -> None:
         self._entities = list(value) if value is not None else None
-        self._refresh_dumped()
-
-    @property
-    def exports(self) -> list[str] | None:
-        return self._exports
-
-    @exports.setter
-    def exports(self, value: list[str] | None) -> None:
-        self._exports = value
-        self._refresh_dumped()
-
-    def _refresh_dumped(self) -> None:
-        self._dumped_actions = dump_models(self._actions)
-        self._dumped_sources = dump_models(self._sources)
-        self._dumped_entities = dump_models(self._entities)
-        self._dumped_exports = list(self._exports) if self._exports else []
 
     def _create(self) -> dict[str, Any]:
         root = root_component([])
@@ -241,22 +198,14 @@ class AnswerStream:
         return messages
 
     def _update(self, *, final: bool) -> list[dict[str, Any]]:
-        opts_json = serialize_lpmdx_options_predumped(
-            final=final,
-            actions=self._dumped_actions,
-            data=self.data,
-            sources=self._dumped_sources,
-            entities=self._dumped_entities,
-            exports=self._dumped_exports,
-            defer_typeset=True,
-        )
         compiled = compile_partial(
             self.text,
             final=final,
             format=self.format,
             scripts=self.script_checker,
             typesetter=self.typesetter,
-            _opts_json=opts_json,
+            actions=self.actions, data=self.data, exports=self.exports,
+            sources=self.sources, entities=self.entities,
         )
         self.scripts = dict(compiled.scripts)
         messages: list[dict[str, Any]] = []

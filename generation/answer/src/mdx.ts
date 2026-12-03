@@ -268,9 +268,10 @@ export async function compileLpmdx(text: string, options: CompileLpmdxOptions): 
       null,
       scriptCb,
       validatePayloadCallback,
+      options.openTail,
     ),
   );
   const compiled = compiledFromCoreJson(raw);
-  if (!text.includes('$')) return compiled;
+  if (!text.includes('$') && !options.openTail) return compiled;
   return appendMathTypeset(compiled, options.typesetter);
 }
