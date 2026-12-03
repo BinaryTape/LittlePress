@@ -30,7 +30,11 @@ unicode-normalization = "0.1"
 opt-level = 3
 lto = "thin"
 codegen-units = 1
-strip = "debuginfo"
+# No strip step: release builds carry no debuginfo to begin with, and on macOS 26 with
+# Xcode 26's `strip`, rewriting the Mach-O can leave its LINKEDIT string pool misaligned,
+# which dyld then refuses to load ("mis-aligned LINKEDIT string pool") depending on the
+# binary's layout. The WebAssembly profile strips on its own below; wasm has no such check.
+strip = "none"
 
 # The WebAssembly module only. A panic on wasm32-unknown-unknown traps whichever strategy is
 # set, and the panic hook still records the message first, so `abort` costs nothing there and
@@ -41,3 +45,4 @@ strip = "debuginfo"
 inherits = "release"
 panic = "abort"
 lto = "fat"
+strip = "debuginfo"
