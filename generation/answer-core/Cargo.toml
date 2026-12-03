@@ -31,3 +31,13 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 strip = "debuginfo"
+
+# The WebAssembly module only. A panic on wasm32-unknown-unknown traps whichever strategy is
+# set, and the panic hook still records the message first, so `abort` costs nothing there and
+# drops the unwinding tables; fat LTO shrinks the module further. `strip` stays at debuginfo:
+# `symbols` also removes the `target_features` section wasm-bindgen reads. The Python extension
+# keeps the release profile, because it turns panics into exceptions with `catch_unwind`.
+[profile.wasm]
+inherits = "release"
+panic = "abort"
+lto = "fat"
