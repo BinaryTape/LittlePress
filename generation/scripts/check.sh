@@ -6,7 +6,16 @@ DIST_DIR="$(mktemp -d)"
 trap 'rm -rf "$DIST_DIR"' EXIT
 cd "$MODULE_ROOT"
 
-uv sync --frozen
+if command -v rustup >/dev/null 2>&1; then
+  TOOLCHAIN_BIN="$(dirname "$(cd "$MODULE_ROOT/answer-core" && rustup which cargo)")"
+  export PATH="$TOOLCHAIN_BIN:$PATH"
+fi
+
+# Verify and build the shared Rust LP-MDX answer core (used by Python via PyO3 and TS via WASM).
+cargo test --manifest-path "$MODULE_ROOT/answer-core/Cargo.toml" -p littlepress-answer-core
+"$MODULE_ROOT/answer-core/scripts/build-wasm.sh"
+
+uv sync --frozen --reinstall-package littlepress-answer-core
 # The formula typesetter (generation/typeset) runs in-process in the answer compiler.
 CI=true corepack pnpm --dir "$MODULE_ROOT/typeset" install --frozen-lockfile
 corepack pnpm --dir "$MODULE_ROOT/typeset" test
@@ -14,6 +23,7 @@ corepack pnpm --dir "$MODULE_ROOT/typeset" test
 # typesetter (installed above) and the Aegis checker, which is built here for it.
 "$MODULE_ROOT/aegis-check/scripts/build.sh"
 CI=true corepack pnpm --dir "$MODULE_ROOT/answer" install --frozen-lockfile
+corepack pnpm --dir "$MODULE_ROOT/answer" typecheck
 corepack pnpm --dir "$MODULE_ROOT/answer" test
 uv run pytest
 uv run ruff check src tests

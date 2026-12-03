@@ -16,11 +16,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from functools import lru_cache
-import hashlib
-from typing import Any
+from typing import Any, cast
 
+from ._core import rust_core
 from .mdx import (
-    BLOCK_TAGS,
     KNOWN_TAGS,
     MAX_CAROUSEL_ITEMS,
     MAX_FILE_LIST_ITEMS,
@@ -33,7 +32,6 @@ from .mdx import (
     TONES,
     Attr,
 )
-from .scripts import MAX_SCRIPT_BLOCKS
 
 @dataclass(frozen=True)
 class Section:
@@ -304,50 +302,9 @@ def _code(names: list[str] | tuple[str, ...]) -> str:
 
 @lru_cache(maxsize=1)
 def authoring_guide() -> str:
-    """The guide as Markdown, the same text on every call."""
-
-    hidden = sorted(tag for tag in BLOCK_TAGS if tag not in _visible_tags())
-    examples = "\n\n".join(
-        f"Example {number}. {example.context}\n\n```lp-mdx\n{example.text}\n```"
-        for number, example in enumerate(EXAMPLES, start=1)
-    )
-    return f"""# Writing the answer in LP-MDX
-
-Write Markdown (CommonMark and GFM). Where a component helps the reader, add the tags below; plain Markdown is always fine.
-
-## Rules
-
-- Put each block tag on its own line, with a blank line around the outermost one, and close every tag: `<tag>…</tag>` or `<tag/>`. Inline tags go inside a line of text.
-- Attribute values are quoted strings (`gap="md"`) or bare flags (`ordered`). Never `{{…}}` expressions, `import`, `export`, other HTML, `style`, pixels or colours: only the tokens listed.
-- Data paths are JSON Pointers below `/data/` (`/data/sales` is the Host's `data.sales`). Use only paths the Host lists or a control in your answer binds with `bind` (a checkbox holds a boolean, a slider a number, other controls a string).
-- `action` (on `button`, `form` or `image`) is one of the Host's actions; `payload` is a JSON object in single quotes with that action's fields. A form also sends each control whose `name` is one of its fields.
-- A `button` does one thing: `action`, `toggle="/data/flag"`, `set="/data/path" value="…"`, `copy` or `href` (an absolute link such as HTTPS, `tel:` or a Host deep link). Containers are never tappable.
-- `visible="/data/flag"` (or `false`) shows a block only while the flag is true. Every block tag takes it except {_code(hidden)}.
-- Charts and maps read rows or places only from a `/data/` path, never numbers or coordinates you write. An image `src` is an HTTP, HTTPS, or image data URL, or a JSON Pointer into Host data such as `/data/chart`. A standalone Markdown image also draws as a block. Inline images keep their alt text as a link. `preview` enlarges an image on tap. `download` saves only a path the Host lists for download.
-- `<cite source="s1,s2"/>` cites Host source IDs (listed below the answer body and above any follow-ups); `<entity id="e1"/>` (or `<entity id="e1">fallback</entity>`) tags a Host entity ID and always displays the Host's name. Never invent IDs.
-- Formulas are TeX (KaTeX syntax): `$…$` inside a line, `$$` on lines of their own around a block formula. No space just inside the dollars; `$5 and $10` stays text.
-- Tags in code fences or inline code stay text. A tag written wrong shows as plain text; an invalid follow-up shows its label as ordinary text.
-
-## Tags
-
-{tag_reference()}
-
-## Programs
-
-- `<script-block fallback="…">` holds a small React program, read verbatim up to `</script-block>` (no Markdown, no fence). Define `function App()` with JSX, hooks (`useState`, `useEffect`, `useMemo`, …) and the components {_code(PROGRAM_COMPONENTS)}; their `onChange` gets the value, not an event. No imports, network, storage, Host data or actions. `fallback` is one sentence that stands in for it. Use `title` for a plain-text heading and `chrome="none"` for an open block.
-- Common program props: `Button` (`onClick`, `variant`), `Switch`/`Checkbox` (`label`, `checked`, `onChange(boolean)`), `Select` (`label`, `options`, `value`, `onChange(value)`), `Tabs` (`tabs`, `value`, `onChange(value)`), `Progress` (`value`, `max`, `label`), `Row`/`Column` (numeric `gap`).
-- `<svg viewBox="…">…</svg>` is a drawing; give it a `<title>`.
-- At most {MAX_SCRIPT_BLOCKS} programs and drawings per answer, for what tags cannot do, such as a live calculation or an interactive tool, mini app, or small game the user asks for.
-
-## Examples (fenced only here)
-
-{examples}
-
-## The Host's section
-
-Below, the Host gives its instructions, the actions you may name and the data you may read. With no actions listed, write no `action`; with no data, use only paths your controls bind.
-"""
+    """The guide as Markdown, rendered by the shared Rust core."""
+    return cast(str, rust_core.authoring_guide())
 
 
 def authoring_guide_sha256() -> str:
-    return hashlib.sha256(authoring_guide().encode("utf-8")).hexdigest()
+    return cast(str, rust_core.authoring_guide_sha256())

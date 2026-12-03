@@ -152,6 +152,43 @@ jobs:
       - name: Install Python
         run: uv python install
 
+      # generation/answer-core builds a PyO3 wheel (Python) and a wasm-bindgen binary (TS/DSH).
+      # Ensure rustc/cargo, the wasm32-unknown-unknown target, and the pinned wasm-bindgen CLI
+      # are available on PATH without touching self-hosted runners that already have them.
+      - name: Restore Rust answer-core cache
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            generation/answer-core/target
+          key: rust-answer-core-${{ runner.os }}-${{ hashFiles('generation/answer-core/Cargo.lock', 'generation/answer-core/rust-toolchain.toml') }}
+          restore-keys: |
+            rust-answer-core-${{ runner.os }}-
+
+      - name: Ensure Rust and WASM toolchain
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          # Toolchain channel is pinned in generation/answer-core/rust-toolchain.toml. rustup
+          # selects it inside that directory on its own; its bin directory goes on PATH for the
+          # steps that run cargo from the repository root. The runner's default toolchain is
+          # left alone, so a self-hosted runner keeps whatever it had.
+          RUST_CHANNEL="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' generation/answer-core/rust-toolchain.toml)"
+          rustup toolchain install "$RUST_CHANNEL" --profile minimal --target wasm32-unknown-unknown
+          TOOLCHAIN_BIN="$(dirname "$(rustup run "$RUST_CHANNEL" rustup which cargo)")"
+          export PATH="$TOOLCHAIN_BIN:$HOME/.cargo/bin:$PATH"
+          printf '%s\n%s\n' "$TOOLCHAIN_BIN" "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          WB_VERSION="$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/[^0-9.]/,"",$0); print; exit}' generation/answer-core/Cargo.lock)"
+          [ -n "$WB_VERSION" ] || { echo "wasm-bindgen not found in Cargo.lock" >&2; exit 1; }
+          if ! command -v wasm-bindgen >/dev/null 2>&1 || [ "$(wasm-bindgen --version)" != "wasm-bindgen $WB_VERSION" ]; then
+            cargo install --locked wasm-bindgen-cli --version "$WB_VERSION" --force
+          fi
+
       # mypy is the single biggest cold-start cost in this job (~100s across 6 venvs, plus ~150s
       # for the web-python-service example the wheel matrix type-checks). Restore
       # by uv.lock hash so an unrelated-lockfile change still gets a same-shape cache to diff

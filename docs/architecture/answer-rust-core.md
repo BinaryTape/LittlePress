@@ -48,7 +48,6 @@ generation/answer-core/
 │   │   └── tests/conformance.rs   # Rust conformance suite (icons, CJK, goldens, LP-MDX parity)
 │   ├── py/                        # Thin PyO3 cdylib (`_littlepress_answer_core`)
 │   │   ├── Cargo.toml
-│   │   ├── pyproject.toml         # maturin build-backend
 │   │   └── src/lib.rs             # JSON boundary + Python host callback bridges
 │   └── wasm/                      # Thin wasm-bindgen cdylib (`littlepress_answer_wasm`)
 │       ├── Cargo.toml
@@ -82,7 +81,8 @@ External runtimes remain behind explicit callback hooks so `littlepress-answer-c
 
 - **JSON boundary**: Structured request/response payloads cross FFI as UTF-8 JSON strings with `serde_json`'s `preserve_order` and `arbitrary_precision` features enabled to preserve deterministic key ordering and large integer parsing (`10**401`). Non-finite floats (`NaN`, `Infinity`) are tagged by the thin Python/TS wrappers before JSON serialization so validators reject them identically.
 - **GIL**: `littlepress-answer-py` runs every compile while holding the GIL. The host callbacks (typeset, highlight, script check, payload validation) are `Bound<PyAny>` handles called from inside the core, so the compile cannot release the GIL around them without re-acquiring it per callback. A long compile therefore blocks other Python threads in the same process for its duration; the Cloud API runs compiles in worker threads behind an async server, so this costs latency on other requests in that worker, not correctness. Releasing the GIL around the pure-Rust phases is a possible follow-up once the callback hops are measured.
-- **Synchronous WASM init**: `build-wasm.sh` emits pure ESM (`wasm-bindgen --target web`) into the ignored `wasm` build directory inside `generation/answer/`. the `@littlepress/generation-answer` loader (`_core.ts`, which lands with the cutover) loads `littlepress_answer_wasm_bg.wasm` synchronously with `initSync`, checking `LITTLEPRESS_ANSWER_WASM_PATH`, the local generated `wasm` directory, and the DSH bundle's `assets/answer-core` directory.
+- **Synchronous WASM init**: `build-wasm.sh` emits pure ESM (`wasm-bindgen --target web`) into the ignored `wasm` build directory inside `generation/answer/`. the `@littlepress/generation-answer` loader (`_core.ts`, which lands with the cutover) loads `littlepress_answer_wasm_bg.wasm` synchronously with `initSync`, checking `LITTLEPRESS_ANSWER_WASM_PATH`, the local generated `wasm` directory, and the DSH bundle's `assets/answer-core` directory. The loader is Node-only: it reads the file with `node:fs` and there is no browser build, because the only consumer of `@littlepress/generation-answer` is the DSH plugin, a Node host.
+- **No fallback compiler**: the pre-cutover pure-Python and pure-TypeScript compilers are gone. A missing or ABI-mismatched extension fails `import littlepress_generation.answer` at import time, and a missing WASM file fails the first `@littlepress/generation-answer` call with `AnswerCoreError`; neither falls back to a slower path, so a broken artifact is loud rather than silently different.
 
 ### Untrusted Input Limits and Failure Modes
 

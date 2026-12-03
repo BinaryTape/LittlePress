@@ -10,16 +10,16 @@ requires-python = ">=3.13"
 license = "Apache-2.0"
 dependencies = [
   "jsonschema==4.23.0",
+  "littlepress-answer-core==1.1.0",
   "littlepress-contracts==1.1.0",
   "littlepress-atlas==1.1.0",
-  "markdown-it-py==4.2.0",
-  "mdit-py-plugins==0.6.1",
   "pygments==2.21.0",
   "pydantic==2.9.0",
   "pydantic-settings==2.5.0"
 ]
 
 [tool.uv.sources]
+littlepress-answer-core = { path = "answer-core", editable = true }
 littlepress-atlas = { path = "../atlas/retrieval", editable = true }
 littlepress-contracts = { path = "../ui-foundation/surface/python", editable = true }
 
@@ -55,6 +55,17 @@ ignore_missing_imports = true
 [tool.hatch.build.targets.wheel]
 packages = ["src/littlepress_generation"]
 
+[tool.hatch.build.targets.sdist]
+exclude = [
+  "answer-core/target",
+  "answer/node_modules",
+  "answer/wasm",
+  "answer/dist",
+  "aegis-check/node_modules",
+  "aegis-check/dist",
+  "typeset/node_modules",
+]
+
 [[tool.mypy.overrides]]
-module = ["pygments", "pygments.*"]
+module = ["pygments", "pygments.*", "_littlepress_answer_core"]
 ignore_missing_imports = true

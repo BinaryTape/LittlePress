@@ -32,6 +32,14 @@ ACTIONS = [AnswerAction.model_validate({
                        "properties": {"id": {"type": "string"}, "qty": {"type": "integer", "minimum": 1}}},
 })]
 
+def test_open_tail_transforms_only_unfinished_text() -> None:
+    from littlepress_generation.answer.mdx import compile_lpmdx
+
+    for final, expected in ((False, "tail: growing"), (True, "growing")):
+        compiled = compile_lpmdx("growing", final=final, open_tail=lambda text: f"tail: {text}")
+        assert compiled.components["b1"]["content"] == [{"text": expected}]
+
+
 MIXED = """# Two plans
 
 Plan A is **cheaper**; see <Link url="https://example.com/plans">the <italic>full</italic> terms</Link>.

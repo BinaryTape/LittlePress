@@ -112,6 +112,24 @@ jobs:
           corepack enable
           corepack prepare pnpm@11.22.0 --activate
           uv python install
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          # Toolchain channel is pinned in generation/answer-core/rust-toolchain.toml. rustup
+          # selects it inside that directory on its own; its bin directory goes on PATH for the
+          # steps that run cargo from the repository root. The runner's default toolchain is
+          # left alone, so a self-hosted runner keeps whatever it had.
+          RUST_CHANNEL="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' generation/answer-core/rust-toolchain.toml)"
+          rustup toolchain install "$RUST_CHANNEL" --profile minimal --target wasm32-unknown-unknown
+          TOOLCHAIN_BIN="$(dirname "$(rustup run "$RUST_CHANNEL" rustup which cargo)")"
+          export PATH="$TOOLCHAIN_BIN:$HOME/.cargo/bin:$PATH"
+          printf '%s\n%s\n' "$TOOLCHAIN_BIN" "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          WB_VERSION="$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/[^0-9.]/,"",$0); print; exit}' generation/answer-core/Cargo.lock)"
+          [ -n "$WB_VERSION" ] || { echo "wasm-bindgen not found in Cargo.lock" >&2; exit 1; }
+          if ! command -v wasm-bindgen >/dev/null 2>&1 || [ "$(wasm-bindgen --version)" != "wasm-bindgen $WB_VERSION" ]; then
+            cargo install --locked wasm-bindgen-cli --version "$WB_VERSION" --force
+          fi
           source ui-foundation/android/scripts/require-sdk.sh
           packages=()
           [[ -f "$ANDROID_HOME/platforms/android-36/android.jar" ]] || packages+=('platforms;android-36')
