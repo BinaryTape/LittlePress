@@ -17,7 +17,7 @@
   },
   "scripts": {
     "build:wasm": "../answer-core/scripts/build-wasm.sh",
-    "build": "(test -f wasm/littlepress_answer_wasm_bg.wasm || ../answer-core/scripts/build-wasm.sh) && tsc -p tsconfig.json",
+    "build": "../answer-core/scripts/build-wasm.sh --if-stale && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "pnpm run build && node --test test/*.test.mjs"
   },

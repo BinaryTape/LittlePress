@@ -3,7 +3,27 @@ set -euo pipefail
 
 CORE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ANSWER_ROOT="$(cd "$CORE_ROOT/../answer" && pwd)"
+
+# `--if-stale`: skip the build when the output exists and no Rust source, manifest, lockfile or
+# toolchain pin is newer than it. `pnpm run build` in generation/answer uses this so an edit to
+# the core is picked up by the next TypeScript test run; CI calls the script without it.
+IF_STALE=0
+if [ "${1:-}" = "--if-stale" ]; then
+  IF_STALE=1
+  shift
+fi
 OUT_DIR="${1:-$ANSWER_ROOT/wasm}"
+OUT_WASM="$OUT_DIR/littlepress_answer_wasm_bg.wasm"
+
+if [ "$IF_STALE" = 1 ] && [ -f "$OUT_WASM" ]; then
+  NEWER="$(find "$CORE_ROOT/crates" "$CORE_ROOT/Cargo.toml" "$CORE_ROOT/Cargo.lock" "$CORE_ROOT/rust-toolchain.toml" \
+    -type f -newer "$OUT_WASM" -print -quit 2>/dev/null)"
+  if [ -z "$NEWER" ]; then
+    printf '[answer-core] WASM package in %s is up to date\n' "$OUT_DIR"
+    exit 0
+  fi
+  printf '[answer-core] Rebuilding WASM package: %s changed\n' "${NEWER#"$CORE_ROOT"/}"
+fi
 
 if command -v rustup >/dev/null 2>&1; then
   TOOLCHAIN_BIN="$(dirname "$(rustup which cargo)")"
