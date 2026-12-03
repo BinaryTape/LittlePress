@@ -42,7 +42,11 @@ fn processing_instruction_with_multibyte_target_is_rejected_not_panicking() {
 #[test]
 fn deeply_nested_svg_groups_are_rejected_without_overflowing() {
     let n = 100_000;
-    let markup = format!("<svg>{}<title>t</title>{}</svg>", "<g>".repeat(n), "</g>".repeat(n));
+    let markup = format!(
+        "<svg>{}<title>t</title>{}</svg>",
+        "<g>".repeat(n),
+        "</g>".repeat(n)
+    );
     on_small_stack(move || {
         let err = svg_program(&markup).expect_err("depth must be bounded");
         assert_eq!(err.code, "script_limit");
@@ -57,10 +61,24 @@ fn deeply_nested_lpmdx_tags_compile_on_a_wasm_sized_stack() {
     on_small_stack(move || {
         let compiled = compile_partial(&text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
         // Every tag is dropped as unclosed and the content survives.
-        assert_eq!(compiled.components.len(), 1, "{:?}", compiled.components.keys().collect::<Vec<_>>());
+        assert_eq!(
+            compiled.components.len(),
+            1,
+            "{:?}",
+            compiled.components.keys().collect::<Vec<_>>()
+        );
         // Diagnostics are capped (32), and every one of them is the dropped tag.
-        assert!(compiled.diagnostics.len() >= 32, "{}", compiled.diagnostics.len());
-        assert!(compiled.diagnostics.iter().all(|d| d["code"] == "unclosed_tag"));
+        assert!(
+            compiled.diagnostics.len() >= 32,
+            "{}",
+            compiled.diagnostics.len()
+        );
+        assert!(
+            compiled
+                .diagnostics
+                .iter()
+                .all(|d| d["code"] == "unclosed_tag")
+        );
     });
 }
 
@@ -74,8 +92,15 @@ fn nesting_deeper_than_the_limit_degrades_to_text() {
     assert!(ok.diagnostics.is_empty());
     // Tags past the limit are dropped with `unclosed_tag`, their content kept, and their
     // close tags reported as stray; nothing is rendered as literal `<card>` text.
-    let codes: Vec<&str> = deep.diagnostics.iter().filter_map(|d| d["code"].as_str()).collect();
-    assert!(codes.iter().filter(|c| **c == "unclosed_tag").count() >= 10, "{codes:?}");
+    let codes: Vec<&str> = deep
+        .diagnostics
+        .iter()
+        .filter_map(|d| d["code"].as_str())
+        .collect();
+    assert!(
+        codes.iter().filter(|c| **c == "unclosed_tag").count() >= 10,
+        "{codes:?}"
+    );
     assert!(codes.contains(&"stray_close_tag"), "{codes:?}");
     let rendered = serde_json::to_string(&deep.components).unwrap();
     assert!(rendered.contains("\"x\""), "{rendered}");
@@ -131,6 +156,33 @@ fn c0_separators_count_as_whitespace_before_a_tag() {
 }
 
 #[test]
+fn c0_separators_end_an_unquoted_attribute_value() {
+    // The Python compiler matched unquoted values with `[^\s...]+`, and Python's `\s` includes
+    // U+001C..U+001F while the attribute separator (`_skip_space`) is ASCII only. So the value
+    // stops at the separator, nothing accepts the separator itself, and the tag is invalid and
+    // stays text. The hand-written scanner keeps that; the regex `\s` it replaced (Unicode
+    // `White_Space`) excluded U+001C..U+001F and kept the separator inside the value.
+    fn first_tag(text: &str) -> Option<(String, Option<String>)> {
+        scan(text, true).items.iter().find_map(|item| match item {
+            ScanItem::Tag(tag) => Some((
+                tag.name.clone(),
+                tag.attrs
+                    .get("title")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_owned),
+            )),
+            _ => None,
+        })
+    }
+    assert_eq!(
+        first_tag("<card title=ab>"),
+        Some(("card".into(), Some("ab".into())))
+    );
+    assert_eq!(first_tag("<card title=ab\u{1c}>"), None);
+    assert_eq!(first_tag("<card title=ab\u{1f}cd>"), None);
+}
+
+#[test]
 fn many_tags_on_one_line_scan_in_linear_time() {
     // The `line_start` check used to rescan the whole line prefix for every tag. The compiler
     // proper is still super-linear on this input (parity with the Python original), so only the
@@ -139,7 +191,11 @@ fn many_tags_on_one_line_scan_in_linear_time() {
     let started = std::time::Instant::now();
     let scanned = scan(&text, true);
     assert_eq!(scanned.items.len(), 60_000);
-    assert!(started.elapsed().as_secs() < 2, "took {:?}", started.elapsed());
+    assert!(
+        started.elapsed().as_secs() < 2,
+        "took {:?}",
+        started.elapsed()
+    );
 }
 
 #[test]
@@ -147,7 +203,10 @@ fn markdown_edges_follow_python_strip_and_nul_normalization() {
     fn first_text(text: &str) -> String {
         let compiled = compile_partial(text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
         let component = compiled.components.values().next().expect("one block");
-        component["content"][0]["text"].as_str().unwrap_or("").to_string()
+        component["content"][0]["text"]
+            .as_str()
+            .unwrap_or("")
+            .to_string()
     }
     assert_eq!(first_text("# \u{3000} x \u{3000}"), "x");
     assert_eq!(first_text("\u{3000} x"), "x");
@@ -155,14 +214,38 @@ fn markdown_edges_follow_python_strip_and_nul_normalization() {
     assert_eq!(first_text("a \u{3000} b"), "a \u{3000} b");
     assert_eq!(first_text("&nbsp;"), "\u{a0}");
     // A tight list item's paragraph keeps its source range, so its trailing spaces go too.
-    let tight = compile_partial("  - _ x 14%  \n* ) y", "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
-    let texts: Vec<String> = tight.components.values().filter_map(|c| c["content"].as_array()).map(|s| s.iter().filter_map(|x| x["text"].as_str()).collect()).collect();
+    let tight = compile_partial(
+        "  - _ x 14%  \n* ) y",
+        "lp-mdx",
+        &LpMdxOptions::default(),
+        &NoopCallbacks,
+    );
+    let texts: Vec<String> = tight
+        .components
+        .values()
+        .filter_map(|c| c["content"].as_array())
+        .map(|s| s.iter().filter_map(|x| x["text"].as_str()).collect())
+        .collect();
     assert_eq!(texts, vec!["_ x 14%", ") y"]);
-    let task = compile_partial("- [x] a\u{3000}", "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
-    let task_texts: Vec<String> = task.components.values().filter_map(|c| c["content"].as_array()).map(|s| s.iter().filter_map(|x| x["text"].as_str()).collect()).collect();
+    let task = compile_partial(
+        "- [x] a\u{3000}",
+        "lp-mdx",
+        &LpMdxOptions::default(),
+        &NoopCallbacks,
+    );
+    let task_texts: Vec<String> = task
+        .components
+        .values()
+        .filter_map(|c| c["content"].as_array())
+        .map(|s| s.iter().filter_map(|x| x["text"].as_str()).collect())
+        .collect();
     assert_eq!(task_texts, vec!["a"]);
     // Setext headings still win over the paragraph rule.
-    for (src, role) in [("a\n-", "heading"), ("$\n-", "heading"), ("a\n===", "title")] {
+    for (src, role) in [
+        ("a\n-", "heading"),
+        ("$\n-", "heading"),
+        ("a\n===", "title"),
+    ] {
         let compiled = compile_partial(src, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
         let first = compiled.components.values().next().expect("block");
         assert_eq!(first["role"], role, "{src:?}: {first}");
@@ -173,10 +256,17 @@ fn markdown_edges_follow_python_strip_and_nul_normalization() {
 
 #[test]
 fn links_with_idna_hosts_keep_their_action() {
-    for text in ["[x](https://例え.jp/パス)", "<https://例え.jp/パス>", "###### a <https://例え.jp/パス>"] {
+    for text in [
+        "[x](https://例え.jp/パス)",
+        "<https://例え.jp/パス>",
+        "###### a <https://例え.jp/パス>",
+    ] {
         let compiled = compile_partial(text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
         let json = serde_json::to_string(&compiled.components).unwrap();
-        assert!(json.contains("https://xn--r8jz45g.jp/%E3%83%91%E3%82%B9"), "{text}: {json}");
+        assert!(
+            json.contains("https://xn--r8jz45g.jp/%E3%83%91%E3%82%B9"),
+            "{text}: {json}"
+        );
     }
 }
 
@@ -190,13 +280,21 @@ fn indented_list_markers_are_lazy_continuations_in_lpmdx() {
             .components
             .values()
             .filter_map(|c| c["content"].as_array())
-            .map(|spans| spans.iter().filter_map(|s| s["text"].as_str()).collect::<String>())
+            .map(|spans| {
+                spans
+                    .iter()
+                    .filter_map(|s| s["text"].as_str())
+                    .collect::<String>()
+            })
             .collect()
     }
     assert_eq!(texts("   - a\n    + b"), vec!["a + b"]);
     assert_eq!(texts("a\n\t1. b"), vec!["a 1. b"]);
     assert_eq!(texts("a\n    1. b"), vec!["a 1. b"]);
-    assert_eq!(texts("  - x\n   - y\n    - z\n     - w\n      - lazy"), vec!["x", "y - z", "w", "lazy"]);
+    assert_eq!(
+        texts("  - x\n   - y\n    - z\n     - w\n      - lazy"),
+        vec!["x", "y - z", "w", "lazy"]
+    );
     // With the indented-code rule off, a 6-space indented list inside a container is still a
     // list (markdown-it-py's `is_code_block` gate), and its second marker line is a lazy
     // continuation of the first item.
@@ -205,8 +303,17 @@ fn indented_list_markers_are_lazy_continuations_in_lpmdx() {
         vec!["Deeply indented text", "one - two"]
     );
     // A tag indented four spaces inside a list item still belongs to the item.
-    let compiled = compile_partial("- item\n\n    <card>\n\n    inner\n\n    </card>", "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
-    assert!(compiled.diagnostics.is_empty(), "{:?}", compiled.diagnostics);
+    let compiled = compile_partial(
+        "- item\n\n    <card>\n\n    inner\n\n    </card>",
+        "lp-mdx",
+        &LpMdxOptions::default(),
+        &NoopCallbacks,
+    );
+    assert!(
+        compiled.diagnostics.is_empty(),
+        "{:?}",
+        compiled.diagnostics
+    );
 }
 
 /// Compile `text` in both formats as a finished answer, on the WASM-sized stack.
