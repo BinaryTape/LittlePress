@@ -349,7 +349,7 @@ fn compile_markdown_answer(
 }
 
 #[pyfunction]
-#[pyo3(signature = (text, options_json=None, highlight_callback=None, typeset_callback=None, script_check_callback=None, validate_payload_callback=None))]
+#[pyo3(signature = (text, options_json=None, highlight_callback=None, typeset_callback=None, script_check_callback=None, validate_payload_callback=None, open_tail=None))]
 fn compile_lpmdx(
     py: Python<'_>,
     text: &str,
@@ -358,6 +358,7 @@ fn compile_lpmdx(
     typeset_callback: Option<Py<PyAny>>,
     script_check_callback: Option<Py<PyAny>>,
     validate_payload_callback: Option<Py<PyAny>>,
+    open_tail: Option<Py<PyAny>>,
 ) -> PyResult<String> {
     let opts: mdx::LpMdxOptions = match options_json {
         Some(raw) => serde_json::from_str(raw).map_err(|err| {
@@ -373,7 +374,12 @@ fn compile_lpmdx(
         error: Mutex::new(None),
     };
     guarded(py, &callbacks, || {
-        let compiled = mdx::compile_lpmdx(text, &opts, &|s| s.to_string(), &callbacks);
+        let prepare_tail = |source: &str| {
+            let Some(callback) = &open_tail else { return source.to_owned() };
+            callbacks.with_gil(|py| callback.bind(py).call1((source,))?.extract::<String>())
+                .unwrap_or_else(|| source.to_owned())
+        };
+        let compiled = mdx::compile_lpmdx(text, &opts, &prepare_tail, &callbacks);
         serde_json::to_string(&compiled_to_json(&compiled)).map_err(|err| {
             PyValueError::new_err(format!("failed to serialize compiled answer: {err}"))
         })

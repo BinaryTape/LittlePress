@@ -331,6 +331,7 @@ pub fn compile_lpmdx(
     typeset_callback: Option<Function>,
     script_check_callback: Option<Function>,
     validate_payload_callback: Option<Function>,
+    open_tail: Option<Function>,
 ) -> Result<String, JsValue> {
     let opts: mdx::LpMdxOptions = match options_json {
         Some(raw) => serde_json::from_str(&raw).map_err(|err| {
@@ -346,7 +347,16 @@ pub fn compile_lpmdx(
         error: RefCell::new(None),
     };
     guarded(&callbacks, || {
-        let compiled = mdx::compile_lpmdx(text, &opts, &|s| s.to_string(), &callbacks);
+        let prepare_tail = |source: &str| {
+            let Some(callback) = &open_tail else { return source.to_owned() };
+            callback.call1(&JsValue::NULL, &JsValue::from_str(source))
+                .and_then(|value| value.as_string().ok_or_else(|| js_sys::TypeError::new("openTail must return a string").into()))
+                .unwrap_or_else(|err| {
+                    callbacks.record(err);
+                    source.to_owned()
+                })
+        };
+        let compiled = mdx::compile_lpmdx(text, &opts, &prepare_tail, &callbacks);
         serde_json::to_string(&compiled_to_json(&compiled))
             .map_err(|err| JsValue::from_str(&format!("failed to serialize compiled answer: {err}")))
     })

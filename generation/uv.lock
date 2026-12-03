@@ -355,7 +355,7 @@ wheels = [
 [[package]]
 name = "littlepress-answer-core"
 version = "1.1.0"
-source = { editable = "answer-core/crates/py" }
+source = { editable = "answer-core" }
 
 [[package]]
 name = "littlepress-atlas"
@@ -434,7 +434,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "jsonschema", specifier = "==4.23.0" },
-    { name = "littlepress-answer-core", editable = "answer-core/crates/py" },
+    { name = "littlepress-answer-core", editable = "answer-core" },
     { name = "littlepress-atlas", editable = "../atlas/retrieval" },
     { name = "littlepress-contracts", editable = "../ui-foundation/surface/python" },
     { name = "pydantic", specifier = "==2.9.0" },
