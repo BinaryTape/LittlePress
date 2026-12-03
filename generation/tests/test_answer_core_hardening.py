@@ -1,5 +1,5 @@
 """The Rust core's error surface: callback exceptions propagate, bad data is a compile error,
-and `AnswerStream` option snapshots follow reassignment."""
+and `AnswerStream` options follow reassignment."""
 
 from __future__ import annotations
 
@@ -37,9 +37,9 @@ def test_non_json_data_is_a_compile_error() -> None:
         compile_partial("hi", final=True, format="lp-mdx", data={"x": Decimal("1.5")})
 
 
-def test_answer_stream_actions_reassignment_refreshes_the_snapshot() -> None:
+def test_answer_stream_uses_reassigned_actions() -> None:
     stream = AnswerStream("ans", CATALOG, min_interval=0, format="lp-mdx")
-    assert stream._dumped_actions == []
+    stream.feed("Intro\n\n")
     stream.actions = [
         AnswerAction.model_validate(
             {
@@ -51,6 +51,6 @@ def test_answer_stream_actions_reassignment_refreshes_the_snapshot() -> None:
             }
         )
     ]
-    assert [a["name"] for a in stream._dumped_actions] == ["go"]
-    stream.actions = None
-    assert stream._dumped_actions == []
+    frames = stream.feed('<button action="go" payload="{}">Go</button>')
+    assert any(c["component"] == "LPButton_Default" for frame in frames
+               for c in frame.get("updateComponents", {}).get("components", []))
