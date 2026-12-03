@@ -19,6 +19,25 @@ message pass on its own, does every component pass the one catalog entry its
 ``component`` value names, and does every function call pass the entry its ``call``
 value names. Only when that finds something does the pass run the way it always
 has, so the errors it reports never change.
+
+The cheaper question is put to ``jsonschema-rs`` (the Rust ``jsonschema`` crate), built
+from the same schema and the same resources as the ``jsonschema`` validator it stands in
+for, which makes it two orders of magnitude faster. Its "valid" is trusted, so it must
+never be the more permissive engine. The two differ in three ways, each handled:
+
+- ``format`` is an annotation in both: the Python validators have no format checker, and
+  the Rust ones are built with ``validate_formats=False``.
+- Regular expressions: ``jsonschema-rs`` reads patterns as ECMA 262, where ``\\d``, ``\\w``
+  and ``$`` are narrower than Python's (``$`` does not match before a trailing newline,
+  ``\\d`` is ASCII). Every pattern in the pinned schemas and the generated catalog is built
+  from ASCII classes, so the Rust verdict can only be the stricter one, and
+  ``test_every_schema_pattern_is_safe_for_both_engines`` refuses any pattern that is not.
+- A value that cannot be turned into JSON (a ``Decimal``, a non-string key) raises in Rust
+  where Python validates it; ``_fast_is_valid`` treats that as "not clean".
+
+A value the fast check refuses goes to the full pass, which reports exactly what it
+always did. ``test_the_fast_checks_agree_with_the_full_validators`` holds the two engines
+to the same verdicts on the parity corpus and on mutations of its components.
 The catalog's ``anyComponent`` offers its 75 entries as a ``oneOf``; checked as
 written, every component is tried against every entry twice (once for the
 ``oneOf``, once more to find which properties ``unevaluatedProperties`` may
@@ -34,6 +53,7 @@ from functools import lru_cache
 from typing import Any, NamedTuple
 from urllib.parse import urljoin
 
+import jsonschema_rs
 from jsonschema import Draft202012Validator
 from littlepress_contracts.contracts.a2ui import load_a2ui_schemas
 from referencing import Registry, Resource
@@ -171,6 +191,43 @@ def _validator(uri: str, registry: Registry) -> Draft202012Validator:
     )
 
 
+_FAST_REGISTRIES: dict[int, tuple[Registry, jsonschema_rs.Registry]] = {}
+
+
+def _fast_registry(registry: Registry) -> jsonschema_rs.Registry:
+    """The ``jsonschema-rs`` twin of a resource registry, built once per registry.
+
+    Keyed by identity because ``Registry`` is not hashable; the entry keeps the registry
+    alive so its id cannot be reused.
+    """
+
+    found = _FAST_REGISTRIES.get(id(registry))
+    if found is None or found[0] is not registry:
+        found = (registry, jsonschema_rs.Registry([(uri, registry.contents(uri)) for uri in registry]))
+        _FAST_REGISTRIES[id(registry)] = found
+    return found[1]
+
+
+def _fast(schema: dict[str, Any], registry: Registry) -> jsonschema_rs.Draft202012Validator:
+    """The ``jsonschema-rs`` twin of a validator: same schema, same resources.
+
+    ``validate_formats=False`` matches the Python validators, which have no format checker.
+    """
+
+    return jsonschema_rs.Draft202012Validator(
+        schema, registry=_fast_registry(registry), validate_formats=False
+    )
+
+
+def _fast_is_valid(validator: jsonschema_rs.Draft202012Validator, value: Any) -> bool:
+    """A fast verdict, where a value Rust cannot read counts as "not clean"."""
+
+    try:
+        return bool(validator.is_valid(value))
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
 @lru_cache(maxsize=1)
 def envelope_message_validator() -> Draft202012Validator:
     return _validator(AGENT_TO_RENDERER_URI, _envelope_registry())
@@ -213,7 +270,7 @@ def validate_envelope_messages(messages: Any) -> list[A2uiSchemaError]:
         return [A2uiSchemaError(path="/a2ui/messages", message="A2UI message list must be a non-empty array.")]
     # The list schema is only ``items`` over the message schema, so when every message
     # passes, nothing is left for the list to report.
-    if all(_quick_envelope_message_validator().is_valid(message) for message in messages):
+    if all(_fast_is_valid(_fast_quick_envelope_message_validator(), message) for message in messages):
         return []
     errors = _collect(envelope_list_validator(), messages, "/a2ui/messages")
     for index, message in enumerate(messages):
@@ -264,12 +321,21 @@ def _quick_envelope_message_validator() -> Draft202012Validator:
     nothing to refuse. Finding that out walks the ``allOf`` again, more than half the cost
     of the pass, so this check leaves it out and passes exactly the same messages.
     """
+    return _validator(AGENT_TO_RENDERER_URI, _quick_envelope_registry())
+
+
+@lru_cache(maxsize=1)
+def _quick_envelope_registry() -> Registry:
     quick = {key: value for key, value in _component_definition().items() if key != "unevaluatedProperties"}
-    return _validator(AGENT_TO_RENDERER_URI, _registry(PERMISSIVE_CATALOG, component=quick))
+    return _registry(PERMISSIVE_CATALOG, component=quick)
 
 
-@lru_cache(maxsize=None)
-def _entry_validator(name: str) -> Draft202012Validator:
+@lru_cache(maxsize=1)
+def _fast_quick_envelope_message_validator() -> jsonschema_rs.Draft202012Validator:
+    return _fast(_quick_envelope_message_validator().schema, _quick_envelope_registry())
+
+
+def _entry_schema(name: str) -> dict[str, Any]:
     """``Component`` with the catalog's ``anyComponent`` narrowed to the entry ``name``."""
 
     def narrowed(node: Any) -> Any:
@@ -284,20 +350,33 @@ def _entry_validator(name: str) -> Draft202012Validator:
             return [narrowed(value) for value in node]
         return node
 
-    return Draft202012Validator(
-        {"$schema": _DRAFT_2020_12, **narrowed(_component_definition())},
-        registry=_quick_littlepress_registry(),
-    )
+    return {"$schema": _DRAFT_2020_12, **narrowed(_component_definition())}
+
+
+@lru_cache(maxsize=None)
+def _entry_validator(name: str) -> Draft202012Validator:
+    return Draft202012Validator(_entry_schema(name), registry=_quick_littlepress_registry())
+
+
+@lru_cache(maxsize=None)
+def _fast_entry_validator(name: str) -> jsonschema_rs.Draft202012Validator:
+    return _fast(_entry_schema(name), _quick_littlepress_registry())
+
+
+def _function_schema(name: str) -> dict[str, Any]:
+    """One catalog function entry with nested calls accepted for their own check."""
+
+    return {"$schema": _DRAFT_2020_12, **catalog_schema()["functions"][name]}
 
 
 @lru_cache(maxsize=None)
 def _function_validator(name: str) -> Draft202012Validator:
-    """One catalog function entry with nested calls accepted for their own check."""
+    return Draft202012Validator(_function_schema(name), registry=_quick_littlepress_registry())
 
-    return Draft202012Validator(
-        {"$schema": _DRAFT_2020_12, **catalog_schema()["functions"][name]},
-        registry=_quick_littlepress_registry(),
-    )
+
+@lru_cache(maxsize=None)
+def _fast_function_validator(name: str) -> jsonschema_rs.Draft202012Validator:
+    return _fast(_function_schema(name), _quick_littlepress_registry())
 
 
 def _named_functions_are_valid(value: Any) -> bool:
@@ -310,15 +389,25 @@ def _named_functions_are_valid(value: Any) -> bool:
     name = value.get("call")
     if isinstance(name, str) and name != "@index":
         functions = catalog_schema()["functions"]
-        if name not in functions or not _function_validator(name).is_valid(value):
+        if name not in functions or not _fast_is_valid(_fast_function_validator(name), value):
             return False
     return all(_named_functions_are_valid(child) for child in value.values())
 
 
 @lru_cache(maxsize=1)
+def _without_components_registry() -> Registry:
+    return _registry(catalog_schema(), component=True)
+
+
+@lru_cache(maxsize=1)
 def _without_components_validator() -> Draft202012Validator:
     """The catalog pass's message schema with every component accepted as it is."""
-    return _validator(AGENT_TO_RENDERER_URI, _registry(catalog_schema(), component=True))
+    return _validator(AGENT_TO_RENDERER_URI, _without_components_registry())
+
+
+@lru_cache(maxsize=1)
+def _fast_without_components_validator() -> jsonschema_rs.Draft202012Validator:
+    return _fast(_without_components_validator().schema, _without_components_registry())
 
 
 def _component_lists(message: Any) -> Iterator[list[Any]]:
@@ -347,9 +436,9 @@ def _catalog_pass_is_clean(messages: list[Any]) -> bool:
     False, and the full pass reports it.
     """
     names = catalog_schema()["components"]
-    structure = _without_components_validator()
+    structure = _fast_without_components_validator()
     for message in messages:
-        if not structure.is_valid(message):
+        if not _fast_is_valid(structure, message):
             return False
         for components in _component_lists(message):
             for component in components:
@@ -358,7 +447,7 @@ def _catalog_pass_is_clean(messages: list[Any]) -> bool:
                     return False
                 if not _named_functions_are_valid(component):
                     return False
-                if not _entry_validator(name).is_valid(component):
+                if not _fast_is_valid(_fast_entry_validator(name), component):
                     return False
     return True
 
