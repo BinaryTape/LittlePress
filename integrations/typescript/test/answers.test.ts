@@ -572,3 +572,32 @@ for (const blockAt of ["streaming", "done"] as const) {
     }
   });
 }
+
+test("a slow compile spaces out the next one", async () => {
+  let now = 0;
+  const delays: number[] = [];
+  const tasks: (() => void)[] = [];
+  const replies: ((artifact: SurfaceArtifact) => void)[] = [];
+  const compiler = { compile: (request: AnswerCompileRequest) => new Promise<SurfaceArtifact>((resolve) => { replies.push(resolve); void request; }) };
+  const stream = new AnswerStream({
+    compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 150, now: () => now,
+    schedule: (run, delay) => { delays.push(delay); tasks.push(run); },
+  });
+  stream.append("One");
+  tasks.shift()!();
+  now = 2_000; // this compile took 2 s
+  stream.append(" two");
+  replies.shift()!(answer(1, "One"));
+  await new Promise((resolve) => setImmediate(resolve));
+  // Started at 0, took 2 s: the next starts at 2 x 2 s = 4 s, 2 s from now, not 150 ms after the start.
+  assert.deepEqual(delays, [0, 2_000]);
+  now = 4_000;
+  tasks.shift()!();
+  now = 4_100;
+  replies.shift()!(answer(2, "One two")); // this one took 100 ms
+  await new Promise((resolve) => setImmediate(resolve));
+  stream.append(" three");
+  // A fast compile brings back a short gap: 4 000 + 200 is still ahead, 100 ms from now.
+  assert.equal(delays.at(-1), 100);
+  stream.cancel();
+});

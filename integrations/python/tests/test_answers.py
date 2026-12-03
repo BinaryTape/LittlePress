@@ -801,3 +801,43 @@ def test_a_script_block_reaches_the_host_together_with_its_program(block_at: str
         assert host.frames[-1][0] == "snapshot" and host.frames[-1][1].scripts == final.scripts
 
     asyncio.run(scenario())
+
+
+def test_a_slow_compile_spaces_out_the_next_one() -> None:
+    async def scenario() -> None:
+        now = [0.0]
+        compiler = FakeCompiler()
+        stream = AnswerStream(
+            compiler=compiler,
+            surface_id="ans_1",
+            locale="en",
+            min_interval=0.15,
+            clock=lambda: now[0],
+        )
+        waits: list[float] = []
+        send_after = stream._send_after
+
+        async def recording(wait: float) -> None:
+            waits.append(wait)
+            now[0] += wait
+            await send_after(0)
+
+        stream._send_after = recording  # type: ignore[method-assign]
+        stream.append("One")
+        await settle()
+        now[0] = 2.0  # this compile took 2 s
+        stream.append(" two")
+        compiler.replies[0].set_result(answer(1, "One"))
+        await settle()
+        # Started at 0, took 2 s: the next starts at 2 x 2 = 4 s, so 2 s from now, not 0.15 s after the start.
+        assert waits == [0.0, 2.0]
+        now[0] = 4.1
+        compiler.replies[1].set_result(answer(2, "One two"))  # this one took 0.1 s
+        await settle()
+        stream.append(" three")
+        await settle()
+        # A fast compile brings back a short gap: 4.0 + 0.2 is still ahead, 0.1 s from now.
+        assert waits[-1] == pytest.approx(0.1)
+        stream.cancel()
+
+    asyncio.run(scenario())
