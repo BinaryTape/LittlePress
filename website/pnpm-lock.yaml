@@ -316,7 +316,7 @@ packages:
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@littlepress/web@file:../build/packages/littlepress-web-1.1.0.tgz':
-    resolution: {integrity: sha512-CoKSYT9ADatlPieVJdsvn6pWX3OYpBPKYm/bRYPRiJYVVRJCtkLVtr/4vQV5qzAXqUW0Et6oI05JTWWkFRzSFA==, tarball: file:../build/packages/littlepress-web-1.1.0.tgz}
+    resolution: {integrity: sha512-fRBMV+kzx8XGTX+Mzk2VAcegl3qn2n4zU3bGQeyfGuBJMW7FSlQ5FccqJXnxfTEXh1S6Qe7lRou1j9iXauD/gg==, tarball: file:../build/packages/littlepress-web-1.1.0.tgz}
     version: 1.1.0
     peerDependencies:
       react: ^18.3.1 || ^19.0.0
