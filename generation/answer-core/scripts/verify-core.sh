@@ -260,11 +260,11 @@ print(f"Python PyO3 + live reference parity OK! guide sha256={core.authoring_gui
 PY
 
 echo "[4/6] Building WASM package via cargo + wasm-bindgen..."
-cargo build --target wasm32-unknown-unknown --release -p littlepress-answer-wasm
+cargo build --target wasm32-unknown-unknown --profile wasm -p littlepress-answer-wasm
 wasm-bindgen \
   --target nodejs \
   --out-dir "$TMP_DIR/pkg" \
-  "$CORE_ROOT/target/wasm32-unknown-unknown/release/littlepress_answer_wasm.wasm"
+  "${CARGO_TARGET_DIR:-$CORE_ROOT/target}/wasm32-unknown-unknown/wasm/littlepress_answer_wasm.wasm"
 
 echo "[5/6] Running Node.js WASM round-trip check..."
 node - "$TMP_DIR/pkg/littlepress_answer_wasm.js" "$TMP_DIR/node_out.json" "$TMP_DIR/node_guide.txt" "$TMP_DIR/node_lpmdx.json" <<'JS'

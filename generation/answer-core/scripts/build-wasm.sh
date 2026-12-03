@@ -44,13 +44,13 @@ if ! command -v wasm-bindgen >/dev/null 2>&1 || [ "$(wasm-bindgen --version)" !=
   exit 1
 fi
 
-cargo build --target wasm32-unknown-unknown --release -p littlepress-answer-wasm
+cargo build --target wasm32-unknown-unknown --profile wasm -p littlepress-answer-wasm
 
 mkdir -p "$OUT_DIR"
 wasm-bindgen \
   --target web \
   --out-dir "$OUT_DIR" \
-  "$CORE_ROOT/target/wasm32-unknown-unknown/release/littlepress_answer_wasm.wasm"
+  "${CARGO_TARGET_DIR:-$CORE_ROOT/target}/wasm32-unknown-unknown/wasm/littlepress_answer_wasm.wasm"
 
 # Remove unused wasm-bindgen package.json / .gitignore so pnpm & tsc stay clean.
 rm -f "$OUT_DIR/.gitignore" "$OUT_DIR/package.json"
