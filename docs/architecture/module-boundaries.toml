@@ -71,6 +71,10 @@ code_dependencies = ["ui-foundation", "atlas"]
 protocol_dependencies = []
 # generation/typeset: the Node worker that typesets LP-MDX formulas (run as a child process).
 # generation/answer: the LP-MDX answer compiler, imported by harness integrations (DSH plugin).
+# generation/answer-core: the shared Rust LP-MDX answer compiler core (Cargo workspace;
+# crates/core, crates/py for the PyO3 extension `littlepress-answer-core`, crates/wasm for the
+# WebAssembly module). Its only consumers are generation's own Python package and
+# generation/answer; other modules reach it through those. No crate is published.
 typescript_roots = ["generation/aegis-check", "generation/typeset", "generation/answer"]
 javascript_roots = []
 python_roots = ["generation"]
