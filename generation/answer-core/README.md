@@ -20,5 +20,5 @@ cargo test --manifest-path generation/answer-core/Cargo.toml -p littlepress-answ
 ./generation/answer-core/scripts/build-wasm.sh
 
 # Cross-runtime Rust / PyO3 / Node WASM round-trip check
-./generation/answer-core/scripts/verify-mvp.sh
+./generation/answer-core/scripts/verify-core.sh
 ```

@@ -118,7 +118,7 @@ impl HostCallbacks for NoopCallbacks {}
 
 /// Minimal compilation request exercising the JSON FFI contract.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MvpCompileRequest {
+pub struct SmokeCompileRequest {
     pub surface_id: String,
     pub catalog_id: String,
     pub answer: String,
@@ -142,7 +142,7 @@ fn default_done() -> bool {
 
 /// Minimal compilation result matching the A2UI message bundle shape.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct MvpCompileResult {
+pub struct SmokeCompileResult {
     pub artifact_id: String,
     pub run_id: String,
     pub engine: String,
@@ -168,11 +168,12 @@ pub fn surface_digest(surface_id: &str, revision: u64) -> String {
     hex[..32].to_string()
 }
 
-/// Minimal vertical-slice compiler proving JSON FFI and host callbacks.
-pub fn compile_mvp(
-    request: &MvpCompileRequest,
+/// Smoke compile: a minimal vertical slice proving the JSON FFI and the host callbacks through
+/// every binding (`scripts/verify-core.sh`). The compilers proper are `compiler` and `streaming`.
+pub fn compile_smoke(
+    request: &SmokeCompileRequest,
     callbacks: &dyn HostCallbacks,
-) -> Result<MvpCompileResult, CoreError> {
+) -> Result<SmokeCompileResult, CoreError> {
     if request.surface_id.trim().is_empty() {
         return Err(CoreError::new(
             "invalid_surface_id",
@@ -263,7 +264,7 @@ pub fn compile_mvp(
         }
     });
 
-    Ok(MvpCompileResult {
+    Ok(SmokeCompileResult {
         artifact_id: format!("answer.{digest}"),
         run_id: format!("compile.{digest}"),
         engine: ENGINE_ID.to_string(),
@@ -323,8 +324,8 @@ mod tests {
     }
 
     #[test]
-    fn compile_mvp_emits_a2ui_and_invokes_callback() {
-        let req = MvpCompileRequest {
+    fn compile_smoke_emits_a2ui_and_invokes_callback() {
+        let req = SmokeCompileRequest {
             surface_id: "s-1".to_string(),
             catalog_id: "littlepress.catalog".to_string(),
             answer: "Hello LittlePress\n\n$$E = mc^2$$".to_string(),
@@ -333,7 +334,7 @@ mod tests {
             revision: 3,
             data: None,
         };
-        let result = compile_mvp(&req, &StubTypesetter).expect("compile succeeds");
+        let result = compile_smoke(&req, &StubTypesetter).expect("compile succeeds");
         assert_eq!(result.engine, ENGINE_ID);
         assert!(result.diagnostics.is_empty());
         let components = result.messages[0]["createSurface"]["components"]
@@ -347,8 +348,8 @@ mod tests {
     }
 
     #[test]
-    fn compile_mvp_rejects_invalid_format() {
-        let req = MvpCompileRequest {
+    fn compile_smoke_rejects_invalid_format() {
+        let req = SmokeCompileRequest {
             surface_id: "s-1".to_string(),
             catalog_id: "littlepress.catalog".to_string(),
             answer: "hi".to_string(),
@@ -357,7 +358,7 @@ mod tests {
             revision: 0,
             data: None,
         };
-        let err = compile_mvp(&req, &NoopCallbacks).expect_err("format rejected");
+        let err = compile_smoke(&req, &NoopCallbacks).expect_err("format rejected");
         assert_eq!(err.code, "unsupported_format");
         assert_eq!(err.path, "/format");
     }
