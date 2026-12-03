@@ -4,7 +4,6 @@ import {
   compileWithLazyScripts,
   highlightCallback,
   mayHaveScript,
-  sanitizeJson,
   stringifySanitizedJson,
   validatePayloadCallback,
   wasmCore,
@@ -16,11 +15,6 @@ import { defaultTypesetter, mathDiagnostic, typesetFormulas, type Typesetter } f
 export const CARD = 'LPCard_Default';
 export const GRID = 'LPGrid_Default';
 export const FLOW = 'LPFlow_Default';
-export const MAX_GRID_COLUMNS = 4;
-export const MAX_ROW_SPAN = 16;
-export const MAX_SEGMENTS = 12;
-export const MAX_POPOVER_LABEL = 120;
-export const MAX_POPOVER_CLOSE_LABEL = 80;
 export const CHIP = 'LPChip_Default';
 export const ICON = 'LPIcon_Default';
 export { IMAGE };
@@ -63,33 +57,13 @@ export const CHART_DATA_SHAPES: Readonly<Record<string, { items: { minItems: num
   [PIE_CHART]: { items: { minItems: 2, maxItems: 6 }, seriesFields: { maxItems: 1 } },
 };
 
-export const IMAGE_DATA_KEY = 'answer';
-export const DATA_KEY = 'data';
-export const DATA_PREFIX = '/data/';
 export const MAX_DIAGNOSTICS = 32;
-export const MAX_TAG_LENGTH = 4000;
-export const MAX_HEADER_ROWS = 4;
-export const MAX_FOOTER_ROWS = 4;
-export const MAX_LIST_ITEMS = 200;
-export const MAX_OPTIONS = 50;
 export const MAX_MAP_PLACES = 50;
 export const MAX_FILE_LIST_ITEMS = 50;
 export const FILE_LIST_KIND_ICONS: Readonly<Record<string, string>> = {
   code: 'file-code', doc: 'file-text', pdf: 'file-text', image: 'image',
   spreadsheet: 'file-spreadsheet', archive: 'file-archive', folder: 'folder', file: 'file',
 };
-export const MAX_PATH_LENGTH = 512;
-export const MAX_COPY_LENGTH = 4096;
-export const MAX_SCATTER_MAGNITUDE = 1e300;
-export const MAX_CAROUSEL_ITEMS = 12;
-export const MAX_CAROUSEL_LABEL = 200;
-export const MAX_SLIDER_MARKS = 20;
-export const MAX_MARK_LABEL = 80;
-export const MAX_DOWNLOAD_COLUMNS = 50;
-export const MAX_COLUMN_NAME = 120;
-export const MAX_DOWNLOAD_LABEL = 80;
-export const DOWNLOAD_FORMATS = ['csv', 'json'] as const;
-export const MAX_FOLLOW_UPS = 4;
 
 export const MARK_TAGS: Readonly<Record<string, string>> = {
   bold: 'bold', italic: 'italic', underline: 'underline', strikethrough: 'strikethrough', code: 'code',
@@ -199,75 +173,6 @@ function loadTagAttrs(): Record<string, Record<string, Attr>> {
 
 export const TAG_ATTRS: Record<string, Record<string, Attr>> = loadTagAttrs();
 
-export class Text {
-  constructor(readonly start: number, readonly end: number) {}
-}
-
-export class Tag {
-  readonly kind: string;
-  readonly name: string;
-  readonly start: number;
-  readonly end: number;
-  readonly attrs: Record<string, string | boolean>;
-  readonly problems: [string, string][];
-  readonly lineStart: boolean;
-
-  constructor(
-    kind: string,
-    name: string,
-    start: number,
-    end: number,
-    attrs: Record<string, string | boolean> = {},
-    problems: [string, string][] = [],
-    lineStart = false,
-  ) {
-    this.kind = kind;
-    this.name = name;
-    this.start = start;
-    this.end = end;
-    this.attrs = attrs;
-    this.problems = problems;
-    this.lineStart = lineStart;
-  }
-}
-
-export interface Scan {
-  items: (Text | Tag)[];
-  partial: number | null;
-  rawUnclosed: Tag | null;
-  esm: number[];
-}
-
-function tagFromRaw(raw: any): Tag {
-  return new Tag(
-    String(raw.kind),
-    String(raw.name),
-    Number(raw.start),
-    Number(raw.end),
-    raw.attrs ?? {},
-    Array.isArray(raw.problems) ? raw.problems : [],
-    Boolean(raw.line_start),
-  );
-}
-
-export function parseTag(text: string, start = 0): [string, Tag | null] {
-  const [status, raw] = JSON.parse(wasmCore().parseTag(text, start)) as [string, any];
-  return [status, raw !== null ? tagFromRaw(raw) : null];
-}
-
-export function scan(text: string, options: { final?: boolean } = {}): Scan {
-  const raw = JSON.parse(wasmCore().scanTags(text, options.final ?? true)) as any;
-  const items: (Text | Tag)[] = (raw.items ?? []).map((entry: any) =>
-    entry.type === 'text' ? new Text(entry.start, entry.end) : tagFromRaw(entry),
-  );
-  return {
-    items,
-    partial: raw.partial ?? null,
-    rawUnclosed: raw.raw_unclosed ? tagFromRaw(raw.raw_unclosed) : null,
-    esm: Array.isArray(raw.esm) ? raw.esm : [],
-  };
-}
-
 let cachedIcons: ReadonlySet<string> | null = null;
 export function iconNames(): ReadonlySet<string> {
   if (cachedIcons === null) cachedIcons = new Set(wasmCore().iconNames());
@@ -298,35 +203,6 @@ export function dataWrites(data: Json): [string, unknown][] {
     }
   }
   return writes;
-}
-
-export function declaredPaths(itemsOrText: readonly (Text | Tag)[] | string, data: Json = {}): [Map<string, unknown>, Set<number>] {
-  let source: string;
-  if (typeof itemsOrText === 'string') {
-    source = itemsOrText;
-  } else {
-    // Reconstruct minimal tags at their original offsets so conflict offsets match.
-    const parts: string[] = [];
-    let cursor = 0;
-    for (const item of itemsOrText) {
-      if (item instanceof Tag) {
-        if (item.start > cursor) parts.push(' '.repeat(item.start - cursor));
-        const attrs = Object.entries(item.attrs)
-          .map(([k, v]) => (typeof v === 'boolean' ? (v ? k : `${k}="false"`) : `${k}=${JSON.stringify(v)}`))
-          .join(' ');
-        const tagStr = item.kind === 'close'
-          ? `</${item.name}>`
-          : `<${item.name}${attrs ? ` ${attrs}` : ''}${item.kind === 'self' ? '/>' : '>'}`;
-        parts.push(tagStr);
-        cursor = item.start + tagStr.length;
-      }
-    }
-    source = parts.join('');
-  }
-  const [declared, conflicts] = JSON.parse(
-    wasmCore().declaredPaths(source, JSON.stringify(sanitizeJson(data))),
-  ) as [Record<string, unknown>, number[]];
-  return [new Map(Object.entries(declared)), new Set(conflicts)];
 }
 
 export interface CompileLpmdxOptions {

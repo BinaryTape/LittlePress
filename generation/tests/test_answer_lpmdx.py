@@ -12,13 +12,11 @@ from littlepress_contracts.contracts import AnswerAction, AnswerCompileRequest, 
 from littlepress_generation import compile_answer_artifact
 from littlepress_generation.answer.compiler import compile_answer
 from littlepress_generation.answer.markdown import ANSWER_COMPONENTS, Compiled
+from littlepress_generation.answer._core import rust_core
 from littlepress_generation.answer.mdx import (
     CONTROL_COMPONENTS,
     FORM,
     LPMDX_COMPONENTS,
-    Tag,
-    parse_tag,
-    scan,
 )
 from littlepress_generation.answer.streaming import AnswerStream, compile_partial
 
@@ -342,9 +340,11 @@ def test_tags_inside_code_or_escaped_are_text_and_lone_angle_brackets_are_not_ta
     assert compiled.diagnostics == []
     assert _words(compiled, "b1") == "a < b, x<y, https://example.com, <card>, <card>"
     assert compiled.components["b2"]["code"] == "<card>\n"
-    tags = [item for item in scan('<card a="1" b c=\'2\'>').items if isinstance(item, Tag)]
-    assert [(tag.kind, tag.attrs) for tag in tags] == [("open", {"a": "1", "b": True, "c": "2"})]
-    assert parse_tag("<card pad", 0)[0] == "partial" and parse_tag("<a@b.com>", 0)[0] == "invalid"
+    scanned = json.loads(rust_core.scan_tags('<card a="1" b c=\'2\'>', True))
+    tags = [item for item in scanned["items"] if item.get("type") != "text"]
+    assert [(tag["kind"], tag["attrs"]) for tag in tags] == [("open", {"a": "1", "b": True, "c": "2"})]
+    assert json.loads(rust_core.parse_tag("<card pad", 0))[0] == "partial"
+    assert json.loads(rust_core.parse_tag("<a@b.com>", 0))[0] == "invalid"
 
 
 def test_buttons_are_sent_while_streaming_and_the_renderers_hold_their_taps_until_done() -> None:
