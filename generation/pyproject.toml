@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-littlepress-answer-core = { path = "answer-core/crates/py", editable = true }
+littlepress-answer-core = { path = "answer-core", editable = true }
 littlepress-atlas = { path = "../atlas/retrieval", editable = true }
 littlepress-contracts = { path = "../ui-foundation/surface/python", editable = true }
 
