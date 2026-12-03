@@ -20,7 +20,7 @@ import logging
 
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from littlepress_contracts.contracts import AnswerCompileRequest, SurfaceArtifact
@@ -32,6 +32,7 @@ from littlepress_generation import (
 )
 
 from littlepress_api.api.auth import CallerPrincipal
+from littlepress_api.platform.metrics import ANSWER_DIAGNOSTIC_CODES, clamp
 from littlepress_api.api.errors import error_response, refusal
 from littlepress_api.api.input_budget import WidgetInputBudgetRoute
 from littlepress_api.runs.store import Principal
@@ -56,7 +57,8 @@ router = APIRouter(
     response_model_exclude_none=True,
     summary="Compile the answer written so far (Markdown or LP-MDX) into one surface",
 )
-async def compile_answer(body: AnswerCompileRequest, principal: Principal = CallerPrincipal) -> dict[str, object]:
+async def compile_answer(
+    body: AnswerCompileRequest, request: Request, principal: Principal = CallerPrincipal) -> dict[str, object]:
     try:
         # Compiling is CPU work of up to 200 KiB of Markdown; in a worker thread it does not
         # hold the event loop, so other requests and open streams keep moving meanwhile.
@@ -64,6 +66,12 @@ async def compile_answer(body: AnswerCompileRequest, principal: Principal = Call
     except AnswerRequestRejected as exc:
         path = exc.path or "/widget"
         raise refusal(422, exc.code, str(exc), path=path) from exc
+    metrics = getattr(request.app.state, "metrics", None)
+    if metrics is not None and body.done:
+        # Closed sets only: the format enum and the diagnostic codes.
+        metrics.answer_compiles.inc(clamp(body.format, ("markdown", "lp-mdx")))
+        for note in artifact.get("diagnostics") or []:
+            metrics.answer_diagnostics.inc(clamp(note.get("code"), ANSWER_DIAGNOSTIC_CODES))
     # Usage is logged per call; no model is called.
     _log.info(
         "answer compiled",
