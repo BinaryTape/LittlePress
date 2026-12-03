@@ -1,0 +1,209 @@
+//! Untrusted-input hardening: model output must never panic or overflow the stack.
+//!
+//! Each case ran on a 1 MiB thread, the default stack of a `wasm32-unknown-unknown` module,
+//! so a regression shows up here before it shows up as an opaque `unreachable` trap.
+
+use littlepress_answer_core::{
+    NoopCallbacks,
+    mdx::{
+        LpMdxOptions,
+        scan::{MAX_NESTING_DEPTH, ScanItem, scan},
+    },
+    streaming::compile_partial,
+    svg::{svg_fallback, svg_program},
+};
+
+const WASM_STACK: usize = 1 << 20;
+
+fn on_small_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+    std::thread::Builder::new()
+        .stack_size(WASM_STACK)
+        .spawn(f)
+        .expect("spawn")
+        .join()
+        .expect("thread must not panic or overflow")
+}
+
+#[test]
+fn svg_attribute_name_starting_with_multibyte_char_does_not_panic() {
+    // `name[..2]` used to slice inside the first character.
+    let result = svg_program("<svg viewBox=\"0 0 1 1\" 日=\"x\"><rect/></svg>");
+    assert!(result.is_ok(), "{result:?}");
+}
+
+#[test]
+fn processing_instruction_with_multibyte_target_is_rejected_not_panicking() {
+    // `tail[..3]` used to slice inside `é`.
+    assert!(svg_program("<?éé ?><svg/>").is_err());
+    assert_eq!(svg_fallback("<?éé ?><svg/>"), svg_fallback("<svg/>"));
+}
+
+#[test]
+fn deeply_nested_svg_groups_are_rejected_without_overflowing() {
+    let n = 100_000;
+    let markup = format!("<svg>{}<title>t</title>{}</svg>", "<g>".repeat(n), "</g>".repeat(n));
+    on_small_stack(move || {
+        let err = svg_program(&markup).expect_err("depth must be bounded");
+        assert_eq!(err.code, "script_limit");
+        // The forgiving path still has to terminate and find the title.
+        assert_eq!(svg_fallback(&markup), "t");
+    });
+}
+
+#[test]
+fn deeply_nested_lpmdx_tags_compile_on_a_wasm_sized_stack() {
+    let text = format!("{}x", "<card>\n\n".repeat(5_000));
+    on_small_stack(move || {
+        let compiled = compile_partial(&text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+        // Every tag is dropped as unclosed and the content survives.
+        assert_eq!(compiled.components.len(), 1, "{:?}", compiled.components.keys().collect::<Vec<_>>());
+        // Diagnostics are capped (32), and every one of them is the dropped tag.
+        assert!(compiled.diagnostics.len() >= 32, "{}", compiled.diagnostics.len());
+        assert!(compiled.diagnostics.iter().all(|d| d["code"] == "unclosed_tag"));
+    });
+}
+
+#[test]
+fn nesting_deeper_than_the_limit_degrades_to_text() {
+    let n = MAX_NESTING_DEPTH + 10;
+    let text = format!("{}x{}", "<card>\n\n".repeat(n), "\n\n</card>".repeat(n));
+    let shallow = format!("{}x{}", "<card>\n\n".repeat(2), "\n\n</card>".repeat(2));
+    let deep = compile_partial(&text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+    let ok = compile_partial(&shallow, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+    assert!(ok.diagnostics.is_empty());
+    // Tags past the limit are dropped with `unclosed_tag`, their content kept, and their
+    // close tags reported as stray; nothing is rendered as literal `<card>` text.
+    let codes: Vec<&str> = deep.diagnostics.iter().filter_map(|d| d["code"].as_str()).collect();
+    assert!(codes.iter().filter(|c| **c == "unclosed_tag").count() >= 10, "{codes:?}");
+    assert!(codes.contains(&"stray_close_tag"), "{codes:?}");
+    let rendered = serde_json::to_string(&deep.components).unwrap();
+    assert!(rendered.contains("\"x\""), "{rendered}");
+    assert!(!rendered.contains("<card>"), "{rendered}");
+}
+
+#[test]
+fn svg_rejects_script_bearing_elements_and_external_style_urls() {
+    for markup in [
+        "<svg><script>alert(1)</script></svg>",
+        "<svg><foreignObject><iframe srcdoc=\"x\"/></foreignObject></svg>",
+        "<svg><style>@import url(https://x/t.css)</style></svg>",
+        "<svg><STYLE>x</STYLE></svg>",
+    ] {
+        let err = svg_program(markup).expect_err(markup);
+        assert_eq!(err.code, "script_invalid", "{markup}");
+    }
+    let program = svg_program(
+        "<svg viewBox=\"0 0 1 1\"><rect style=\"fill:url(https://x/p); stroke: url(#g); opacity: .5\"/></svg>",
+    )
+    .expect("safe markup compiles");
+    let json = serde_json::to_string(&program).unwrap();
+    assert!(!json.contains("https://x/p"), "{json}");
+    assert!(json.contains("url(#g)"), "{json}");
+    assert!(json.contains("opacity"), "{json}");
+}
+
+#[test]
+fn use_with_empty_href_falls_back_to_xlink_href() {
+    let markup = "<svg viewBox=\"0 0 1 1\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><defs><path id=\"a\" d=\"M0 0\"/></defs><use href=\"\" xlink:href=\"#a\"/></svg>";
+    let program = svg_program(markup).expect("compiles");
+    assert!(serde_json::to_string(&program).unwrap().contains("M0 0"));
+}
+
+#[test]
+fn c0_separators_count_as_whitespace_before_a_tag() {
+    // Python's `str.strip()` treats U+001C..U+001F as whitespace, so a tag after one of them
+    // still starts its line.
+    fn line_start(text: &str) -> bool {
+        scan(text, true)
+            .items
+            .iter()
+            .find_map(|item| match item {
+                ScanItem::Tag(tag) => Some(tag.line_start),
+                _ => None,
+            })
+            .expect("a tag")
+    }
+    assert!(line_start("\u{1f}<card>"));
+    assert!(line_start(" \u{1c}<card>"));
+    assert!(!line_start("a\u{1f}<card>"));
+    assert!(line_start("a\n\u{1f}<card>"));
+}
+
+#[test]
+fn many_tags_on_one_line_scan_in_linear_time() {
+    // The `line_start` check used to rescan the whole line prefix for every tag. The compiler
+    // proper is still super-linear on this input (parity with the Python original), so only the
+    // scanner is timed here.
+    let text = "<b>x</b>".repeat(20_000);
+    let started = std::time::Instant::now();
+    let scanned = scan(&text, true);
+    assert_eq!(scanned.items.len(), 60_000);
+    assert!(started.elapsed().as_secs() < 2, "took {:?}", started.elapsed());
+}
+
+#[test]
+fn markdown_edges_follow_python_strip_and_nul_normalization() {
+    fn first_text(text: &str) -> String {
+        let compiled = compile_partial(text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+        let component = compiled.components.values().next().expect("one block");
+        component["content"][0]["text"].as_str().unwrap_or("").to_string()
+    }
+    assert_eq!(first_text("# \u{3000} x \u{3000}"), "x");
+    assert_eq!(first_text("\u{3000} x"), "x");
+    assert_eq!(first_text("a\u{0}b"), "a\u{FFFD}b");
+    assert_eq!(first_text("a \u{3000} b"), "a \u{3000} b");
+    assert_eq!(first_text("&nbsp;"), "\u{a0}");
+    // A tight list item's paragraph keeps its source range, so its trailing spaces go too.
+    let tight = compile_partial("  - _ x 14%  \n* ) y", "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+    let texts: Vec<String> = tight.components.values().filter_map(|c| c["content"].as_array()).map(|s| s.iter().filter_map(|x| x["text"].as_str()).collect()).collect();
+    assert_eq!(texts, vec!["_ x 14%", ") y"]);
+    let task = compile_partial("- [x] a\u{3000}", "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+    let task_texts: Vec<String> = task.components.values().filter_map(|c| c["content"].as_array()).map(|s| s.iter().filter_map(|x| x["text"].as_str()).collect()).collect();
+    assert_eq!(task_texts, vec!["a"]);
+    // Setext headings still win over the paragraph rule.
+    for (src, role) in [("a\n-", "heading"), ("$\n-", "heading"), ("a\n===", "title")] {
+        let compiled = compile_partial(src, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+        let first = compiled.components.values().next().expect("block");
+        assert_eq!(first["role"], role, "{src:?}: {first}");
+    }
+    assert_eq!(first_text("a\r\n\r\nb"), "a");
+    assert_eq!(svg_fallback("<svg aria-label=\"a\u{1c}b\"/>"), "a b");
+}
+
+#[test]
+fn links_with_idna_hosts_keep_their_action() {
+    for text in ["[x](https://例え.jp/パス)", "<https://例え.jp/パス>", "###### a <https://例え.jp/パス>"] {
+        let compiled = compile_partial(text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+        let json = serde_json::to_string(&compiled.components).unwrap();
+        assert!(json.contains("https://xn--r8jz45g.jp/%E3%83%91%E3%82%B9"), "{text}: {json}");
+    }
+}
+
+#[test]
+fn indented_list_markers_are_lazy_continuations_in_lpmdx() {
+    // markdown-it-py with the indented-code rule disabled still treats a line indented 4+
+    // columns as a paragraph continuation; the list rule must not interrupt here.
+    fn texts(src: &str) -> Vec<String> {
+        let compiled = compile_partial(src, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+        compiled
+            .components
+            .values()
+            .filter_map(|c| c["content"].as_array())
+            .map(|spans| spans.iter().filter_map(|s| s["text"].as_str()).collect::<String>())
+            .collect()
+    }
+    assert_eq!(texts("   - a\n    + b"), vec!["a + b"]);
+    assert_eq!(texts("a\n\t1. b"), vec!["a 1. b"]);
+    assert_eq!(texts("a\n    1. b"), vec!["a 1. b"]);
+    assert_eq!(texts("  - x\n   - y\n    - z\n     - w\n      - lazy"), vec!["x", "y - z", "w", "lazy"]);
+    // With the indented-code rule off, a 6-space indented list inside a container is still a
+    // list (markdown-it-py's `is_code_block` gate), and its second marker line is a lazy
+    // continuation of the first item.
+    assert_eq!(
+        texts("<card>\n      Deeply indented **text**\n\n      - one\n      - two\n</card>"),
+        vec!["Deeply indented text", "one - two"]
+    );
+    // A tag indented four spaces inside a list item still belongs to the item.
+    let compiled = compile_partial("- item\n\n    <card>\n\n    inner\n\n    </card>", "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+    assert!(compiled.diagnostics.is_empty(), "{:?}", compiled.diagnostics);
+}

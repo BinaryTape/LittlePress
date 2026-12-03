@@ -1,0 +1,16 @@
+[build-system]
+requires = ["maturin==1.8.3"]
+build-backend = "maturin"
+
+[project]
+name = "littlepress-answer-core"
+version = "1.1.0"
+description = "PyO3 native binding for the LittlePress Rust Answer compiler core"
+requires-python = ">=3.13"
+license = { text = "Apache-2.0" }
+# Not published to PyPI: the wheel is built locally by `uv sync` and by the Cloud API image.
+classifiers = ["Private :: Do Not Upload"]
+
+[tool.maturin]
+module-name = "_littlepress_answer_core"
+manifest-path = "Cargo.toml"

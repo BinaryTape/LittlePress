@@ -1,0 +1,115 @@
+# LP-MDX Answer Compiler Rust Core Architecture
+
+Status: **Implemented & Verified (Phases 0–4 complete)** on branch `feat/answer-rust-core`.
+
+## 1. Problem and Solution
+
+LittlePress previously maintained two independent implementations of the deterministic Answer compiler (`format: "markdown"` and `format: "lp-mdx"`):
+
+- **Python implementation**: `generation/src/littlepress_generation/answer/` (~6,745 LOC), executed by `server/api` (`/v1/answers/compile`, `/v1/answers/authoring-guide`) and `playground/scripts/export-demo-samples.py`.
+- **TypeScript port**: `generation/answer/src/` (~7,514 LOC) plus local `markdown-it` patches, executed in-process by the DSH plugin (`@littlepress/dsh`, see [dsh-model-mode.md](dsh-model-mode.md)).
+
+Both implementations are now consolidated into a single Rust core crate owned by `generation` (`generation/answer-core/`), compiled to:
+
+1. **Python native extension** (`PyO3` + `maturin`) consumed internally by `littlepress_generation.answer`, preserving the existing top-level Python API (`compile_answer_artifact`, `authoring_guide`, `authoring_guide_sha256`, `AnswerRequestRejected`).
+2. **WebAssembly package** (`wasm-bindgen --target web`, `wasm32-unknown-unknown`) consumed by `@littlepress/generation-answer` (`generation/answer/`) and bundled into `@littlepress/dsh` (`assets/answer-core/littlepress_answer_wasm_bg.wasm`) with zero platform-specific `.node` binaries—matching how the DSH plugin already bundles WASI `oxc` and `ratex-wasm`.
+
+## 2. Module Ownership and Boundaries
+
+`generation/answer-core/` belongs exclusively to the `generation` module in [module-boundaries.toml](module-boundaries.toml):
+
+- **Public Python boundary unchanged**: `server/api` and `playground/scripts/export-demo-samples.py` continue importing only from top-level `littlepress_generation` (`python_api_top_level_only = true`).
+- **Public TypeScript boundary unchanged**: `integrations/typescript/plugins/dsh` continues importing only `@littlepress/generation-answer` (`generation/answer/`). Internally, `generation/answer/` is a thin TypeScript facade over the generated `littlepress-answer-wasm` artifact plus host adapters (`MathTypesetter`, `AegisScriptChecker`, `highlight.js`, and `@littlepress/contracts` Ajv validation).
+- **No new cross-module edges**: `ui-foundation`, `atlas`, `server`, `playground`, and `website` gain zero direct Rust dependencies.
+
+## 3. Workspace Layout
+
+```text
+generation/answer-core/
+├── Cargo.toml                     # Cargo workspace (edition 2021, resolver = 2)
+├── Cargo.lock                     # Pinned Rust dependency graph
+├── crates/
+│   ├── core/                      # Pure Rust compiler kernel (zero Python/WASM/FFI deps)
+│   │   ├── Cargo.toml
+│   │   ├── src/
+│   │   │   ├── lib.rs             # Public Rust API, traits, CompileOptions, CompileResult
+│   │   │   ├── types.rs           # Canonical JSON-serializable input/output contracts
+│   │   │   ├── json_pointer.rs    # RFC 6901 pointer resolution, setting, and data slicing
+│   │   │   ├── host_values.rs     # URL/image/display/NFC/stable_id validation
+│   │   │   ├── download.rs        # Export boundary & safe filename sanitization
+│   │   │   ├── svg.rs             # XML SVG parsing & Aegis React program generation
+│   │   │   ├── registry.rs        # Single-source TAG_ATTRS registry & schema export
+│   │   │   ├── guide.rs           # Authoring guide & SHA-256 rendered from TAG_ATTRS
+│   │   │   ├── markdown_parser.rs # markdown-it 0.6.1 + CJK emphasis + dollarmath rules
+│   │   │   ├── markdown.rs        # format: "markdown" compiler & inline span extraction
+│   │   │   ├── mdx/               # Tag scanner, AST, O(1) rollback journal, blocks, interactive
+│   │   │   ├── streaming.rs       # Open-tail mark holding & incremental diff emission
+│   │   │   └── compiler.rs        # Artifact assembly & widget data-pointer merging
+│   │   └── tests/conformance.rs   # Rust conformance suite (icons, CJK, goldens, LP-MDX parity)
+│   ├── py/                        # Thin PyO3 cdylib (`_littlepress_answer_core`)
+│   │   ├── Cargo.toml
+│   │   ├── pyproject.toml         # maturin build-backend
+│   │   └── src/lib.rs             # JSON boundary + Python host callback bridges
+│   └── wasm/                      # Thin wasm-bindgen cdylib (`littlepress_answer_wasm`)
+│       ├── Cargo.toml
+│       └── src/lib.rs             # JS/TS exports + JS host callback bridges
+└── scripts/
+    ├── build-wasm.sh              # Builds release WASM + ESM glue into generation/answer/wasm/
+    └── verify-mvp.sh              # Cross-runtime Rust / Python / Node round-trip verification
+```
+
+### Why a 3-crate split?
+
+- `littlepress-answer-core` compiles and runs unit and conformance tests directly via `cargo test` in under a second with no Python or Node harness required.
+- `littlepress-answer-py` and `littlepress-answer-wasm` contain only thin JSON/callback marshaling glue, preventing platform divergence.
+
+## 4. Boundary Between Rust Core and Host Callbacks
+
+External runtimes remain behind explicit callback hooks so `littlepress-answer-core` stays pure, synchronous, deterministic, and WASM-safe:
+
+| Subsystem | Owner | Rationale |
+| --- | --- | --- |
+| Tag scanner, AST, `TAG_ATTRS`, validation, `O(1)` rollback journal, data pointer slicing, download/SVG/host-value rules | **Rust core** | Eliminates the primary source of Python/TS drift in one deterministic implementation. |
+| Authoring guide (`authoring_guide`, `authoring_guide_sha256`) | **Rust core** | Derived directly from the Rust `TAG_ATTRS` registry so guide and compiler cannot diverge. |
+| Streaming open-tail mark holding & incremental diff (`AnswerStream` / `compile_partial`) | **Rust core** | Single streaming state machine across Python and TypeScript. |
+| Markdown parsing (`format: "markdown"` and Markdown inside LP-MDX) | **Rust core** | Built on Rust `markdown-it 0.6.1` with explicit CJK punctuation boundaries and dollarmath plugins; drops `markdown-it-py`, `mdit-py-plugins`, JS `markdown-it`, `markdown-it-dollarmath`, and `entities`. |
+| Formula typesetting (`typeset.py` / `typeset.ts`) | **Host adapter** | Runs `ratex-wasm` (`generation/typeset/`) via deferred typesetting (`defer_typeset: true`) so both sync Python and async Node workers apply identical per-answer budgets. |
+| Aegis script block checking (`scripts.py` / `scripts.ts`) | **Host callback** | Runs `oxc` + QuickJS trials (`generation/aegis-check/`). Rust extracts raw `<script-block>` / `<svg>` payloads (`extract_script_programs`), enforces the 3-block journaled budget, and consumes host verdicts. |
+| Code syntax highlighting (`highlight.py` / `highlight.ts`) | **Host callback** | Python uses `Pygments`; TypeScript uses `highlight.js`. |
+| Catalog JSON Schema check on attached `widget` (`artifact.py` / `artifact.ts`) | **Host callback** | Reuses `@littlepress/contracts` (Ajv) and `littlepress-contracts` (`jsonschema`). |
+
+### Data Crossing Strategy (PyO3 & WASM)
+
+- **JSON boundary**: Structured request/response payloads cross FFI as UTF-8 JSON strings with `serde_json`'s `preserve_order` and `arbitrary_precision` features enabled to preserve deterministic key ordering and large integer parsing (`10**401`). Non-finite floats (`NaN`, `Infinity`) are tagged by the thin Python/TS wrappers before JSON serialization so validators reject them identically.
+- **GIL**: `littlepress-answer-py` runs every compile while holding the GIL. The host callbacks (typeset, highlight, script check, payload validation) are `Bound<PyAny>` handles called from inside the core, so the compile cannot release the GIL around them without re-acquiring it per callback. A long compile therefore blocks other Python threads in the same process for its duration; the Cloud API runs compiles in worker threads behind an async server, so this costs latency on other requests in that worker, not correctness. Releasing the GIL around the pure-Rust phases is a possible follow-up once the callback hops are measured.
+- **Synchronous WASM init**: `build-wasm.sh` emits pure ESM (`wasm-bindgen --target web`) into the ignored `wasm` build directory inside `generation/answer/`. the `@littlepress/generation-answer` loader (`_core.ts`, which lands with the cutover) loads `littlepress_answer_wasm_bg.wasm` synchronously with `initSync`, checking `LITTLEPRESS_ANSWER_WASM_PATH`, the local generated `wasm` directory, and the DSH bundle's `assets/answer-core` directory.
+
+### Untrusted Input Limits and Failure Modes
+
+Model output is untrusted, so the core bounds every recursive walk and never relies on a panic being recoverable:
+
+- **LP-MDX nesting**: `build_tree` keeps at most `MAX_NESTING_DEPTH` (64) open elements; a deeper open tag is kept as literal text. The compiler, the AST `Drop`, and the fallback paths are recursive, and about 1,000 nested tags overflow the 1 MiB default WASM stack without this bound.
+- **SVG**: `svg_program` and `svg_fallback` walk the XML tree iteratively, cap element depth at `MAX_DEPTH` (64), reject `script`, `style`, `foreignObject`, `iframe`, `embed`, `object`, `handler`, `link`, `meta`, `base`, `audio` and `video` with `script_invalid`, strip `on*` and `href` attributes, and drop `style` declarations whose value contains `url(...)` to anything but a `#fragment`, `expression(...)`, or `javascript:`.
+- **Host callback exceptions**: a Python exception or JS throw inside a highlight, typeset, script-check or payload-validation callback is parked by the binding crate and re-raised to the caller after the core call returns; the core itself only sees "no result".
+- **Panics**: `littlepress-answer-py` catches panics from compile entry points and raises `RuntimeError("answer core panicked: ...")`, an ordinary `Exception` that API error middleware handles as a 500. On `wasm32-unknown-unknown` a panic traps and the instance cannot be re-initialised, so the `@littlepress/generation-answer` loader (`_core.ts`) records the panic message from the `takeLastPanic` export, throws `AnswerCoreError`, and fails every later call fast instead of running on a corrupted instance. The regression suite for these cases is `crates/core/tests/hardening.rs`, which runs each case on a 1 MiB thread.
+
+## 5. Verification Commands
+
+From the repository root:
+
+```bash
+# Rust core unit + conformance tests
+cargo test --manifest-path generation/answer-core/Cargo.toml -p littlepress-answer-core
+
+# Build WASM package into generation/answer/wasm/
+./generation/answer-core/scripts/build-wasm.sh
+
+# Cross-runtime Rust / Python / Node round-trip verification
+./generation/answer-core/scripts/verify-mvp.sh
+
+# Full generation module gate (Rust + WASM + Python + TS + aegis-check + typeset)
+./generation/scripts/check.sh
+
+# Full DSH plugin build & test
+./integrations/scripts/build-dsh-plugin.sh
+```

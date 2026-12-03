@@ -1,0 +1,15 @@
+[package]
+name = "littlepress-answer-py"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "_littlepress_answer_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+littlepress-answer-core = { path = "../core" }
+pyo3 = { version = "0.24", features = ["extension-module"] }
+serde_json.workspace = true

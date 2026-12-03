@@ -1,0 +1,15 @@
+[package]
+name = "littlepress-answer-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+js-sys = "0.3"
+littlepress-answer-core = { path = "../core" }
+serde_json.workspace = true
+wasm-bindgen = "=0.2.130"
