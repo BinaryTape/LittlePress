@@ -165,3 +165,32 @@ fn links_with_idna_hosts_keep_their_action() {
         assert!(json.contains("https://xn--r8jz45g.jp/%E3%83%91%E3%82%B9"), "{text}: {json}");
     }
 }
+
+#[test]
+fn indented_list_markers_are_lazy_continuations_in_lpmdx() {
+    // markdown-it-py with the indented-code rule disabled still treats a line indented 4+
+    // columns as a paragraph continuation; the list rule must not interrupt here.
+    fn texts(src: &str) -> Vec<String> {
+        let compiled = compile_partial(src, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+        compiled
+            .components
+            .values()
+            .filter_map(|c| c["content"].as_array())
+            .map(|spans| spans.iter().filter_map(|s| s["text"].as_str()).collect::<String>())
+            .collect()
+    }
+    assert_eq!(texts("   - a\n    + b"), vec!["a + b"]);
+    assert_eq!(texts("a\n\t1. b"), vec!["a 1. b"]);
+    assert_eq!(texts("a\n    1. b"), vec!["a 1. b"]);
+    assert_eq!(texts("  - x\n   - y\n    - z\n     - w\n      - lazy"), vec!["x", "y - z", "w", "lazy"]);
+    // With the indented-code rule off, a 6-space indented list inside a container is still a
+    // list (markdown-it-py's `is_code_block` gate), and its second marker line is a lazy
+    // continuation of the first item.
+    assert_eq!(
+        texts("<card>\n      Deeply indented **text**\n\n      - one\n      - two\n</card>"),
+        vec!["Deeply indented text", "one - two"]
+    );
+    // A tag indented four spaces inside a list item still belongs to the item.
+    let compiled = compile_partial("- item\n\n    <card>\n\n    inner\n\n    </card>", "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+    assert!(compiled.diagnostics.is_empty(), "{:?}", compiled.diagnostics);
+}

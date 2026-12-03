@@ -9,6 +9,7 @@ pub mod guide;
 pub mod host_values;
 pub mod json_pointer;
 pub mod markdown;
+pub mod lpmdx_blocks;
 pub mod markdown_parser;
 pub mod mdx;
 pub mod registry;

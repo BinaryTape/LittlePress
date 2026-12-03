@@ -710,21 +710,36 @@ fn build_parser(lpmdx: bool) -> MarkdownIt {
     cmark::inline::autolink::add(&mut md);
     cmark::inline::entity::add(&mut md);
 
-    // Block rules (CommonMark without HTML; indented code disabled in LP-MDX)
+    // Block rules (CommonMark without HTML; indented code disabled in LP-MDX).
+    //
+    // LP-MDX mirrors markdown-it-py's `md.disable("code")`: with the code rule off, its
+    // `is_code_block` gate is false, so a line indented 4+ columns may still start a list,
+    // heading, hr or table (`max_indent` unbounded here does the same). Three limits stay
+    // hard-coded at 4 in markdown-it-py regardless: the paragraph lazy-continuation check,
+    // the list "deeper marker inside an item is a continuation" special case, and the
+    // "marker followed by 5+ spaces" content offset. The crate drives all of them from
+    // `max_indent`, so LP-MDX registers its own copies of the list and paragraph rules with
+    // those three pinned (`lpmdx_blocks`); that is what makes `- a\n    + b` a lazy
+    // continuation while `<card>\n      - one` inside a container is still a list.
     if !lpmdx {
         cmark::block::code::add(&mut md);
     } else {
-        // Without indented code blocks, max_indent stays huge so 4-space indented tags/blocks parse normally.
         md.max_indent = i32::MAX / 2;
     }
     cmark::block::fence::add(&mut md);
     cmark::block::blockquote::add(&mut md);
     cmark::block::hr::add(&mut md);
-    cmark::block::list::add(&mut md);
+    if lpmdx {
+        crate::lpmdx_blocks::add(&mut md);
+    } else {
+        cmark::block::list::add(&mut md);
+    }
     cmark::block::reference::add(&mut md);
     cmark::block::heading::add(&mut md);
     cmark::block::lheading::add(&mut md);
-    cmark::block::paragraph::add(&mut md);
+    if !lpmdx {
+        cmark::block::paragraph::add(&mut md);
+    }
 
     // GFM tables
     tables::add(&mut md);
