@@ -157,7 +157,7 @@ Run the deterministic end-to-end integration check from the repository root with
 
 ### Answer Compiler Benchmark
 
-Offline, no model, no keys. Three workloads: 94 KB of plain Markdown (80 sections), 46 KB of LP-MDX (the three authoring-guide examples 30 times), and the 135-case `compile_answer` parity corpus in `answer/test/parity/`. Both scripts report the best and median of `--rounds` runs and write `--json` for comparison across checkouts.
+Offline, no model, no keys. Three workloads: 94 KB of plain Markdown (80 sections), 46 KB of LP-MDX (the three authoring-guide examples 30 times), and the 135-case `compile_answer` parity corpus in `answer/test/parity/`. Both scripts check the corpus against its recorded outputs before timing it and stop on unexpected compilation errors. Both scripts report the best and median of `--rounds` runs and write `--json` for comparison across checkouts.
 
 ```bash
 uv run --directory generation python scripts/run-answer-benchmark.py --json build/answer-bench.json

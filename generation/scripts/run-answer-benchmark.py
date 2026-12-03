@@ -18,37 +18,26 @@ sequence, which shows whether the core releases the GIL. No model is called.
 from __future__ import annotations
 
 import argparse
-import glob
 import json
 import os
 import re
 import statistics
 import sys
-import threading
+from concurrent.futures import ThreadPoolExecutor
 import time
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from typing import Any
 
+from export_answer_parity import _expected, _models
+from littlepress_generation.answer.checks import AnswerCompileError
 from littlepress_generation.answer.compiler import compile_answer
 from littlepress_generation.answer.guide import authoring_guide
 from littlepress_generation.answer.streaming import compile_partial
 
 GENERATION = Path(__file__).resolve().parents[1]
 CATALOG_ID = "https://littlepress.ai/catalogs/base"
-CORPUS_KEYS = (
-    "surface_id",
-    "catalog_id",
-    "format",
-    "data",
-    "actions",
-    "widget_messages",
-    "done",
-    "sources",
-    "entities",
-    "exports",
-)
 
 
 def markdown_document() -> str:
@@ -61,21 +50,32 @@ def lpmdx_document() -> str:
     return "\n\n".join(blocks * 30)
 
 
-def parity_inputs() -> list[dict[str, Any]]:
-    files = sorted(glob.glob(str(GENERATION / "answer/test/parity/compile_answer/*.json")))
-    return [json.loads(Path(file).read_text("utf-8"))["input"] for file in files]
+def parity_inputs() -> list[Callable[[], None]]:
+    cases = []
+    for path in sorted((GENERATION / "answer/test/parity/compile_answer").glob("*.json")):
+        case = json.loads(path.read_text("utf-8"))
+        if _expected("compile_answer", case["input"]) != case["expected"]:
+            raise ValueError(f"Parity mismatch in {path.name}")
+        cases.append(partial(compile_one, _models(case["input"]), case["expected"].get("error")))
+    if not cases:
+        raise ValueError("No compile_answer parity fixtures found")
+    return cases
 
 
-def compile_one(inp: dict[str, Any]) -> None:
+def compile_one(kwargs: dict[str, Any], error: dict[str, Any] | None) -> None:
     try:
-        compile_answer(inp["markdown"], **{key: inp[key] for key in CORPUS_KEYS if key in inp})
-    except Exception:  # noqa: BLE001 - a corpus case that compiles to an error still counts
-        pass
+        compile_answer(**kwargs)
+    except AnswerCompileError as exc:
+        if error is None or type(exc).__name__ != error["type"] or str(exc) != error["message"]:
+            raise
+    else:
+        if error is not None:
+            raise ValueError("Expected compile_answer to reject the fixture")
 
 
-def compile_corpus(inputs: list[dict[str, Any]]) -> None:
-    for inp in inputs:
-        compile_one(inp)
+def compile_corpus(cases: list[Callable[[], None]]) -> None:
+    for run in cases:
+        run()
 
 
 def compile_document(text: str, fmt: str) -> None:
@@ -103,12 +103,11 @@ def throughput(run: Callable[[], None], threads: int, rounds: int) -> tuple[floa
         for _ in range(rounds):
             run()
 
-    workers = [threading.Thread(target=repeat) for _ in range(threads)]
     started = time.perf_counter()
-    for worker in workers:
-        worker.start()
-    for worker in workers:
-        worker.join()
+    with ThreadPoolExecutor(max_workers=threads) as pool:
+        workers = [pool.submit(repeat) for _ in range(threads)]
+        for worker in workers:
+            worker.result()
     threaded = threads * rounds / (time.perf_counter() - started)
     return sequential, threaded
 
@@ -121,6 +120,10 @@ def stages(text: str, fmt: str, rounds: int) -> dict[str, float]:
     out: dict[str, float] = {}
     try:
         import _littlepress_answer_core as core
+    except ModuleNotFoundError as exc:
+        if exc.name != "_littlepress_answer_core":
+            raise
+    else:
 
         def raw_call() -> str:
             if fmt == "markdown":
@@ -130,8 +133,6 @@ def stages(text: str, fmt: str, rounds: int) -> dict[str, float]:
         raw = raw_call()
         out["core_ms"] = best_and_median(raw_call, rounds)[0] * 1000
         out["json_loads_ms"] = best_and_median(lambda: json.loads(raw), rounds)[0] * 1000
-    except Exception:  # noqa: BLE001 - no Rust core here (a pure-Python checkout)
-        pass
     out["compile_partial_ms"] = (
         best_and_median(lambda: compile_partial(text, final=True, format=fmt), rounds)[0] * 1000
     )
