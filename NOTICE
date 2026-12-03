@@ -48,7 +48,7 @@ LP-MDX answer compiler dependencies (generation/answer-core and generation/answe
   written in Rust and compiled into a Python extension (PyO3) and a WebAssembly module
   (wasm-bindgen) consumed by generation/answer/. Direct Rust crate dependencies (pinned
   in generation/answer-core/Cargo.lock, not stored as source in this repository):
-    markdown-it 0.6.1 (MIT), serde / serde_json 1.x (MIT OR Apache-2.0),
+    markdown-it 0.6.1 (MIT; its list and paragraph block rules are also copied with pinned indent constants into generation/answer-core/crates/core/src/lpmdx_blocks.rs), serde / serde_json 1.x (MIT OR Apache-2.0),
     roxmltree 0.21.x (MIT OR Apache-2.0), regex 1.x (MIT OR Apache-2.0),
     indexmap 2.x (MIT OR Apache-2.0), sha2 0.10.x (MIT OR Apache-2.0),
     html-escape 0.2.x (MIT), unicode-general-category 1.x (Apache-2.0),
