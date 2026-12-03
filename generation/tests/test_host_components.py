@@ -8,7 +8,13 @@ from typing import Any
 import pytest
 
 from littlepress_contracts.catalog import base_catalog_manifest
-from littlepress_contracts.contracts import GenerateRequest, HostComponentDeclaration, SurfaceIR
+from littlepress_contracts.contracts import (
+    ArtifactSource,
+    GenerateRequest,
+    HostComponentDeclaration,
+    SurfaceIR,
+)
+from littlepress_generation.lpml.surface import compile_surface_ir
 from littlepress_generation.lpml.catalog_validation import (
     CatalogValidationError,
     validate_surface_ir_catalog,
@@ -138,3 +144,52 @@ def test_host_component_nodes_are_checked_against_their_declaration(
     assert error.path == f"/components/{index}{path}"
     assert message in str(error)
 
+
+
+def _items_node(path: str) -> dict[str, Any]:
+    node = _node()
+    node["props"] = {**node["props"], "price": {"path": path}}
+    return node
+
+
+def _items_ir(path: str) -> SurfaceIR:
+    ir = _ir(_items_node(path))
+    ir.data_model["items"] = [10.0, 20.0]
+    return ir
+
+
+def _items_rejection(path: str) -> CatalogValidationError:
+    with pytest.raises(CatalogValidationError) as caught:
+        validate_surface_ir_catalog(_items_ir(path), base_catalog_manifest(), _declarations())
+    return caught.value
+
+
+def test_a_binding_to_a_missing_data_model_path_is_a_catalog_error() -> None:
+    assert "not in the data model" in str(_items_rejection("/nope/price"))
+
+
+def test_a_binding_with_an_out_of_range_array_index_is_a_catalog_error() -> None:
+    assert "not in the data model" in str(_items_rejection("/items/2"))
+
+
+@pytest.mark.parametrize("path", ["/items/\u00b2", "/items/\u0663", "/items/-1", "/items/01"])
+def test_non_rfc6901_array_indexes_are_catalog_errors_not_value_errors(path: str) -> None:
+    assert "not in the data model" in str(_items_rejection(path))
+
+
+@pytest.mark.parametrize("path", ["/items/0", "/items/1"])
+def test_valid_array_index_bindings_pass(path: str) -> None:
+    validate_surface_ir_catalog(_items_ir(path), base_catalog_manifest(), _declarations())
+
+
+def test_compile_surface_ir_accepts_a_valid_host_component() -> None:
+    artifact = compile_surface_ir(
+        _ir(_node()),
+        request_id="req-1",
+        run_id="run-1",
+        artifact_id="art-1",
+        source=ArtifactSource(id="littlepress.generation-lite", version="0.1"),
+        catalog=base_catalog_manifest(),
+        host_components=_declarations(),
+    )
+    assert "host:acme.sku-group-buy" in artifact.model_dump_json()
