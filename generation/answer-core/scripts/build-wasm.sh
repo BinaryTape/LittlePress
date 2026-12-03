@@ -15,7 +15,7 @@ fi
 OUT_DIR="${1:-$ANSWER_ROOT/wasm}"
 OUT_WASM="$OUT_DIR/littlepress_answer_wasm_bg.wasm"
 
-if [ "$IF_STALE" = 1 ] && [ -f "$OUT_WASM" ]; then
+if [ "$IF_STALE" = 1 ] && [ -f "$OUT_WASM" ] && cmp -s "$CORE_ROOT/LICENSE.markdown-it" "$OUT_DIR/LICENSE.markdown-it"; then
   NEWER="$(find "$CORE_ROOT/crates" "$CORE_ROOT/Cargo.toml" "$CORE_ROOT/Cargo.lock" "$CORE_ROOT/rust-toolchain.toml" \
     -type f -newer "$OUT_WASM" -print -quit 2>/dev/null)"
   if [ -z "$NEWER" ]; then
@@ -26,7 +26,7 @@ if [ "$IF_STALE" = 1 ] && [ -f "$OUT_WASM" ]; then
 fi
 
 if command -v rustup >/dev/null 2>&1; then
-  TOOLCHAIN_BIN="$(dirname "$(rustup which cargo)")"
+  TOOLCHAIN_BIN="$(dirname "$(cd "$CORE_ROOT" && rustup which cargo)")"
   export PATH="$TOOLCHAIN_BIN:$PATH"
 fi
 
@@ -53,5 +53,6 @@ wasm-bindgen \
   "${CARGO_TARGET_DIR:-$CORE_ROOT/target}/wasm32-unknown-unknown/wasm/littlepress_answer_wasm.wasm"
 
 # Remove unused wasm-bindgen package.json / .gitignore so pnpm & tsc stay clean.
+cp "$CORE_ROOT/LICENSE.markdown-it" "$OUT_DIR/LICENSE.markdown-it"
 rm -f "$OUT_DIR/.gitignore" "$OUT_DIR/package.json"
 printf '[answer-core] Built WASM package into %s\n' "$OUT_DIR"

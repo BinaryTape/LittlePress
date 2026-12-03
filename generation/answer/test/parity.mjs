@@ -44,6 +44,19 @@ export async function run(body) {
   }
 }
 
+// Code highlighting is the one intended difference: the goldens hold pygments tokens, the compiler uses highlight.js.
+// Token arrays of code blocks are compared separately (see highlight tests), never here.
+export function normalize(value) {
+  if (Array.isArray(value)) return value.map(normalize);
+  if (value === null || typeof value !== 'object') return value;
+  const out = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (key === 'tokens' && value.component === 'LPCodeBlock_Default') continue;
+    out[key] = normalize(item);
+  }
+  return out;
+}
+
 export const entries = {
   compile_markdown: (input) => run(() => serializeCompiled(compileMarkdown(input.text))),
   compile_lpmdx: (input) => run(async () => serializeCompiled(await compileLpmdx(input.text, {

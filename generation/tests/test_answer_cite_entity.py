@@ -200,6 +200,17 @@ def test_entity_always_uses_host_name_and_falls_back_to_body_when_unknown() -> N
     assert "url" not in stored["e2"]
 
 
+def test_stream_picks_up_sources_appended_between_frames() -> None:
+    stream = AnswerStream("ans", LITTLEPRESS_CATALOG_ID, format="lp-mdx", sources=[], min_interval=0)
+    stream.feed("News ")
+    assert stream.sources is not None
+    stream.sources.append(_sources()[0])
+    frames = stream.feed('<cite source="s1"/>.')
+    assert any(span.get("cite", {}).get("sourceId") == "s1" for frame in frames
+               for component in frame.get("updateComponents", {}).get("components", [])
+               for span in component.get("content", []))
+
+
 def test_streaming_mid_stream_truncation_and_replay_equivalence() -> None:
     full = 'Revenue rose 14% <cite source="s1"/> at <entity id="e1">Acme</entity> <cite source="s2,s1"/>.'
 
