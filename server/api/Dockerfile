@@ -33,6 +33,44 @@ ENV PATH="/usr/local/cargo/bin:$PATH" \
 
 WORKDIR /build
 
+# pyo3-build-config reads the interpreter it is given by maturin, which is uv's temporary
+# build environment at a path that differs per build; with that path in its output, the pyo3
+# crates recompile every time. A config file written from the image's own interpreter takes
+# precedence (PYO3_CONFIG_FILE), so the output is the same each build. It is written before
+# any first-party source is copied: pyo3-build-config reruns when the file's mtime moves, and
+# this layer stays cached across source edits.
+RUN python3 - <<'PY' > /build/pyo3-config.txt
+import sys, sysconfig
+v = sys.version_info
+print(f"implementation=CPython\nversion={v.major}.{v.minor}\nshared=true\nabi3=false")
+print(f"lib_name=python{v.major}.{v.minor}\nlib_dir={sysconfig.get_config_var('LIBDIR')}")
+print(f"executable={sys.executable}\npointer_width=64\nbuild_flags=\nsuppress_build_script_link_lines=false")
+PY
+ENV CARGO_TARGET_DIR=/cargo-target \
+    PYO3_CONFIG_FILE=/build/pyo3-config.txt
+
+# Third-party packages first, from the lockfile alone: only the manifests are copied, and the
+# local packages are skipped, so this layer survives every edit to first-party source and the
+# wheels come from the uv cache mount instead of PyPI on each build.
+# A new first-party package goes on both the COPY list and the skip list; uv fails this layer
+# loudly when one is missing, so the lists cannot drift silently.
+COPY server/api/pyproject.toml server/api/uv.lock server/api/
+COPY ui-foundation/surface/python/pyproject.toml ui-foundation/surface/python/
+COPY atlas/retrieval/pyproject.toml atlas/retrieval/
+COPY generation/pyproject.toml generation/
+COPY generation/answer-core/crates/py/pyproject.toml generation/answer-core/crates/py/
+
+WORKDIR /build/server/api
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-editable --no-install-project \
+      --no-install-package littlepress-contracts \
+      --no-install-package littlepress-atlas \
+      --no-install-package littlepress-answer-core \
+      --no-install-package littlepress-generation-core
+
+WORKDIR /build
+
 # Copied in dependency order so a change to the service alone does not rebuild the rest.
 COPY ui-foundation/surface/python ui-foundation/surface/python
 COPY atlas/retrieval atlas/retrieval
@@ -53,8 +91,8 @@ WORKDIR /build/server/api
 # The answer-core wheel is a Rust build (maturin). Its crate downloads and compiled objects live
 # in BuildKit cache mounts, so a change to Python source alone does not recompile the core from
 # scratch; the registry mount is locked because two builds on one daemon would race on it.
-ENV CARGO_TARGET_DIR=/cargo-target
-RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/cargo-target \
     uv sync --frozen --no-dev --no-editable \
       --reinstall-package littlepress-contracts \
