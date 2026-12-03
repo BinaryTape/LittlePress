@@ -1,6 +1,6 @@
 // Goldens: every corpus entry in test/parity/ was recorded from the Python compiler, which stays the
 // reference implementation. A Python behavior change needs new goldens and a matching TypeScript change.
-// `dist/parity.js` exports `entries`, one adapter per entry point taking the corpus `input` and returning
+// `parity.mjs` exports `entries`, one adapter per entry point taking the corpus `input` and returning
 // `{ok: ...}` or `{error: ...}` in the corpus's serialized form. Entry points without an adapter are
 // skipped, never silently passed. `LITTLEPRESS_PARITY_DIR` runs the suite against another corpus, such as
 // one generation/scripts/export_answer_parity.py --out just recorded from the current Python compiler.
@@ -15,7 +15,7 @@ const root = process.env.LITTLEPRESS_PARITY_DIR
   : path.join(path.dirname(fileURLToPath(import.meta.url)), 'parity');
 let entries = {};
 try {
-  ({ entries } = await import('../dist/parity.js'));
+  ({ entries } = await import('./parity.mjs'));
 } catch (error) {
   if (error?.code !== 'ERR_MODULE_NOT_FOUND') throw error;
 }
