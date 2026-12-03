@@ -32,6 +32,11 @@ def is_host_component(name: object) -> bool:
     return isinstance(name, str) and name.startswith(HOST_COMPONENT_PREFIX)
 
 
+def _is_array_index(token: str) -> bool:
+    # RFC 6901: "0" or digits without a leading zero; ASCII only (int() rejects e.g. "²").
+    return token.isascii() and token.isdigit() and (token == "0" or not token.startswith("0"))
+
+
 def _read_pointer(document: Any, pointer: str) -> Any:
     if pointer == "":
         return document
@@ -40,7 +45,7 @@ def _read_pointer(document: Any, pointer: str) -> Any:
         token = raw.replace("~1", "/").replace("~0", "~")
         if isinstance(node, dict) and token in node:
             node = node[token]
-        elif isinstance(node, list) and token.isdigit() and int(token) < len(node):
+        elif isinstance(node, list) and _is_array_index(token) and int(token) < len(node):
             node = node[int(token)]
         else:
             return _MISSING
