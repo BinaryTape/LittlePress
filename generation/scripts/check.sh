@@ -7,7 +7,7 @@ trap 'rm -rf "$DIST_DIR"' EXIT
 cd "$MODULE_ROOT"
 
 if command -v rustup >/dev/null 2>&1; then
-  TOOLCHAIN_BIN="$(dirname "$(rustup which cargo)")"
+  TOOLCHAIN_BIN="$(dirname "$(cd "$MODULE_ROOT/answer-core" && rustup which cargo)")"
   export PATH="$TOOLCHAIN_BIN:$PATH"
 fi
 
