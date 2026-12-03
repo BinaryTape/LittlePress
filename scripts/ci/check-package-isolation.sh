@@ -24,7 +24,7 @@ mkdir -p "$WORK_DIR/python/foundation" "$WORK_DIR/python/atlas" \
 # The generation wheel depends on the Rust answer core, which lives in its own maturin
 # project and is not on any index, so build its platform wheel beside the others.
 (
-  cd "$REPO_ROOT/generation/answer-core/crates/py"
+  cd "$REPO_ROOT/generation/answer-core"
   uv build --wheel --out-dir "$WORK_DIR/python/answer-core"
 )
 (

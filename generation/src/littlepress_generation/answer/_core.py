@@ -86,24 +86,24 @@ def make_script_callback(session: CheckSession) -> Callable[[str], str]:
     return check
 
 
-def serialize_lpmdx_options_predumped(
+def serialize_lpmdx_options(
     *,
     final: bool,
-    actions: list[Any],
-    data: Mapping[str, Any] | None,
-    sources: list[Any],
-    entities: list[Any],
-    exports: list[str],
+    actions: Sequence[AnswerAction] | None = None,
+    data: Mapping[str, Any] | None = None,
+    sources: Sequence[AnswerSource] | None = None,
+    entities: Sequence[AnswerEntity] | None = None,
+    exports: Sequence[str] | None = None,
     defer_typeset: bool = True,
 ) -> str:
     raw_data: Any = data if isinstance(data, dict) else (dict(data) if data is not None else {})
     payload: dict[str, Any] = {
         "final_frame": final,
-        "actions": actions,
+        "actions": dump_models(actions),
         "data": raw_data,
-        "sources": sources,
-        "entities": entities,
-        "exports": exports,
+        "sources": dump_models(sources),
+        "entities": dump_models(entities),
+        "exports": list(exports or ()),
         "defer_typeset": defer_typeset,
     }
     try:
@@ -116,27 +116,6 @@ def serialize_lpmdx_options_predumped(
         # `sanitize_json` does not coerce Decimal, datetime, set, ...; report it as a
         # compile error instead of leaking a bare TypeError to callers.
         raise AnswerCompileError(f"answer data is not JSON-serializable: {exc}") from exc
-
-
-def serialize_lpmdx_options(
-    *,
-    final: bool,
-    actions: Sequence[AnswerAction] | None = None,
-    data: Mapping[str, Any] | None = None,
-    sources: Sequence[AnswerSource] | None = None,
-    entities: Sequence[AnswerEntity] | None = None,
-    exports: Sequence[str] | None = None,
-    defer_typeset: bool = True,
-) -> str:
-    return serialize_lpmdx_options_predumped(
-        final=final,
-        actions=dump_models(actions),
-        data=data,
-        sources=dump_models(sources),
-        entities=dump_models(entities),
-        exports=list(exports) if exports else [],
-        defer_typeset=defer_typeset,
-    )
 
 
 def parse_core_error(exc: ValueError) -> dict[str, str]:
@@ -163,6 +142,5 @@ __all__ = [
     "rust_core",
     "sanitize_json",
     "serialize_lpmdx_options",
-    "serialize_lpmdx_options_predumped",
     "validate_payload_callback",
 ]

@@ -36,7 +36,7 @@ Key top-level entry points:
 
 ### Answer compiler
 
-Public behaviour is in the [Answer guide](../playground/web/content/docs/en/answer/index.mdx#lp-mdx). The compiler itself is the shared Rust core in [`answer-core/`](answer-core/README.md) (design in [docs/architecture/answer-rust-core.md](../docs/architecture/answer-rust-core.md)); `src/littlepress_generation/answer/` is the Python face of it, and `answer/` is the TypeScript face over the same core built to WASM. Each Python module serializes its inputs to JSON, calls the core through `_core.py` (the `littlepress-answer-core` wheel from `answer-core/crates/py`) and rebuilds the Python types; host work the core cannot do (child processes, request validation, streaming state) stays here. The corpus in `answer/test/parity/` pins both faces to the same outputs.
+Public behaviour is in the [Answer guide](../playground/web/content/docs/en/answer/index.mdx#lp-mdx). The compiler itself is the shared Rust core in [`answer-core/`](answer-core/README.md) (design in [docs/architecture/answer-rust-core.md](../docs/architecture/answer-rust-core.md)); `src/littlepress_generation/answer/` is the Python face of it, and `answer/` is the TypeScript face over the same core built to WASM. Each Python module serializes its inputs to JSON, calls the core through `_core.py` (the `littlepress-answer-core` wheel from `answer-core/`) and rebuilds the Python types; host work the core cannot do (child processes, request validation, streaming state) stays here. The corpus in `answer/test/parity/` pins both faces to the same outputs.
 
 What each Python module does:
 
@@ -138,7 +138,7 @@ Keep expected outputs under `tests/fixtures/` fixed when testing the compiler.
 
 Prerequisites: Python 3.13 and `uv`, plus Rust 1.97.1 (via `rustup`, pinned in `answer-core/rust-toolchain.toml`) with the `wasm32-unknown-unknown` target and the `wasm-bindgen` CLI at the version in `answer-core/Cargo.lock` for the Rust answer core. `./scripts/doctor.sh` checks them.
 
-The `littlepress-answer-core` wheel is built from `answer-core/crates/py` by `uv sync` with maturin, per machine; it is not published. A `littlepress-generation` wheel installed outside this repository needs the matching `littlepress-answer-core` wheel for its platform and Python version supplied beside it (`scripts/ci/check-package-isolation.sh` passes it with `--with`).
+The `littlepress-answer-core` wheel is built from `answer-core/` by `uv sync` with maturin, per machine; it is not published. A `littlepress-generation` wheel installed outside this repository needs the matching `littlepress-answer-core` wheel for its platform and Python version supplied beside it (`scripts/ci/check-package-isolation.sh` passes it with `--with`).
 
 Run checks from the `generation/` directory:
 
