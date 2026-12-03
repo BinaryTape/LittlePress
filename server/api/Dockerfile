@@ -50,7 +50,13 @@ WORKDIR /build/server/api
 # from older source, and the image then starts with code nobody wrote. This was not
 # hypothetical: an unpinned run on the host installed a five-day-old Foundation and died on
 # `ImportError: cannot import name 'AuthoringLimits'`. Third-party wheels stay cached.
-RUN uv sync --frozen --no-dev --no-editable \
+# The answer-core wheel is a Rust build (maturin). Its crate downloads and compiled objects live
+# in BuildKit cache mounts, so a change to Python source alone does not recompile the core from
+# scratch; the registry mount is locked because two builds on one daemon would race on it.
+ENV CARGO_TARGET_DIR=/cargo-target
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,target=/cargo-target \
+    uv sync --frozen --no-dev --no-editable \
       --reinstall-package littlepress-contracts \
       --reinstall-package littlepress-atlas \
       --reinstall-package littlepress-answer-core \
