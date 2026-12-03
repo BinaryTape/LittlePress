@@ -368,6 +368,7 @@ export async function compileLpmdx(text: string, options: CompileLpmdxOptions): 
       null,
       scriptCb,
       validatePayloadCallback,
+      options.openTail,
     ),
   );
   const compiled = compiledFromCoreJson(raw);

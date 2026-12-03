@@ -319,12 +319,11 @@ def compile_lpmdx(
     data: Mapping[str, Any] | None = None,
     sources: Sequence[AnswerSource] = (),
     entities: Sequence[AnswerEntity] = (),
-    open_tail: Callable[[str], str] = lambda source: source,
+    open_tail: Callable[[str], str] | None = None,
     scripts: ScriptChecker | None = None,
     typesetter: MathTypesetter | None = None,
     exports: Sequence[str] = (),
 ) -> Compiled:
-    del open_tail  # `compile_partial` handles streaming `open_tail(lpmdx=True)` inside Rust core.
     session = CheckSession(scripts)
     programs = rust_core.extract_script_programs(text, final)
     if programs:
@@ -345,6 +344,7 @@ def compile_lpmdx(
         None,
         make_script_callback(session),
         validate_payload_callback,
+        open_tail,
     )
     compiled = compiled_from_core_json(raw)
     return append_math_typeset(compiled, typesetter)
