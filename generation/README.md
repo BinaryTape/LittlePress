@@ -155,6 +155,30 @@ Run the deterministic end-to-end integration check from the repository root with
 
 `generation` does not expose its own HTTP server. Scripts under `scripts/` run offline verification and explicitly authorized live model benchmarks directly against internal workflows.
 
+### Answer Compiler Benchmark
+
+Offline, no model, no keys. Three workloads: 94 KB of plain Markdown (80 sections), 46 KB of LP-MDX (the three authoring-guide examples 30 times), and the 135-case `compile_answer` parity corpus in `answer/test/parity/`. Both scripts report the best and median of `--rounds` runs and write `--json` for comparison across checkouts.
+
+```bash
+uv run --directory generation python scripts/run-answer-benchmark.py --json build/answer-bench.json
+corepack pnpm --dir generation/answer run build
+node generation/answer/scripts/bench-answer.mjs --json build/answer-bench-ts.json
+```
+
+The Python script also times each stage of `compile_answer` (the core call, parsing its JSON, the `compile_partial` face, the catalog validation) and runs `--threads` threads against the same work in sequence; a threaded rate above 1x shows the core releasing the GIL. Measured on 2026-12-03 on an Apple M-series laptop (Python 3.13, Node 24), `main` at `ce979509` (pure-Python and pure-TypeScript compilers) against this branch (Rust core, GIL released, `jsonschema-rs` on the quick validation checks), best of 7:
+
+| Workload | Python `main` | Python here | TypeScript `main` | TypeScript here |
+| --- | --- | --- | --- | --- |
+| Markdown 94 KB, `compile_answer` | 317 ms | 17 ms | 13.2 ms | 18.0 ms |
+| Markdown 94 KB, compile only | 69 ms | 11 ms | 8.1 ms | 14.3 ms |
+| LP-MDX 46 KB, `compile_answer` | 91 ms | 6.4 ms | 31.8 ms | 20.7 ms |
+| LP-MDX 46 KB, compile only | 26 ms | 5.9 ms | 15.6 ms | 7.8 ms |
+| Parity corpus, 135 answers | 30 ms | 32 ms | 54 ms | 56 ms |
+| 8 threads vs sequential, Markdown | 0.97x | 1.74x | | |
+| 8 threads vs sequential, LP-MDX | 0.97x | 1.78x | | |
+
+What the numbers say: the Python face is 14-19x faster on large documents, and most of that is the catalog validation (233 ms to 5 ms on the Markdown document), with the compile itself 6x faster. The TypeScript face is 1.5-2x faster on LP-MDX, where the Rust scanner replaces the slow part, and about 1.4x **slower** on plain Markdown, where V8's JIT on `markdown-it` beats the WebAssembly build plus the JSON crossing (the WebAssembly call alone takes longer than the whole pure-TypeScript compile). Short answers (the parity corpus averages 190 bytes) are dominated by fixed per-call cost on both sides and gain nothing.
+
 ### Widget Benchmark
 
 Run offline without reading `.env`:
