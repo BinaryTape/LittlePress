@@ -9,27 +9,39 @@ import re
 import shutil
 import subprocess
 import sys
+from typing import Any
 
 import pytest
 
 from littlepress_contracts.contracts import AnswerAction
 import littlepress_generation
-from littlepress_generation.answer import guide as guide_module
 from littlepress_generation.answer import scripts as scripts_module
-from littlepress_generation.answer.guide import (
-    EXAMPLES,
-    PROGRAM_COMPONENTS,
-    SECTIONS,
-    TAG_NOTES,
-    TONE,
-    VALUE_HINTS,
-    authoring_guide,
-    drawn_values,
-)
+from littlepress_generation.answer.guide import authoring_guide
 from littlepress_generation.answer.mdx import BLOCK_TAGS, KNOWN_TAGS, TAG_ATTRS, TONES, compile_lpmdx
 from littlepress_generation.answer.scripts import REPO_CHECK_DIR, ScriptCheck, ScriptChecker
 
 AEGIS_GUIDE = Path(__file__).resolve().parents[2] / "generation/aegis-check/src/aegis-ui/authoring-guide.md"
+#: Written in place of the five tones wherever a value list holds all of them.
+TONE = "<tone>"
+
+
+def _action(name: str, properties: dict[str, Any]) -> AnswerAction:
+    return AnswerAction.model_validate({
+        "name": name, "risk": "low", "loading_behavior": "component", "invokes_model": False,
+        "payload_schema": {"type": "object", "additionalProperties": False,
+                           "required": sorted(properties), "properties": properties}})
+
+
+#: The Host actions and data the guide's examples are written for.
+EXAMPLE_ACTIONS = [_action("choose_plan", {"plan": {"type": "string"}}),
+                   _action("book_table", {"date": {"type": "string"}, "guests": {"type": "integer"}})]
+EXAMPLE_DATA = {"sales": [{"month": "Jan", "revenue": 120}, {"month": "Feb", "revenue": 150},
+                          {"month": "Mar", "revenue": 170}]}
+
+
+def _examples() -> list[str]:
+    """The example answers, read from the guide's ``lp-mdx`` fences."""
+    return re.findall(r"```lp-mdx\n(.*?)\n```", authoring_guide(), flags=re.S)
 
 
 def _tags_section() -> list[str]:
@@ -79,8 +91,6 @@ def guide_tags() -> dict[str, dict[str, tuple[str, ...] | None]]:
 
 
 def test_every_tag_the_compiler_knows_is_in_the_guide_once_and_no_other() -> None:
-    listed = [tag for section in SECTIONS for tag in section.tags]
-    assert sorted(listed) == sorted(KNOWN_TAGS)
     assert set(guide_tags()) == set(KNOWN_TAGS)
 
 
@@ -92,7 +102,7 @@ def test_every_drawn_attribute_and_token_is_in_the_guide_and_nothing_else_is() -
         assert set(read[tag]) == set(expected), tag
         for name, rule in expected.items():
             if rule.kind == "enum":
-                assert read[tag][name] == drawn_values(rule), (tag, name)
+                assert read[tag][name] == tuple(v for v in rule.values if v not in rule.ignored), (tag, name)
 
 
 def test_attributes_the_renderers_ignore_are_left_out_so_a_model_is_not_taught_them() -> None:
@@ -146,15 +156,6 @@ def test_visible_is_described_once_with_the_block_tags_that_do_not_take_it() -> 
     assert all("visible" not in attributes for attributes in guide_tags().values())
 
 
-def test_notes_and_hints_name_only_tags_and_attributes_the_compiler_has() -> None:
-    assert set(TAG_NOTES) <= KNOWN_TAGS
-    for key in VALUE_HINTS:
-        tag, _, name = key.rpartition(".")
-        if tag:
-            assert name in TAG_ATTRS[tag], key
-        else:
-            assert any(key in spec for spec in TAG_ATTRS.values()), key
-
 
 class _Passing(ScriptChecker):
     """Every program passes, without a process."""
@@ -174,23 +175,23 @@ def _real_checker() -> ScriptChecker | None:
     return scripts_module.ScriptChecker(scripts_module.checker_command(REPO_CHECK_DIR, node))
 
 
-@pytest.mark.parametrize("example", EXAMPLES, ids=lambda example: example.text.split()[0])
-def test_every_example_is_in_the_guide_and_compiles_with_no_diagnostics(example: guide_module.GuideExample) -> None:
-    assert f"\n{example.text}\n" in authoring_guide()
-    actions = [AnswerAction.model_validate(action) for action in example.actions]
-    compiled = compile_lpmdx(example.text, final=True, actions=actions, data=example.data, scripts=_Passing())
-    assert compiled.diagnostics == []
-    assert compiled.components, "the example draws something"
+def test_every_example_in_the_guide_compiles_with_no_diagnostics() -> None:
+    examples = _examples()
+    assert len(examples) == 3
+    for text in examples:
+        compiled = compile_lpmdx(text, final=True, actions=EXAMPLE_ACTIONS, data=EXAMPLE_DATA, scripts=_Passing())
+        assert compiled.diagnostics == [], text.split()[0]
+        assert compiled.components, "the example draws something"
 
 
 @pytest.mark.skipif(_real_checker() is None, reason="Node or the built Aegis checker (generation/aegis-check/dist) is missing")
 def test_the_examples_programs_pass_the_real_checker() -> None:
     checker = _real_checker()
     assert checker is not None
-    programs = [example for example in EXAMPLES if "<script-block" in example.text]
+    programs = [text for text in _examples() if "<script-block" in text]
     assert programs
-    for example in programs:
-        compiled = compile_lpmdx(example.text, final=True, data=example.data, scripts=checker)
+    for text in programs:
+        compiled = compile_lpmdx(text, final=True, data=EXAMPLE_DATA, scripts=checker)
         assert compiled.diagnostics == [] and compiled.scripts
 
 
@@ -198,7 +199,10 @@ def test_the_components_named_for_programs_are_ones_the_aegis_guide_describes() 
     table = AEGIS_GUIDE.read_text(encoding="utf-8").split("### Ready-made components", 1)[1].split("<!--", 1)[0]
     described = set(re.findall(r"^\| `([A-Z][A-Za-z]+)`(?:, `([A-Z][A-Za-z]+)`)?", table, flags=re.MULTILINE))
     described = {name for pair in described for name in pair if name}
-    assert set(PROGRAM_COMPONENTS) <= described
+    line = next(line for line in authoring_guide().splitlines() if line.startswith("- `<script-block"))
+    named = re.findall(r"`([A-Z][A-Za-z]+)`", line.split("and the components ", 1)[1].split(";", 1)[0])
+    assert len(named) >= 10
+    assert set(named) <= described, set(named) - described
 
 
 def test_the_guide_is_the_same_text_in_every_process() -> None:
