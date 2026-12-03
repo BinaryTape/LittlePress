@@ -311,7 +311,9 @@ fn attributes_of(node: Node<'_, '_>, skip_id: bool) -> Map<String, Value> {
         {
             continue;
         }
-        if name == "class" || name.eq_ignore_ascii_case("href") {
+        // Exact `href` like the Python original: SVG attribute names are case-sensitive, and the
+        // HTML-namespace elements where `HREF` would fold are rejected above.
+        if name == "class" || name == "href" {
             continue;
         }
         if name == "style" {

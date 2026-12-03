@@ -157,6 +157,9 @@ fn markdown_edges_follow_python_strip_and_nul_normalization() {
     let tight = compile_partial("  - _ x 14%  \n* ) y", "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
     let texts: Vec<String> = tight.components.values().filter_map(|c| c["content"].as_array()).map(|s| s.iter().filter_map(|x| x["text"].as_str()).collect()).collect();
     assert_eq!(texts, vec!["_ x 14%", ") y"]);
+    let task = compile_partial("- [x] a\u{3000}", "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+    let task_texts: Vec<String> = task.components.values().filter_map(|c| c["content"].as_array()).map(|s| s.iter().filter_map(|x| x["text"].as_str()).collect()).collect();
+    assert_eq!(task_texts, vec!["a"]);
     // Setext headings still win over the paragraph rule.
     for (src, role) in [("a\n-", "heading"), ("$\n-", "heading"), ("a\n===", "title")] {
         let compiled = compile_partial(src, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);

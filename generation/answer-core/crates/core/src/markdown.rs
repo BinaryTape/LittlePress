@@ -581,12 +581,13 @@ impl<'a> MarkdownBuilder<'a> {
 
             let mut item_children = if let Some((_, skip_bytes)) = task {
                 let mut res = Vec::new();
-                let content = inline_spans_with_leading_skip(
+                let mut content = inline_spans_with_leading_skip(
                     &child.children[0].children,
                     self.tags,
                     self.math,
                     skip_bytes,
                 );
+                self.trim_edges(&child.children[0], &mut content);
                 for chunk in content.chunks(MAX_SPANS) {
                     let pid = self.next_id(Some(&item_id), "p");
                     res.push(self.add(
