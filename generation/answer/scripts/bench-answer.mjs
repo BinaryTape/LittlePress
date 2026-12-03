@@ -14,6 +14,9 @@ const dist = path.join(here, '..', 'dist');
 const { compileAnswer } = await import(path.join(dist, 'compiler.js'));
 const { compilePartial } = await import(path.join(dist, 'streaming.js'));
 const { authoringGuide } = await import(path.join(dist, 'guide.js'));
+const { defaultScriptChecker } = await import(path.join(dist, 'scripts.js'));
+const { defaultTypesetter } = await import(path.join(dist, 'typeset.js'));
+const { wasmCore } = await import(path.join(dist, '_core.js'));
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : fallback; };
@@ -25,6 +28,13 @@ const line = 'Some *emphasis*, `code`, and a [link](https://example.com/a/b) in 
 const markdown = Array.from({ length: 80 }, (_, i) => `## Section ${i}\n\n${line}`).join('\n\n');
 const blocks = [...authoringGuide().matchAll(/```(?:lp-mdx|lpmdx|xml|html)?\n([\s\S]*?)```/g)].map((m) => m[1]);
 const lpmdx = Array.from({ length: 30 }, () => blocks).flat().join('\n\n');
+// Without the Aegis checker or the typesetter every script block or formula falls back to its text
+// and the diagnostic goes unread, so the timings would measure failures. Stop before timing.
+const [firstProgram] = wasmCore().extractScriptPrograms(lpmdx, true);
+const missing = [];
+if (firstProgram !== undefined && (await defaultScriptChecker().check(firstProgram)).status !== 'ok') missing.push('the Aegis checker (set up generation/aegis-check)');
+if ((await defaultTypesetter().typeset('x^2', false)).status !== 'ok') missing.push('the math typesetter (set up generation/typeset)');
+if (missing.length) { console.error(`The benchmark needs ${missing.join(' and ')}.`); process.exit(2); }
 const corpusDir = path.join(here, '..', 'test', 'parity', 'compile_answer');
 const corpus = fs.readdirSync(corpusDir).filter((f) => f.endsWith('.json')).sort()
   .map((f) => JSON.parse(fs.readFileSync(path.join(corpusDir, f), 'utf8')).input);

@@ -986,3 +986,60 @@ def test_a_fast_refusal_only_sends_the_value_to_the_full_pass() -> None:
     assert a2ui_schema._fast_entry_validator("LPCheckbox_Default").is_valid(component) is False
     assert a2ui_schema._entry_validator("LPCheckbox_Default").is_valid(component) is True
     assert validate_catalog_messages([message]) == []
+
+
+def test_function_calls_are_looked_for_only_where_the_schema_allows_them() -> None:
+    """The quick path walks a component's function-capable properties and no others.
+
+    ``_function_capable_properties`` names, per catalog entry, the properties whose schema
+    can reach ``anyFunction``. Every entry shares ``accessibility`` (its attributes are
+    dynamic values), and none has a reason to walk a text run. The pruned walk gives the
+    full gate the same verdict as walking everything, including when a call is planted
+    under a capable property (caught) or a free-form one (not a function to either engine).
+    """
+    names = list(catalog_schema()["components"])
+    capable = {name: a2ui_schema._function_capable_properties(name) for name in names}
+    assert all(props is not None and "accessibility" in props for props in capable.values())
+    assert "content" not in (capable["LPRichText_Default"] or set())
+
+    def surface(component: dict[str, Any]) -> list[dict[str, Any]]:
+        return [
+            {
+                "version": "v1.0",
+                "createSurface": {
+                    "surfaceId": "surface_demo",
+                    "catalogId": LITTLEPRESS_CATALOG_ID,
+                    "components": [component],
+                },
+            }
+        ]
+
+    stack = {
+        "id": "root",
+        "component": "LPStack_Default",
+        "axis": "vertical",
+        "gap": "md",
+        "align": "stretch",
+        "justify": "start",
+        "wrap": False,
+        "children": [],
+    }
+    bad_call = {"call": "no_such_function", "args": {}}
+    planted_where_it_counts = {**stack, "accessibility": {"hidden": bad_call}}
+    planted_in_free_form = {**stack, "metadata": {"extensions": {"x": bad_call}}}
+
+    def verdicts() -> list[bool]:
+        return [
+            validate_catalog_messages(surface(component)) == []
+            for component in (stack, planted_where_it_counts, planted_in_free_form)
+        ]
+
+    pruned = verdicts()
+    assert pruned[0] is True and pruned[1] is False
+    original = a2ui_schema._function_capable_properties
+    try:
+        # With no property set, _functions_in_component_are_valid walks the whole component.
+        a2ui_schema._function_capable_properties = lambda name: None  # type: ignore[assignment]
+        assert verdicts() == pruned
+    finally:
+        a2ui_schema._function_capable_properties = original

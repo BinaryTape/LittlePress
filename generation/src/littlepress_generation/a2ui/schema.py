@@ -430,6 +430,116 @@ def _component_lists(message: Any) -> Iterator[list[Any]]:
             yield components
 
 
+_ANY_FUNCTION_POINTER = "/$defs/anyFunction"
+
+
+def _resolve_ref(base_uri: str, ref: str, registry: Registry) -> tuple[str, Any] | None:
+    """The resource URI and the node a ``$ref`` points at, or None when it cannot be found."""
+
+    target = urljoin(base_uri, ref)
+    uri, _, fragment = target.partition("#")
+    try:
+        node: Any = registry.contents(uri)
+    except Exception:  # noqa: BLE001 - an unknown resource is "cannot tell", handled by the caller
+        return None
+    for part in [p for p in fragment.split("/") if p]:
+        part = part.replace("~1", "/").replace("~0", "~")
+        if isinstance(node, dict) and part in node:
+            node = node[part]
+        elif isinstance(node, list) and part.isdigit() and int(part) < len(node):
+            node = node[int(part)]
+        else:
+            return None
+    return uri, node
+
+
+def _reaches_any_function(start: Any, base_uri: str, registry: Registry) -> bool:
+    """Whether a schema, following ``$ref`` through the registry, can reach ``anyFunction``.
+
+    A reference to the component union stops the search: a child component is a separate
+    list item checked by its own entry, never an inline object. An unresolved reference
+    counts as reaching, so the caller keeps the full walk rather than skipping on a guess.
+    """
+
+    seen: set[tuple[str, int]] = set()
+    stack: list[tuple[str, Any]] = [(base_uri, start)]
+    while stack:
+        base, node = stack.pop()
+        if isinstance(node, dict):
+            ref = node.get("$ref")
+            if isinstance(ref, str):
+                if "anyFunction" in ref:
+                    return True
+                if "anyComponent" in ref or ref.endswith("/Component"):
+                    continue
+                resolved = _resolve_ref(base, ref, registry)
+                if resolved is None:
+                    return True
+                uri, target = resolved
+                key = (uri, id(target))
+                if key not in seen:
+                    seen.add(key)
+                    stack.append((uri, target))
+            stack.extend((base, value) for key, value in node.items() if key != "$ref")
+        elif isinstance(node, list):
+            stack.extend((base, value) for value in node)
+    return False
+
+
+@lru_cache(maxsize=None)
+def _function_capable_properties(name: str) -> frozenset[str] | None:
+    """The properties of catalog entry ``name`` under which a FunctionCall may appear.
+
+    Collected from every ``properties`` map the entry's schema reaches (its own and the
+    envelope's common component properties), keeping those whose schema can reach
+    ``anyFunction``. ``None`` means the shape could not be read and the whole component is
+    walked. A property outside the set is never read as a function call by the full pass
+    either, so ``_named_functions_are_valid`` has nothing to check beneath it.
+    """
+
+    registry = _quick_littlepress_registry()
+    capable: set[str] = set()
+    seen: set[tuple[str, int]] = set()
+    stack: list[tuple[str, Any]] = [(A2UI_CATALOG_ALIAS_URI, _entry_schema(name))]
+    while stack:
+        base, node = stack.pop()
+        if not isinstance(node, dict):
+            if isinstance(node, list):
+                stack.extend((base, value) for value in node)
+            continue
+        properties = node.get("properties")
+        if isinstance(properties, dict):
+            for key, subschema in properties.items():
+                if _reaches_any_function(subschema, base, registry):
+                    capable.add(key)
+        for key in ("additionalProperties", "patternProperties", "unevaluatedProperties"):
+            if isinstance(node.get(key), dict):
+                return None
+        ref = node.get("$ref")
+        if isinstance(ref, str):
+            if "anyComponent" in ref or ref.endswith("/Component"):
+                continue
+            resolved = _resolve_ref(base, ref, registry)
+            if resolved is None:
+                return None
+            uri, target = resolved
+            key = (uri, id(target))
+            if key not in seen:
+                seen.add(key)
+                stack.append((uri, target))
+        for key in ("allOf", "anyOf", "oneOf", "then", "else", "if"):
+            if key in node:
+                stack.append((base, node[key]))
+    return frozenset(capable)
+
+
+def _functions_in_component_are_valid(name: str, component: dict[str, Any]) -> bool:
+    capable = _function_capable_properties(name)
+    if capable is None:
+        return _named_functions_are_valid(component)
+    return all(_named_functions_are_valid(component[key]) for key in capable if key in component)
+
+
 def _catalog_pass_is_clean(messages: list[Any]) -> bool:
     """True only when the full catalog pass would report nothing.
 
@@ -455,7 +565,7 @@ def _catalog_pass_is_clean(messages: list[Any]) -> bool:
                 name = component.get("component") if isinstance(component, dict) else None
                 if not isinstance(name, str) or name not in names:
                     return False
-                if not _named_functions_are_valid(component):
+                if not _functions_in_component_are_valid(name, component):
                     return False
                 if not _fast_is_valid(_fast_entry_validator(name), component):
                     return False
