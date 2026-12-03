@@ -40,8 +40,10 @@ macOS or Linux, Git, and the toolchain versions pinned in this repository:
 | pnpm | 11.22.0 (run via Corepack) | `packageManager` |
 | uv | 0.10.10 or newer | `mise.toml` |
 | Python | 3.13 (managed by uv) | `.python-version` |
+| Rust | 1.97.1 with the `wasm32-unknown-unknown` target (via `rustup`) | `generation/answer-core/rust-toolchain.toml` |
+| wasm-bindgen CLI | the `wasm-bindgen` version in `generation/answer-core/Cargo.lock` | `generation/answer-core/Cargo.lock` |
 
-If you use [mise](https://mise.jdx.dev), run `mise install` inside the checkout to install Node and uv. Otherwise install them manually, then run `uv python install 3.13` if `uv python find 3.13` finds nothing. Node 25 is not supported because it no longer bundles Corepack, and repository scripts call `corepack pnpm`. Docker, the Android SDK, and Xcode are optional for the steps below.
+If you use [mise](https://mise.jdx.dev), run `mise install` inside the checkout to install Node and uv. Otherwise install them manually, then run `uv python install 3.13` if `uv python find 3.13` finds nothing. Rust is not managed by mise: install [`rustup`](https://rustup.rs), and the first `cargo` run inside `generation/answer-core` installs the pinned toolchain and target. Install the CLI with `cargo install --locked wasm-bindgen-cli --version <version from Cargo.lock>`; `./scripts/doctor.sh` reports a mismatch. The Rust answer core is built by `generation`, `integrations` and `server` checks, so every local setup needs it. Node 25 is not supported because it no longer bundles Corepack, and repository scripts call `corepack pnpm`. Docker, the Android SDK, and Xcode are optional for the steps below.
 
 ### Start the local Playground
 
