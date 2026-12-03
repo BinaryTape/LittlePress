@@ -23,6 +23,11 @@ corepack pnpm --dir "$MODULE_ROOT/typescript" --filter @littlepress/dsh run test
 corepack pnpm --dir "$MODULE_ROOT/typescript" --filter @littlepress/dsh run build --out-dir "$DIST_DIR/littlepress-dsh"
 corepack pnpm --dir "$MODULE_ROOT/typescript" pack --pack-destination "$DIST_DIR"
 
+# The MCP App server spike bundles the same compiler; its build writes only inside the package.
+corepack pnpm --dir "$MODULE_ROOT/typescript" --filter @littlepress/mcp run typecheck
+corepack pnpm --dir "$MODULE_ROOT/typescript" --filter @littlepress/mcp run test
+corepack pnpm --dir "$MODULE_ROOT/typescript" --filter @littlepress/mcp run build
+
 # The `langchain` extra is installed for checks: its module and tests are part of the gate,
 # and one test proves the core package still imports without it.
 uv sync --directory "$MODULE_ROOT/python" --frozen --extra langchain

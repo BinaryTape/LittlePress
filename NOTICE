@@ -70,6 +70,17 @@ Aegis checker in the DeepSeek Harness plugin (assets/aegis-check/): MIT License
   MIT licence kept under the plugin's licenses/ directory), copied into
   licenses/third-party/, and appended to the built plugin's NOTICE.
 
+MCP App server spike (integrations/typescript/mcp): MIT, Apache-2.0, BSD licenses
+  @modelcontextprotocol/ext-apps 2.1.0 (MIT License and Apache License, Version 2.0,
+  as its LICENSE describes the MCP project's transition),
+  @modelcontextprotocol/server, client and core 2.4.0 and node 2.1.2
+  (Apache License, Version 2.0), @hono/node-server (MIT), zod (MIT), React,
+  React DOM and scheduler (MIT), pkce-challenge (MIT), and the LP-MDX compiler
+  dependencies listed above. Its build bundles them into dist/main.js and
+  dist/view.html, derives the exact list from the esbuild bundle metadata,
+  copies each licence text into dist/licenses/third-party/, and appends the
+  list to dist/NOTICE. Not stored in this repository.
+
 Lucide icons (lucide-react 1.33.0): ISC License
   Copyright (c) 2026 Lucide Icons and Contributors.
   115 of the icons are derived from Feather: MIT License,
