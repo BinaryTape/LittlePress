@@ -48,7 +48,6 @@ generation/answer-core/
 │   │       └── hardening.rs       # Untrusted-input cases on a 1 MiB stack (nesting, SVG, slicing)
 │   ├── py/                        # Thin PyO3 cdylib (`_littlepress_answer_core`)
 │   │   ├── Cargo.toml
-│   │   ├── pyproject.toml         # maturin build-backend
 │   │   └── src/lib.rs             # JSON boundary + Python host callback bridges
 │   └── wasm/                      # Thin wasm-bindgen cdylib (`littlepress_answer_wasm`)
 │       ├── Cargo.toml

@@ -13,4 +13,17 @@ classifiers = ["Private :: Do Not Upload"]
 
 [tool.maturin]
 module-name = "_littlepress_answer_core"
-manifest-path = "Cargo.toml"
+manifest-path = "crates/py/Cargo.toml"
+
+[tool.uv]
+cache-keys = [
+  { file = "pyproject.toml" },
+  { file = "Cargo.toml" },
+  { file = "Cargo.lock" },
+  { file = "rust-toolchain.toml" },
+  { file = "crates/*/Cargo.toml" },
+  { file = "crates/core/src/**/*.rs" },
+  { file = "crates/py/src/**/*.rs" },
+  { file = "LICENSE*" },
+  { file = "NOTICE" },
+]
