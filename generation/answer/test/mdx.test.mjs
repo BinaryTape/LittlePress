@@ -13,6 +13,13 @@ import { imageReference, linkReference } from '../dist/host_values.js';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const noScripts = { check: async () => ({ status: 'unavailable', code: 'test' }) };
 const noMath = { typeset: async () => ({ status: 'unavailable', code: 'test' }) };
+test('openTail transforms only unfinished text', async () => {
+  for (const [final, expected] of [[false, 'tail: growing'], [true, 'growing']]) {
+    const compiled = await compileLpmdx('growing', { final, openTail: text => 'tail: ' + text });
+    assert.deepEqual(compiled.components.get('b1').content, [{ text: expected }]);
+  }
+});
+
 const compile = (text, options = {}) => compileLpmdx(text, { final: true, scripts: noScripts, typesetter: noMath, ...options });
 // The scanner is reached through the core directly: nothing outside these tests reads tags.
 const scanTags = (text) => JSON.parse(wasmCore().scanTags(text, true)).items.filter((item) => item.type !== 'text');

@@ -48,7 +48,6 @@ generation/answer-core/
 │   │   └── tests/conformance.rs   # Rust conformance suite (icons, CJK, goldens, LP-MDX parity)
 │   ├── py/                        # Thin PyO3 cdylib (`_littlepress_answer_core`)
 │   │   ├── Cargo.toml
-│   │   ├── pyproject.toml         # maturin build-backend
 │   │   └── src/lib.rs             # JSON boundary + Python host callback bridges
 │   └── wasm/                      # Thin wasm-bindgen cdylib (`littlepress_answer_wasm`)
 │       ├── Cargo.toml
