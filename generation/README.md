@@ -36,7 +36,7 @@ Key top-level entry points:
 
 ### Answer compiler
 
-Public behaviour is in the [Answer guide](../playground/web/content/docs/en/answer/index.mdx#lp-mdx). The compiler itself is the shared Rust core in [`answer-core/`](answer-core/README.md) (design in [docs/architecture/answer-rust-core.md](../docs/architecture/answer-rust-core.md)); `src/littlepress_generation/answer/` is the Python face of it, and `answer/` is the TypeScript face over the same core built to WASM. Each Python module serializes its inputs to JSON, calls the core through `_core.py` (the `littlepress-answer-core` wheel from `answer-core/crates/py`) and rebuilds the Python types; host work the core cannot do (child processes, request validation, streaming state) stays here. The corpus in `answer/test/parity/` pins both faces to the same outputs.
+Public behaviour is in the [Answer guide](../playground/web/content/docs/en/answer/index.mdx#lp-mdx). The compiler itself is the shared Rust core in [`answer-core/`](answer-core/README.md) (design in [docs/architecture/answer-rust-core.md](../docs/architecture/answer-rust-core.md)); `src/littlepress_generation/answer/` is the Python face of it, and `answer/` is the TypeScript face over the same core built to WASM. Each Python module serializes its inputs to JSON, calls the core through `_core.py` (the `littlepress-answer-core` wheel from `answer-core/`) and rebuilds the Python types; host work the core cannot do (child processes, request validation, streaming state) stays here. The corpus in `answer/test/parity/` pins both faces to the same outputs.
 
 What each Python module does:
 
@@ -136,7 +136,7 @@ for the response and selection errors.
 
 Keep expected outputs under `tests/fixtures/` fixed when testing the compiler.
 
-`uv sync` builds the `littlepress-answer-core` extension from `answer-core/crates/py` with maturin, so a Rust toolchain is required: `rustup` installs the channel pinned in `answer-core/rust-toolchain.toml` on first use. The wheel is not published; it is built per machine, and `pip install` of a `littlepress-generation` wheel outside this repository needs the matching `littlepress-answer-core` wheel for its platform and Python version supplied beside it (`scripts/ci/check-package-isolation.sh` passes it with `--with`). The TypeScript face needs the `wasm32-unknown-unknown` target and the `wasm-bindgen` CLI version pinned in `answer-core/Cargo.lock` (`answer-core/scripts/build-wasm.sh` prints the install command).
+`uv sync` builds the `littlepress-answer-core` extension from `answer-core/` with maturin, so a Rust toolchain is required: `rustup` installs the channel pinned in `answer-core/rust-toolchain.toml` on first use. The wheel is not published; it is built per machine, and `pip install` of a `littlepress-generation` wheel outside this repository needs the matching `littlepress-answer-core` wheel for its platform and Python version supplied beside it (`scripts/ci/check-package-isolation.sh` passes it with `--with`). The TypeScript face needs the `wasm32-unknown-unknown` target and the `wasm-bindgen` CLI version pinned in `answer-core/Cargo.lock` (`answer-core/scripts/build-wasm.sh` prints the install command).
 
 Run checks from the `generation/` directory:
 
