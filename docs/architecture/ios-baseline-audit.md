@@ -14,7 +14,7 @@
 
 | Target | Effective iOS floor | `@available(iOS 18.0, *)` sites |
 | --- | --- | --- |
-| `LittlePressContracts` (`Sources/LittlePressSurfaceSpec`, 2 files) | iOS 15 | 0 |
+| `LittlePressContracts` (`Sources/LittlePressSurfaceSpec`, 13 files) | iOS 15 | 0 |
 | `LittlePressAegis` (13 files) | admission iOS 15, `AegisController` / `AegisSurface` iOS 18 | 22 |
 | `LittlePressSwiftUI` (57 files) | iOS 18 | 125, plus 2 at iOS 17 and 1 at iOS 16 |
 | `DemoApp` | iOS 18 | n/a |
@@ -44,6 +44,7 @@ SDK but is back-deployed to iOS 16; it needs no replacement.
 | Two-parameter `onChange(of:) { old, new in }` | 12 files / 27 sites (`LittlePressSwiftUI` 22, `LittlePressAegis` 5) | e.g. `StaticCarousel.swift`, `AnswerBlocks.swift`, `StaticSurfaceView.swift`, `LittlePressMapKitAdapter.swift`, `LittlePressAegis/AegisConfirmationPanel.swift` | A small `onChangeCompat(of:)` modifier that calls the iOS 17 form or the one-parameter iOS 14 form (keeping the old value in `@State` where it is read). Mechanical. |
 | `containerRelativeFrame(_:alignment:_:)` | 2 / 2 | `StaticCarousel.swift`, `AnswerTableCode.swift` | Width from an enclosing `GeometryReader` (or the existing `onGeometryChange` value) passed down. |
 | `scrollTargetBehavior(.viewAligned)` + `scrollTargetLayout()` | 1 / 2 | `StaticCarousel.swift` | Paging on iOS 16 needs a `UIScrollView` bridge (`UIViewRepresentable`) or a drag-gesture snap; plain free scrolling is the cheap fallback. |
+| `scrollPosition(id:anchor:)` | 1 / 1 | `StaticCarousel.swift:179` | Sets an iOS 17 floor for the carousel unless gated. For iOS 16, track the page index with a `PreferenceKey` fed by a `GeometryReader` in the content, or drop programmatic position tracking. |
 | `scrollIndicatorsFlash(onAppear:)` | 1 / 1 | `LittlePressAegis/AegisConfirmationPanel.swift` | Omit below 17 (cosmetic). |
 | SwiftUI `Map(position:) { Annotation(...) }`, `MapCameraPosition` | 1 | `LittlePressMapKitAdapter.swift` | `MKMapView` through `UIViewRepresentable`, or the iOS 14 `Map(coordinateRegion:annotationItems:)` with reduced styling. |
 | `LittlePressAppearance` view extension | 1 / 2 gates | `Appearance/LittlePressAppearance.swift` (already `@available(iOS 17.0, macOS 14.0, *)`) | Inspect what it uses before lowering. |
@@ -65,7 +66,7 @@ floor. iOS 15 is not a sensible rendering target: the layout code is built on
 
 `@Observable`/Observation (all models are `ObservableObject`), `@Entry`,
 `Group(subviews:)`/`ForEach(subviews:)`, `MeshGradient`, `TextRenderer`,
-`Color.mix(with:)`, `sensoryFeedback`, `scrollPosition`, `onScrollVisibilityChange`,
+`Color.mix(with:)`, `sensoryFeedback`, `onScrollVisibilityChange`,
 `onScrollPhaseChange`, `contentMargins`, `scrollClipDisabled`, `onKeyPress`,
 `textScale`, `typesettingLanguage`, `NavigationStack`, Swift Charts.
 
