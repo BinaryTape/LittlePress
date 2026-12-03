@@ -10,7 +10,9 @@
 //!
 //! `LpListScanner` and `LpParagraphScanner` are the crate's `ListScanner` / `ParagraphScanner`
 //! (markdown-it 0.6.1, MIT) with those constants fixed; they build the crate's own node types so
-//! the rest of the compiler is unaffected.
+//! the rest of the compiler is unaffected. With `max_indent` at 4 they behave exactly like the
+//! originals, so both parsers use them: the list rule also keeps a tight paragraph's `srcmap`
+//! on its inline root, which the originals drop.
 
 use markdown_it::common::utils::find_indent_of;
 use markdown_it::parser::block::{BlockRule, BlockState};
@@ -23,8 +25,14 @@ use markdown_it::{MarkdownIt, Node};
 /// CommonMark's indented-code threshold, kept even when the code rule is not registered.
 const CODE_INDENT: i32 = 4;
 
-pub fn add(md: &mut MarkdownIt) {
+pub fn add_list(md: &mut MarkdownIt) {
     md.block.add_rule::<LpListScanner>().after::<HrScanner>();
+}
+
+/// Register last: the crate's setext-heading rule orders itself `before::<ParagraphScanner>`,
+/// which no longer exists here, so the paragraph rule has to be added after it explicitly
+/// (rules in the `after_all` group keep insertion order).
+pub fn add_paragraph(md: &mut MarkdownIt) {
     md.block.add_rule::<LpParagraphScanner>().after_all();
 }
 
@@ -117,7 +125,15 @@ impl LpListScanner {
         let mut idx = 0;
         while idx < nodes.len() {
             if nodes[idx].is::<Paragraph>() {
-                let children = std::mem::take(&mut nodes[idx].children);
+                // Keep the paragraph's source range on the inline root it leaves behind, so the
+                // paragraph `WrapTightInlineRoots` rebuilds can still trim its raw edges.
+                let srcmap = nodes[idx].srcmap.clone();
+                let mut children = std::mem::take(&mut nodes[idx].children);
+                for child in &mut children {
+                    if child.srcmap.is_none() {
+                        child.srcmap = srcmap.clone();
+                    }
+                }
                 let len = children.len();
                 nodes.splice(idx..idx + 1, children);
                 idx += len;

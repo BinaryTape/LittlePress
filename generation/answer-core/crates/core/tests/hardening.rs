@@ -153,6 +153,16 @@ fn markdown_edges_follow_python_strip_and_nul_normalization() {
     assert_eq!(first_text("a\u{0}b"), "a\u{FFFD}b");
     assert_eq!(first_text("a \u{3000} b"), "a \u{3000} b");
     assert_eq!(first_text("&nbsp;"), "\u{a0}");
+    // A tight list item's paragraph keeps its source range, so its trailing spaces go too.
+    let tight = compile_partial("  - _ x 14%  \n* ) y", "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+    let texts: Vec<String> = tight.components.values().filter_map(|c| c["content"].as_array()).map(|s| s.iter().filter_map(|x| x["text"].as_str()).collect()).collect();
+    assert_eq!(texts, vec!["_ x 14%", ") y"]);
+    // Setext headings still win over the paragraph rule.
+    for (src, role) in [("a\n-", "heading"), ("$\n-", "heading"), ("a\n===", "title")] {
+        let compiled = compile_partial(src, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
+        let first = compiled.components.values().next().expect("block");
+        assert_eq!(first["role"], role, "{src:?}: {first}");
+    }
     assert_eq!(first_text("a\r\n\r\nb"), "a");
     assert_eq!(svg_fallback("<svg aria-label=\"a\u{1c}b\"/>"), "a b");
 }

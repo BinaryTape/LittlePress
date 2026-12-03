@@ -729,17 +729,13 @@ fn build_parser(lpmdx: bool) -> MarkdownIt {
     cmark::block::fence::add(&mut md);
     cmark::block::blockquote::add(&mut md);
     cmark::block::hr::add(&mut md);
-    if lpmdx {
-        crate::lpmdx_blocks::add(&mut md);
-    } else {
-        cmark::block::list::add(&mut md);
-    }
+    // Both modes: identical to the crate's rules at `max_indent == 4`, and they keep the
+    // `srcmap` of tight list paragraphs.
+    crate::lpmdx_blocks::add_list(&mut md);
     cmark::block::reference::add(&mut md);
     cmark::block::heading::add(&mut md);
     cmark::block::lheading::add(&mut md);
-    if !lpmdx {
-        cmark::block::paragraph::add(&mut md);
-    }
+    crate::lpmdx_blocks::add_paragraph(&mut md);
 
     // GFM tables
     tables::add(&mut md);
