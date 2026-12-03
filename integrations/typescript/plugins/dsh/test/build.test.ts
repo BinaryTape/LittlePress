@@ -72,6 +72,7 @@ test("production bundles exclude LPML authoring and compiler modules and include
       "NOTICE",
       "licenses/LUCIDE-LICENSE.txt",
       "licenses/third-party/A2UI-APACHE-2.0.txt",
+      "assets/answer-core/LICENSE.markdown-it",
       "assets/typeset/node_modules/ratex-wasm/LICENSE",
       "assets/typeset/node_modules/ratex-wasm/pkg/LICENSE",
     ]) {

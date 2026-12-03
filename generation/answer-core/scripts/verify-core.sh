@@ -9,7 +9,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 # Put the active rustup toolchain bin directory ahead of ~/.cargo/bin so
 # cargo, rustc, and maturin always invoke the real toolchain binaries.
 if command -v rustup >/dev/null 2>&1; then
-  TOOLCHAIN_BIN="$(dirname "$(rustup which cargo)")"
+  TOOLCHAIN_BIN="$(dirname "$(cd "$CORE_ROOT" && rustup which cargo)")"
   export PATH="$TOOLCHAIN_BIN:$PATH"
 fi
 
