@@ -318,8 +318,8 @@ def test_a_long_report_uses_one_catalog_entry_per_component(monkeypatch: pytest.
     def reject_full_catalog() -> None:
         pytest.fail("A valid report must use named catalog entries instead of scanning the full catalog")
 
-    named_entry = Mock(wraps=a2ui_schema._entry_validator)
-    monkeypatch.setattr(a2ui_schema, "_entry_validator", named_entry)
+    named_entry = Mock(wraps=a2ui_schema._fast_entry_validator)
+    monkeypatch.setattr(a2ui_schema, "_fast_entry_validator", named_entry)
     monkeypatch.setattr(a2ui_schema, "catalog_list_validator", reject_full_catalog)
     monkeypatch.setattr(a2ui_schema, "catalog_message_validator", reject_full_catalog)
 

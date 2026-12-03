@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import re
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, cast
 
@@ -821,3 +823,166 @@ def test_checkbox_line_through_and_slider_marks_validate_in_catalog() -> None:
     assert validate_catalog_messages(
         surface({**valid_slider, "marks": [{"value": n} for n in range(21)]})
     )
+
+
+def test_the_fast_checks_agree_with_the_full_validators() -> None:
+    """``jsonschema-rs`` and ``jsonschema`` give the same verdicts on the quick checks.
+
+    The corpus is every message and component in the answer parity outputs, plus three
+    mutations of each component (a dropped property, a stray one, a wrong type, a renamed
+    key, or a stray key in a nested object). The quick path trusts the Rust verdict when it
+    is "valid", so a disagreement in that direction would let a bad component through;
+    any disagreement fails here so it is looked at.
+    """
+    import copy
+    import json
+    import random
+
+    parity = Path(__file__).resolve().parents[1] / "answer/test/parity"
+    messages: list[dict[str, Any]] = []
+    components: list[dict[str, Any]] = []
+    for file in sorted(parity.glob("*/*.json")):
+        ok = (json.loads(file.read_text("utf-8")).get("expected") or {}).get("ok")
+        if not isinstance(ok, dict):
+            continue
+        for message in ok.get("messages") or []:
+            messages.append(message)
+            for found in a2ui_schema._component_lists(message):
+                components.extend(item for item in found if isinstance(item, dict))
+    assert len(messages) > 100 and len(components) > 500
+
+    rng = random.Random(7)
+
+    def mutate(component: dict[str, Any]) -> dict[str, Any]:
+        mutant = copy.deepcopy(component)
+        keys = [key for key in mutant if key != "component"]
+        kind = rng.choice(["drop", "stray", "type", "rename", "nested"])
+        if kind == "drop" and keys:
+            del mutant[rng.choice(keys)]
+        elif kind == "stray":
+            mutant["bogusProp"] = 1
+        elif kind == "type" and keys:
+            key = rng.choice(keys)
+            value = mutant[key]
+            mutant[key] = (
+                123
+                if isinstance(value, str)
+                else "x"
+                if isinstance(value, (int, float, bool))
+                else None
+            )
+        elif kind == "rename" and keys:
+            key = rng.choice(keys)
+            mutant[key.upper() + "_"] = mutant.pop(key)
+        elif kind == "nested":
+            for value in mutant.values():
+                if isinstance(value, dict):
+                    value["bogus"] = True
+                    break
+        return mutant
+
+    def calls(value: Any) -> Iterator[dict[str, Any]]:
+        if isinstance(value, dict):
+            if isinstance(value.get("call"), str):
+                yield value
+            for child in value.values():
+                yield from calls(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from calls(child)
+
+    names = catalog_schema()["components"]
+    functions = catalog_schema()["functions"]
+    compared = 0
+    for component in components + [mutate(component) for component in components for _ in range(3)]:
+        name = component.get("component")
+        if name in names:
+            full = a2ui_schema._entry_validator(name).is_valid(component)
+            fast = a2ui_schema._fast_entry_validator(name).is_valid(component)
+            assert fast == full, (name, component)
+            compared += 1
+        for call in calls(component):
+            if call["call"] in functions:
+                full = a2ui_schema._function_validator(call["call"]).is_valid(call)
+                fast = a2ui_schema._fast_function_validator(call["call"]).is_valid(call)
+                assert fast == full, call
+                compared += 1
+    for message in messages:
+        for broken in (message, {**message, "bogusTop": 1}):
+            assert a2ui_schema._fast_without_components_validator().is_valid(
+                broken
+            ) == a2ui_schema._without_components_validator().is_valid(broken), broken
+            assert a2ui_schema._fast_quick_envelope_message_validator().is_valid(
+                broken
+            ) == a2ui_schema._quick_envelope_message_validator().is_valid(broken), broken
+            compared += 2
+    assert compared > 5000
+
+
+def test_every_schema_pattern_is_safe_for_both_engines() -> None:
+    """Every regular expression the fast checks read is one ECMA 262 cannot read more loosely.
+
+    ``jsonschema-rs`` compiles patterns as ECMA 262 and ``jsonschema`` as Python ``re``.
+    Built from ASCII literals and classes, ``\\d``, ``\\w``, ``\\W``, ``(?:…)`` and the usual
+    quantifiers, the ECMA reading is the same or stricter (``\\d`` and ``\\w`` are ASCII
+    there, and ``$`` does not match before a trailing newline). ``\\s``, ``\\b``, Unicode
+    properties, anchors like ``\\A``/``\\Z``, inline flags, lookaround and backreferences
+    can go the other way, so a pattern using one fails here until it is reviewed.
+    """
+    forbidden = re.compile(r"\\[sSbBpPAZ1-9]|\(\?(?!:)|[^\x20-\x7e]")
+    patterns: dict[str, str] = {}
+
+    def collect(node: Any, where: str) -> None:
+        if isinstance(node, dict):
+            if isinstance(node.get("pattern"), str):
+                patterns[f"{where}/pattern"] = node["pattern"]
+            if isinstance(node.get("patternProperties"), dict):
+                for key in node["patternProperties"]:
+                    patterns[f"{where}/patternProperties/{key}"] = key
+            for key, value in node.items():
+                collect(value, f"{where}/{key}")
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                collect(value, f"{where}/{index}")
+
+    for registry in (
+        a2ui_schema._littlepress_registry(),
+        a2ui_schema._quick_littlepress_registry(),
+        a2ui_schema._quick_envelope_registry(),
+        a2ui_schema._without_components_registry(),
+    ):
+        for uri in registry:
+            collect(registry.contents(uri), uri)
+    assert len(patterns) > 20
+    unsafe = {where: pattern for where, pattern in patterns.items() if forbidden.search(pattern)}
+    assert unsafe == {}, unsafe
+
+
+def test_a_fast_refusal_only_sends_the_value_to_the_full_pass() -> None:
+    """Where the engines differ, the Rust one refuses and the Python one has the last word.
+
+    Python's ``$`` matches before a trailing newline and ECMA's does not, so a ``fieldId``
+    such as ``"done\\n"`` against ``^[A-Za-z][A-Za-z0-9_.-]{0,79}$`` is the one kind of
+    value the two read differently. The fast check refuses it, the full pass then accepts
+    it, and the gate reports what it always did.
+    """
+    component = {
+        "id": "chk",
+        "component": "LPCheckbox_Default",
+        "fieldId": "done\n",
+        "valuePath": "/data/done",
+        "label": "Complete",
+        "required": False,
+        "disabled": False,
+    }
+    message = {
+        "version": "v1.0",
+        "createSurface": {
+            "surfaceId": "surface_demo",
+            "catalogId": LITTLEPRESS_CATALOG_ID,
+            "components": [component],
+        },
+    }
+    assert a2ui_schema._fast_entry_validator("LPCheckbox_Default").is_valid(component) is False
+    assert a2ui_schema._entry_validator("LPCheckbox_Default").is_valid(component) is True
+    assert validate_catalog_messages([message]) == []
