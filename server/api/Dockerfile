@@ -58,7 +58,7 @@ COPY server/api/pyproject.toml server/api/uv.lock server/api/
 COPY ui-foundation/surface/python/pyproject.toml ui-foundation/surface/python/
 COPY atlas/retrieval/pyproject.toml atlas/retrieval/
 COPY generation/pyproject.toml generation/
-COPY generation/answer-core/crates/py/pyproject.toml generation/answer-core/crates/py/
+COPY generation/answer-core/pyproject.toml generation/answer-core/
 
 WORKDIR /build/server/api
 
