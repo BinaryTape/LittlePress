@@ -19,16 +19,8 @@ export const ANSWER_COMPONENTS: ReadonlySet<string> = new Set([
   RICH_TEXT, LIST, LIST_ITEM, TABLE, CODE_BLOCK, BLOCKQUOTE, MATH, DIVIDER, STACK, IMAGE,
 ]);
 
-export const MAX_TABLE_COLUMNS = 16;
-export const MAX_TABLE_ROWS = 200;
-export const MAX_CODE_LENGTH = 20000;
-export const MAX_MATH_LENGTH = 2000;
 export const MAX_SPAN_LENGTH = 4000;
-export const MAX_SPANS = 400;
-export const MAX_CELL_SPANS = 200;
 
-export const SENTINEL_OPEN = '\ue000';
-export const SENTINEL_CLOSE = '\ue001';
 
 /** Number of Unicode scalar code points in `text`. */
 export function cpLength(text: string): number {

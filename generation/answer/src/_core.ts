@@ -80,6 +80,28 @@ export function wasmCore(): typeof wasm {
   return core;
 }
 
+const MAY_HAVE_SCRIPT_RE = /<(?:script-block|svg)/i;
+
+export function mayHaveScript(text: string): boolean {
+  return MAY_HAVE_SCRIPT_RE.test(text);
+}
+
+function hasNonFinite(value: unknown): boolean {
+  if (typeof value === 'number') return !Number.isFinite(value);
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      if (hasNonFinite(value[i])) return true;
+    }
+    return false;
+  }
+  if (value !== null && typeof value === 'object') {
+    for (const v of Object.values(value as Record<string, unknown>)) {
+      if (hasNonFinite(v)) return true;
+    }
+  }
+  return false;
+}
+
 export function sanitizeJson(value: unknown): unknown {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? value : { __lp_non_finite__: true };
@@ -95,6 +117,10 @@ export function sanitizeJson(value: unknown): unknown {
     return out;
   }
   return value;
+}
+
+export function stringifySanitizedJson(value: unknown): string {
+  return JSON.stringify(hasNonFinite(value) ? sanitizeJson(value) : value);
 }
 
 export function highlightCallback(code: string, language: string): string | null {
@@ -197,9 +223,12 @@ export function validatePayloadCallback(schemaJson: string, payloadJson: string)
 export async function compileWithLazyScripts(
   text: string,
   final: boolean,
-  session: CheckSession,
-  compileOnce: (scriptCb: (program: string) => string) => string,
+  session: CheckSession | undefined,
+  compileOnce: (scriptCb: ((program: string) => string) | null) => string,
 ): Promise<string> {
+  if (!MAY_HAVE_SCRIPT_RE.test(text) || !session) {
+    return compileOnce(null);
+  }
   const verdicts = await prefetchScriptVerdicts(text, final, session);
   for (let round = 0; round < 32; round += 1) {
     const missing: string[] = [];
@@ -243,8 +272,9 @@ export async function prefetchScriptVerdicts(
   final: boolean,
   session: CheckSession,
 ): Promise<Map<string, ScriptCheck>> {
-  const programs = wasmCore().extractScriptPrograms(text, final);
   const verdicts = new Map<string, ScriptCheck>();
+  if (!MAY_HAVE_SCRIPT_RE.test(text)) return verdicts;
+  const programs = wasmCore().extractScriptPrograms(text, final);
   if (programs.length === 0) return verdicts;
   await session.prefetch(programs);
   for (const program of programs) {

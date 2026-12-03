@@ -3,6 +3,7 @@
 import {
   compileWithLazyScripts,
   highlightCallback,
+  mayHaveScript,
   validatePayloadCallback,
   wasmCore,
 } from './_core.js';
@@ -57,7 +58,7 @@ export async function compilePartial(text: string, options: CompilePartialOption
   const optsJson = serializeLpmdxOptions({ ...options, deferTypeset: true });
   let raw: string;
   if (format === 'lp-mdx') {
-    const session = new CheckSession(options.scripts);
+    const session = mayHaveScript(text) ? new CheckSession(options.scripts) : undefined;
     raw = await compileWithLazyScripts(text, options.final, session, (scriptCb) =>
       wasmCore().compilePartial(
         text,
@@ -81,7 +82,7 @@ export async function compilePartial(text: string, options: CompilePartialOption
     );
   }
   const compiled = compiledFromCoreJson(raw);
-  if (format === 'lp-mdx') {
+  if (format === 'lp-mdx' && text.includes('$')) {
     return appendMathTypeset(compiled, options.typesetter);
   }
   return compiled;
@@ -156,7 +157,7 @@ export class AnswerStream {
 
   private create(): Message {
     const root = rootComponent([]);
-    this.sent.set(ROOT_ID, canonicalKey(root));
+    this.sent.set(ROOT_ID, this.transform ? canonicalKey(root) : JSON.stringify(root));
     this.created = true;
     return {
       version: 'v1.0',
@@ -240,7 +241,7 @@ export class AnswerStream {
     if (this.transform) components = this.transform(components);
     const changed: Json[] = [];
     for (const component of components) {
-      const key = canonicalKey(component);
+      const key = this.transform ? canonicalKey(component) : JSON.stringify(component);
       if (this.sent.get(component.id) !== key) {
         this.sent.set(component.id, key);
         changed.push(component);

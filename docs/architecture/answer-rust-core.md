@@ -54,7 +54,7 @@ generation/answer-core/
 │       └── src/lib.rs             # JS/TS exports + JS host callback bridges
 └── scripts/
     ├── build-wasm.sh              # Builds release WASM + ESM glue into generation/answer/wasm/
-    └── verify-mvp.sh              # Cross-runtime Rust / Python / Node round-trip verification
+    └── verify-core.sh              # Cross-runtime Rust / Python / Node round-trip verification
 ```
 
 ### Why a 3-crate split?
@@ -105,7 +105,7 @@ cargo test --manifest-path generation/answer-core/Cargo.toml -p littlepress-answ
 ./generation/answer-core/scripts/build-wasm.sh
 
 # Cross-runtime Rust / Python / Node round-trip verification
-./generation/answer-core/scripts/verify-mvp.sh
+./generation/answer-core/scripts/verify-core.sh
 
 # Full generation module gate (Rust + WASM + Python + TS + aegis-check + typeset)
 ./generation/scripts/check.sh

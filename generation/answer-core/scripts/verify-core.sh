@@ -161,9 +161,9 @@ assert core.unicode_clash(json.dumps([{"caf\u00e9": 1}]), ["cafe\u0301"]) == py_
 assert core.leading_bom(json.dumps([{"a": "\ufeff1"}]), ["a"]) == py_leading_bom([{"a": "\ufeff1"}], ["a"])
 assert core.exported("/data/sales/q1", ["/data/sales"]) == py_exported("/data/sales/q1", ["/data/sales"])
 
-# 4. MVP compile with Python callback
+# 4. Smoke compile with Python callback
 req = {
-    "surface_id": "s-mvp-1",
+    "surface_id": "s-smoke-1",
     "catalog_id": "littlepress.catalog",
     "answer": "Hello from Rust core\n\n$$E = mc^2$$",
     "format": "lp-mdx",
@@ -181,7 +181,7 @@ def typeset_cb(tex: str, display: bool) -> str:
         "paths": f"cb:{'display' if display else 'inline'}:{tex}",
     })
 
-compiled_json = core.compile_mvp(json.dumps(req), typeset_cb)
+compiled_json = core.compile_smoke(json.dumps(req), typeset_cb)
 
 # 5. Phase 3 full LP-MDX compile_answer + streaming check
 lpmdx_req = {
@@ -309,7 +309,7 @@ const wsM2 = JSON.parse(wasmStream.finish());
 assert.equal(wsM2.at(-1).updateDataModel.value, "done");
 
 const req = {
-  surface_id: "s-mvp-1",
+  surface_id: "s-smoke-1",
   catalog_id: "littlepress.catalog",
   answer: "Hello from Rust core\n\n$$E = mc^2$$",
   format: "lp-mdx",
@@ -326,7 +326,7 @@ const typesetCb = (tex, display) =>
     paths: `cb:${display ? "display" : "inline"}:${tex}`,
   });
 
-const compiledJson = core.compileMvp(JSON.stringify(req), typesetCb);
+const compiledJson = core.compileSmoke(JSON.stringify(req), typesetCb);
 
 const lpmdxReq = {
   text:

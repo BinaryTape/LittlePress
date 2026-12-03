@@ -6,9 +6,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import {
-  CHART_DATA_SHAPES, Tag, compileLpmdx, dataWrites, declaredPaths, iconNames, parseTag, scan,
-} from '../dist/mdx.js';
+import { wasmCore } from '../dist/_core.js';
+import { CHART_DATA_SHAPES, compileLpmdx, dataWrites, iconNames } from '../dist/mdx.js';
 import { imageReference, linkReference } from '../dist/host_values.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -22,16 +21,19 @@ test('openTail transforms only unfinished text', async () => {
 });
 
 const compile = (text, options = {}) => compileLpmdx(text, { final: true, scripts: noScripts, typesetter: noMath, ...options });
+// The scanner is reached through the core directly: nothing outside these tests reads tags.
+const scanTags = (text) => JSON.parse(wasmCore().scanTags(text, true)).items.filter((item) => item.type !== 'text');
+const parseTag = (text, start) => JSON.parse(wasmCore().parseTag(text, start));
 
 test('scan reads attributes and parseTag tells partial from invalid tags', () => {
-  const tags = scan('<card a="1" b c=\'2\'>').items.filter((item) => item instanceof Tag);
+  const tags = scanTags('<card a="1" b c=\'2\'>');
   assert.deepEqual(tags.map((tag) => [tag.kind, { ...tag.attrs }]), [['open', { a: '1', b: true, c: '2' }]]);
   assert.equal(parseTag('<card pad', 0)[0], 'partial');
   assert.equal(parseTag('<a@b.com>', 0)[0], 'invalid');
 });
 
 test('scan skips code fences, inline code and escapes', () => {
-  const tags = scan('`<card>` \\<card>\n\n~~~\n<card>\n~~~\n<row/>').items.filter((item) => item instanceof Tag);
+  const tags = scanTags('`<card>` \\<card>\n\n~~~\n<card>\n~~~\n<row/>');
   assert.deepEqual(tags.map((tag) => [tag.kind, tag.name]), [['self', 'row']]);
 });
 
@@ -60,10 +62,10 @@ test('image and link references accept Host-handled schemes and reject executabl
 });
 
 test('declaredPaths declares control paths and flags conflicting binds', () => {
-  const { items } = scan('<checkbox bind="/data/a/b"/>\n<input bind="/data/a"/>\n<input bind="/data/x"/>\n<checkbox bind="/data/x"/>');
-  const [declared, conflicts] = declaredPaths(items, { x: 'kept' });
-  assert.deepEqual([...declared], [['/data/a/b', false]]);
-  assert.equal(conflicts.size, 1);
+  const source = '<checkbox bind="/data/a/b"/>\n<input bind="/data/a"/>\n<input bind="/data/x"/>\n<checkbox bind="/data/x"/>';
+  const [declared, conflicts] = JSON.parse(wasmCore().declaredPaths(source, JSON.stringify({ x: 'kept' })));
+  assert.deepEqual(Object.entries(declared), [['/data/a/b', false]]);
+  assert.equal(conflicts.length, 1);
 });
 
 test('dataWrites sends stored entries one by one and each data key whole', () => {

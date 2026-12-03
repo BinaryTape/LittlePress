@@ -185,9 +185,123 @@ fn skip_space(text: &str, mut index: usize) -> usize {
     index
 }
 
-fn blank_line_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\n[ \t]*\n").unwrap())
+/// Return the byte offset of the first blank line (`\n[ \t]*\n`) in `s`, if any.
+#[inline]
+fn find_blank_line(s: &str) -> Option<usize> {
+    let bytes = s.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let rel = s[i..].find('\n')?;
+        let nl = i + rel;
+        let mut p = nl + 1;
+        while p < bytes.len() && matches!(bytes[p], b' ' | b'\t') {
+            p += 1;
+        }
+        if p < bytes.len() && bytes[p] == b'\n' {
+            return Some(nl);
+        }
+        i = p;
+    }
+    None
+}
+
+/// Return true if `s` contains a blank line (`\n[ \t]*\n`).
+#[inline]
+fn has_blank_line(s: &str) -> bool {
+    find_blank_line(s).is_some()
+}
+
+/// Return true if `s` starts with `\n[ \t]*\n`.
+#[inline]
+fn starts_with_blank_line(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    if bytes.first() != Some(&b'\n') {
+        return false;
+    }
+    let mut p = 1;
+    while p < bytes.len() && matches!(bytes[p], b' ' | b'\t') {
+        p += 1;
+    }
+    p < bytes.len() && bytes[p] == b'\n'
+}
+
+/// Match `^[A-Za-z][A-Za-z0-9-]*` at the start of `bytes`, returning matched byte length.
+#[inline]
+fn scan_tag_name(bytes: &[u8]) -> Option<usize> {
+    if bytes.is_empty() || !bytes[0].is_ascii_alphabetic() {
+        return None;
+    }
+    let mut i = 1;
+    while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'-') {
+        i += 1;
+    }
+    Some(i)
+}
+
+/// Match `^[A-Za-z_:][A-Za-z0-9_:.-]*` at the start of `bytes`, returning matched byte length.
+#[inline]
+fn scan_attr_name(bytes: &[u8]) -> Option<usize> {
+    if bytes.is_empty()
+        || !(bytes[0].is_ascii_alphabetic() || bytes[0] == b'_' || bytes[0] == b':')
+    {
+        return None;
+    }
+    let mut i = 1;
+    while i < bytes.len()
+        && (bytes[i].is_ascii_alphanumeric()
+            || matches!(bytes[i], b'_' | b':' | b'.' | b'-'))
+    {
+        i += 1;
+    }
+    Some(i)
+}
+
+/// Match `^[^\s"'=<>`/{}]+` at the start of `s`, returning matched byte length.
+#[inline]
+fn scan_unquoted_value(s: &str) -> Option<usize> {
+    let mut end = 0;
+    for (idx, ch) in s.char_indices() {
+        if is_py_space(ch) || matches!(ch, '"' | '\'' | '=' | '<' | '>' | '`' | '/' | '{' | '}')
+        {
+            break;
+        }
+        end = idx + ch.len_utf8();
+    }
+    (end > 0).then_some(end)
+}
+
+/// Match `^[ \t]*(`{3,}|~{3,})` at `bytes[start..]`, returning `(marker_start, marker_end)`.
+#[inline]
+fn match_fence_start(bytes: &[u8], start: usize) -> Option<(usize, usize)> {
+    let mut p = start;
+    while p < bytes.len() && matches!(bytes[p], b' ' | b'\t') {
+        p += 1;
+    }
+    if p >= bytes.len() {
+        return None;
+    }
+    let b = bytes[p];
+    if b != b'`' && b != b'~' {
+        return None;
+    }
+    let run_start = p;
+    while p < bytes.len() && bytes[p] == b {
+        p += 1;
+    }
+    if p - run_start >= 3 {
+        Some((run_start, p))
+    } else {
+        None
+    }
+}
+
+/// Match `^(?:import|export)[ \t]` at `bytes[start..]`.
+#[inline]
+fn is_esm_start(bytes: &[u8], start: usize) -> bool {
+    let slice = &bytes[start..];
+    slice.len() >= 7
+        && (slice.starts_with(b"import") || slice.starts_with(b"export"))
+        && matches!(slice[6], b' ' | b'\t')
 }
 
 pub fn name_re() -> &'static Regex {
@@ -195,34 +309,9 @@ pub fn name_re() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"^[A-Za-z][A-Za-z0-9-]*").unwrap())
 }
 
-fn attr_name_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"^[A-Za-z_:][A-Za-z0-9_:.-]*").unwrap())
-}
-
-fn unquoted_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#"^[^\s"'=<>`/{}]+"#).unwrap())
-}
-
-fn fence_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"^[ \t]*(`{3,}|~{3,})").unwrap())
-}
-
-fn esm_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"^(?:import|export)[ \t]").unwrap())
-}
-
 fn script_close_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"</script-block[ \t\r\n]*>").unwrap())
-}
-
-fn xml_name_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"^[A-Za-z_:][A-Za-z0-9_:.-]*").unwrap())
 }
 
 fn close_end_re() -> &'static Regex {
@@ -263,11 +352,7 @@ fn skip_expression(text: &str, index: usize) -> (ParseStatus, usize) {
             if depth == 0 {
                 return (ParseStatus::Ok, position + 1);
             }
-        } else if ch == '\n'
-            && blank_line_re()
-                .find(&text[position..])
-                .is_some_and(|m| m.start() == 0)
-        {
+        } else if ch == '\n' && starts_with_blank_line(&text[position..]) {
             return (ParseStatus::Invalid, position);
         }
         position += ch.len_utf8();
@@ -288,11 +373,11 @@ pub fn parse_tag(text: &str, start: usize) -> (ParseStatus, Option<Tag>) {
     if position >= length {
         return (ParseStatus::Partial, None);
     }
-    let Some(name_match) = name_re().find(&text[position..]) else {
+    let Some(name_len) = scan_tag_name(&bytes[position..]) else {
         return (ParseStatus::Invalid, None);
     };
-    let name = name_match.as_str().to_string();
-    position += name_match.end();
+    let name = text[position..position + name_len].to_string();
+    position += name_len;
     if position >= length {
         return (ParseStatus::Partial, None);
     }
@@ -314,8 +399,9 @@ pub fn parse_tag(text: &str, start: usize) -> (ParseStatus, Option<Tag>) {
     loop {
         let spaced = position;
         position = skip_space(text, position);
-        if text[start..position].chars().count() > MAX_TAG_LENGTH
-            || blank_line_re().is_match(&text[spaced..position])
+        if (position - start > MAX_TAG_LENGTH
+            && text[start..position].chars().count() > MAX_TAG_LENGTH)
+            || has_blank_line(&text[spaced..position])
         {
             return (ParseStatus::Invalid, None);
         }
@@ -351,11 +437,11 @@ pub fn parse_tag(text: &str, start: usize) -> (ParseStatus, Option<Tag>) {
                 .push(("expression_attribute".to_string(), "{…}".to_string()));
             continue;
         }
-        let Some(attr_match) = attr_name_re().find(&text[position..]) else {
+        let Some(attr_len) = scan_attr_name(&bytes[position..]) else {
             return (ParseStatus::Invalid, None);
         };
-        let attr = attr_match.as_str().to_string();
-        position += attr_match.end();
+        let attr = text[position..position + attr_len].to_string();
+        position += attr_len;
         let after = position;
         position = skip_space(text, position);
         if position >= length {
@@ -371,28 +457,26 @@ pub fn parse_tag(text: &str, start: usize) -> (ParseStatus, Option<Tag>) {
             }
             let quote = bytes[position];
             if quote == b'"' || quote == b'\'' {
-                let limit_byte = nth_char_offset_from(text, start, MAX_TAG_LENGTH);
-                let search_end = limit_byte.min(length);
                 let val_start = position + 1;
-                let close = if val_start <= search_end {
-                    text[val_start..search_end]
-                        .find(quote as char)
-                        .map(|rel| val_start + rel)
-                } else {
-                    None
-                };
+                let close = text[val_start..]
+                    .find(quote as char)
+                    .map(|rel| val_start + rel);
                 let Some(close) = close else {
-                    if text[start..].chars().count() <= MAX_TAG_LENGTH
-                        && !blank_line_re().is_match(&text[position..])
+                    if (length - start <= MAX_TAG_LENGTH
+                        || text[start..].chars().count() <= MAX_TAG_LENGTH)
+                        && !has_blank_line(&text[position..])
                     {
                         return (ParseStatus::Partial, None);
                     }
                     return (ParseStatus::Invalid, None);
                 };
-                let val_str = &text[val_start..close];
-                if blank_line_re().is_match(val_str)
-                    || text[start..close].chars().count() > MAX_TAG_LENGTH
+                if close - start > MAX_TAG_LENGTH
+                    && text[start..close].chars().count() > MAX_TAG_LENGTH
                 {
+                    return (ParseStatus::Invalid, None);
+                }
+                let val_str = &text[val_start..close];
+                if has_blank_line(val_str) {
                     return (ParseStatus::Invalid, None);
                 }
                 position = close + 1;
@@ -407,13 +491,13 @@ pub fn parse_tag(text: &str, start: usize) -> (ParseStatus, Option<Tag>) {
                     .push(("expression_attribute".to_string(), attr.clone()));
                 AttrRaw::Str(String::new())
             } else {
-                let Some(unquoted) = unquoted_re().find(&text[position..]) else {
+                let Some(unquoted_len) = scan_unquoted_value(&text[position..]) else {
                     return (ParseStatus::Invalid, None);
                 };
                 tag.problems
                     .push(("invalid_attribute".to_string(), attr.clone()));
-                let val = unquoted.as_str().to_string();
-                position += unquoted.end();
+                let val = text[position..position + unquoted_len].to_string();
+                position += unquoted_len;
                 AttrRaw::Str(val)
             }
         };
@@ -423,14 +507,6 @@ pub fn parse_tag(text: &str, start: usize) -> (ParseStatus, Option<Tag>) {
         }
         tag.attrs.insert(attr, value);
     }
-}
-
-fn nth_char_offset_from(text: &str, start: usize, n: usize) -> usize {
-    text[start..]
-        .char_indices()
-        .nth(n)
-        .map(|(rel, _)| start + rel)
-        .unwrap_or(text.len())
 }
 
 /// Split `text` into plain text and tags, skipping code fences, inline code, and escapes.
@@ -448,10 +524,8 @@ pub fn scan(text: &str, final_frame: bool) -> Scan {
 
     while index < length {
         if index == 0 || bytes[index - 1] == b'\n' {
-            if let Some(cap) = fence_re().captures(&text[index..]) {
-                let full = cap.get(0).unwrap();
-                let marker = cap.get(1).unwrap().as_str();
-                let after_marker = index + full.end();
+            if let Some((marker_start, after_marker)) = match_fence_start(bytes, index) {
+                let marker = &text[marker_start..after_marker];
                 let line_end = text[after_marker..]
                     .find('\n')
                     .map(|rel| after_marker + rel);
@@ -461,7 +535,7 @@ pub fn scan(text: &str, final_frame: bool) -> Scan {
                     continue;
                 }
             }
-            if writing.is_none() && esm_re().is_match(&text[index..]) {
+            if writing.is_none() && is_esm_start(bytes, index) {
                 esm.push(index);
             }
         }
@@ -626,11 +700,12 @@ fn raw_end(text: &str, tag: &Tag, recover: bool) -> RawEnd {
             };
             position = end;
         } else if text[start..].starts_with("</") {
-            let Some(name_m) = xml_name_re().find(&text[start + 2..]) else {
+            let Some(name_len) = scan_attr_name(&bytes[start + 2..]) else {
                 position = start + 2;
                 continue;
             };
-            let after_name = start + 2 + name_m.end();
+            let name_str = &text[start + 2..start + 2 + name_len];
+            let after_name = start + 2 + name_len;
             let Some(close_m) = close_end_re().find(&text[after_name..]) else {
                 if text[after_name..].trim().is_empty() {
                     return RawEnd::Partial;
@@ -639,7 +714,7 @@ fn raw_end(text: &str, tag: &Tag, recover: bool) -> RawEnd {
                 continue;
             };
             let close_end = after_name + close_m.end();
-            if name_m.as_str() == "svg" {
+            if name_str == "svg" {
                 depth -= 1;
                 if depth == 0 {
                     return RawEnd::Close(Tag::new(
@@ -652,15 +727,16 @@ fn raw_end(text: &str, tag: &Tag, recover: bool) -> RawEnd {
             }
             position = close_end;
         } else {
-            let Some(name_m) = xml_name_re().find(&text[start + 1..]) else {
+            let Some(name_len) = scan_attr_name(&bytes[start + 1..]) else {
                 position = start + 1;
                 continue;
             };
-            let after_name = start + 1 + name_m.end();
+            let name_str = &text[start + 1..start + 1 + name_len];
+            let after_name = start + 1 + name_len;
             let Some(end) = markup_end(text, after_name, recover) else {
                 return RawEnd::Partial;
             };
-            if name_m.as_str() == "svg"
+            if name_str == "svg"
                 && end >= 2
                 && bytes[end - 1] == b'>'
                 && bytes[end - 2] != b'/'
@@ -731,18 +807,39 @@ fn fence_end(text: &str, line_end: Option<usize>, marker: &str) -> usize {
 
 struct CodeSpans<'a> {
     text: &'a str,
-    blanks: Vec<usize>,
+    blanks: Option<Vec<usize>>,
     failed: std::collections::HashMap<usize, usize>,
 }
 
 impl<'a> CodeSpans<'a> {
     fn new(text: &'a str) -> Self {
-        let blanks = blank_line_re().find_iter(text).map(|m| m.start()).collect();
         Self {
             text,
-            blanks,
+            blanks: None,
             failed: std::collections::HashMap::new(),
         }
+    }
+
+    fn blanks(&mut self) -> &[usize] {
+        self.blanks.get_or_insert_with(|| {
+            let mut out = Vec::new();
+            let mut pos = 0;
+            while pos < self.text.len() {
+                let Some(rel) = find_blank_line(&self.text[pos..]) else {
+                    break;
+                };
+                let nl = pos + rel;
+                out.push(nl);
+                // Advance past the matched blank line (matching Regex::find_iter non-overlapping behavior).
+                let bytes = self.text.as_bytes();
+                let mut p = nl + 1;
+                while p < bytes.len() && matches!(bytes[p], b' ' | b'\t') {
+                    p += 1;
+                }
+                pos = (p + 1).min(bytes.len());
+            }
+            out
+        })
     }
 
     fn end(&mut self, start: usize) -> usize {
@@ -752,8 +849,11 @@ impl<'a> CodeSpans<'a> {
             run_end += 1;
         }
         let size = run_end - start;
-        let idx = self.blanks.partition_point(|&b| b < run_end);
-        let limit = self.blanks.get(idx).copied().unwrap_or(bytes.len());
+        let limit = {
+            let blanks = self.blanks();
+            let idx = blanks.partition_point(|&b| b < run_end);
+            blanks.get(idx).copied().unwrap_or(bytes.len())
+        };
         if self.failed.get(&size).copied() == Some(limit) {
             return run_end;
         }
@@ -803,10 +903,10 @@ pub fn build_tree(text: &str, items: &[ScanItem]) -> Tree {
             ScanItem::Text(span) => {
                 let mut start = span.start;
                 while stack.last().is_some_and(Element::phrasing) {
-                    let Some(blank) = blank_line_re().find(&text[start..span.end]) else {
+                    let Some(blank_rel) = find_blank_line(&text[start..span.end]) else {
                         break;
                     };
-                    let blank_start = start + blank.start();
+                    let blank_start = start + blank_rel;
                     if start < blank_start {
                         push_node(
                             &mut root,

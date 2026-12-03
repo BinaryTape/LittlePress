@@ -6,6 +6,7 @@ import base64
 from collections.abc import Callable, Mapping, Sequence
 import json
 import math
+import re
 from typing import Any
 
 import _littlepress_answer_core as rust_core
@@ -18,10 +19,17 @@ from littlepress_contracts.contracts import (
 )
 from pydantic import BaseModel
 
+from .checks import AnswerCompileError
 from .highlight import code_tokens
 from .scripts import CheckSession
 
 MAX_DIAGNOSTICS = 32
+_MAY_HAVE_SCRIPT_RE = re.compile(r"<(?:script-block|svg)", re.IGNORECASE)
+
+
+def may_have_script(text: str) -> bool:
+    """Fast check for whether `text` could contain a `<script-block>` or `<svg>` tag."""
+    return _MAY_HAVE_SCRIPT_RE.search(text) is not None
 
 
 def sanitize_json(value: Any) -> Any:
@@ -88,16 +96,26 @@ def serialize_lpmdx_options(
     exports: Sequence[str] | None = None,
     defer_typeset: bool = True,
 ) -> str:
+    raw_data: Any = data if isinstance(data, dict) else (dict(data) if data is not None else {})
     payload: dict[str, Any] = {
         "final_frame": final,
         "actions": dump_models(actions),
-        "data": sanitize_json(dict(data)) if data is not None else {},
+        "data": raw_data,
         "sources": dump_models(sources),
         "entities": dump_models(entities),
-        "exports": list(exports) if exports else [],
+        "exports": list(exports or ()),
         "defer_typeset": defer_typeset,
     }
-    return json.dumps(payload, allow_nan=False)
+    try:
+        return json.dumps(payload, allow_nan=False)
+    except ValueError:
+        # NaN / Infinity: replace with the sanitized marker form and retry.
+        payload["data"] = sanitize_json(raw_data)
+        return json.dumps(payload, allow_nan=False)
+    except TypeError as exc:
+        # `sanitize_json` does not coerce Decimal, datetime, set, ...; report it as a
+        # compile error instead of leaking a bare TypeError to callers.
+        raise AnswerCompileError(f"answer data is not JSON-serializable: {exc}") from exc
 
 
 def parse_core_error(exc: ValueError) -> dict[str, str]:
@@ -119,6 +137,7 @@ __all__ = [
     "dump_models",
     "highlight_callback",
     "make_script_callback",
+    "may_have_script",
     "parse_core_error",
     "rust_core",
     "sanitize_json",

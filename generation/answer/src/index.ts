@@ -1,6 +1,7 @@
-// TypeScript port of the LP-MDX answer compiler, used in-process by the DSH plugin. The Python compiler in
-// generation/src/littlepress_generation/answer/ is the reference; test/parity/ pins this port to its output.
-// Only the public API is exported.
+// The TypeScript face of the LP-MDX answer compiler, used in-process by the DSH plugin. The compiler is the
+// shared Rust core in generation/answer-core/ (built to WASM in wasm/); the Python face in
+// generation/src/littlepress_generation/answer/ wraps the same core, and test/parity/ pins both to the same
+// output. Only the public API is exported.
 
 export {
   ANSWER_AUTHORING, ANSWER_SOURCE, LPMDX_AUTHORING, AnswerRequestRejected, compileAnswerArtifact,

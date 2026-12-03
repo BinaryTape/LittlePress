@@ -2,8 +2,8 @@
 
 use js_sys::Function;
 use littlepress_answer_core::{
-    CodeToken, CoreError, HostCallbacks, MvpCompileRequest, TypesetOutput,
-    compile_mvp as core_compile_mvp, compiler, download, engine_info as core_engine_info, guide,
+    CodeToken, CoreError, HostCallbacks, SmokeCompileRequest, TypesetOutput,
+    compile_smoke as core_compile_smoke, compiler, download, engine_info as core_engine_info, guide,
     host_values, markdown, mdx, registry, resolve_pointer as core_resolve_pointer, streaming, svg,
 };
 use std::cell::RefCell;
@@ -661,12 +661,12 @@ pub fn declared_paths_json(text: &str, data_json: &str) -> Result<String, JsValu
         .map_err(|err| JsValue::from_str(&format!("failed to serialize declared_paths: {err}")))
 }
 
-#[wasm_bindgen(js_name = "compileMvp")]
-pub fn compile_mvp(
+#[wasm_bindgen(js_name = "compileSmoke")]
+pub fn compile_smoke(
     request_json: &str,
     typeset_callback: Option<Function>,
 ) -> Result<String, JsValue> {
-    let request: MvpCompileRequest = serde_json::from_str(request_json).map_err(|err| {
+    let request: SmokeCompileRequest = serde_json::from_str(request_json).map_err(|err| {
         core_error_to_js(CoreError::new("invalid_request", "", err.to_string()))
     })?;
     let callbacks = JsHostCallbacks {
@@ -674,7 +674,7 @@ pub fn compile_mvp(
         ..Default::default()
     };
     guarded(&callbacks, || {
-        let compiled = core_compile_mvp(&request, &callbacks).map_err(core_error_to_js)?;
+        let compiled = core_compile_smoke(&request, &callbacks).map_err(core_error_to_js)?;
         serde_json::to_string(&compiled)
             .map_err(|err| JsValue::from_str(&format!("failed to serialize compile result: {err}")))
     })

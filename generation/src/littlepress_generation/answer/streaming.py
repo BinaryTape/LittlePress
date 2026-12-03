@@ -16,6 +16,7 @@ from littlepress_contracts.contracts import AnswerAction, AnswerEntity, AnswerSo
 from ._core import (
     highlight_callback,
     make_script_callback,
+    may_have_script,
     parse_core_error,
     rust_core,
     serialize_lpmdx_options,
@@ -67,20 +68,14 @@ def compile_partial(
     exports: list[str] | None = None,
 ) -> Compiled:
     script_cb = None
-    if format == "lp-mdx":
+    if format == "lp-mdx" and may_have_script(text):
         session = CheckSession(scripts)
         programs = rust_core.extract_script_programs(text, final)
         if programs:
             session.prefetch(programs)
         script_cb = make_script_callback(session)
     opts_json = serialize_lpmdx_options(
-        final=final,
-        actions=actions,
-        data=data,
-        sources=sources,
-        entities=entities,
-        exports=exports,
-        defer_typeset=True,
+        final=final, actions=actions, data=data, sources=sources, entities=entities, exports=exports,
     )
     try:
         raw = rust_core.compile_partial(
@@ -98,7 +93,7 @@ def compile_partial(
         err = parse_core_error(exc)
         raise AnswerCompileError(err["message"]) from None
     compiled = compiled_from_core_json(raw)
-    if format == "lp-mdx":
+    if format == "lp-mdx" and "$" in text:
         return append_math_typeset(compiled, typesetter)
     return compiled
 
@@ -133,8 +128,8 @@ class AnswerStream:
         self.actions = actions
         self.data = data
         self.exports = exports
-        self.sources = list(sources) if sources is not None else None
-        self.entities = list(entities) if entities is not None else None
+        self._sources = list(sources) if sources is not None else None
+        self._entities = list(entities) if entities is not None else None
         self.script_checker = scripts
         self.typesetter = typesetter
         self.scripts: dict[str, bytes] = {}
@@ -146,6 +141,22 @@ class AnswerStream:
         self.data_paths: set[str] = set()
         self.last_emit: float | None = None
         self.created = False
+
+    @property
+    def sources(self) -> list[AnswerSource] | None:
+        return self._sources
+
+    @sources.setter
+    def sources(self, value: Sequence[AnswerSource] | None) -> None:
+        self._sources = list(value) if value is not None else None
+
+    @property
+    def entities(self) -> list[AnswerEntity] | None:
+        return self._entities
+
+    @entities.setter
+    def entities(self, value: Sequence[AnswerEntity] | None) -> None:
+        self._entities = list(value) if value is not None else None
 
     def _create(self) -> dict[str, Any]:
         root = root_component([])
@@ -191,13 +202,10 @@ class AnswerStream:
             self.text,
             final=final,
             format=self.format,
-            actions=self.actions,
-            data=self.data,
-            sources=self.sources,
-            entities=self.entities,
             scripts=self.script_checker,
             typesetter=self.typesetter,
-            exports=self.exports,
+            actions=self.actions, data=self.data, exports=self.exports,
+            sources=self.sources, entities=self.entities,
         )
         self.scripts = dict(compiled.scripts)
         messages: list[dict[str, Any]] = []

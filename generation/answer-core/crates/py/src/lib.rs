@@ -1,8 +1,8 @@
 //! Thin PyO3 binding over `littlepress-answer-core`.
 
 use littlepress_answer_core::{
-    CodeToken, CoreError, HostCallbacks, MvpCompileRequest, TypesetOutput,
-    compile_mvp as core_compile_mvp, compiler, download, engine_info as core_engine_info, guide,
+    CodeToken, CoreError, HostCallbacks, SmokeCompileRequest, TypesetOutput,
+    compile_smoke as core_compile_smoke, compiler, download, engine_info as core_engine_info, guide,
     host_values, markdown, mdx, registry, resolve_pointer as core_resolve_pointer, streaming, svg,
 };
 use std::cell::RefCell;
@@ -666,11 +666,11 @@ fn scan_tags(text: &str, final_frame: bool) -> PyResult<String> {
 
 #[pyfunction]
 #[pyo3(signature = (request_json, typeset_callback=None))]
-fn compile_mvp(
+fn compile_smoke(
     request_json: &str,
     typeset_callback: Option<Bound<'_, PyAny>>,
 ) -> PyResult<String> {
-    let request: MvpCompileRequest = serde_json::from_str(request_json).map_err(|err| {
+    let request: SmokeCompileRequest = serde_json::from_str(request_json).map_err(|err| {
         core_error_to_py(CoreError::new("invalid_request", "", err.to_string()))
     })?;
     let callbacks = PyHostCallbacks {
@@ -678,7 +678,7 @@ fn compile_mvp(
         ..Default::default()
     };
     guarded(&callbacks, || {
-        let compiled = core_compile_mvp(&request, &callbacks).map_err(core_error_to_py)?;
+        let compiled = core_compile_smoke(&request, &callbacks).map_err(core_error_to_py)?;
         serde_json::to_string(&compiled)
             .map_err(|err| PyValueError::new_err(format!("failed to serialize compile result: {err}")))
     })
@@ -725,6 +725,6 @@ fn _littlepress_answer_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_pointer, m)?)?;
     m.add_function(wrap_pyfunction!(parse_tag, m)?)?;
     m.add_function(wrap_pyfunction!(scan_tags, m)?)?;
-    m.add_function(wrap_pyfunction!(compile_mvp, m)?)?;
+    m.add_function(wrap_pyfunction!(compile_smoke, m)?)?;
     Ok(())
 }

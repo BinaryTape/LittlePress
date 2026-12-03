@@ -1,43 +1,42 @@
-// Adapters for the cross-language parity harness (test/parity.test.mjs). Each entry takes the corpus
+// Adapters for the cross-language parity harness (parity.test.mjs). Each entry takes the corpus
 // `input` and returns what the frozen corpus in test/parity/ stores as `expected`:
 // `{ok: ...}` or `{error: {type, code, path, message}}`.
-import { Compiled, compileMarkdown } from './markdown.js';
-import { compileAnswerArtifact } from './artifact.js';
-import { compileAnswer } from './compiler.js';
-import { authoringGuide, authoringGuideSha256 } from './guide.js';
-import { compileLpmdx } from './mdx.js';
-import { compilePartial } from './streaming.js';
+import { compileMarkdown } from '../dist/markdown.js';
+import { compileAnswerArtifact } from '../dist/artifact.js';
+import { compileAnswer } from '../dist/compiler.js';
+import { authoringGuide, authoringGuideSha256 } from '../dist/guide.js';
+import { compileLpmdx } from '../dist/mdx.js';
+import { compilePartial } from '../dist/streaming.js';
 
-type Entry = (input: any) => Promise<unknown>;
+const base64Scripts = (scripts) => Object.fromEntries([...scripts].map(([key, program]) => [key, Buffer.from(program).toString('base64')]));
 
 /** `_serialize_compiled`: a `Compiled` as the corpus stores it. */
-export function serializeCompiled(compiled: Compiled): Record<string, unknown> {
+export function serializeCompiled(compiled) {
   return {
     top: [...compiled.top],
     components: Object.fromEntries(compiled.components),
     data: compiled.data,
     diagnostics: compiled.diagnostics,
     open_last: compiled.openLast,
-    scripts: Object.fromEntries([...compiled.scripts].map(([key, program]) => [key, Buffer.from(program).toString('base64')])),
+    scripts: base64Scripts(compiled.scripts),
     math_overflow: compiled.mathOverflow,
   };
 }
 
 /** The corpus form of a rejection: `{type, code, path, message}`. */
-export function serializeError(error: unknown): { error: Record<string, unknown> } {
-  const failure = error as { name?: string; code?: unknown; path?: unknown; message?: unknown };
+export function serializeError(error) {
   return {
     error: {
-      type: failure?.name ?? 'Error',
-      code: failure?.code ?? null,
-      path: failure?.path ?? null,
-      message: String(failure?.message ?? error),
+      type: error?.name ?? 'Error',
+      code: error?.code ?? null,
+      path: error?.path ?? null,
+      message: String(error?.message ?? error),
     },
   };
 }
 
 /** Run one entry the way `compute` does: a result is `{ok}`, a thrown error is `{error}`. */
-export async function run(body: () => unknown | Promise<unknown>): Promise<unknown> {
+export async function run(body) {
   try {
     return { ok: JSON.parse(JSON.stringify(await body())) };
   } catch (error) {
@@ -45,7 +44,7 @@ export async function run(body: () => unknown | Promise<unknown>): Promise<unkno
   }
 }
 
-export const entries: Record<string, Entry> = {
+export const entries = {
   compile_markdown: (input) => run(() => serializeCompiled(compileMarkdown(input.text))),
   compile_lpmdx: (input) => run(async () => serializeCompiled(await compileLpmdx(input.text, {
     final: input.final, actions: input.actions ?? [], data: input.data,
@@ -64,7 +63,7 @@ export const entries: Record<string, Entry> = {
     return {
       messages: bundle.messages,
       ...(bundle.diagnostics ? { diagnostics: bundle.diagnostics } : {}),
-      ...(bundle.scripts ? { scripts: Object.fromEntries([...bundle.scripts].map(([key, program]) => [key, Buffer.from(program).toString('base64')])) } : {}),
+      ...(bundle.scripts ? { scripts: base64Scripts(bundle.scripts) } : {}),
     };
   }),
   compile_answer_artifact: (input) => run(() => compileAnswerArtifact(input)),
