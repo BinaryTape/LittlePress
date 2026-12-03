@@ -13,7 +13,7 @@ from urllib.parse import unquote
 
 from .host_values import MAX_HTTPS_URL_LENGTH, display_text as _valid_display_text, image_reference, link_reference
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, SchemaError
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -80,11 +80,162 @@ class ProtocolDescriptor:
 _PROTOCOL_DESCRIPTOR_ADAPTER = TypeAdapter(ProtocolDescriptor)
 
 
+#: A Host component name: ``host:<org>.<name>``. The ``host:`` prefix keeps it apart from every
+#: catalog component (``lp.*``, ``LP*_Default``), so a declaration can never shadow one.
+HOST_COMPONENT_NAME_PATTERN = r"^host:[a-z][a-z0-9-]{0,31}\.[a-z][a-z0-9-]{0,47}$"
+#: The capability a client advertises in ``render_target.capabilities`` when it renders
+#: declared Host components and their fallbacks.
+HOST_COMPONENTS_CAPABILITY: Final = "host-components-v1"
+MAX_HOST_COMPONENTS: Final = 8
+MAX_HOST_COMPONENT_ACTIONS: Final = 4
+MAX_HOST_COMPONENT_PROPS: Final = 24
+MAX_HOST_COMPONENT_SCHEMA_BYTES: Final = 4 * 1024
+MAX_HOST_COMPONENTS_BYTES: Final = 16 * 1024
+_HOST_PROP_TYPES: Final = frozenset({"string", "number", "integer", "boolean", "array", "object"})
+_HOST_SCHEMA_KEYWORDS: Final = frozenset(
+    {
+        "type",
+        "title",
+        "description",
+        "properties",
+        "required",
+        "additionalProperties",
+        "items",
+        "enum",
+        "minimum",
+        "maximum",
+        "minLength",
+        "maxLength",
+        "minItems",
+        "maxItems",
+    }
+)
+_HOST_SCHEMA_MAX_DEPTH: Final = 4
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _host_props_schema_problem(schema: Any, depth: int = 0) -> str | None:
+    """Why ``schema`` is outside the Host component JSON Schema subset, or None.
+
+    The subset is closed and reference-free: no ``$ref``, ``pattern``, ``format``,
+    combinators or open objects, so evaluation is bounded and never fetches anything.
+    """
+    if not isinstance(schema, dict):
+        return "every schema node must be an object"
+    if depth > _HOST_SCHEMA_MAX_DEPTH:
+        return f"nests deeper than {_HOST_SCHEMA_MAX_DEPTH} levels"
+    unsupported = sorted(set(schema) - _HOST_SCHEMA_KEYWORDS)
+    if unsupported:
+        return "uses unsupported keywords: " + ", ".join(unsupported)
+    kind = schema.get("type")
+    if not isinstance(kind, str) or kind not in _HOST_PROP_TYPES:
+        return "every schema node needs one of the types " + ", ".join(sorted(_HOST_PROP_TYPES))
+    for keyword in ("minimum", "maximum"):
+        if keyword in schema and not _is_number(schema[keyword]):
+            return f"{keyword} must be a number"
+    for keyword in ("minLength", "maxLength", "minItems", "maxItems"):
+        bound = schema.get(keyword, 0)
+        if not (_is_number(bound) and isinstance(bound, int) and bound >= 0):
+            return f"{keyword} must be a non-negative integer"
+    if "enum" in schema and (not isinstance(schema["enum"], list) or not schema["enum"]):
+        return "enum must be a non-empty array"
+    if kind == "object":
+        properties = schema.get("properties")
+        if not isinstance(properties, dict) or not properties:
+            return "object nodes must declare properties"
+        if schema.get("additionalProperties") is not False:
+            return "object nodes must set additionalProperties to false"
+        required = schema.get("required", [])
+        if (
+            not isinstance(required, list)
+            or any(not isinstance(key, str) or key not in properties for key in required)
+            or len(required) != len(set(required))
+        ):
+            return "required must list declared property names once each"
+        for child in properties.values():
+            problem = _host_props_schema_problem(child, depth + 1)
+            if problem is not None:
+                return problem
+    elif kind == "array":
+        if "items" not in schema:
+            return "array nodes must declare items"
+        return _host_props_schema_problem(schema["items"], depth + 1)
+    elif "properties" in schema or "items" in schema:
+        return "only object and array nodes may nest schemas"
+    return None
+
+
+class HostComponentDeclaration(ContractModel):
+    """A Host-rendered component the model may place on this request's surface.
+
+    The Host owns the native renderer. LittlePress only compiles and validates the node: its
+    props against ``props_schema`` and its actions against ``actions``, each of which must be
+    one of the request's ``actions.allowed``.
+    """
+
+    name: str = Field(pattern=HOST_COMPONENT_NAME_PATTERN)
+    version: int = Field(ge=1, le=9999)
+    summary: str = Field(min_length=1, max_length=160)
+    #: Atlas-style authoring guidance. It is Host text, so the prompt quotes it as untrusted.
+    guidance: str = Field(max_length=1200)
+    props_schema: JsonObject
+    actions: list[str] = Field(max_length=MAX_HOST_COMPONENT_ACTIONS)
+    #: What a client without this renderer draws instead.
+    fallback_text: str = Field(min_length=1, max_length=200)
+
+    @field_validator("props_schema")
+    @classmethod
+    def closed_props_schema(cls, value: JsonObject) -> JsonObject:
+        if value.get("type") != "object":
+            raise ValueError("host component props_schema must have type object")
+        problem = _host_props_schema_problem(value)
+        if problem is not None:
+            raise ValueError("host component props_schema " + problem)
+        try:
+            Draft202012Validator.check_schema(value)
+        except SchemaError as error:
+            raise ValueError(
+                "host component props_schema is not a valid JSON Schema: " + error.message
+            ) from None
+        if len(value["properties"]) > MAX_HOST_COMPONENT_PROPS:
+            raise ValueError(
+                f"host component props_schema allows at most {MAX_HOST_COMPONENT_PROPS} props"
+            )
+        if _json_byte_size(value) > MAX_HOST_COMPONENT_SCHEMA_BYTES:
+            raise ValueError("host component props_schema exceeds 4 KiB")
+        return value
+
+    @field_validator("actions")
+    @classmethod
+    def valid_action_names(cls, value: list[str]) -> list[str]:
+        if len(value) != len(set(value)):
+            raise ValueError("host component actions must be unique")
+        pattern = re.compile(ACTION_NAME_PATTERN)
+        if any(not pattern.fullmatch(name) for name in value):
+            raise ValueError("host component actions must be valid action names")
+        return value
+
+
 class RenderTarget(ContractModel):
     protocol: Literal["a2ui"]
     protocol_version: Literal["1.0"]
     catalog: CatalogReference
     capabilities: list[str] = Field(max_length=32)
+    #: Host-rendered components the model may use. Needs ``host-components-v1`` in
+    #: ``capabilities``; omitted, the surface uses catalog components only.
+    host_components: list[HostComponentDeclaration] | None = Field(
+        default=None, max_length=MAX_HOST_COMPONENTS
+    )
+
+    @model_serializer(mode="wrap")
+    def omit_absent_host_components(self, handler: SerializerFunctionWrapHandler) -> Any:
+        data = handler(self)
+        if isinstance(data, dict) and data.get("host_components") is None:
+            data.pop("host_components", None)
+        return data
 
     @field_validator("capabilities")
     @classmethod
@@ -94,6 +245,22 @@ class RenderTarget(ContractModel):
         if any(not capability or len(capability) > 120 for capability in value):
             raise ValueError("render target capabilities must be 1-120 characters")
         return value
+
+    @model_validator(mode="after")
+    def valid_host_components(self) -> "RenderTarget":
+        if not self.host_components:
+            return self
+        if HOST_COMPONENTS_CAPABILITY not in self.capabilities:
+            raise ValueError(
+                f"host_components need the {HOST_COMPONENTS_CAPABILITY} render target capability"
+            )
+        names = [component.name for component in self.host_components]
+        if len(names) != len(set(names)):
+            raise ValueError("host component names must be unique")
+        declared = [component.model_dump(mode="json") for component in self.host_components]
+        if _json_byte_size(declared) > MAX_HOST_COMPONENTS_BYTES:
+            raise ValueError("host_components exceed 16 KiB")
+        return self
 
 
 class RootChrome(ContractModel):
@@ -237,6 +404,18 @@ class GenerateRequest(ContractModel):
     def json_material(cls, value: Any) -> Any:
         validate_input_json(value)
         return value
+
+    @model_validator(mode="after")
+    def host_component_actions_allowed(self) -> "GenerateRequest":
+        allowed = {action.name for action in self.actions.allowed}
+        for component in self.render_target.host_components or []:
+            undeclared = sorted(set(component.actions) - allowed)
+            if undeclared:
+                raise ValueError(
+                    f"host component {component.name} actions must be allowed: "
+                    + ", ".join(undeclared)
+                )
+        return self
 
     def question_only(self) -> bool:
         """Neither ``answer`` nor ``data`` carries anything: there is only a question."""
