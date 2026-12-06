@@ -1,0 +1,225 @@
+package ai.littlepress.answers.aegis
+
+import ai.littlepress.answers.LocalScriptChecker
+import ai.littlepress.answers.LocalScriptVerdict
+import android.annotation.SuppressLint
+import android.content.Context
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.webkit.WebViewAssetLoader
+import java.io.ByteArrayInputStream
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.resume
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The Aegis UI checker of the LittlePress server, run on the device in a hidden WebView, as
+ * `LittlePressAegisCheck` is on iOS.
+ *
+ * It loads the browser build of `generation/aegis-check` (oxc over WASI and QuickJS) from this
+ * library's assets through [WebViewAssetLoader]; every other request is refused, so nothing is
+ * fetched from the network. A program that passes is pinned to the `aegis-quickjs-ui` manifest
+ * shipped beside the checker, which must match the runtime the Host installs for its renderer.
+ *
+ * Verdicts are cached by program. A check that takes longer than [timeoutMillis] reports
+ * `timeout`; the WebView keeps running it, and the next check waits behind it. Calls may come
+ * from any thread; the WebView is used on the main thread.
+ *
+ * @param timeoutMillis the longest one check may take (the server allows 20 s).
+ */
+class WebAegisScriptChecker(context: Context, val timeoutMillis: Long = 20_000) : LocalScriptChecker {
+    private val app = context.applicationContext
+    private var webView: WebView? = null
+    private var ready: CompletableDeferred<Boolean>? = null
+    private val cache = ConcurrentHashMap<String, LocalScriptVerdict>()
+    private val replies = ConcurrentHashMap<Int, CompletableDeferred<String?>>()
+    private val nextId = AtomicInteger()
+
+    /** Loads the checker now, so the first program does not wait for it. Safe to call repeatedly. */
+    suspend fun prepare(): Boolean = withContext(Dispatchers.Main.immediate) {
+        ready?.let { return@withContext it.await() }
+        val task = CompletableDeferred<Boolean>()
+        ready = task
+        val loaded = load()
+        if (!loaded) ready = null
+        task.complete(loaded)
+        loaded
+    }
+
+    override suspend fun check(program: String): LocalScriptVerdict {
+        cache[program]?.let { return it }
+        if (!prepare()) return LocalScriptVerdict.unavailable("NOT_STARTED")
+        val verdict = when (val reply = call(program, "{}")) {
+            Reply.Timeout -> LocalScriptVerdict(status = "timeout", code = "TIMEOUT")
+            Reply.Failed -> LocalScriptVerdict.unavailable("CHECKER_FAILED")
+            is Reply.Answer -> verdict(reply.json)
+        }
+        if (verdict.status != "unavailable") cache[program] = verdict
+        return verdict
+    }
+
+    /** What [checkProgram] found about a program the Host wrote itself. */
+    data class ProgramCheck(
+        /** `ok`, `invalid`, `timeout` or `unavailable`. */
+        val status: String,
+        val code: String,
+        /** Up to five errors as a model reads them, for one repair; only for `invalid`. */
+        val problems: List<String> = emptyList(),
+        /** The compiled program; only for `ok`. */
+        val compiled: String? = null,
+        /** The runtime it was checked against; only for `ok`. */
+        val runtime: LocalScriptVerdict.Runtime? = null,
+    )
+
+    /**
+     * Checks [source] with the trial run starting from [state] (`{"revision": 0, "inputs": {...}}`),
+     * for a Host that writes programs itself and repairs them with `problems`. Not cached.
+     */
+    suspend fun checkProgram(source: String, state: JSONObject? = null): ProgramCheck {
+        if (!prepare()) return ProgramCheck("unavailable", "NOT_STARTED")
+        val options = if (state == null) JSONObject() else JSONObject().put("state", state)
+        return when (val reply = call(source, options.toString())) {
+            Reply.Timeout -> ProgramCheck("timeout", "TIMEOUT")
+            Reply.Failed -> ProgramCheck("unavailable", "CHECKER_FAILED")
+            is Reply.Answer -> {
+                val verdict = verdict(reply.json)
+                val problems = reply.json.optJSONArray("problems") ?: JSONArray()
+                ProgramCheck(
+                    status = verdict.status,
+                    code = verdict.code,
+                    problems = List(problems.length()) { problems.optString(it) },
+                    compiled = verdict.compiled,
+                    runtime = verdict.runtime,
+                )
+            }
+        }
+    }
+
+    private sealed interface Reply {
+        data object Timeout : Reply
+        data object Failed : Reply
+        data class Answer(val json: JSONObject) : Reply
+    }
+
+    /** One call of `littlepressAegisCheck`, answered through [Bridge]. */
+    private suspend fun call(source: String, options: String): Reply = withContext(Dispatchers.Main.immediate) {
+        val view = webView ?: return@withContext Reply.Failed
+        val id = nextId.incrementAndGet()
+        val answer = CompletableDeferred<String?>()
+        replies[id] = answer
+        try {
+            view.evaluateJavascript(
+                "globalThis.littlepressAegisCheck(${JSONObject.quote(source)}, JSON.parse(${JSONObject.quote(options)}))" +
+                    ".then((r) => $BRIDGE.reply($id, JSON.stringify(r)), () => $BRIDGE.reply($id, null)); void 0;",
+                null,
+            )
+            val text = withTimeoutOrNull(timeoutMillis) { answer.await() ?: FAILED }
+            when (text) {
+                null -> Reply.Timeout
+                FAILED -> Reply.Failed
+                else -> runCatching { Reply.Answer(JSONObject(text)) }.getOrDefault(Reply.Failed)
+            }
+        } finally {
+            replies.remove(id)
+        }
+    }
+
+    private inner class Bridge {
+        @JavascriptInterface
+        fun reply(id: Int, json: String?) {
+            replies[id]?.complete(json)
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private suspend fun load(): Boolean {
+        val loader = WebViewAssetLoader.Builder()
+            .setDomain(HOST)
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(app))
+            .build()
+        val view = WebView(app)
+        view.settings.javaScriptEnabled = true
+        view.settings.allowFileAccess = false
+        view.settings.allowContentAccess = false
+        view.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
+                val response = (if (request.url.host == HOST) loader.shouldInterceptRequest(request.url) else null)
+                    ?: return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                // WebAssembly.instantiateStreaming insists on the WASM type.
+                if (request.url.path.orEmpty().endsWith(".wasm")) response.mimeType = "application/wasm"
+                return response
+            }
+        }
+        view.addJavascriptInterface(Bridge(), BRIDGE)
+        webView = view
+        view.loadUrl("https://$HOST/assets/$ROOT/index.html")
+        // The module fetches and instantiates the two oxc binaries before it sets the entry point.
+        repeat(150) {
+            if (evaluate(view, "typeof globalThis.littlepressAegisCheck") == "\"function\"") return true
+            delay(100)
+        }
+        view.destroy()
+        webView = null
+        return false
+    }
+
+    private suspend fun evaluate(view: WebView, script: String): String? = suspendCancellableCoroutine { continuation ->
+        view.evaluateJavascript(script) { continuation.resume(it) }
+    }
+
+    /** The Rust core's `ScriptCheckOutput` for one reply of `littlepressAegisCheck`. */
+    private fun verdict(reply: JSONObject): LocalScriptVerdict {
+        val status = reply.optString("status").ifEmpty { return LocalScriptVerdict.unavailable("CHECKER_FAILED") }
+        val code = reply.optString("code")
+        if (status != "ok") {
+            return if (status == "invalid") LocalScriptVerdict("invalid", code) else LocalScriptVerdict.unavailable(code.ifEmpty { "CHECKER_FAILED" })
+        }
+        val compiled = reply.optString("compiled").ifEmpty { return LocalScriptVerdict.unavailable("NO_OUTPUT") }
+        val runtime = runtimePin(reply.optString("runtimeVersion")) ?: return LocalScriptVerdict.unavailable("NO_RUNTIME")
+        return LocalScriptVerdict("ok", "", compiled, runtime)
+    }
+
+    /** The pin of the manifest shipped for [version], when it names that runtime and version. */
+    private fun runtimePin(version: String): LocalScriptVerdict.Runtime? {
+        if (version !in VERSIONS) return null
+        val bytes = runCatching { app.assets.open("$ROOT/runtime/$version/manifest.json").use { it.readBytes() } }.getOrNull() ?: return null
+        val manifest = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrNull() ?: return null
+        if (manifest.optString("runtime_id") != RUNTIME_ID || manifest.optString("runtime_version") != version) return null
+        val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        return LocalScriptVerdict.Runtime(RUNTIME_ID, version, sha)
+    }
+
+    companion object {
+        const val RUNTIME_ID = "aegis-quickjs-ui"
+        private const val ROOT = "aegis-check"
+        private const val HOST = "appassets.androidplatform.net"
+        private const val BRIDGE = "LittlePressAegisHost"
+        private const val FAILED = "\u0000failed"
+        private val VERSIONS = setOf("2.0.0", "2.1.0", "2.2.0")
+
+        /** The LP authoring guide for Aegis UI programs, shipped with the checker it matches. */
+        fun authoringGuide(context: Context): String? = bundled(context, "guide/authoring-guide.md")
+
+        /**
+         * How a program written into a conversation is asked for: a ```json description (title,
+         * usage, inputs) and a ```jsx program reading those inputs with `useHostState()`. The
+         * Playground's Aegis Live sends the guide and these rules as its system prompt.
+         */
+        fun liveProgramRules(context: Context): String? = bundled(context, "guide/live-program-rules.md")
+
+        private fun bundled(context: Context, path: String): String? =
+            runCatching { context.assets.open("$ROOT/$path").use { String(it.readBytes(), Charsets.UTF_8) } }.getOrNull()
+    }
+}
