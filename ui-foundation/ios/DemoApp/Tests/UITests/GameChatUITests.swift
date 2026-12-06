@@ -3,20 +3,24 @@ import UIKit
 
 /// Uses real packaged games, the sample list and the system screenshot API.
 final class GameChatUITests: XCTestCase {
-    func testAegisExamplesHaveTheirOwnSection() {
+    func testAegisExamplesAreBuiltIn() {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Aegis · Mini Apps"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Saved widget examples"].exists)
+        app.showExamples()
+        XCTAssertTrue(app.staticTexts["Built-in examples"].waitForExistence(timeout: 15))
         keep(app, "aegis-examples")
         for (title, start) in [("Neon Breaker", "Start"), ("Snake Garden", "Start / continue")] {
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch.tap()
             XCTAssertTrue(app.navigationBars["Aegis"].waitForExistence(timeout: 5))
             XCTAssertTrue(app.webViews.buttons[start].waitForExistence(timeout: 25))
             app.navigationBars.buttons.firstMatch.tap()
-            XCTAssertTrue(app.staticTexts["Aegis · Mini Apps"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["Built-in examples"].waitForExistence(timeout: 5))
         }
+        // The saved Widget examples are their own section, below the ones grouped by what they need.
+        let saved = app.staticTexts["Saved widget examples"]
+        for _ in 0..<8 where !saved.exists { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
+        XCTAssertTrue(saved.exists)
     }
 
     /// Quick repeated taps on a game control are game input, not WebKit's double-tap zoom.
@@ -26,6 +30,7 @@ final class GameChatUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
+        app.showExamples()
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Neon Breaker")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 15))
         entry.tap()
@@ -58,7 +63,8 @@ final class GameChatUITests: XCTestCase {
             let app = XCUIApplication()
             app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
             app.launch()
-            XCTAssertTrue(app.staticTexts["Aegis · Mini Apps"].waitForExistence(timeout: 15))
+        app.showExamples()
+            XCTAssertTrue(app.staticTexts["Built-in examples"].waitForExistence(timeout: 15))
             keep(app, "aegis-examples")
             let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
             XCTAssertTrue(entry.waitForExistence(timeout: 15))

@@ -5,6 +5,7 @@ final class WidgetPhotoUITests: XCTestCase {
     func testPhotoExamplesOpenAndKeepTheirContent() {
         let app = XCUIApplication()
         app.launch()
+        app.showExamples()
         for title in ["Compare stays with photos", "Explore a bistro and its dishes", "Compare headphones with photos"] {
             let link = app.buttons["Open \(title)"]
             for _ in 0..<60 {

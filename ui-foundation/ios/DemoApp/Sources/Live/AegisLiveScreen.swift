@@ -67,7 +67,7 @@ struct AegisLiveScreen: View {
                 Button {
                     settingsOpen = true
                 } label: {
-                    Image(systemName: "slider.horizontal.3")
+                    Image(systemName: "gearshape")
                 }
                 .accessibilityLabel(cityWalkText("Settings", "设置"))
                 .accessibilityIdentifier("aegis-live-settings")
@@ -82,8 +82,8 @@ struct AegisLiveScreen: View {
                 onUpdateKnowledge: model.controller.updateKnowledge,
                 onSaveKnowledge: model.controller.saveKnowledge,
                 onSelectProvider: model.controller.selectProvider,
-                onSwitchOrigin: model.controller.switchOrigin,
-                onSetToken: model.controller.setToken
+                onConnect: model.controller.applyConnection,
+                onUseLocal: model.controller.useLocal
             )
         }
         .onAppear {
@@ -150,6 +150,7 @@ struct AegisLiveScreen: View {
                 VoiceBarRow(
                     state: state.voiceState,
                     muted: state.muted,
+                    canCutIn: state.provider == .openai || state.provider == .gemini,
                     levels: model.controller.voiceLevels,
                     onMute: model.controller.setMuted,
                     onEnd: handleVoiceToggle
@@ -279,7 +280,8 @@ struct AegisLiveScreen: View {
                 .accessibilityIdentifier("aegis-live-input")
 
             HStack(spacing: 8) {
-                if !state.profiles.isEmpty {
+                // On the phone there is one scenario, so nothing to choose.
+                if !state.local && !state.profiles.isEmpty {
                     Menu {
                         ForEach(state.profiles) { profile in
                             Button(profile.name) {
@@ -434,7 +436,12 @@ private final class AegisLiveScreenModel: ObservableObject {
     private var forwarders: [Any] = []
 
     init(initialOrigin: String) {
-        let controller = AegisLiveController(initialOrigin: initialOrigin)
+        let controller = AegisLiveController(
+            initialOrigin: initialOrigin,
+            // On the phone unless the person moved it to the Playground service.
+            savedLocal: { UserDefaults.standard.object(forKey: AegisLiveController.localKey) as? Bool ?? true },
+            onLocalSaved: { UserDefaults.standard.set($0, forKey: AegisLiveController.localKey) }
+        )
         let surfaceHost = AegisLiveSurfaceHost(
             onEvent: { [weak controller] jobId, event in
                 controller?.onSurfaceEvent(jobId: jobId, event: event)
@@ -471,6 +478,8 @@ private final class AegisLiveScreenModel: ObservableObject {
 private struct VoiceBarRow: View {
     let state: LiveVoiceState
     let muted: Bool
+    /// Realtime voice models hear the user while they talk; DeepSeek and the iPhone voice do not.
+    let canCutIn: Bool
     let levels: () -> LiveVoiceLevels?
     let onMute: (Bool) -> Void
     let onEnd: () -> Void
@@ -498,10 +507,15 @@ private struct VoiceBarRow: View {
     }
 
     var body: some View {
-        let hint = cityWalkText(
-            "The conversation stays open until you end it. Speak at any time, also while the assistant is talking.",
-            "对话会一直开着，直到你结束它。随时可以说话，助手正在说的时候也可以。"
-        )
+        let hint = canCutIn
+            ? cityWalkText(
+                "The conversation stays open until you end it. Speak at any time, also while the assistant is talking.",
+                "对话会一直开着，直到你结束它。随时可以说话，助手正在说的时候也可以。"
+            )
+            : cityWalkText(
+                "The conversation stays open until you end it. Speak when it is listening; pause to send.",
+                "对话会一直开着，直到你结束它。显示「在听」时说话，停顿一下就会发出去。"
+            )
 
         HStack(spacing: 10) {
             Circle()
@@ -592,6 +606,8 @@ private struct VoiceBarRow: View {
 
 // ---- Settings Sheet ----------------------------------------------------------------------
 
+/// Where Aegis runs and with what, laid out like Chat settings: nothing is applied until Save.
+/// The knowledge switches are the exception: they act on the conversation under way.
 @available(iOS 18.0, *)
 private struct AegisLiveSettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -603,145 +619,268 @@ private struct AegisLiveSettingsSheet: View {
     let onUpdateKnowledge: (String) -> Void
     let onSaveKnowledge: () -> Void
     let onSelectProvider: (LiveVoiceProvider) -> Void
-    let onSwitchOrigin: (String) -> Void
-    let onSetToken: (String) -> Void
+    let onConnect: (String, String) -> Void
+    let onUseLocal: () -> Void
 
-    @State private var customOrigin: String
-    @State private var typedToken: String
+    @State private var draftLocal = true
+    @State private var draftURL = ""
+    @State private var draftKey = ""
+    @State private var draftModel = ""
+    @State private var draftVoice = LiveVoiceProvider.device
+    @State private var draftOrigin = ""
+    @State private var draftToken = ""
+    @State private var draftThinking = "default"
 
-    init(
-        state: AegisLiveUiState,
-        onSwitchLocal: @escaping (Bool) -> Void,
-        onSwitchWeb: @escaping (Bool) -> Void,
-        onSelectThinking: @escaping (String?) -> Void,
-        onUpdateKnowledge: @escaping (String) -> Void,
-        onSaveKnowledge: @escaping () -> Void,
-        onSelectProvider: @escaping (LiveVoiceProvider) -> Void,
-        onSwitchOrigin: @escaping (String) -> Void,
-        onSetToken: @escaping (String) -> Void
-    ) {
-        self.state = state
-        self.onSwitchLocal = onSwitchLocal
-        self.onSwitchWeb = onSwitchWeb
-        self.onSelectThinking = onSelectThinking
-        self.onUpdateKnowledge = onUpdateKnowledge
-        self.onSaveKnowledge = onSaveKnowledge
-        self.onSelectProvider = onSelectProvider
-        self.onSwitchOrigin = onSwitchOrigin
-        self.onSetToken = onSetToken
-        _customOrigin = State(initialValue: state.origin)
-        _typedToken = State(initialValue: state.token)
+    /// The address typed, or the local dev address when the field is left blank.
+    private var origin: String {
+        let typed = draftOrigin.trimmingCharacters(in: .whitespacesAndNewlines)
+        return typed.isEmpty ? LiveClient.localDevOrigin : typed
+    }
+
+    private var valid: Bool {
+        if draftLocal {
+            return ChatEndpoint(baseURL: draftURL, model: draftModel, apiKey: draftKey) != nil
+                && AegisLiveController.runsOnPhone(draftVoice)
+        }
+        let token = draftToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ChatSettings.httpURL(origin) != nil && (token.isEmpty || LiveClient.usableToken(token) != nil)
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section(cityWalkText("Knowledge sources", "知识来源")) {
-                    Toggle(
-                        cityWalkText("Local knowledge", "本地知识库"),
-                        isOn: Binding(get: { state.sources.local }, set: onSwitchLocal)
-                    )
-                    .disabled(state.renewing)
-                    Toggle(
-                        cityWalkText("Web search", "联网搜索"),
-                        isOn: Binding(get: { state.sources.web }, set: onSwitchWeb)
-                    )
-                    .disabled(state.renewing)
-                }
-
                 Section {
-                    Picker(
-                        cityWalkText("Thinking", "思考"),
-                        selection: Binding(get: { state.thinking ?? "default" }, set: { onSelectThinking($0 == "default" ? nil : $0) })
-                    ) {
-                        Text(cityWalkText("Model default", "模型默认")).tag("default")
-                        Text(cityWalkText("Off", "关")).tag("none")
-                        Text(cityWalkText("Low", "低")).tag("low")
-                        Text(cityWalkText("High", "高")).tag("high")
+                    Picker(cityWalkText("Runs on", "运行方式"), selection: $draftLocal) {
+                        Text(cityWalkText("This iPhone", "本机")).tag(true)
+                        Text(cityWalkText("Playground service", "Playground 服务")).tag(false)
                     }
-                    .accessibilityIdentifier("aegis-live-thinking")
+                    .pickerStyle(.segmented)
+                    .disabled(state.voiceLive)
+                    .accessibilityIdentifier("aegis-live-runs-on")
+                } header: {
+                    Text(cityWalkText("Runs on", "运行方式"))
                 } footer: {
-                    Text(cityWalkText("How much the model thinks before writing a screen. Off is fastest.", "生成界面前模型思考多少。关掉最快。"))
+                    Text(draftLocal
+                         ? cityWalkText("The phone asks the model for each screen and checks it itself. No server.",
+                                        "手机直接请模型做界面，自己检查，不需要服务端。")
+                         : cityWalkText("The Playground on your computer runs the voice and the screens, with knowledge and web search.",
+                                        "由你电脑上的 Playground 负责语音和界面，可以用知识库和联网搜索。"))
                 }
-
-                if state.availableProviders.count > 1 {
-                    Section(cityWalkText("Voice model", "语音模型")) {
-                        Picker(
-                            cityWalkText("Voice model", "语音模型"),
-                            selection: Binding(get: { state.provider }, set: onSelectProvider)
-                        ) {
-                            ForEach(state.availableProviders) { item in
-                                Text(item.label).tag(item)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .disabled(state.voiceLive)
+                if draftLocal {
+                    phoneModel
+                } else {
+                    service
+                    thinking
+                    if !state.local {
+                        knowledge
                     }
                 }
-
-                Section(cityWalkText("Local knowledge document", "本地知识库文档")) {
-                    TextEditor(text: Binding(get: { state.knowledge }, set: onUpdateKnowledge))
-                        .font(.system(.footnote, design: .monospaced))
-                        .frame(minHeight: 110)
-                        .disabled(state.renewing)
-                    HStack {
-                        Button(cityWalkText("Save", "保存"), action: onSaveKnowledge)
-                            .disabled(state.session.isEmpty || state.renewing)
-                        if !state.knowledgeNote.isEmpty {
-                            Spacer()
-                            Text(state.knowledgeNote)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-
-                Section(cityWalkText("Service", "服务地址")) {
-                    Button(cityWalkText("Local dev", "本机服务")) {
-                        customOrigin = LiveClient.localDevOrigin
-                        onSwitchOrigin(LiveClient.localDevOrigin)
-                    }
-                    .disabled(state.origin == LiveClient.localDevOrigin)
-
-                    HStack {
-                        TextField("http://127.0.0.1:8200", text: $customOrigin)
-                            .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .accessibilityIdentifier("aegis-live-origin")
-                        Button(cityWalkText("Apply", "切换")) {
-                            onSwitchOrigin(customOrigin)
-                        }
-                        .disabled(customOrigin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || customOrigin == state.origin)
-                    }
-                    if let originError = state.originError {
-                        Text(originError).font(.footnote).foregroundStyle(.red)
-                    }
-
-                    HStack {
-                        SecureField(cityWalkText("Token", "口令"), text: $typedToken)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .accessibilityIdentifier("aegis-live-token")
-                        Button(cityWalkText("Save", "保存")) {
-                            onSetToken(typedToken)
-                        }
-                        .disabled(typedToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (typedToken == state.token && !state.tokenRejected))
-                    }
-                    if let tokenError = state.tokenError ?? (state.tokenRejected ? cityWalkText("The service did not accept this token.", "服务没有接受这个口令。") : nil) {
-                        Text(tokenError).font(.footnote).foregroundStyle(.red)
-                    }
-                }
+                voice
             }
-            .navigationTitle(cityWalkText("Sources & Connection", "来源与连接"))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .navigationTitle(cityWalkText("Settings", "设置"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(cityWalkText("Cancel", "取消")) { dismiss() }
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(cityWalkText("Done", "完成")) { dismiss() }
+                    Button(cityWalkText("Save", "保存"), action: save)
+                        .disabled(!valid)
+                        .accessibilityIdentifier("aegis-live-save")
                 }
             }
         }
-        .onChange(of: state.origin) { _, next in customOrigin = next }
-        .onChange(of: state.token) { _, next in typedToken = next }
+        .onAppear(perform: load)
+    }
+
+    // ---- This iPhone ------------------------------------------------------------------------
+
+    private var phoneModel: some View {
+        Section {
+            ChatModelFields(url: $draftURL, key: $draftKey, model: $draftModel)
+        } header: {
+            Text(cityWalkText("Model", "模型"))
+        } footer: {
+            Text(cityWalkText("An OpenAI-compatible endpoint, the same one Chat uses. The key is kept in this device's Keychain.",
+                              "OpenAI 兼容的接口，和「对话」用的是同一个。key 保存在本机钥匙串。"))
+        }
+    }
+
+    // ---- Voice: one choice, wherever Aegis runs ----------------------------------------------
+
+    private var voice: some View {
+        Section {
+            Picker(cityWalkText("Voice", "语音"), selection: $draftVoice) {
+                ForEach(AegisLiveController.voiceOrder) { item in
+                    Text(item == .device ? cityWalkText("iPhone speech", "iPhone 自带") : item.label).tag(item)
+                }
+            }
+            .disabled(state.voiceLive)
+            .accessibilityIdentifier("aegis-live-provider")
+        } header: {
+            Text(cityWalkText("Voice", "语音"))
+        } footer: {
+            if draftLocal && !AegisLiveController.runsOnPhone(draftVoice) {
+                Text(cityWalkText("\(draftVoice.label) runs through the Playground service: choose it above, or another voice.",
+                                  "\(draftVoice.label) 要通过 Playground 服务：在上面选「Playground 服务」，或换一个语音。"))
+                    .foregroundStyle(.red)
+            } else {
+                Text(voiceFooter)
+            }
+        }
+    }
+
+    private var voiceFooter: String {
+        switch (draftVoice, draftLocal) {
+        case (.device, true):
+            return cityWalkText("The iPhone's own speech recognition and voice.", "用 iPhone 自带的语音识别和朗读。")
+        case (.device, false):
+            return cityWalkText("The iPhone hears and speaks; the service answers (it needs DEEPSEEK_API_KEY).",
+                                "iPhone 自带识别和朗读，回答由服务给出（服务上要配 DEEPSEEK_API_KEY）。")
+        case (.deepseek, true):
+            let deepseek = DeepSeekSpeech.baseURL
+            let key = draftURL.trimmingCharacters(in: .whitespacesAndNewlines) == deepseek
+                ? draftKey : ChatSettings.readSecret(.modelKey, origin: deepseek)
+            return key.isEmpty
+                ? cityWalkText("Needs a DeepSeek key: fill in DeepSeek under Model and enter it.", "需要 DeepSeek 的 key：在「模型」里填入 DeepSeek 并填上 key。")
+                : cityWalkText("DeepSeek's speech recognition and voice, with the DeepSeek key saved here.", "用 DeepSeek 的语音识别和朗读，key 用这里保存的 DeepSeek key。")
+        default:
+            return cityWalkText("Its key is set on the service: \(keyName(draftVoice)).", "key 配在服务上：\(keyName(draftVoice))。")
+        }
+    }
+
+    // ---- Playground service -----------------------------------------------------------------
+
+    private var service: some View {
+        Section {
+            TextField(LiveClient.localDevOrigin, text: $draftOrigin)
+                .textContentType(.URL)
+                .keyboardType(.URL)
+                .accessibilityIdentifier("aegis-live-origin")
+            SecureField(state.token.isEmpty || state.local ? cityWalkText("Token", "口令") : cityWalkText("Token (saved)", "口令（已保存）"),
+                        text: $draftToken)
+                .accessibilityIdentifier("aegis-live-token")
+            if let problem = state.originError ?? state.tokenError ?? (state.tokenRejected
+                ? cityWalkText("The service did not accept this token.", "服务没有接受这个口令。") : nil) {
+                Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).font(.footnote)
+            }
+        } header: {
+            Text(cityWalkText("Playground service", "Playground 服务"))
+        } footer: {
+            Text(cityWalkText(
+                "Run ./scripts/dev.sh on your computer; it prints the token. Left blank, the address is http://127.0.0.1:8200 (the Simulator); a phone uses your computer's address on the same Wi-Fi.",
+                "在电脑上运行 ./scripts/dev.sh，终端会打印口令。地址留空就是 http://127.0.0.1:8200（模拟器用）；真机填电脑在同一 Wi-Fi 下的地址。"
+            ))
+        }
+    }
+
+    private func keyName(_ provider: LiveVoiceProvider) -> String {
+        switch provider {
+        case .openai: "OPENAI_API_KEY"
+        case .gemini: "GEMINI_API_KEY"
+        case .deepseek, .device: "DEEPSEEK_API_KEY"
+        }
+    }
+
+    private var thinking: some View {
+        Section {
+            Picker(cityWalkText("Thinking", "思考"), selection: $draftThinking) {
+                Text(cityWalkText("Model default", "模型默认")).tag("default")
+                Text(cityWalkText("Off", "关")).tag("none")
+                Text(cityWalkText("Low", "低")).tag("low")
+                Text(cityWalkText("High", "高")).tag("high")
+            }
+            .accessibilityIdentifier("aegis-live-thinking")
+        } footer: {
+            Text(cityWalkText("How much the model thinks before writing a screen. Off is fastest.", "做界面前模型思考多少。关掉最快。"))
+        }
+    }
+
+    private var knowledge: some View {
+        Section {
+            Toggle(cityWalkText("Local knowledge", "本地知识库"), isOn: Binding(get: { state.sources.local }, set: onSwitchLocal))
+                .disabled(state.renewing)
+            NavigationLink(cityWalkText("Edit the knowledge document", "编辑知识库文档")) {
+                KnowledgeEditor(
+                    state: state,
+                    onUpdateKnowledge: onUpdateKnowledge,
+                    onSaveKnowledge: onSaveKnowledge
+                )
+            }
+            .disabled(state.session.isEmpty)
+            Toggle(cityWalkText("Web search", "联网搜索"), isOn: Binding(get: { state.sources.web }, set: onSwitchWeb))
+                .disabled(state.renewing)
+        } header: {
+            Text(cityWalkText("Knowledge", "知识"))
+        } footer: {
+            Text(cityWalkText("What the assistant may look up. These apply at once.", "助手回答时可以查的内容。这两项立即生效。"))
+        }
+    }
+
+    // ---- Load and save ------------------------------------------------------------------------
+
+    private func load() {
+        let defaults = UserDefaults.standard
+        draftLocal = state.local
+        draftURL = defaults.string(forKey: "localAnswer.baseURL") ?? "https://api.openai.com/v1"
+        draftModel = defaults.string(forKey: "localAnswer.model") ?? ""
+        draftKey = ChatSettings.readSecret(.modelKey, origin: draftURL)
+        // The voice chosen last, also one the current place cannot run.
+        let chosen = defaults.string(forKey: AegisLiveController.providerKey).flatMap(LiveVoiceProvider.init(rawValue:))
+        draftVoice = chosen.flatMap { AegisLiveController.voiceOrder.contains($0) ? $0 : nil } ?? state.provider
+        draftOrigin = state.origin
+        draftToken = ""
+        draftThinking = state.thinking ?? "default"
+    }
+
+    private func save() {
+        if draftLocal {
+            let url = draftURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            ChatSettings.writeSecret(.modelKey, origin: url, value: ChatSettings.cleanPastedKey(draftKey))
+            UserDefaults.standard.set(url, forKey: "localAnswer.baseURL")
+            UserDefaults.standard.set(draftModel.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "localAnswer.model")
+            onUseLocal()
+            onSelectProvider(draftVoice)
+        } else {
+            let token = draftToken.trimmingCharacters(in: .whitespacesAndNewlines)
+            // An unchanged connection keeps the conversation under way.
+            if state.local || origin != state.origin || !token.isEmpty || state.session.isEmpty {
+                onConnect(origin, token)
+            }
+            onSelectProvider(draftVoice)
+            let level = draftThinking == "default" ? nil : draftThinking
+            if level != state.thinking { onSelectThinking(level) }
+        }
+        dismiss()
+    }
+}
+
+/// The local knowledge document, on its own page: long text, saved to the service.
+private struct KnowledgeEditor: View {
+    let state: AegisLiveUiState
+    let onUpdateKnowledge: (String) -> Void
+    let onSaveKnowledge: () -> Void
+
+    var body: some View {
+        Form {
+            Section {
+                TextEditor(text: Binding(get: { state.knowledge }, set: onUpdateKnowledge))
+                    .font(.system(.footnote, design: .monospaced))
+                    .frame(minHeight: 280)
+                    .disabled(state.renewing)
+            } footer: {
+                if !state.knowledgeNote.isEmpty { Text(state.knowledgeNote) }
+            }
+        }
+        .navigationTitle(cityWalkText("Knowledge document", "知识库文档"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(cityWalkText("Save", "保存"), action: onSaveKnowledge)
+                    .disabled(state.session.isEmpty || state.renewing)
+            }
+        }
     }
 }

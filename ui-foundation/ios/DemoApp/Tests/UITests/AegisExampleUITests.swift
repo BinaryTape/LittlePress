@@ -41,6 +41,7 @@ final class AegisExampleUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments.append("-lp-program-fail-source-once")
         app.launch()
+        app.showExamples()
 
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "A day in Kyoto")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
@@ -90,6 +91,7 @@ final class AegisExampleUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
+        app.showExamples()
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "A day in Kyoto")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
         entry.tap()
@@ -124,6 +126,7 @@ final class AegisExampleUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
+        app.showExamples()
 
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "A day in Kyoto")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
@@ -179,6 +182,7 @@ final class AegisExampleUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
+        app.showExamples()
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "京都的一天")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
         entry.tap()

@@ -37,6 +37,8 @@ struct LiveUiInput: Equatable, Sendable {
 }
 
 struct AegisLiveUiState: Equatable {
+    /// Runs on the phone with the model of Chat settings, not on the Playground service.
+    var local: Bool = false
     var origin: String = LiveClient.localDevOrigin
     var token: String = ""
     var tokenRejected: Bool = false
@@ -139,7 +141,9 @@ final class AegisLiveController: ObservableObject {
     private let savedToken: (String) -> String
     private let onTokenSaved: (String, String) -> Void
 
-    private var client: LiveClient
+    private var client: LiveBackend
+    private let localFactory: @MainActor () -> LiveBackend
+    private let onLocalSaved: (Bool) -> Void
     private weak var surface: LiveProgramSurface?
 
     private var conversation: Int64 = 0
@@ -186,13 +190,23 @@ final class AegisLiveController: ObservableObject {
         voiceFactories: [LiveVoiceProvider: (LiveVoiceOptions) -> LiveVoiceSession] = [
             .openai: { OpenAiVoice(options: $0) },
             .gemini: { GeminiVoice(options: $0) },
+            .deepseek: { DeepSeekVoice(options: $0) },
+            .device: { DeepSeekVoice(options: $0, provider: .device) },
         ],
         clientFactory: @escaping (String, String) -> LiveClient = { LiveClient(origin: $0, token: $1) },
         savedToken: @escaping (String) -> String = { LiveTokenStore.read(origin: $0) },
         onTokenSaved: @escaping (String, String) -> Void = { LiveTokenStore.write(origin: $0, raw: $1) },
         savedThinking: @escaping () -> String? = { UserDefaults.standard.string(forKey: AegisLiveController.thinkingKey) },
-        onThinkingSaved: @escaping (String?) -> Void = { UserDefaults.standard.set($0, forKey: AegisLiveController.thinkingKey) }
+        onThinkingSaved: @escaping (String?) -> Void = { UserDefaults.standard.set($0, forKey: AegisLiveController.thinkingKey) },
+        savedProvider: @escaping () -> String? = { UserDefaults.standard.string(forKey: AegisLiveController.providerKey) },
+        onProviderSaved: @escaping (String) -> Void = { UserDefaults.standard.set($0, forKey: AegisLiveController.providerKey) },
+        localFactory: @escaping @MainActor () -> LiveBackend = { LocalLiveBackend(checker: ChatModel.checker) },
+        savedLocal: () -> Bool = { false },
+        onLocalSaved: @escaping (Bool) -> Void = { _ in }
     ) {
+        self.localFactory = localFactory
+        self.onLocalSaved = onLocalSaved
+        self.onProviderSaved = onProviderSaved
         self.onThinkingSaved = onThinkingSaved
         self.isChinese = isChinese
         self.voiceFactories = voiceFactories
@@ -202,15 +216,19 @@ final class AegisLiveController: ObservableObject {
 
         let initial = usableOrigin(initialOrigin) ?? LiveClient.localDevOrigin
         let built = clientFactory(initial, savedToken(initial))
-        self.client = built
+        let local = savedLocal() && voiceFactories[.device] != nil
+        self.client = local ? localFactory() : built
 
-        let orderedProviders = [LiveVoiceProvider.openai, LiveVoiceProvider.gemini].filter { voiceFactories[$0] != nil }
+        let offered = Self.voiceOrder.filter { voiceFactories[$0] != nil }
+        // The voice chosen last, when this build still offers it; the same in both places.
+        let saved = savedProvider().flatMap(LiveVoiceProvider.init(rawValue:)).flatMap { offered.contains($0) ? $0 : nil }
+        self.chosenProvider = saved ?? offered.first ?? .gemini
         self.ui = AegisLiveUiState(
+            local: local,
             origin: built.origin,
-            token: built.token,
-            provider: orderedProviders.first ?? .gemini,
-            availableProviders: orderedProviders
+            token: built.token
         )
+        applyVoices()
         self.ui.thinking = savedThinking().flatMap { Self.thinkingLevels.contains($0) ? $0 : nil }
     }
 
@@ -218,7 +236,47 @@ final class AegisLiveController: ObservableObject {
     nonisolated static let thinkingLevels = ["none", "low", "high"]
     nonisolated static let thinkingKey = "littlepress.aegisLive.thinking"
     private let onThinkingSaved: (String?) -> Void
+    nonisolated static let providerKey = "littlepress.aegisLive.provider"
+    private let onProviderSaved: (String) -> Void
     private var thinkingTask: Task<Void, Never>?
+    nonisolated static let localKey = "littlepress.aegisLive.local"
+    /// The voices, in the order Settings lists them. One choice serves both places Aegis runs.
+    nonisolated static let voiceOrder: [LiveVoiceProvider] = [.device, .deepseek, .openai, .gemini]
+    /// Whether `provider` works without the Playground service: OpenAI Realtime and Gemini Live
+    /// are set up by the service (instructions, tools and a short-lived key).
+    nonisolated static func runsOnPhone(_ provider: LiveVoiceProvider) -> Bool {
+        provider == .device || provider == .deepseek
+    }
+    /// The voice the user chose; where it cannot run, the first one that can is used.
+    private var chosenProvider: LiveVoiceProvider
+
+    private func applyVoices() {
+        let offered = Self.voiceOrder.filter { voiceFactories[$0] != nil }
+        ui.availableProviders = ui.local ? offered.filter(Self.runsOnPhone) : offered
+        ui.provider = ui.availableProviders.contains(chosenProvider) ? chosenProvider : ui.availableProviders.first ?? chosenProvider
+    }
+
+    /// Moves the conversation to the phone: the model of Chat settings writes the screens and
+    /// iOS speech listens and talks. Nothing on the service is touched.
+    func useLocal() {
+        guard !ui.voiceLive, voiceFactories[.device] != nil else { return }
+        if ui.local {
+            // Already on the phone: a conversation that could not start (no model then) starts now.
+            if ui.session.isEmpty {
+                ui.problem = nil
+                loadProfilesAndBegin(preferredProfile: nil)
+            }
+            return
+        }
+        endConversation()
+        client = localFactory()
+        ui.local = true
+        applyVoices()
+        ui.tokenRejected = false
+        ui.problem = nil
+        onLocalSaved(true)
+        loadProfilesAndBegin(preferredProfile: nil)
+    }
 
     /// Applies to screens started from now on; a session started later is told when it starts.
     func chooseThinking(_ level: String?) {
@@ -284,8 +342,10 @@ final class AegisLiveController: ObservableObject {
     }
 
     func selectProvider(_ next: LiveVoiceProvider) {
-        guard !ui.voiceLive, voiceFactories[next] != nil else { return }
+        guard !ui.voiceLive, voiceFactories[next] != nil, ui.availableProviders.contains(next) else { return }
         ui.provider = next
+        chosenProvider = next
+        onProviderSaved(next.rawValue)
     }
 
     func chooseProfile(_ id: String) {
@@ -317,9 +377,40 @@ final class AegisLiveController: ObservableObject {
         connect(origin: client.origin, token: cleaned)
     }
 
+    /// Settings' one Connect button: the address and, when given, its token, applied together.
+    /// A blank token keeps the one saved for that address.
+    func applyConnection(origin newOrigin: String, token raw: String) {
+        guard let cleaned = usableOrigin(newOrigin) else {
+            ui.originError = t(
+                "Enter an address such as http://127.0.0.1:8200 or https://playground.example.com.",
+                "请填写完整地址，例如 http://127.0.0.1:8200 或 https://playground.example.com。"
+            )
+            return
+        }
+        let typed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !typed.isEmpty else {
+            connect(origin: cleaned, token: savedToken(cleaned))
+            return
+        }
+        guard let token = LiveClient.usableToken(typed) else {
+            ui.tokenError = t(
+                "A token has no spaces or non-ASCII characters.",
+                "口令里不能有空格或中文等字符。"
+            )
+            return
+        }
+        onTokenSaved(cleaned, token)
+        connect(origin: cleaned, token: token)
+    }
+
     private func connect(origin: String, token: String) {
         endConversation()
         client = clientFactory(origin, token)
+        if ui.local {
+            ui.local = false
+            applyVoices()
+            onLocalSaved(false)
+        }
         ui.origin = client.origin
         ui.token = client.token
         ui.tokenRejected = false
@@ -463,7 +554,9 @@ final class AegisLiveController: ObservableObject {
                 guard let self else { throw LiveError(status: 0, message: "closed") }
                 // Build synchronously from the current client captured on MainActor at call start.
                 return try activeClientForWs.webSocketRequest(token: token)
-            }
+            },
+            // The iPhone's voice with the service: the phone hears and speaks, the service replies.
+            desk: ui.provider == .device && !ui.local ? PhoneSpeechDesk(inner: activeClientForWs, chinese: isChinese()) : activeClientForWs
         )
         let created = factory(options)
         voice = created
@@ -476,6 +569,8 @@ final class AegisLiveController: ObservableObject {
         provider: LiveVoiceProvider,
         resume: String?
     ) async throws -> LiveVoiceToken {
+        // The service knows the iPhone's voice by its desk, DeepSeek's: it replies, the phone hears and speaks.
+        let provider: LiveVoiceProvider = provider == .device && !ui.local ? .deepseek : provider
         guard voiceGeneration == expectedGeneration, voice != nil else {
             throw LiveError(status: 0, message: "closed")
         }
@@ -1015,7 +1110,8 @@ final class AegisLiveController: ObservableObject {
         switch call.name {
         case "ask_agent":
             let request = call.args.str("request") ?? ""
-            let heard = Date().timeIntervalSince(heardAt) < 10.0 ? lastUserTranscript : ""
+            // DeepSeek hands the turn's words with the call, which may come long after they were heard.
+            let heard = call.transcript ?? (Date().timeIntervalSince(heardAt) < 10.0 ? lastUserTranscript : "")
             lastUserTranscript = ""
             trackTask { [weak self] in
                 guard let self else { return }

@@ -4,6 +4,9 @@ import Foundation
 enum LiveVoiceProvider: String, CaseIterable, Identifiable, Equatable, Hashable, Sendable {
     case openai
     case gemini
+    case deepseek
+    /// iOS speech recognition and synthesis around the model of Chat settings, with no service.
+    case device
 
     var id: String { rawValue }
     var wire: String { rawValue }
@@ -12,6 +15,8 @@ enum LiveVoiceProvider: String, CaseIterable, Identifiable, Equatable, Hashable,
         switch self {
         case .openai: return "OpenAI Realtime"
         case .gemini: return "Gemini Live"
+        case .deepseek: return "DeepSeek"
+        case .device: return cityWalkText("iPhone voice", "iPhone 语音")
         }
     }
 }
@@ -181,6 +186,10 @@ struct LiveToolCall: Equatable, Sendable {
     let id: String
     let name: String
     let args: [String: LiveJSON]
+    /// The words of the turn that produced the call, when the adapter knows them (DeepSeek, whose
+    /// calls may come up to a minute after the words were heard). Nil for the realtime providers,
+    /// whose calls follow the words at once.
+    var transcript: String? = nil
 }
 
 enum LiveSpeaker: Equatable, Sendable {
@@ -220,6 +229,8 @@ struct LiveVoiceOptions {
     let callbacks: LiveVoiceCallbacks
     let postOffer: (LiveVoiceToken, String) async throws -> String
     let wsRequest: (LiveVoiceToken) throws -> URLRequest
+    /// DeepSeek: requests to `LiveVoiceToken.endpoint`.
+    let desk: LiveDeskTransport?
 
     init(
         fetchToken: @escaping (LiveVoiceProvider, String?) async throws -> LiveVoiceToken,
@@ -227,12 +238,14 @@ struct LiveVoiceOptions {
         postOffer: @escaping (LiveVoiceToken, String) async throws -> String,
         wsRequest: @escaping (LiveVoiceToken) throws -> URLRequest = { _ in
             throw LiveError(status: 0, message: "no WebSocket endpoint configured")
-        }
+        },
+        desk: LiveDeskTransport? = nil
     ) {
         self.fetchToken = fetchToken
         self.callbacks = callbacks
         self.postOffer = postOffer
         self.wsRequest = wsRequest
+        self.desk = desk
     }
 }
 

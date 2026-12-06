@@ -26,7 +26,9 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Connect to your Playground for report generation and Aegis Live.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Talk to the Aegis Live voice assistant.</string>
+	<string>Dictate a chat message, or talk to the Aegis Live voice assistant.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turn what you say into a chat message.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

@@ -14,6 +14,11 @@ fi
 # Preset freshness (ui-foundation/ios/DemoApp/Resources/presets included) is checked once, on Linux, by
 # scripts/ci/core.sh; it is pure Python/Node and does not need a Mac.
 
+# The Chat tab links the on-device answer compiler (generation/answer-core/swift), whose
+# XCFramework and Aegis checker bundle are build outputs: build them first. Needs the Rust iOS
+# targets and generation/aegis-check dependencies (generation/answer-core/README.md).
+"${ROOT_DIR}/generation/answer-core/scripts/build-ios.sh"
+
 XCODEGEN_BIN="$("${ROOT_DIR}/ui-foundation/ios/scripts/install-xcodegen.sh")"
 
 rm -rf "${PROJECT_FILE}"

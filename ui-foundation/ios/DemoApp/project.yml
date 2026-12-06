@@ -49,6 +49,15 @@ targets:
         product: LittlePressAegis
       - package: LittlePressKingfisher
         product: LittlePressKingfisher
+      # The on-device LP-MDX compiler, a separate package beside the renderer SDK: only the
+      # On-device LP-MDX page uses it. Build its XCFramework first:
+      # generation/answer-core/scripts/build-ios.sh
+      - package: LittlePressLocalAnswers
+        product: LittlePressLocalAnswers
+      # Optional add-on of the same package: the Aegis UI checker in a web view, so answers
+      # written on the device can run script blocks (3D scenes, games, calculators).
+      - package: LittlePressLocalAnswers
+        product: LittlePressAegisCheck
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: ai.littlepress.demo
       INFOPLIST_FILE: Sources/Info.plist
@@ -85,3 +94,5 @@ packages:
     path: ../LittlePressSDK
   LittlePressKingfisher:
     path: ../LittlePressKingfisher
+  LittlePressLocalAnswers:
+    path: ../../../generation/answer-core/swift
