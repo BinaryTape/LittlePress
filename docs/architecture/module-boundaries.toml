@@ -27,9 +27,12 @@ artifact_dependencies = ["playground.widget-preset-snapshots", "playground.answe
 # Playground artifacts, registered in docs/architecture/overview.md (Demo asset boundaries):
 # the Answer samples as recorded streams and two saved Report presets. Root
 # playground/scripts/export-demo-samples.py writes them; the app reads only its packaged copies.
+# Its On-device LP-MDX page also links the separate LittlePressLocalAnswers Swift package
+# (generation/answer-core/swift), the Rust answer compiler behind a C ABI; the renderer SDK
+# itself never depends on generation.
 [applications.ios-widget-sample]
 root = "ui-foundation/ios/DemoApp"
-code_dependencies = ["ui-foundation"]
+code_dependencies = ["ui-foundation", "generation"]
 artifact_dependencies = ["playground.widget-preset-snapshots", "playground.answer-samples", "playground.report-presets"]
 
 [modules.ui-foundation]

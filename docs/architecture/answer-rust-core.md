@@ -95,6 +95,10 @@ Model output is untrusted, so the core bounds every recursive walk and never rel
 - **Host callback exceptions**: a Python exception or JS throw inside a highlight, typeset, script-check or payload-validation callback is parked by the binding crate and re-raised to the caller after the core call returns; the core itself only sees "no result".
 - **Panics**: `littlepress-answer-py` catches panics from compile entry points and raises `RuntimeError("answer core panicked: ...")`, an ordinary `Exception` that API error middleware handles as a 500. On `wasm32-unknown-unknown` a panic traps and the instance cannot be re-initialised, so the `@littlepress/generation-answer` loader (`_core.ts`) records the panic message from the `takeLastPanic` export, throws `AnswerCoreError`, and fails every later call fast instead of running on a corrupted instance. The regression suite for these cases is `crates/core/tests/hardening.rs`, which runs each case on a 1 MiB thread.
 
+### Native mobile binding
+
+`crates/ffi` (`littlepress-answer-ffi`) exposes the compiler as a C ABI static library, so it needs no runtime beyond the app. On iOS it ships as the separate `LittlePressLocalAnswers` Swift package (`generation/answer-core/swift`), which returns `SurfaceArtifact` JSON and does not depend on the renderer SDK. Script blocks keep the server's rule that only a checked program runs: the Host lists the programs (`lp_answer_extract_script_programs`), checks them with the optional `LittlePressAegisCheck` product (the browser build of `generation/aegis-check` in a `WKWebView`), and passes the verdicts to the compile. See the [answer-core README](../../generation/answer-core/README.md#on-device-answers-on-ios) for the build and its limits.
+
 ## 5. Verification Commands
 
 From the repository root:

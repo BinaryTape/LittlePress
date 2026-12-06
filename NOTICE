@@ -79,6 +79,14 @@ Aegis checker in the DeepSeek Harness plugin (assets/aegis-check/): MIT License
   MIT licence kept under the plugin's licenses/ directory), copied into
   licenses/third-party/, and appended to the built plugin's NOTICE.
 
+On-device Aegis checker in the LittlePressAegisCheck Swift package
+  (generation/answer-core/swift, written by generation/aegis-check build:browser): the same
+  third-party code as the DeepSeek Harness plugin's checker above, bundled for a web view:
+  oxc-parser and oxc-transform 0.154.0 with their wasm32-wasip1 `.wasm` files,
+  @napi-rs/wasm-runtime, @tybys/wasm-util, @emnapi/runtime, @emnapi/core and
+  @emnapi/wasi-threads (MIT License), and QuickJS / quickjs-emscripten 0.32.0 inside the
+  Aegis trial runtime (MIT License, see below).
+
 Lucide icons (lucide-react 1.33.0): ISC License
   Copyright (c) 2026 Lucide Icons and Contributors.
   115 of the icons are derived from Feather: MIT License,

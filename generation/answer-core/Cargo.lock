@@ -434,6 +434,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "littlepress-answer-ffi"
+version = "0.1.0"
+dependencies = [
+ "littlepress-answer-core",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "littlepress-answer-py"
 version = "0.1.0"
 dependencies = [

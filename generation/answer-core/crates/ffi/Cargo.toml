@@ -1,0 +1,15 @@
+[package]
+name = "littlepress-answer-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# C ABI over `littlepress-answer-core` for native mobile hosts (the iOS package in
+# generation/answer-core/swift links it as a static library inside an XCFramework).
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+littlepress-answer-core = { path = "../core" }
+serde_json.workspace = true
+sha2.workspace = true

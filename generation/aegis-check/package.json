@@ -15,7 +15,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "pnpm run build && node --test test/*.test.mjs",
     "check": "node scripts/check.mjs",
-    "benchmark": "node scripts/benchmark.mjs"
+    "benchmark": "node scripts/benchmark.mjs",
+    "build:browser": "node scripts/build-browser.mjs"
   },
   "dependencies": {
     "@littlepress/aegis": "link:../../ui-foundation/aegis/runtime",
@@ -25,5 +26,11 @@
     "oxc-transform": "0.154.0",
     "quickjs-emscripten": "0.32.0"
   },
-  "devDependencies": {"@types/node": "24.3.0", "typescript": "5.8.3"}
+  "devDependencies": {
+    "@oxc-parser/binding-wasm32-wasip1": "0.154.0",
+    "@oxc-transform/binding-wasm32-wasip1": "0.154.0",
+    "@types/node": "24.3.0",
+    "esbuild": "0.25.9",
+    "typescript": "5.8.3"
+  }
 }

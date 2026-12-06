@@ -3,6 +3,10 @@ import { transformSync } from "oxc-transform";
 import { findNestingProblem, UI_CHAIN_LIMIT, UI_NESTING_LIMIT } from "./nesting.js";
 import type { UiDiagnostic } from "./types.js";
 
+const encoder = new TextEncoder();
+/** UTF-8 length of `text`, without Node's `Buffer`, so the checker also runs in a browser. */
+export const utf8Bytes = (text: string): number => encoder.encode(text).length;
+
 /**
  * Modules a model imports from habit. Their exports already exist inside the runtime, so an
  * import becomes a local constant read from the named object. Nothing is loaded.
@@ -149,7 +153,7 @@ export function compileUiProgram(source: string): UiCompileResult {
     diagnostics.push({ severity: "error", phase: "source", code: "SOURCE_EMPTY", line: 1, column: 1, message: "The program is empty." });
     return fail();
   }
-  if (Buffer.byteLength(source, "utf8") > UI_SOURCE_BYTES) {
+  if (utf8Bytes(source) > UI_SOURCE_BYTES) {
     diagnostics.push({ severity: "error", phase: "source", code: "SOURCE_BUDGET", line: 1, column: 1, message: `The program is larger than ${UI_SOURCE_BYTES} bytes.` });
     return fail();
   }
