@@ -17,6 +17,9 @@ Requires Rust 1.97.1 with the `wasm32-unknown-unknown` target (pinned in `rust-t
 # Pure Rust unit & conformance tests
 cargo test --manifest-path generation/answer-core/Cargo.toml -p littlepress-answer-core
 
+# Advisories and licenses of every crate in Cargo.lock (needs `cargo install --locked cargo-deny`)
+(cd generation/answer-core && cargo deny check advisories licenses)
+
 # Build release WASM + ESM glue into generation/answer/wasm/
 ./generation/answer-core/scripts/build-wasm.sh
 

@@ -15,6 +15,15 @@ fi
 cargo test --manifest-path "$MODULE_ROOT/answer-core/Cargo.toml" -p littlepress-answer-core
 # Clippy at its default levels: deny-by-default (correctness) lints fail the check, warnings do not.
 cargo clippy --manifest-path "$MODULE_ROOT/answer-core/Cargo.toml" -p littlepress-answer-core --all-targets
+# Advisories and licenses of every crate in answer-core/Cargo.lock (policy: answer-core/deny.toml).
+if command -v cargo-deny >/dev/null 2>&1; then
+  (cd "$MODULE_ROOT/answer-core" && cargo deny check advisories licenses)
+elif [[ "${CI:-}" == "true" ]]; then
+  echo "cargo-deny is required in CI (cargo install --locked cargo-deny)" >&2
+  exit 1
+else
+  echo "[generation] Skipping cargo deny: install it with \`cargo install --locked cargo-deny\`."
+fi
 "$MODULE_ROOT/answer-core/scripts/build-wasm.sh"
 
 uv sync --frozen --reinstall-package littlepress-answer-core
