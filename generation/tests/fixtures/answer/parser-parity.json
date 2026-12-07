@@ -5788,5 +5788,353 @@
         }
       }
     }
+  },
+  {
+    "id": "nested-quote-lazy-line-drops-outer-marker",
+    "source": "> > `a\n> b`",
+    "reason": "markdown-it moves bMarks past the outer quote's marker, so a line lazy only to the inner quote does not keep `> `",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "nested-quote-lazy-line-tab-after-outer-marker",
+    "source": "> > `a\n>\tb`",
+    "reason": "the tab after the outer marker is not a tab stop at column 1, so it stays in the lazy line",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a \tb",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a \tb",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "nested-quote-lazy-line-after-lone-cr",
+    "source": "> > <\r x\n> <y",
+    "reason": "a lone CR splits the inner quote's line, and the next quoted line is lazy to the inner quote",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "< x <y"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "< x <y"
+              }
+            ]
+          }
+        }
+      }
+    }
   }
 ]

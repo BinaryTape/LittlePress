@@ -189,7 +189,7 @@ impl BlockRule for LpParagraphScanner {
 /// markdown-it's `StateBlock.getLines` strips at most `indent` columns of leading whitespace
 /// from the line start, so a lazy line keeps the rest: `>`a\n b`` gives the code span `a  b`.
 /// The crate computes the strip from `indent_nonspace - indent`, which is negative for a lazy
-/// line, and drops all of it. A lazy line's tab stops count from its raw start (`bsCount` 0).
+/// line, and drops all of it.
 fn paragraph_lines(state: &BlockState, begin: usize, end: usize) -> (String, Vec<(usize, usize)>) {
     let indent = state.blk_indent as i32;
     let mut content = String::new();
@@ -203,18 +203,34 @@ fn paragraph_lines(state: &BlockState, begin: usize, end: usize) -> (String, Vec
             content += &text;
             continue;
         }
+        // The crate keeps `line_start` at the raw line start; markdown-it moves `bMarks` past
+        // each enclosing quote's `>` and the one space (or a tab ending at a tab stop) after it.
         let head = &state.src[offsets.line_start..offsets.first_nonspace];
-        let (mut column, mut first) = (0i32, 0usize);
-        for ch in head.chars() {
-            if column >= indent {
-                break;
+        let (mut start, mut start_column, mut column) = (0usize, 0i32, 0i32);
+        let mut after_marker = false;
+        for (at, ch) in head.char_indices() {
+            if after_marker && (ch == ' ' || (ch == '\t' && column % 4 == 3)) {
+                start = at + 1;
+                start_column = column + 1;
+            }
+            after_marker = ch == '>';
+            if after_marker {
+                start = at + 1;
+                start_column = column + 1;
             }
             column += if ch == '\t' { 4 - column % 4 } else { 1 };
+        }
+        let (mut line_indent, mut first) = (0i32, start);
+        for ch in head[start..].chars() {
+            if line_indent >= indent {
+                break;
+            }
+            line_indent += if ch == '\t' { 4 - (start_column + line_indent) % 4 } else { 1 };
             first += ch.len_utf8();
         }
         mapping.push((content.len(), offsets.line_start + first));
-        if column > indent {
-            content += &" ".repeat((column - indent) as usize);
+        if line_indent > indent {
+            content += &" ".repeat((line_indent - indent) as usize);
         }
         content += &state.src[offsets.line_start + first..offsets.line_end];
         if last_lf {
