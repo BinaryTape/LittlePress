@@ -54,7 +54,7 @@ export LITTLEPRESS_GENERATION_ENGINE="offline"
 uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
-`uv sync --frozen --no-dev --no-install-package ...` installs the locked third-party Python dependencies from `uv.lock` without the registry LittlePress packages, and `uv pip install` installs the two bundled LittlePress wheels into the same `.venv`. Pass `--no-sync` to `uv run` so `uv` does not re-sync `.venv` against `uv.lock` and replace the wheels. On the frontend, the bundle's `frontend/pnpm-workspace.yaml` maps `@littlepress/web` to `../../../client/files/littlepress-web-1.1.0.tgz`. A clone of the source repository installs the same example from PyPI and npm instead; see its README.
+`uv sync --frozen --no-dev --no-install-package ...` installs the locked third-party Python dependencies from `uv.lock` without the registry LittlePress packages, and `uv pip install` installs the two bundled LittlePress wheels into the same `.venv`. Pass `--no-sync` to `uv run` so `uv` does not re-sync `.venv` against `uv.lock` and replace the wheels. On the frontend, the bundle's `frontend/pnpm-workspace.yaml` maps `@littlepress/web` to `../../../client/files/littlepress-web-1.2.0.tgz`. A clone of the source repository installs the same example from PyPI and npm instead; see its README.
 
 In a second terminal, start the Vite dev server (`frontend/vite.config.ts` proxies `/api` to `http://127.0.0.1:8000`):
 

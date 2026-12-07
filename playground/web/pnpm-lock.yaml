@@ -6,10 +6,10 @@ settings:
 
 overrides:
   source-map-js: 1.2.2
-  '@littlepress/web': file:../../build/packages/littlepress-web-1.1.0.tgz
-  '@littlepress/aegis': file:../../build/packages/littlepress-aegis-1.1.0.tgz
+  '@littlepress/web': file:../../build/packages/littlepress-web-1.2.0.tgz
+  '@littlepress/aegis': file:../../build/packages/littlepress-aegis-1.2.0.tgz
   '@littlepress/atlas-lab': link:../../atlas/catalog/lab
-  '@littlepress/contracts': file:../../build/packages/littlepress-contracts-1.1.0.tgz
+  '@littlepress/contracts': file:../../build/packages/littlepress-contracts-1.2.0.tgz
 
 importers:
 
@@ -19,20 +19,20 @@ importers:
         specifier: 1.8.0
         version: 1.8.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@littlepress/aegis':
-        specifier: file:../../build/packages/littlepress-aegis-1.1.0.tgz
-        version: file:../../build/packages/littlepress-aegis-1.1.0.tgz(react@19.3.0)
+        specifier: file:../../build/packages/littlepress-aegis-1.2.0.tgz
+        version: file:../../build/packages/littlepress-aegis-1.2.0.tgz(react@19.3.0)
       '@littlepress/atlas-lab':
         specifier: link:../../atlas/catalog/lab
         version: link:../../atlas/catalog/lab
       '@littlepress/contracts':
-        specifier: file:../../build/packages/littlepress-contracts-1.1.0.tgz
-        version: file:../../build/packages/littlepress-contracts-1.1.0.tgz
+        specifier: file:../../build/packages/littlepress-contracts-1.2.0.tgz
+        version: file:../../build/packages/littlepress-contracts-1.2.0.tgz
       '@littlepress/playground-contracts':
-        specifier: workspace:1.1.0
+        specifier: workspace:1.2.0
         version: link:packages/playground-contracts
       '@littlepress/web':
-        specifier: file:../../build/packages/littlepress-web-1.1.0.tgz
-        version: file:../../build/packages/littlepress-web-1.1.0.tgz(react@19.3.0)
+        specifier: file:../../build/packages/littlepress-web-1.2.0.tgz
+        version: file:../../build/packages/littlepress-web-1.2.0.tgz(react@19.3.0)
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -86,8 +86,8 @@ importers:
   packages/playground-contracts:
     dependencies:
       '@littlepress/contracts':
-        specifier: file:../../../../build/packages/littlepress-contracts-1.1.0.tgz
-        version: file:../../build/packages/littlepress-contracts-1.1.0.tgz
+        specifier: file:../../../../build/packages/littlepress-contracts-1.2.0.tgz
+        version: file:../../build/packages/littlepress-contracts-1.2.0.tgz
     devDependencies:
       typescript:
         specifier: 5.8.3
@@ -399,22 +399,22 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@littlepress/aegis@file:../../build/packages/littlepress-aegis-1.1.0.tgz':
-    resolution: {integrity: sha512-NW5EsNh//zEuqq1WT0KrwyQosWd3AHmxkUcEORdHl5pE7eHkOyqkQbj5shDbm7Q8ke9GBZHKgatejzKFUmTVrg==, tarball: file:../../build/packages/littlepress-aegis-1.1.0.tgz}
-    version: 1.1.0
+  '@littlepress/aegis@file:../../build/packages/littlepress-aegis-1.2.0.tgz':
+    resolution: {integrity: sha512-FQd9dLcwBas1JVSiJrj8kfeHW/2v63g81CW4Rf8rthRDVc4LsQNYJ1np4UWii4bLzrIaWdbKe3fVGvfcxdbqrQ==, tarball: file:../../build/packages/littlepress-aegis-1.2.0.tgz}
+    version: 1.2.0
     peerDependencies:
       react: ^18.3.1 || ^19.0.0
     peerDependenciesMeta:
       react:
         optional: true
 
-  '@littlepress/contracts@file:../../build/packages/littlepress-contracts-1.1.0.tgz':
-    resolution: {integrity: sha512-JEjOQD3aSqMcDOAWbIqjcjSWnofXaT7ANsCtHGDKPoz4+ZiBrnuJHpjaNkAVct+2DTZKb3ERmwCeWlaZVKRM1Q==, tarball: file:../../build/packages/littlepress-contracts-1.1.0.tgz}
-    version: 1.1.0
+  '@littlepress/contracts@file:../../build/packages/littlepress-contracts-1.2.0.tgz':
+    resolution: {integrity: sha512-BbPVvuLgqnGU1BCga2LcLtPsdT1Vj6ZmrJp3xiJiFgDe/j3OUpW8OVZ1z/2d9JQFSJ/7QzQ1L6Y9Bkq1A4lv4Q==, tarball: file:../../build/packages/littlepress-contracts-1.2.0.tgz}
+    version: 1.2.0
 
-  '@littlepress/web@file:../../build/packages/littlepress-web-1.1.0.tgz':
-    resolution: {integrity: sha512-CoKSYT9ADatlPieVJdsvn6pWX3OYpBPKYm/bRYPRiJYVVRJCtkLVtr/4vQV5qzAXqUW0Et6oI05JTWWkFRzSFA==, tarball: file:../../build/packages/littlepress-web-1.1.0.tgz}
-    version: 1.1.0
+  '@littlepress/web@file:../../build/packages/littlepress-web-1.2.0.tgz':
+    resolution: {integrity: sha512-S3pzN6wLqSLVsrV1R86/uf7A30pcxmojQ59/np3vaqJ1EggRuEijU/23OfaZ9UwtXtnTnvDfDaNCF7+7xy9g6w==, tarball: file:../../build/packages/littlepress-web-1.2.0.tgz}
+    version: 1.2.0
     peerDependencies:
       react: ^18.3.1 || ^19.0.0
 
@@ -1983,17 +1983,17 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@littlepress/aegis@file:../../build/packages/littlepress-aegis-1.1.0.tgz(react@19.3.0)':
+  '@littlepress/aegis@file:../../build/packages/littlepress-aegis-1.2.0.tgz(react@19.3.0)':
     dependencies:
-      '@littlepress/contracts': file:../../build/packages/littlepress-contracts-1.1.0.tgz
+      '@littlepress/contracts': file:../../build/packages/littlepress-contracts-1.2.0.tgz
     optionalDependencies:
       react: 19.3.0
 
-  '@littlepress/contracts@file:../../build/packages/littlepress-contracts-1.1.0.tgz':
+  '@littlepress/contracts@file:../../build/packages/littlepress-contracts-1.2.0.tgz':
     dependencies:
       ajv: 8.17.1
 
-  '@littlepress/web@file:../../build/packages/littlepress-web-1.1.0.tgz(react@19.3.0)':
+  '@littlepress/web@file:../../build/packages/littlepress-web-1.2.0.tgz(react@19.3.0)':
     dependencies:
       react: 19.3.0
 

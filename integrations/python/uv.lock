@@ -817,7 +817,7 @@ wheels = [
 
 [[package]]
 name = "littlepress-contracts"
-version = "1.1.0"
+version = "1.2.0"
 source = { editable = "../../ui-foundation/surface/python" }
 dependencies = [
     { name = "idna" },
@@ -843,7 +843,7 @@ dev = [
 
 [[package]]
 name = "littlepress-integrations"
-version = "1.1.0"
+version = "1.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },
