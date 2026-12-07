@@ -70,8 +70,158 @@ impl LinkFormatter for AllowAllLinksFormatter {
     }
 
     fn normalize_link_text(&self, url: &str) -> String {
-        self.0.normalize_link_text(url)
+        percent_decode_text(&unicode_host(url))
     }
+}
+
+/// markdown-it (JS and Python) `normalizeLinkText` shows an autolink's text with the punycode
+/// labels of its host decoded (`<http://xn--p1ai.com>` reads `http://рф.com`) for `http:`,
+/// `https:` and `mailto:` links, then percent-decodes it except for `;/?:@&=+$,#%`. The Rust
+/// crate shows the URL as written. The host is found as `mdurl.parse` finds it: after `//` (or
+/// right after `mailto:`), past the last `@` before the path, up to the first of `%/?;#` or a
+/// character `mdurl` escapes, without the port; only its leading labels that `mdurl` accepts as a
+/// hostname are decoded, and a label that does not decode keeps the whole host as written.
+fn unicode_host(url: &str) -> std::borrow::Cow<'_, str> {
+    let Some(colon) = url.find(':') else {
+        return std::borrow::Cow::Borrowed(url);
+    };
+    let scheme = &url[..colon];
+    if scheme.is_empty() || !scheme.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'+' | b'-')) {
+        return std::borrow::Cow::Borrowed(url);
+    }
+    let lower = scheme.to_ascii_lowercase();
+    let after = &url[colon + 1..];
+    let start = match lower.as_str() {
+        "http" | "https" if after.starts_with("//") => colon + 3,
+        "mailto" => colon + 1 + if after.starts_with("//") { 2 } else { 0 },
+        _ => return std::borrow::Cow::Borrowed(url),
+    };
+    let rest = &url[start..];
+    let host_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let host_start = rest[..host_end].rfind('@').map_or(0, |at| at + 1);
+    let tail = &rest[host_start..];
+    let mut end = tail
+        .find(|ch: char| "%/?;#'{}|\\^`<>\" \r\n\t".contains(ch))
+        .unwrap_or(tail.len());
+    if end > 0 && tail.as_bytes()[end - 1] == b':' {
+        end -= 1;
+    }
+    let mut host = &tail[..end];
+    if let Some(port) = host.rfind(':') {
+        if host[port + 1..].bytes().all(|b| b.is_ascii_digit()) {
+            host = &host[..port];
+        }
+    }
+    if host.len() > 255 || host.starts_with('[') {
+        return std::borrow::Cow::Borrowed(url);
+    }
+    let labels: Vec<&str> = host.split('.').collect();
+    let valid = labels
+        .iter()
+        .take_while(|label| {
+            label.chars().count() <= 63
+                && label.chars().all(|ch| !ch.is_ascii() || ch.is_ascii_alphanumeric() || matches!(ch, '+' | '_' | '-'))
+        })
+        .count();
+    let hostname_len = labels[..valid].iter().map(|l| l.len()).sum::<usize>() + valid.saturating_sub(1);
+    let hostname = &host[..hostname_len];
+    if !hostname.split(['.', '\u{3002}', '\u{FF0E}', '\u{FF61}']).any(|l| l.starts_with("xn--")) {
+        return std::borrow::Cow::Borrowed(url);
+    }
+    let mut decoded = String::new();
+    let mut pos = 0;
+    for label in hostname.split_inclusive(['.', '\u{3002}', '\u{FF0E}', '\u{FF61}']) {
+        let sep = label.chars().last().filter(|ch| matches!(ch, '.' | '\u{3002}' | '\u{FF0E}' | '\u{FF61}'));
+        let body = sep.map_or(label, |ch| &label[..label.len() - ch.len_utf8()]);
+        if let Some(code) = body.strip_prefix("xn--") {
+            match idna::punycode::decode_to_string(&code.to_lowercase()) {
+                Some(text) => decoded.push_str(&text),
+                None => return std::borrow::Cow::Borrowed(url),
+            }
+        } else {
+            decoded.push_str(body);
+        }
+        if sep.is_some() {
+            decoded.push('.');
+        }
+        pos += label.len();
+    }
+    debug_assert_eq!(pos, hostname.len());
+    let at = start + host_start;
+    std::borrow::Cow::Owned(format!("{}{decoded}{}", &url[..at], &url[at + hostname.len()..]))
+}
+
+/// `mdurl.decode(text, ";/?:@&=+$,#%")`: decodes each run of `%XX` as UTF-8, keeping the excluded
+/// ASCII characters as upper-case `%XX` and turning a malformed sequence into U+FFFD per byte.
+fn percent_decode_text(text: &str) -> String {
+    fn hex(b: u8) -> Option<u8> {
+        (b as char).to_digit(16).map(|d| d as u8)
+    }
+    let bytes = text.as_bytes();
+    let byte_at = |i: usize| -> Option<u8> {
+        if i + 2 < bytes.len() && bytes[i] == b'%' {
+            Some(hex(bytes[i + 1])? * 16 + hex(bytes[i + 2])?)
+        } else {
+            None
+        }
+    };
+    if !text.contains('%') {
+        return text.to_owned();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    let mut plain = 0;
+    while i < bytes.len() {
+        let Some(b1) = byte_at(i) else {
+            i += 1;
+            continue;
+        };
+        out.push_str(&text[plain..i]);
+        // One `%XX` run, decoded like mdurl's replacer.
+        let mut run = Vec::new();
+        let mut j = i;
+        while let Some(b) = byte_at(j) {
+            run.push(b);
+            j += 3;
+        }
+        let _ = b1;
+        let mut k = 0;
+        while k < run.len() {
+            let b1 = run[k];
+            if b1 < 0x80 {
+                if ";/?:@&=+$,#%".as_bytes().contains(&b1) {
+                    out.push_str(&format!("%{b1:02X}"));
+                } else {
+                    out.push(b1 as char);
+                }
+                k += 1;
+                continue;
+            }
+            let width = if b1 & 0xE0 == 0xC0 {
+                2
+            } else if b1 & 0xF0 == 0xE0 {
+                3
+            } else if b1 & 0xF8 == 0xF0 {
+                4
+            } else {
+                0
+            };
+            if width > 0 && k + width <= run.len() && run[k + 1..k + width].iter().all(|b| b & 0xC0 == 0x80) {
+                match std::str::from_utf8(&run[k..k + width]) {
+                    Ok(ch) => out.push_str(ch),
+                    Err(_) => (0..width).for_each(|_| out.push('\u{FFFD}')),
+                }
+                k += width;
+                continue;
+            }
+            out.push('\u{FFFD}');
+            k += 1;
+        }
+        i = j;
+        plain = j;
+    }
+    out.push_str(&text[plain..]);
+    out
 }
 
 /// markdown-it (JS and Python) `normalizeLink` punycodes the host of an `http(s)://` or
