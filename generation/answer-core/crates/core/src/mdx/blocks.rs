@@ -19,7 +19,7 @@ use crate::markdown::{
 };
 use crate::markdown_parser::{mdx_parser, softbreaks_to_hardbreaks};
 use crate::mdx::icons::is_valid_icon;
-use crate::mdx::scan::{AstNode, AttrRaw, Element, py_split_whitespace};
+use crate::mdx::scan::{is_py_space, AstNode, AttrRaw, Element, py_split_whitespace};
 use crate::mdx::state::{
     AEGIS, BUTTON, CARD, CAROUSEL_ITEMS, CHECKBOX, CHIP, CHOICE_GROUP, DATA_KEY, DATA_PREFIX,
     Degrade, FLOW, FORM, GRID, ICON, IMAGE_DATA_KEY, INPUT, JournalEntry, MAX_CAROUSEL_LABEL,
@@ -763,7 +763,7 @@ impl<'a> MdxBuilder<'a> {
         for entry in &node.children {
             match entry {
                 AstNode::Text(t) => {
-                    if !self.text[t.start..t.end].trim().is_empty() {
+                    if !self.text[t.start..t.end].trim_matches(is_py_space).is_empty() {
                         return Err(Degrade::detail("misplaced_tag", "text"));
                     }
                 }
@@ -794,7 +794,7 @@ impl<'a> MdxBuilder<'a> {
 
         let label = match values.get("label").and_then(Value::as_str) {
             Some(raw) => {
-                let trimmed = raw.trim();
+                let trimmed = raw.trim_matches(is_py_space);
                 if trimmed.is_empty() || trimmed.chars().count() > MAX_POPOVER_LABEL {
                     return Err(Degrade::attr("invalid_attribute", "label"));
                 }
@@ -804,7 +804,7 @@ impl<'a> MdxBuilder<'a> {
         };
         let close_label = match values.get("closeLabel").and_then(Value::as_str) {
             Some(raw) => {
-                let trimmed = raw.trim();
+                let trimmed = raw.trim_matches(is_py_space);
                 if trimmed.is_empty() || trimmed.chars().count() > MAX_POPOVER_CLOSE_LABEL {
                     return Err(Degrade::attr("invalid_attribute", "closeLabel"));
                 }
@@ -834,7 +834,7 @@ impl<'a> MdxBuilder<'a> {
             let non_ws: Vec<&AstNode> = trigger_node
                 .children
                 .iter()
-                .filter(|child| !matches!(child, AstNode::Text(t) if self.text[t.start..t.end].trim().is_empty()))
+                .filter(|child| !matches!(child, AstNode::Text(t) if self.text[t.start..t.end].trim_matches(is_py_space).is_empty()))
                 .collect();
 
             let mut trigger_variant = None;
@@ -1022,7 +1022,7 @@ impl<'a> MdxBuilder<'a> {
                 .get("label")
                 .and_then(Value::as_str)
                 .unwrap_or("")
-                .trim()
+                .trim_matches(is_py_space)
                 .to_string();
             if seg_label.is_empty() {
                 return Err(Degrade::attr("invalid_attribute", "label"));
@@ -1292,7 +1292,7 @@ impl<'a> MdxBuilder<'a> {
         for entry in &node.children {
             match entry {
                 AstNode::Text(t) => {
-                    if !self.text[t.start..t.end].trim().is_empty() {
+                    if !self.text[t.start..t.end].trim_matches(is_py_space).is_empty() {
                         return Err(Degrade::detail("misplaced_tag", "text"));
                     }
                 }
@@ -1391,7 +1391,7 @@ impl<'a> MdxBuilder<'a> {
                 None
             };
             if let Some(ref lbl) = label
-                && (kind.is_some() || lbl.trim().is_empty())
+                && (kind.is_some() || lbl.trim_matches(is_py_space).is_empty())
             {
                 return Err(Degrade::attr("invalid_attribute", "label"));
             }
@@ -1481,7 +1481,7 @@ impl<'a> MdxBuilder<'a> {
             if let Some(lbl) = label {
                 section_rows.push(lines.len());
                 let mut cell = Map::new();
-                cell.insert("content".to_string(), json!([{"text": lbl.trim()}]));
+                cell.insert("content".to_string(), json!([{"text": lbl.trim_matches(is_py_space)}]));
                 if columns > 1 {
                     cell.insert("colSpan".to_string(), json!(columns));
                 }
@@ -1646,7 +1646,7 @@ impl<'a> MdxBuilder<'a> {
             }
             let alt = values.get("alt").and_then(Value::as_str).unwrap_or("");
             let caption = values.get("caption").and_then(Value::as_str).unwrap_or("");
-            if alt.trim().is_empty() && caption.trim().is_empty() {
+            if alt.trim_matches(is_py_space).is_empty() && caption.trim_matches(is_py_space).is_empty() {
                 return Err(Degrade::attr("invalid_attribute", "alt"));
             }
             tap = Some(self.host_event(values)?);
@@ -1690,7 +1690,7 @@ impl<'a> MdxBuilder<'a> {
         for entry in &node.children {
             match entry {
                 AstNode::Text(t) => {
-                    if !self.text[t.start..t.end].trim().is_empty() {
+                    if !self.text[t.start..t.end].trim_matches(is_py_space).is_empty() {
                         return Err(Degrade::detail("misplaced_tag", "text"));
                     }
                 }
@@ -1773,7 +1773,7 @@ impl<'a> MdxBuilder<'a> {
         comp.insert("id".to_string(), json!(block_id));
         comp.insert("component".to_string(), json!(PAGER));
         comp.insert("children".to_string(), Value::Array(Vec::new()));
-        if !label.trim().is_empty() {
+        if !label.trim_matches(is_py_space).is_empty() {
             let collapsed = py_split_whitespace(label).collect::<Vec<_>>().join(" ");
             comp.insert("label".to_string(), json!(collapsed));
         }
@@ -1866,7 +1866,7 @@ impl<'a> MdxBuilder<'a> {
         };
 
         let body_text = self.writing_text(&children);
-        if body_text.trim().is_empty() {
+        if body_text.trim_matches(is_py_space).is_empty() {
             self.drop_block(parent, &block_id);
             return Vec::new();
         }
@@ -2032,7 +2032,7 @@ impl<'a> MdxBuilder<'a> {
                 }
             }
         }
-        parts.join("\n\n").trim_end().to_string()
+        parts.join("\n\n").trim_end_matches(is_py_space).to_string()
     }
 
     pub fn follow_up(&mut self, node: &Element, parent: Option<&str>) -> Vec<String> {
@@ -2048,7 +2048,7 @@ impl<'a> MdxBuilder<'a> {
                 .get("query")
                 .and_then(Value::as_str)
                 .unwrap_or("")
-                .trim()
+                .trim_matches(is_py_space)
                 .to_string();
             if query.is_empty()
                 || node

@@ -21,7 +21,7 @@ use crate::markdown::{
     Compiled, MATH, MAX_SPAN_LENGTH, RICH_TEXT, SENTINEL_CLOSE, SENTINEL_OPEN, TABLE,
 };
 use crate::mdx::interactive::{MAX_SCRIPT_BLOCKS, unfenced};
-use crate::mdx::scan::{
+use crate::mdx::scan::{is_py_space, 
     AstNode, AttrRaw, Element, RAW_TAGS, Scan, ScanItem, Tag, TagKind, TextSpan, build_tree,
     name_re, scan, splice,
 };
@@ -442,7 +442,7 @@ fn compile_text(
     let mut follow_ups: HashSet<usize> = HashSet::new();
     for node in tree.nodes.iter().rev() {
         match node {
-            AstNode::Text(t) if text[t.start..t.end].trim().is_empty() => continue,
+            AstNode::Text(t) if text[t.start..t.end].trim_matches(is_py_space).is_empty() => continue,
             AstNode::Element(el) if el.name() == "follow-up" => {
                 if el.tag.line_start {
                     follow_ups.insert(el.tag.start);
@@ -521,9 +521,9 @@ fn collect_programs(text: &str, scanned: &Scan) -> Vec<String> {
             let prog = unfenced(&text[open.end..close.start]);
             let fallback_ok = matches!(
                 open.attrs.get("fallback"),
-                Some(AttrRaw::Str(s)) if !s.trim().is_empty()
+                Some(AttrRaw::Str(s)) if !s.trim_matches(is_py_space).is_empty()
             );
-            if !tag_attributes_ok(open) || !fallback_ok || prog.trim().is_empty() {
+            if !tag_attributes_ok(open) || !fallback_ok || prog.trim_matches(is_py_space).is_empty() {
                 continue;
             }
             prog

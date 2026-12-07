@@ -17,7 +17,7 @@ use crate::host_values::{
     MAX_HTTPS_URL_LENGTH, display_text, link_reference, nfc_key, stable_id,
 };
 use crate::markdown::{STACK, link_target};
-use crate::mdx::scan::{AttrRaw, Element, py_split_whitespace};
+use crate::mdx::scan::{is_py_space, AttrRaw, Element, py_split_whitespace};
 use crate::mdx::state::{
     AEGIS, AREA_CHART, BAR_CHART, BUTTON, CHECKBOX, CHOICE_GROUP, DATA_PREFIX, DOWNLOAD, Degrade,
     FORM, FormScope, IMAGE_DATA_KEY, INPUT, JournalEntry, LINE_CHART, LIST_ROW, MAP,
@@ -665,7 +665,7 @@ impl<'a> MdxBuilder<'a> {
                 let Some(label) = label_val.as_str() else {
                     return Err(Degrade::attr("invalid_attribute", "marks"));
                 };
-                if label.trim().is_empty() || label.chars().count() > MAX_MARK_LABEL {
+                if label.trim_matches(is_py_space).is_empty() || label.chars().count() > MAX_MARK_LABEL {
                     return Err(Degrade::attr("invalid_attribute", "marks"));
                 }
                 entry.insert("label".to_string(), Value::String(label.to_string()));
@@ -940,7 +940,7 @@ impl<'a> MdxBuilder<'a> {
             return Err(Degrade::attr("invalid_attribute", "fallback"));
         }
         let program = unfenced(self.raw_source(node));
-        if program.trim().is_empty() {
+        if program.trim_matches(is_py_space).is_empty() {
             return Err(Degrade::detail("script_invalid", "empty"));
         }
         let title = if let Some(val) = values.get("title") {
@@ -971,7 +971,7 @@ impl<'a> MdxBuilder<'a> {
         node: &Element,
         parent: Option<&str>,
     ) -> Result<Vec<String>, Degrade> {
-        if self.raw_source(node).trim().is_empty() {
+        if self.raw_source(node).trim_matches(is_py_space).is_empty() {
             return Err(Degrade::detail("script_invalid", "empty"));
         }
         let end = node
@@ -1135,7 +1135,7 @@ impl<'a> MdxBuilder<'a> {
         let series: Vec<String> = if let Some(raw_series) =
             values.get("series").and_then(Value::as_str)
         {
-            let parts: Vec<String> = raw_series.split(',').map(|s| s.trim().to_string()).collect();
+            let parts: Vec<String> = raw_series.split(',').map(|s| s.trim_matches(is_py_space).to_string()).collect();
             let unique: HashSet<&str> = parts.iter().map(String::as_str).collect();
             if parts.iter().any(|p| !field_name_re().is_match(p)) || unique.len() != parts.len() {
                 return Err(Degrade::attr("invalid_attribute", "series"));
@@ -1221,7 +1221,7 @@ impl<'a> MdxBuilder<'a> {
         comp.insert("seriesFields".to_string(), json!(series));
 
         if let Some(raw_labels) = values.get("seriesLabels").and_then(Value::as_str) {
-            let labels: Vec<String> = raw_labels.split(',').map(|s| s.trim().to_string()).collect();
+            let labels: Vec<String> = raw_labels.split(',').map(|s| s.trim_matches(is_py_space).to_string()).collect();
             if labels.len() != series.len() || labels.iter().any(String::is_empty) {
                 return Err(Degrade::attr("invalid_attribute", "seriesLabels"));
             }
@@ -1322,7 +1322,7 @@ impl<'a> MdxBuilder<'a> {
         let columns: Option<Vec<String>> = if let Some(raw_cols) =
             values.get("columns").and_then(Value::as_str)
         {
-            let cols: Vec<String> = raw_cols.split(',').map(|s| s.trim().to_string()).collect();
+            let cols: Vec<String> = raw_cols.split(',').map(|s| s.trim_matches(is_py_space).to_string()).collect();
             let unique: HashSet<&str> = cols.iter().map(String::as_str).collect();
             if !(1..=MAX_DOWNLOAD_COLUMNS).contains(&cols.len())
                 || unique.len() != cols.len()

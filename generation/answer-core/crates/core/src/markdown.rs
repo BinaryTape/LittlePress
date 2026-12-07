@@ -480,8 +480,8 @@ impl<'a> MarkdownBuilder<'a> {
                     ids.push(block_id);
                 }
             } else if let Some(fence) = node.cast::<CodeFence>() {
-                if !fence.content.trim().is_empty() {
-                    let raw_lang = fence.info.trim().split(' ').next().unwrap_or("");
+                if !fence.content.trim_matches(is_py_space).is_empty() {
+                    let raw_lang = fence.info.trim_matches(is_py_space).split(' ').next().unwrap_or("");
                     let lang = if is_valid_language(raw_lang) {
                         Some(raw_lang)
                     } else {
@@ -491,7 +491,7 @@ impl<'a> MarkdownBuilder<'a> {
                     ids.extend(self.emit_code(parent, &code, lang));
                 }
             } else if let Some(cb) = node.cast::<CodeBlock>() {
-                if !cb.content.trim().is_empty() {
+                if !cb.content.trim_matches(is_py_space).is_empty() {
                     let code = restore_sentinels(&cb.content, self.tags);
                     ids.extend(self.emit_code(parent, &code, None));
                 }
@@ -501,7 +501,7 @@ impl<'a> MarkdownBuilder<'a> {
                     continue;
                 }
                 let restored = restore_sentinels(&mb.content, self.tags);
-                let tex = restored.trim();
+                let tex = restored.trim_matches(is_py_space);
                 if !tex.is_empty() && tex.chars().count() <= MAX_MATH_LENGTH {
                     let block_id = self.next_id(parent, "m");
                     ids.push(self.add(
@@ -1143,7 +1143,7 @@ impl<'a> SpanEmitter<'a> {
         } else if let Some(mi) = node.cast::<MathInline>() {
             let tex = restore_sentinels(&mi.content, self.tags);
             let delim = if mi.double { "$$" } else { "$" };
-            if self.math && !tex.trim().is_empty() {
+            if self.math && !tex.trim_matches(is_py_space).is_empty() {
                 let mut span_obj = Map::new();
                 span_obj.insert("text".to_string(), json!(format!("{delim}{tex}{delim}")));
                 for (k, v) in self.build_attrs(None) {
