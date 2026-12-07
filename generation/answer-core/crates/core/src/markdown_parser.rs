@@ -562,7 +562,13 @@ fn clamp_openers_bottom(node: &mut Node, index: usize) {
     clamp::<'~'>(node, index);
 }
 
+/// CommonMark's "multiple of 3" rule. markdown-it-py's strikethrough pushes each `~~` as a
+/// delimiter of length 0, so the rule never holds for `~`: in `x ~~~~** a~~b c~~d` the `~~`
+/// after `a` closes half of the `~~~~` run though their lengths add up to 6.
 fn is_odd_match(opener: &CjkEmphMarker, closer: &CjkEmphMarker) -> bool {
+    if opener.marker == '~' {
+        return false;
+    }
     if (opener.close || closer.open)
         && (opener.length + closer.length).is_multiple_of(3)
         && (!opener.length.is_multiple_of(3) || !closer.length.is_multiple_of(3))

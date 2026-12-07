@@ -3595,5 +3595,118 @@
         }
       }
     }
+  },
+  {
+    "id": "strikethrough-no-multiple-of-three",
+    "source": "x ~~~~** a~~b c~~d",
+    "reason": "markdown-it-py gives each ~~ delimiter length 0, so the multiple-of-3 rule never applies",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x ~~~~ a"
+              },
+              {
+                "text": "b c",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "d"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x "
+              },
+              {
+                "text": "** ab c",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "d"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x ~~~~ a"
+              },
+              {
+                "text": "b c",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "d"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x "
+              },
+              {
+                "text": "** ab c",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "d"
+              }
+            ]
+          }
+        }
+      }
+    }
   }
 ]
