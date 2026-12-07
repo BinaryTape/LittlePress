@@ -18,7 +18,7 @@ use crate::markdown::{
     SENTINEL_OPEN, inline_spans, link_target,
 };
 use crate::markdown_parser::{mdx_parser, parse_inline_mdx};
-use crate::mdx::scan::{
+use crate::mdx::scan::{is_py_space, 
     AstNode, AttrRaw, Element, RAW_TAGS, ScanItem, Tag, TagKind, WRITING_BLOCK, is_submit_element, py_split_whitespace,
 };
 use crate::registry::{
@@ -555,7 +555,7 @@ impl<'a> MdxBuilder<'a> {
     }
 
     pub fn markdown(&mut self, source: &str, parent: Option<&str>, tail: bool) -> Vec<String> {
-        if source.trim().is_empty() {
+        if source.trim_matches(is_py_space).is_empty() {
             return Vec::new();
         }
         let prepared = if tail {
@@ -606,7 +606,7 @@ impl<'a> MdxBuilder<'a> {
                     let mut inner = self.inline_source(&el.children, strip);
                     if matches!(el.name(), "table-cell" | "option" | "radio")
                         && !inner.is_empty()
-                        && !inner.chars().next_back().unwrap().is_whitespace()
+                        && !is_py_space(inner.chars().next_back().unwrap())
                     {
                         inner.push(' ');
                     }
@@ -623,7 +623,7 @@ impl<'a> MdxBuilder<'a> {
                             parts.push(inner);
                             continue;
                         }
-                        if inner.trim().is_empty() {
+                        if inner.trim_matches(is_py_space).is_empty() {
                             inner = attribute_text(el);
                         }
                         if el.separate() {
@@ -645,7 +645,7 @@ impl<'a> MdxBuilder<'a> {
                     }
                     match self.inline_marks(el) {
                         None => {
-                            if inner.trim().is_empty() {
+                            if inner.trim_matches(is_py_space).is_empty() {
                                 inner = attribute_text(el);
                             }
                             if el.is_block() {
@@ -684,7 +684,7 @@ impl<'a> MdxBuilder<'a> {
             .get("source")
             .and_then(Value::as_str)
             .unwrap_or("");
-        if raw.trim().is_empty() {
+        if raw.trim_matches(is_py_space).is_empty() {
             self.note("invalid_attribute", node.tag.start, node.name(), "source");
             return String::new();
         }
@@ -726,7 +726,7 @@ impl<'a> MdxBuilder<'a> {
                 return inner.to_string();
             }
         };
-        let eid = values.get("id").and_then(Value::as_str).unwrap_or("").trim();
+        let eid = values.get("id").and_then(Value::as_str).unwrap_or("").trim_matches(is_py_space);
         if eid.is_empty() {
             self.note("invalid_attribute", node.tag.start, node.name(), "id");
             return inner.to_string();
@@ -1057,7 +1057,7 @@ impl<'a> MdxBuilder<'a> {
             return self.markdown(&escaped, parent, false);
         }
         let mut source = self.inline_source(&node.children, true);
-        if source.trim().is_empty() {
+        if source.trim_matches(is_py_space).is_empty() {
             source = attribute_text(node);
         }
         self.markdown(&source, parent, false)
@@ -1157,7 +1157,7 @@ pub fn field_name_re() -> &'static Regex {
 pub fn attribute_text(node: &Element) -> String {
     for &name in TEXT_ATTRIBUTES {
         if let Some(AttrRaw::Str(val)) = node.tag.attrs.get(name)
-            && !val.trim().is_empty()
+            && !val.trim_matches(is_py_space).is_empty()
         {
             return plain_escape(val);
         }

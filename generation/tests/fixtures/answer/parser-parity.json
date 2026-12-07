@@ -3708,5 +3708,698 @@
         }
       }
     }
+  },
+  {
+    "id": "partial-lone-cr-counts-as-line",
+    "source": "\ry\n- [",
+    "reason": "markdown-it counts a lone CR as a line break when finding the open block, so the held marker is on the list line",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "y"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b2.i1"
+            ]
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "["
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "y"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b2.i1"
+            ]
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "["
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "y"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b2.i1"
+            ]
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "["
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "y"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b2.i1"
+            ]
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "["
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "partial-lone-cr-before-fence",
+    "source": "a\r```\nx\n```\n<~~",
+    "reason": "with a lone CR in the head, the open block's lines are taken from the raw LF split one line late",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1",
+          "b2",
+          "b3"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPCodeBlock_Default",
+            "code": "x\n"
+          },
+          "b3": {
+            "id": "b3",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "<~~"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1",
+          "b2",
+          "b3"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPCodeBlock_Default",
+            "code": "x\n"
+          },
+          "b3": {
+            "id": "b3",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "<~~"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "math-block-strips-c0-separator",
+    "source": "$$\u001c[$$",
+    "reason": "strip() also removes U+001C..U+001F from a formula",
+    "expected": {
+      "markdown/streaming": {
+        "top": [],
+        "components": {}
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPMath_Default",
+            "tex": "["
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "misplaced-tag-body-of-c0-separator",
+    "source": "\"<table>\u001c</table>>",
+    "reason": "a tag body of only U+001C is blank to strip()",
+    "expected": {
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "\">"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "\">"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "paragraph-strip-before-emphasis",
+    "source": " *o**",
+    "reason": "strip() runs before inline parsing, so the opener is not preceded by U+2028, which is neither whitespace nor punctuation to the emphasis rule",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "o"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "o",
+                "marks": [
+                  "italic"
+                ]
+              },
+              {
+                "text": "*"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "o"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "o",
+                "marks": [
+                  "italic"
+                ]
+              },
+              {
+                "text": "*"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "heading-strips-ideographic-space",
+    "source": "# #　",
+    "reason": "a heading's content is strip()ped, which removes U+3000",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "title",
+            "content": [
+              {
+                "text": "#"
+              }
+            ],
+            "headingLevel": 1,
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "title",
+            "content": [
+              {
+                "text": "#"
+              }
+            ],
+            "headingLevel": 1
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "title",
+            "content": [
+              {
+                "text": "#"
+              }
+            ],
+            "headingLevel": 1,
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "title",
+            "content": [
+              {
+                "text": "#"
+              }
+            ],
+            "headingLevel": 1
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "paragraph-strip-across-lone-cr",
+    "source": "~~~\n~~~\n  \rx",
+    "reason": "strip() removes U+2028, the space and the lone CR break before x",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "table-cell-strips-c0-separator",
+    "source": "|a|b|\n|-|-|\n| *x* |　y|",
+    "reason": "table cells are strip()ped before inline parsing",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a · b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPTable_Default",
+            "columns": [
+              {
+                "align": "start"
+              },
+              {
+                "align": "start"
+              }
+            ],
+            "rows": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "x",
+                      "marks": [
+                        "italic"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "y"
+                    }
+                  ]
+                }
+              ]
+            ],
+            "header": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "a"
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "b"
+                    }
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a · b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPTable_Default",
+            "columns": [
+              {
+                "align": "start"
+              },
+              {
+                "align": "start"
+              }
+            ],
+            "rows": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "x",
+                      "marks": [
+                        "italic"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "y"
+                    }
+                  ]
+                }
+              ]
+            ],
+            "header": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "a"
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "b"
+                    }
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    }
   }
 ]
