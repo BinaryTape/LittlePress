@@ -1711,7 +1711,8 @@ pub fn unfenced(program: &str) -> String {
         .get_or_init(|| Regex::new(r"^[ \t]*(`{3,})[ \t]*(?:jsx|tsx)?[ \t]*$").unwrap());
     let close_re = FENCE_CLOSE.get_or_init(|| Regex::new(r"^[ \t]*(`{3,})[ \t]*$").unwrap());
 
-    let lines: Vec<&str> = program.trim().lines().collect();
+    let lines: Vec<&str> =
+        crate::markdown::splitlines(program.trim_matches(crate::mdx::scan::is_py_space));
     if lines.len() < 2 {
         return program.to_string();
     }
