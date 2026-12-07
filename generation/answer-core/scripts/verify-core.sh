@@ -13,6 +13,12 @@ if command -v rustup >/dev/null 2>&1; then
   export PATH="$TOOLCHAIN_BIN:$PATH"
 fi
 
+# Xcode 26's `strip` can leave a Mach-O's LINKEDIT string pool misaligned, which dyld rejects;
+# macOS linkers leave DWARF out anyway, so skip the strip step there.
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  export CARGO_PROFILE_RELEASE_STRIP=none
+fi
+
 cd "$CORE_ROOT"
 
 echo "[1/6] Running pure Rust unit & cross-platform conformance tests..."

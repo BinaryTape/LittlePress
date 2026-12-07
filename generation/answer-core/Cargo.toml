@@ -30,11 +30,13 @@ unicode-normalization = "0.1"
 opt-level = 3
 lto = "thin"
 codegen-units = 1
-# No strip step: release builds carry no debuginfo to begin with, and on macOS 26 with
-# Xcode 26's `strip`, rewriting the Mach-O can leave its LINKEDIT string pool misaligned,
-# which dyld then refuses to load ("mis-aligned LINKEDIT string pool") depending on the
-# binary's layout. The WebAssembly profile strips on its own below; wasm has no such check.
-strip = "none"
+# Strip debuginfo: the precompiled standard library carries DWARF, and Linux linkers copy it
+# into the extension. On macOS 26 with Xcode 26's `strip`, that step can leave the Mach-O's
+# LINKEDIT string pool misaligned, so dyld refuses to load the extension ("mis-aligned
+# LINKEDIT string pool"). The macOS build paths (`scripts/bootstrap.sh`,
+# `answer-core/scripts/verify-core.sh`) set `CARGO_PROFILE_RELEASE_STRIP=none` instead; the
+# linker leaves DWARF out of a Mach-O, so that costs about 57 KB.
+strip = "debuginfo"
 
 # The WebAssembly module only. A panic on wasm32-unknown-unknown traps whichever strategy is
 # set, and the panic hook still records the message first, so `abort` costs nothing there and
