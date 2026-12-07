@@ -24,6 +24,7 @@ use markdown_it::plugins::cmark::inline::image::Image;
 use markdown_it::parser::linkfmt::{LinkFormatter, MDLinkFormatter};
 use markdown_it::plugins::cmark;
 use markdown_it::plugins::cmark::block::fence::FenceScanner;
+use markdown_it::plugins::cmark::block::blockquote::Blockquote;
 use markdown_it::plugins::cmark::block::fence::CodeFence;
 use markdown_it::plugins::cmark::block::list::ListItem;
 use markdown_it::plugins::cmark::block::paragraph::Paragraph;
@@ -878,17 +879,19 @@ impl BlockRule for DollarMathBlockScanner {
 /// a synthetic trailing `\n` on its content.
 struct TrimUnclosedFenceNewline;
 
-fn is_closing_fence_line(line: &str, marker: char, marker_len: usize) -> bool {
+/// Whether `line`, the source's last line, closes a fence nested in `quotes` blockquotes.
+///
+/// Exactly `quotes` `>` markers are container syntax; any further `>` is fence content, so
+/// `|\n~~~\n>~~~~` stays unclosed with the content `>~~~~`, as in markdown-it-py.
+fn is_closing_fence_line(line: &str, quotes: usize, marker: char, marker_len: usize) -> bool {
     let mut s = line;
-    loop {
-        let trimmed = s.trim_start_matches([' ', '\t']);
-        if let Some(rest) = trimmed.strip_prefix('>') {
-            s = rest;
-        } else {
-            s = trimmed;
-            break;
+    for _ in 0..quotes {
+        match s.trim_start_matches([' ', '\t']).strip_prefix('>') {
+            Some(rest) => s = rest,
+            None => return false,
         }
     }
+    let s = s.trim_start_matches([' ', '\t']);
     let count = s.chars().take_while(|&c| c == marker).count();
     if count < marker_len {
         return false;
@@ -909,16 +912,21 @@ impl CoreRule for TrimUnclosedFenceNewline {
         }
         let last_line = src.rsplit('\n').next().unwrap_or("");
         let src_len = src.len();
-        root.walk_mut(|node, _| {
+        fn walk(node: &mut Node, quotes: usize, last_line: &str, src_len: usize) {
             if let Some(map) = node.srcmap
                 && map.get_byte_offsets().1 >= src_len
                 && let Some(fence) = node.cast_mut::<CodeFence>()
                 && fence.content.ends_with('\n')
-                && !is_closing_fence_line(last_line, fence.marker, fence.marker_len)
+                && !is_closing_fence_line(last_line, quotes, fence.marker, fence.marker_len)
             {
                 fence.content.pop();
             }
-        });
+            let quotes = quotes + usize::from(node.is::<Blockquote>());
+            for child in &mut node.children {
+                walk(child, quotes, last_line, src_len);
+            }
+        }
+        walk(root, 0, last_line, src_len);
     }
 }
 
