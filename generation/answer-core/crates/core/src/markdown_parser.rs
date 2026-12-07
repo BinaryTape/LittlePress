@@ -19,7 +19,8 @@ use markdown_it::parser::block::{BlockRule, BlockState};
 use markdown_it::parser::core::{CoreRule, Root};
 use markdown_it::parser::extset::{MarkdownItExt, NodeExt};
 use markdown_it::parser::inline::builtin::InlineParserRule;
-use markdown_it::parser::inline::{InlineRoot, InlineRule, InlineState, Text};
+use markdown_it::parser::inline::{InlineRoot, InlineRule, InlineState, Text, TextSpecial};
+use markdown_it::plugins::cmark::inline::image::Image;
 use markdown_it::parser::linkfmt::{LinkFormatter, MDLinkFormatter};
 use markdown_it::plugins::cmark;
 use markdown_it::plugins::cmark::block::fence::FenceScanner;
@@ -554,7 +555,25 @@ fn is_odd_match(opener: &CjkEmphMarker, closer: &CjkEmphMarker) -> bool {
 struct CjkFragmentsJoin;
 impl CoreRule for CjkFragmentsJoin {
     fn run(node: &mut Node, _: &MarkdownIt) {
+        text_special_to_text(node);
         node.walk_mut(|node, _| fragments_join(node));
+    }
+}
+
+/// markdown-it's `text_join`: entities and backslash escapes (`text_special`) become plain
+/// text, so they join the text around them. Like markdown-it, leave an image's description
+/// alone: its tokens nest under the image token, out of `text_join`'s reach.
+fn text_special_to_text(node: &mut Node) {
+    if node.is::<Image>() {
+        return;
+    }
+    for child in node.children.iter_mut() {
+        if let Some(special) = child.cast::<TextSpecial>() {
+            let content = special.content.clone();
+            child.replace(Text { content });
+        } else {
+            text_special_to_text(child);
+        }
     }
 }
 
@@ -1008,6 +1027,12 @@ pub fn parse_inline_mdx(source: &str) -> Node {
         p.add_rule::<WrapRootAsInline>().before::<InlineParserRule>();
         p
     });
+    // markdown-it's `normalize` core rule, which `parseInline` runs too: every `\r\n` and
+    // lone `\r` becomes `\n`, and NUL becomes U+FFFD.
+    if source.contains(['\r', '\0']) {
+        let normalized = source.replace("\r\n", "\n").replace('\r', "\n").replace('\0', "\u{FFFD}");
+        return md.parse(&normalized);
+    }
     md.parse(source)
 }
 
