@@ -9,7 +9,8 @@ use littlepress_answer_core::{
         LpMdxOptions,
         scan::{MAX_NESTING_DEPTH, ScanItem, scan},
     },
-    streaming::compile_partial,
+    lpmdx_blocks::MAX_BLOCK_NESTING,
+    streaming::{compile_partial, compile_partial_markdown},
     svg::{svg_fallback, svg_program},
 };
 
@@ -206,4 +207,66 @@ fn indented_list_markers_are_lazy_continuations_in_lpmdx() {
     // A tag indented four spaces inside a list item still belongs to the item.
     let compiled = compile_partial("- item\n\n    <card>\n\n    inner\n\n    </card>", "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks);
     assert!(compiled.diagnostics.is_empty(), "{:?}", compiled.diagnostics);
+}
+
+/// Compile `text` in both formats as a finished answer, on the WASM-sized stack.
+fn compile_both_on_small_stack(text: String) -> [littlepress_answer_core::markdown::Compiled; 2] {
+    on_small_stack(move || {
+        [
+            compile_partial_markdown(&text, true, &NoopCallbacks),
+            compile_partial(&text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks),
+        ]
+    })
+}
+
+fn max_component_depth(compiled: &littlepress_answer_core::markdown::Compiled) -> usize {
+    compiled.components.keys().map(|id| id.matches('.').count()).max().unwrap_or(0)
+}
+
+#[test]
+fn deeply_nested_blockquotes_stop_at_the_block_nesting_limit() {
+    // 16 KB answers; each used to overflow even an 8 MB stack.
+    for text in [format!("{}x", "> ".repeat(16_000)), format!("{} x", ">".repeat(16_000))] {
+        for compiled in compile_both_on_small_stack(text) {
+            // Like markdown-it-py's `maxNesting`: the quotes past the limit and their content
+            // are dropped, and a quote with no content renders nothing.
+            assert!(compiled.components.is_empty(), "{:?}", compiled.components.keys());
+        }
+    }
+    // Below the limit the content survives.
+    let shallow = format!("{}x", "> ".repeat(MAX_BLOCK_NESTING as usize - 1));
+    for compiled in compile_both_on_small_stack(shallow) {
+        assert!(compiled.components.values().any(|c| c.to_string().contains("\"x\"")));
+    }
+}
+
+#[test]
+fn deeply_nested_lists_stop_at_the_block_nesting_limit() {
+    for marker in ["- ", "1. ", "* "] {
+        for text in [
+            format!("{}x", marker.repeat(16_000)),
+            // One item per line, each indented under the previous one.
+            (0..500).map(|i| format!("{}{marker}x\n", " ".repeat(i * marker.len()))).collect(),
+        ] {
+            for compiled in compile_both_on_small_stack(text) {
+                // Each list level takes two nesting levels (list + item), as in markdown-it-py.
+                let lists = compiled
+                    .components
+                    .values()
+                    .filter(|c| c["component"] == "LPList_Default")
+                    .count();
+                assert_eq!(lists, MAX_BLOCK_NESTING as usize / 2, "{marker:?}");
+                assert!(max_component_depth(&compiled) <= MAX_BLOCK_NESTING as usize + 1);
+            }
+        }
+    }
+}
+
+#[test]
+fn deep_block_nesting_cost_stays_linear() {
+    // `"> " * 8000` took 1.8 s before the limit; 64000 levels would take minutes if quadratic.
+    let started = std::time::Instant::now();
+    compile_both_on_small_stack(format!("{}x", "> ".repeat(64_000)));
+    compile_both_on_small_stack(format!("{}x", "- ".repeat(64_000)));
+    assert!(started.elapsed() < std::time::Duration::from_secs(15), "{:?}", started.elapsed());
 }
