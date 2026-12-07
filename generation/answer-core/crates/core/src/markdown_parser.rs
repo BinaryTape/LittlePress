@@ -493,6 +493,7 @@ fn scan_and_match_delimiters<const MARKER: char>(
 
                 let mut new_token = marker_fn();
                 new_token.children = state.node.children.split_off(idx + 1);
+                clamp_openers_bottom(&mut state.node, idx);
 
                 let mut end_map_pos = 0;
                 if let Some(map) = closer_token.srcmap {
@@ -539,6 +540,26 @@ fn scan_and_match_delimiters<const MARKER: char>(
     } else {
         state.node.children.pop().unwrap()
     }
+}
+
+/// Keeps every `OpenersBottom` below the children a match just folded into one node.
+///
+/// A bottom is an index into `state.node.children`, but markdown-it's `balance_pairs` indexes
+/// a delimiter list that never shrinks. Folding the children after `index` into an emphasis node
+/// renumbers everything later, so a bottom left above `index` would skip openers pushed after
+/// the fold: in `**a_ b_ c_** _x_` the failed `_` closers inside the strong left the `_` bottom
+/// past the fresh `_` opener, and `_x_` stayed literal.
+fn clamp_openers_bottom(node: &mut Node, index: usize) {
+    fn clamp<const MARKER: char>(node: &mut Node, index: usize) {
+        if let Some(bottom) = node.ext.get_mut::<OpenersBottom<MARKER>>() {
+            for value in &mut bottom.0 {
+                *value = (*value).min(index);
+            }
+        }
+    }
+    clamp::<'*'>(node, index);
+    clamp::<'_'>(node, index);
+    clamp::<'~'>(node, index);
 }
 
 fn is_odd_match(opener: &CjkEmphMarker, closer: &CjkEmphMarker) -> bool {
