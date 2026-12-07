@@ -2925,5 +2925,788 @@
         }
       }
     }
+  },
+  {
+    "id": "table-does-not-end-blockquote",
+    "source": ">[\n||\n-:",
+    "reason": "the table rule's alt is paragraph and reference, so a blockquote keeps the lines as lazy text",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "[ || -:"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "[ || -:"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "[ || -:"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "[ || -:"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "table-lazy-line-in-list-item",
+    "source": "- a\n||\n-:",
+    "reason": "a lazy list-item line cannot start a table",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.i1"
+            ]
+          },
+          "b1.i1": {
+            "id": "b1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.i1.p1"
+            ]
+          },
+          "b1.i1.p1": {
+            "id": "b1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a || -:"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.i1"
+            ]
+          },
+          "b1.i1": {
+            "id": "b1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.i1.p1"
+            ]
+          },
+          "b1.i1.p1": {
+            "id": "b1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a || -:"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.i1"
+            ]
+          },
+          "b1.i1": {
+            "id": "b1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.i1.p1"
+            ]
+          },
+          "b1.i1.p1": {
+            "id": "b1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a || -:"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.i1"
+            ]
+          },
+          "b1.i1": {
+            "id": "b1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.i1.p1"
+            ]
+          },
+          "b1.i1.p1": {
+            "id": "b1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a || -:"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "table-ends-reference-definition",
+    "source": "[a]: <b>\n|x|\n-|-",
+    "reason": "a reference definition tests the table rule as a terminator",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "|x| -|-"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "|x| -|-"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "-|-"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "-|-"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "emphasis-after-fold-strong",
+    "source": "**a_ b_ c_ d_ e_** _x_",
+    "reason": "failed _ closers inside a strong pair must not hide a later _ opener",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_ c_ d_ e_",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " x_"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_ c_ d_ e_",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_ c_ d_ e_",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " x_"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_ c_ d_ e_",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "emphasis-after-fold-em",
+    "source": "*a_ b_* _x_",
+    "reason": "folding an em pair renumbers the children after it",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_",
+                "marks": [
+                  "italic"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_",
+                "marks": [
+                  "italic"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_",
+                "marks": [
+                  "italic"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_",
+                "marks": [
+                  "italic"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "emphasis-after-fold-strikethrough",
+    "source": "~~a* b* c*~~ *x*",
+    "reason": "a strikethrough fold also renumbers the * openers",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a* b* c*",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": " x*"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a* b* c*",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a* b* c*",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": " x*"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a* b* c*",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "strikethrough-no-multiple-of-three",
+    "source": "x ~~~~** a~~b c~~d",
+    "reason": "markdown-it-py gives each ~~ delimiter length 0, so the multiple-of-3 rule never applies",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x ~~~~ a"
+              },
+              {
+                "text": "b c",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "d"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x "
+              },
+              {
+                "text": "** ab c",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "d"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x ~~~~ a"
+              },
+              {
+                "text": "b c",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "d"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x "
+              },
+              {
+                "text": "** ab c",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "d"
+              }
+            ]
+          }
+        }
+      }
+    }
   }
 ]
