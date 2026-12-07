@@ -25,6 +25,11 @@ langchain = [
   "langchain-core>=1.6.6,<2",
   "langgraph>=1.2.12,<2",
 ]
+# `littlepress_integrations.adk`: the LP-MDX prompt callback and the answer stream for Google
+# ADK agents whose Host runs `Runner.run_async`. The core package never imports it.
+adk = [
+  "google-adk>=2.15.1,<3",
+]
 
 [project.urls]
 Homepage = "https://littlepress.ai"
@@ -36,7 +41,7 @@ dev = [
   "mypy==1.11.0",
   "pytest==8.3.0",
   "ruff==0.6.0",
-  "starlette==0.40.0",
+  "starlette==1.10.0",
 ]
 
 [tool.uv.sources]
@@ -54,6 +59,13 @@ strict = true
 # (langgraph/types.py). Its names are read as Any instead; langchain-core is still checked.
 [[tool.mypy.overrides]]
 module = ["langgraph", "langgraph.*"]
+follow_imports = "skip"
+follow_imports_for_stubs = true
+
+# mypy 1.11 also crashes with an INTERNAL ERROR while reading google-genai's own source
+# (google/genai/_gaos/types/...), which google-adk imports. Its names are read as Any.
+[[tool.mypy.overrides]]
+module = ["google.genai", "google.genai.*"]
 follow_imports = "skip"
 follow_imports_for_stubs = true
 
