@@ -840,3 +840,16 @@ fn an_svg_with_forbidden_elements_is_drawn_without_them() {
     assert!(program.contains("[\"rect\""), "{program}");
     assert!(program.contains("\"aria-label\":\"Sales chart\""), "{program}");
 }
+
+#[test]
+fn inline_math_before_a_comparison_is_typeset() {
+    // #44 acceptance, cause 4, accepted as new behaviour, so the pure-Python reference cannot
+    // record it: old Python left `$2$>1` and `$>$\` as text, while old TypeScript and the core
+    // typeset the formula (the guide's only rule is no space just inside the dollars).
+    for (text, tex) in [("$2$>1", "2"), ("$>$\\", ">")] {
+        let compiled = compile_lpmdx(text, &LpMdxOptions::default(), &|s| s.to_string(), &StubRuntimeCallbacks);
+        let [id] = compiled.top.as_slice() else { panic!("{:?}", compiled.top) };
+        let first = &compiled.components[id]["content"][0];
+        assert_eq!(first["math"]["tex"], tex, "{text}: {first}");
+    }
+}
