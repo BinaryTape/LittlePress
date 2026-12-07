@@ -5634,5 +5634,159 @@
         }
       }
     }
+  },
+  {
+    "id": "partial-unclosed-fence-last-line-starts-with-quote",
+    "source": "|\n~~~\n>~~~~",
+    "reason": "outside a blockquote a last line `>~~~~` is fence content, so the unclosed fence gets no trailing newline",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "|"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPCodeBlock_Default",
+            "code": ">~~~~",
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "|"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPCodeBlock_Default",
+            "code": ">~~~~"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "partial-unclosed-fence-after-lone-cr",
+    "source": "| a | \r ~~~~ |\n\n> ~~~~ ",
+    "reason": "a fence opened after a lone CR stays open at a last line `> ~~~~ `",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "| a |"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPCodeBlock_Default",
+            "code": "\n> ~~~~ ",
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "| a |"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPCodeBlock_Default",
+            "code": "\n> ~~~~ "
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "partial-unclosed-quote-fence-nested-marker",
+    "source": "> ~~~\n> >~~~~",
+    "reason": "inside one blockquote only one `>` is container syntax, so `>~~~~` is content",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.c1"
+            ]
+          },
+          "b1.c1": {
+            "id": "b1.c1",
+            "component": "LPCodeBlock_Default",
+            "code": ">~~~~",
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.c1"
+            ]
+          },
+          "b1.c1": {
+            "id": "b1.c1",
+            "component": "LPCodeBlock_Default",
+            "code": ">~~~~"
+          }
+        }
+      }
+    }
   }
 ]
