@@ -105,6 +105,7 @@ class AegisUiColumnTest {
             // draggable canvas stays with that canvas, as documented, and which program is under
             // the middle of the screen depends on the screen's size.
             val size = shell("wm size").substringAfterLast(":").trim().split("x").map { it.trim().toInt() }
+            // x = 20 px relies on the demo list's side margin being at least that wide.
             val (x, top, bottom) = Triple(20, size[1] / 4, size[1] * 3 / 4)
             var mostKept = 0
             for (step in 1..18) {

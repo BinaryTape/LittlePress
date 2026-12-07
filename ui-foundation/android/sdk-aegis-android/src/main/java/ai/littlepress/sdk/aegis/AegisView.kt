@@ -275,12 +275,17 @@ class AegisView internal constructor(context: Context, options: AegisViewOptions
 
     /**
      * Whether some of this view is within its window's visible area. A view laid out without a
-     * height (a Host that keeps the area closed until `ready`) counts when its top edge is.
+     * height (a Host that keeps the area closed until `ready`) counts when its top edge is
+     * within the window's visible display frame. That is decided by its position in the window,
+     * not by the parents' clip rects, which are empty when the parent is also 0 px tall.
      */
     private fun withinWindow(): Boolean {
         if (height > 0) return getGlobalVisibleRect(visibleRect)
-        visibleRect.set(0, 0, width, 1)
-        return (parent as? ViewGroup)?.getChildVisibleRect(this, visibleRect, null) == true
+        val at = IntArray(2)
+        getLocationInWindow(at)
+        getWindowVisibleDisplayFrame(visibleRect)
+        return at[1] >= visibleRect.top && at[1] < visibleRect.bottom &&
+            at[0] < visibleRect.right && at[0] + width > visibleRect.left
     }
 
     private fun watchStart() {
@@ -495,7 +500,9 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
     /**
      * Starts a program that waits for its view to be shown, now: for a Host that loads a program
      * out of sight (a background tab, a pager page), as `start()` does on iOS. One that has
-     * started goes on as it is; [retry] starts it over.
+     * started goes on as it is; [retry] starts it over. It does nothing for a program already
+     * released off the screen (it waits until its view is shown again) and for a disposed
+     * controller, where it returns a completed future; [retry] fails with "disposed" instead.
      */
     fun start(): CompletionStage<Unit> {
         checkMain()

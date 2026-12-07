@@ -260,6 +260,26 @@ class AegisUiLifecycleTest {
         assertTrue("starts once shown: ${history("unshown")}", waitStatus("unshown", "ready", 30_000))
     }
 
+    @Test fun aViewAtHeightZeroInAWrappingBoxStarts() {
+        val activity = activity()
+        main {
+            val box = FrameLayout(activity)
+            activity.addContentView(box, ViewGroup.LayoutParams(-1, -2))
+            box.addView(AegisView(activity, packaged(activity, "bounce", "zeroInWrap")), FrameLayout.LayoutParams(-1, 0))
+        }
+        assertTrue("starts at height 0: ${history("zeroInWrap")}", waitStatus("zeroInWrap", "ready", 30_000))
+    }
+
+    @Test fun aViewInABoxTheHostSetsToHeightZeroStarts() {
+        val activity = activity()
+        main {
+            val box = FrameLayout(activity)
+            activity.addContentView(box, ViewGroup.LayoutParams(-1, 0))
+            box.addView(AegisView(activity, packaged(activity, "bounce", "collapsedBox")), FrameLayout.LayoutParams(-1, -2))
+        }
+        assertTrue("starts in a collapsed box: ${history("collapsedBox")}", waitStatus("collapsedBox", "ready", 30_000))
+    }
+
     @Test fun aViewAListDropsBeforeItIsShownKeepsItsPlaceAndStartsOnceShown() {
         // A lazy list builds an item ahead, lets it go before it is shown, then shows it. The
         // program never started, so there is nothing to stop or release: the view keeps its
