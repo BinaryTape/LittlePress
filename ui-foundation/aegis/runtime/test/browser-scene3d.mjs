@@ -26,8 +26,8 @@ fs.mkdirSync(out, { recursive: true });
 
 // ---- Three copies of the run page and runtime ------------------------------------------
 const site = path.join(out, 'site');
-// 2.2.0 is the runtime built from src/; it runs the older programs too.
-execFileSync(process.execPath, [path.join(root, 'scripts/serve-ui.mjs'), '--static-out', path.join(site, 'intact'), '--runtime-version', '2.2.0'], { cwd: root });
+// 2.3.0 is the runtime built from src/; it runs the older programs too.
+execFileSync(process.execPath, [path.join(root, 'scripts/serve-ui.mjs'), '--static-out', path.join(site, 'intact'), '--runtime-version', '2.3.0'], { cwd: root });
 fs.cpSync(path.join(site, 'intact'), path.join(site, 'altered'), { recursive: true });
 fs.cpSync(path.join(site, 'intact'), path.join(site, 'missing'), { recursive: true });
 const altered = path.join(site, 'altered/runtime/scene3d.js'), bytes = fs.readFileSync(altered);
@@ -37,7 +37,7 @@ fs.rmSync(path.join(site, 'missing/runtime/scene3d.js'));
 
 const mount = body => `${body}\n;globalThis.__lpMount(typeof App === "undefined" ? undefined : App);\n`;
 const programs = {
-  'orbits.js': fs.readFileSync(path.join(root, 'assets/aegis-quickjs-ui/2.2.0/example/orbits.js'), 'utf8'),
+  'orbits.js': fs.readFileSync(path.join(root, 'assets/aegis-quickjs-ui/2.3.0/example/orbits.js'), 'utf8'),
   // Points at the origin under a sky with bloom: the case where an undefined GLSL operation
   // (pow of a negative number) once made every point NaN and the scene came out black.
   'cinematic.js': mount(`function App() {
@@ -106,6 +106,11 @@ const programs = {
     React.createElement(Sphere, { radius: 0.8, position: [0, 0.8, 0], color: '#e0563f', material: 'toon', outline: 0.04, outlineColor: '#3a1410' }));
 }`),
   // GPU-instanced skyline bars with procedural PMREM reflections and selective HDR emissive highlights.
+  // A scene with reflections, to lose and restore its context.
+  'reflect.js': mount(`function App() {
+  return React.createElement(Scene3D, { height: 240, orbit: false, reflections: 'studio', camera: { position: [3, 2, 4], target: [0, 0, 0] } },
+    React.createElement(Sphere, { radius: 1, color: '#9ca3af', metalness: 1, roughness: 0.2 }));
+}`),
   'instanced.js': mount(`function App() {
   const bars = [];
   for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) {
@@ -280,8 +285,8 @@ try {
     return state;
   });
 
-  await check('a lost context shows the note, and a restored one removes it', async () => {
-    const { page, frame } = await open(withWebgl, 'intact', 'orbits.js');
+  for (const [label, program] of [['', 'orbits.js'], [' with reflections', 'reflect.js']]) await check(`a lost context shows the note, and a restored one removes it${label}`, async () => {
+    const { page, frame, errors } = await open(withWebgl, 'intact', program);
     await until(() => sceneState(frame), value => value.canvases === 1);
     const detail = await frame.evaluate(async () => {
       // Waits for what should happen, not for a time; after 20 s it goes on with whatever is there.
@@ -300,7 +305,13 @@ try {
     assert.equal(detail.afterLoss.length, 1);
     assert.deepEqual(detail.afterRestore, []);
     assert.equal(detail.lost, false);
-    await shot(page, 'restored');
+    if (program === 'reflect.js') {
+      // The scene draws again after the restore: reflections are rebuilt without a page error.
+      await new Promise(resolve => setTimeout(resolve, 500));
+      assert.deepEqual(errors, []);
+      assert.deepEqual(await page.evaluate(() => globalThis.__lpRun.moduleFailures), []);
+    }
+    await shot(page, `restored${program === 'reflect.js' ? '-reflections' : ''}`);
     return detail;
   });
 
