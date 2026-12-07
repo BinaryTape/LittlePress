@@ -14,7 +14,7 @@ const root = process.env.LITTLEPRESS_PARITY_DIR
   ? path.resolve(process.env.LITTLEPRESS_PARITY_DIR)
   : path.join(path.dirname(fileURLToPath(import.meta.url)), 'parity');
 let entries = {};
-let normalize;
+let normalize = (v) => v;
 try {
   ({ entries, normalize } = await import('./parity.mjs'));
 } catch (error) {

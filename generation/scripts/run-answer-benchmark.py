@@ -143,6 +143,27 @@ def stages(text: str, fmt: str, rounds: int) -> dict[str, float]:
     return out
 
 
+def host_tools_missing() -> list[str]:
+    """What the LP-MDX and parity workloads need but this checkout has not built.
+
+    A missing Aegis checker or typesetter does not raise: every script block or formula falls
+    back to its text and the diagnostic goes unread, so the timings would measure failed Node
+    launches instead of the compiler.
+    """
+
+    from littlepress_generation.answer import _core
+    from littlepress_generation.answer.scripts import default_script_checker
+    from littlepress_generation.answer.typeset import default_typesetter
+
+    missing = []
+    programs = _core.rust_core.extract_script_programs(lpmdx_document(), True)
+    if programs and default_script_checker().check(programs[0]).status != "ok":
+        missing.append("the Aegis checker (set up generation/aegis-check)")
+    if default_typesetter().typeset("x^2", False).status != "ok":
+        missing.append("the math typesetter (set up generation/typeset)")
+    return missing
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -162,6 +183,9 @@ def main() -> int:
     parser.add_argument("--json", type=Path, help="also write the results to this file")
     args = parser.parse_args()
     chosen = args.workload or ["markdown", "lpmdx", "parity"]
+    if set(chosen) - {"markdown"} and (missing := host_tools_missing()):
+        print("The benchmark needs " + " and ".join(missing) + ".", file=sys.stderr)
+        return 2
     results: dict[str, Any] = {
         "python": sys.version.split()[0],
         "cpu_count": os.cpu_count(),

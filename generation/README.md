@@ -165,9 +165,9 @@ corepack pnpm --dir generation/answer run build
 node generation/answer/scripts/bench-answer.mjs --json build/answer-bench-ts.json
 ```
 
-The Python script also times each stage of `compile_answer` (the core call, parsing its JSON, the `compile_partial` face, the catalog validation) and runs `--threads` threads against the same work in sequence; a threaded rate above 1x shows the core releasing the GIL. Measured on 2026-12-03 on an Apple M-series laptop (Python 3.13, Node 24), `main` at `ce979509` (pure-Python and pure-TypeScript compilers) against this branch (Rust core, GIL released, `jsonschema-rs` on the quick validation checks), best of 7:
+The Python script also times each stage of `compile_answer` (the core call, parsing its JSON, the `compile_partial` face, the catalog validation) and runs `--threads` threads against the same work in sequence; a threaded rate above 1x shows the core releasing the GIL. Measured on 2026-12-03 on an Apple M-series laptop (Python 3.13, Node 24), `main` at `ce979509` (pure-Python and pure-TypeScript compilers) against the Rust core (GIL released, `jsonschema-rs` on the quick validation checks), best of 7:
 
-| Workload | Python `main` | Python here | TypeScript `main` | TypeScript here |
+| Workload | Python `main` | Python Rust core | TypeScript `main` | TypeScript Rust core |
 | --- | --- | --- | --- | --- |
 | Markdown 94 KB, `compile_answer` | 317 ms | 17 ms | 13.2 ms | 18.0 ms |
 | Markdown 94 KB, compile only | 69 ms | 11 ms | 8.1 ms | 14.3 ms |
