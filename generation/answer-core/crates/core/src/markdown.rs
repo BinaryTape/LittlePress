@@ -311,6 +311,7 @@ impl<'a> MarkdownBuilder<'a> {
             });
             return collect_spans(children, self.tags, self.math, lead, trail, false);
         };
+        let (children, leading, trailing) = drop_edge_lines(children, leading, trailing, leading_skip);
         let mut lead = leading_skip;
         if let Some(text) = children.first().and_then(|c| c.cast::<Text>())
             && let Some(rest) = text.content.get(leading_skip..)
@@ -838,6 +839,43 @@ fn py_space_run(text: &str, trailing: bool, raw_run: &str) -> usize {
     } else {
         text.len() - text.trim_start_matches(is_py_space).len()
     }
+}
+
+/// A raw edge run can span a line break: `a\n\u{3000}` ends in the run `\n\u{3000}`, which
+/// the crate parses as a line break and a text of only that whitespace. Python's `strip()`
+/// drops the whole run before inline parsing, so drop each such whitespace-only line and the
+/// break before (or after) it, and return the part of each run left for the remaining edge
+/// texts. `leading_skip` is set only for a task item, whose first text must stay first.
+fn drop_edge_lines<'n, 's>(
+    children: &'n [Node],
+    mut leading: &'s str,
+    mut trailing: &'s str,
+    leading_skip: usize,
+) -> (&'n [Node], &'s str, &'s str) {
+    let is_break = |node: &Node| node.is::<Softbreak>() || node.is::<Hardbreak>();
+    let blank_in = |node: &Node, run: &str| {
+        node.cast::<Text>().is_some_and(|t| {
+            !t.content.is_empty() && t.content.chars().all(is_py_space) && run.contains(t.content.as_str())
+        })
+    };
+    let (mut lo, mut hi) = (0, children.len());
+    while let Some(nl) = trailing.rfind('\n') {
+        if hi < lo + 2 || !is_break(&children[hi - 2]) || !blank_in(&children[hi - 1], &trailing[nl + 1..]) {
+            break;
+        }
+        hi -= 2;
+        trailing = &trailing[..nl];
+    }
+    while leading_skip == 0
+        && let Some(nl) = leading.find('\n')
+    {
+        if hi < lo + 2 || !is_break(&children[lo + 1]) || !blank_in(&children[lo], &leading[..nl]) {
+            break;
+        }
+        lo += 2;
+        leading = &leading[nl + 1..];
+    }
+    (&children[lo..hi], leading, trailing)
 }
 
 fn is_edge_space(ch: char) -> bool {

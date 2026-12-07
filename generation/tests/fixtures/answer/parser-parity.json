@@ -1752,5 +1752,996 @@
         }
       }
     }
+  },
+  {
+    "id": "paragraph-trailing-unicode-space-line",
+    "source": "a\n　",
+    "reason": "strip() drops an edge run that spans a line break, so the break goes with it",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "paragraph-leading-unicode-space-line",
+    "source": "　\na",
+    "reason": "strip() drops an edge run that spans a line break, so the break goes with it",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "paragraph-trailing-space-lines-after-hard-break",
+    "source": "a　  \n \n ",
+    "reason": "strip() drops every whitespace line at the edge, hard breaks included",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "paragraph-only-unicode-space-lines",
+    "source": "　\n　",
+    "reason": "a paragraph whose source strip()s to nothing has no text",
+    "expected": {
+      "markdown/streaming": {
+        "top": [],
+        "components": {}
+      },
+      "markdown/final": {
+        "top": [],
+        "components": {}
+      },
+      "lp-mdx/streaming": {
+        "top": [],
+        "components": {}
+      },
+      "lp-mdx/final": {
+        "top": [],
+        "components": {}
+      }
+    }
+  },
+  {
+    "id": "table-header-needs-pipe",
+    "source": "}\ns\n|-\n:-",
+    "reason": "markdown-it-py's table rule needs a | in the header line",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "} s"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "-"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "} s"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "-"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "} s"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "-"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "} s"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "-"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "table-dash-only-delimiter",
+    "source": "|a\n---",
+    "reason": "a delimiter row of dashes alone is enough when the header has a |",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "table-dash-tab-delimiter",
+    "source": "a|b\n-\t|-",
+    "reason": "a delimiter row starting with a dash and a tab is a list item, not a table",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a|b"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b2.i1"
+            ]
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "|-"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a|b"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b2.i1"
+            ]
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "|-"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a|b"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b2.i1"
+            ]
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "|-"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a|b"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b2.i1"
+            ]
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "|-"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "table-unicode-blank-line-ends-body",
+    "source": "| a |\n|-|\n| b\n　\n| c",
+    "reason": "markdown-it-py strip()s a body line, so a line of U+3000 ends the table",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPTable_Default",
+            "columns": [
+              {
+                "align": "start"
+              }
+            ],
+            "rows": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "b"
+                    }
+                  ]
+                }
+              ]
+            ],
+            "header": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "a"
+                    }
+                  ]
+                }
+              ]
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "| c"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPTable_Default",
+            "columns": [
+              {
+                "align": "start"
+              }
+            ],
+            "rows": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "b"
+                    }
+                  ]
+                }
+              ]
+            ],
+            "header": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "a"
+                    }
+                  ]
+                }
+              ]
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "| c"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPTable_Default",
+            "columns": [
+              {
+                "align": "start"
+              }
+            ],
+            "rows": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "b"
+                    }
+                  ]
+                }
+              ]
+            ],
+            "header": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "a"
+                    }
+                  ]
+                }
+              ]
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "| c"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPTable_Default",
+            "columns": [
+              {
+                "align": "start"
+              }
+            ],
+            "rows": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "b"
+                    }
+                  ]
+                }
+              ]
+            ],
+            "header": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "a"
+                    }
+                  ]
+                }
+              ]
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "| c"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "table-cells-strip-unicode-space",
+    "source": "| 　a  | b |\n|:-:|-:|\n|　x\\|y | z ",
+    "reason": "cells are strip()ped and an escaped pipe stays in the cell",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a · b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPTable_Default",
+            "columns": [
+              {
+                "align": "center"
+              },
+              {
+                "align": "end"
+              }
+            ],
+            "rows": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "x|y"
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "z"
+                    }
+                  ]
+                }
+              ]
+            ],
+            "header": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "a"
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "b"
+                    }
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a · b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPTable_Default",
+            "columns": [
+              {
+                "align": "center"
+              },
+              {
+                "align": "end"
+              }
+            ],
+            "rows": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "x|y"
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "z"
+                    }
+                  ]
+                }
+              ]
+            ],
+            "header": [
+              [
+                {
+                  "content": [
+                    {
+                      "text": "a"
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "b"
+                    }
+                  ]
+                }
+              ]
+            ]
+          }
+        }
+      }
+    }
   }
 ]
