@@ -794,7 +794,7 @@ fn build_parser(lpmdx: bool) -> MarkdownIt {
     crate::lpmdx_blocks::add_list(&mut md);
     cmark::block::reference::add(&mut md);
     cmark::block::heading::add(&mut md);
-    cmark::block::lheading::add(&mut md);
+    crate::lpmdx_blocks::add_lheading(&mut md);
     crate::lpmdx_blocks::add_paragraph(&mut md);
 
     // GFM tables
