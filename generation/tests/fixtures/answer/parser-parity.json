@@ -1985,6 +1985,188 @@
     }
   },
   {
+    "id": "blockquote-trailing-unicode-space-line",
+    "source": "> a　\n> 　",
+    "reason": "inside a blockquote the edge run spans a line break and the quote marker",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "paragraph-entity-space-line-stays",
+    "source": "a\n&#12288;",
+    "reason": "strip() sees the raw entity, so its U+3000 and the line break stay",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a 　"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a 　"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a 　"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a 　"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
     "id": "paragraph-only-unicode-space-lines",
     "source": "　\n　",
     "reason": "a paragraph whose source strip()s to nothing has no text",
