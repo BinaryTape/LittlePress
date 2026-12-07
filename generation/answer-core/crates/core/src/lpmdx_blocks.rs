@@ -15,13 +15,15 @@
 //! on its inline root, which the originals drop.
 //!
 //! Both parsers also count blockquote and list nesting here (`MAX_BLOCK_NESTING`), which the
-//! crate's own rules never do.
+//! crate's own rules never do, and track markdown-it's `state.parentType` (`ParentType`), which
+//! the crate drops.
 
 use markdown_it::common::utils::find_indent_of;
 use markdown_it::parser::block::{BlockRule, BlockState};
 use markdown_it::parser::inline::InlineRoot;
 use markdown_it::plugins::cmark::block::blockquote::BlockquoteScanner;
 use markdown_it::plugins::cmark::block::hr::HrScanner;
+use markdown_it::plugins::cmark::block::lheading::LHeadingScanner;
 use markdown_it::plugins::cmark::block::list::{BulletList, ListItem, OrderedList};
 use markdown_it::plugins::cmark::block::paragraph::Paragraph;
 use markdown_it::{MarkdownIt, Node};
@@ -39,6 +41,51 @@ const CODE_INDENT: i32 = 4;
 /// `"> " * 16000` builds a 16000-deep tree that overflows the stack in the recursive walks.
 pub const MAX_BLOCK_NESTING: u32 = 20;
 
+/// markdown-it's `state.parentType`, as far as the list rule reads it: a list item can interrupt
+/// a paragraph only if it is not empty and an ordered one starts at 1, but markdown-it applies
+/// that limit only when the rule asking is a paragraph or setext heading
+/// (`parentType === 'paragraph'`). Asked by a blockquote, list, table or reference definition, any
+/// list marker ends it, so `> a\n1.` closes the quote and starts a list. The crate applies the
+/// limit to every caller, which kept `1.` inside the quote as lazy paragraph text.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ParentType {
+    Paragraph,
+    Other,
+}
+
+thread_local! {
+    static PARENT_TYPE: std::cell::Cell<ParentType> = const { std::cell::Cell::new(ParentType::Other) };
+}
+
+/// Runs `f` with `parentType` set, restoring the previous value afterwards (also on unwind).
+fn with_parent<T>(parent: ParentType, f: impl FnOnce() -> T) -> T {
+    struct Restore(ParentType);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            PARENT_TYPE.with(|cell| cell.set(self.0));
+        }
+    }
+    let _restore = Restore(PARENT_TYPE.with(|cell| cell.replace(parent)));
+    f()
+}
+
+/// The crate's setext-heading rule, run as markdown-it runs it: with `parentType` `paragraph`.
+pub fn add_lheading(md: &mut MarkdownIt) {
+    md.block.add_rule::<LpLHeadingScanner>().after_all();
+}
+
+#[doc(hidden)]
+pub struct LpLHeadingScanner;
+impl BlockRule for LpLHeadingScanner {
+    fn check(_: &mut BlockState) -> Option<()> {
+        None
+    }
+
+    fn run(state: &mut BlockState) -> Option<(Node, usize)> {
+        with_parent(ParentType::Paragraph, || LHeadingScanner::run(state))
+    }
+}
+
 /// The crate's blockquote rule, counted towards `state.level` like markdown-it-py's
 /// `blockquote_open`.
 pub fn add_blockquote(md: &mut MarkdownIt) {
@@ -55,7 +102,7 @@ impl BlockRule for LpBlockquoteScanner {
 
     fn run(state: &mut BlockState) -> Option<(Node, usize)> {
         state.level += 1;
-        let result = BlockquoteScanner::run(state);
+        let result = with_parent(ParentType::Other, || BlockquoteScanner::run(state));
         state.level -= 1;
         result
     }
@@ -101,7 +148,7 @@ impl BlockRule for LpParagraphScanner {
             // Some tags can terminate paragraph without empty line.
             let old_state_line = state.line;
             state.line = next_line;
-            if state.test_rules_at_line() {
+            if with_parent(ParentType::Paragraph, || state.test_rules_at_line()) {
                 state.line = old_state_line;
                 break 'outer;
             }
@@ -204,7 +251,10 @@ impl LpListScanner {
         let mut is_terminating_paragraph = false;
 
         // limit conditions when list can interrupt a paragraph (validation mode only)
-        if silent && state.line_indent(state.line) >= 0 {
+        if silent
+            && PARENT_TYPE.with(|cell| cell.get()) == ParentType::Paragraph
+            && state.line_indent(state.line) >= 0
+        {
             is_terminating_paragraph = true;
         }
 
@@ -256,6 +306,12 @@ impl BlockRule for LpListScanner {
     }
 
     fn run(state: &mut BlockState) -> Option<(Node, usize)> {
+        with_parent(ParentType::Other, || Self::run_list(state))
+    }
+}
+
+impl LpListScanner {
+    fn run_list(state: &mut BlockState) -> Option<(Node, usize)> {
         let (mut pos_after_marker, marker_value, marker_char) = Self::find_marker(state, false)?;
 
         let new_node = if let Some(int) = marker_value {
