@@ -30,7 +30,6 @@ use markdown_it::plugins::cmark::block::paragraph::Paragraph;
 use markdown_it::plugins::cmark::inline::emphasis::{Em, Strong};
 use markdown_it::plugins::cmark::inline::escape::EscapeScanner;
 use markdown_it::plugins::extra::strikethrough::Strikethrough;
-use markdown_it::plugins::extra::tables;
 use markdown_it::{MarkdownIt, Node, NodeValue};
 use unicode_general_category::{GeneralCategory, get_general_category};
 
@@ -973,8 +972,8 @@ fn build_parser(lpmdx: bool) -> MarkdownIt {
     crate::lpmdx_blocks::add_lheading(&mut md);
     crate::lpmdx_blocks::add_paragraph(&mut md);
 
-    // GFM tables
-    tables::add(&mut md);
+    // GFM tables, as markdown-it-py parses them
+    crate::lpmdx_blocks::add_table(&mut md);
 
     // Dollarmath
     let cfg = if lpmdx {
