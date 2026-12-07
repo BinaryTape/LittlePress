@@ -651,7 +651,7 @@ The node adds the model's `AIMessage` to `messages` (its `id` is the `turn_id`; 
 - With your own system message first in `messages`, the section follows its text in that same message; otherwise a system message is added in front.
 - The model call is tagged `littlepress.answer` plus `littlepress.answer.lp-mdx` or `littlepress.answer.host`. With `stream_mode="messages"`, leave out chunks tagged `littlepress.answer.lp-mdx`: that text reaches the app as frames.
 - Run the graph asynchronously (`ainvoke`, `astream`).
-- An event from the answer's buttons and forms reaches your backend, not the graph: load the `AnswerTurn` you kept for that user and message (reply with an error if there is none), and check it with `check_answer_action(ACTIONS, name, payload, answer=turn["artifact"])` ([Buttons](#lp-mdx-buttons)).
+- An event from the answer's buttons and forms reaches your backend, not the graph: load the `AnswerTurn` you kept for that user and message, reply with an error if there is none or it has no `artifact` (the switch was off or the compile failed, so the answer drew no buttons), and check it with `check_answer_action(ACTIONS, name, payload, answer=turn["artifact"])` ([Buttons](#lp-mdx-buttons)).
 
 The integration package's marketing example (`examples/langchain/marketing.py`, `answer_graph`) runs this with a scripted model; `examples/langchain/run_demo.py` drives it against your service in one conversation, with the switch on and then off, and reads both turns back for history. See [LangChain and LangGraph](../report/langchain.mdx#demo).
 
