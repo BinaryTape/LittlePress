@@ -52,6 +52,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.testTag
+import com.composables.icons.lucide.AudioLines
+import com.composables.icons.lucide.LayoutGrid
+import com.composables.icons.lucide.Menu
+import com.composables.icons.lucide.MessagesSquare
+import kotlinx.coroutines.launch
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -193,10 +206,6 @@ private fun PresetNavigator(
     onSystemBarsColor: (Color?) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
 ) {
-    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    var programOpen by rememberSaveable { mutableStateOf(false) }
-    var gameId by rememberSaveable { mutableStateOf<String?>(null) }
-    var playgroundPage by rememberSaveable { mutableStateOf<PlaygroundPage?>(null) }
     // `adb shell am start -n ai.littlepress.demo/.MainActivity --ei aegisUiCards 12` opens the
     // aegis-quickjs-ui column directly, for device checks.
     // `adb shell am start -n ai.littlepress.demo/.MainActivity --ez aegisLive true` opens the
@@ -207,9 +216,12 @@ private fun PresetNavigator(
     val requestedLive = activity?.intent?.getBooleanExtra("aegisLive", false) ?: false
     val liveOrigin = requestedLiveOrigin(activity?.intent)
     var uiCards by rememberSaveable { mutableStateOf(requestedCards) }
-    var liveOpen by rememberSaveable { mutableStateOf(requestedLive) }
-    val selectedIndex = catalog.entries.indexOfFirst { it.id == selectedId }
-    val selected = catalog.entries.getOrNull(selectedIndex)
+    var section by rememberSaveable {
+        mutableStateOf(if (requestedLive) DemoSection.AEGIS else if (requestedCards > 0) DemoSection.EXAMPLES else DemoSection.CHAT)
+    }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val drawerScope = rememberCoroutineScope()
+    val openMenu: () -> Unit = { drawerScope.launch { drawerState.open() } }
     val appContext = LocalContext.current.applicationContext
     // The sample list and the program screens share one prepared container scope.
     DisposableEffect(Unit) {
@@ -217,19 +229,60 @@ private fun PresetNavigator(
         onDispose { AegisPrewarm.release() }
     }
 
-    if (liveOpen) {
-        AegisLiveScreen(
-            isDarkTheme = isDarkTheme,
-            initialOrigin = liveOrigin,
-            onToggleTheme = {
-                val next = if (isDarkTheme) ThemeMode.LIGHT else ThemeMode.DARK
-                onThemeModeChange(next)
-            },
-            onBack = { liveOpen = false },
-            onSystemBarsColor = onSystemBarsColor,
-        )
-    } else if (uiCards > 0) {
-        AegisUiScreen(uiCards) { uiCards = 0 }
+    // The side menu opens from each section's menu button; swiping is left to the content (programs
+    // draw and drag) and only closes an open menu.
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = drawerState.isOpen,
+        drawerContent = {
+            DemoMenu(section) {
+                section = it
+                drawerScope.launch { drawerState.close() }
+            }
+        },
+    ) {
+        when (section) {
+            DemoSection.CHAT -> ChatScreen(themeMode, onOpenMenu = openMenu)
+            DemoSection.AEGIS -> AegisLiveScreen(
+                isDarkTheme = isDarkTheme,
+                initialOrigin = liveOrigin,
+                onToggleTheme = {
+                    val next = if (isDarkTheme) ThemeMode.LIGHT else ThemeMode.DARK
+                    onThemeModeChange(next)
+                },
+                onBack = { section = DemoSection.CHAT },
+                onOpenMenu = openMenu,
+                onSystemBarsColor = onSystemBarsColor,
+            )
+            DemoSection.EXAMPLES -> ExamplesSection(
+                catalog, repository, themeMode, onThemeModeChange, openMenu,
+                uiCards = uiCards, onUiCards = { uiCards = it },
+                onLive = { section = DemoSection.AEGIS },
+            )
+        }
+    }
+}
+
+/** The packaged samples: the list, and each sample opened from it. */
+@Composable
+private fun ExamplesSection(
+    catalog: PresetCatalog,
+    repository: AssetPresetRepository,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onOpenMenu: () -> Unit,
+    uiCards: Int,
+    onUiCards: (Int) -> Unit,
+    onLive: () -> Unit,
+) {
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var programOpen by rememberSaveable { mutableStateOf(false) }
+    var gameId by rememberSaveable { mutableStateOf<String?>(null) }
+    var playgroundPage by rememberSaveable { mutableStateOf<PlaygroundPage?>(null) }
+    val selectedIndex = catalog.entries.indexOfFirst { it.id == selectedId }
+    val selected = catalog.entries.getOrNull(selectedIndex)
+    if (uiCards > 0) {
+        AegisUiScreen(uiCards) { onUiCards(0) }
     } else if (gameId != null) {
         GameChatScreen(GameExample.entries.first { it.assetId == gameId }) { gameId = null }
     } else if (programOpen) {
@@ -247,10 +300,11 @@ private fun PresetNavigator(
             catalog = catalog,
             themeMode = themeMode,
             onThemeModeChange = onThemeModeChange,
-            onLiveSelected = { liveOpen = true },
+            onOpenMenu = onOpenMenu,
+            onLiveSelected = onLive,
             onAegisSelected = { programOpen = true },
             onGameSelected = { gameId = it.assetId },
-            onUiSelected = { uiCards = 12 },
+            onUiSelected = { onUiCards(12) },
             onPlaygroundSelected = { playgroundPage = it },
         ) { selectedId = it.id }
     } else {
@@ -277,6 +331,7 @@ private fun PresetListScreen(
     catalog: PresetCatalog,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onOpenMenu: () -> Unit,
     onLiveSelected: () -> Unit,
     onAegisSelected: () -> Unit,
     onGameSelected: (GameExample) -> Unit,
@@ -284,7 +339,8 @@ private fun PresetListScreen(
     onPlaygroundSelected: (PlaygroundPage) -> Unit,
     onPresetSelected: (PresetEntry) -> Unit,
 ) {
-    Scaffold(topBar = { DemoTopBar("LittlePress", themeMode, onThemeModeChange) }) { padding ->
+    val chinese = LocalContext.current.resources.configuration.locales[0].language == "zh"
+    Scaffold(topBar = { DemoTopBar(if (chinese) "案例" else "Examples", themeMode, onThemeModeChange, onMenu = onOpenMenu) }) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
@@ -547,6 +603,8 @@ internal fun DemoTopBar(
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     onBack: (() -> Unit)? = null,
+    /** Shows the side menu button where there is no Back. */
+    onMenu: (() -> Unit)? = null,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     TopAppBar(
@@ -557,6 +615,11 @@ internal fun DemoTopBar(
                     onClick = onBack,
                     modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Back" },
                 ) { Icon(Lucide.ArrowLeft, contentDescription = null, modifier = Modifier.size(24.dp)) }
+            } else if (onMenu != null) {
+                IconButton(
+                    onClick = onMenu,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("open-menu").semantics { contentDescription = "Menu" },
+                ) { Icon(Lucide.Menu, contentDescription = null, modifier = Modifier.size(24.dp)) }
             }
         },
         actions = {
@@ -636,6 +699,54 @@ private fun demoColorScheme(colors: LittlePressColors, isDarkTheme: Boolean): Co
 }
 
 /** The web Playground pages the sample list opens. */
+/** The sections of the app, switched from the side menu, as in the iOS demo. */
+internal enum class DemoSection(val english: String, val chinese: String, val englishDetail: String, val chineseDetail: String) {
+    CHAT("Chat", "对话", "Answers drawn as interfaces", "回答画成界面"),
+    AEGIS("Aegis", "Aegis", "Voice and chat that write programs", "边说边写程序的语音对话"),
+    EXAMPLES("Examples", "案例", "Packaged samples", "内置样例"),
+}
+
+@Composable
+private fun DemoMenu(current: DemoSection, onChoose: (DemoSection) -> Unit) {
+    val chinese = LocalContext.current.resources.configuration.locales[0].language == "zh"
+    ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
+        Text(
+            "LittlePress",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            modifier = Modifier.padding(start = 28.dp, top = 24.dp, bottom = 16.dp),
+        )
+        DemoSection.entries.forEach { item ->
+            NavigationDrawerItem(
+                icon = {
+                    Icon(
+                        when (item) {
+                            DemoSection.CHAT -> Lucide.MessagesSquare
+                            DemoSection.AEGIS -> Lucide.AudioLines
+                            DemoSection.EXAMPLES -> Lucide.LayoutGrid
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                    )
+                },
+                label = {
+                    Column {
+                        Text(if (chinese) item.chinese else item.english, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                        Text(
+                            if (chinese) item.chineseDetail else item.englishDetail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+                selected = item == current,
+                onClick = { onChoose(item) },
+                modifier = Modifier.padding(horizontal = 12.dp).testTag("menu-${item.name.lowercase()}"),
+            )
+        }
+    }
+}
+
 internal enum class PlaygroundPage(val english: String, val chinese: String) {
     ANSWER("LP-MDX", "LP-MDX"),
     REPORT("Report", "报告样例"),

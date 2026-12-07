@@ -137,6 +137,7 @@ import androidx.compose.ui.draw.rotate
 import com.composables.icons.lucide.Moon
 import com.composables.icons.lucide.Sun
 import com.composables.icons.lucide.Settings
+import com.composables.icons.lucide.Menu
 import com.composables.icons.lucide.Send
 import com.composables.icons.lucide.Phone
 import kotlinx.coroutines.delay
@@ -172,6 +173,8 @@ internal fun AegisLiveScreen(
     initialOrigin: String = LiveClient.EMULATOR_DEV_ORIGIN,
     onToggleTheme: () -> Unit,
     onBack: () -> Unit,
+    /** Shows the side menu button in place of Back. */
+    onOpenMenu: (() -> Unit)? = null,
     /** The colour the status and navigation bars take while the screen is shown; `null` when it leaves. */
     onSystemBarsColor: (Color?) -> Unit = {},
 ) {
@@ -374,8 +377,14 @@ internal fun AegisLiveScreen(
                             }
                         },
                         navigationIcon = {
-                            IconButton(onClick = onBack) {
-                                Icon(Lucide.ArrowLeft, contentDescription = t("Back", "返回"), modifier = Modifier.size(22.dp))
+                            if (onOpenMenu != null) {
+                                IconButton(onClick = onOpenMenu, modifier = Modifier.testTag("open-menu")) {
+                                    Icon(Lucide.Menu, contentDescription = t("Menu", "菜单"), modifier = Modifier.size(22.dp))
+                                }
+                            } else {
+                                IconButton(onClick = onBack) {
+                                    Icon(Lucide.ArrowLeft, contentDescription = t("Back", "返回"), modifier = Modifier.size(22.dp))
+                                }
                             }
                         },
                         actions = {

@@ -19,8 +19,27 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import ai.littlepress.demo.live.LiveError
+import ai.littlepress.demo.live.LocalChat
+import ai.littlepress.demo.live.await
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
  * An OpenAI-compatible model: `POST {baseUrl}/chat/completions` with [model], and [apiKey] as
@@ -65,6 +84,23 @@ object ChatModelStore {
             .putString("key@" + keyName(baseUrl), apiKey.trim())
             .apply()
     }
+
+    /** Where Chat compiles answers: `device` (the Rust core on this phone) or `server`. */
+    fun compiler(context: Context): String = prefs(context).getString("compiler", null) ?: "device"
+    fun serverUrl(context: Context): String = prefs(context).getString("server_url", null) ?: DEFAULT_SERVER_URL
+    /** The LittlePress service's token, kept for exactly that address. */
+    fun serverToken(context: Context, serverUrl: String): String = prefs(context).getString("server_token@" + keyName(serverUrl), null).orEmpty()
+
+    fun saveCompiler(context: Context, compiler: String, serverUrl: String, serverToken: String) {
+        val editor = prefs(context).edit().putString("compiler", compiler)
+        if (compiler == "server") {
+            editor.putString("server_url", serverUrl.trim()).putString("server_token@" + keyName(serverUrl), serverToken.trim())
+        }
+        editor.apply()
+    }
+
+    /** `server/api` on this computer, as the emulator reaches it. */
+    const val DEFAULT_SERVER_URL = "http://10.0.2.2:8080"
 
     private fun keyName(baseUrl: String): String = baseUrl.trim().trimEnd('/')
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -139,3 +175,44 @@ fun ChatModelFields(
         modifier = Modifier.fillMaxWidth().testTag("chat-model"),
     )
 }
+
+/**
+ * The streamed text of `POST {baseUrl}/chat/completions` for [messages] (`role` and `content`
+ * pairs), piece by piece as the model writes it.
+ */
+fun streamChat(endpoint: ChatEndpoint, messages: List<Pair<String, String>>, http: OkHttpClient = LocalChat.HTTP): Flow<String> = flow {
+    val body = buildJsonObject {
+        put("model", endpoint.model)
+        put("stream", true)
+        put("messages", buildJsonArray {
+            messages.forEach { (role, content) -> add(buildJsonObject { put("role", role); put("content", content) }) }
+        })
+    }
+    val builder = Request.Builder()
+        .url(endpoint.baseUrl.newBuilder().addPathSegments("chat/completions").build())
+        .header("Accept", "text/event-stream")
+        .post(body.toString().toRequestBody("application/json".toMediaType()))
+    if (endpoint.apiKey.isNotEmpty()) builder.header("Authorization", "Bearer ${endpoint.apiKey}")
+    http.newCall(builder.build()).await().use { response ->
+        if (!response.isSuccessful) {
+            val data = response.body?.string().orEmpty()
+            val message = runCatching { ((Json.parseToJsonElement(data).jsonObject["error"] as? JsonObject)?.get("message") as? JsonPrimitive)?.content }
+                .getOrNull() ?: data.take(300)
+            throw LiveError(response.code, "HTTP ${response.code}: $message")
+        }
+        val source = response.body!!.source()
+        while (!source.exhausted()) {
+            val line = source.readUtf8Line() ?: break
+            if (!line.startsWith("data:")) continue
+            val payload = line.substring(5).trim()
+            if (payload == "[DONE]") break
+            contentDelta(payload)?.let { emit(it) }
+        }
+    }
+}.flowOn(Dispatchers.IO)
+
+/** `choices[0].delta.content` of one streamed chunk, when it has text. */
+internal fun contentDelta(payload: String): String? = runCatching {
+    val choice = (Json.parseToJsonElement(payload).jsonObject["choices"] as? JsonArray)?.firstOrNull() as? JsonObject
+    ((choice?.get("delta") as? JsonObject)?.get("content") as? JsonPrimitive)?.takeIf { it.isString }?.content
+}.getOrNull()?.takeIf { it.isNotEmpty() }
