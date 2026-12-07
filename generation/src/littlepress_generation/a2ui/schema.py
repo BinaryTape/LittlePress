@@ -22,8 +22,9 @@ has, so the errors it reports never change.
 
 The cheaper question is put to ``jsonschema-rs`` (the Rust ``jsonschema`` crate), built
 from the same schema and the same resources as the ``jsonschema`` validator it stands in
-for, which makes it two orders of magnitude faster. Its "valid" is trusted, so it must
-never be the more permissive engine. The two differ in three ways, each handled:
+for, which makes it two orders of magnitude faster. Its "valid" is trusted, so
+it should not be the more permissive engine. The two differ in three ways; the first two
+are handled, the third is a limit on the inputs:
 
 - ``format`` is an annotation in both: the Python validators have no format checker, and
   the Rust ones are built with ``validate_formats=False``.
@@ -32,8 +33,15 @@ never be the more permissive engine. The two differ in three ways, each handled:
   ``\\d`` is ASCII). Every pattern in the pinned schemas and the generated catalog is built
   from ASCII classes, so the Rust verdict can only be the stricter one, and
   ``test_every_schema_pattern_is_safe_for_both_engines`` refuses any pattern that is not.
-- A value that cannot be turned into JSON (a ``Decimal``, a non-string key) raises in Rust
-  where Python validates it; ``_fast_is_valid`` treats that as "not clean".
+- Python values outside JSON. A ``Decimal`` or ``bytes`` raises in Rust, and
+  ``_fast_is_valid`` treats that as "not clean". A dict with a non-string key raises only
+  when Rust inspects the keys (``additionalProperties``, ``propertyNames``); against a
+  schema that does not, both engines call it valid. A ``tuple`` is an array to
+  ``jsonschema-rs`` but not to ``jsonschema``, so ``{"type": "array"}`` accepts ``(1, 2)``
+  in Rust and refuses it in Python: here Rust is the more permissive engine. The messages
+  that reach ``_catalog_pass_is_clean`` come from ``json.loads`` or the core's JSON output,
+  so none of these values occurs today. A caller that builds messages in Python with
+  tuples or non-string keys must not rely on the fast "valid".
 
 A value the fast check refuses goes to the full pass, which reports exactly what it
 always did. ``test_the_fast_checks_agree_with_the_full_validators`` holds the two engines
@@ -198,7 +206,9 @@ def _fast_registry(registry: Registry) -> jsonschema_rs.Registry:
     """The ``jsonschema-rs`` twin of a resource registry, built once per registry.
 
     Keyed by identity because ``Registry`` is not hashable; the entry keeps the registry
-    alive so its id cannot be reused.
+    alive so its id cannot be reused. The dict is never pruned: it relies on every registry
+    coming from a ``maxsize=1`` ``lru_cache`` above, so it holds a handful of entries. A
+    per-request registry would grow it without bound.
     """
 
     found = _FAST_REGISTRIES.get(id(registry))
