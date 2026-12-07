@@ -265,12 +265,12 @@ impl<'a> MarkdownBuilder<'a> {
     }
 
     /// Python's markdown-it `strip()`s the raw source of a paragraph or heading before inline
-    /// parsing. Find how much whitespace that raw source carried at each edge so the same
+    /// parsing. Find the whitespace that raw source carried at each edge so the same
     /// characters, and only those, can be dropped from the emitted spans.
-    fn source_edge_runs(&self, node: &Node) -> Option<(usize, usize)> {
-        let source = self.source?;
+    fn source_edge_runs(&self, node: &Node) -> Option<(&'a str, &'a str)> {
+        let source: &'a str = self.source?;
         let (start, end) = node.srcmap.as_ref()?.get_byte_offsets();
-        let raw = source.get(start..end)?;
+        let raw: &'a str = source.get(start..end)?;
         let mut body = raw;
         if node.is::<SetextHeader>() {
             body = body.rsplit_once('\n').map_or(body, |(head, _)| head);
@@ -285,48 +285,53 @@ impl<'a> MarkdownBuilder<'a> {
                 body = closing;
             }
         }
-        let leading = body.chars().take_while(|ch| is_py_space(*ch)).count();
-        let trailing = body.chars().rev().take_while(|ch| is_py_space(*ch)).count();
+        let leading = &body[..body.len() - body.trim_start_matches(is_py_space).len()];
+        let trailing = &body[body.trim_end_matches(is_py_space).len()..];
         Some((leading, trailing))
     }
 
-    fn trim_edges(&self, node: &Node, spans: &mut Vec<Value>) {
+    /// The spans of a paragraph, heading or table cell, without the whitespace its raw source
+    /// carried at each edge. Python `strip()`s that source before inline parsing, so the
+    /// characters go before the text is cut into spans of at most `MAX_SPAN_LENGTH`; cutting
+    /// first and trimming after would move every span boundary. The crate has already removed
+    /// the outer ASCII part of each run, so the first text keeps a suffix of the leading run and
+    /// the last text a prefix of the trailing run. Only that part goes: whitespace that came
+    /// from inline parsing (an `&nbsp;` entity, say) stays, as it does after `strip()`.
+    fn edge_trimmed_spans(&self, node: &Node, children: &[Node], leading_skip: usize) -> Vec<Value> {
         let Some((leading, trailing)) = self.source_edge_runs(node) else {
-            trim_edge_spans(spans);
-            return;
+            // No source position: trim what Python's `strip()` would and the crate did not.
+            let first = children.first().and_then(|c| c.cast::<Text>());
+            let lead = leading_skip
+                + first
+                    .and_then(|t| t.content.get(leading_skip..))
+                    .map_or(0, |rest| edge_run(rest, false));
+            let trail = children.last().and_then(|c| c.cast::<Text>()).map_or(0, |t| {
+                let floor = if children.len() == 1 { lead } else { 0 };
+                t.content.get(floor..).map_or(0, |rest| edge_run(rest, true))
+            });
+            return collect_spans(children, self.tags, self.math, lead, trail, false);
         };
-        fn plain_text_mut(span: &mut Value) -> Option<&mut String> {
-            let obj = span.as_object_mut()?;
-            if obj.len() != 1 {
-                return None;
-            }
-            match obj.get_mut("text") {
-                Some(Value::String(text)) => Some(text),
-                _ => None,
-            }
-        }
-        if leading > 0
-            && let Some(text) = spans.first_mut().and_then(plain_text_mut)
+        let mut lead = leading_skip;
+        if let Some(text) = children.first().and_then(|c| c.cast::<Text>())
+            && let Some(rest) = text.content.get(leading_skip..)
         {
-            let trimmed = text.trim_start_matches(is_py_space);
-            if trimmed.len() != text.len() {
-                *text = trimmed.to_string();
-            }
-            if text.is_empty() {
-                spans.remove(0);
-            }
+            lead += leading
+                .char_indices()
+                .map(|(at, _)| &leading[at..])
+                .find(|run| rest.starts_with(run))
+                .map_or(0, str::len);
         }
-        if trailing > 0
-            && let Some(text) = spans.last_mut().and_then(plain_text_mut)
-        {
-            let trimmed = text.trim_end_matches(is_py_space);
-            if trimmed.len() != text.len() {
-                *text = trimmed.to_string();
-            }
-            if text.is_empty() {
-                spans.pop();
-            }
+        let mut trail = 0;
+        if let Some(text) = children.last().and_then(|c| c.cast::<Text>()) {
+            let floor = if children.len() == 1 { lead } else { 0 };
+            trail = trailing
+                .char_indices()
+                .map(|(at, ch)| &trailing[..at + ch.len_utf8()])
+                .rev()
+                .find(|run| text.content.len() >= floor + run.len() && text.content.ends_with(run))
+                .map_or(0, str::len);
         }
+        collect_spans(children, self.tags, self.math, lead, trail, false)
     }
 
     fn next_id(&mut self, parent: Option<&str>, kind: &str) -> String {
@@ -369,7 +374,7 @@ impl<'a> MarkdownBuilder<'a> {
                 {
                     let raw_src = restore_sentinels(&img.url, self.tags);
                     if let Some(source) = image_reference(&raw_src, None) {
-                        let alt = plain_spans_text(&inline_spans(
+                        let alt = plain_spans_text(&image_alt_spans(
                             &node.children[0].children,
                             self.tags,
                             self.math,
@@ -388,8 +393,7 @@ impl<'a> MarkdownBuilder<'a> {
                         continue;
                     }
                 }
-                let mut content = inline_spans(&node.children, self.tags, self.math);
-                self.trim_edges(node, &mut content);
+                let content = self.edge_trimmed_spans(node, &node.children, 0);
                 for chunk in content.chunks(MAX_SPANS) {
                     let block_id = self.next_id(parent, "p");
                     ids.push(self.add(
@@ -494,8 +498,7 @@ impl<'a> MarkdownBuilder<'a> {
         parent: Option<&str>,
         ids: &mut Vec<String>,
     ) {
-        let mut content = inline_spans(children, self.tags, self.math);
-        self.trim_edges(node, &mut content);
+        let content = self.edge_trimmed_spans(node, children, 0);
         if !content.is_empty() {
             let block_id = self.next_id(parent, "h");
             let role = if level == 1 { "title" } else { "heading" };
@@ -598,13 +601,8 @@ impl<'a> MarkdownBuilder<'a> {
 
             let mut item_children = if let Some((_, skip_bytes)) = task {
                 let mut res = Vec::new();
-                let mut content = inline_spans_with_leading_skip(
-                    &child.children[0].children,
-                    self.tags,
-                    self.math,
-                    skip_bytes,
-                );
-                self.trim_edges(&child.children[0], &mut content);
+                let content =
+                    self.edge_trimmed_spans(&child.children[0], &child.children[0].children, skip_bytes);
                 for chunk in content.chunks(MAX_SPANS) {
                     let pid = self.next_id(Some(&item_id), "p");
                     res.push(self.add(
@@ -678,8 +676,7 @@ impl<'a> MarkdownBuilder<'a> {
                         };
                         aligns.push(align);
                     }
-                    let mut spans = inline_spans(&cell_node.children, self.tags, self.math);
-                    self.trim_edges(cell_node, &mut spans);
+                    let spans = self.edge_trimmed_spans(cell_node, &cell_node.children, 0);
                     cells.push(json!({ "content": spans }));
                 }
                 if is_head {
@@ -803,6 +800,11 @@ fn task_marker_prefix(children: &[Node]) -> Option<(bool, usize)> {
     while skip < bytes.len() && (bytes[skip] == b' ' || bytes[skip] == b'\t') {
         skip += 1;
     }
+    // Python matches the marker against the `strip()`ped paragraph source, so a marker
+    // followed by nothing but whitespace (`[x] \u{3000}`) has lost its space and is no marker.
+    if first.children.len() == 1 && text_node.content[3..].chars().all(is_py_space) {
+        return None;
+    }
     Some((checked, skip))
 }
 
@@ -841,42 +843,30 @@ fn edge_run(text: &str, trailing: bool) -> usize {
     }
 }
 
-pub fn trim_edge_spans(spans: &mut Vec<Value>) {
-    fn plain_text_mut(span: &mut Value) -> Option<&mut String> {
-        let obj = span.as_object_mut()?;
-        if obj.len() != 1 {
-            return None;
-        }
-        match obj.get_mut("text") {
-            Some(Value::String(text)) => Some(text),
-            _ => None,
-        }
-    }
-    if let Some(text) = spans.first_mut().and_then(plain_text_mut) {
-        let run = edge_run(text, false);
-        if run > 0 {
-            *text = text[run..].to_string();
-        }
-        if text.is_empty() {
-            spans.remove(0);
-        }
-    }
-    if let Some(text) = spans.last_mut().and_then(plain_text_mut) {
-        let run = edge_run(text, true);
-        if run > 0 {
-            text.truncate(text.len() - run);
-        }
-        if text.is_empty() {
-            spans.pop();
-        }
-    }
-}
-
 pub fn inline_spans_with_leading_skip(
     children: &[Node],
     tags: &[InlineTag],
     math: bool,
     leading_skip: usize,
+) -> Vec<Value> {
+    collect_spans(children, tags, math, leading_skip, 0, false)
+}
+
+/// The spans of an image description. markdown-it's `text_join` turns `text_special` tokens
+/// (entities and backslash escapes) into text only in an inline token's own children, never
+/// in the children nested under an image, and the span builder reads only text. So an entity
+/// or escape in an image description says nothing: `![&lt;](u)` has no description.
+pub fn image_alt_spans(children: &[Node], tags: &[InlineTag], math: bool) -> Vec<Value> {
+    collect_spans(children, tags, math, 0, 0, true)
+}
+
+fn collect_spans(
+    children: &[Node],
+    tags: &[InlineTag],
+    math: bool,
+    leading_skip: usize,
+    trailing_skip: usize,
+    in_image: bool,
 ) -> Vec<Value> {
     let mut emitter = SpanEmitter {
         spans: Vec::new(),
@@ -884,9 +874,14 @@ pub fn inline_spans_with_leading_skip(
         links: Vec::new(),
         tags,
         math,
+        in_image,
+        trailing_skip: 0,
     };
     for (idx, child) in children.iter().enumerate() {
         let skip = if idx == 0 { leading_skip } else { 0 };
+        if idx + 1 == children.len() {
+            emitter.trailing_skip = trailing_skip;
+        }
         emitter.visit(child, skip);
     }
     while emitter
@@ -905,6 +900,10 @@ struct SpanEmitter<'a> {
     links: Vec<Option<String>>,
     tags: &'a [InlineTag],
     math: bool,
+    /// Inside an image description, where `text_special` tokens stay unjoined and say nothing.
+    in_image: bool,
+    /// Bytes to leave off the end of the last text, set while visiting it.
+    trailing_skip: usize,
 }
 
 impl<'a> SpanEmitter<'a> {
@@ -1056,13 +1055,17 @@ impl<'a> SpanEmitter<'a> {
 
     fn visit(&mut self, node: &Node, leading_skip: usize) {
         if let Some(t) = node.cast::<Text>() {
-            let slice = &t.content[leading_skip..];
+            let end = t.content.len() - self.trailing_skip;
+            let slice = &t.content[leading_skip.min(end)..end];
             if !self.tags.is_empty() && slice.contains(SENTINEL_OPEN) {
                 self.emit_tagged_text(slice);
             } else {
                 self.emit(slice, None);
             }
         } else if let Some(ts) = node.cast::<TextSpecial>() {
+            if self.in_image {
+                return;
+            }
             let slice = &ts.content[leading_skip..];
             if !self.tags.is_empty() && slice.contains(SENTINEL_OPEN) {
                 self.emit_tagged_text(slice);
@@ -1133,7 +1136,7 @@ impl<'a> SpanEmitter<'a> {
             }
             self.links.pop();
         } else if let Some(img) = node.cast::<Image>() {
-            let alt = plain_spans_text(&inline_spans(&node.children, self.tags, false));
+            let alt = plain_spans_text(&image_alt_spans(&node.children, self.tags, false));
             let raw_src = restore_sentinels(&img.url, self.tags);
             let source = image_reference(&raw_src, None);
             let target = source.as_deref().and_then(link_target);
@@ -1197,32 +1200,45 @@ fn split_by_chars(s: &str, max_chars: usize) -> Vec<&str> {
     parts
 }
 
-/// Python-equivalent `str.splitlines(keepends=True)` for `\n`, `\r\n`, `\r`.
-fn splitlines_keepends(s: &str) -> Vec<&str> {
+/// Python's line boundaries: `\r\n` and each of these characters.
+fn is_py_line_break(ch: char) -> bool {
+    matches!(
+        ch,
+        '\n' | '\r' | '\u{b}' | '\u{c}' | '\u{1c}' | '\u{1d}' | '\u{1e}' | '\u{85}' | '\u{2028}' | '\u{2029}'
+    )
+}
+
+/// Python's `str.splitlines(keepends=True)`, which ends a line at every Unicode line
+/// boundary (U+2028, U+000C, ...), not only at `\n` and `\r`.
+pub(crate) fn splitlines_keepends(s: &str) -> Vec<&str> {
     let mut lines = Vec::new();
-    let bytes = s.as_bytes();
     let mut start = 0;
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'\n' {
-            lines.push(&s[start..=i]);
-            i += 1;
-            start = i;
-        } else if bytes[i] == b'\r' {
-            if i + 1 < bytes.len() && bytes[i + 1] == b'\n' {
-                lines.push(&s[start..=i + 1]);
-                i += 2;
-            } else {
-                lines.push(&s[start..=i]);
-                i += 1;
-            }
-            start = i;
-        } else {
-            i += 1;
+    let mut chars = s.char_indices().peekable();
+    while let Some((at, ch)) = chars.next() {
+        if !is_py_line_break(ch) {
+            continue;
         }
+        let mut end = at + ch.len_utf8();
+        if ch == '\r' && chars.peek().is_some_and(|(_, next)| *next == '\n') {
+            chars.next();
+            end += 1;
+        }
+        lines.push(&s[start..end]);
+        start = end;
     }
-    if start < bytes.len() {
+    if start < s.len() {
         lines.push(&s[start..]);
     }
     lines
+}
+
+/// Python's `str.splitlines()`: the lines without their line boundaries.
+pub(crate) fn splitlines(s: &str) -> Vec<&str> {
+    splitlines_keepends(s)
+        .into_iter()
+        .map(|line| {
+            let body = line.strip_suffix("\r\n").unwrap_or(line);
+            body.strip_suffix(is_py_line_break).unwrap_or(body)
+        })
+        .collect()
 }
