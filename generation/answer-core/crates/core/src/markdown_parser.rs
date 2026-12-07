@@ -700,9 +700,10 @@ impl InlineRule for DollarMathInlineScanner {
 
         let end = end?;
 
+        // Both plugins test the character before `end`, which for `$$` is the first closing `$`,
+        // so a space before a closing `$$` is allowed.
         if !cfg.allow_space {
-            let prev_idx = if is_double { end - 1 } else { end };
-            let prev_ch = src[..prev_idx].chars().next_back()?;
+            let prev_ch = src[..end].chars().next_back()?;
             if is_mdit_whitespace(prev_ch) {
                 return None;
             }
@@ -752,6 +753,12 @@ fn match_dollar_eqno(line: &str) -> Option<(usize, String)> {
 }
 
 impl BlockRule for DollarMathBlockScanner {
+    /// Both plugins register `math_block` without `alt`, so it never ends a paragraph,
+    /// blockquote or list: `a\n$$x$$` is one paragraph.
+    fn check(_: &mut BlockState) -> Option<()> {
+        None
+    }
+
     fn run(state: &mut BlockState) -> Option<(Node, usize)> {
         let start_line = state.line;
         if state.line_indent(start_line) >= state.md.max_indent {
