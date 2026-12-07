@@ -16,6 +16,8 @@ uv pip install --python .venv/bin/python \
   "$(ls ../../client/files/littlepress_integrations-*.whl)[adk]"
 ```
 
+The offline bundle supplies the LittlePress wheels only. `google-adk` and its dependencies still come from a package index or a wheel cache you already have.
+
 ## Stream LP-MDX from your agent [#stream-answer]
 
 Put `answer_callback` in the agent's `before_model_callback`. It adds the LP-MDX guide after your instruction, and your `{state}` placeholders still work. Wrap each run with `stream_answer`: it passes every ADK `Event` on unchanged and adds `littlepress.answer` frames (`snapshot`, `update`, or the `host_rendered` fallback) between them.
@@ -50,7 +52,7 @@ async for item in turn:
 save_turn(turn.result)
 ```
 
-Only the text of the agent with the callback becomes the answer: no thoughts, no tool calls, no other agent's text. Text written before a tool call and the answer after it are separated by a blank line. If the answer cannot be compiled, the turn ends with `host_rendered` and the model's text, so you can show it as plain text.
+Only the text of the agent with the callback becomes the answer: no thoughts, no tool calls, no other agent's text. Text written before a tool call and the answer after it are separated by a blank line. If your `after_model_callback` rewrites a response, the answer follows the rewritten text and is drawn again under the same `turn_id`. If the answer cannot be compiled, the turn ends with `host_rendered` and the model's text, so you can show it as plain text.
 
 ## Run the bundled ADK demo [#demo]
 
@@ -62,4 +64,4 @@ LITTLEPRESS_API_KEY="$LITTLEPRESS_API_TOKEN" uv run --directory integrations/pyt
   python examples/adk/run_adk_demo.py --base-url "http://127.0.0.1:8080"
 ```
 
-For a full customer-support app with Gemini and a web frontend, see [littlepress-adk-support-demo](https://github.com/BinaryTape/littlepress-adk-support-demo).
+[littlepress-adk-support-demo](https://github.com/BinaryTape/littlepress-adk-support-demo) is a customer-support app with Gemini and a web frontend. It is the original implementation: it pins `littlepress-integrations==1.0.0` and runs its own adapter instead of `littlepress_integrations.adk`, so follow the bundled example for the current API.

@@ -262,9 +262,11 @@ The agent writes one sentence, calls a tool, then answers. The same question
 is asked with the switch on and then off. The drawn answer is saved to
 `integrations/python/tmp/adk-demo/answer.json`.
 
-For a full customer-support app with Gemini, a web frontend and action
-handlers, see
-[littlepress-adk-support-demo](https://github.com/BinaryTape/littlepress-adk-support-demo).
+[littlepress-adk-support-demo](https://github.com/BinaryTape/littlepress-adk-support-demo)
+is a customer-support app with Gemini, a web frontend and action handlers. It
+is the original implementation: it pins `littlepress-integrations==1.0.0` and
+runs its own adapter instead of `littlepress_integrations.adk`. Use the bundled
+example above for the current API.
 
 ## Public entries
 

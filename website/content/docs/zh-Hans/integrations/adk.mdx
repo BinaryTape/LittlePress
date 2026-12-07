@@ -16,6 +16,8 @@ uv pip install --python .venv/bin/python \
   "$(ls ../../client/files/littlepress_integrations-*.whl)[adk]"
 ```
 
+离线部署包只提供 LittlePress 的 wheel。`google-adk` 及其依赖仍需从软件包索引或已有的 wheel 缓存安装。
+
 ## 让 Agent 输出流式 LP-MDX [#stream-answer]
 
 把 `answer_callback` 放进 Agent 的 `before_model_callback`。它会把 LP-MDX 写作指南追加在你的 instruction 之后，你的 `{state}` 占位符照常生效。每次运行用 `stream_answer` 包一层：它原样转发每个 ADK `Event`，并在其间插入 `littlepress.answer` 帧（`snapshot`、`update`，或回退用的 `host_rendered`）。
@@ -50,7 +52,7 @@ async for item in turn:
 save_turn(turn.result)
 ```
 
-只有挂了回调的 Agent 写的正文会进入回答：不含思考内容、工具调用，也不含其他 Agent 的文字。工具调用前写的话和之后的回答之间用空行隔开。回答编译失败时，这一轮以 `host_rendered` 帧和模型原文结束，你可以按普通文本显示。
+只有挂了回调的 Agent 写的正文会进入回答：不含思考内容、工具调用，也不含其他 Agent 的文字。工具调用前写的话和之后的回答之间用空行隔开。如果你的 `after_model_callback` 改写了回复，回答以改写后的文字为准，并在同一个 `turn_id` 下重新绘制。回答编译失败时，这一轮以 `host_rendered` 帧和模型原文结束，你可以按普通文本显示。
 
 ## 运行仓库内置 ADK 示例 [#demo]
 
@@ -62,4 +64,4 @@ LITTLEPRESS_API_KEY="$LITTLEPRESS_API_TOKEN" uv run --directory integrations/pyt
   python examples/adk/run_adk_demo.py --base-url "http://127.0.0.1:8080"
 ```
 
-完整的客服应用（Gemini 与 Web 前端）见 [littlepress-adk-support-demo](https://github.com/BinaryTape/littlepress-adk-support-demo)。
+[littlepress-adk-support-demo](https://github.com/BinaryTape/littlepress-adk-support-demo) 是一个使用 Gemini 与 Web 前端的客服应用。它是最初的实现：固定使用 `littlepress-integrations==1.0.0`，用自己的适配代码而不是 `littlepress_integrations.adk`。新 API 请以仓库内置示例为准。

@@ -678,11 +678,22 @@ The frames, their `turn_id` and `surface_id`, and the `AnswerTurn` fields are th
 The answer is the text of the agents whose model calls went through `answer_callback` in this run:
 
 - Only text parts count: not thoughts (`thought=True`), not function calls or function responses, and not the text of a sub-agent without the callback.
-- With `StreamingMode.SSE`, each model response arrives as fragments (`partial=True`) and then once whole. Only the part the fragments did not bring is added, so nothing is added twice, and a response that was not streamed is added whole.
+- With `StreamingMode.SSE`, each model response arrives as fragments (`partial=True`) and then once whole. The whole response is the one ADK keeps, after your `after_model_callback`, and it decides. When it starts with what the fragments brought, only the rest is added, so nothing is added twice; a response that was not streamed is added whole. When the whole response differs (your callback rewrote it), it replaces the fragments: the answer is drawn again from a new `snapshot` with the same `turn_id` and a new `surface_id`, which the app shows in place of what it drew.
+- Frames drawn from fragments are provisional. If nothing may be shown before your `after_model_callback` has run, use `StreamingMode.NONE`: there are no fragments, so every frame comes from whole responses.
 - Text from separate model responses, such as "Let me check your plan." before a tool call and the answer after it, is joined with a blank line between them.
 - On a turn that is on, that text reaches the app as frames. When you show the agent's `Event`s, leave out the text of the answering agent's events, or it appears twice.
 
-Failures work as in `answer_node`. When the guide cannot be read, no model call of the turn gets the section and the turn ends `rendered_by: "host"` with `error.code` `guide_unavailable`. When the answer cannot be compiled, the model's text is kept, the turn ends `rendered_by: "host"` with `compile_failed`, and the last frame is `host_rendered`; a compile failure never raises. Off turns end with `host_rendered` too. A failure of the model or of ADK is raised unchanged, and `result` is then not set. Stopping early with `await turn.aclose()` closes the run and the compiles.
+Failures work as in `answer_node`. When the guide cannot be read, no model call of the turn gets the section and the turn ends `rendered_by: "host"` with `error.code` `guide_unavailable`. When the answer cannot be compiled, the model's text is kept, the turn ends `rendered_by: "host"` with `compile_failed`, and the last frame is `host_rendered`; a compile failure never raises. Off turns end with `host_rendered` too. A failure of the model or of ADK is raised unchanged, and `result` is then not set.
+
+`await turn.aclose()` closes the run and the compiles, also while a read is waiting on a tool or the model; that read ends as the iteration does. To close the turn whenever your loop stops, for example when sending to a disconnected client fails, iterate it inside `aclosing`:
+
+```python
+from contextlib import aclosing
+
+async with aclosing(stream_answer(events, compiler, locale="en")) as turn:
+    async for item in turn:
+        await send(item)            # raises when the client has gone; the run is closed
+```
 
 The integration package's `examples/adk/run_adk_demo.py` runs this against your service with a scripted model, so it needs no model key. It asks one question with the switch on and then off, and keeps both turns by `message_id` for history.
 
