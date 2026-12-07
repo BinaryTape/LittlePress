@@ -346,7 +346,8 @@ fn parse_style(value: &str) -> Map<String, Value> {
 }
 
 /// Elements that can execute script, load external resources, or embed HTML. Model output must
-/// never ship these (see AGENTS.md: no arbitrary scripts in surfaces).
+/// never ship these (see AGENTS.md: no arbitrary scripts in surfaces), so `convert_node` drops
+/// each one together with its subtree.
 fn is_forbidden_element(name: &str) -> bool {
     matches!(
         name.to_ascii_lowercase().as_str(),
@@ -412,7 +413,11 @@ fn convert_node(
         return Ok(None);
     }
     if is_forbidden_element(name) {
-        return Err(SvgError::new("script_invalid", name));
+        // Left out with everything inside it, and the rest of the drawing is kept. The pure-Python
+        // compiler passed these through as data and the Aegis display drew each as a hidden or
+        // empty stand-in; leaving them out here keeps their text, CSS and attributes out of the
+        // program entirely.
+        return Ok(None);
     }
     if name == "use" {
         return expand_use(node, ids, budget, depth, uses);
