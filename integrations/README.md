@@ -294,6 +294,11 @@ the Google ADK adapter (`littlepress_integrations.adk`).
   ID and backend deduplication for actions that must execute once. The
   [action handling guide](../playground/web/content/docs/en/widget/handling-actions.mdx)
   explains the bridge's in-memory retention window.
+- `checkAnswerAction` / `check_answer_action` check an event from an LP-MDX answer's
+  button, image or form: the action is one of the answer's `actions`, the payload matches
+  its `payload_schema`, and, given the answer's final artifact, the answer names the action.
+  It raises `HostActionError` and runs nothing; both SDKs pass the cases in
+  `typescript/test/fixtures/answer-action-check.json`.
 - `LocalAnswerCompiler` (`integrations/typescript/plugins/dsh/src/local-compiler.ts`)
   has the same `compile()` and `getAuthoringGuide()` calls as `CloudAnswerCompiler` and runs
   `@littlepress/generation-answer` in process, so it needs no service. It lives in the
