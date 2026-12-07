@@ -1,0 +1,34 @@
+# cargo-deny policy for the Rust answer core. CI runs `cargo deny check advisories licenses`
+# from this directory (see generation/answer-core/README.md).
+
+[advisories]
+ignore = [
+    # idna < 1.0 accepts Punycode labels that decode to plain ASCII. It reaches the lock only
+    # through markdown-it 0.6.1 -> mdurl 0.3.1 (no release on idna 1.x), whose `normalize_link`
+    # and display formatting call `domain_to_ascii`/`domain_to_unicode`. The core punycodes hosts
+    # with idna 1.x before that (`punycode_host`), and every href is then checked by
+    # `host_values::link_reference` (idna 1.x UTS-46) before a link is emitted, so idna 0.3 never
+    # decides whether a link is allowed.
+    { id = "RUSTSEC-2024-0421", reason = "idna 0.3 only via markdown-it -> mdurl; hrefs are checked by host_values (idna 1.x) before a link is emitted" },
+    # Both are in pyo3 < 0.29 functions the binding (`crates/py`) never calls:
+    # `BoundListIterator`/`BoundTupleIterator::nth`/`nth_back` and `PyCFunction::new_closure`.
+    # Moving to pyo3 0.29 is a breaking API change, tracked as a follow-up.
+    { id = "RUSTSEC-2026-0176", reason = "pyo3 PyList/PyTuple iterator nth/nth_back, not used by crates/py" },
+    { id = "RUSTSEC-2026-0177", reason = "pyo3 PyCFunction::new_closure, not used by crates/py" },
+]
+
+[licenses]
+# Every license in the dependency graph. A new one fails the check, so NOTICE can be updated
+# before it ships in the wheel or the WASM module.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+
+[licenses.private]
+# The workspace crates are not published to crates.io.
+ignore = true
