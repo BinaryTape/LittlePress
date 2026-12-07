@@ -1,0 +1,1100 @@
+[
+  {
+    "id": "blockquote-ended-by-ordered-item",
+    "source": "> a\n2)",
+    "reason": "markdown-it ends a blockquote at any list marker (parentType is not paragraph)",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": true,
+            "children": [
+              "b2.i1"
+            ],
+            "start": 2
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": true,
+            "children": [
+              "b2.i1"
+            ],
+            "start": 2
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": true,
+            "children": [
+              "b2.i1"
+            ],
+            "start": 2
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": true,
+            "children": [
+              "b2.i1"
+            ],
+            "start": 2
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "blockquote-ended-by-empty-item",
+    "source": ">`\n1.",
+    "reason": "an empty list item ends a blockquote, though it cannot interrupt a paragraph",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": true,
+            "children": [
+              "b2.i1"
+            ],
+            "start": 1
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": true,
+            "children": [
+              "b2.i1"
+            ],
+            "start": 1
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": true,
+            "children": [
+              "b2.i1"
+            ],
+            "start": 1
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": true,
+            "children": [
+              "b2.i1"
+            ],
+            "start": 1
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "blockquote-lazy-line-then-item",
+    "source": "> a\n\\\n2)",
+    "reason": "a lazy continuation line, then a list marker ending the blockquote",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a \\"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": true,
+            "children": [
+              "b2.i1"
+            ],
+            "start": 2
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a \\"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": true,
+            "children": [
+              "b2.i1"
+            ],
+            "start": 2
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a \\"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": true,
+            "children": [
+              "b2.i1"
+            ],
+            "start": 2
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a \\"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": true,
+            "children": [
+              "b2.i1"
+            ],
+            "start": 2
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "autolink-punycode-percent",
+    "source": "<http://xn--p1ai.com/%41%2f>",
+    "reason": "normalizeLinkText decodes punycode hosts and percent escapes except reserved ones",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "http://рф.com/A%2F",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "http://xn--p1ai.com/%41%2f"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "http://рф.com/A%2F",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "http://xn--p1ai.com/%41%2f"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "http://рф.com/A%2F",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "http://xn--p1ai.com/%41%2f"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "http://рф.com/A%2F",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "http://xn--p1ai.com/%41%2f"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "autolink-mailto-punycode",
+    "source": "<mailto:a@xn--p1ai.com>",
+    "reason": "normalizeLinkText decodes the host of a mailto link",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "mailto:a@рф.com",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "mailto:a@xn--p1ai.com"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "mailto:a@рф.com",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "mailto:a@xn--p1ai.com"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "mailto:a@рф.com",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "mailto:a@xn--p1ai.com"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "mailto:a@рф.com",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "mailto:a@xn--p1ai.com"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "autolink-empty-punycode-label",
+    "source": "<http://xn-->",
+    "reason": "an empty punycode label decodes to nothing",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "http://"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "http://"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "http://"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "http://"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "math-block-does-not-interrupt",
+    "source": "g\n$$e$$",
+    "reason": "math_block has no alt, so it never ends a paragraph",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "g $$e$$"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "g $$e$$"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "math-block-does-not-interrupt-quote",
+    "source": "\"\n$$$$$",
+    "reason": "math_block has no alt",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "\" $$$$$"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "\" $$$$$"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "fence-blank-last-line",
+    "source": "```\n*\n ",
+    "reason": "markdown-it never records a last line of only spaces",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPCodeBlock_Default",
+            "code": "*\n",
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPCodeBlock_Default",
+            "code": "*\n"
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPCodeBlock_Default",
+            "code": "*\n",
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPCodeBlock_Default",
+            "code": "*\n"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "fence-blank-last-line-after-tag",
+    "source": "<k>\n```\n*\n ",
+    "reason": "markdown-it never records a last line of only spaces",
+    "expected": {
+      "lp-mdx/streaming": {
+        "top": [],
+        "components": {}
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPCodeBlock_Default",
+            "code": "*\n"
+          }
+        }
+      }
+    }
+  }
+]

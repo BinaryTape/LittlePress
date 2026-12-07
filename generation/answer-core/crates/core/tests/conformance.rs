@@ -782,3 +782,28 @@ fn lpmdx_committed_parity_corpus_matches() {
     }
     assert!(checked >= 450, "expected >= 450 parity cases, got {checked}");
 }
+
+#[test]
+fn parser_parity_matches_all_shared_cases() {
+    let fixture_path = repo_root().join("generation/tests/fixtures/answer/parser-parity.json");
+    let raw = std::fs::read_to_string(&fixture_path).expect("read parser-parity.json");
+    let cases: Vec<Value> = serde_json::from_str(&raw).expect("parse parser-parity.json");
+    assert!(!cases.is_empty());
+
+    for case in &cases {
+        let id = case["id"].as_str().unwrap();
+        let source = case["source"].as_str().unwrap();
+        for (key, expected) in case["expected"].as_object().unwrap() {
+            let (format, frame) = key.split_once('/').unwrap();
+            let final_frame = frame == "final";
+            let compiled = if format == "markdown" {
+                compile_partial_markdown(source, final_frame, &NoopCallbacks)
+            } else {
+                let options = LpMdxOptions { final_frame, ..LpMdxOptions::default() };
+                compile_partial(source, format, &options, &NoopCallbacks)
+            };
+            let actual = json!({ "top": compiled.top, "components": compiled.components });
+            assert_eq!(&actual, expected, "parser-parity failed on id={id} {key}");
+        }
+    }
+}
