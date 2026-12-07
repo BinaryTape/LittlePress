@@ -620,6 +620,83 @@ The node adds the model's `AIMessage` to `messages` (its `id` is the `turn_id`; 
 
 The integration package's marketing example (`examples/langchain/marketing.py`, `answer_graph`) runs this with a scripted model; `examples/langchain/run_demo.py` drives it against your service in one conversation, with the switch on and then off, and reads both turns back for history. See [LangChain and LangGraph](../report/langchain.mdx#demo).
 
+## In a Google ADK agent [#adk]
+
+`littlepress_integrations.adk` (Python, with the `adk` extra, tested with `google-adk` 2.15.1 and 2.16.0) connects an ADK `LlmAgent` to the same answer stream. It works when your Host calls `Runner.run_async` itself; `adk web`, `adk api_server` and Agent Engine run that loop for you, so they are not supported.
+
+```bash title="Terminal"
+pip install "littlepress-integrations[adk]>=1.2.0"
+```
+
+It adds two calls:
+
+- `answer_callback(compiler)` goes in the answering agent's `before_model_callback`. On a turn that is on, it appends the [authoring guide](#lp-mdx-guide) and your section to the model call's system instruction. Your own `instruction` and its `{state}` placeholders stay as they are, and the guide's braces are not read as placeholders. Outside `stream_answer` (in `adk web` or an evaluation, for example) it does nothing.
+- `stream_answer(events, compiler, ...)` takes the run you are about to iterate. It passes each ADK `Event` on unchanged and adds the answer frames between them. When the run ends, `result` holds the `AnswerTurn`.
+
+```python title="support_agent.py"
+from google.adk.agents import LlmAgent
+from google.adk.agents.run_config import RunConfig, StreamingMode
+from google.adk.apps import App
+from google.adk.runners import Runner
+from littlepress_integrations import CloudAnswerCompiler
+from littlepress_integrations.adk import answer_callback, stream_answer
+
+compiler = CloudAnswerCompiler(base_url=BASE_URL, api_token=API_KEY)
+agent = LlmAgent(
+    name="support",
+    model=MODEL,                                    # your Gemini model
+    instruction="You help {user_name} with their plan.",   # ADK fills {user_name} as usual
+    tools=[get_plan],
+    before_model_callback=answer_callback(compiler),        # first, if you have callbacks of your own
+)
+runner = Runner(app=App(name="support", root_agent=agent), session_service=session_service)
+
+turn = stream_answer(
+    runner.run_async(user_id=user_id, session_id=session_id, new_message=message,
+                     run_config=RunConfig(streaming_mode=StreamingMode.SSE)),
+    compiler,
+    locale="en",
+    enabled=lpmdx,                                  # this turn's switch
+    instructions="Answer in a friendly tone.",
+    actions=ACTIONS,
+    data={"plan": plan},                            # what charts and controls may read
+)
+async for item in turn:
+    if isinstance(item, dict):                      # an answer frame
+        await deliver(item)                         # store a snapshot's scripts, then forward it
+    else:                                           # an ADK Event
+        show_tool_progress(item)
+save_turn(turn.result)                              # AnswerTurn, plain JSON
+```
+
+The frames, their `turn_id` and `surface_id`, and the `AnswerTurn` fields are the ones described [for LangGraph](#langgraph), with these differences:
+
+- `turn_id` is `<surface_id_prefix>_` and 12 hex digits made from the run's `invocation_id`, and `message_id` is that `invocation_id`, so you can find the turn from the events ADK stored in the session. Each `stream_answer` call draws on a new `surface_id`.
+- The values (`enabled`, `instructions`, `actions`, `data`, `exports`, `sources`, `entities`) are read once, when you call `stream_answer`. Pass `data` the agent will need for this turn; a tool result is not added to it.
+- Without `guide=`, `answer_callback` reads the guide from its `compiler` on the first turn that is on, and keeps it.
+
+The answer is the text of the agents whose model calls went through `answer_callback` in this run:
+
+- Only text parts count: not thoughts (`thought=True`), not function calls or function responses, and not the text of a sub-agent without the callback.
+- With `StreamingMode.SSE`, each model response arrives as fragments (`partial=True`) and then once whole. The whole response is the one ADK keeps, after your `after_model_callback`, and it decides. When it starts with what the fragments brought, only the rest is added, so nothing is added twice; a response that was not streamed is added whole. When the whole response differs (your callback rewrote it), it replaces the fragments: the answer is drawn again from a new `snapshot` with the same `turn_id` and a new `surface_id`, which the app shows in place of what it drew.
+- Frames drawn from fragments are provisional. If nothing may be shown before your `after_model_callback` has run, use `StreamingMode.NONE`: there are no fragments, so every frame comes from whole responses.
+- Text from separate model responses, such as "Let me check your plan." before a tool call and the answer after it, is joined with a blank line between them.
+- On a turn that is on, that text reaches the app as frames. When you show the agent's `Event`s, leave out the text of the answering agent's events, or it appears twice.
+
+Failures work as in `answer_node`. When the guide cannot be read, no model call of the turn gets the section and the turn ends `rendered_by: "host"` with `error.code` `guide_unavailable`. When the answer cannot be compiled, the model's text is kept, the turn ends `rendered_by: "host"` with `compile_failed`, and the last frame is `host_rendered`; a compile failure never raises. Off turns end with `host_rendered` too. A failure of the model or of ADK is raised unchanged, and `result` is then not set.
+
+`await turn.aclose()` closes the run and the compiles, also while a read is waiting on a tool or the model; that read ends as the iteration does. To close the turn whenever your loop stops, for example when sending to a disconnected client fails, iterate it inside `aclosing`:
+
+```python
+from contextlib import aclosing
+
+async with aclosing(stream_answer(events, compiler, locale="en")) as turn:
+    async for item in turn:
+        await send(item)            # raises when the client has gone; the run is closed
+```
+
+The integration package's `examples/adk/run_adk_demo.py` runs this against your service with a scripted model, so it needs no model key. It asks one question with the switch on and then off, and keeps both turns by `message_id` for history.
+
 ## A Widget after the answer [#widget]
 
 Pass this turn's Widget artifact as `widget`. It joins the answer only on the final compile, below the text, with its component ids under `w.`; while the answer streams, nothing would keep what the user types into it. Its actions keep the Widget's own identity: in the TypeScript SDK, `HostBridge.attachAnswer(answerArtifact, { request, artifact })` checks that the answer holds this Widget and binds its actions to the run that made it. To refresh the Widget's data after the answer is done, refresh it as usual (`updateData` / `update_data`) and pass the artifact that returns to `stream.refreshWidget(...)` (`refresh_widget` in Python): the app receives its new data as an update on top of the revision it shows, and the answer text stays as it is. Only the Widget's keys under `/data` change: an LP-MDX answer's own keys there (what its controls and charts use) stay, and a refreshed Widget that would use one of them is refused with an error, as the compile refuses it with `widget_conflict`. As with any Widget refresh, the new data replaces what the user had typed into those fields. Attach the refreshed artifact with `attachAnswer` so its actions carry its new revision.

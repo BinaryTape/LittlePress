@@ -62,6 +62,9 @@ uv run --isolated --no-project python "$SCRIPT_DIR/check-contract-wheel-boundary
   uv run --isolated --no-project --python 3.13 \
     --with "$FOUNDATION_WHEEL" --with "$INTEGRATIONS_WHEEL[langchain]" python -c \
     'from littlepress_integrations.langchain import widget_node, report_node; assert widget_node and report_node'
+  uv run --isolated --no-project --python 3.13 \
+    --with "$FOUNDATION_WHEEL" --with "$INTEGRATIONS_WHEEL[adk]" python -c \
+    'import importlib.util; from littlepress_integrations.adk import answer_callback, stream_answer; assert answer_callback and stream_answer; assert importlib.util.find_spec("langchain_core") is None'
   uv run --isolated --no-project --python 3.11 --with "$FOUNDATION_WHEEL" \
     --with "$INTEGRATIONS_SDIST" python -c \
     'import importlib.util; import littlepress_integrations; assert littlepress_integrations.__all__; assert importlib.util.find_spec("littlepress_integrations.mode") is None'

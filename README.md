@@ -18,6 +18,8 @@ LittlePress is **Open Intelligent UI** for your agent: as your model writes a re
 
 **[LangChain / LangGraph](integrations/README.md#langgraph-demo)**: connect the Python answer node to your graph and render its output in your app.
 
+**[Google ADK](integrations/README.md#google-adk-demo)**: add the Python answer callback to your ADK agent and render its answers in your app.
+
 ## How it works
 
 *Why "LittlePress"?* We **press** raw AI output and tool data into finished, interactive surfaces—**Widgets**, **Reports**, **sandboxed web containers (Aegis)**, and **rich-experience MDX (LP-MDX)**—ready to render in your agent app.

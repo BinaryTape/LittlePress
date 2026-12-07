@@ -20,7 +20,7 @@ from collections.abc import Callable, Mapping, Sequence
 import json
 import re
 import time
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, NotRequired, Protocol, TypedDict
 
 from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
@@ -877,3 +877,85 @@ class AnswerStream:
         self._last_sent = artifact
         for update_listener in list(self._update_listeners):
             update_listener(update)
+
+
+# --- Answer turns in an agent framework ------------------------------------------------------
+# What ``langchain.answer_node`` and ``adk.stream_answer`` share: the frames they hand the Host,
+# the turn they record, and the ids they make. Neither framework is imported here.
+
+#: The ``type`` of every answer frame ``answer_node`` and ``stream_answer`` hand the Host.
+ANSWER_FRAME = "littlepress.answer"
+
+
+class AnswerTurn(TypedDict):
+    """One answer turn, as plain JSON a checkpointer or a database can save.
+
+    ``enabled`` is the switch's value for this turn; the prompt and the display both followed
+    it. ``rendered_by`` says how to show the turn, now and in history: ``littlepress`` means
+    draw ``artifact`` (the final ``SurfaceArtifact``; its ``scripts`` hold the compiled program
+    of each script block, to serve by ``asset_key``); ``host`` means show ``text`` as you show
+    any answer, because the switch was off or, with ``error``, because LittlePress could not
+    compile it. ``text`` is what the model wrote. ``turn_id`` names the turn and
+    ``surface_id`` the surface its frames drew. ``message_id`` is the Host's own record of the
+    turn: the id of the ``AIMessage`` ``answer_node`` added (the same as ``turn_id``), or the
+    ADK ``invocation_id`` of the run ``stream_answer`` followed.
+    """
+
+    enabled: bool
+    rendered_by: Literal["littlepress", "host"]
+    turn_id: str
+    surface_id: str
+    message_id: str
+    text: str
+    artifact: NotRequired[dict[str, Any]]
+    error: NotRequired[dict[str, Any]]
+
+
+# A surface id is ``<prefix>_<turn>.a<10 characters>``: the turn is 12 hex digits, so the
+# suffix is always 25 characters and the prefix may take the rest of the contract's 160.
+_TURN_DIGITS = 12
+_ID_SUFFIX = len(f"_{'0' * _TURN_DIGITS}.a00{'0' * 8}")
+#: The longest ``surface_id_prefix`` ``answer_node`` and ``stream_answer`` take.
+MAX_ANSWER_PREFIX_LENGTH = _MAX_ID_LENGTH - _ID_SUFFIX
+_PREFIX = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]*")
+
+
+def _check_prefix(surface_id_prefix: str) -> None:
+    if len(surface_id_prefix) > MAX_ANSWER_PREFIX_LENGTH or not _PREFIX.fullmatch(
+        surface_id_prefix
+    ):
+        raise ValueError(
+            f"surface_id_prefix must be 1 to {MAX_ANSWER_PREFIX_LENGTH} letters, digits, '.', "
+            "'_', ':' or '-', starting with a letter or digit: 25 characters are added to it "
+            "and a surface id has at most 160."
+        )
+
+
+def _snapshot_frame(turn_id: str, surface_id: str, artifact: SurfaceArtifact) -> dict[str, Any]:
+    return {
+        "type": ANSWER_FRAME,
+        "event": "snapshot",
+        "turn_id": turn_id,
+        "surface_id": surface_id,
+        "artifact": artifact.model_dump(mode="json", exclude_none=True),
+    }
+
+
+def _update_frame(turn_id: str, surface_id: str, update: SurfaceUpdate) -> dict[str, Any]:
+    return {
+        "type": ANSWER_FRAME,
+        "event": "update",
+        "turn_id": turn_id,
+        "surface_id": surface_id,
+        "update": update.model_dump(mode="json", exclude_none=True),
+    }
+
+
+def _host_rendered_frame(turn_id: str, surface_id: str, text: str) -> dict[str, Any]:
+    return {
+        "type": ANSWER_FRAME,
+        "event": "host_rendered",
+        "turn_id": turn_id,
+        "surface_id": surface_id,
+        "text": text,
+    }
