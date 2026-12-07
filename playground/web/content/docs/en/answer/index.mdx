@@ -45,7 +45,7 @@ async for chunk in model_text:
 final = await stream.finish()
 ```
 
-- One compile is in flight at a time. While the model writes, compiles start at most every 150 ms, and no sooner than twice the last compile took after it started, so a long answer keeps the compiler at most half busy; text that arrives meanwhile waits, and only the newest text is sent next. The final compile from `finish()` starts at once, but still only after the one in flight.
+- One compile is in flight at a time. While the model writes, compiles start at most every 150 ms, and no sooner than twice the last successful compile took after it started (never more than 2 s), so a slow compile leaves the compiler idle at least as long as it took; text that arrives meanwhile waits, and only the newest text is sent next. The final compile from `finish()` starts at once, but still only after the one in flight.
 - A compile that fails while the model is still writing is skipped; the next text sends again. A failed final compile is raised by `finish()`.
 - `surfaceId` names this answer: keep it for the whole answer. `cancel()` stops requests and callbacks.
 - For [LP-MDX](#lp-mdx), pass `format: "lp-mdx"` with the `actions` and `data` the answer may use, and the `exports` it may offer for [download](#lp-mdx-downloads) (`format="lp-mdx"`, `actions=…`, `data=…`, `exports=…` in Python); every compile sends them.
