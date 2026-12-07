@@ -116,15 +116,32 @@ fn tags_past_the_nesting_limit_are_dropped_at_their_own_lines() {
 }
 
 #[test]
-fn svg_rejects_script_bearing_elements_and_external_style_urls() {
-    for markup in [
-        "<svg><script>alert(1)</script></svg>",
-        "<svg><foreignObject><iframe srcdoc=\"x\"/></foreignObject></svg>",
-        "<svg><style>@import url(https://x/t.css)</style></svg>",
-        "<svg><STYLE>x</STYLE></svg>",
+fn svg_drops_script_bearing_elements_and_external_style_urls() {
+    // Each forbidden element goes with its whole subtree and the rest of the drawing stays,
+    // as the pure-Python compiler's drawing looked once the Aegis display hid or emptied them.
+    for (markup, gone) in [
+        ("<svg><script>alert(1)</script><rect/></svg>", "alert"),
+        ("<svg><foreignObject><iframe srcdoc=\"x\"/><p>hi</p></foreignObject><rect/></svg>", "srcdoc"),
+        ("<svg><style>@import url(https://x/t.css)</style><rect/></svg>", "t.css"),
+        ("<svg><STYLE>x{}</STYLE><rect/></svg>", "x{}"),
+        ("<svg><g><g><script>evil()</script></g><rect/></g></svg>", "evil"),
+        ("<svg><defs><symbol id=\"s\"><script>evil()</script><rect/></symbol></defs><use href=\"#s\"/></svg>", "evil"),
+        ("<svg><script id=\"s\">evil()</script><use href=\"#s\"/><rect/></svg>", "evil"),
     ] {
-        let err = svg_program(markup).expect_err(markup);
-        assert_eq!(err.code, "script_invalid", "{markup}");
+        let compiled = svg_program(markup).expect(markup);
+        for tag in ["script", "style", "STYLE", "foreignObject", "iframe", "p"] {
+            let element = format!("[\"{tag}\"");
+            assert!(!compiled.program.contains(&element), "{markup}: {}", compiled.program);
+        }
+        assert!(!compiled.program.contains(gone), "{markup}: {}", compiled.program);
+        assert!(compiled.program.contains("\"rect\""), "{markup}: {}", compiled.program);
+    }
+    for name in ["embed", "object", "handler", "link", "meta", "base", "audio", "video", "iframe"] {
+        let markup = format!("<svg><{name} src=\"https://x/y\" onload=\"evil()\">z</{name}><rect/></svg>");
+        let compiled = svg_program(&markup).expect(&markup);
+        assert!(!compiled.program.contains(name), "{markup}: {}", compiled.program);
+        assert!(!compiled.program.contains("https://x/y"), "{markup}: {}", compiled.program);
+        assert!(compiled.program.contains("\"rect\""), "{markup}: {}", compiled.program);
     }
     let program = svg_program(
         "<svg viewBox=\"0 0 1 1\"><rect style=\"fill:url(https://x/p); stroke: url(#g); opacity: .5\"/></svg>",
