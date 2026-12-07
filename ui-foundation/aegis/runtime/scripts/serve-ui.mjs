@@ -1,6 +1,6 @@
 // Serves the run page for one compiled program, or exports the page and the runtime as
 // static files:
-//   node scripts/serve-ui.mjs --program <compiled.js> [--meta <meta.json>] [--port N] [--runtime-version 2.2.0]
+//   node scripts/serve-ui.mjs --program <compiled.js> [--meta <meta.json>] [--port N] [--runtime-version 2.3.0]
 //   node scripts/serve-ui.mjs --static-out <dir>
 // The first line on stdout is the address to open. Build the package first.
 import fs from 'node:fs';
@@ -12,9 +12,9 @@ import { build } from 'esbuild';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const option = name => { const index = args.indexOf(name); return index < 0 ? undefined : args[index + 1]; };
-// `--runtime-version 2.2.0` serves a versioned runtime folder; without it, the frozen 2.0.0 default.
+// `--runtime-version 2.3.0` serves a versioned runtime folder; without it, the frozen 2.0.0 default.
 const runtimeVersion = process.argv.includes('--runtime-version') ? process.argv[process.argv.indexOf('--runtime-version') + 1] : '';
-if (runtimeVersion && !/^\d+\.\d+\.\d+$/.test(runtimeVersion)) throw new Error('--runtime-version takes a version such as 2.2.0');
+if (runtimeVersion && !/^\d+\.\d+\.\d+$/.test(runtimeVersion)) throw new Error('--runtime-version takes a version such as 2.3.0');
 const runtime = path.join(root, 'assets/aegis-quickjs-ui', runtimeVersion);
 if (!fs.existsSync(path.join(runtime, 'manifest.json')) || !fs.existsSync(path.join(root, 'dist/index.js'))) {
   console.error('Build the package first: corepack pnpm run build');

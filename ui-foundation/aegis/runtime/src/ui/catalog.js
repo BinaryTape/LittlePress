@@ -122,7 +122,7 @@ const SCENE_NODE = { position: 'v3', rotation: 'v3', scale: 'v3', hidden: 'bool'
 export const SCENE_NODES = Object.freeze({
   'lp-scene3d': {
     height: 'n', background: 'color', 'camera-position': 'v3', 'camera-target': 'v3', fov: 'n', orbit: 'bool', 'auto-rotate': 'n', label: 'text',
-    // 2.2.0 cinematic scene: sky, reflections, bloom and impacts, all drawn by the fixed display.
+    // 2.2.0 cinematic scene: sky, bloom and impacts, all drawn by the fixed display.
     'sky-top': 'color', 'sky-horizon': 'color', sun: 'n', 'sun-direction': 'v3', stars: 'n', clouds: 'n', mirror: 'bool', bloom: 'n', exposure: 'n',
     quality: ['auto', 'low', 'medium', 'high'], pulse: 'n', 'camera-transition': 'n', 'camera-follow': 'text',
     // Distance haze: meshes, lines and surfaces fade to `fog-color` between `fog-near` and `fog-far`.
@@ -131,12 +131,13 @@ export const SCENE_NODES = Object.freeze({
     // `filmic` is the cinematic default.
     tone: ['filmic', 'neutral'],
     // Cast shadows from the first directional light; a depth of field that keeps the camera's
-    // target sharp; ink lines where one thing ends against another; procedural PMREM reflections.
+    // target sharp; ink lines where one thing ends against another; procedural PMREM reflections (2.3.0).
     shadows: 'bool', dof: 'n', ink: 'n', 'ink-color': 'color',
     reflections: ['none', 'studio', 'cyber'],
   },
   'lp-group3d': { ...SCENE_NODE },
   'lp-mesh': { ...SCENE_NODE, geometry: ['box', 'sphere', 'cylinder', 'cone', 'torus', 'plane', 'circle', 'ring', 'tetrahedron', 'octahedron', 'icosahedron', 'grid'], args: 'nums', color: 'color', opacity: 'n', wireframe: 'bool', material: ['standard', 'basic', 'flat', 'toon'], metalness: 'n', roughness: 'n', emissive: 'color', 'emissive-intensity': 'n', 'double-sided': 'bool', outline: 'n', 'outline-color': 'color', brush: 'n', 'brush-size': 'n' },
+  // 2.3.0: GPU-instanced meshes.
   'lp-instanced-mesh': {
     ...SCENE_NODE,
     geometry: ['box', 'sphere', 'cylinder', 'cone', 'octahedron', 'icosahedron'],
