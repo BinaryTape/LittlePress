@@ -1,12 +1,14 @@
 import {
   CONTRACT_VERSION,
   type ActionEvent,
+  type AnswerAction,
   type GenerateRequest,
   type HostAction,
   type JsonObject,
   type SurfaceArtifact,
   validateActionEvent,
   validateContract,
+  validateHostActionPayload,
 } from "@littlepress/contracts";
 
 export type PartnerActionHandler = (event: ActionEvent) => unknown | Promise<unknown>;
@@ -231,4 +233,97 @@ class BoundSurfaceHostBridge implements SurfaceHostBridge {
     this.#invocations.set(event.invocation_id, { fingerprint, result });
     return result;
   }
+}
+
+/**
+ * The prefix of a Widget's component ids inside an answer. Its actions are a `GenerateRequest`'s,
+ * checked by `HostBridge`, so they never count as the answer offering an action.
+ */
+const WIDGET_PREFIX = "w.";
+/** Where the answer compiler puts a declared action's event: a button's or image's tap, a form's submit. */
+const EVENT_KEYS = ["tapAction", "submitAction"] as const;
+
+/**
+ * Check one event from an LP-MDX answer's button, image or form before the Host acts on it.
+ *
+ * `actions` are the ones passed to `AnswerStream` for that answer. The action must be declared
+ * there and `payload` must match its `payload_schema`. With `answer` (that answer's final
+ * artifact), a button, image or form of the answer must also name the action; a Widget shown with
+ * the answer does not count. Returns the declared action; throws `HostActionError` otherwise.
+ * Error text names fields and rules, never the payload's values.
+ *
+ * Only the check: what the action means, running it once per event, and the reply stay with the Host.
+ */
+export function checkAnswerAction(
+  actions: readonly AnswerAction[],
+  actionName: string,
+  payload: unknown,
+  options: { answer?: SurfaceArtifact | null } = {},
+): AnswerAction {
+  const declared = answerActions(actions);
+  const action = typeof actionName === "string" ? declared.get(actionName) : undefined;
+  // The name came with the event, so it is not repeated here.
+  if (!action) throw new HostActionError("The event names an action this answer does not declare.");
+  if (options.answer != null && !offeredActions(options.answer).has(action.name)) {
+    throw new HostActionError(`Action ${action.name} is not offered by this answer.`);
+  }
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+    throw new HostActionError(`Action ${action.name} payload must be a JSON object.`);
+  }
+  // Only `payload_schema` is read: an answer action is a Widget action without label and bindings.
+  const [issue] = validateHostActionPayload({ payload_schema: action.payload_schema } as HostAction, payload as JsonObject);
+  if (issue?.code === "invalid_payload_schema") {
+    throw new HostActionError(`Action ${action.name} payload cannot be checked: its payload_schema is invalid.`);
+  }
+  if (issue) {
+    throw new HostActionError(`Action ${action.name} payload does not match its schema at ${issue.path}: ${issue.message}`);
+  }
+  return action;
+}
+
+function answerActions(actions: readonly AnswerAction[]): Map<string, AnswerAction> {
+  if (!Array.isArray(actions)) throw new HostActionError("Answer actions must be a list.");
+  // Checked exactly as the compile request checks them: each action, their number, unique names.
+  const [issue] = validateContract("AnswerCompileRequest", {
+    contract_version: "1.0",
+    request_id: "answer_action_check",
+    surface_id: "answer_action_check",
+    revision: 0,
+    answer: "",
+    done: true,
+    locale: "en",
+    format: "lp-mdx",
+    actions,
+  });
+  if (issue) throw new HostActionError(`Answer actions are invalid at ${issue.path}.`);
+  return new Map(actions.map((action) => [action.name, action]));
+}
+
+function offeredActions(answer: SurfaceArtifact): Set<string> {
+  const [issue] = validateContract("SurfaceArtifact", answer);
+  if (issue) throw new HostActionError(`The answer is not a valid SurfaceArtifact at ${issue.path}.`);
+  // Later updateComponents replace components by id, as the renderers apply them.
+  const components = new Map<unknown, Record<string, unknown>>();
+  for (const message of answer.messages) {
+    for (const body of [message.createSurface, message.updateComponents]) {
+      const list = isRecord(body) ? body.components : undefined;
+      if (!Array.isArray(list)) continue;
+      for (const component of list) if (isRecord(component)) components.set(component.id, component);
+    }
+  }
+  const offered = new Set<string>();
+  for (const [id, component] of components) {
+    if (typeof id === "string" && id.startsWith(WIDGET_PREFIX)) continue;
+    for (const key of EVENT_KEYS) {
+      const action = component[key];
+      const event = isRecord(action) ? action.event : undefined;
+      const name = isRecord(event) ? event.name : undefined;
+      if (typeof name === "string") offered.add(name);
+    }
+  }
+  return offered;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

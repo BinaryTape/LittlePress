@@ -277,6 +277,34 @@ A `button` does exactly one thing:
 
 `disabled` takes `true`, `false`, or a `/data/` path to a boolean. `card`, `box`, `row` and `col` cannot be tapped.
 
+When the event reaches your backend, check it before you act on it. Pass the same `actions` you gave `AnswerStream` and, to tie the event to one answer, that answer's final artifact:
+
+```ts tab="TypeScript" tab-group="language"
+import { HostActionError, checkAnswerAction } from "@littlepress/integrations";
+
+try {
+  const action = checkAnswerAction(actions, body.action, body.payload, { answer: finalArtifact });
+  return await runAction(action.name, body.payload, body.invocationId);   // your own handler
+} catch (error) {
+  if (error instanceof HostActionError) return reply(400, error.message);
+  throw error;
+}
+```
+
+```python tab="Python"
+from littlepress_integrations import HostActionError, check_answer_action
+
+try:
+    action = check_answer_action(ACTIONS, body["action"], body["payload"], answer=final_artifact)
+except HostActionError as error:
+    return reply(400, str(error))
+return await run_action(action.name, body["payload"], body["invocation_id"])  # your own handler
+```
+
+- It refuses an action that is not in `actions`, a payload that does not match the action's `payload_schema`, and, with `answer`, an action that no button, image or form of that answer names. A Widget shown with the answer does not count; bind its actions with `attachAnswer` ([A Widget after the answer](#widget)).
+- It raises `HostActionError`. The message names the field and the rule that failed, never the value sent.
+- It only checks. What the action does, running it once per invocation id, and what you reply stay in your Host.
+
 Any tag that draws a component takes `visible`: `false`, or a `/data/` path to a boolean, so a `toggle`, `set` or checkbox on the same path shows and hides it. Inline tags, table sections, rows and cells, `option`, `radio`, `popover-trigger`, `popover-content`, `segment` and `follow-up` do not take it.
 
 ### Suggested follow-up questions [#lp-mdx-follow-up]
@@ -299,7 +327,7 @@ Put each suggestion on its own line at the end of the answer. Omitting the body 
 - `input inputType="password"` draws a secure field: dots until the person presses its "Show password" button, no autocorrect or capitals, no filling of a saved password (Web sets `autocomplete="new-password"`; iOS may still offer its Passwords key in the keyboard bar). Masked by default and protected while hidden on all three platforms. After the user chooses to show it, only Web's native input exposes the visible text to screen readers; Android TalkBack still treats it as a password, and SwiftUI keeps a masked accessibility value. Its value is bound and submitted like any text field's, so your Host receives it in the form's payload and in input-change events.
 - Choices for `select` and `radio-group` come from a `/data/` path (1 to 50 objects with a unique, non-empty `value`, a non-empty `label` and an optional boolean `disabled`) or from `option` / `radio` tags.
 - A `slider`'s `marks` are labelled stops under it: a JSON array written in the tag (`marks='[{"value": 0, "label": "None"}, {"value": 8, "label": "All"}]'`) or a `/data/` path to one, read when the answer is compiled. Each entry is an object with a number `value` between `min` and `max` and an optional non-empty `label` (up to 80 characters); at most 20 entries, no value twice. Marks that do not fit make the slider fall back.
-- A `form` names one of your `actions`. On submit, your Host receives an event whose payload holds the literal `payload` and each field whose `name` is a property of the action's `payload_schema`; fields the schema does not name stay in the app. The schema's required properties must all be covered. Field values arrive as the user entered them, so validate them on your Host. Two fields in one form cannot share a name or a path, and forms do not nest.
+- A `form` names one of your `actions`. On submit, your Host receives an event whose payload holds the literal `payload` and each field whose `name` is a property of the action's `payload_schema`; fields the schema does not name stay in the app. The schema's required properties must all be covered. Field values arrive as the user entered them, so check the event as for a [button](#lp-mdx-buttons): `checkAnswerAction` / `check_answer_action` checks the fields against the schema too, and your Host checks what the schema cannot. Two fields in one form cannot share a name or a path, and forms do not nest.
 - The form draws its own submit button. `disabled` on it (`true` or `false` only) or on the `form` disables the whole form, and its `intent`, `variant`, `size` and `fullWidth` are ignored with a note. A submit button that cannot be drawn as written (a `visible` other than `true`, since a form cannot hide its submit button alone; a `disabled` path; a tap attribute; a second submit button; one whose closing tag is missing) changes nothing in the form and makes the whole form fall back, even when the form has a `submitLabel`.
 - `progress` (`true` or `false` only) draws "Required X/N" above the fields and keeps it current as the user fills them in. N counts the `required` controls in the form that are shown (not hidden by their own or an enclosing tag's `visible`) and not `disabled`; X counts those whose value passes the field's checks, and a required `checkbox` only once it is checked. A control written `required disabled` is not counted, so it is neither marked with `*` nor read as required; a control held only while the answer streams or the form is disabled keeps its mark. Screen readers hear "X of N required fields done" politely, only when X or N changes. The line is in Chinese when the answer's locale is Chinese, else in English.
 - In every form, the submit button stays a working button while required fields are left: it is drawn muted and described as "N required fields left". Pressing it (or Enter in a field, on Web) sends nothing, shows each failing field's message and moves focus to the first one. A field the user has not changed shows no message before that. A malformed optional field (an email without a domain, say) does not hold back the count, but a submit still stops on it. The button is disabled only while the answer streams, when the form is `disabled`, and while a submit is running.
@@ -617,6 +645,7 @@ The node adds the model's `AIMessage` to `messages` (its `id` is the `turn_id`; 
 - With your own system message first in `messages`, the section follows its text in that same message; otherwise a system message is added in front.
 - The model call is tagged `littlepress.answer` plus `littlepress.answer.lp-mdx` or `littlepress.answer.host`. With `stream_mode="messages"`, leave out chunks tagged `littlepress.answer.lp-mdx`: that text reaches the app as frames.
 - Run the graph asynchronously (`ainvoke`, `astream`).
+- An event from the answer's buttons and forms reaches your backend, not the graph: check it with `check_answer_action(ACTIONS, name, payload, answer=turn["artifact"])` ([Buttons](#lp-mdx-buttons)).
 
 The integration package's marketing example (`examples/langchain/marketing.py`, `answer_graph`) runs this with a scripted model; `examples/langchain/run_demo.py` drives it against your service in one conversation, with the switch on and then off, and reads both turns back for history. See [LangChain and LangGraph](../report/langchain.mdx#demo).
 

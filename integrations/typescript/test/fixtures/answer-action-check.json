@@ -1,0 +1,596 @@
+{
+  "description": "Cases for check_answer_action (Python) and checkAnswerAction (TypeScript). `answer` was compiled by generation/answer from `answer_text` with `actions`, `data` and the Widget in ui-foundation/surface/contracts/fixtures/renderer/action-payload.json. A case with `answer: true` passes it. `error` is text the HostActionError message contains, or null when the check passes; the message never contains `secret`.",
+  "answer_text": "Plan A suits two people.\n\n<button action=\"confirm_order\" payload='{\"id\": \"A\"}'>Choose A</button>\n\n<image src=\"/data/photo\" alt=\"Front of the venue\" action=\"open_photo\" payload='{\"photo\": \"front\"}'/>\n\n<form action=\"book_table\" payload='{\"venue\": \"harbour\"}'>\n  <slider bind=\"/data/guests\" name=\"guests\" label=\"Guests\" min=\"1\" max=\"8\"/>\n  <input bind=\"/data/note\" name=\"note\" label=\"Note\"/>\n  <button submit>Book</button>\n</form>\n",
+  "actions": [
+    {
+      "name": "confirm_order",
+      "risk": "low",
+      "loading_behavior": "component",
+      "invokes_model": false,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "open_photo",
+      "risk": "low",
+      "loading_behavior": "component",
+      "invokes_model": false,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "photo"
+        ],
+        "properties": {
+          "photo": {
+            "type": "string",
+            "enum": [
+              "front",
+              "back"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "book_table",
+      "risk": "medium",
+      "loading_behavior": "container",
+      "invokes_model": false,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "guests",
+          "venue"
+        ],
+        "properties": {
+          "guests": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          },
+          "venue": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    {
+      "name": "restaurant.save",
+      "risk": "low",
+      "loading_behavior": "component",
+      "invokes_model": false,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "restaurant_id"
+        ],
+        "properties": {
+          "restaurant_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "cancel_order",
+      "risk": "high",
+      "loading_behavior": "container",
+      "invokes_model": false,
+      "payload_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  ],
+  "answer": {
+    "contract_version": "1.0",
+    "artifact_id": "answer.865fbe3303cef8180db2d5ac0521acdd",
+    "request_id": "req_answer_001",
+    "run_id": "compile.865fbe3303cef8180db2d5ac0521acdd",
+    "surface_id": "answer_001",
+    "revision": 3,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "answer_001",
+          "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "b1",
+                "b2",
+                "b3",
+                "b4",
+                "w.root"
+              ]
+            },
+            {
+              "id": "b1",
+              "component": "LPRichText_Default",
+              "role": "body",
+              "content": [
+                {
+                  "text": "Plan A suits two people."
+                }
+              ]
+            },
+            {
+              "id": "b2",
+              "component": "LPButton_Default",
+              "label": "Choose A",
+              "intent": "accent",
+              "tapAction": {
+                "event": {
+                  "name": "confirm_order",
+                  "context": {
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low",
+                      "loadingBehavior": "component",
+                      "invokesModel": false
+                    },
+                    "id": "A"
+                  }
+                }
+              }
+            },
+            {
+              "id": "b3",
+              "component": "LPImage_Default",
+              "source": {
+                "path": "/answer/images/b3"
+              },
+              "alt": "Front of the venue",
+              "ratio": "wide",
+              "tapAction": {
+                "event": {
+                  "name": "open_photo",
+                  "context": {
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low",
+                      "loadingBehavior": "component",
+                      "invokesModel": false
+                    },
+                    "photo": "front"
+                  }
+                }
+              }
+            },
+            {
+              "id": "b4",
+              "component": "LPForm_Default",
+              "children": [
+                "b4.j1",
+                "b4.e1"
+              ],
+              "submitLabel": "Book",
+              "submitAction": {
+                "event": {
+                  "name": "book_table",
+                  "context": {
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "medium",
+                      "loadingBehavior": "container",
+                      "invokesModel": false
+                    },
+                    "venue": "harbour",
+                    "guests": {
+                      "path": "/data/guests"
+                    },
+                    "note": {
+                      "path": "/data/note"
+                    }
+                  }
+                }
+              },
+              "disabled": false
+            },
+            {
+              "id": "b4.j1",
+              "component": "LPSlider_Default",
+              "fieldId": "guests",
+              "valuePath": "/data/guests",
+              "label": "Guests",
+              "disabled": false,
+              "min": 1,
+              "max": 8,
+              "step": 1
+            },
+            {
+              "id": "b4.e1",
+              "component": "LPInputField_Default",
+              "fieldId": "note",
+              "valuePath": "/data/note",
+              "label": "Note",
+              "disabled": false,
+              "value": {
+                "path": "/data/note"
+              },
+              "inputType": "text",
+              "validation": "none",
+              "required": false
+            },
+            {
+              "id": "w.root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "w.column_01"
+              ]
+            },
+            {
+              "id": "w.column_01",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "w.row_02",
+                "w.result_list_05",
+                "w.form_06"
+              ]
+            },
+            {
+              "id": "w.row_02",
+              "component": "LPStack_Default",
+              "axis": "horizontal",
+              "gap": "sm",
+              "align": "start",
+              "justify": "between",
+              "wrap": true,
+              "children": [
+                "w.title_03",
+                "w.button_04"
+              ]
+            },
+            {
+              "id": "w.title_03",
+              "component": "LPText_Default",
+              "role": "title",
+              "text": {
+                "path": "/data/v0"
+              }
+            },
+            {
+              "id": "w.button_04",
+              "component": "LPButton_Default",
+              "label": "Save restaurant",
+              "intent": "ink",
+              "tapAction": {
+                "event": {
+                  "name": "restaurant.save",
+                  "context": {
+                    "restaurant_id": {
+                      "path": "/data/v1"
+                    },
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low",
+                      "loadingBehavior": "component",
+                      "invokesModel": false
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "w.result_list_05_item",
+              "component": "LPListRow_Default",
+              "itemId": {
+                "path": "id"
+              },
+              "title": {
+                "path": "title"
+              },
+              "subtitle": {
+                "path": "meta"
+              },
+              "tapAction": {
+                "event": {
+                  "name": "reservation.slot.select",
+                  "context": {
+                    "item_id": {
+                      "path": "id"
+                    },
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "low",
+                      "loadingBehavior": "component",
+                      "invokesModel": false
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "w.result_list_05",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "xs",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": {
+                "componentId": "w.result_list_05_item",
+                "path": "/data/v2"
+              }
+            },
+            {
+              "id": "w.form_06",
+              "component": "LPForm_Default",
+              "children": [
+                "w.input_07"
+              ],
+              "submitLabel": "Save note",
+              "submitAction": {
+                "event": {
+                  "name": "reservation.note.save",
+                  "context": {
+                    "note": {
+                      "path": "/data/v3"
+                    },
+                    "party_size": {
+                      "path": "/data/v4"
+                    },
+                    "_littlepress": {
+                      "handler": "host",
+                      "risk": "medium",
+                      "loadingBehavior": "component",
+                      "invokesModel": false
+                    }
+                  }
+                }
+              },
+              "disabled": false
+            },
+            {
+              "id": "w.input_07",
+              "component": "LPInputField_Default",
+              "fieldId": "note",
+              "value": {
+                "path": "/data/v3"
+              },
+              "valuePath": "/data/v3",
+              "inputType": "text",
+              "validation": "none",
+              "required": true,
+              "label": "Note"
+            }
+          ],
+          "dataModel": {
+            "runtimeState": {
+              "widgetState": "success",
+              "answerState": "done"
+            },
+            "answer": {
+              "images": {
+                "b3": "https://example.com/front.png"
+              }
+            },
+            "data": {
+              "guests": 2,
+              "note": "",
+              "v0": "Ember 27",
+              "v1": "rest_ember_27",
+              "v2": [
+                {
+                  "id": "slot_1830",
+                  "meta": "Counter seats",
+                  "title": "18:30"
+                },
+                {
+                  "id": "slot_1945",
+                  "meta": "Main room",
+                  "title": "19:45"
+                }
+              ],
+              "v3": "Window seat",
+              "v4": 2
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.answer-compiler",
+      "version": "0.1"
+    },
+    "authoring": {
+      "id": "littlepress.answer-lp-mdx",
+      "version": "0.1"
+    }
+  },
+  "cases": [
+    {
+      "name": "button action, declared and offered",
+      "action_name": "confirm_order",
+      "payload": {
+        "id": "A"
+      },
+      "answer": true,
+      "error": null
+    },
+    {
+      "name": "image action, declared and offered",
+      "action_name": "open_photo",
+      "payload": {
+        "photo": "front"
+      },
+      "answer": true,
+      "error": null
+    },
+    {
+      "name": "form submit with the literal payload and user fields",
+      "action_name": "book_table",
+      "payload": {
+        "venue": "harbour",
+        "guests": 2,
+        "note": "window seat"
+      },
+      "answer": true,
+      "error": null
+    },
+    {
+      "name": "form submit without an optional field",
+      "action_name": "book_table",
+      "payload": {
+        "venue": "harbour",
+        "guests": 8
+      },
+      "answer": false,
+      "error": null
+    },
+    {
+      "name": "declared action without an answer to check against",
+      "action_name": "cancel_order",
+      "payload": {},
+      "answer": false,
+      "error": null
+    },
+    {
+      "name": "undeclared action",
+      "action_name": "refund_all",
+      "payload": {},
+      "answer": false,
+      "error": "does not declare"
+    },
+    {
+      "name": "name that is not an action name",
+      "action_name": "Confirm Order",
+      "payload": {
+        "id": "A"
+      },
+      "answer": true,
+      "error": "does not declare"
+    },
+    {
+      "name": "declared but no button, image or form in the answer names it",
+      "action_name": "cancel_order",
+      "payload": {},
+      "answer": true,
+      "error": "is not offered by this answer"
+    },
+    {
+      "name": "only the Widget shown with the answer names it",
+      "action_name": "restaurant.save",
+      "payload": {
+        "restaurant_id": "r_7731"
+      },
+      "answer": true,
+      "error": "is not offered by this answer"
+    },
+    {
+      "name": "the same action without an answer",
+      "action_name": "restaurant.save",
+      "payload": {
+        "restaurant_id": "r_7731"
+      },
+      "answer": false,
+      "error": null
+    },
+    {
+      "name": "form field above its maximum",
+      "action_name": "book_table",
+      "payload": {
+        "venue": "harbour",
+        "guests": 4711
+      },
+      "answer": true,
+      "error": "payload does not match its schema at",
+      "secret": "4711"
+    },
+    {
+      "name": "form missing a required field",
+      "action_name": "book_table",
+      "payload": {
+        "guests": 2
+      },
+      "answer": true,
+      "error": "payload does not match its schema at"
+    },
+    {
+      "name": "value outside the enum",
+      "action_name": "open_photo",
+      "payload": {
+        "photo": "vault-door-code-9182"
+      },
+      "answer": true,
+      "error": "payload does not match its schema at",
+      "secret": "vault-door-code-9182"
+    },
+    {
+      "name": "field the schema does not name",
+      "action_name": "confirm_order",
+      "payload": {
+        "id": "A",
+        "card": "4111111111111111"
+      },
+      "answer": true,
+      "error": "payload does not match its schema at",
+      "secret": "4111111111111111"
+    },
+    {
+      "name": "wrong type",
+      "action_name": "confirm_order",
+      "payload": {
+        "id": 31415926
+      },
+      "answer": false,
+      "error": "payload does not match its schema at",
+      "secret": "31415926"
+    },
+    {
+      "name": "payload that is not an object",
+      "action_name": "confirm_order",
+      "payload": [
+        "A"
+      ],
+      "answer": false,
+      "error": "payload must be a JSON object"
+    }
+  ]
+}
