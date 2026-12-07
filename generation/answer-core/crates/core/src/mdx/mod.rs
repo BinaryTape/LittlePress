@@ -79,24 +79,26 @@ pub fn extract_script_programs(raw_text: &str, final_frame: bool) -> Vec<String>
     let mut text = sanitized.as_str();
     let mut scanned = scan(text, final_frame);
     let mut tree = build_tree(text, &scanned.items);
-    while !final_frame {
-        let open_block_start = tree
-            .open_at_end
-            .iter()
-            .find(|el| el.is_block())
-            .map(|el| el.tag.start);
-        let cut = match (scanned.partial, open_block_start) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (Some(a), None) => Some(a),
-            (None, Some(b)) => Some(b),
-            (None, None) => None,
-        };
-        let Some(cut_pos) = cut else {
-            break;
-        };
-        text = &text[..cut_pos];
-        scanned = scan(text, true);
-        tree = build_tree(text, &scanned.items);
+    if !final_frame {
+        loop {
+            let open_block_start = tree
+                .open_at_end
+                .iter()
+                .find(|el| el.is_block())
+                .map(|el| el.tag.start);
+            let cut = match (scanned.partial, open_block_start) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (Some(a), None) => Some(a),
+                (None, Some(b)) => Some(b),
+                (None, None) => None,
+            };
+            let Some(cut_pos) = cut else {
+                break;
+            };
+            text = &text[..cut_pos];
+            scanned = scan(text, true);
+            tree = build_tree(text, &scanned.items);
+        }
     }
     let programs = collect_programs(text, &scanned);
     programs.into_iter().take(MAX_SCRIPT_BLOCKS).collect()
@@ -150,24 +152,26 @@ pub fn compile_lpmdx(
         .collect();
 
     let mut tree = build_tree(text, &scanned.items);
-    while !options.final_frame {
-        let open_block_start = tree
-            .open_at_end
-            .iter()
-            .find(|el| el.is_block())
-            .map(|el| el.tag.start);
-        let cut = match (scanned.partial, open_block_start) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (Some(a), None) => Some(a),
-            (None, Some(b)) => Some(b),
-            (None, None) => None,
-        };
-        let Some(cut_pos) = cut else {
-            break;
-        };
-        text = &text[..cut_pos];
-        scanned = scan(text, true);
-        tree = build_tree(text, &scanned.items);
+    if !options.final_frame {
+        loop {
+            let open_block_start = tree
+                .open_at_end
+                .iter()
+                .find(|el| el.is_block())
+                .map(|el| el.tag.start);
+            let cut = match (scanned.partial, open_block_start) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (Some(a), None) => Some(a),
+                (None, Some(b)) => Some(b),
+                (None, None) => None,
+            };
+            let Some(cut_pos) = cut else {
+                break;
+            };
+            text = &text[..cut_pos];
+            scanned = scan(text, true);
+            tree = build_tree(text, &scanned.items);
+        }
     }
 
     // Prefetch first MAX_SCRIPT_BLOCKS script programs into per-compile cache.

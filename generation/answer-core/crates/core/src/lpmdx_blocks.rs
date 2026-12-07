@@ -176,11 +176,68 @@ impl BlockRule for LpParagraphScanner {
             state.line = old_state_line;
         }
 
-        let (content, mapping) = state.get_lines(start_line, next_line, state.blk_indent, false);
+        let (content, mapping) = paragraph_lines(state, start_line, next_line);
         let mut node = Node::new(Paragraph);
         node.children.push(Node::new(InlineRoot::new(content, mapping)));
         Some((node, next_line - start_line))
     }
+}
+
+/// `state.get_lines(begin, end, blk_indent, false)` with markdown-it's handling of lazy
+/// continuation lines (`indent_nonspace < 0`, set by the blockquote rule).
+///
+/// markdown-it's `StateBlock.getLines` strips at most `indent` columns of leading whitespace
+/// from the line start, so a lazy line keeps the rest: `>`a\n b`` gives the code span `a  b`.
+/// The crate computes the strip from `indent_nonspace - indent`, which is negative for a lazy
+/// line, and drops all of it.
+fn paragraph_lines(state: &BlockState, begin: usize, end: usize) -> (String, Vec<(usize, usize)>) {
+    let indent = state.blk_indent as i32;
+    let mut content = String::new();
+    let mut mapping = Vec::new();
+    for line in begin..end {
+        let offsets = &state.line_offsets[line];
+        let last_lf = line + 1 < end;
+        if offsets.indent_nonspace >= 0 {
+            let (text, map) = state.get_lines(line, line + 1, state.blk_indent, last_lf);
+            mapping.extend(map.into_iter().map(|(at, src)| (content.len() + at, src)));
+            content += &text;
+            continue;
+        }
+        // The crate keeps `line_start` at the raw line start; markdown-it moves `bMarks` past
+        // each enclosing quote's `>` and the one space (or a tab ending at a tab stop) after it.
+        let head = &state.src[offsets.line_start..offsets.first_nonspace];
+        let (mut start, mut start_column, mut column) = (0usize, 0i32, 0i32);
+        let mut after_marker = false;
+        for (at, ch) in head.char_indices() {
+            if after_marker && (ch == ' ' || (ch == '\t' && column % 4 == 3)) {
+                start = at + 1;
+                start_column = column + 1;
+            }
+            after_marker = ch == '>';
+            if after_marker {
+                start = at + 1;
+                start_column = column + 1;
+            }
+            column += if ch == '\t' { 4 - column % 4 } else { 1 };
+        }
+        let (mut line_indent, mut first) = (0i32, start);
+        for ch in head[start..].chars() {
+            if line_indent >= indent {
+                break;
+            }
+            line_indent += if ch == '\t' { 4 - (start_column + line_indent) % 4 } else { 1 };
+            first += ch.len_utf8();
+        }
+        mapping.push((content.len(), offsets.line_start + first));
+        if line_indent > indent {
+            content += &" ".repeat((line_indent - indent) as usize);
+        }
+        content += &state.src[offsets.line_start + first..offsets.line_end];
+        if last_lf {
+            content.push('\n');
+        }
+    }
+    (content, mapping)
 }
 
 #[doc(hidden)]
