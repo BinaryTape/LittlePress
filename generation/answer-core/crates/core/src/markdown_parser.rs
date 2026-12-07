@@ -139,6 +139,64 @@ fn is_cjk_punctuation(ch: char) -> bool {
     )
 }
 
+/// markdown-it's `isWhiteSpace` (markdown-it 14, markdown-it-py 4): narrower than
+/// `char::is_whitespace`, which also counts U+0085, U+2028 and U+2029.
+fn is_mdit_flanking_whitespace(ch: char) -> bool {
+    matches!(
+        ch,
+        '\t' | '\n' | '\u{0B}' | '\u{0C}' | '\r' | ' ' | '\u{A0}' | '\u{1680}'
+            | '\u{2000}'..='\u{200A}'
+            | '\u{202F}'
+            | '\u{205F}'
+            | '\u{3000}'
+    )
+}
+
+/// CommonMark 0.31.2 "Unicode punctuation character": general category P* or S*.
+/// markdown-it 0.6.1's `is_punct_char` only counts P*, so `**Note:**✅` would not close.
+fn is_flanking_punctuation(ch: char) -> bool {
+    ch.is_ascii_punctuation()
+        || matches!(
+            get_general_category(ch),
+            GeneralCategory::ConnectorPunctuation
+                | GeneralCategory::DashPunctuation
+                | GeneralCategory::OpenPunctuation
+                | GeneralCategory::ClosePunctuation
+                | GeneralCategory::InitialPunctuation
+                | GeneralCategory::FinalPunctuation
+                | GeneralCategory::OtherPunctuation
+                | GeneralCategory::MathSymbol
+                | GeneralCategory::CurrencySymbol
+                | GeneralCategory::ModifierSymbol
+                | GeneralCategory::OtherSymbol
+        )
+}
+
+/// `StateInline.scanDelims` from markdown-it 14 / markdown-it-py 4: left- and right-flanking
+/// for the delimiter run `start..end`, returned as `(can_open, can_close)`.
+fn commonmark_flanking(
+    state: &InlineState,
+    start: usize,
+    end: usize,
+    can_split_word: bool,
+) -> (bool, bool) {
+    // Start and end of the inline content count as a space.
+    let last = state.src[..start].chars().next_back().unwrap_or(' ');
+    let next = state.src[end..state.pos_max].chars().next().unwrap_or(' ');
+    let last_punct = is_flanking_punctuation(last);
+    let next_punct = is_flanking_punctuation(next);
+    let last_space = is_mdit_flanking_whitespace(last);
+    let next_space = is_mdit_flanking_whitespace(next);
+
+    let left = !next_space && (!next_punct || last_space || last_punct);
+    let right = !last_space && (!last_punct || next_space || next_punct);
+    if can_split_word {
+        (left, right)
+    } else {
+        (left && (!right || last_punct), right && (!left || next_punct))
+    }
+}
+
 #[derive(Debug, Default)]
 struct PairConfig<const MARKER: char> {
     inserted: bool,
@@ -200,6 +258,8 @@ impl<const MARKER: char, const CAN_SPLIT_WORD: bool> InlineRule
         let start = state.pos;
         let mut scanned = state.scan_delims(start, CAN_SPLIT_WORD);
         let end = start + scanned.length;
+        (scanned.can_open, scanned.can_close) =
+            commonmark_flanking(state, start, end, CAN_SPLIT_WORD);
 
         // Matches `_with_cjk_boundaries` in `markdown.py` (applies to `*` and `~`, never `_`).
         if (MARKER == '*' || MARKER == '~') && start > 0 && end < state.pos_max {

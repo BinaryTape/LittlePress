@@ -180,3 +180,35 @@ index be0ba0a26a432c156fc02ce2c71fdc5743ca0a5d..444aca83d8063d43e8b02f4c6832e94b
      columns = escapedSplit(lineText)
      if (columns.length && columns[0] === '') columns.shift()
      if (columns.length && columns[columns.length - 1] === '') columns.pop()
+diff --git a/lib/rules_inline/state_inline.mjs b/lib/rules_inline/state_inline.mjs
+index 80cb3c5ab8ed596c303446032851690c0fb06c9b..1038afb0eef74fe7f322e7f8dc8becca098b1761 100644
+--- a/lib/rules_inline/state_inline.mjs
++++ b/lib/rules_inline/state_inline.mjs
+@@ -90,7 +90,12 @@ StateInline.prototype.scanDelims = function (start, canSplitWord) {
+   const marker = this.src.charCodeAt(start)
+ 
+   // treat beginning of the line as a whitespace
+-  const lastChar = start > 0 ? this.src.charCodeAt(start - 1) : 0x20
++  // Whole code points, as in markdown-it-py: an astral symbol such as an emoji counts as punctuation.
++  let lastChar = start > 0 ? this.src.charCodeAt(start - 1) : 0x20
++  if (lastChar >= 0xDC00 && lastChar <= 0xDFFF && start > 1) {
++    const high = this.src.charCodeAt(start - 2)
++    if (high >= 0xD800 && high <= 0xDBFF) { lastChar = this.src.codePointAt(start - 2) }
++  }
+ 
+   let pos = start
+   while (pos < max && this.src.charCodeAt(pos) === marker) { pos++ }
+@@ -98,10 +103,10 @@ StateInline.prototype.scanDelims = function (start, canSplitWord) {
+   const count = pos - start
+ 
+   // treat end of the line as a whitespace
+-  const nextChar = pos < max ? this.src.charCodeAt(pos) : 0x20
++  const nextChar = pos < max ? this.src.codePointAt(pos) : 0x20
+ 
+-  const isLastPunctChar = isMdAsciiPunct(lastChar) || isPunctChar(String.fromCharCode(lastChar))
+-  const isNextPunctChar = isMdAsciiPunct(nextChar) || isPunctChar(String.fromCharCode(nextChar))
++  const isLastPunctChar = isMdAsciiPunct(lastChar) || isPunctChar(String.fromCodePoint(lastChar))
++  const isNextPunctChar = isMdAsciiPunct(nextChar) || isPunctChar(String.fromCodePoint(nextChar))
+ 
+   const isLastWhiteSpace = isWhiteSpace(lastChar)
+   const isNextWhiteSpace = isWhiteSpace(nextChar)

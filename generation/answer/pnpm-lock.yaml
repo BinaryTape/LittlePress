@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   markdown-it-dollarmath@0.5.0: 3ea96d19a09acb265ebf6158c0effb0a3678626619890dc600de3d9ecd2758b1
-  markdown-it@14.1.0: ef8c10e048c48c6dee8a849cd4062e7f910d059abcb7d8b5db7a6325f60ef1d9
+  markdown-it@14.1.0: 0018dea3a945f95f95ac29dc6d59956c173b746331fddf0ce0d754c3dcaab865
 
 importers:
 
@@ -29,10 +29,10 @@ importers:
         version: 11.12.0
       markdown-it:
         specifier: 14.1.0
-        version: 14.1.0(patch_hash=ef8c10e048c48c6dee8a849cd4062e7f910d059abcb7d8b5db7a6325f60ef1d9)
+        version: 14.1.0(patch_hash=0018dea3a945f95f95ac29dc6d59956c173b746331fddf0ce0d754c3dcaab865)
       markdown-it-dollarmath:
         specifier: 0.5.0
-        version: 0.5.0(patch_hash=3ea96d19a09acb265ebf6158c0effb0a3678626619890dc600de3d9ecd2758b1)(markdown-it@14.1.0(patch_hash=ef8c10e048c48c6dee8a849cd4062e7f910d059abcb7d8b5db7a6325f60ef1d9))
+        version: 0.5.0(patch_hash=3ea96d19a09acb265ebf6158c0effb0a3678626619890dc600de3d9ecd2758b1)(markdown-it@14.1.0(patch_hash=0018dea3a945f95f95ac29dc6d59956c173b746331fddf0ce0d754c3dcaab865))
     devDependencies:
       '@types/markdown-it':
         specifier: 14.1.2
@@ -125,11 +125,11 @@ snapshots:
     dependencies:
       uc.micro: 2.1.0
 
-  markdown-it-dollarmath@0.5.0(patch_hash=3ea96d19a09acb265ebf6158c0effb0a3678626619890dc600de3d9ecd2758b1)(markdown-it@14.1.0(patch_hash=ef8c10e048c48c6dee8a849cd4062e7f910d059abcb7d8b5db7a6325f60ef1d9)):
+  markdown-it-dollarmath@0.5.0(patch_hash=3ea96d19a09acb265ebf6158c0effb0a3678626619890dc600de3d9ecd2758b1)(markdown-it@14.1.0(patch_hash=0018dea3a945f95f95ac29dc6d59956c173b746331fddf0ce0d754c3dcaab865)):
     dependencies:
-      markdown-it: 14.1.0(patch_hash=ef8c10e048c48c6dee8a849cd4062e7f910d059abcb7d8b5db7a6325f60ef1d9)
+      markdown-it: 14.1.0(patch_hash=0018dea3a945f95f95ac29dc6d59956c173b746331fddf0ce0d754c3dcaab865)
 
-  markdown-it@14.1.0(patch_hash=ef8c10e048c48c6dee8a849cd4062e7f910d059abcb7d8b5db7a6325f60ef1d9):
+  markdown-it@14.1.0(patch_hash=0018dea3a945f95f95ac29dc6d59956c173b746331fddf0ce0d754c3dcaab865):
     dependencies:
       argparse: 2.0.1
       entities: 4.5.0
