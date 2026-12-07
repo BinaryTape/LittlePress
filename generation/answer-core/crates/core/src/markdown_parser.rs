@@ -967,7 +967,7 @@ fn build_parser(lpmdx: bool) -> MarkdownIt {
     // Both modes: identical to the crate's rules at `max_indent == 4`, and they keep the
     // `srcmap` of tight list paragraphs.
     crate::lpmdx_blocks::add_list(&mut md);
-    cmark::block::reference::add(&mut md);
+    crate::lpmdx_blocks::add_reference(&mut md);
     cmark::block::heading::add(&mut md);
     crate::lpmdx_blocks::add_lheading(&mut md);
     crate::lpmdx_blocks::add_paragraph(&mut md);
