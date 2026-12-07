@@ -515,6 +515,84 @@ def test_a_model_failure_is_raised_and_there_is_no_result() -> None:
         _ = turn.result
 
 
+def correct_the_date(callback_context: Any, llm_response: LlmResponse) -> LlmResponse | None:
+    """A Host's after_model_callback that rewrites the whole response once it is complete."""
+    if llm_response.partial:
+        return None
+    parts = (llm_response.content.parts if llm_response.content else None) or []
+    if not any(part.text and "Thursday" in part.text for part in parts):
+        return None
+    return LlmResponse(
+        content=types.Content(role="model", parts=[types.Part(text="Corrected date: Friday.")])
+    )
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_the_answer_follows_a_response_an_after_model_callback_replaced(enabled: bool) -> None:
+    model = ScriptedLlm(
+        script=[
+            [text("Let me check.", partial=True), with_call("Let me check.", "get_plan")],
+            streamed("Estimated date: ", "Thursday."),
+        ]
+    )
+    compiler = FakeCompiler()
+    root = agent(model, compiler, after_model_callback=correct_the_date)
+    turn, items, frames = asyncio.run(run_turn(root, compiler, enabled=enabled))
+    final = [
+        item
+        for item in items
+        if not isinstance(item, dict) and item.is_final_response() and item.content
+    ][-1]
+    assert final.content is not None and final.content.parts
+    assert final.content.parts[0].text == "Corrected date: Friday."
+    result = turn.result
+    assert result["text"] == "Let me check.\n\nCorrected date: Friday."
+    if not enabled:
+        assert frames[-1]["text"] == result["text"]
+        return
+    assert compiler.sent[-1].done and compiler.sent[-1].answer == result["text"]
+    assert result["rendered_by"] == "littlepress"
+    # The provisional surface is replaced by a new one under the same turn_id.
+    surfaces = list(dict.fromkeys(frame["surface_id"] for frame in frames))
+    assert len(surfaces) == 2 and surfaces[-1] == result["surface_id"]
+    assert {frame["turn_id"] for frame in frames} == {result["turn_id"]}
+    first_of_new = next(frame for frame in frames if frame["surface_id"] == surfaces[-1])
+    assert first_of_new["event"] == "snapshot"
+
+
+def test_an_unchanged_response_keeps_one_surface() -> None:
+    model = ScriptedLlm(script=[streamed("Estimated date: ", "Thursday.")])
+    compiler = FakeCompiler()
+    root = agent(model, compiler, after_model_callback=lambda *_: None)
+    turn, _items, frames = asyncio.run(run_turn(root, compiler))
+    assert turn.result["text"] == "Estimated date: Thursday."
+    assert {frame["surface_id"] for frame in frames} == {turn.result["surface_id"]}
+
+
+def test_closing_while_a_read_waits_ends_the_read() -> None:
+    compiler = FakeCompiler()
+
+    async def waiting() -> None:
+        started = asyncio.Event()
+        never = asyncio.Event()
+
+        async def events() -> AsyncGenerator[Any, None]:
+            started.set()
+            await never.wait()
+            yield None
+
+        turn = stream_answer(events(), compiler, locale="en-US")
+        reader = asyncio.create_task(anext(turn))
+        await started.wait()
+        await turn.aclose()
+        with pytest.raises(StopAsyncIteration):
+            await reader
+        with pytest.raises(StopAsyncIteration):
+            await anext(turn)
+
+    asyncio.run(waiting())
+
+
 def test_closing_early_stops_the_run() -> None:
     model = ScriptedLlm(script=[streamed(*(f"word{n} " for n in range(50)))])
     compiler = FakeCompiler()

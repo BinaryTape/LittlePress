@@ -15,9 +15,11 @@ its own ``Runner.run_async`` loop and adds no generation logic:
 
 The answer is the text of the agents ``answer_callback`` prompted in this run: their text parts
 that are not thoughts, never a function call or response. Each model response streams as
-fragments (``partial``) and then once whole; only the part the fragments did not bring is
-added. Text from separate model responses, such as a sentence before a tool call and the
-answer after it, is separated by a blank line.
+fragments (``partial``) and then once whole, after the agent's ``after_model_callback``.
+The whole response decides: when it starts with what the fragments brought, only the rest is
+added; when it does not, it replaces them and the answer is drawn again on a new surface of
+the same turn. Text from separate model responses, such as a sentence before a tool call and
+the answer after it, is separated by a blank line.
 
 The Runner, sessions, ``RunConfig``, transport, tool display and action handling stay in the
 Host.
@@ -144,6 +146,14 @@ class _End:
     """The run has no more events."""
 
 
+@dataclass
+class _Segment:
+    """The text one model response added to the answer, after its separator."""
+
+    separator: str
+    text: str = ""
+
+
 _END = _End()
 
 
@@ -152,7 +162,9 @@ class AnswerRun:
 
     Each item is an ADK ``Event`` from your run, unchanged and in order, or an answer frame
     (a ``dict`` whose ``type`` is ``"littlepress.answer"``). A frame can arrive while the run
-    waits, for example during a tool call. ``aclose()`` stops the run and the compiles.
+    waits, for example during a tool call. ``aclose()`` stops the run and the compiles, also
+    while a read is waiting; that read then ends as the iteration does. To close the turn
+    whenever your loop stops, iterate it in ``contextlib.aclosing(turn)``.
     """
 
     def __init__(
@@ -179,8 +191,9 @@ class AnswerRun:
         self._wake: asyncio.Future[None] | None = None
         self._frames: deque[dict[str, Any]] = deque()
         self._stream: AnswerStream | None = None
-        #: The text each agent's current model response has added so far.
-        self._steps: dict[str, str] = {}
+        #: Every model response that added text, in order, and each agent's current one.
+        self._segments: list[_Segment] = []
+        self._open: dict[str, _Segment] = {}
         self._text = ""
         self._saw_reply = False
         self._turn_id: str | None = None
@@ -208,16 +221,17 @@ class AnswerRun:
             if self._ended:
                 await self._finish()
                 continue
-            if self._next is None:
+            task = self._next
+            if task is None:
                 if self._context is None:
                     self._context = copy_context()
                     self._context.run(_current.set, self._turn)
-                self._next = asyncio.get_running_loop().create_task(
-                    self._step(), context=self._context
-                )
-            self._wake = asyncio.get_running_loop().create_future()
+                task = asyncio.get_running_loop().create_task(self._step(), context=self._context)
+                self._next = task
+            wake = asyncio.get_running_loop().create_future()
+            self._wake = wake
             # The next event, or a frame from a compile, whichever comes first.
-            waiting: set[asyncio.Future[Any]] = {self._next, self._wake}
+            waiting: set[asyncio.Future[Any]] = {task, wake}
             try:
                 await asyncio.wait(waiting, return_when=asyncio.FIRST_COMPLETED)
             except BaseException:
@@ -225,9 +239,12 @@ class AnswerRun:
                 raise
             finally:
                 self._wake = None
-            if not self._next.done():
+            if self._closed:
+                # aclose() while this read waited: the read ends like the run.
+                raise StopAsyncIteration
+            if not task.done():
                 continue
-            task, self._next = self._next, None
+            self._next = None
             try:
                 event = task.result()
             except BaseException:
@@ -291,6 +308,24 @@ class AnswerRun:
             self._surface_id = f"{self._turn_id}.a{uuid4().hex[:10]}"
         return self._turn_id, self._surface_id
 
+    def _redraw(self) -> None:
+        """Draw the whole answer again on a new surface of the same turn.
+
+        Compiled text cannot be taken back, so when a complete response replaces what its
+        fragments streamed, the app gets a new snapshot under the same ``turn_id`` and replaces
+        what it drew for the turn.
+        """
+        old = self._stream
+        if old is None:
+            return
+        old.cancel()
+        self._stream = None
+        replaced = self._surface_id
+        self._frames = deque(frame for frame in self._frames if frame["surface_id"] != replaced)
+        self._surface_id = f"{self._ids()[0]}.a{uuid4().hex[:10]}"
+        if self._text:
+            self._open_stream().append(self._text)
+
     def _open_stream(self) -> AnswerStream:
         if self._stream is None:
             turn_id, surface_id = self._ids()
@@ -327,30 +362,39 @@ class AnswerRun:
             return
         parts = (event.content.parts if event.content is not None else None) or []
         piece = "".join(part.text for part in parts if part.text and not part.thought)
-        streamed = self._steps.get(event.author, "")
         if event.partial:
-            if piece:
-                self._add(event.author, piece)
-            return
-        # The whole response: only what its fragments did not bring. Fragments are a display
-        # hint; when they do not start the whole text, what was sent stays.
-        if not streamed:
             self._add(event.author, piece)
-        elif piece.startswith(streamed):
+            return
+        # The whole response is what ADK keeps, after the agent's after_model_callback: it
+        # decides. When it starts with what the fragments brought, only the rest is added;
+        # otherwise it replaces them and the answer is drawn again.
+        segment = self._open.get(event.author)
+        streamed = segment.text if segment is not None else ""
+        if piece.startswith(streamed):
             self._add(event.author, piece[len(streamed) :])
-        self._steps.pop(event.author, None)
+        elif segment is not None:
+            segment.text = piece
+            self._text = "".join(item.separator + item.text for item in self._segments if item.text)
+            self._redraw()
+        self._open.pop(event.author, None)
 
     def _add(self, author: str, piece: str) -> None:
         if not piece:
             return
-        streamed = self._steps.get(author, "")
-        self._steps[author] = streamed + piece
-        if not streamed and self._text:
+        segment = self._open.get(author)
+        if segment is None:
             # A new model response after one with text: keep them apart as paragraphs.
-            piece = "\n" * max(0, 2 - (len(self._text) - len(self._text.rstrip("\n")))) + piece
-        self._text += piece
+            trailing = len(self._text) - len(self._text.rstrip("\n"))
+            segment = _Segment("\n" * max(0, 2 - trailing) if self._text else "")
+            self._open[author] = segment
+            self._segments.append(segment)
+            piece_out = segment.separator + piece
+        else:
+            piece_out = piece
+        segment.text += piece
+        self._text += piece_out
         if self._turn.section is not None:
-            self._open_stream().append(piece)
+            self._open_stream().append(piece_out)
 
     async def _finish(self) -> None:
         turn = self._turn
