@@ -82,8 +82,14 @@ data class AegisLiveUiState(
     val knowledge: String = "",
     val knowledgeNote: String = "",
     val renewing: Boolean = false,
+    /** True while conversations run on the phone ([LocalLiveBackend]) instead of the service. */
+    val local: Boolean = false,
+    /** Whether this app can run conversations on the phone at all. */
+    val canRunLocally: Boolean = false,
     val provider: VoiceProvider = VoiceProvider.GEMINI,
     val availableProviders: List<VoiceProvider> = listOf(VoiceProvider.GEMINI),
+    /** Every voice this app has, in settings order; [availableProviders] are those usable where conversations run. */
+    val voices: List<VoiceProvider> = emptyList(),
     val voiceState: VoiceState = VoiceState.IDLE,
     val voiceDetail: String = "",
     val muted: Boolean = false,
@@ -115,7 +121,17 @@ class AegisLiveController(
     initialOrigin: String = LiveClient.EMULATOR_DEV_ORIGIN,
     private val isChinese: () -> Boolean,
     private val voiceFactories: Map<VoiceProvider, (VoiceOptions) -> VoiceSession>,
-    private val clientFactory: (origin: String, token: String) -> LiveClient = ::LiveClient,
+    private val clientFactory: (origin: String, token: String) -> LiveBackend = ::LiveClient,
+    /** Conversations on the phone; null when this app cannot run them. */
+    private val localBackend: (() -> LiveBackend)? = null,
+    /** Whether the last visit ran on the phone, and where a new choice is kept. */
+    private val savedLocal: () -> Boolean = { false },
+    private val onLocalSaved: (Boolean) -> Unit = {},
+    /** The voice chosen on an earlier visit, one choice for the phone and the service, and where a new one is kept. */
+    private val savedProvider: () -> VoiceProvider? = { null },
+    private val onProviderSaved: (VoiceProvider) -> Unit = {},
+    /** [VoiceProvider.DEVICE] with the service: hears and speaks on the phone around the service's desk. */
+    private val phoneDesk: ((DeskTransport) -> DeskTransport)? = null,
     /**
      * The token kept for exactly this service address ([tokenKey]), or "" when none is. It is the
      * only token ever sent there: one kept for another address, typed in or passed at launch, never is.
@@ -131,23 +147,28 @@ class AegisLiveController(
     private val logWarning: (String) -> Unit = {},
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) {
-    private var client: LiveClient = (usableOrigin(initialOrigin) ?: LiveClient.EMULATOR_DEV_ORIGIN)
+    /** The Playground service; [client] is it, or [localClient] while conversations run on the phone. */
+    private var service: LiveBackend = (usableOrigin(initialOrigin) ?: LiveClient.EMULATOR_DEV_ORIGIN)
         .let { origin -> clientFactory(origin, savedToken(origin)) }
+    private val localClient: LiveBackend? by lazy { localBackend?.invoke() }
+    private var client: LiveBackend = if (localBackend != null && savedLocal()) localClient!! else service
     private var surface: LiveProgramSurface? = null
-
-    private val providerList: List<VoiceProvider> =
-        listOf(VoiceProvider.OPENAI, VoiceProvider.GEMINI, VoiceProvider.DEEPSEEK).filter { it in voiceFactories }
+    private var chosenProvider: VoiceProvider? = savedProvider()
 
     private val _ui = MutableStateFlow(
         AegisLiveUiState(
-            origin = client.origin,
-            token = client.token,
+            origin = service.origin,
+            token = service.token,
             thinking = savedThinking()?.takeIf { it in THINKING_LEVELS },
-            provider = providerList.firstOrNull() ?: VoiceProvider.GEMINI,
-            availableProviders = providerList,
+            local = client !== service,
+            canRunLocally = localBackend != null,
         )
     )
     val ui: StateFlow<AegisLiveUiState> = _ui.asStateFlow()
+
+    init {
+        applyVoices()
+    }
 
     private var conversation = 0L
     private var nextLineId = 1L
@@ -216,9 +237,57 @@ class AegisLiveController(
         _ui.update { it.copy(text = value.take(2000)) }
     }
 
+    /** One choice for both places: a voice the phone cannot run keeps its place for the service. */
     fun selectProvider(next: VoiceProvider) {
-        if (_ui.value.voiceLive || next !in voiceFactories) return
+        if (_ui.value.voiceLive || next !in _ui.value.availableProviders) return
+        chosenProvider = next
+        onProviderSaved(next)
         _ui.update { it.copy(provider = next) }
+    }
+
+    /** The voices where conversations run now, and the chosen one, or the first, among them. */
+    private fun applyVoices() {
+        val local = _ui.value.local
+        val available = VOICE_ORDER.filter { it in voiceFactories && (!local || runsOnPhone(it)) }
+        val pick = chosenProvider?.takeIf { it in available } ?: available.firstOrNull() ?: VoiceProvider.GEMINI
+        _ui.update { it.copy(availableProviders = available, voices = VOICE_ORDER.filter { v -> v in voiceFactories }, provider = pick) }
+    }
+
+    /** Runs conversations on the phone from now on; starts one when none is running. */
+    fun useLocal() {
+        val local = localClient ?: return
+        if (_ui.value.local) {
+            if (currentSession.isBlank()) loadProfilesAndBegin(preferredProfile = null)
+            return
+        }
+        endConversation()
+        client = local
+        _ui.update { it.copy(local = true, problem = null) }
+        onLocalSaved(true)
+        applyVoices()
+        loadProfilesAndBegin(preferredProfile = null)
+    }
+
+    /**
+     * Runs conversations on the service at [origin] from now on, with [token] (blank: the one kept
+     * for that address). Nothing restarts when that is already where they run.
+     */
+    fun useService(origin: String, token: String) {
+        val cleaned = usableOrigin(origin)
+        if (cleaned == null) {
+            _ui.update { it.copy(originError = t("Enter an address such as http://10.0.2.2:8200 or https://playground.example.com.", "请填写完整地址，例如 http://10.0.2.2:8200 或 https://playground.example.com。")) }
+            return
+        }
+        val typed = token.trim()
+        val nextToken = if (typed.isEmpty()) savedToken(cleaned) else LiveClient.usableToken(typed).orEmpty()
+        if (typed.isNotEmpty() && nextToken.isEmpty()) {
+            _ui.update { it.copy(tokenError = t("A token has no spaces or non-ASCII characters.", "口令里不能有空格或中文等字符。")) }
+            return
+        }
+        if (typed.isNotEmpty()) onTokenSaved(cleaned, nextToken)
+        val same = cleaned == service.origin && nextToken == service.token && !_ui.value.tokenRejected
+        if (!_ui.value.local && same) return
+        connect(cleaned, nextToken)
     }
 
     /** Applies to screens started from now on; a session started later is told when it starts. */
@@ -280,18 +349,21 @@ class AegisLiveController(
             _ui.update { it.copy(tokenError = t("A token has no spaces or non-ASCII characters.", "口令里不能有空格或中文等字符。")) }
             return
         }
-        onTokenSaved(client.origin, cleaned)
-        connect(client.origin, cleaned)
+        onTokenSaved(service.origin, cleaned)
+        connect(service.origin, cleaned)
     }
 
     private fun connect(origin: String, token: String) {
         // The call, the event stream and the conversation belong to the old service or token: end
         // them now and drop their late answers.
         endConversation()
-        client = clientFactory(origin, token)
+        service = clientFactory(origin, token)
+        client = service
+        if (_ui.value.local) onLocalSaved(false)
         _ui.update {
-            it.copy(origin = client.origin, token = client.token, tokenRejected = false, tokenError = null, originError = null)
+            it.copy(origin = service.origin, token = service.token, local = false, tokenRejected = false, tokenError = null, originError = null)
         }
+        applyVoices()
         loadProfilesAndBegin(preferredProfile = _ui.value.profileId)
     }
 
@@ -394,18 +466,22 @@ class AegisLiveController(
         if (voice != null || currentSession.isBlank()) return
         val selected = _ui.value.provider
         val factory = voiceFactories[selected] ?: return
+        // The phone's speech with the service: the service's DeepSeek desk replies, the phone hears and speaks.
+        val phoneSpeechOnService = selected == VoiceProvider.DEVICE && !_ui.value.local
+        val desk: DeskTransport = if (phoneSpeechOnService) phoneDesk?.invoke(client) ?: return else client
+        fun asked(which: VoiceProvider) = if (phoneSpeechOnService && which == VoiceProvider.DEVICE) VoiceProvider.DEEPSEEK else which
         lateinit var created: VoiceSession
         created = factory(
             VoiceOptions(
                 fetchToken = FetchToken { which, resume ->
                     val id = currentSession
                     try {
-                        client.voiceToken(id, which, resume)
+                        client.voiceToken(id, asked(which), resume)
                     } catch (error: Throwable) {
                         if (!isExpired(error) || voice !== created) throw error
                         if (currentSession == id || renewingSession == id) renew(id)
                         if (voice !== created) throw error
-                        client.voiceToken(currentSession, which, null)
+                        client.voiceToken(currentSession, asked(which), null)
                     }
                 },
                 callbacks = object : VoiceCallbacks {
@@ -438,7 +514,7 @@ class AegisLiveController(
                     }
                 },
                 postOffer = client::postOffer,
-                desk = client,
+                desk = desk,
             )
         )
         voice = created
@@ -1166,6 +1242,12 @@ class AegisLiveController(
             "[UI] The interface could not be shown on this device. Tell the user briefly; they can ask again."
     }
 }
+
+/** The voices in the order settings list them. */
+internal val VOICE_ORDER = listOf(VoiceProvider.DEVICE, VoiceProvider.DEEPSEEK, VoiceProvider.OPENAI, VoiceProvider.GEMINI)
+
+/** Whether a voice works with no service: the phone's speech, and DeepSeek's called from the phone. */
+internal fun runsOnPhone(provider: VoiceProvider): Boolean = provider == VoiceProvider.DEVICE || provider == VoiceProvider.DEEPSEEK
 
 private fun isExpired(error: Throwable): Boolean = error is LiveError && error.expired
 private fun isBusy(error: Throwable): Boolean = error is LiveError && error.busy

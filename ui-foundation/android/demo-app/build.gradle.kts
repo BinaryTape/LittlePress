@@ -54,6 +54,8 @@ dependencies {
     implementation(project(":sdk-renderer-compose"))
     implementation(project(":sdk-images-coil"))
     implementation(project(":sdk-aegis-android"))
+    // On-device Aegis: the Aegis checker in a WebView, and with it the Rust answer core (generation module).
+    implementation(project(":answer-aegis-check"))
 
     testImplementation(libs.junit4)
 

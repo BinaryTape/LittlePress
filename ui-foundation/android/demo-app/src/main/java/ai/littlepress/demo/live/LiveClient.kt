@@ -35,6 +35,27 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
+ * What [AegisLiveController] asks of an Aegis Live service: the Playground service ([LiveClient]),
+ * or the same calls answered on the phone ([LocalLiveBackend]).
+ */
+interface LiveBackend : DeskTransport {
+    val origin: String
+    val token: String
+    suspend fun profiles(language: String? = null): LiveProfiles
+    suspend fun startSession(profile: String?, local: Boolean, web: Boolean, language: String? = null, thinking: String? = null): LiveSession
+    suspend fun setThinking(session: String, thinking: String?)
+    suspend fun setSources(session: String, local: Boolean, web: Boolean)
+    suspend fun readKnowledge(session: String): String
+    suspend fun saveKnowledge(session: String, text: String)
+    suspend fun turn(session: String, callId: String, request: String, transcript: String? = null): String
+    suspend fun uiEvent(session: String, jobId: String, kind: String, name: String, data: JsonElement?)
+    suspend fun voiceToken(session: String, provider: VoiceProvider, resume: String? = null): VoiceToken
+    suspend fun postOffer(token: VoiceToken, offerSdp: String): String
+    suspend fun artifact(session: String, jobId: String): LiveArtifact
+    fun events(session: String, onOpen: () -> Unit = {}): Flow<JsonObject>
+}
+
+/**
  * The Aegis Live service, as the Web page uses it (playground/web/src/playground/aegis/live/liveApi.ts):
  * sessions, turns, page events, voice tokens, programs and the event stream of one conversation.
  *
@@ -42,10 +63,10 @@ import kotlin.coroutines.resumeWithException
  * development service as the emulator sees it. Every call to it carries the studio [token]
  * (`LITTLEPRESS_TOKEN` on the computer) as `Authorization: Bearer`; the token goes to no other address.
  */
-class LiveClient(origin: String, token: String = "") : DeskTransport {
-    val origin: String = origin.trimEnd('/')
+class LiveClient(origin: String, token: String = "") : LiveBackend {
+    override val origin: String = origin.trimEnd('/')
     /** Blank when [token] cannot go in a header (see [usableToken]): the service then answers 401. */
-    val token: String = usableToken(token) ?: ""
+    override val token: String = usableToken(token) ?: ""
     private val base: HttpUrl = "${this.origin}$LIVE_BASE".toHttpUrl()
     private val http: OkHttpClient = OkHttpClient.Builder()
         .addInterceptor { chain ->
@@ -68,7 +89,7 @@ class LiveClient(origin: String, token: String = "") : DeskTransport {
     private fun withToken(request: Request): Request =
         if (token.isEmpty()) request else request.newBuilder().header("Authorization", "Bearer $token").build()
 
-    suspend fun profiles(language: String? = null): LiveProfiles {
+    override suspend fun profiles(language: String?): LiveProfiles {
         val body = if (language != null) get("profiles", "lang" to language) else get("profiles")
         val list = body["profiles"]?.jsonArray?.map { item ->
             val profile = item.jsonObject
@@ -83,7 +104,7 @@ class LiveClient(origin: String, token: String = "") : DeskTransport {
         return LiveProfiles(body.string("default"), list)
     }
 
-    suspend fun startSession(profile: String?, local: Boolean, web: Boolean, language: String? = null, thinking: String? = null): LiveSession {
+    override suspend fun startSession(profile: String?, local: Boolean, web: Boolean, language: String?, thinking: String?): LiveSession {
         val body = post("session", buildJsonObject {
             if (profile != null) put("profile", profile)
             put("local", local); put("search", web)
@@ -94,36 +115,36 @@ class LiveClient(origin: String, token: String = "") : DeskTransport {
     }
 
     /** How much the model thinks before writing a screen (`none`, `low`, `high`); null: the endpoint's own setting. */
-    suspend fun setThinking(session: String, thinking: String?) {
+    override suspend fun setThinking(session: String, thinking: String?) {
         post("session/thinking", buildJsonObject { put("session", session); put("thinking", thinking) })
     }
 
-    suspend fun setSources(session: String, local: Boolean, web: Boolean) {
+    override suspend fun setSources(session: String, local: Boolean, web: Boolean) {
         post("session/sources", buildJsonObject { put("session", session); put("local", local); put("web", web) })
     }
 
-    suspend fun readKnowledge(session: String): String = get("session/knowledge", "session" to session).string("text") ?: ""
+    override suspend fun readKnowledge(session: String): String = get("session/knowledge", "session" to session).string("text") ?: ""
 
-    suspend fun saveKnowledge(session: String, text: String) {
+    override suspend fun saveKnowledge(session: String, text: String) {
         post("session/knowledge", buildJsonObject { put("session", session); put("text", text) })
     }
 
     /** Hands a request to the text agent. It answers at once; results arrive as events. */
-    suspend fun turn(session: String, callId: String, request: String, transcript: String? = null): String =
+    override suspend fun turn(session: String, callId: String, request: String, transcript: String?): String =
         post("turn", buildJsonObject {
             put("session", session); put("call_id", callId); put("request", request)
             if (!transcript.isNullOrBlank()) put("transcript", transcript)
         }).string("job_id") ?: ""
 
     /** `kind` is report, output, action or set. */
-    suspend fun uiEvent(session: String, jobId: String, kind: String, name: String, data: JsonElement?) {
+    override suspend fun uiEvent(session: String, jobId: String, kind: String, name: String, data: JsonElement?) {
         post("ui-event", buildJsonObject {
             put("session", session); put("job_id", jobId); put("kind", kind); put("name", name)
             put("data", data ?: JsonNull)
         })
     }
 
-    suspend fun voiceToken(session: String, provider: VoiceProvider, resume: String? = null): VoiceToken {
+    override suspend fun voiceToken(session: String, provider: VoiceProvider, resume: String?): VoiceToken {
         val body = post("voice-token", buildJsonObject {
             put("session", session); put("provider", provider.wire)
             if (resume != null) put("resume", resume)
@@ -142,7 +163,7 @@ class LiveClient(origin: String, token: String = "") : DeskTransport {
      * in [CALL_TICKET_HEADER] for the studio's own endpoint (which also gets the studio token), as
      * `Authorization: Bearer` for any other address.
      */
-    suspend fun postOffer(token: VoiceToken, offerSdp: String): String {
+    override suspend fun postOffer(token: VoiceToken, offerSdp: String): String {
         val endpoint = token.endpoint ?: throw LiveError(0, "no endpoint for the offer")
         val url = (if (endpoint.startsWith("http")) endpoint else "$origin$endpoint").toHttpUrl()
         val builder = Request.Builder().url(url).post(offerSdp.toRequestBody(SDP))
@@ -219,7 +240,7 @@ class LiveClient(origin: String, token: String = "") : DeskTransport {
         }
     }
 
-    suspend fun artifact(session: String, jobId: String): LiveArtifact {
+    override suspend fun artifact(session: String, jobId: String): LiveArtifact {
         val body = get("artifacts/$jobId", "session" to session)
         return LiveArtifact(
             jobId = jobId,
@@ -236,7 +257,7 @@ class LiveClient(origin: String, token: String = "") : DeskTransport {
      * service refuses the stream (404: the conversation is gone) or the connection drops; collect
      * it again to reconnect.
      */
-    fun events(session: String, onOpen: () -> Unit = {}): Flow<JsonObject> = callbackFlow {
+    override fun events(session: String, onOpen: () -> Unit): Flow<JsonObject> = callbackFlow {
         val url = base.newBuilder().addPathSegment("events").addQueryParameter("session", session).build()
         val call = streaming.newCall(Request.Builder().url(url).header("Accept", "text/event-stream").build())
         val reader = Thread({

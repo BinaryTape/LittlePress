@@ -72,6 +72,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import ai.littlepress.demo.ChatEndpoint
+import ai.littlepress.demo.ChatModelFields
+import ai.littlepress.demo.ChatModelStore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -173,9 +182,17 @@ internal fun AegisLiveScreen(
     val t = remember(isChinese) { { en: String, zh: String -> if (isChinese) zh else en } }
 
     val micKeepAlive = remember(appContext) { LiveMicKeepAlive(appContext) }
+    val phoneSpeech = remember(appContext) { AndroidPhoneSpeech(appContext) }
     val controller = remember(initialOrigin, micKeepAlive) {
+        val settings = appContext.getSharedPreferences("aegis_live_settings", android.content.Context.MODE_PRIVATE)
         AegisLiveController(
             initialOrigin = initialOrigin,
+            localBackend = { localLiveBackend(appContext, phoneSpeech) },
+            savedLocal = { settings.getBoolean("local", true) },
+            onLocalSaved = { settings.edit().putBoolean("local", it).apply() },
+            savedProvider = { settings.getString("provider", null)?.let { wire -> VoiceProvider.entries.firstOrNull { it.wire == wire } } },
+            onProviderSaved = { settings.edit().putString("provider", it.wire).apply() },
+            phoneDesk = { inner -> PhoneSpeechDesk(inner, phoneSpeech, context.resources.configuration.locales[0].language == "zh") },
             savedToken = { origin -> LiveTokenStore.read(appContext, origin) },
             onTokenSaved = { origin, token -> LiveTokenStore.write(appContext, origin, token) },
             savedThinking = { appContext.getSharedPreferences("aegis_live_settings", android.content.Context.MODE_PRIVATE).getString("thinking", null) },
@@ -189,6 +206,7 @@ internal fun AegisLiveScreen(
                 VoiceProvider.OPENAI to { options -> OpenAiVoice(appContext, options, micKeepAlive) },
                 VoiceProvider.GEMINI to { options -> GeminiVoice(options, micKeepAlive = micKeepAlive) },
                 VoiceProvider.DEEPSEEK to { options -> DeepSeekVoice(options, micKeepAlive) },
+                VoiceProvider.DEVICE to { options -> DeepSeekVoice(options, micKeepAlive, VoiceProvider.DEVICE) },
             ),
         )
     }
@@ -345,12 +363,14 @@ internal fun AegisLiveScreen(
                                     maxLines = 1,
                                 )
                                 // Takes what the title leaves and shortens the scenario's name to fit.
-                                ProfileChip(
-                                    state = state,
-                                    t = t,
-                                    onChooseProfile = controller::chooseProfile,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
+                                if (!state.local) {
+                                    ProfileChip(
+                                        state = state,
+                                        t = t,
+                                        onChooseProfile = controller::chooseProfile,
+                                        modifier = Modifier.weight(1f, fill = false),
+                                    )
+                                }
                             }
                         },
                         navigationIcon = {
@@ -470,14 +490,15 @@ internal fun AegisLiveScreen(
                         scroll = settingsScroll,
                         state = state,
                         t = t,
+                        onClose = { settingsOpen = false },
+                        onUseLocal = controller::useLocal,
+                        onUseService = controller::useService,
                         onSwitchLocal = { controller.switchSource(local = it) },
                         onSwitchWeb = { controller.switchSource(web = it) },
                         onSelectThinking = controller::chooseThinking,
                         onUpdateKnowledge = controller::updateKnowledge,
                         onSaveKnowledge = controller::saveKnowledge,
                         onSelectProvider = controller::selectProvider,
-                        onSwitchOrigin = controller::switchOrigin,
-                        onSetToken = controller::setToken,
                         programThemeId = programThemeId,
                         programTextScale = programTextScale,
                         onSelectProgramTheme = { programThemeId = it },
@@ -1154,26 +1175,62 @@ private fun ProgramStagePane(
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+/** The name a voice goes by in settings. */
+private fun voiceName(provider: VoiceProvider, t: (String, String) -> String): String =
+    if (provider == VoiceProvider.DEVICE) t("Phone speech", "手机语音") else provider.label
+
+/**
+ * Settings as Chat settings show them: edits wait for Save. Where conversations run (this phone
+ * or the Playground service), the model for the phone or the service's address and token, and the
+ * voice, one choice for both places. Knowledge and appearance apply at once.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AegisLiveSettingsSheet(
     scroll: ScrollState,
     state: AegisLiveUiState,
     t: (String, String) -> String,
+    onClose: () -> Unit,
+    onUseLocal: () -> Unit,
+    onUseService: (origin: String, token: String) -> Unit,
     onSwitchLocal: (Boolean) -> Unit,
     onSwitchWeb: (Boolean) -> Unit,
     onSelectThinking: (String?) -> Unit,
     onUpdateKnowledge: (String) -> Unit,
     onSaveKnowledge: () -> Unit,
     onSelectProvider: (VoiceProvider) -> Unit,
-    onSwitchOrigin: (String) -> Unit,
-    onSetToken: (String) -> Unit,
     programThemeId: String?,
     programTextScale: Float,
     onSelectProgramTheme: (String?) -> Unit,
     onSelectProgramTextScale: (Float) -> Unit,
 ) {
-    var customOrigin by remember(state.origin) { mutableStateOf(state.origin) }
-    var typedToken by remember(state.token) { mutableStateOf(state.token) }
+    val context = LocalContext.current
+    var draftLocal by remember { mutableStateOf(state.local) }
+    var draftUrl by remember { mutableStateOf(ChatModelStore.baseUrl(context)) }
+    var draftKey by remember { mutableStateOf(ChatModelStore.key(context, ChatModelStore.baseUrl(context))) }
+    var draftModel by remember { mutableStateOf(ChatModelStore.model(context)) }
+    var draftOrigin by remember { mutableStateOf(if (state.origin == LiveClient.EMULATOR_DEV_ORIGIN) "" else state.origin) }
+    var draftToken by remember { mutableStateOf(state.token) }
+    var draftThinking by remember { mutableStateOf(state.thinking) }
+    var draftVoice by remember { mutableStateOf(state.provider) }
+    // A blank address is this computer's development service, as the emulator reaches it.
+    val origin = draftOrigin.trim().ifEmpty { LiveClient.EMULATOR_DEV_ORIGIN }
+    val valid = if (draftLocal) {
+        ChatEndpoint.of(draftUrl, draftModel, draftKey) != null && runsOnPhone(draftVoice)
+    } else {
+        usableOrigin(origin) != null && (draftToken.isBlank() || !LiveClient.usableToken(draftToken).isNullOrEmpty())
+    }
+    fun save() {
+        if (draftLocal) {
+            ChatModelStore.save(context, draftUrl, draftKey, draftModel)
+            onUseLocal()
+        } else {
+            onUseService(origin, draftToken)
+            if (draftThinking != state.thinking) onSelectThinking(draftThinking)
+        }
+        onSelectProvider(draftVoice)
+        onClose()
+    }
 
     Column(
         modifier = Modifier
@@ -1183,108 +1240,158 @@ private fun AegisLiveSettingsSheet(
             .padding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Text(
-            text = t("Sources & Connection", "来源与连接"),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-
-        val editable = !state.renewing
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(t("Knowledge sources", "知识来源"), style = MaterialTheme.typography.titleSmall)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clickable(enabled = editable) { onSwitchLocal(!state.sources.local) },
-            ) {
-                Checkbox(checked = state.sources.local, enabled = editable, onCheckedChange = onSwitchLocal)
-                Text(t("Local knowledge", "本地知识库"), style = MaterialTheme.typography.bodyMedium)
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clickable(enabled = editable) { onSwitchWeb(!state.sources.web) },
-            ) {
-                Checkbox(checked = state.sources.web, enabled = editable, onCheckedChange = onSwitchWeb)
-                Text(t("Web search", "联网搜索"), style = MaterialTheme.typography.bodyMedium)
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onClose) { Text(t("Cancel", "取消")) }
             Text(
-                text = t("Enterprises can plug in their own knowledge base or search service.", "企业可以接入自己的知识库或搜索服务。"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = t("Settings", "设置"),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
             )
+            TextButton(onClick = ::save, enabled = valid, modifier = Modifier.testTag("aegis-settings-save")) {
+                Text(t("Save", "保存"), fontWeight = FontWeight.SemiBold)
+            }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SettingDropdown(
-                label = t("Thinking", "思考"),
-                options = listOf(null) + THINKING_LEVELS,
-                selected = state.thinking,
-                name = { level ->
-                    when (level) {
-                        "none" -> t("Off", "关")
-                        "low" -> t("Low", "低")
-                        "high" -> t("High", "高")
-                        else -> t("Model default", "模型默认")
-                    }
-                },
-                onSelect = onSelectThinking,
-            )
-            Text(
-                text = t("How much the model thinks before writing a screen. Off is fastest.", "生成界面前模型思考多少。关掉最快。"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        if (state.availableProviders.size > 1) {
+        if (state.canRunLocally) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t("Voice model", "语音模型"), style = MaterialTheme.typography.titleSmall)
-                // Wraps onto a second line at a large text size instead of squeezing the second name.
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.availableProviders.forEach { item ->
-                        val selected = item == state.provider
-                        if (selected) {
-                            Button(
-                                onClick = { onSelectProvider(item) },
-                                enabled = !state.voiceLive,
-                                shape = RoundedCornerShape(999.dp),
-                            ) { Text(item.label) }
-                        } else {
-                            OutlinedButton(
-                                onClick = { onSelectProvider(item) },
-                                enabled = !state.voiceLive,
-                                shape = RoundedCornerShape(999.dp),
-                            ) { Text(item.label) }
-                        }
+                Text(t("Runs on", "运行在"), style = MaterialTheme.typography.titleSmall)
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    listOf(true, false).forEachIndexed { index, local ->
+                        SegmentedButton(
+                            selected = draftLocal == local,
+                            onClick = { draftLocal = local },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
+                            modifier = Modifier.testTag(if (local) "aegis-runs-local" else "aegis-runs-service"),
+                        ) { Text(if (local) t("This phone", "本机") else t("Playground service", "Playground 服务"), maxLines = 1) }
                     }
                 }
             }
         }
 
+        if (draftLocal) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t("Model", "模型"), style = MaterialTheme.typography.titleSmall)
+                ChatModelFields(
+                    url = draftUrl,
+                    key = draftKey,
+                    model = draftModel,
+                    onUrl = { draftUrl = it },
+                    onKey = { draftKey = it },
+                    onModel = { draftModel = it },
+                    t = t,
+                )
+                Text(
+                    text = t("Any OpenAI-compatible model. It writes each screen on this phone; the key stays on this phone.", "任何兼容 OpenAI 接口的模型。界面由它在手机上生成，key 只保存在本机。"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t("Service", "服务"), style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(
+                    value = draftOrigin,
+                    onValueChange = { draftOrigin = it },
+                    singleLine = true,
+                    label = { Text(t("Address", "地址")) },
+                    placeholder = { Text(LiveClient.EMULATOR_DEV_ORIGIN) },
+                    modifier = Modifier.fillMaxWidth().testTag("aegis-service-origin"),
+                )
+                OutlinedTextField(
+                    value = draftToken,
+                    onValueChange = { draftToken = it },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    label = { Text(t("Token", "口令")) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = t("Blank address: ${LiveClient.EMULATOR_DEV_ORIGIN}, this computer's service.", "地址留空即 ${LiveClient.EMULATOR_DEV_ORIGIN}，本机电脑上的服务。"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                (state.originError ?: state.tokenError ?: if (state.tokenRejected) t("The service did not accept this token.", "服务没有接受这个口令。") else null)?.let { error ->
+                    Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                SettingDropdown(
+                    label = t("Thinking", "思考"),
+                    options = listOf(null) + THINKING_LEVELS,
+                    selected = draftThinking,
+                    name = { level ->
+                        when (level) {
+                            "none" -> t("Off", "关")
+                            "low" -> t("Low", "低")
+                            "high" -> t("High", "高")
+                            else -> t("Model default", "模型默认")
+                        }
+                    },
+                    onSelect = { draftThinking = it },
+                )
+            }
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(t("Local knowledge document", "本地知识库文档"), style = MaterialTheme.typography.titleSmall)
-            OutlinedTextField(
-                value = state.knowledge,
-                onValueChange = onUpdateKnowledge,
-                enabled = editable,
-                minLines = 4,
-                maxLines = 8,
-                textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                modifier = Modifier.fillMaxWidth(),
+            SettingDropdown(
+                label = t("Voice", "语音"),
+                options = state.voices,
+                selected = draftVoice,
+                name = { voiceName(it, t) },
+                onSelect = { draftVoice = it },
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                OutlinedButton(
-                    onClick = onSaveKnowledge,
-                    enabled = state.session.isNotBlank() && editable,
-                ) { Text(t("Save", "保存")) }
-                if (state.knowledgeNote.isNotBlank()) {
-                    Text(
-                        text = state.knowledgeNote,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            val footer = when {
+                draftLocal && !runsOnPhone(draftVoice) -> t("${voiceName(draftVoice, t)} needs the Playground service. On this phone, choose Phone speech or DeepSeek.", "${voiceName(draftVoice, t)} 需要 Playground 服务。在本机请选手机语音或 DeepSeek。")
+                draftVoice == VoiceProvider.DEVICE -> t("Android's own recognition (Android 13 or later) and speech.", "使用 Android 自带的语音识别（需 Android 13 及以上）和朗读。")
+                draftVoice == VoiceProvider.DEEPSEEK && draftLocal -> t("Uses the DeepSeek key saved under Model (provider DeepSeek).", "使用模型里为 DeepSeek 保存的 key。")
+                else -> null
+            }
+            footer?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (draftLocal && !runsOnPhone(draftVoice)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // Knowledge belongs to the service's conversation in use, and changes at once.
+        if (!state.local && !draftLocal) {
+            HorizontalDivider()
+            val editable = !state.renewing
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t("Knowledge sources", "知识来源"), style = MaterialTheme.typography.titleSmall)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable(enabled = editable) { onSwitchLocal(!state.sources.local) },
+                ) {
+                    Checkbox(checked = state.sources.local, enabled = editable, onCheckedChange = onSwitchLocal)
+                    Text(t("Local knowledge", "本地知识库"), style = MaterialTheme.typography.bodyMedium)
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable(enabled = editable) { onSwitchWeb(!state.sources.web) },
+                ) {
+                    Checkbox(checked = state.sources.web, enabled = editable, onCheckedChange = onSwitchWeb)
+                    Text(t("Web search", "联网搜索"), style = MaterialTheme.typography.bodyMedium)
+                }
+                Text(t("Local knowledge document", "本地知识库文档"), style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(
+                    value = state.knowledge,
+                    onValueChange = onUpdateKnowledge,
+                    enabled = editable,
+                    minLines = 4,
+                    maxLines = 8,
+                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(onClick = onSaveKnowledge, enabled = state.session.isNotBlank() && editable) {
+                        Text(t("Save document", "保存文档"))
+                    }
+                    if (state.knowledgeNote.isNotBlank()) {
+                        Text(state.knowledgeNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
@@ -1298,63 +1405,6 @@ private fun AegisLiveSettingsSheet(
             onSelectTheme = onSelectProgramTheme,
             onSelectTextScale = onSelectProgramTextScale,
         )
-
-        HorizontalDivider()
-
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(t("Service", "服务地址"), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (state.origin == LiveClient.EMULATOR_DEV_ORIGIN) {
-                    Button(onClick = { onSwitchOrigin(LiveClient.EMULATOR_DEV_ORIGIN) }, shape = RoundedCornerShape(999.dp)) {
-                        Text(t("Local dev", "本机服务"))
-                    }
-                } else {
-                    OutlinedButton(onClick = { onSwitchOrigin(LiveClient.EMULATOR_DEV_ORIGIN) }, shape = RoundedCornerShape(999.dp)) {
-                        Text(t("Local dev", "本机服务"))
-                    }
-                }
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    value = customOrigin,
-                    onValueChange = { customOrigin = it },
-                    singleLine = true,
-                    label = { Text("Origin URL") },
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedButton(
-                    onClick = { onSwitchOrigin(customOrigin) },
-                    enabled = customOrigin.isNotBlank() && customOrigin != state.origin,
-                ) { Text(t("Apply", "切换")) }
-            }
-            state.originError?.let { error ->
-                Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    value = typedToken,
-                    onValueChange = { typedToken = it },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    label = { Text(t("Token", "口令")) },
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedButton(
-                    onClick = { onSetToken(typedToken) },
-                    enabled = typedToken.isNotBlank() && (typedToken != state.token || state.tokenRejected),
-                ) { Text(t("Save", "保存")) }
-            }
-            (state.tokenError ?: if (state.tokenRejected) t("The service did not accept this token.", "服务没有接受这个口令。") else null)?.let { error ->
-                Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-        }
     }
 }
 

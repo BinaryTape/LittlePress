@@ -293,7 +293,8 @@ The demo app includes the same Aegis live voice assistant as Web Playground (con
 adb shell am start -n ai.littlepress.demo/.MainActivity --ez aegisLive true
 ```
 
-- **Local service (default)**: Start `playground/service` (`uv run uvicorn littlepress_playground.main:app --port 8200`) with `LITTLEPRESS_MODEL_BASE_URL`, `LITTLEPRESS_MODEL`, and any required `LITTLEPRESS_MODEL_API_KEY` in the environment. DeepSeek voice also needs `DEEPSEEK_API_KEY`. Emulators connect to `http://10.0.2.2:8200` by default; physical devices over USB can run `adb reverse tcp:8200 tcp:8200` and configure `http://localhost:8200` in settings. Debug builds permit cleartext HTTP for any host (for LAN testing); release builds restrict cleartext HTTP to `10.0.2.2`, `localhost`, and `127.0.0.1`.
+- **On this phone (default)**: Settings → Runs on → This phone runs conversations with no service (`ui-foundation/android/demo-app/src/main/java/ai/littlepress/demo/live/LocalLiveBackend.kt`, as the iOS demo's `LocalLiveBackend.swift`). Enter any OpenAI-compatible model under Model (`ChatModelFields`; kept in the app's private `chat_model` preferences, one key per base URL). The model is the voice front desk with the `ask_agent` and `set_ui_value` tools; each screen is written with the authoring guide and `live-program-rules.md`, checked on the phone by the Aegis checker in a hidden WebView (`generation/answer-core/android/aegis-check`) with its starting values, and repaired once with the checker's problems. Limits: no knowledge base or web search, a change rewrites the whole program, and one screen is built at a time. Run `generation/answer-core/scripts/build-android.sh` before the first Gradle build; it builds the Rust core and the browser checker the demo packages.
+- **Playground service**: Start `playground/service` (`uv run uvicorn littlepress_playground.main:app --port 8200`) with `LITTLEPRESS_MODEL_BASE_URL`, `LITTLEPRESS_MODEL`, and any required `LITTLEPRESS_MODEL_API_KEY` in the environment. DeepSeek voice also needs `DEEPSEEK_API_KEY`. Emulators connect to `http://10.0.2.2:8200` by default; physical devices over USB can run `adb reverse tcp:8200 tcp:8200` and configure `http://localhost:8200` in settings. Debug builds permit cleartext HTTP for any host (for LAN testing); release builds restrict cleartext HTTP to `10.0.2.2`, `localhost`, and `127.0.0.1`.
 - **Playground token**: All service requests require `LITTLEPRESS_TOKEN` (sent as `Authorization: Bearer`; OpenAI call offers also send `X-Aegis-Call-Ticket`). Tokens entered in settings or passed via intent extras are stored per origin (`scheme://host:port`) and never sent to other origins:
 
 ```bash
@@ -309,8 +310,12 @@ LITTLEPRESS_HOST=0.0.0.0 uv run --directory playground/service python -m littlep
 ```
 
   Enter `http://<host-lan-ip>:8200` and `$LITTLEPRESS_TOKEN` in app settings. Only use cleartext LAN HTTP on a trusted network.
-- Choose OpenAI Realtime, Gemini Live, or DeepSeek in Voice model settings. DeepSeek
-  speaks and listens in separate turns. See the [Aegis Live setup](../../playground/README.md#generation-and-testing)
+- Voice is one setting for both places (kept as `provider` in `aegis_live_settings`):
+  - Phone speech: Android's `SpeechRecognizer` fed each recorded utterance (`EXTRA_AUDIO_SOURCE`, Android 13 or later; on-device recognition when the phone has it) and `TextToSpeech`, resampled to 24 kHz. With the service, `PhoneSpeechDesk` hears and speaks on the phone and the service's DeepSeek desk replies.
+  - DeepSeek: on the phone, its `/v1/tools/asr` and `/v1/tools/tts` with the key saved for `https://api.deepseek.com/v1` under Model; with the service, through the service.
+  - OpenAI Realtime and Gemini Live: service only. On the phone the first voice that runs there is used, and the choice comes back with the service.
+
+  Phone speech and DeepSeek speak and listen in separate turns. See the [Aegis Live setup](../../playground/README.md#generation-and-testing)
   for provider keys.
 - **Emulator microphone**: Start the emulator with `-allow-host-audio` to route the host microphone. `LiveMicKeepAlive` works around CoreAudio record-reinit issues between calls on emulators (inactive on physical devices and released immediately when backgrounded or leaving the screen).
 - The Android demo's theme and text size settings update the live screen and program
