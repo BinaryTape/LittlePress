@@ -104,11 +104,28 @@ impl Compiled {
 /// markdown-it's `normalize` core rule, which the Rust crate lacks: `\r\n` and `\r` become
 /// `\n`, NUL becomes U+FFFD. Applied right before every parse so `srcmap` offsets refer to the
 /// text the parser saw.
+///
+/// It also drops a last line of only spaces and tabs with no newline after it: markdown-it's
+/// `StateBlock` never records such a line (its line split skips leading spaces before it tests
+/// for the end of the text), so an unclosed fence ending in `\n  ` keeps no blank last line. The
+/// crate records it. Cutting it off the end leaves every other offset unchanged.
 pub fn normalized_source(text: &str) -> std::borrow::Cow<'_, str> {
-    if text.contains('\r') || text.contains('\0') {
+    let normalized = if text.contains('\r') || text.contains('\0') {
         std::borrow::Cow::Owned(crate::mdx::normalize_source(text))
     } else {
         std::borrow::Cow::Borrowed(text)
+    };
+    let last_line = normalized.rfind('\n').map_or(0, |newline| newline + 1);
+    let tail = &normalized[last_line..];
+    if tail.is_empty() || !tail.bytes().all(|b| b == b' ' || b == b'\t') {
+        return normalized;
+    }
+    match normalized {
+        std::borrow::Cow::Borrowed(text) => std::borrow::Cow::Borrowed(&text[..last_line]),
+        std::borrow::Cow::Owned(mut text) => {
+            text.truncate(last_line);
+            std::borrow::Cow::Owned(text)
+        }
     }
 }
 
