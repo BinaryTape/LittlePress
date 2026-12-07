@@ -277,13 +277,14 @@ A `button` does exactly one thing:
 
 `disabled` takes `true`, `false`, or a `/data/` path to a boolean. `card`, `box`, `row` and `col` cannot be tapped.
 
-When the event reaches your backend, check it before you act on it. Pass the same `actions` you gave `AnswerStream` and, to tie the event to one answer, that answer's final artifact:
+When the event reaches your backend, check it before you act on it. Pass the same `actions` you gave `AnswerStream`. To tie the event to the answer it came from, load that answer's final artifact from your own storage (the one you saved for this user when `finish()` returned) and pass it as `answer`:
 
 ```ts tab="TypeScript" tab-group="language"
 import { HostActionError, checkAnswerAction } from "@littlepress/integrations";
 
 try {
-  const action = checkAnswerAction(actions, body.action, body.payload, { answer: finalArtifact });
+  const saved = await loadAnswer(user.id, body.surfaceId);   // your storage: this user's answer
+  const action = checkAnswerAction(actions, body.action, body.payload, { answer: saved });
   return await runAction(action.name, body.payload, body.invocationId);   // your own handler
 } catch (error) {
   if (error instanceof HostActionError) return reply(400, error.message);
@@ -294,14 +295,16 @@ try {
 ```python tab="Python"
 from littlepress_integrations import HostActionError, check_answer_action
 
+saved = await load_answer(user.id, body["surface_id"])  # your storage: this user's answer
 try:
-    action = check_answer_action(ACTIONS, body["action"], body["payload"], answer=final_artifact)
+    action = check_answer_action(ACTIONS, body["action"], body["payload"], answer=saved)
 except HostActionError as error:
     return reply(400, str(error))
 return await run_action(action.name, body["payload"], body["invocation_id"])  # your own handler
 ```
 
-- It refuses an action that is not in `actions`, a payload that does not match the action's `payload_schema`, and, with `answer`, an action that no button, image or form of that answer names. A Widget shown with the answer does not count; bind its actions with `attachAnswer` ([A Widget after the answer](#widget)).
+- It refuses an action that is not in `actions` and a payload that does not match the action's `payload_schema`. With `answer`, it also refuses an action that no button, image or form of that answer names, and every action once the answer's messages end with `deleteSurface`. A Widget shown with the answer does not count; bind its actions with `attachAnswer` ([A Widget after the answer](#widget)).
+- It checks only the answer you pass. Choosing that answer is your Host's job: look it up by the user who sent the event and the answer the event names, so one user cannot act on another user's answer or on one they no longer have.
 - It raises `HostActionError`. The message names the field and the rule that failed, never the value sent.
 - It only checks. What the action does, running it once per invocation id, and what you reply stay in your Host.
 
@@ -645,7 +648,7 @@ The node adds the model's `AIMessage` to `messages` (its `id` is the `turn_id`; 
 - With your own system message first in `messages`, the section follows its text in that same message; otherwise a system message is added in front.
 - The model call is tagged `littlepress.answer` plus `littlepress.answer.lp-mdx` or `littlepress.answer.host`. With `stream_mode="messages"`, leave out chunks tagged `littlepress.answer.lp-mdx`: that text reaches the app as frames.
 - Run the graph asynchronously (`ainvoke`, `astream`).
-- An event from the answer's buttons and forms reaches your backend, not the graph: check it with `check_answer_action(ACTIONS, name, payload, answer=turn["artifact"])` ([Buttons](#lp-mdx-buttons)).
+- An event from the answer's buttons and forms reaches your backend, not the graph: load the `AnswerTurn` you kept for that user and message, and check it with `check_answer_action(ACTIONS, name, payload, answer=turn["artifact"])` ([Buttons](#lp-mdx-buttons)).
 
 The integration package's marketing example (`examples/langchain/marketing.py`, `answer_graph`) runs this with a scripted model; `examples/langchain/run_demo.py` drives it against your service in one conversation, with the switch on and then off, and reads both turns back for history. See [LangChain and LangGraph](../report/langchain.mdx#demo).
 

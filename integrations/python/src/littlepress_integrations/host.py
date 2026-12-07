@@ -319,9 +319,10 @@ def check_answer_action(
     ``actions`` are the ones passed to ``AnswerStream`` for that answer, as models or plain
     JSON. The action must be declared there and ``payload`` must match its ``payload_schema``.
     With ``answer`` (that answer's final artifact), a button, image or form of the answer must
-    also name the action; a Widget shown with the answer does not count. Returns the declared
-    action; raises ``HostActionError`` otherwise. Error text names fields and rules, never the
-    payload's values.
+    also name the action (an answer whose surface was deleted names none); a Widget shown with
+    the answer does not count. Choosing which answer to pass (this user's, the one the event
+    came from) is the Host's job. Returns the declared action; raises ``HostActionError``
+    otherwise. Error text names fields and rules, never the payload's values.
 
     Only the check: what the action means, running it once per event, and the reply stay
     with the Host.
@@ -379,15 +380,24 @@ def _offered_actions(answer: object) -> set[str]:
         raise HostActionError(
             f"The answer is not a valid SurfaceArtifact at {_error_path(exc) or '<root>'}."
         ) from None
-    # Later updateComponents replace components by id, as the renderers apply them.
+    # The components a renderer holds after every message, in order: createSurface starts the
+    # surface again, updateComponents replaces components by id, and deleteSurface removes it.
     components: dict[object, Mapping[str, Any]] = {}
+    deleted = False
     for message in artifact.messages:
+        if "deleteSurface" in message:
+            components, deleted = {}, True
+            continue
+        if "createSurface" in message:
+            components, deleted = {}, False
         for operation in ("createSurface", "updateComponents"):
             body = message.get(operation)
             if isinstance(body, Mapping):
                 for component in body.get("components") or []:
                     if isinstance(component, Mapping):
                         components[component.get("id")] = component
+    if deleted:
+        raise HostActionError("This answer's surface was deleted, so it offers no actions.")
     offered: set[str] = set()
     for component_id, component in components.items():
         if isinstance(component_id, str) and component_id.startswith(_WIDGET_PREFIX):

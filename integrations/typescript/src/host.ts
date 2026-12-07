@@ -248,8 +248,9 @@ const EVENT_KEYS = ["tapAction", "submitAction"] as const;
  *
  * `actions` are the ones passed to `AnswerStream` for that answer. The action must be declared
  * there and `payload` must match its `payload_schema`. With `answer` (that answer's final
- * artifact), a button, image or form of the answer must also name the action; a Widget shown with
- * the answer does not count. Returns the declared action; throws `HostActionError` otherwise.
+ * artifact), a button, image or form of the answer must also name the action (an answer whose
+ * surface was deleted names none); a Widget shown with the answer does not count. Choosing which
+ * answer to pass (this user's, the one the event came from) is the Host's job. Returns the declared action; throws `HostActionError` otherwise.
  * Error text names fields and rules, never the payload's values.
  *
  * Only the check: what the action means, running it once per event, and the reply stay with the Host.
@@ -302,15 +303,27 @@ function answerActions(actions: readonly AnswerAction[]): Map<string, AnswerActi
 function offeredActions(answer: SurfaceArtifact): Set<string> {
   const [issue] = validateContract("SurfaceArtifact", answer);
   if (issue) throw new HostActionError(`The answer is not a valid SurfaceArtifact at ${issue.path}.`);
-  // Later updateComponents replace components by id, as the renderers apply them.
+  // The components a renderer holds after every message, in order: createSurface starts the
+  // surface again, updateComponents replaces components by id, and deleteSurface removes it.
   const components = new Map<unknown, Record<string, unknown>>();
+  let deleted = false;
   for (const message of answer.messages) {
+    if ("deleteSurface" in message) {
+      components.clear();
+      deleted = true;
+      continue;
+    }
+    if ("createSurface" in message) {
+      components.clear();
+      deleted = false;
+    }
     for (const body of [message.createSurface, message.updateComponents]) {
       const list = isRecord(body) ? body.components : undefined;
       if (!Array.isArray(list)) continue;
       for (const component of list) if (isRecord(component)) components.set(component.id, component);
     }
   }
+  if (deleted) throw new HostActionError("This answer's surface was deleted, so it offers no actions.");
   const offered = new Set<string>();
   for (const [id, component] of components) {
     if (typeof id === "string" && id.startsWith(WIDGET_PREFIX)) continue;

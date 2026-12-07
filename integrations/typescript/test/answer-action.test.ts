@@ -15,6 +15,7 @@ const fixture = JSON.parse(readFileSync(new URL("./fixtures/answer-action-check.
     action_name: string;
     payload: unknown;
     answer: boolean;
+    append_messages?: SurfaceArtifact["messages"];
     error: string | null;
     secret?: string;
   }[];
@@ -32,7 +33,8 @@ function thrown(run: () => unknown): HostActionError {
 
 for (const testCase of fixture.cases) {
   test(`checkAnswerAction: ${testCase.name}`, () => {
-    const options = testCase.answer ? { answer: fixture.answer } : {};
+    const answer = { ...fixture.answer, messages: [...fixture.answer.messages, ...(testCase.append_messages ?? [])] };
+    const options = testCase.answer ? { answer } : {};
     const run = () => checkAnswerAction(fixture.actions, testCase.action_name, testCase.payload, options);
     if (testCase.error === null) {
       assert.equal(run().name, testCase.action_name);

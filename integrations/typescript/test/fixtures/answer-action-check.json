@@ -1,5 +1,5 @@
 {
-  "description": "Cases for check_answer_action (Python) and checkAnswerAction (TypeScript). `answer` was compiled by generation/answer from `answer_text` with `actions`, `data` and the Widget in ui-foundation/surface/contracts/fixtures/renderer/action-payload.json. A case with `answer: true` passes it. `error` is text the HostActionError message contains, or null when the check passes; the message never contains `secret`.",
+  "description": "Cases for check_answer_action (Python) and checkAnswerAction (TypeScript). `answer` was compiled by generation/answer from `answer_text` with `actions`, `data` and the Widget in ui-foundation/surface/contracts/fixtures/renderer/action-payload.json. A case with `answer: true` passes it, with `append_messages` added after its messages when the case has them. `error` is text the HostActionError message contains, or null when the check passes; the message never contains `secret`.",
   "answer_text": "Plan A suits two people.\n\n<button action=\"confirm_order\" payload='{\"id\": \"A\"}'>Choose A</button>\n\n<image src=\"/data/photo\" alt=\"Front of the venue\" action=\"open_photo\" payload='{\"photo\": \"front\"}'/>\n\n<form action=\"book_table\" payload='{\"venue\": \"harbour\"}'>\n  <slider bind=\"/data/guests\" name=\"guests\" label=\"Guests\" min=\"1\" max=\"8\"/>\n  <input bind=\"/data/note\" name=\"note\" label=\"Note\"/>\n  <button submit>Book</button>\n</form>\n",
   "actions": [
     {
@@ -591,6 +591,41 @@
       ],
       "answer": false,
       "error": "payload must be a JSON object"
+    },
+    {
+      "name": "button of an answer whose surface was deleted",
+      "action_name": "confirm_order",
+      "payload": {
+        "id": "A"
+      },
+      "answer": true,
+      "append_messages": [
+        {
+          "version": "v1.0",
+          "deleteSurface": {
+            "surfaceId": "answer_001"
+          }
+        }
+      ],
+      "error": "was deleted"
+    },
+    {
+      "name": "form of an answer whose surface was deleted",
+      "action_name": "book_table",
+      "payload": {
+        "venue": "harbour",
+        "guests": 2
+      },
+      "answer": true,
+      "append_messages": [
+        {
+          "version": "v1.0",
+          "deleteSurface": {
+            "surfaceId": "answer_001"
+          }
+        }
+      ],
+      "error": "was deleted"
     }
   ]
 }

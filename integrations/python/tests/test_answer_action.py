@@ -18,7 +18,12 @@ CASES: list[dict[str, Any]] = FIXTURE["cases"]
 
 @pytest.mark.parametrize("case", CASES, ids=[case["name"] for case in CASES])
 def test_shared_cases(case: dict[str, Any]) -> None:
-    answer = FIXTURE["answer"] if case["answer"] else None
+    answer = None
+    if case["answer"]:
+        answer = {
+            **FIXTURE["answer"],
+            "messages": [*FIXTURE["answer"]["messages"], *case.get("append_messages", [])],
+        }
     if case["error"] is None:
         action = check_answer_action(
             FIXTURE["actions"], case["action_name"], case["payload"], answer=answer
