@@ -303,3 +303,22 @@ fn deep_block_nesting_cost_stays_linear() {
     compile_both_on_small_stack(format!("{}x", "- ".repeat(64_000)));
     assert!(started.elapsed() < std::time::Duration::from_secs(15), "{:?}", started.elapsed());
 }
+
+#[test]
+fn c0_separators_are_stripped_before_inline_parsing() {
+    // Python's `str.strip()` removes U+001C..U+001F from a paragraph, heading or table cell
+    // before inline parsing; JavaScript's `trim()` keeps them, so these stay out of the shared
+    // parser-parity fixture. Rust follows Python.
+    fn spans(text: &str) -> Vec<String> {
+        let compiled = compile_partial_markdown(text, true, &NoopCallbacks);
+        compiled
+            .components
+            .values()
+            .filter_map(|c| c["content"].as_array())
+            .flat_map(|s| s.iter().map(|x| format!("{}{}", x["text"].as_str().unwrap_or(""), x.get("marks").map_or(String::new(), |m| m.to_string()))))
+            .collect()
+    }
+    assert_eq!(spans("\u{1c}*o**"), vec!["o[\"italic\"]", "*"]);
+    assert_eq!(spans("~~~\n~~~\n\u{1f} \rx"), vec!["x"]);
+    assert_eq!(spans("# #\u{1d}"), vec!["#"]);
+}
