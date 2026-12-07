@@ -303,24 +303,33 @@ function answerActions(actions: readonly AnswerAction[]): Map<string, AnswerActi
 function offeredActions(answer: SurfaceArtifact): Set<string> {
   const [issue] = validateContract("SurfaceArtifact", answer);
   if (issue) throw new HostActionError(`The answer is not a valid SurfaceArtifact at ${issue.path}.`);
-  // The components a renderer holds after every message, in order: createSurface starts the
-  // surface again, updateComponents replaces components by id, and deleteSurface removes it.
+  // The components the Web renderer holds after every message, folded as its applyMessages does
+  // (ui-foundation/surface/typescript/packages/renderer-web/src/core/state.ts): the first
+  // createSurface creates the surface and any later one is refused (`duplicate_surface`), even
+  // after a delete; updateComponents replaces components by id; deleteSurface empties the surface
+  // for good, and every later message to it is refused (`deleted_surface`).
   const components = new Map<unknown, Record<string, unknown>>();
+  let surfaceId: unknown = null;
   let deleted = false;
+  const put = (body: Record<string, unknown>) => {
+    if (!Array.isArray(body.components)) return;
+    for (const component of body.components) if (isRecord(component)) components.set(component.id, component);
+  };
   for (const message of answer.messages) {
-    if ("deleteSurface" in message) {
-      components.clear();
-      deleted = true;
+    const create = message.createSurface;
+    if (isRecord(create)) {
+      if (surfaceId === null) {
+        surfaceId = create.surfaceId;
+        put(create);
+      }
       continue;
     }
-    if ("createSurface" in message) {
-      components.clear();
-      deleted = false;
-    }
-    for (const body of [message.createSurface, message.updateComponents]) {
-      const list = isRecord(body) ? body.components : undefined;
-      if (!Array.isArray(list)) continue;
-      for (const component of list) if (isRecord(component)) components.set(component.id, component);
+    for (const [operation, body] of [["updateComponents", message.updateComponents], ["deleteSurface", message.deleteSurface]] as const) {
+      if (!isRecord(body) || surfaceId === null || deleted || body.surfaceId !== surfaceId) continue;
+      if (operation === "deleteSurface") {
+        components.clear();
+        deleted = true;
+      } else put(body);
     }
   }
   if (deleted) throw new HostActionError("This answer's surface was deleted, so it offers no actions.");

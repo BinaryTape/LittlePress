@@ -626,6 +626,148 @@
         }
       ],
       "error": "was deleted"
+    },
+    {
+      "name": "a second createSurface is refused, so its button offers nothing",
+      "action_name": "cancel_order",
+      "payload": {},
+      "answer": true,
+      "append_messages": [
+        {
+          "version": "v1.0",
+          "createSurface": {
+            "surfaceId": "answer_001",
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "id": "root",
+                "component": "LPStack_Default",
+                "children": [
+                  "b1"
+                ]
+              },
+              {
+                "id": "b1",
+                "component": "LPButton_Default",
+                "label": "Cancel",
+                "intent": "danger",
+                "tapAction": {
+                  "event": {
+                    "name": "cancel_order",
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "risk": "high",
+                        "loadingBehavior": "container",
+                        "invokesModel": false
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "error": "is not offered by this answer"
+    },
+    {
+      "name": "a second createSurface leaves the first surface's buttons",
+      "action_name": "confirm_order",
+      "payload": {
+        "id": "A"
+      },
+      "answer": true,
+      "append_messages": [
+        {
+          "version": "v1.0",
+          "createSurface": {
+            "surfaceId": "answer_001",
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "id": "root",
+                "component": "LPStack_Default",
+                "children": [
+                  "b1"
+                ]
+              },
+              {
+                "id": "b1",
+                "component": "LPButton_Default",
+                "label": "Cancel",
+                "intent": "danger",
+                "tapAction": {
+                  "event": {
+                    "name": "cancel_order",
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "risk": "high",
+                        "loadingBehavior": "container",
+                        "invokesModel": false
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "a createSurface after deleteSurface does not bring the surface back",
+      "action_name": "confirm_order",
+      "payload": {
+        "id": "A"
+      },
+      "answer": true,
+      "append_messages": [
+        {
+          "version": "v1.0",
+          "deleteSurface": {
+            "surfaceId": "answer_001"
+          }
+        },
+        {
+          "version": "v1.0",
+          "createSurface": {
+            "surfaceId": "answer_001",
+            "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+            "components": [
+              {
+                "id": "root",
+                "component": "LPStack_Default",
+                "children": [
+                  "b1"
+                ]
+              },
+              {
+                "id": "b1",
+                "component": "LPButton_Default",
+                "label": "Cancel",
+                "intent": "danger",
+                "tapAction": {
+                  "event": {
+                    "name": "confirm_order",
+                    "context": {
+                      "_littlepress": {
+                        "handler": "host",
+                        "risk": "high",
+                        "loadingBehavior": "container",
+                        "invokesModel": false
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "error": "was deleted"
     }
   ]
 }

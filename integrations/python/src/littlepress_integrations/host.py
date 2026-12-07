@@ -380,22 +380,31 @@ def _offered_actions(answer: object) -> set[str]:
         raise HostActionError(
             f"The answer is not a valid SurfaceArtifact at {_error_path(exc) or '<root>'}."
         ) from None
-    # The components a renderer holds after every message, in order: createSurface starts the
-    # surface again, updateComponents replaces components by id, and deleteSurface removes it.
+    # The components the Web renderer holds after every message, folded as its applyMessages
+    # does (ui-foundation/surface/typescript/packages/renderer-web/src/core/state.ts): the first
+    # createSurface creates the surface and any later one is refused (`duplicate_surface`), even
+    # after a delete; updateComponents replaces components by id; deleteSurface empties the
+    # surface for good, and every later message to it is refused (`deleted_surface`).
     components: dict[object, Mapping[str, Any]] = {}
+    surface_id: object = None
     deleted = False
     for message in artifact.messages:
-        if "deleteSurface" in message:
-            components, deleted = {}, True
+        create = message.get("createSurface")
+        if isinstance(create, Mapping):
+            if surface_id is None:
+                surface_id = create.get("surfaceId")
+                components = _components_by_id(create, {})
             continue
-        if "createSurface" in message:
-            components, deleted = {}, False
-        for operation in ("createSurface", "updateComponents"):
+        for operation in ("updateComponents", "deleteSurface"):
             body = message.get(operation)
-            if isinstance(body, Mapping):
-                for component in body.get("components") or []:
-                    if isinstance(component, Mapping):
-                        components[component.get("id")] = component
+            if not isinstance(body, Mapping) or surface_id is None or deleted:
+                continue
+            if body.get("surfaceId") != surface_id:
+                continue
+            if operation == "deleteSurface":
+                components, deleted = {}, True
+            else:
+                components = _components_by_id(body, components)
     if deleted:
         raise HostActionError("This answer's surface was deleted, so it offers no actions.")
     offered: set[str] = set()
@@ -409,6 +418,16 @@ def _offered_actions(answer: object) -> set[str]:
             if isinstance(name, str):
                 offered.add(name)
     return offered
+
+
+def _components_by_id(
+    body: Mapping[str, Any], components: dict[object, Mapping[str, Any]]
+) -> dict[object, Mapping[str, Any]]:
+    table = dict(components)
+    for component in body.get("components") or []:
+        if isinstance(component, Mapping):
+            table[component.get("id")] = component
+    return table
 
 
 def _error_path(exc: ValidationError) -> str:
