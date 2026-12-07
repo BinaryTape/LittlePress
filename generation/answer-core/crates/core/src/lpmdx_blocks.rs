@@ -25,6 +25,7 @@ use markdown_it::plugins::cmark::block::blockquote::BlockquoteScanner;
 use markdown_it::plugins::cmark::block::hr::HrScanner;
 use markdown_it::plugins::cmark::block::lheading::LHeadingScanner;
 use markdown_it::plugins::cmark::block::list::{BulletList, ListItem, OrderedList};
+use markdown_it::plugins::cmark::block::reference::ReferenceScanner;
 use markdown_it::plugins::cmark::block::paragraph::Paragraph;
 use markdown_it::plugins::extra::tables::{ColumnAlignment, Table, TableBody, TableHead, TableRow};
 use markdown_it::{MarkdownIt, Node};
@@ -51,6 +52,7 @@ pub const MAX_BLOCK_NESTING: u32 = 20;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ParentType {
     Paragraph,
+    Reference,
     Other,
 }
 
@@ -68,6 +70,24 @@ fn with_parent<T>(parent: ParentType, f: impl FnOnce() -> T) -> T {
     }
     let _restore = Restore(PARENT_TYPE.with(|cell| cell.replace(parent)));
     f()
+}
+
+/// The crate's reference-definition rule, run as markdown-it runs it: with `parentType`
+/// `reference`, which lets a table end it (see `LpTableScanner::check`).
+pub fn add_reference(md: &mut MarkdownIt) {
+    md.block.add_rule::<LpReferenceScanner>();
+}
+
+#[doc(hidden)]
+pub struct LpReferenceScanner;
+impl BlockRule for LpReferenceScanner {
+    fn check(state: &mut BlockState) -> Option<()> {
+        ReferenceScanner::check(state)
+    }
+
+    fn run(state: &mut BlockState) -> Option<(Node, usize)> {
+        with_parent(ParentType::Reference, || ReferenceScanner::run(state))
+    }
 }
 
 /// The crate's setext-heading rule, run as markdown-it runs it: with `parentType` `paragraph`.
@@ -621,8 +641,13 @@ impl LpTableScanner {
 }
 
 impl BlockRule for LpTableScanner {
+    /// markdown-it-py registers the table rule with `alt=["paragraph", "reference"]`: only a
+    /// paragraph (or setext heading) and a reference definition test it as a terminator. A
+    /// blockquote or list never does, so `>[\n||\n-:` keeps `||` and `-:` as lazy quote text.
     fn check(state: &mut BlockState) -> Option<()> {
-        if state.node.is::<TableBody>() {
+        if state.node.is::<TableBody>()
+            || PARENT_TYPE.with(|cell| cell.get()) == ParentType::Other
+        {
             return None;
         }
         Self::scan_header(state).map(|_| ())

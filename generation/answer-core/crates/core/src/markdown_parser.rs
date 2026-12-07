@@ -493,6 +493,7 @@ fn scan_and_match_delimiters<const MARKER: char>(
 
                 let mut new_token = marker_fn();
                 new_token.children = state.node.children.split_off(idx + 1);
+                clamp_openers_bottom(&mut state.node, idx);
 
                 let mut end_map_pos = 0;
                 if let Some(map) = closer_token.srcmap {
@@ -541,7 +542,33 @@ fn scan_and_match_delimiters<const MARKER: char>(
     }
 }
 
+/// Keeps every `OpenersBottom` below the children a match just folded into one node.
+///
+/// A bottom is an index into `state.node.children`, but markdown-it's `balance_pairs` indexes
+/// a delimiter list that never shrinks. Folding the children after `index` into an emphasis node
+/// renumbers everything later, so a bottom left above `index` would skip openers pushed after
+/// the fold: in `**a_ b_ c_** _x_` the failed `_` closers inside the strong left the `_` bottom
+/// past the fresh `_` opener, and `_x_` stayed literal.
+fn clamp_openers_bottom(node: &mut Node, index: usize) {
+    fn clamp<const MARKER: char>(node: &mut Node, index: usize) {
+        if let Some(bottom) = node.ext.get_mut::<OpenersBottom<MARKER>>() {
+            for value in &mut bottom.0 {
+                *value = (*value).min(index);
+            }
+        }
+    }
+    clamp::<'*'>(node, index);
+    clamp::<'_'>(node, index);
+    clamp::<'~'>(node, index);
+}
+
+/// CommonMark's "multiple of 3" rule. markdown-it-py's strikethrough pushes each `~~` as a
+/// delimiter of length 0, so the rule never holds for `~`: in `x ~~~~** a~~b c~~d` the `~~`
+/// after `a` closes half of the `~~~~` run though their lengths add up to 6.
 fn is_odd_match(opener: &CjkEmphMarker, closer: &CjkEmphMarker) -> bool {
+    if opener.marker == '~' {
+        return false;
+    }
     if (opener.close || closer.open)
         && (opener.length + closer.length).is_multiple_of(3)
         && (!opener.length.is_multiple_of(3) || !closer.length.is_multiple_of(3))
@@ -967,7 +994,7 @@ fn build_parser(lpmdx: bool) -> MarkdownIt {
     // Both modes: identical to the crate's rules at `max_indent == 4`, and they keep the
     // `srcmap` of tight list paragraphs.
     crate::lpmdx_blocks::add_list(&mut md);
-    cmark::block::reference::add(&mut md);
+    crate::lpmdx_blocks::add_reference(&mut md);
     cmark::block::heading::add(&mut md);
     crate::lpmdx_blocks::add_lheading(&mut md);
     crate::lpmdx_blocks::add_paragraph(&mut md);
