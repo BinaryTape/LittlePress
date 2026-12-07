@@ -6136,5 +6136,1418 @@
         }
       }
     }
+  },
+  {
+    "id": "link-destination-trailing-nbsp",
+    "source": "[docs](https://example.com/y )",
+    "reason": "mdurl.parse strip()s the destination, so trailing Unicode whitespace is not encoded into the URL",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "link-destination-trailing-paragraph-separator",
+    "source": "[docs](https://example.com/y )",
+    "reason": "strip() also removes U+2029 at the end of a destination",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "link-destination-leading-ideographic-space",
+    "source": "[docs](　https://example.com/y)",
+    "reason": "strip() removes Unicode whitespace at the start of a destination too",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "link-destination-inner-nbsp-encoded",
+    "source": "[docs](https://example.com/a b)",
+    "reason": "whitespace inside a destination stays and is percent-encoded",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/a%C2%A0b"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/a%C2%A0b"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/a%C2%A0b"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/a%C2%A0b"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "link-destination-angle-trailing-nbsp",
+    "source": "[docs](<https://example.com/y >)",
+    "reason": "an angle-bracket destination is strip()ped the same way",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "image-source-trailing-nbsp",
+    "source": "![chart](https://example.com/c.png )",
+    "reason": "an image source goes through normalizeLink too",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPImage_Default",
+            "source": "https://example.com/c.png",
+            "alt": "chart",
+            "ratio": "wide"
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPImage_Default",
+            "source": "https://example.com/c.png",
+            "alt": "chart",
+            "ratio": "wide"
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPImage_Default",
+            "source": "https://example.com/c.png",
+            "alt": "chart",
+            "ratio": "wide"
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPImage_Default",
+            "source": "https://example.com/c.png",
+            "alt": "chart",
+            "ratio": "wide"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "autolink-trailing-nbsp",
+    "source": "<https://example.com/y >",
+    "reason": "an autolink's URL and its text are both strip()ped",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "https://example.com/y",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "https://example.com/y",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "https://example.com/y",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "https://example.com/y",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "reference-destination-trailing-nbsp",
+    "source": "[docs]\n\n[docs]: https://example.com/y ",
+    "reason": "a reference definition's destination is strip()ped",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "docs",
+                "action": {
+                  "functionCall": {
+                    "call": "openUrl",
+                    "args": {
+                      "url": "https://example.com/y"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "display-math-after-paragraph-line",
+    "source": "The sum is\n$$\na+b\n$$",
+    "reason": "#44 acceptance cause 3: $$ after a paragraph line stays in the paragraph",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "The sum is $$\na+b\n$$"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "The sum is $$\na+b\n$$"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "blockquote-then-unprefixed-dash",
+    "source": "> Quote\n-",
+    "reason": "#44 acceptance cause 6: a lone - after a quote is an empty list item, not lazy text",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "Quote"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b2.i1"
+            ]
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "Quote"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b2.i1"
+            ]
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "Quote"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b2.i1"
+            ]
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "Quote"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b2.i1"
+            ]
+          },
+          "b2.i1": {
+            "id": "b2.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b2.i1.p1"
+            ]
+          },
+          "b2.i1.p1": {
+            "id": "b2.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": " "
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "image-alt-numeric-entity-zero",
+    "source": "![&#0;](https://e.com/a.png)",
+    "reason": "#44 acceptance cause 7: &#0; in an image alt",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPImage_Default",
+            "source": "https://e.com/a.png",
+            "alt": "",
+            "ratio": "wide"
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPImage_Default",
+            "source": "https://e.com/a.png",
+            "alt": "",
+            "ratio": "wide"
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPImage_Default",
+            "source": "https://e.com/a.png",
+            "alt": "",
+            "ratio": "wide"
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPImage_Default",
+            "source": "https://e.com/a.png",
+            "alt": "",
+            "ratio": "wide"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "text-numeric-entity-zero",
+    "source": "a &#0; b",
+    "reason": "#44 acceptance cause 7: &#0; in text",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a � b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a � b"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a � b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a � b"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "partial-lone-cr-before-open-bracket",
+    "source": "text\r[",
+    "reason": "#44 acceptance cause 8: a lone CR before an unfinished [ in a streaming frame",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "text"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "text ["
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "text"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "text ["
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "partial-lone-cr-before-backtick",
+    "source": "text\r`",
+    "reason": "#44 acceptance cause 8: a lone CR before an unfinished ` in a streaming frame",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "text"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "text `"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "text"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "text `"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "failed-math-keeps-newline",
+    "source": "$$\n$$<",
+    "reason": "#44 acceptance cause 9: math source that does not typeset",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "$$\n$$<"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "$$\n$$<"
+              }
+            ]
+          }
+        }
+      }
+    }
   }
 ]

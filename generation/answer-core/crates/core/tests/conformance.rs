@@ -807,3 +807,49 @@ fn parser_parity_matches_all_shared_cases() {
         }
     }
 }
+
+/// Records every program handed to the checker and passes it, as `StubRuntimeCallbacks` does.
+#[derive(Default)]
+struct RecordingChecker(std::cell::RefCell<Vec<String>>);
+
+impl HostCallbacks for RecordingChecker {
+    fn check_script(&self, program: &str) -> Option<ScriptCheckOutput> {
+        self.0.borrow_mut().push(program.to_string());
+        StubRuntimeCallbacks.check_script(program)
+    }
+}
+
+#[test]
+fn an_svg_with_forbidden_elements_is_drawn_without_them() {
+    // #44 acceptance, cause 5: the pure-Python compiler drew this chart (the Aegis display hid
+    // the `<style>`); the core leaves each forbidden element and its subtree out of the program
+    // and keeps the drawing instead of refusing it with `script_invalid`.
+    let text = "<svg viewBox=\"0 0 100 40\"><title>Sales chart</title><style>text{font-family:sans-serif}</style>\
+                <g><script>alert(1)</script><foreignObject><div onclick=\"x()\">hi</div></foreignObject>\
+                <rect width=\"10\" height=\"10\"/></g></svg>";
+    let checker = RecordingChecker::default();
+    let compiled = compile_lpmdx(text, &LpMdxOptions::default(), &|s| s.to_string(), &checker);
+    assert!(compiled.diagnostics.is_empty(), "{:?}", compiled.diagnostics);
+    let [id] = compiled.top.as_slice() else { panic!("{:?}", compiled.top) };
+    assert_eq!(compiled.components[id]["component"], "LPAegisBlock_Default");
+    let programs = checker.0.borrow();
+    let [program] = programs.as_slice() else { panic!("{programs:?}") };
+    for gone in ["font-family", "alert", "[\"style\"", "[\"script\"", "foreignObject", "onclick", "hi"] {
+        assert!(!program.contains(gone), "{gone}: {program}");
+    }
+    assert!(program.contains("[\"rect\""), "{program}");
+    assert!(program.contains("\"aria-label\":\"Sales chart\""), "{program}");
+}
+
+#[test]
+fn inline_math_before_a_comparison_is_typeset() {
+    // #44 acceptance, cause 4, accepted as new behaviour, so the pure-Python reference cannot
+    // record it: old Python left `$2$>1` and `$>$\` as text, while old TypeScript and the core
+    // typeset the formula (the guide's only rule is no space just inside the dollars).
+    for (text, tex) in [("$2$>1", "2"), ("$>$\\", ">")] {
+        let compiled = compile_lpmdx(text, &LpMdxOptions::default(), &|s| s.to_string(), &StubRuntimeCallbacks);
+        let [id] = compiled.top.as_slice() else { panic!("{:?}", compiled.top) };
+        let first = &compiled.components[id]["content"][0];
+        assert_eq!(first["math"]["tex"], tex, "{text}: {first}");
+    }
+}
