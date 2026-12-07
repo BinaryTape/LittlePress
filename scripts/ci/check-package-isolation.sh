@@ -94,9 +94,9 @@ for package_file in "$FOUNDATION_PACKS"/*.tgz "$HARNESS_PACKS"/*.tgz; do
   fi
 done
 
-CONTRACTS_PACK="$FOUNDATION_PACKS/littlepress-contracts-1.1.0.tgz"
-RENDERER_PACK="$FOUNDATION_PACKS/littlepress-web-1.1.0.tgz"
-TYPESCRIPT_SDK_PACK="$HARNESS_PACKS/littlepress-integrations-1.1.0.tgz"
+CONTRACTS_PACK="$FOUNDATION_PACKS/littlepress-contracts-1.2.0.tgz"
+RENDERER_PACK="$FOUNDATION_PACKS/littlepress-web-1.2.0.tgz"
+TYPESCRIPT_SDK_PACK="$HARNESS_PACKS/littlepress-integrations-1.2.0.tgz"
 
 # Existing checkout builds must not ship retired implementation files left in dist.
 for package_file in "$CONTRACTS_PACK" "$TYPESCRIPT_SDK_PACK"; do
@@ -246,6 +246,6 @@ for react_version in 18.3.1 19.3.0; do
 done
 
 "$REPO_ROOT/ui-foundation/surface/typescript/packages/renderer-web/test/package-host/run.sh" \
-  "$FOUNDATION_PACKS/littlepress-web-1.1.0.tgz"
+  "$FOUNDATION_PACKS/littlepress-web-1.2.0.tgz"
 
 echo "Package isolation: Python wheel/sdist and TypeScript tarball checks passed."

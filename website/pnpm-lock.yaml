@@ -5,15 +5,15 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@littlepress/web': file:../build/packages/littlepress-web-1.1.0.tgz
+  '@littlepress/web': file:../build/packages/littlepress-web-1.2.0.tgz
 
 importers:
 
   .:
     dependencies:
       '@littlepress/web':
-        specifier: file:../build/packages/littlepress-web-1.1.0.tgz
-        version: file:../build/packages/littlepress-web-1.1.0.tgz(react@19.3.0)
+        specifier: file:../build/packages/littlepress-web-1.2.0.tgz
+        version: file:../build/packages/littlepress-web-1.2.0.tgz(react@19.3.0)
       fumadocs-core:
         specifier: 16.15.15
         version: 16.15.15(@mdx-js/mdx@3.1.1)(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.3.0)(lucide-react@1.33.0(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(zod@4.6.7)
@@ -315,9 +315,9 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@littlepress/web@file:../build/packages/littlepress-web-1.1.0.tgz':
-    resolution: {integrity: sha512-CoKSYT9ADatlPieVJdsvn6pWX3OYpBPKYm/bRYPRiJYVVRJCtkLVtr/4vQV5qzAXqUW0Et6oI05JTWWkFRzSFA==, tarball: file:../build/packages/littlepress-web-1.1.0.tgz}
-    version: 1.1.0
+  '@littlepress/web@file:../build/packages/littlepress-web-1.2.0.tgz':
+    resolution: {integrity: sha512-S3pzN6wLqSLVsrV1R86/uf7A30pcxmojQ59/np3vaqJ1EggRuEijU/23OfaZ9UwtXtnTnvDfDaNCF7+7xy9g6w==, tarball: file:../build/packages/littlepress-web-1.2.0.tgz}
+    version: 1.2.0
     peerDependencies:
       react: ^18.3.1 || ^19.0.0
 
@@ -1797,7 +1797,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@littlepress/web@file:../build/packages/littlepress-web-1.1.0.tgz(react@19.3.0)':
+  '@littlepress/web@file:../build/packages/littlepress-web-1.2.0.tgz(react@19.3.0)':
     dependencies:
       react: 19.3.0
 
