@@ -1087,8 +1087,13 @@ pub fn softbreaks_to_hardbreaks(node: &mut Node) {
 }
 
 /// 0-indexed line ranges `[start, end)` of top-level blocks in `text`, matching `top_level_ranges`.
+///
+/// markdown-it counts lines after its `normalize` rule, so a lone `\r` starts a line here
+/// even though the caller splits its own text on `\n` only.
 pub fn top_level_ranges(text: &str, lpmdx: bool) -> Vec<(usize, usize)> {
     let parser = if lpmdx { mdx_parser() } else { md_parser() };
+    let normalized = crate::mdx::normalize_source(text);
+    let text = normalized.as_str();
     let root = parser.parse(text);
     // Precompute byte offsets of each 0-indexed line start.
     let mut line_starts: Vec<usize> = vec![0];
