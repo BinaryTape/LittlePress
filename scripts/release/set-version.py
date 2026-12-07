@@ -46,6 +46,11 @@ COMPOSE_ARTIFACT_VERSION = re.compile(
     r'(ai\.littlepress:compose-jvm:)[^"]+(")'
 )
 COMPOSE_LOCK_VERSION = re.compile(r"^ai\.littlepress:[^:]+:([^=]+)=", re.MULTILINE)
+# The Rust answer core shares the release version: the workspace version in Cargo.toml and the
+# workspace crates' entries in Cargo.lock (written here, so `--set` needs no cargo run).
+ANSWER_CORE_MANIFEST = "generation/answer-core/Cargo.toml"
+ANSWER_CORE_LOCK = "generation/answer-core/Cargo.lock"
+CARGO_LOCK_VERSION = re.compile(r'^(name = "littlepress-[\w-]+"\nversion = ")[^"]+(")', re.MULTILINE)
 REFERENCE_TYPES = {".md", ".mdx", ".py", ".sh", ".yaml"}
 PLAYGROUND = ROOT / "playground/web"
 COMPOSE_PREVIEW = ROOT / "playground/compose-preview"
@@ -76,6 +81,12 @@ def synchronize(path: Path, text: str, version: str) -> str:
         text = replace_version(text, GRADLE_VERSION, version, path)
         if relative == "playground/compose-preview/build.gradle.kts":
             text = replace_version(text, COMPOSE_ARTIFACT_VERSION, version, path)
+    elif relative == ANSWER_CORE_MANIFEST:
+        text = replace_version(text, TOML_VERSION, version, path)
+    elif relative == ANSWER_CORE_LOCK:
+        text, count = CARGO_LOCK_VERSION.subn(lambda match: match[1] + version + match[2], text)
+        if count == 0:
+            raise ValueError(f"{relative}: expected workspace crates named littlepress-*")
     elif relative in VERSION_FIELDS:
         text = replace_version(text, re.compile(VERSION_FIELDS[relative]), version, path)
     if (
@@ -95,8 +106,11 @@ def tracked_paths() -> list[Path]:
 def version_updates(paths: list[Path], version: str) -> dict[Path, str]:
     updates = {}
     for path in paths:
+        relative = path.relative_to(ROOT).as_posix()
         if path.name in {"package.json", "pyproject.toml", "build.gradle.kts"} or (
-            path.relative_to(ROOT).as_posix() in VERSION_FIELDS or path.suffix in REFERENCE_TYPES
+            relative in VERSION_FIELDS
+            or relative in {ANSWER_CORE_MANIFEST, ANSWER_CORE_LOCK}
+            or path.suffix in REFERENCE_TYPES
         ):
             before = path.read_text(encoding="utf-8")
             after = synchronize(path, before, version)
