@@ -738,7 +738,7 @@
                     "runtime": {
                       "id": "aegis-quickjs-ui",
                       "version": "2.2.0",
-                      "manifest_sha256": "e7cf801e3ca08e68b6e9970a5b2131fc628860a796266b8e8df1670a6ec76534"
+                      "manifest_sha256": "6afb258cf163e08654362c891c9ce381251a881f17aa71f923f2d500e7fc79e9"
                     },
                     "bridge_version": 1,
                     "source": {

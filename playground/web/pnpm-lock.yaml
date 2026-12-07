@@ -400,7 +400,7 @@ packages:
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@littlepress/aegis@file:../../build/packages/littlepress-aegis-1.2.0.tgz':
-    resolution: {integrity: sha512-FQd9dLcwBas1JVSiJrj8kfeHW/2v63g81CW4Rf8rthRDVc4LsQNYJ1np4UWii4bLzrIaWdbKe3fVGvfcxdbqrQ==, tarball: file:../../build/packages/littlepress-aegis-1.2.0.tgz}
+    resolution: {integrity: sha512-pKQpPqZxBezCGUHkTMsnUGjeWIAzckZTbhWOHWpKhiQQyww8NKmYliasQP4fX8TZpjCAhxIAMgRq/HQyxp/Pmw==, tarball: file:../../build/packages/littlepress-aegis-1.2.0.tgz}
     version: 1.2.0
     peerDependencies:
       react: ^18.3.1 || ^19.0.0
@@ -409,7 +409,7 @@ packages:
         optional: true
 
   '@littlepress/contracts@file:../../build/packages/littlepress-contracts-1.2.0.tgz':
-    resolution: {integrity: sha512-BbPVvuLgqnGU1BCga2LcLtPsdT1Vj6ZmrJp3xiJiFgDe/j3OUpW8OVZ1z/2d9JQFSJ/7QzQ1L6Y9Bkq1A4lv4Q==, tarball: file:../../build/packages/littlepress-contracts-1.2.0.tgz}
+    resolution: {integrity: sha512-lmFKmr+HQZEvzsEfb+2kNcUWOsQZTO3SUfLlPnoO+Y0PwS66LDTxKYTNNHG4oBFCbVI/L8qnynl9BTRToUDW3w==, tarball: file:../../build/packages/littlepress-contracts-1.2.0.tgz}
     version: 1.2.0
 
   '@littlepress/web@file:../../build/packages/littlepress-web-1.2.0.tgz':
