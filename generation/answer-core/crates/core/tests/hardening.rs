@@ -107,6 +107,39 @@ fn nesting_deeper_than_the_limit_degrades_to_text() {
     assert!(!rendered.contains("<card>"), "{rendered}");
 }
 
+/// A deliberate difference from the pure compilers, which have no LP-MDX nesting limit (pure
+/// Python hits `RecursionError` near 190 levels): tags 65 and 66 are dropped with
+/// `unclosed_tag` at their own lines, the two outermost close tags are stray, and the 64 kept
+/// cards still hold the text.
+#[test]
+fn tags_past_the_nesting_limit_are_dropped_at_their_own_lines() {
+    let n = MAX_NESTING_DEPTH + 2;
+    let text = format!("{}x{}", "<card>\n\n".repeat(n), "\n\n</card>".repeat(n));
+    let compiled = on_small_stack(move || compile_partial(&text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks));
+    let diagnostics: Vec<(String, String)> = compiled
+        .diagnostics
+        .iter()
+        .map(|d| {
+            let message = d["message"].as_str().unwrap();
+            (d["code"].as_str().unwrap().to_string(), message.split(':').next().unwrap().to_string())
+        })
+        .collect();
+    let expected: Vec<(String, String)> = [
+        ("unclosed_tag", "line 129, column 1"),
+        ("unclosed_tag", "line 131, column 1"),
+        ("stray_close_tag", "line 263, column 1"),
+        ("stray_close_tag", "line 265, column 1"),
+    ]
+    .iter()
+    .map(|(c, at)| (c.to_string(), at.to_string()))
+    .collect();
+    assert_eq!(diagnostics, expected);
+    let cards = compiled.components.values().filter(|c| c["component"] == "LPCard_Default").count();
+    assert_eq!(cards, MAX_NESTING_DEPTH);
+    let rendered = serde_json::to_string(&compiled.components).unwrap();
+    assert!(rendered.contains("\"x\""), "{rendered}");
+}
+
 #[test]
 fn svg_rejects_script_bearing_elements_and_external_style_urls() {
     for markup in [

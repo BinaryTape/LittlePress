@@ -26,6 +26,7 @@ use markdown_it::plugins::cmark::block::hr::HrScanner;
 use markdown_it::plugins::cmark::block::lheading::LHeadingScanner;
 use markdown_it::plugins::cmark::block::list::{BulletList, ListItem, OrderedList};
 use markdown_it::plugins::cmark::block::paragraph::Paragraph;
+use markdown_it::plugins::extra::tables::{ColumnAlignment, Table, TableBody, TableHead, TableRow};
 use markdown_it::{MarkdownIt, Node};
 
 /// CommonMark's indented-code threshold, kept even when the code rule is not registered.
@@ -461,5 +462,220 @@ impl LpListScanner {
         state.line = start_line;
         let node = std::mem::replace(&mut state.node, old_node);
         Some((node, next_line - state.line))
+    }
+}
+
+/// markdown-it-py 4's GFM table rule, which the Python and TypeScript compilers use. The crate's
+/// own rule differs in ways a model's output reaches: it takes a header line without a `|`
+/// (`}\ns\n|-\n:-` became a table), refuses a delimiter row of only dashes (`|a\n---`), trims
+/// cells and blank body lines by ASCII whitespace only (markdown-it-py `strip()`s, so a line of
+/// U+3000 ends the table) and reads `-\t` as a delimiter. This port follows `table.py` step by
+/// step, keeps the crate's node types, and leaves body termination to the crate's rules, as
+/// the crate does.
+pub fn add_table(md: &mut MarkdownIt) {
+    md.block
+        .add_rule::<LpTableScanner>()
+        .before::<markdown_it::plugins::cmark::block::list::ListScanner>()
+        .before::<markdown_it::plugins::cmark::block::heading::HeadingScanner>();
+}
+
+/// markdown-it-py's `MAX_AUTOCOMPLETED_CELLS`: a body stops once this many cells were missing.
+const MAX_AUTOCOMPLETED_CELLS: i64 = 0x10000;
+
+pub struct LpTableScanner;
+
+/// One cell: its text with escaped pipes unescaped, and the source offset of each character.
+type CellChars = Vec<(char, usize)>;
+
+/// `escapedSplit` over `line`, whose first byte sits at `base` in the source.
+fn escaped_split(line: &str, base: usize) -> Vec<CellChars> {
+    let mut result = Vec::new();
+    let mut current: CellChars = Vec::new();
+    let mut is_escaped = false;
+    for (at, ch) in line.char_indices() {
+        if ch == '|' {
+            if is_escaped {
+                current.pop();
+                current.push((ch, base + at));
+            } else {
+                result.push(std::mem::take(&mut current));
+            }
+        } else {
+            current.push((ch, base + at));
+        }
+        is_escaped = ch == '\\';
+    }
+    result.push(current);
+    result
+}
+
+/// Python's `str.strip()` on a line, with the byte offset of what is left.
+fn py_strip_at(line: &str) -> (&str, usize) {
+    let rest = line.trim_start_matches(crate::mdx::scan::is_py_space);
+    let lead = line.len() - rest.len();
+    (rest.trim_end_matches(crate::mdx::scan::is_py_space), lead)
+}
+
+/// The row's cells after dropping one empty cell at each end, as `table.py` does.
+fn row_cells(state: &BlockState, line: usize) -> Vec<CellChars> {
+    let (text, lead) = py_strip_at(state.get_line(line));
+    let mut columns = escaped_split(text, state.line_offsets[line].first_nonspace + lead);
+    if columns.first().is_some_and(Vec::is_empty) {
+        columns.remove(0);
+    }
+    if columns.last().is_some_and(Vec::is_empty) {
+        columns.pop();
+    }
+    columns
+}
+
+fn add_cell(row: &mut Node, chars: &[(char, usize)], fallback: usize) {
+    let is_space = |c: &(char, usize)| crate::mdx::scan::is_py_space(c.0);
+    let start = chars.iter().position(|c| !is_space(c)).unwrap_or(chars.len());
+    let end = chars.iter().rposition(|c| !is_space(c)).map_or(start, |i| i + 1);
+    let chars = &chars[start..end];
+    let mut cell = Node::new(markdown_it::plugins::extra::tables::TableCell);
+    let (first, last) = match (chars.first(), chars.last()) {
+        (Some(f), Some(l)) => (f.1, l.1 + l.0.len_utf8()),
+        _ => (fallback, fallback),
+    };
+    cell.srcmap = Some(markdown_it::common::sourcemap::SourcePos::new(first, last));
+    if !chars.is_empty() {
+        let mut content = String::new();
+        let mut mapping = Vec::new();
+        let mut next_src = usize::MAX;
+        for &(ch, src) in chars {
+            if src != next_src {
+                mapping.push((content.len(), src));
+            }
+            content.push(ch);
+            next_src = src + ch.len_utf8();
+        }
+        cell.children.push(Node::new(InlineRoot::new(content, mapping)));
+    }
+    row.children.push(cell);
+}
+
+impl LpTableScanner {
+    fn is_code_block(state: &BlockState, line: usize) -> bool {
+        state.line_indent(line) >= state.md.max_indent
+    }
+
+    fn scan_header(state: &BlockState) -> Option<(Vec<CellChars>, Vec<ColumnAlignment>)> {
+        let start = state.line;
+        if start + 2 > state.line_max {
+            return None;
+        }
+        let next = start + 1;
+        if state.line_indent(next) < 0 || Self::is_code_block(state, next) {
+            return None;
+        }
+        let delimiter = state.get_line(next);
+        let is_space = |c: char| c == ' ' || c == '\t';
+        let mut chars = delimiter.chars();
+        let first = chars.next()?;
+        if !matches!(first, '|' | '-' | ':') {
+            return None;
+        }
+        let second = chars.next()?;
+        if !matches!(second, '|' | '-' | ':') && !is_space(second) {
+            return None;
+        }
+        if first == '-' && is_space(second) {
+            return None;
+        }
+        if !chars.all(|c| matches!(c, '|' | '-' | ':') || is_space(c)) {
+            return None;
+        }
+        let columns: Vec<&str> = delimiter.split('|').collect();
+        let mut aligns = Vec::new();
+        for (i, column) in columns.iter().enumerate() {
+            let t = column.trim_matches(crate::mdx::scan::is_py_space);
+            if t.is_empty() {
+                if i == 0 || i == columns.len() - 1 {
+                    continue;
+                }
+                return None;
+            }
+            let body = t.strip_prefix(':').unwrap_or(t);
+            let body = body.strip_suffix(':').unwrap_or(body);
+            if body.is_empty() || body.contains(|c| c != '-') {
+                return None;
+            }
+            aligns.push(match (t.starts_with(':'), t.ends_with(':')) {
+                (true, true) => ColumnAlignment::Center,
+                (false, true) => ColumnAlignment::Right,
+                (true, false) => ColumnAlignment::Left,
+                (false, false) => ColumnAlignment::None,
+            });
+        }
+        if !py_strip_at(state.get_line(start)).0.contains('|') || Self::is_code_block(state, start) {
+            return None;
+        }
+        let header = row_cells(state, start);
+        if header.is_empty() || header.len() != aligns.len() {
+            return None;
+        }
+        Some((header, aligns))
+    }
+}
+
+impl BlockRule for LpTableScanner {
+    fn check(state: &mut BlockState) -> Option<()> {
+        if state.node.is::<TableBody>() {
+            return None;
+        }
+        Self::scan_header(state).map(|_| ())
+    }
+
+    fn run(state: &mut BlockState) -> Option<(Node, usize)> {
+        let (header, alignments) = Self::scan_header(state)?;
+        let column_count = header.len();
+        let start_line = state.line;
+        let mut table = Node::new(Table { alignments });
+        let mut thead = Node::new(TableHead);
+        thead.srcmap = state.get_map(start_line, start_line + 1);
+        let mut row = Node::new(TableRow);
+        row.srcmap = state.get_map(start_line, start_line);
+        let row_end = state.line_offsets[start_line].line_end;
+        for cell in &header {
+            add_cell(&mut row, cell, row_end);
+        }
+        thead.children.push(row);
+        table.children.push(thead);
+
+        let old_node = std::mem::replace(&mut state.node, Node::new(TableBody));
+        let mut autocompleted: i64 = 0;
+        state.line = start_line + 2;
+        while state.line < state.line_max {
+            let line = state.line;
+            if state.line_indent(line) < 0 || state.test_rules_at_line() {
+                break;
+            }
+            if py_strip_at(state.get_line(line)).0.is_empty() || Self::is_code_block(state, line) {
+                break;
+            }
+            let cells = row_cells(state, line);
+            autocompleted += column_count as i64 - cells.len() as i64;
+            if autocompleted > MAX_AUTOCOMPLETED_CELLS {
+                break;
+            }
+            let mut row = Node::new(TableRow);
+            row.srcmap = state.get_map(line, line);
+            let row_end = state.line_offsets[line].line_end;
+            for index in 0..column_count {
+                add_cell(&mut row, cells.get(index).map_or(&[][..], Vec::as_slice), row_end);
+            }
+            state.node.children.push(row);
+            state.line += 1;
+        }
+        let mut tbody = std::mem::replace(&mut state.node, old_node);
+        if !tbody.children.is_empty() {
+            tbody.srcmap = state.get_map(start_line + 2, state.line - 1);
+            table.children.push(tbody);
+        }
+        let line_count = state.line - start_line;
+        state.line = start_line;
+        Some((table, line_count))
     }
 }

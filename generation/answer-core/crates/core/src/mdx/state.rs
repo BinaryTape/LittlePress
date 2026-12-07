@@ -807,7 +807,7 @@ impl<'a> MdxBuilder<'a> {
 
     pub fn inline_content(&mut self, nodes: &[AstNode]) -> Vec<Value> {
         let source = self.inline_source(nodes, false);
-        let trimmed = source.trim();
+        let trimmed = source.trim_matches(crate::mdx::scan::is_py_space);
         if trimmed.is_empty() {
             return Vec::new();
         }
