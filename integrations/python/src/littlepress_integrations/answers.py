@@ -761,6 +761,8 @@ class AnswerStream:
         wait = 0.0 if immediate else max(0.0, self._last_started + self._interval() - self._clock())
         self._in_flight = True
         self._pending = False
+        # Marked before the task first runs, so a finish() right after this call skips the wait.
+        self._waiting = wait > 0
         self._task = asyncio.get_running_loop().create_task(self._send_after(wait))
 
     def _interval(self) -> float:
@@ -772,7 +774,6 @@ class AnswerStream:
 
     async def _send_after(self, wait: float) -> None:
         if wait > 0:
-            self._waiting = True
             try:
                 await asyncio.sleep(wait)
             except asyncio.CancelledError:
