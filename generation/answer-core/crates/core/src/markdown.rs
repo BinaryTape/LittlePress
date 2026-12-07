@@ -264,120 +264,11 @@ impl<'a> MarkdownBuilder<'a> {
         self
     }
 
-    /// Python's markdown-it `strip()`s the raw source of a paragraph or heading before inline
-    /// parsing. Find the whitespace that raw source carried at each edge so the same
-    /// characters, and only those, can be dropped from the emitted spans.
-    fn source_edge_runs(&self, node: &Node) -> Option<(&'a str, &'a str)> {
-        let source: &'a str = self.source?;
-        let (start, end) = node.srcmap.as_ref()?.get_byte_offsets();
-        let raw: &'a str = source.get(start..end)?;
-        let mut body = raw;
-        if node.is::<SetextHeader>() {
-            body = body.rsplit_once('\n').map_or(body, |(head, _)| head);
-        }
-        if node.is::<ATXHeading>() {
-            body = body.trim_start_matches('#');
-            let without_trailing = body.trim_end_matches(is_py_space);
-            let closing = without_trailing.trim_end_matches('#');
-            if closing.len() != without_trailing.len()
-                && closing.chars().next_back().is_none_or(is_py_space)
-            {
-                body = closing;
-            }
-        }
-        let leading = &body[..body.len() - body.trim_start_matches(is_py_space).len()];
-        let trailing = &body[body.trim_end_matches(is_py_space).len()..];
-        Some((leading, trailing))
-    }
-
-    /// The spans of a paragraph, heading or table cell, without the whitespace its raw source
-    /// carried at each edge. Python `strip()`s that source before inline parsing, so the
-    /// characters go before the text is cut into spans of at most `MAX_SPAN_LENGTH`; cutting
-    /// first and trimming after would move every span boundary. The crate has already removed
-    /// the outer ASCII part of each run, so the first text keeps a suffix of the leading run and
-    /// the last text a prefix of the trailing run. Only that part goes: whitespace that came
-    /// from inline parsing (an `&nbsp;` entity, say) stays, as it does after `strip()`.
-    fn edge_trimmed_spans(&self, node: &Node, children: &[Node], leading_skip: usize) -> Vec<Value> {
-        let Some((leading, trailing)) = self.source_edge_runs(node) else {
-            // No source position: trim what Python's `strip()` would and the crate did not.
-            let first = children.first().and_then(|c| c.cast::<Text>());
-            let lead = leading_skip
-                + first
-                    .and_then(|t| t.content.get(leading_skip..))
-                    .map_or(0, |rest| edge_run(rest, false));
-            let trail = children.last().and_then(|c| c.cast::<Text>()).map_or(0, |t| {
-                let floor = if children.len() == 1 { lead } else { 0 };
-                t.content.get(floor..).map_or(0, |rest| edge_run(rest, true))
-            });
-            return collect_spans(children, self.tags, self.math, lead, trail, false);
-        };
-        let (children, leading, trailing) = self.drop_edge_lines(children, leading, trailing, leading_skip);
-        let mut lead = leading_skip;
-        if let Some(text) = children.first().and_then(|c| c.cast::<Text>())
-            && let Some(rest) = text.content.get(leading_skip..)
-        {
-            lead += leading
-                .char_indices()
-                .map(|(at, _)| &leading[at..])
-                .find(|run| rest.starts_with(run))
-                .map_or_else(|| py_space_run(rest, false, leading), str::len);
-        }
-        let mut trail = 0;
-        if let Some(text) = children.last().and_then(|c| c.cast::<Text>()) {
-            let floor = if children.len() == 1 { lead } else { 0 };
-            trail = trailing
-                .char_indices()
-                .map(|(at, ch)| &trailing[..at + ch.len_utf8()])
-                .rev()
-                .find(|run| text.content.len() >= floor + run.len() && text.content.ends_with(run))
-                .map_or_else(
-                    || py_space_run(&text.content[floor.min(text.content.len())..], true, trailing),
-                    str::len,
-                );
-        }
-        collect_spans(children, self.tags, self.math, lead, trail, false)
-    }
-
-    /// A raw edge run can span a line break: `a\n\u{3000}` ends in `\n\u{3000}`, and inside a
-    /// blockquote (`> a\n> \u{3000}`) the quote marker sits in between. The crate parses that
-    /// as a line break and a text of only that whitespace. Python's `strip()` drops the whole
-    /// run before inline parsing, so drop each edge line whose text is whitespace in the source
-    /// too (an entity such as `&#12288;` stays), with the break before (or after) it, and return
-    /// the whitespace run the source has at the new edge. `leading_skip` is set only for a task
-    /// item, whose first text must stay first.
-    fn drop_edge_lines<'n>(
-        &self,
-        children: &'n [Node],
-        mut leading: &'a str,
-        mut trailing: &'a str,
-        leading_skip: usize,
-    ) -> (&'n [Node], &'a str, &'a str) {
-        let Some(source) = self.source else {
-            return (children, leading, trailing);
-        };
-        let span = |node: &Node| {
-            let (start, end) = node.srcmap.as_ref()?.get_byte_offsets();
-            source.get(start..end).map(|raw| (start, end, raw))
-        };
-        let is_break = |node: &Node| node.is::<Softbreak>() || node.is::<Hardbreak>();
-        let blank = |node: &Node| {
-            node.cast::<Text>().is_some_and(|t| !t.content.is_empty() && t.content.chars().all(is_py_space))
-                && span(node).is_some_and(|(_, _, raw)| !raw.is_empty() && raw.chars().all(is_py_space))
-        };
-        let (mut lo, mut hi) = (0, children.len());
-        while hi >= lo + 2 && is_break(&children[hi - 2]) && blank(&children[hi - 1]) {
-            let Some((start, _, _)) = span(&children[hi - 2]) else { break };
-            hi -= 2;
-            let before = &source[..start];
-            trailing = &before[before.trim_end_matches(is_py_space).len()..];
-        }
-        while leading_skip == 0 && hi >= lo + 2 && is_break(&children[lo + 1]) && blank(&children[lo]) {
-            let Some((_, end, _)) = span(&children[lo + 1]) else { break };
-            lo += 2;
-            let after = &source[end..];
-            leading = &after[..after.len() - after.trim_start_matches(is_py_space).len()];
-        }
-        (&children[lo..hi], leading, trailing)
+    /// The spans of a paragraph, heading or table cell. `PyStripInlineRoots` has already
+    /// `strip()`ped its source the way Python does, before inline parsing; `leading_skip` is
+    /// set only for a task item, whose marker the first text still starts with.
+    fn edge_trimmed_spans(&self, _node: &Node, children: &[Node], leading_skip: usize) -> Vec<Value> {
+        collect_spans(children, self.tags, self.math, leading_skip, 0, false)
     }
 
     fn next_id(&mut self, parent: Option<&str>, kind: &str) -> String {
@@ -480,8 +371,8 @@ impl<'a> MarkdownBuilder<'a> {
                     ids.push(block_id);
                 }
             } else if let Some(fence) = node.cast::<CodeFence>() {
-                if !fence.content.trim().is_empty() {
-                    let raw_lang = fence.info.trim().split(' ').next().unwrap_or("");
+                if !fence.content.trim_matches(is_py_space).is_empty() {
+                    let raw_lang = fence.info.trim_matches(is_py_space).split(' ').next().unwrap_or("");
                     let lang = if is_valid_language(raw_lang) {
                         Some(raw_lang)
                     } else {
@@ -491,7 +382,7 @@ impl<'a> MarkdownBuilder<'a> {
                     ids.extend(self.emit_code(parent, &code, lang));
                 }
             } else if let Some(cb) = node.cast::<CodeBlock>() {
-                if !cb.content.trim().is_empty() {
+                if !cb.content.trim_matches(is_py_space).is_empty() {
                     let code = restore_sentinels(&cb.content, self.tags);
                     ids.extend(self.emit_code(parent, &code, None));
                 }
@@ -501,7 +392,7 @@ impl<'a> MarkdownBuilder<'a> {
                     continue;
                 }
                 let restored = restore_sentinels(&mb.content, self.tags);
-                let tex = restored.trim();
+                let tex = restored.trim_matches(is_py_space);
                 if !tex.is_empty() && tex.chars().count() <= MAX_MATH_LENGTH {
                     let block_id = self.next_id(parent, "m");
                     ids.push(self.add(
@@ -862,47 +753,6 @@ pub fn inline_spans(children: &[Node], tags: &[InlineTag], math: bool) -> Vec<Va
     inline_spans_with_leading_skip(children, tags, math, 0)
 }
 
-/// markdown-it-py and markdown-it (JS) `strip()` / `trim()` the raw source of a paragraph,
-/// heading or table cell before inline parsing, which removes every Unicode whitespace
-/// character (U+3000, U+001C..U+001F, U+2003, ...). The Rust crate only trims ASCII, so trim
-/// the plain-text spans at both edges to the rest of that set. ASCII whitespace is left to
-/// the crate (it already matches), and U+00A0 is left alone because it usually comes from an
-/// `&nbsp;` entity, which the raw-source strip never saw. Spans carrying marks, math or links
-/// are left alone too: their delimiter was the edge of the source, not the whitespace.
-/// The byte length of the whitespace run at one edge of `text`, for a raw run the text does
-/// not keep a part of. A run of ASCII whitespace only is one the crate removed whole, so
-/// nothing more goes. Otherwise the source position does not line up with the parsed text
-/// (a streamed prefix) and the whole run goes.
-fn py_space_run(text: &str, trailing: bool, raw_run: &str) -> usize {
-    if raw_run.chars().all(|ch| ch.is_ascii_whitespace()) {
-        0
-    } else if trailing {
-        text.len() - text.trim_end_matches(is_py_space).len()
-    } else {
-        text.len() - text.trim_start_matches(is_py_space).len()
-    }
-}
-
-fn is_edge_space(ch: char) -> bool {
-    is_py_space(ch) && ch != '\u{a0}'
-}
-
-/// The byte length of the leading (or trailing) whitespace run that Python would strip, or 0
-/// when that run is ASCII-only and therefore already handled by the crate.
-fn edge_run(text: &str, trailing: bool) -> usize {
-    let run: usize = if trailing {
-        text.chars().rev().take_while(|ch| is_edge_space(*ch)).map(char::len_utf8).sum()
-    } else {
-        text.chars().take_while(|ch| is_edge_space(*ch)).map(char::len_utf8).sum()
-    };
-    let slice = if trailing { &text[text.len() - run..] } else { &text[..run] };
-    if slice.chars().any(|ch| !ch.is_ascii_whitespace()) {
-        run
-    } else {
-        0
-    }
-}
-
 pub fn inline_spans_with_leading_skip(
     children: &[Node],
     tags: &[InlineTag],
@@ -1143,7 +993,7 @@ impl<'a> SpanEmitter<'a> {
         } else if let Some(mi) = node.cast::<MathInline>() {
             let tex = restore_sentinels(&mi.content, self.tags);
             let delim = if mi.double { "$$" } else { "$" };
-            if self.math && !tex.trim().is_empty() {
+            if self.math && !tex.trim_matches(is_py_space).is_empty() {
                 let mut span_obj = Map::new();
                 span_obj.insert("text".to_string(), json!(format!("{delim}{tex}{delim}")));
                 for (k, v) in self.build_attrs(None) {

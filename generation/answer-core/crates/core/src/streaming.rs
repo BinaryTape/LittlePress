@@ -138,15 +138,15 @@ fn last_single_opener(line: &str, marker: u8) -> Option<usize> {
 pub fn open_tail(text: &str, lpmdx: bool) -> String {
     let lines: Vec<&str> = text.split('\n').collect();
     let ranges = top_level_ranges(text, lpmdx);
-    if let Some(&(start, _)) = ranges.last()
-        && start < lines.len()
-    {
+    if let Some(&(start, _)) = ranges.last() {
+        // The ranges count lone `\r` breaks, so `start` can pass the last `\n` line.
+        let start = start.min(lines.len());
         let head = lines[..start].join("\n");
         let mut tail_lines = &lines[start..];
         // A table row is sent only once its line has ended: `| Plan A | 12` may still become 1200.
         if tail_lines.len() > 1
-            && tail_lines.last().unwrap().trim_start().starts_with('|')
-            && tail_lines[0].trim_start().starts_with('|')
+            && tail_lines.last().unwrap().trim_start_matches(is_py_space).starts_with('|')
+            && tail_lines[0].trim_start_matches(is_py_space).starts_with('|')
         {
             tail_lines = &tail_lines[..tail_lines.len() - 1];
         }
@@ -203,7 +203,7 @@ pub fn compile_partial_markdown(
     final_frame: bool,
     callbacks: &dyn HostCallbacks,
 ) -> Compiled {
-    if final_frame || text.trim().is_empty() {
+    if final_frame || text.trim_matches(is_py_space).is_empty() {
         return compile_markdown(text, callbacks);
     }
     let prepared = open_tail(text, false);

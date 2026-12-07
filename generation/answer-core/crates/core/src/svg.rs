@@ -2,7 +2,7 @@
 //!
 //! Mirrors `generation/src/littlepress_generation/answer/svg.py`.
 
-use crate::mdx::scan::py_split_whitespace;
+use crate::mdx::scan::{is_py_space, py_split_whitespace};
 use std::collections::HashMap;
 
 use roxmltree::{Document, Node, NodeType};
@@ -110,7 +110,7 @@ pub fn svg_fallback(markup: &str) -> String {
     {
         words = label;
     }
-    if words.trim().is_empty()
+    if words.trim_matches(is_py_space).is_empty()
         && let Some(title_inner) = extract_loose_title(&loose)
     {
         words = strip_tags_to_space(&title_inner);
@@ -214,7 +214,7 @@ fn extract_svg_root<'a, 'input>(
         match child.node_type() {
             NodeType::Element => element_children.push(child),
             NodeType::Text => {
-                if child.text().is_some_and(|t| !t.trim().is_empty()) {
+                if child.text().is_some_and(|t| !t.trim_matches(is_py_space).is_empty()) {
                     return Err(SvgError::new("script_invalid", "root"));
                 }
             }
@@ -251,7 +251,7 @@ fn collect_ids<'a, 'input>(node: Node<'a, 'input>, ids: &mut HashMap<String, Nod
 
 fn fallback_of(root: Node<'_, '_>) -> String {
     let mut words = root.attribute("aria-label").unwrap_or("").to_string();
-    if words.trim().is_empty()
+    if words.trim_matches(is_py_space).is_empty()
         && let Some(title) = find_first_title(root)
     {
         words = collect_itertext(title);
@@ -329,8 +329,8 @@ fn parse_style(value: &str) -> Map<String, Value> {
     let mut declarations = Map::new();
     for part in value.split(';') {
         if let Some((name, setting)) = part.split_once(':') {
-            let trimmed_name = name.trim();
-            let trimmed_setting = setting.trim();
+            let trimmed_name = name.trim_matches(is_py_space);
+            let trimmed_setting = setting.trim_matches(is_py_space);
             if !trimmed_name.is_empty()
                 && !trimmed_setting.is_empty()
                 && !is_unsafe_style_value(trimmed_setting)
@@ -391,7 +391,7 @@ fn is_text_tag(name: &str) -> bool {
 }
 
 fn add_text(children: &mut Vec<Value>, text: &str, parent: &str) {
-    if !text.is_empty() && (!text.trim().is_empty() || (is_text_tag(parent) && !children.is_empty()))
+    if !text.is_empty() && (!text.trim_matches(is_py_space).is_empty() || (is_text_tag(parent) && !children.is_empty()))
     {
         children.push(Value::String(text.to_string()));
     }
