@@ -281,11 +281,15 @@ class AegisView internal constructor(context: Context, options: AegisViewOptions
      */
     private fun withinWindow(): Boolean {
         if (height > 0) return getGlobalVisibleRect(visibleRect)
+        // The window's own top and left, not the frame's: edge-to-edge content lies under the
+        // status bar, which the visible display frame leaves out.
         val at = IntArray(2)
-        getLocationInWindow(at)
+        val window = IntArray(2)
+        getLocationOnScreen(at)
+        rootView.getLocationOnScreen(window)
         getWindowVisibleDisplayFrame(visibleRect)
-        return at[1] >= visibleRect.top && at[1] < visibleRect.bottom &&
-            at[0] < visibleRect.right && at[0] + width > visibleRect.left
+        return at[1] >= window[1] && at[1] < visibleRect.bottom &&
+            at[0] < visibleRect.right && at[0] + width > window[0]
     }
 
     private fun watchStart() {
