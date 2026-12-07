@@ -222,8 +222,12 @@ export function compileMarkdown(text: string): Compiled {
 
 /** Line ranges `[start, end)` of the top-level blocks, in order (for streaming). */
 export function topLevelRanges(text: string, parserInstance: MarkdownIt = MD): [number, number][] {
+  // Only the block pass (the core `normalize` and `block` rules): inline parsing, about half of
+  // a full parse, never changes a block's lines.
+  const tokens: Token[] = [];
+  parserInstance.block.parse(text.replace(/\r\n?/g, '\n').replace(/\0/g, '\uFFFD'), parserInstance, {}, tokens);
   const ranges: [number, number][] = [];
-  for (const token of parserInstance.parse(text, {})) {
+  for (const token of tokens) {
     if (token.level === 0 && token.map !== null && (token.nesting === 0 || token.nesting === 1)) {
       ranges.push([token.map[0], token.map[1]]);
     }

@@ -48,6 +48,11 @@ DEFAULT_ANSWER_GUIDE_PATH = "/v1/answers/authoring-guide"
 _MAX_ID_LENGTH = 160
 #: The shortest gap between two compile requests; slower compiles set a slower pace.
 DEFAULT_ANSWER_INTERVAL_SECONDS = 0.15
+#: A compile starts no sooner than this many times the last one took after that one started, so
+#: compiling a long answer keeps at most this share of the compiler busy (1 / _ANSWER_PACE).
+_ANSWER_PACE = 2.0
+#: The longest the pace may stretch the gap, so one slow compile cannot freeze the live view.
+_MAX_ANSWER_INTERVAL_SECONDS = 2.0
 
 
 class CloudAnswerCompiler:
@@ -642,7 +647,11 @@ class AnswerStream:
         self._last_sent: SurfaceArtifact | None = None
         self._latest: SurfaceArtifact | None = None
         self._last_started = float("-inf")
+        #: How long the last compile took, request to artifact (or failure).
+        self._last_took = 0.0
         self._task: asyncio.Task[None] | None = None
+        #: The scheduled compile is only waiting for its turn; nothing is being compiled.
+        self._waiting = False
         self._widget_revision: int | None = None
         #: The Widget's ``/data`` as last handed out, so a refresh knows which keys are its own.
         self._widget_data: Any = _NO_DATA
@@ -656,7 +665,8 @@ class AnswerStream:
         self._update_listeners.append(listener)
 
     def append(self, text: str) -> None:
-        """Add model text. Sends at most one compile at a time, no faster than ``min_interval``."""
+        """Add model text. Sends at most one compile at a time, no faster than ``min_interval`` and
+        no sooner than twice the last compile took after it started."""
         if self._disposed or self._done:
             return
         self._text += text
@@ -738,19 +748,37 @@ class AnswerStream:
             self._task.cancel()
 
     def _request(self, *, immediate: bool = False) -> None:
+        if self._in_flight and immediate and self._waiting and self._task is not None:
+            # The next compile is only waiting for its turn: start it now.
+            self._task.cancel()
+            self._waiting = False
+            self._pending = False
+            self._task = asyncio.get_running_loop().create_task(self._send_after(0.0))
+            return
         if self._in_flight:
             self._pending = True
             return
-        wait = (
-            0.0 if immediate else max(0.0, self._last_started + self._min_interval - self._clock())
-        )
+        wait = 0.0 if immediate else max(0.0, self._last_started + self._interval() - self._clock())
         self._in_flight = True
         self._pending = False
+        # Marked before the task first runs, so a finish() right after this call skips the wait.
+        self._waiting = wait > 0
         self._task = asyncio.get_running_loop().create_task(self._send_after(wait))
+
+    def _interval(self) -> float:
+        # A zero ``min_interval`` sends the newest text as soon as the last compile returns.
+        if self._min_interval <= 0:
+            return 0.0
+        paced = min(_ANSWER_PACE * self._last_took, _MAX_ANSWER_INTERVAL_SECONDS)
+        return max(self._min_interval, paced)
 
     async def _send_after(self, wait: float) -> None:
         if wait > 0:
-            await asyncio.sleep(wait)
+            try:
+                await asyncio.sleep(wait)
+            except asyncio.CancelledError:
+                return
+            self._waiting = False
         await self._send()
 
     async def _send(self) -> None:
@@ -779,7 +807,14 @@ class AnswerStream:
                     **({"entities": self._entities} if self._entities is not None else {}),
                 }
             )
-            artifact = await self._compiler.compile(request)
+            try:
+                artifact = await self._compiler.compile(request)
+            except BaseException:
+                # A failed compile (a timeout, a dropped connection) says nothing about how long
+                # the next one takes, so the pace falls back to ``min_interval``.
+                self._last_took = 0.0
+                raise
+            self._last_took = self._clock() - self._last_started
             if self._disposed:
                 return
             if self._latest is None or artifact.revision > self._latest.revision:
