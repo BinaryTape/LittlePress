@@ -67,12 +67,20 @@ impl LinkFormatter for AllowAllLinksFormatter {
     }
 
     fn normalize_link(&self, url: &str) -> String {
-        self.0.normalize_link(&punycode_host(url))
+        self.0.normalize_link(&punycode_host(mdurl_trim(url)))
     }
 
     fn normalize_link_text(&self, url: &str) -> String {
-        percent_decode_text(&unicode_host(url))
+        percent_decode_text(&unicode_host(mdurl_trim(url)))
     }
+}
+
+/// markdown-it-py's `normalizeLink` and `normalizeLinkText` start with `mdurl.parse`, which
+/// `strip()`s the URL, so Unicode whitespace at either end of a link destination, an image
+/// source or an autolink (`[a](https://x/y\u{a0})`) is left out before encoding. Whitespace
+/// inside the URL stays and is percent-encoded.
+fn mdurl_trim(url: &str) -> &str {
+    url.trim_matches(crate::mdx::scan::is_py_space)
 }
 
 /// markdown-it (JS and Python) `normalizeLinkText` shows an autolink's text with the punycode
