@@ -418,6 +418,9 @@ export class AnswerStream {
   #revision = 0;
   #inFlight = false;
   #pending = false;
+  /** Which scheduled compile may still run: a newer schedule or an early start retires older ones. */
+  #timer = 0;
+  #waiting = false;
   #finishing: { resolve: (artifact: SurfaceArtifact) => void; reject: (error: unknown) => void } | null = null;
   #done = false;
   #disposed = false;
@@ -512,13 +515,27 @@ export class AnswerStream {
   }
 
   #request(immediate = false): void {
+    if (this.#inFlight && immediate && this.#waiting) {
+      // The next compile is only waiting for its turn, and nothing is being compiled: start now.
+      this.#timer += 1;
+      this.#waiting = false;
+      this.#pending = false;
+      void this.#send();
+      return;
+    }
     if (this.#inFlight) { this.#pending = true; return; }
     const now = this.#now();
     const wait = immediate ? 0 : Math.max(0, this.#lastStarted + this.#interval() - now);
     this.#inFlight = true;
     this.#pending = false;
     const schedule = this.#options.schedule ?? ((run: () => void, delay: number) => setTimeout(run, delay));
-    schedule(() => void this.#send(), wait);
+    const timer = ++this.#timer;
+    this.#waiting = true;
+    schedule(() => {
+      if (timer !== this.#timer) return;
+      this.#waiting = false;
+      void this.#send();
+    }, wait);
   }
 
   /** A monotonic clock by default, so a wall-clock jump cannot stretch the pace. */

@@ -650,6 +650,8 @@ class AnswerStream:
         #: How long the last compile took, request to artifact (or failure).
         self._last_took = 0.0
         self._task: asyncio.Task[None] | None = None
+        #: The scheduled compile is only waiting for its turn; nothing is being compiled.
+        self._waiting = False
         self._widget_revision: int | None = None
         #: The Widget's ``/data`` as last handed out, so a refresh knows which keys are its own.
         self._widget_data: Any = _NO_DATA
@@ -746,6 +748,13 @@ class AnswerStream:
             self._task.cancel()
 
     def _request(self, *, immediate: bool = False) -> None:
+        if self._in_flight and immediate and self._waiting and self._task is not None:
+            # The next compile is only waiting for its turn: start it now.
+            self._task.cancel()
+            self._waiting = False
+            self._pending = False
+            self._task = asyncio.get_running_loop().create_task(self._send_after(0.0))
+            return
         if self._in_flight:
             self._pending = True
             return
@@ -763,7 +772,12 @@ class AnswerStream:
 
     async def _send_after(self, wait: float) -> None:
         if wait > 0:
-            await asyncio.sleep(wait)
+            self._waiting = True
+            try:
+                await asyncio.sleep(wait)
+            except asyncio.CancelledError:
+                return
+            self._waiting = False
         await self._send()
 
     async def _send(self) -> None:

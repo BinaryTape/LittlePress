@@ -879,3 +879,34 @@ def test_a_failed_compile_does_not_slow_the_pace() -> None:
         stream.cancel()
 
     asyncio.run(scenario())
+
+
+def test_finish_does_not_wait_out_the_pace() -> None:
+    async def scenario() -> None:
+        now = [0.0]
+        compiler = FakeCompiler()
+        stream = AnswerStream(
+            compiler=compiler,
+            surface_id="ans_1",
+            locale="en",
+            min_interval=0.15,
+            clock=lambda: now[0],
+        )
+        stream.append("One")
+        await settle()
+        now[0] = 0.8  # this compile took 0.8 s, so the next one waits 0.8 s
+        stream.append(" two")
+        compiler.replies[0].set_result(answer(1, "One"))
+        await settle()
+        assert len(compiler.sent) == 1
+        finishing = asyncio.create_task(stream.finish())
+        await settle()
+        # Nothing is being compiled, so the final compile starts at once with all the text.
+        assert len(compiler.sent) == 2
+        assert compiler.sent[1].done and compiler.sent[1].answer == "One two"
+        compiler.replies[1].set_result(answer(2, "One two"))
+        assert (await finishing).revision == 2
+        await asyncio.sleep(0.9)
+        assert len(compiler.sent) == 2  # the retired wait sends nothing
+
+    asyncio.run(scenario())

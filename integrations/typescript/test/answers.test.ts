@@ -625,6 +625,25 @@ test("the pace never waits more than two seconds after a compile starts", async 
   stream.cancel();
 });
 
+test("finish does not wait out the pace", async () => {
+  const clock = { now: 0 };
+  const { stream, delays, tasks, replies } = pacedStream(clock);
+  stream.append("One");
+  tasks.shift()!();
+  clock.now = 800; // this compile took 800 ms, so the next one waits 800 ms
+  stream.append(" two");
+  replies.shift()!.resolve(answer(1, "One"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(delays, [0, 800]);
+  const finishing = stream.finish();
+  // Nothing is being compiled, so the final compile starts at once.
+  assert.equal(replies.length, 1);
+  replies.shift()!.resolve(answer(2, "One two"));
+  assert.equal((await finishing).revision, 2);
+  tasks.shift()!(); // the retired wait sends nothing
+  assert.equal(replies.length, 0);
+});
+
 test("a failed compile does not slow the pace", async () => {
   const clock = { now: 0 };
   const { stream, delays, tasks, replies } = pacedStream(clock);
