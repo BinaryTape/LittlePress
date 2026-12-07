@@ -190,6 +190,8 @@ export const DEFAULT_ANSWER_INTERVAL_MS = 150;
  * compiling a long answer keeps at most this share of the compiler busy (1 / ANSWER_PACE).
  */
 const ANSWER_PACE = 2;
+/** The longest the pace may stretch the gap, so one slow compile cannot freeze the live view. */
+const MAX_ANSWER_INTERVAL_MS = 2_000;
 
 type Create = { surfaceId: string; catalogId: string; components: JsonObject[]; dataModel?: unknown };
 
@@ -511,7 +513,7 @@ export class AnswerStream {
 
   #request(immediate = false): void {
     if (this.#inFlight) { this.#pending = true; return; }
-    const now = this.#options.now?.() ?? Date.now();
+    const now = this.#now();
     const wait = immediate ? 0 : Math.max(0, this.#lastStarted + this.#interval() - now);
     this.#inFlight = true;
     this.#pending = false;
@@ -519,15 +521,20 @@ export class AnswerStream {
     schedule(() => void this.#send(), wait);
   }
 
+  /** A monotonic clock by default, so a wall-clock jump cannot stretch the pace. */
+  #now(): number {
+    return this.#options.now?.() ?? globalThis.performance.now();
+  }
+
   #interval(): number {
     const shortest = this.#options.minIntervalMs ?? DEFAULT_ANSWER_INTERVAL_MS;
     // A zero `minIntervalMs` sends the newest text as soon as the last compile returns.
-    return shortest <= 0 ? 0 : Math.max(shortest, ANSWER_PACE * this.#lastTook);
+    return shortest <= 0 ? 0 : Math.max(shortest, Math.min(ANSWER_PACE * this.#lastTook, MAX_ANSWER_INTERVAL_MS));
   }
 
   async #send(): Promise<void> {
     if (this.#disposed) return;
-    this.#lastStarted = this.#options.now?.() ?? Date.now();
+    this.#lastStarted = this.#now();
     const done = this.#done;
     const revision = ++this.#revision;
     const request: AnswerCompileRequest = {
@@ -550,9 +557,13 @@ export class AnswerStream {
       let artifact: SurfaceArtifact;
       try {
         artifact = await this.#options.compiler.compile(request);
-      } finally {
-        this.#lastTook = (this.#options.now?.() ?? Date.now()) - this.#lastStarted;
+      } catch (error) {
+        // A failed compile (a timeout, a dropped connection) says nothing about how long the
+        // next one takes, so the pace falls back to `minIntervalMs`.
+        this.#lastTook = 0;
+        throw error;
       }
+      this.#lastTook = this.#now() - this.#lastStarted;
       if (this.#disposed) return;
       if (!this.#latest || artifact.revision > this.#latest.revision) this.#latest = artifact;
       this.#handOut(artifact);

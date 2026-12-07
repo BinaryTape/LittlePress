@@ -51,6 +51,8 @@ DEFAULT_ANSWER_INTERVAL_SECONDS = 0.15
 #: A compile starts no sooner than this many times the last one took after that one started, so
 #: compiling a long answer keeps at most this share of the compiler busy (1 / _ANSWER_PACE).
 _ANSWER_PACE = 2.0
+#: The longest the pace may stretch the gap, so one slow compile cannot freeze the live view.
+_MAX_ANSWER_INTERVAL_SECONDS = 2.0
 
 
 class CloudAnswerCompiler:
@@ -756,7 +758,8 @@ class AnswerStream:
         # A zero ``min_interval`` sends the newest text as soon as the last compile returns.
         if self._min_interval <= 0:
             return 0.0
-        return max(self._min_interval, _ANSWER_PACE * self._last_took)
+        paced = min(_ANSWER_PACE * self._last_took, _MAX_ANSWER_INTERVAL_SECONDS)
+        return max(self._min_interval, paced)
 
     async def _send_after(self, wait: float) -> None:
         if wait > 0:
@@ -791,8 +794,12 @@ class AnswerStream:
             )
             try:
                 artifact = await self._compiler.compile(request)
-            finally:
-                self._last_took = self._clock() - self._last_started
+            except BaseException:
+                # A failed compile (a timeout, a dropped connection) says nothing about how long
+                # the next one takes, so the pace falls back to ``min_interval``.
+                self._last_took = 0.0
+                raise
+            self._last_took = self._clock() - self._last_started
             if self._disposed:
                 return
             if self._latest is None or artifact.revision > self._latest.revision:

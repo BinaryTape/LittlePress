@@ -803,41 +803,79 @@ def test_a_script_block_reaches_the_host_together_with_its_program(block_at: str
     asyncio.run(scenario())
 
 
+def _paced_stream(now: list[float]) -> tuple[AnswerStream, FakeCompiler, list[float]]:
+    compiler = FakeCompiler()
+    stream = AnswerStream(
+        compiler=compiler,
+        surface_id="ans_1",
+        locale="en",
+        min_interval=0.15,
+        clock=lambda: now[0],
+    )
+    waits: list[float] = []
+    send_after = stream._send_after
+
+    async def recording(wait: float) -> None:
+        waits.append(wait)
+        now[0] += wait
+        await send_after(0)
+
+    stream._send_after = recording  # type: ignore[method-assign]
+    return stream, compiler, waits
+
+
 def test_a_slow_compile_spaces_out_the_next_one() -> None:
     async def scenario() -> None:
         now = [0.0]
-        compiler = FakeCompiler()
-        stream = AnswerStream(
-            compiler=compiler,
-            surface_id="ans_1",
-            locale="en",
-            min_interval=0.15,
-            clock=lambda: now[0],
-        )
-        waits: list[float] = []
-        send_after = stream._send_after
-
-        async def recording(wait: float) -> None:
-            waits.append(wait)
-            now[0] += wait
-            await send_after(0)
-
-        stream._send_after = recording  # type: ignore[method-assign]
+        stream, compiler, waits = _paced_stream(now)
         stream.append("One")
         await settle()
-        now[0] = 2.0  # this compile took 2 s
+        now[0] = 0.8  # this compile took 0.8 s
         stream.append(" two")
         compiler.replies[0].set_result(answer(1, "One"))
         await settle()
-        # Started at 0, took 2 s: the next starts at 2 x 2 = 4 s, so 2 s from now, not 0.15 s after the start.
-        assert waits == [0.0, 2.0]
-        now[0] = 4.1
+        # Started at 0, took 0.8 s: the next starts at 2 x 0.8 = 1.6 s, 0.8 s from now, not 0.15 s after the start.
+        assert waits == [0.0, pytest.approx(0.8)]
+        now[0] = 1.7
         compiler.replies[1].set_result(answer(2, "One two"))  # this one took 0.1 s
         await settle()
         stream.append(" three")
         await settle()
-        # A fast compile brings back a short gap: 4.0 + 0.2 is still ahead, 0.1 s from now.
+        # A fast compile brings back a short gap: 1.6 + 0.2 is still ahead, 0.1 s from now.
         assert waits[-1] == pytest.approx(0.1)
+        stream.cancel()
+
+    asyncio.run(scenario())
+
+
+def test_the_pace_never_waits_more_than_two_seconds_after_a_compile_starts() -> None:
+    async def scenario() -> None:
+        now = [0.0]
+        stream, compiler, waits = _paced_stream(now)
+        stream.append("One")
+        await settle()
+        now[0] = 1.5  # 2 x 1.5 s would be 3 s; the gap stops at 2 s
+        stream.append(" two")
+        compiler.replies[0].set_result(answer(1, "One"))
+        await settle()
+        assert waits == [0.0, pytest.approx(0.5)]
+        stream.cancel()
+
+    asyncio.run(scenario())
+
+
+def test_a_failed_compile_does_not_slow_the_pace() -> None:
+    async def scenario() -> None:
+        now = [0.0]
+        stream, compiler, waits = _paced_stream(now)
+        stream.append("One")
+        await settle()
+        now[0] = 1.5  # this compile timed out after 1.5 s
+        stream.append(" two")
+        compiler.replies[0].set_exception(RuntimeError("timed out"))
+        await settle()
+        # The failure says nothing about the next compile: the gap is min_interval, already past.
+        assert waits == [0.0, 0.0]
         stream.cancel()
 
     asyncio.run(scenario())
