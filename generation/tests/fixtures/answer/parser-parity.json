@@ -3244,5 +3244,356 @@
         }
       }
     }
+  },
+  {
+    "id": "emphasis-after-fold-strong",
+    "source": "**a_ b_ c_ d_ e_** _x_",
+    "reason": "failed _ closers inside a strong pair must not hide a later _ opener",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_ c_ d_ e_",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " x_"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_ c_ d_ e_",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_ c_ d_ e_",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " x_"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_ c_ d_ e_",
+                "marks": [
+                  "bold"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "emphasis-after-fold-em",
+    "source": "*a_ b_* _x_",
+    "reason": "folding an em pair renumbers the children after it",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_",
+                "marks": [
+                  "italic"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_",
+                "marks": [
+                  "italic"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_",
+                "marks": [
+                  "italic"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a_ b_",
+                "marks": [
+                  "italic"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "emphasis-after-fold-strikethrough",
+    "source": "~~a* b* c*~~ *x*",
+    "reason": "a strikethrough fold also renumbers the * openers",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a* b* c*",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": " x*"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a* b* c*",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a* b* c*",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": " x*"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a* b* c*",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": " "
+              },
+              {
+                "text": "x",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
   }
 ]
