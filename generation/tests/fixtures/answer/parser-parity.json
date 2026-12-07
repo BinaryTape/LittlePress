@@ -4401,5 +4401,1740 @@
         }
       }
     }
+  },
+  {
+    "id": "quote-lazy-line-keeps-indent",
+    "source": ">`a\n b`",
+    "reason": "markdown-it strips at most blkIndent columns from a lazy continuation line, so its leading space stays in the code span",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a  b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a  b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "quote-lazy-line-keeps-indent-text",
+    "source": ">$\n $",
+    "reason": "a lazy continuation line keeps its leading space in the paragraph source",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "$\n $"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "$\n $"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "$ $"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "$ $"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "quote-lazy-lines-keep-indents",
+    "source": ">`a\n b\n  c`",
+    "reason": "each lazy line keeps its own leading spaces",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b c"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a  b   c",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b c"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a  b   c",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "quote-lazy-line-keeps-tab",
+    "source": ">`a\n\tb`",
+    "reason": "a lazy line keeps a leading tab",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a \tb",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a \tb",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "quote-lazy-line-keeps-four-spaces",
+    "source": ">`a\n    b`",
+    "reason": "a lazy line indented four spaces is still paragraph text and keeps them",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a     b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.p1"
+            ]
+          },
+          "b1.p1": {
+            "id": "b1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a     b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "list-quote-lazy-line-keeps-indent",
+    "source": "- >`a\n  b`",
+    "reason": "inside a list item the quote's paragraph has blkIndent 0, so the lazy line keeps the item indent",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.i1"
+            ]
+          },
+          "b1.i1": {
+            "id": "b1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.i1.q1"
+            ]
+          },
+          "b1.i1.q1": {
+            "id": "b1.i1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.i1.q1.p1"
+            ]
+          },
+          "b1.i1.q1.p1": {
+            "id": "b1.i1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.i1"
+            ]
+          },
+          "b1.i1": {
+            "id": "b1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.i1.q1"
+            ]
+          },
+          "b1.i1.q1": {
+            "id": "b1.i1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.i1.q1.p1"
+            ]
+          },
+          "b1.i1.q1.p1": {
+            "id": "b1.i1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a   b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.i1"
+            ]
+          },
+          "b1.i1": {
+            "id": "b1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.i1.q1"
+            ]
+          },
+          "b1.i1.q1": {
+            "id": "b1.i1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.i1.q1.p1"
+            ]
+          },
+          "b1.i1.q1.p1": {
+            "id": "b1.i1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.i1"
+            ]
+          },
+          "b1.i1": {
+            "id": "b1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.i1.q1"
+            ]
+          },
+          "b1.i1.q1": {
+            "id": "b1.i1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.i1.q1.p1"
+            ]
+          },
+          "b1.i1.q1.p1": {
+            "id": "b1.i1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a   b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "quote-list-lazy-line-strips-item-indent",
+    "source": "> - `a\n   b`",
+    "reason": "inside an item the lazy line loses only the item's two columns",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.l1"
+            ]
+          },
+          "b1.l1": {
+            "id": "b1.l1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.l1.i1"
+            ]
+          },
+          "b1.l1.i1": {
+            "id": "b1.l1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.l1.i1.p1"
+            ]
+          },
+          "b1.l1.i1.p1": {
+            "id": "b1.l1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.l1"
+            ]
+          },
+          "b1.l1": {
+            "id": "b1.l1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.l1.i1"
+            ]
+          },
+          "b1.l1.i1": {
+            "id": "b1.l1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.l1.i1.p1"
+            ]
+          },
+          "b1.l1.i1.p1": {
+            "id": "b1.l1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a  b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.l1"
+            ]
+          },
+          "b1.l1": {
+            "id": "b1.l1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.l1.i1"
+            ]
+          },
+          "b1.l1.i1": {
+            "id": "b1.l1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.l1.i1.p1"
+            ]
+          },
+          "b1.l1.i1.p1": {
+            "id": "b1.l1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.l1"
+            ]
+          },
+          "b1.l1": {
+            "id": "b1.l1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.l1.i1"
+            ]
+          },
+          "b1.l1.i1": {
+            "id": "b1.l1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.l1.i1.p1"
+            ]
+          },
+          "b1.l1.i1.p1": {
+            "id": "b1.l1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a  b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "quote-list-lazy-line-tab",
+    "source": "> - `a\n\t b`",
+    "reason": "the tab of a lazy line counts to column 4 before the item's two columns are stripped",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.l1"
+            ]
+          },
+          "b1.l1": {
+            "id": "b1.l1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.l1.i1"
+            ]
+          },
+          "b1.l1.i1": {
+            "id": "b1.l1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.l1.i1.p1"
+            ]
+          },
+          "b1.l1.i1.p1": {
+            "id": "b1.l1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.l1"
+            ]
+          },
+          "b1.l1": {
+            "id": "b1.l1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.l1.i1"
+            ]
+          },
+          "b1.l1.i1": {
+            "id": "b1.l1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.l1.i1.p1"
+            ]
+          },
+          "b1.l1.i1.p1": {
+            "id": "b1.l1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a    b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.l1"
+            ]
+          },
+          "b1.l1": {
+            "id": "b1.l1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.l1.i1"
+            ]
+          },
+          "b1.l1.i1": {
+            "id": "b1.l1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.l1.i1.p1"
+            ]
+          },
+          "b1.l1.i1.p1": {
+            "id": "b1.l1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.l1"
+            ]
+          },
+          "b1.l1": {
+            "id": "b1.l1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.l1.i1"
+            ]
+          },
+          "b1.l1.i1": {
+            "id": "b1.l1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.l1.i1.p1"
+            ]
+          },
+          "b1.l1.i1.p1": {
+            "id": "b1.l1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a    b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "quote-list-lazy-line-short-indent",
+    "source": "> - `a\n b`",
+    "reason": "a lazy line indented less than the item keeps nothing to strip",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.l1"
+            ]
+          },
+          "b1.l1": {
+            "id": "b1.l1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.l1.i1"
+            ]
+          },
+          "b1.l1.i1": {
+            "id": "b1.l1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.l1.i1.p1"
+            ]
+          },
+          "b1.l1.i1.p1": {
+            "id": "b1.l1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.l1"
+            ]
+          },
+          "b1.l1": {
+            "id": "b1.l1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.l1.i1"
+            ]
+          },
+          "b1.l1.i1": {
+            "id": "b1.l1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.l1.i1.p1"
+            ]
+          },
+          "b1.l1.i1.p1": {
+            "id": "b1.l1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.l1"
+            ]
+          },
+          "b1.l1": {
+            "id": "b1.l1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.l1.i1"
+            ]
+          },
+          "b1.l1.i1": {
+            "id": "b1.l1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.l1.i1.p1"
+            ]
+          },
+          "b1.l1.i1.p1": {
+            "id": "b1.l1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.l1"
+            ]
+          },
+          "b1.l1": {
+            "id": "b1.l1",
+            "component": "LPList_Default",
+            "ordered": false,
+            "children": [
+              "b1.l1.i1"
+            ]
+          },
+          "b1.l1.i1": {
+            "id": "b1.l1.i1",
+            "component": "LPListItem_Default",
+            "children": [
+              "b1.l1.i1.p1"
+            ]
+          },
+          "b1.l1.i1.p1": {
+            "id": "b1.l1.i1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "partial-unclosed-fence-last-line-starts-with-quote",
+    "source": "|\n~~~\n>~~~~",
+    "reason": "outside a blockquote a last line `>~~~~` is fence content, so the unclosed fence gets no trailing newline",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "|"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPCodeBlock_Default",
+            "code": ">~~~~",
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "|"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPCodeBlock_Default",
+            "code": ">~~~~"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "partial-unclosed-fence-after-lone-cr",
+    "source": "| a | \r ~~~~ |\n\n> ~~~~ ",
+    "reason": "a fence opened after a lone CR stays open at a last line `> ~~~~ `",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "| a |"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPCodeBlock_Default",
+            "code": "\n> ~~~~ ",
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1",
+          "b2"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "| a |"
+              }
+            ]
+          },
+          "b2": {
+            "id": "b2",
+            "component": "LPCodeBlock_Default",
+            "code": "\n> ~~~~ "
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "partial-unclosed-quote-fence-nested-marker",
+    "source": "> ~~~\n> >~~~~",
+    "reason": "inside one blockquote only one `>` is container syntax, so `>~~~~` is content",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.c1"
+            ]
+          },
+          "b1.c1": {
+            "id": "b1.c1",
+            "component": "LPCodeBlock_Default",
+            "code": ">~~~~",
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.c1"
+            ]
+          },
+          "b1.c1": {
+            "id": "b1.c1",
+            "component": "LPCodeBlock_Default",
+            "code": ">~~~~"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "nested-quote-lazy-line-drops-outer-marker",
+    "source": "> > `a\n> b`",
+    "reason": "markdown-it moves bMarks past the outer quote's marker, so a line lazy only to the inner quote does not keep `> `",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "nested-quote-lazy-line-tab-after-outer-marker",
+    "source": "> > `a\n>\tb`",
+    "reason": "the tab after the outer marker is not a tab stop at column 1, so it stays in the lazy line",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a \tb",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "`a b"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a \tb",
+                "marks": [
+                  "code"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "nested-quote-lazy-line-after-lone-cr",
+    "source": "> > <\r x\n> <y",
+    "reason": "a lone CR splits the inner quote's line, and the next quoted line is lazy to the inner quote",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "< x <y"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1"
+            ]
+          },
+          "b1.q1": {
+            "id": "b1.q1",
+            "component": "LPBlockquote_Default",
+            "children": [
+              "b1.q1.p1"
+            ]
+          },
+          "b1.q1.p1": {
+            "id": "b1.q1.p1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "< x <y"
+              }
+            ]
+          }
+        }
+      }
+    }
   }
 ]

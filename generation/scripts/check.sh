@@ -13,6 +13,8 @@ fi
 
 # Verify and build the shared Rust LP-MDX answer core (used by Python via PyO3 and TS via WASM).
 cargo test --manifest-path "$MODULE_ROOT/answer-core/Cargo.toml" -p littlepress-answer-core
+# Clippy at its default levels: deny-by-default (correctness) lints fail the check, warnings do not.
+cargo clippy --manifest-path "$MODULE_ROOT/answer-core/Cargo.toml" -p littlepress-answer-core --all-targets
 "$MODULE_ROOT/answer-core/scripts/build-wasm.sh"
 
 uv sync --frozen --reinstall-package littlepress-answer-core
