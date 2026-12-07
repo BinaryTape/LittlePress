@@ -319,7 +319,7 @@ impl<'a> MarkdownBuilder<'a> {
                 .char_indices()
                 .map(|(at, _)| &leading[at..])
                 .find(|run| rest.starts_with(run))
-                .map_or(0, str::len);
+                .map_or_else(|| py_space_run(rest, false, leading), str::len);
         }
         let mut trail = 0;
         if let Some(text) = children.last().and_then(|c| c.cast::<Text>()) {
@@ -329,7 +329,10 @@ impl<'a> MarkdownBuilder<'a> {
                 .map(|(at, ch)| &trailing[..at + ch.len_utf8()])
                 .rev()
                 .find(|run| text.content.len() >= floor + run.len() && text.content.ends_with(run))
-                .map_or(0, str::len);
+                .map_or_else(
+                    || py_space_run(&text.content[floor.min(text.content.len())..], true, trailing),
+                    str::len,
+                );
         }
         collect_spans(children, self.tags, self.math, lead, trail, false)
     }
@@ -823,6 +826,20 @@ pub fn inline_spans(children: &[Node], tags: &[InlineTag], math: bool) -> Vec<Va
 /// the crate (it already matches), and U+00A0 is left alone because it usually comes from an
 /// `&nbsp;` entity, which the raw-source strip never saw. Spans carrying marks, math or links
 /// are left alone too: their delimiter was the edge of the source, not the whitespace.
+/// The byte length of the whitespace run at one edge of `text`, for a raw run the text does
+/// not keep a part of. A run of ASCII whitespace only is one the crate removed whole, so
+/// nothing more goes. Otherwise the source position does not line up with the parsed text
+/// (a streamed prefix) and the whole run goes.
+fn py_space_run(text: &str, trailing: bool, raw_run: &str) -> usize {
+    if raw_run.chars().all(|ch| ch.is_ascii_whitespace()) {
+        0
+    } else if trailing {
+        text.len() - text.trim_end_matches(is_py_space).len()
+    } else {
+        text.len() - text.trim_start_matches(is_py_space).len()
+    }
+}
+
 fn is_edge_space(ch: char) -> bool {
     is_py_space(ch) && ch != '\u{a0}'
 }
