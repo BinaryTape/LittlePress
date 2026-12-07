@@ -949,6 +949,53 @@ impl CoreRule for WrapTightInlineRoots {
     }
 }
 
+/// markdown-it-py `strip()`s the source of a paragraph, heading or table cell before inline
+/// parsing, with Python's whitespace set (U+001C..U+001F, U+3000, U+00A0 and the rest).
+/// The crate trims ASCII spaces only, and partly after inline parsing, so a `\x1c*o**`
+/// paragraph saw a different left-flanking run. Strip the same characters here first.
+struct PyStripInlineRoots;
+
+impl CoreRule for PyStripInlineRoots {
+    fn run(root: &mut Node, _: &MarkdownIt) {
+        use markdown_it::plugins::cmark::block::heading::ATXHeading;
+        use markdown_it::plugins::cmark::block::lheading::SetextHeader;
+        use markdown_it::plugins::extra::tables::TableCell;
+        fn strip(node: &mut Node) {
+            let Some(inline) = node.cast_mut::<InlineRoot>() else { return };
+            let start = inline.content.len() - inline.content.trim_start_matches(crate::mdx::scan::is_py_space).len();
+            let end = inline.content.trim_end_matches(crate::mdx::scan::is_py_space).len().max(start);
+            if start == 0 && end == inline.content.len() {
+                return;
+            }
+            inline.content = inline.content[start..end].to_string();
+            // Keep the source map pointing at the same characters.
+            let mut mapping: Vec<(usize, usize)> = Vec::with_capacity(inline.mapping.len());
+            for &(at, src) in &inline.mapping {
+                if at <= start {
+                    mapping.clear();
+                    mapping.push((0, src + (start - at)));
+                } else if at < end {
+                    mapping.push((at - start, src));
+                }
+            }
+            if mapping.is_empty() {
+                mapping.push((0, inline.mapping.first().map_or(0, |m| m.1)));
+            }
+            inline.mapping = mapping;
+        }
+        fn walk(node: &mut Node) {
+            let owner = node.is::<Paragraph>() || node.is::<ATXHeading>() || node.is::<SetextHeader>() || node.is::<TableCell>();
+            for child in &mut node.children {
+                if owner {
+                    strip(child);
+                }
+                walk(child);
+            }
+        }
+        walk(root);
+    }
+}
+
 // -----------------------------------------------------------------------------
 // Parser constructors
 // -----------------------------------------------------------------------------
@@ -1027,6 +1074,9 @@ fn build_parser(lpmdx: bool) -> MarkdownIt {
         .before::<InlineParserRule>();
     md.add_rule::<TrimUnclosedFenceNewline>()
         .before::<InlineParserRule>();
+    md.add_rule::<PyStripInlineRoots>()
+        .after::<WrapTightInlineRoots>()
+        .before::<InlineParserRule>();
 
     md
 }
@@ -1087,8 +1137,13 @@ pub fn softbreaks_to_hardbreaks(node: &mut Node) {
 }
 
 /// 0-indexed line ranges `[start, end)` of top-level blocks in `text`, matching `top_level_ranges`.
+///
+/// markdown-it counts lines after its `normalize` rule, so a lone `\r` starts a line here
+/// even though the caller splits its own text on `\n` only.
 pub fn top_level_ranges(text: &str, lpmdx: bool) -> Vec<(usize, usize)> {
     let parser = if lpmdx { mdx_parser() } else { md_parser() };
+    let normalized = crate::mdx::normalize_source(text);
+    let text = normalized.as_str();
     let root = parser.parse(text);
     // Precompute byte offsets of each 0-indexed line start.
     let mut line_starts: Vec<usize> = vec![0];
