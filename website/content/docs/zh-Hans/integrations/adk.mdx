@@ -1,0 +1,65 @@
+---
+title: "Google ADK 集成"
+description: "用 LittlePress 绘制 Google ADK Agent 的回答：一个 before_model_callback 负责提示词，一层 Runner.run_async 包装负责输出回答帧。"
+---
+
+Python SDK 的可选扩展 `littlepress-integrations[adk]` 提供 **`answer_callback`** 与 **`stream_answer`**，适用于由你的后端自己调用 `Runner.run_async` 的 ADK `LlmAgent`。Runner、会话、工具和操作处理都留在你的后端。`adk web`、`adk api_server` 和 Agent Engine 自己掌管运行循环，因此不在支持范围内。
+
+## 安装 [#overview]
+
+```bash tab="公开包（PyPI）" tab-group="adk-install"
+pip install 'littlepress-integrations[adk]>=1.2.0'
+```
+
+```bash tab="离线部署包" tab-group="adk-install"
+uv pip install --python .venv/bin/python \
+  "$(ls ../../client/files/littlepress_integrations-*.whl)[adk]"
+```
+
+## 让 Agent 输出流式 LP-MDX [#stream-answer]
+
+把 `answer_callback` 放进 Agent 的 `before_model_callback`。它会把 LP-MDX 写作指南追加在你的 instruction 之后，你的 `{state}` 占位符照常生效。每次运行用 `stream_answer` 包一层：它原样转发每个 ADK `Event`，并在其间插入 `littlepress.answer` 帧（`snapshot`、`update`，或回退用的 `host_rendered`）。
+
+```python title="support_agent.py"
+from google.adk.agents import LlmAgent
+from google.adk.agents.run_config import RunConfig, StreamingMode
+from littlepress_integrations import CloudAnswerCompiler
+from littlepress_integrations.adk import answer_callback, stream_answer
+
+compiler = CloudAnswerCompiler(base_url=BASE_URL, api_token=API_TOKEN)
+agent = LlmAgent(
+    name="support",
+    model=MODEL,
+    instruction="You help {user_name} with their plan.",
+    tools=[get_plan],
+    before_model_callback=answer_callback(compiler),
+)
+
+turn = stream_answer(
+    runner.run_async(user_id=user_id, session_id=session_id, new_message=message,
+                     run_config=RunConfig(streaming_mode=StreamingMode.SSE)),
+    compiler,
+    locale="zh-CN",
+    enabled=True,
+    actions=ACTIONS,
+    data={"plan": plan},
+)
+async for item in turn:
+    if isinstance(item, dict):
+        await deliver(item)
+save_turn(turn.result)
+```
+
+只有挂了回调的 Agent 写的正文会进入回答：不含思考内容、工具调用，也不含其他 Agent 的文字。工具调用前写的话和之后的回答之间用空行隔开。回答编译失败时，这一轮以 `host_rendered` 帧和模型原文结束，你可以按普通文本显示。
+
+## 运行仓库内置 ADK 示例 [#demo]
+
+在源码克隆中运行（详细说明见 [integrations/README.md](https://github.com/BinaryTape/LittlePress/blob/main/integrations/README.md#google-adk-demo)）。示例使用脚本化模型，不需要模型密钥：
+
+```bash
+export LITTLEPRESS_API_TOKEN="<你的服务或 Playground 令牌>"
+LITTLEPRESS_API_KEY="$LITTLEPRESS_API_TOKEN" uv run --directory integrations/python --extra adk \
+  python examples/adk/run_adk_demo.py --base-url "http://127.0.0.1:8080"
+```
+
+完整的客服应用（Gemini 与 Web 前端）见 [littlepress-adk-support-demo](https://github.com/BinaryTape/littlepress-adk-support-demo)。

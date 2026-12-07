@@ -13,6 +13,7 @@
     "---Integrations---",
     "integrations/deepseek-harness",
     "integrations/langchain",
+    "integrations/adk",
     "---Reference---",
     "reference/api"
   ]

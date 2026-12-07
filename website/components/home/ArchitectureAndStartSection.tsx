@@ -129,7 +129,7 @@ export function ArchitectureAndStartSection({
               <h3 className="text-xl font-bold text-slate-950">
                 {quickStart.integrationsHeading}
               </h3>
-              <div className="mt-6 grid gap-5 md:grid-cols-3">
+              <div className="mt-6 grid gap-5 md:grid-cols-2">
                 {quickStart.integrations.map((card) => (
                   <a
                     key={card.name}
