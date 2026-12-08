@@ -107,10 +107,11 @@ const programs = {
 }`),
   // GPU-instanced skyline bars with procedural PMREM reflections and selective HDR emissive highlights.
   // A scene with reflections, to lose and restore its context.
-  'reflect.js': mount(`function App() {
-  return React.createElement(Scene3D, { height: 240, orbit: false, reflections: 'studio', camera: { position: [3, 2, 4], target: [0, 0, 0] } },
+  // The same scene with no reflections: an unlit metal sphere, drawn almost black.
+  ...Object.fromEntries([['reflect.js', 'studio'], ['reflect-none.js', 'none']].map(([name, reflections]) => [name, mount(`function App() {
+  return React.createElement(Scene3D, { height: 240, orbit: false, reflections: '${reflections}', camera: { position: [3, 2, 4], target: [0, 0, 0] } },
     React.createElement(Sphere, { radius: 1, color: '#9ca3af', metalness: 1, roughness: 0.2 }));
-}`),
+}`)])),
   'instanced.js': mount(`function App() {
   const bars = [];
   for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) {
@@ -167,19 +168,20 @@ async function open(browser, copy, program, options = {}) {
 }
 const said = frame => frame.evaluate(() => document.querySelector('p').textContent);
 const url = picture => (picture.startsWith('data:') ? picture : `data:image/png;base64,${picture}`);
-/** The mean brightness, 0 to 255, of a PNG picture (base64 or a data URL). */
-const brightness = (page, picture) => page.evaluate(async data => {
+/** The mean brightness, 0 to 255, of a PNG picture (base64 or a data URL), or of its middle `part`. */
+const brightness = (page, picture, part = 1) => page.evaluate(async ([data, part]) => {
   const image = new Image();
   image.src = data;
   await image.decode();
   const copy = document.createElement('canvas'), context = copy.getContext('2d');
   copy.width = 64; copy.height = 40;
   context.drawImage(image, 0, 0, 64, 40);
-  const pixels = context.getImageData(0, 0, 64, 40).data;
+  const width = Math.round(64 * part), height = Math.round(40 * part);
+  const pixels = context.getImageData((64 - width) / 2, (40 - height) / 2, width, height).data;
   let sum = 0;
   for (let index = 0; index < pixels.length; index += 4) sum += pixels[index] + pixels[index + 1] + pixels[index + 2];
   return sum / (pixels.length / 4) / 3;
-}, url(picture));
+}, [url(picture), part]);
 /** How many pixels of two PNG pictures of one size differ by more than 4 of 255 in a channel. */
 const differing = (page, first, second) => page.evaluate(async pictures => {
   const [one, two] = await Promise.all(pictures.map(async data => {
@@ -286,8 +288,18 @@ try {
   });
 
   for (const [label, program] of [['', 'orbits.js'], [' with reflections', 'reflect.js']]) await check(`a lost context shows the note, and a restored one removes it${label}`, async () => {
+    // The reflections light the metal sphere: the scene is brighter than the same one without them.
+    let dark = null;
+    if (program === 'reflect.js') {
+      const plain = await open(withWebgl, 'intact', 'reflect-none.js');
+      await until(() => sceneState(plain.frame), value => value.canvases === 1);
+      dark = await until(async () => brightness(plain.page, await screenshot(plain.frame), 0.25), value => value > 0);
+      assert.deepEqual(plain.errors, []);
+      await plain.page.close();
+    }
     const { page, frame, errors } = await open(withWebgl, 'intact', program);
     await until(() => sceneState(frame), value => value.canvases === 1);
+    const lit = dark === null ? null : await until(async () => brightness(page, await screenshot(frame), 0.25), value => value > dark + 20);
     const detail = await frame.evaluate(async () => {
       // Waits for what should happen, not for a time; after 20 s it goes on with whatever is there.
       const when = async accept => { for (const end = Date.now() + 20_000; !accept() && Date.now() < end;) await new Promise(resolve => setTimeout(resolve, 50)); };
@@ -306,8 +318,12 @@ try {
     assert.deepEqual(detail.afterRestore, []);
     assert.equal(detail.lost, false);
     if (program === 'reflect.js') {
-      // The scene draws again after the restore: reflections are rebuilt without a page error.
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // The scene draws again after the restore with its reflections rebuilt: as bright as before the
+      // loss, and brighter than the scene without reflections.
+      const restored = await until(async () => brightness(page, await screenshot(frame), 0.25), value => Math.abs(value - lit) < 2);
+      Object.assign(detail, { lit, restored, dark });
+      assert.ok(lit > dark + 20, `reflections light the scene: ${lit} against ${dark}`);
+      assert.ok(Math.abs(restored - lit) < 2, `the restored scene is lit as before the loss: ${restored} against ${lit}`);
       assert.deepEqual(errors, []);
       assert.deepEqual(await page.evaluate(() => globalThis.__lpRun.moduleFailures), []);
     }
@@ -522,7 +538,7 @@ try {
   server.close();
 }
 
-result.valid = result.checks.length === 14 && result.checks.every(entry => entry.pass);
+result.valid = result.checks.length === 15 && result.checks.every(entry => entry.pass);
 fs.writeFileSync(path.join(out, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
 for (const entry of result.checks) console.log(`${entry.pass ? 'pass' : 'FAIL'}  ${entry.name}${entry.pass ? '' : `\n${entry.error}`}`);
 console.log(`${result.checks.filter(entry => entry.pass).length}/${result.checks.length} checks passed; evidence in ${out}`);
