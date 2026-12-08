@@ -21,6 +21,9 @@ from unicodedata import category, east_asian_width
 
 from markdown_it import MarkdownIt
 from markdown_it.parser_inline import RuleFuncInlineType
+from markdown_it.rules_core import block as core_block
+from markdown_it.rules_core import normalize as core_normalize
+from markdown_it.rules_core.state_core import StateCore
 from markdown_it.rules_inline import emphasis, strikethrough
 from markdown_it.rules_inline.state_inline import StateInline
 from markdown_it.token import Token
@@ -183,8 +186,12 @@ def compile_markdown(text: str) -> Compiled:
 def top_level_ranges(text: str, *, parser: MarkdownIt = _MD) -> list[tuple[int, int]]:
     """Line ranges ``[start, end)`` of the top-level blocks, in order (for streaming)."""
 
+    # Only the block pass: inline parsing (about half of a full parse) never changes a block's lines.
+    state = StateCore(text, parser, {})
+    core_normalize(state)
+    core_block(state)
     ranges: list[tuple[int, int]] = []
-    for token in parser.parse(text):
+    for token in state.tokens:
         if token.level == 0 and token.map is not None and token.nesting in (0, 1):
             ranges.append((token.map[0], token.map[1]))
     return ranges

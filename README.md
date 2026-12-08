@@ -7,6 +7,21 @@
 
 LittlePress is **Open Intelligent UI** for your agent: as your model writes a reply, your agent app renders interactive UI on Web, Android, and iOS instead of static text.
 
+## Build with LittlePress
+
+<a href="integrations/README.md#langgraph-demo">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/third-party/langchain/langchain-lockup-white.svg">
+    <img src="docs/brand/third-party/langchain/langchain-lockup-black.svg" width="160" alt="LangChain">
+  </picture>
+</a>
+
+**[LangChain / LangGraph](integrations/README.md#langgraph-demo)**: connect the Python answer node to your graph and render its output in your app.
+
+**[Google ADK](integrations/README.md#google-adk-demo)**: add the Python answer callback to your ADK agent and render its answers in your app.
+
+## How it works
+
 *Why "LittlePress"?* We **press** raw AI output and tool data into finished, interactive surfaces—**Widgets**, **Reports**, **sandboxed web containers (Aegis)**, and **rich-experience MDX (LP-MDX)**—ready to render in your agent app.
 
 LittlePress turns model output into [A2UI](https://github.com/google/A2UI) and routes user actions back to your agent app:
@@ -17,6 +32,11 @@ LittlePress turns model output into [A2UI](https://github.com/google/A2UI) and r
 - **Report** — a separate generator for structured, multi-section documents backed by your data.
 
 ![LittlePress architecture overview](docs/architecture/overview.svg)
+
+## Try LittlePress
+
+- **[Local Playground](#quick-start)**: try Widgets, LP-MDX answers, Reports, and Aegis programs in your browser. The examples need no model API key.
+- **[DeepSeek Harness](integrations/README.md#deepseek-harness)**: add the LittlePress plugin, built from source for now, and your DeepSeek Harness model's answers render with interactive controls.
 
 ## Install a client SDK
 
@@ -105,7 +125,7 @@ The integration guide at `/docs` (source in `playground/web/content/docs/en/`) c
 
 Install the published SDKs with the [installation instructions in the latest release](https://github.com/BinaryTape/LittlePress/releases/latest). They cover Maven Central, npm, PyPI, and Swift Package Manager. For native integration, see the [Android SDK guide](ui-foundation/android/README.md) and the [iOS SDK guide](ui-foundation/ios/README.md).
 
-For offline deployments, the server + client SDKs bundle puts locally built packages under `client/files/` alongside `examples/web-python-service/`.
+To try a full Web + Python app, follow the [Web + Python service example](integrations/examples/web-python-service/README.md). Offline bundles ship the same example.
 
 ## Repository layout
 

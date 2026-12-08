@@ -5,22 +5,26 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 from uuid import uuid4
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     ActionEvent,
+    AnswerAction,
+    AnswerCompileRequest,
     CatalogReference,
     GenerateRequest,
     HostAction,
     HostActions,
     SurfaceArtifact,
+    UnusablePayloadSchema,
     validate_action_event,
+    validate_payload_instance,
 )
 
 PartnerActionHandler = Callable[[ActionEvent], object | Awaitable[object]]
@@ -296,6 +300,143 @@ class SurfaceHostBridge:
         return await asyncio.shield(task)
 
 
+#: The prefix of a Widget's component ids inside an answer. Its actions are a ``GenerateRequest``'s,
+#: checked by ``HostBridge``, so they never count as the answer offering an action.
+_WIDGET_PREFIX = "w."
+#: Where the answer compiler puts a declared action's event: a button's or image's tap, a form's submit.
+_EVENT_KEYS = ("tapAction", "submitAction")
+
+
+def check_answer_action(
+    actions: Sequence[AnswerAction | Mapping[str, Any]],
+    action_name: str,
+    payload: object,
+    *,
+    answer: SurfaceArtifact | Mapping[str, Any] | None = None,
+) -> AnswerAction:
+    """Check one event from an LP-MDX answer's button, image or form before the Host acts on it.
+
+    ``actions`` are the ones passed to ``AnswerStream`` for that answer, as models or plain
+    JSON. The action must be declared there and ``payload`` must match its ``payload_schema``.
+    With ``answer`` (that answer's final artifact), a button, image or form of the answer must
+    also name the action (an answer whose surface was deleted names none); a Widget shown with
+    the answer does not count. Choosing which answer to pass (this user's, the one the event
+    came from) is the Host's job. Returns the declared action; raises ``HostActionError``
+    otherwise. Error text names fields and rules, never the payload's values.
+
+    Only the check: what the action means, running it once per event, and the reply stay
+    with the Host.
+    """
+    declared = _answer_actions(actions)
+    action = declared.get(action_name) if isinstance(action_name, str) else None
+    if action is None:
+        # The name came with the event, so it is not repeated here.
+        raise HostActionError("The event names an action this answer does not declare.")
+    if answer is not None and action.name not in _offered_actions(answer):
+        raise HostActionError(f"Action {action.name} is not offered by this answer.")
+    if not isinstance(payload, Mapping):
+        raise HostActionError(f"Action {action.name} payload must be a JSON object.")
+    try:
+        issue = validate_payload_instance(action.payload_schema, dict(payload))
+    except UnusablePayloadSchema as exc:
+        raise HostActionError(
+            f"Action {action.name} payload cannot be checked: its payload_schema is invalid."
+        ) from exc
+    if issue is not None:
+        raise HostActionError(
+            f"Action {action.name} payload does not match its schema at "
+            f"{issue.path or '<root>'}: {issue.safe_message}"
+        )
+    return action
+
+
+def _answer_actions(actions: object) -> dict[str, AnswerAction]:
+    if isinstance(actions, (str, bytes, Mapping)) or not isinstance(actions, Sequence):
+        raise HostActionError("Answer actions must be a list.")
+    # Checked exactly as the compile request checks them: each action, their number, unique names.
+    try:
+        request = AnswerCompileRequest.model_validate(
+            {
+                "contract_version": "1.0",
+                "request_id": "answer_action_check",
+                "surface_id": "answer_action_check",
+                "revision": 0,
+                "answer": "",
+                "done": True,
+                "locale": "en",
+                "format": "lp-mdx",
+                "actions": [_plain(action) for action in actions],
+            }
+        )
+    except ValidationError as exc:
+        raise HostActionError(f"Answer actions are invalid at {_error_path(exc)}.") from None
+    return {action.name: action for action in request.actions or []}
+
+
+def _offered_actions(answer: object) -> set[str]:
+    try:
+        artifact = SurfaceArtifact.model_validate(_plain(answer))
+    except ValidationError as exc:
+        raise HostActionError(
+            f"The answer is not a valid SurfaceArtifact at {_error_path(exc) or '<root>'}."
+        ) from None
+    # The components the Web renderer holds after every message, folded as its applyMessages
+    # does (ui-foundation/surface/typescript/packages/renderer-web/src/core/state.ts): the first
+    # createSurface creates the surface and any later one is refused (`duplicate_surface`), even
+    # after a delete; updateComponents replaces components by id; deleteSurface empties the
+    # surface for good, and every later message to it is refused (`deleted_surface`).
+    components: dict[object, Mapping[str, Any]] = {}
+    surface_id: object = None
+    deleted = False
+    for message in artifact.messages:
+        create = message.get("createSurface")
+        if isinstance(create, Mapping):
+            if surface_id is None:
+                surface_id = create.get("surfaceId")
+                components = _components_by_id(create, {})
+            continue
+        for operation in ("updateComponents", "deleteSurface"):
+            body = message.get(operation)
+            if not isinstance(body, Mapping) or surface_id is None or deleted:
+                continue
+            if body.get("surfaceId") != surface_id:
+                continue
+            if operation == "deleteSurface":
+                components, deleted = {}, True
+            else:
+                components = _components_by_id(body, components)
+    if deleted:
+        raise HostActionError("This answer's surface was deleted, so it offers no actions.")
+    offered: set[str] = set()
+    for component_id, component in components.items():
+        if isinstance(component_id, str) and component_id.startswith(_WIDGET_PREFIX):
+            continue
+        for key in _EVENT_KEYS:
+            action = component.get(key)
+            event = action.get("event") if isinstance(action, Mapping) else None
+            name = event.get("name") if isinstance(event, Mapping) else None
+            if isinstance(name, str):
+                offered.add(name)
+    return offered
+
+
+def _components_by_id(
+    body: Mapping[str, Any], components: dict[object, Mapping[str, Any]]
+) -> dict[object, Mapping[str, Any]]:
+    table = dict(components)
+    for component in body.get("components") or []:
+        if isinstance(component, Mapping):
+            table[component.get("id")] = component
+    return table
+
+
+def _error_path(exc: ValidationError) -> str:
+    """Where validation failed, as a JSON Pointer, without the value found there."""
+    errors = exc.errors(include_input=False, include_url=False)
+    location = errors[0]["loc"] if errors else ()
+    return "".join(f"/{part}" for part in location)
+
+
 __all__ = [
     "ActionInvocation",
     "HostActionError",
@@ -303,4 +444,5 @@ __all__ = [
     "IdempotencyConflictError",
     "PartnerActionHandler",
     "SurfaceHostBridge",
+    "check_answer_action",
 ]

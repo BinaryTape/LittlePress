@@ -291,7 +291,7 @@ export function createProtocol(sink, limits = UI_LIMITS, imageLimits = null) {
     else if (name === 'count') kept.count = checked === null ? undefined : Number(checked);
     else if (name === 'arrow') kept.arrow = checked !== null;
     else if (name === 'args') kept.args = checked === null ? undefined : checked.split(' ', 8).map(Number);
-    else if (name === 'points' || name === 'values') { let count = 0; if (checked) { count = 1; for (let index = 0; index < checked.length; index++) if (checked.charCodeAt(index) === 32) count++; } kept[name] = count; }
+    else if (name === 'points' || name === 'values' || name === 'instances') { let count = 0; if (checked) { count = 1; for (let index = 0; index < checked.length; index++) if (checked.charCodeAt(index) === 32) count++; } kept[name] = count; }
   }
   function style(id, node, name, value) {
     if (typeof name !== 'string' || name.length > 64) bad('invalid_operation');

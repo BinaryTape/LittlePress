@@ -572,3 +572,88 @@ for (const blockAt of ["streaming", "done"] as const) {
     }
   });
 }
+
+function pacedStream(clock: { now: number }) {
+  const delays: number[] = [];
+  const tasks: (() => void)[] = [];
+  const replies: { resolve: (artifact: SurfaceArtifact) => void; reject: (error: Error) => void }[] = [];
+  const compiler = {
+    compile: (request: AnswerCompileRequest) => new Promise<SurfaceArtifact>((resolve, reject) => {
+      replies.push({ resolve, reject });
+      void request;
+    }),
+  };
+  const stream = new AnswerStream({
+    compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 150, now: () => clock.now,
+    schedule: (run, delay) => { delays.push(delay); tasks.push(run); },
+  });
+  return { stream, delays, tasks, replies };
+}
+
+test("a slow compile spaces out the next one", async () => {
+  const clock = { now: 0 };
+  const { stream, delays, tasks, replies } = pacedStream(clock);
+  stream.append("One");
+  tasks.shift()!();
+  clock.now = 800; // this compile took 800 ms
+  stream.append(" two");
+  replies.shift()!.resolve(answer(1, "One"));
+  await new Promise((resolve) => setImmediate(resolve));
+  // Started at 0, took 800 ms: the next starts at 2 x 800 ms = 1 600 ms, 800 ms from now, not 150 ms after the start.
+  assert.deepEqual(delays, [0, 800]);
+  clock.now = 1_600;
+  tasks.shift()!();
+  clock.now = 1_700;
+  replies.shift()!.resolve(answer(2, "One two")); // this one took 100 ms
+  await new Promise((resolve) => setImmediate(resolve));
+  stream.append(" three");
+  // A fast compile brings back a short gap: 1 600 + 200 is still ahead, 100 ms from now.
+  assert.equal(delays.at(-1), 100);
+  stream.cancel();
+});
+
+test("the pace never waits more than two seconds after a compile starts", async () => {
+  const clock = { now: 0 };
+  const { stream, delays, tasks, replies } = pacedStream(clock);
+  stream.append("One");
+  tasks.shift()!();
+  clock.now = 1_500; // 2 x 1.5 s would be 3 s; the gap stops at 2 s
+  stream.append(" two");
+  replies.shift()!.resolve(answer(1, "One"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(delays, [0, 500]);
+  stream.cancel();
+});
+
+test("finish does not wait out the pace", async () => {
+  const clock = { now: 0 };
+  const { stream, delays, tasks, replies } = pacedStream(clock);
+  stream.append("One");
+  tasks.shift()!();
+  clock.now = 800; // this compile took 800 ms, so the next one waits 800 ms
+  stream.append(" two");
+  replies.shift()!.resolve(answer(1, "One"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(delays, [0, 800]);
+  const finishing = stream.finish();
+  // Nothing is being compiled, so the final compile starts at once.
+  assert.equal(replies.length, 1);
+  replies.shift()!.resolve(answer(2, "One two"));
+  assert.equal((await finishing).revision, 2);
+  tasks.shift()!(); // the retired wait sends nothing
+  assert.equal(replies.length, 0);
+});
+
+test("a failed compile does not slow the pace", async () => {
+  const clock = { now: 0 };
+  const { stream, delays, tasks, replies } = pacedStream(clock);
+  stream.append("One");
+  tasks.shift()!();
+  clock.now = 1_500; // this compile timed out after 1.5 s
+  stream.append(" two");
+  replies.shift()!.reject(new Error("timed out"));
+  await new Promise((resolve) => setImmediate(resolve));
+  // The failure says nothing about the next compile: the gap is minIntervalMs, already past.
+  assert.deepEqual(delays, [0, 0]);
+  stream.cancel();
+});

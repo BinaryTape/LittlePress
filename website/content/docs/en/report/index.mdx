@@ -1,0 +1,63 @@
+---
+title: "Structured Reports"
+description: "Generate multi-section analytical reports with code-verified numbers, review notices, and interactive charts via POST /v1/report-generations."
+---
+
+Use **Report** when an agent needs to turn multi-source tool data into a structured document—with sections, tables, charts, executive takeaways, and explicit verification notices—rather than a single compact chat card.
+
+## Generate a Report with `CloudReportClient` [#quickstart]
+
+```python
+from littlepress_integrations import CloudReportClient, ReportFailed, ReportReady
+
+reports = CloudReportClient(
+    base_url="http://127.0.0.1:8080",
+    api_token=token,
+)
+outcome = await reports.generate({
+    "request_id": "weekly-channels-2026-10-12",
+    "question": "How did each acquisition channel perform this week?",
+    "locale": "en",
+    "data": [
+        {
+            "tool": "get_channel_metrics",
+            "arguments": {"week": "2026-W41"},
+            "result": {
+                "channels": [
+                    {"channel": "Search", "leads": 340, "spend": 4200},
+                    {"channel": "Partner", "leads": 195, "spend": 1800},
+                ]
+            },
+        }
+    ],
+})
+
+if isinstance(outcome, ReportReady):
+    save_report(outcome.report)    # ReportDocument (title, contents, issues, body)
+    post_chat_summary(outcome.answer)
+elif isinstance(outcome, ReportFailed):
+    handle_error(outcome.error, retryable=outcome.retryable)
+```
+
+Use `reports.stream(request, partial_ui=True)` to render sections progressively as each section completes, or pass `engine="offline"` for deterministic tests with zero model calls.
+
+<Callout title="Do not pass render_target on Report requests">
+Unlike Widget requests, `POST /v1/report-generations` does not accept `render_target` (passing it returns `422 unknown_field`).
+</Callout>
+
+## Render the Report document in React [#display]
+
+Parse `report.body` with `readA2uiSurfaceState` and render with `<A2uiSurface layout="flow" />`:
+
+```tsx
+import { readA2uiSurfaceState } from "@littlepress/web";
+import { A2uiSurface } from "@littlepress/web/react";
+
+const surface = readA2uiSurfaceState(report.body);
+
+<A2uiSurface state={surface} pack="neutral" mode="light" layout="flow" />;
+```
+
+## Numbers & provenance verification [#numbers]
+
+Report checks derived figures against your supplied `data` and surfaces any conflicts or missing breakdowns in `outcome.issues`. Always display `outcome.issues` alongside the report so readers can inspect every caveat.

@@ -216,6 +216,8 @@ To bundle client artifacts and the `integrations/examples/web-python-service` ex
   build/client-artifacts-1/client-manifest.json
 ```
 
+The source example installs `@littlepress/web` and `littlepress-integrations` from npm and PyPI. In the bundle, `scripts/release/onprem/pin_example_renderer.py` points the copied frontend's `pnpm-workspace.yaml` and `pnpm-lock.yaml` at the bundled renderer tarball; every other locked dependency stays unchanged. `set-version.py` leaves the example's LittlePress dependency pins on the latest published release; `scripts/ci/tests/test_example_pins.py` keeps those pins in agreement, and `integrations/scripts/check-example-published.sh` (run by `integrations/scripts/check.sh`) installs and tests the example from the registries the way a clone does.
+
 Outputs are written to `build/onprem/` (`.tar` and `.tar.sha256`). Pass `LP_ALLOW_DIRTY_REHEARSAL=1` only for local dirty-tree server-only rehearsals (`manifest.json` records `source_dirty: true`); full client-artifact bundles always require a clean checkout. See [`server/infra/onprem/bundle/README.md`](../server/infra/onprem/bundle/README.md) for operator installation commands.
 
 To test the client artifact batch in the M3 integration check, pass `LITTLEPRESS_CLIENT_MANIFEST=<path> ./scripts/ci/check-m3-integration.sh`.
@@ -261,7 +263,7 @@ publish the reviewed packages, and prepare its GitHub Release.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `mise ERROR No version is set for shim: corepack` | Active Node is 25+ (Corepack removed) | Switch to Node 24 (`mise.toml`); verify with `./scripts/doctor.sh` |
-| `ERR_PNPM_TARBALL_INTEGRITY` on `littlepress-web-*.tgz` | Renderer source or styles changed without updating frozen lockfile hashes | Re-run `./scripts/release/pack-renderer-web.sh` and update lockfiles in `playground/web`, `website`, and `integrations/examples/web-python-service/frontend` |
+| `ERR_PNPM_TARBALL_INTEGRITY` on `littlepress-web-*.tgz` | Renderer source or styles changed without updating frozen lockfile hashes | Re-run `./scripts/release/pack-renderer-web.sh` and update lockfiles in `playground/web` and `website` |
 | Browser tests report `naturalWidth === 0` on device frames | Atlas data service (`8123`) is not running | `test:render` starts Atlas automatically unless `LITTLEPRESS_PLAYGROUND_TEST_BASE_URL` is set; start Atlas manually when using an external URL |
 | Preview reports origin not allowed | Cross-origin preview POST from an unlisted origin | Open via the Playground URL printed by `dev.sh`, or set `LITTLEPRESS_PLAYGROUND_ORIGINS=<origin>` when starting manually |
 | `Compose preview worker is offline` | Playground service (`8200`) or Compose worker (`8210`) is not running | Run `./scripts/dev.sh` or `./playground/compose-preview/scripts/dev-compose-preview.sh` |

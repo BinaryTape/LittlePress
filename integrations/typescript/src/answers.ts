@@ -185,6 +185,13 @@ export function answerSystemPrompt(guide: string, options: AnswerPromptOptions =
 
 /** The shortest gap between two compile requests; slower compiles set a slower pace. */
 export const DEFAULT_ANSWER_INTERVAL_MS = 150;
+/**
+ * A compile starts no sooner than this many times the last one took after that one started, so
+ * compiling a long answer keeps at most this share of the compiler busy (1 / ANSWER_PACE).
+ */
+const ANSWER_PACE = 2;
+/** The longest the pace may stretch the gap, so one slow compile cannot freeze the live view. */
+const MAX_ANSWER_INTERVAL_MS = 2_000;
 
 type Create = { surfaceId: string; catalogId: string; components: JsonObject[]; dataModel?: unknown };
 
@@ -411,12 +418,17 @@ export class AnswerStream {
   #revision = 0;
   #inFlight = false;
   #pending = false;
+  /** Which scheduled compile may still run: a newer schedule or an early start retires older ones. */
+  #timer = 0;
+  #waiting = false;
   #finishing: { resolve: (artifact: SurfaceArtifact) => void; reject: (error: unknown) => void } | null = null;
   #done = false;
   #disposed = false;
   #lastSent: SurfaceArtifact | null = null;
   #latest: SurfaceArtifact | null = null;
   #lastStarted = -Infinity;
+  /** How long the last compile took, request to artifact (or failure). */
+  #lastTook = 0;
   #widgetRevision: number | null = null;
   /** The Widget's `/data` as last handed out, so a refresh knows which keys are its own. */
   #widgetData: unknown = undefined;
@@ -430,7 +442,7 @@ export class AnswerStream {
   onSnapshot(listener: SnapshotListener): void { this.#snapshotListeners.push(listener); }
   onUpdate(listener: UpdateListener): void { this.#updateListeners.push(listener); }
 
-  /** Add model text. Sends at most one compile at a time, no faster than `minIntervalMs`. */
+  /** Add model text. Sends at most one compile at a time, no faster than `minIntervalMs` and no sooner than twice the last compile took after it started. */
   append(text: string): void {
     if (this.#disposed || this.#done) return;
     this.#text += text;
@@ -503,18 +515,43 @@ export class AnswerStream {
   }
 
   #request(immediate = false): void {
+    if (this.#inFlight && immediate && this.#waiting) {
+      // The next compile is only waiting for its turn, and nothing is being compiled: start now.
+      this.#timer += 1;
+      this.#waiting = false;
+      this.#pending = false;
+      void this.#send();
+      return;
+    }
     if (this.#inFlight) { this.#pending = true; return; }
-    const now = this.#options.now?.() ?? Date.now();
-    const wait = immediate ? 0 : Math.max(0, this.#lastStarted + (this.#options.minIntervalMs ?? DEFAULT_ANSWER_INTERVAL_MS) - now);
+    const now = this.#now();
+    const wait = immediate ? 0 : Math.max(0, this.#lastStarted + this.#interval() - now);
     this.#inFlight = true;
     this.#pending = false;
     const schedule = this.#options.schedule ?? ((run: () => void, delay: number) => setTimeout(run, delay));
-    schedule(() => void this.#send(), wait);
+    const timer = ++this.#timer;
+    this.#waiting = true;
+    schedule(() => {
+      if (timer !== this.#timer) return;
+      this.#waiting = false;
+      void this.#send();
+    }, wait);
+  }
+
+  /** A monotonic clock by default, so a wall-clock jump cannot stretch the pace. */
+  #now(): number {
+    return this.#options.now?.() ?? globalThis.performance.now();
+  }
+
+  #interval(): number {
+    const shortest = this.#options.minIntervalMs ?? DEFAULT_ANSWER_INTERVAL_MS;
+    // A zero `minIntervalMs` sends the newest text as soon as the last compile returns.
+    return shortest <= 0 ? 0 : Math.max(shortest, Math.min(ANSWER_PACE * this.#lastTook, MAX_ANSWER_INTERVAL_MS));
   }
 
   async #send(): Promise<void> {
     if (this.#disposed) return;
-    this.#lastStarted = this.#options.now?.() ?? Date.now();
+    this.#lastStarted = this.#now();
     const done = this.#done;
     const revision = ++this.#revision;
     const request: AnswerCompileRequest = {
@@ -534,7 +571,16 @@ export class AnswerStream {
       ...(this.#options.entities ? { entities: this.#options.entities } : {}),
     };
     try {
-      const artifact = await this.#options.compiler.compile(request);
+      let artifact: SurfaceArtifact;
+      try {
+        artifact = await this.#options.compiler.compile(request);
+      } catch (error) {
+        // A failed compile (a timeout, a dropped connection) says nothing about how long the
+        // next one takes, so the pace falls back to `minIntervalMs`.
+        this.#lastTook = 0;
+        throw error;
+      }
+      this.#lastTook = this.#now() - this.#lastStarted;
       if (this.#disposed) return;
       if (!this.#latest || artifact.revision > this.#latest.revision) this.#latest = artifact;
       this.#handOut(artifact);
