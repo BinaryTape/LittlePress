@@ -34,8 +34,8 @@ const lpmdx = Array.from({ length: 30 }, () => blocks).flat().join('\n\n');
 // and the diagnostic goes unread, so the timings would measure failures. Stop before timing.
 const [firstProgram] = wasmCore().extractScriptPrograms(lpmdx, true);
 const missing = [];
-if (firstProgram !== undefined && (await defaultScriptChecker().check(firstProgram)).status !== 'ok') missing.push('the Aegis checker (set up generation/aegis-check)');
-if ((await defaultTypesetter().typeset('x^2', false)).status !== 'ok') missing.push('the math typesetter (set up generation/typeset)');
+if (firstProgram !== undefined && (await defaultScriptChecker().check(firstProgram)).status === 'unavailable') missing.push('the Aegis checker (set up generation/aegis-check)');
+if ((await defaultTypesetter().typeset('x^2', false)).status === 'unavailable') missing.push('the math typesetter (set up generation/typeset)');
 if (missing.length) { console.error(`The benchmark needs ${missing.join(' and ')}.`); process.exit(2); }
 const corpusDir = path.join(here, '..', 'test', 'parity', 'compile_answer');
 const corpus = fs.readdirSync(corpusDir).filter((f) => f.endsWith('.json')).sort()

@@ -103,7 +103,7 @@ pub fn svg_fallback(markup: &str) -> String {
         return fallback_of(root);
     }
 
-    let loose = strip_comments_and_escape_cdata(markup);
+    let loose = drop_loose_forbidden(&strip_comments_and_escape_cdata(markup));
     let mut words = String::new();
     if let Some(opening) = match_svg_opening_tag(&loose)
         && let Some(label) = extract_aria_label(opening)
@@ -237,10 +237,35 @@ fn local_name<'a>(node: Node<'a, '_>) -> Option<&'a str> {
     }
 }
 
+/// The elements under `root` (and `root` itself) in document order, without any element that
+/// `convert_node` leaves out together with its subtree: a forbidden element or one from another
+/// namespace. Whole-document scans go through this so nothing inside a dropped element reaches
+/// the program or the fallback, by way of a `use` or a `title`.
+///
+/// Iterative: roxmltree has no nesting limit, so recursing here could overflow the stack before
+/// `convert_node` ever reaches its `MAX_DEPTH` check. A dropped subtree is never entered.
+fn kept_elements<'a, 'input>(root: Node<'a, 'input>) -> impl Iterator<Item = Node<'a, 'input>> {
+    let mut stack = vec![root];
+    std::iter::from_fn(move || {
+        while let Some(node) = stack.pop() {
+            if !node.is_element() || is_dropped_subtree(node) {
+                continue;
+            }
+            let first = stack.len();
+            stack.extend(node.children().filter(Node::is_element));
+            stack[first..].reverse();
+            return Some(node);
+        }
+        None
+    })
+}
+
+fn is_dropped_subtree(node: Node<'_, '_>) -> bool {
+    local_name(node).is_none_or(is_forbidden_element)
+}
+
 fn collect_ids<'a, 'input>(node: Node<'a, 'input>, ids: &mut HashMap<String, Node<'a, 'input>>) {
-    // Iterative: roxmltree has no nesting limit, so recursing here could overflow the stack
-    // before `convert_node` ever reaches its `MAX_DEPTH` check.
-    for desc in node.descendants().filter(|n| n.is_element()) {
+    for desc in kept_elements(node) {
         if let Some(id) = desc.attribute("id")
             && !id.is_empty()
         {
@@ -260,8 +285,8 @@ fn fallback_of(root: Node<'_, '_>) -> String {
 }
 
 fn find_first_title<'a, 'input>(node: Node<'a, 'input>) -> Option<Node<'a, 'input>> {
-    // Document-order walk without recursion (see `collect_ids`).
-    node.descendants().find(|n| local_name(*n) == Some("title"))
+    // Document-order walk without recursion that skips dropped subtrees (see `kept_elements`).
+    kept_elements(node).find(|n| local_name(*n) == Some("title"))
 }
 
 fn collect_itertext(node: Node<'_, '_>) -> String {
@@ -318,6 +343,10 @@ fn attributes_of(node: Node<'_, '_>, skip_id: bool) -> Map<String, Value> {
         }
         if name == "style" {
             out.insert(name.to_string(), Value::Object(parse_style(attr.value())));
+        } else if accepts_url(name) && is_unsafe_style_value(attr.value()) {
+            // Dropped like an unsafe `style` declaration; the Aegis display drops the same
+            // attribute and draws the rest.
+            continue;
         } else {
             out.insert(name.to_string(), Value::String(attr.value().to_string()));
         }
@@ -363,28 +392,72 @@ fn is_forbidden_element(name: &str) -> bool {
             | "base"
             | "audio"
             | "video"
+            // Animation elements are not drawn themselves and can rewrite any attribute of their
+            // parent (`attributeName="href" values="javascript:…"`), past the filters here.
+            | "animate"
+            | "animatemotion"
+            | "animatetransform"
+            | "animatecolor"
+            | "set"
+            | "discard"
     )
 }
 
-/// A `style` declaration value that could fetch or execute: `url(...)` to anything but a
-/// local `#fragment`, `expression(...)`, or a `javascript:` scheme.
+/// Presentation attributes whose value may hold a CSS `url(...)` (paint servers, filters, masks,
+/// clips, markers, cursors). Their values get the same check as a `style` declaration.
+fn accepts_url(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "fill"
+            | "stroke"
+            | "filter"
+            | "mask"
+            | "clip-path"
+            | "marker-start"
+            | "marker-mid"
+            | "marker-end"
+            | "marker"
+            | "cursor"
+    )
+}
+
+/// A CSS value that could fetch or execute: `url(...)` to anything but a local `#fragment`,
+/// `image-set(...)`, `image(...)`, `element(...)`, `expression(...)`, or a `javascript:` scheme.
+/// A backslash (a CSS escape such as `\75 rl(`) or a comment could hide any of them, so either
+/// makes the value unsafe too, as the Aegis display's `safeCss` rules.
 fn is_unsafe_style_value(value: &str) -> bool {
     let lower = value.to_ascii_lowercase();
-    if lower.contains("expression(") || lower.contains("javascript:") {
+    if lower.contains('\\') || lower.contains("/*") || lower.contains("javascript:") {
         return true;
     }
-    let mut rest = lower.as_str();
-    while let Some(at) = rest.find("url(") {
-        let target = rest[at + 4..]
+    if ["expression", "image-set", "image", "element"]
+        .iter()
+        .any(|name| !function_arguments(&lower, name).is_empty())
+    {
+        return true;
+    }
+    function_arguments(&lower, "url").into_iter().any(|args| {
+        !args
             .trim_start()
             .trim_start_matches(['"', '\''])
-            .trim_start();
-        if !target.starts_with('#') {
-            return true;
+            .trim_start()
+            .starts_with('#')
+    })
+}
+
+/// What follows each `name(` in `lower`, allowing whitespace before the parenthesis.
+fn function_arguments<'a>(lower: &'a str, name: &str) -> Vec<&'a str> {
+    let mut found = Vec::new();
+    let mut from = 0;
+    while let Some(rel) = lower[from..].find(name) {
+        let after = from + rel + name.len();
+        let rest = lower[after..].trim_start();
+        if let Some(args) = rest.strip_prefix('(') {
+            found.push(args);
         }
-        rest = &rest[at + 4..];
+        from = after;
     }
-    false
+    found
 }
 
 fn is_text_tag(name: &str) -> bool {
@@ -643,6 +716,62 @@ fn extract_aria_label(opening: &str) -> Option<String> {
         pos = start + 1;
     }
     None
+}
+
+/// `loose` with every forbidden element and its contents replaced by one space, read loosely like
+/// the rest of the fallback path: a `title` inside a `script` or `foreignObject` must not become
+/// the fallback of markup that does not parse either. An element left open runs to the end.
+fn drop_loose_forbidden(loose: &str) -> String {
+    let bytes = loose.as_bytes();
+    let mut out = String::with_capacity(loose.len());
+    let mut depth = 0usize;
+    let mut copied_from = 0;
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] != b'<' {
+            i += 1;
+            continue;
+        }
+        let closing = bytes.get(i + 1) == Some(&b'/');
+        let name_start = i + 1 + usize::from(closing);
+        let name_len = bytes[name_start..]
+            .iter()
+            .take_while(|b| b.is_ascii_alphanumeric() || matches!(b, b':' | b'-' | b'_' | b'.'))
+            .count();
+        let name = &loose[name_start..name_start + name_len];
+        let local = name.rsplit(':').next().unwrap_or(name);
+        if name_len == 0 || !is_forbidden_element(local) {
+            i += 1;
+            continue;
+        }
+        let tag_end = bytes[name_start..]
+            .iter()
+            .position(|&b| b == b'>')
+            .map_or(bytes.len(), |p| name_start + p + 1);
+        if closing {
+            if depth > 0 {
+                depth -= 1;
+                if depth == 0 {
+                    copied_from = tag_end;
+                }
+            }
+        } else {
+            if depth == 0 {
+                out.push_str(&loose[copied_from..i]);
+                out.push(' ');
+                copied_from = tag_end;
+            }
+            let self_closing = tag_end >= 2 && bytes[tag_end - 1] == b'>' && bytes[tag_end - 2] == b'/';
+            if !self_closing {
+                depth += 1;
+            }
+        }
+        i = tag_end;
+    }
+    if depth == 0 {
+        out.push_str(&loose[copied_from..]);
+    }
+    out
 }
 
 fn extract_loose_title(loose: &str) -> Option<String> {
