@@ -33,7 +33,7 @@ object AegisUiRuntimeDecoder {
         }) { "invalid_runtime_manifest" }
         when (manifest.runtimeVersion) {
             "2.0.0" -> require(manifest.imageLimits == null) { "invalid_runtime_manifest" }
-            "2.1.0", "2.2.0" -> {
+            "2.1.0", "2.2.0", "2.3.0" -> {
                 val limits = requireNotNull(manifest.imageLimits) { "invalid_runtime_manifest" }
                 require(limits.totalBytes >= limits.maxBytes) { "invalid_runtime_manifest" }
                 require(limits.maxPixels.toLong() <= limits.maxSide.toLong() * limits.maxSide.toLong()) { "invalid_runtime_manifest" }

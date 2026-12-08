@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "world-obeys",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-ui",
+    "version": "2.3.0",
+    "manifest_sha256": "59fddb8570119ccfe65f75601f91c457f450dfb44dcedcddd55a0257c026226e"
+  },
+  "source": {
+    "asset_key": "world-obeys.js",
+    "media_type": "text/javascript",
+    "size_bytes": 7038,
+    "sha256": "d26481247392ba71ed392cf7b77056ca53a1e3d84fd7453442512641f5920c3b"
+  },
+  "dependencies": [],
+  "inputs": {},
+  "outputs": {},
+  "required_actions": [],
+  "client_effects": [],
+  "fallback": {
+    "text": "The typed-world demo is unavailable. / 代码造世界演示暂不可用。"
+  }
+}

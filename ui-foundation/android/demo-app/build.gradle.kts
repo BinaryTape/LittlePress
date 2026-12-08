@@ -30,7 +30,7 @@ android {
     sourceSets.getByName("main").assets.srcDir(
         rootProject.file("../aegis/spec/runtime/aegis-quickjs-2d/1.0.0")
     )
-    // The second program runtime keeps one folder per version: assets/2.0.0/, 2.1.0/ and 2.2.0/ (manifest, fixed files, examples).
+    // The second program runtime keeps one folder per version: assets/2.0.0/, 2.1.0/, 2.2.0/ and 2.3.0/ (manifest, fixed files, examples).
     sourceSets.getByName("main").assets.srcDir(
         rootProject.file("../aegis/spec/runtime/aegis-quickjs-ui")
     )
