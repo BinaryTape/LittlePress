@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Xcode 26's `strip` can leave the answer-core extension's LINKEDIT string pool misaligned, which
+# dyld rejects; macOS linkers leave DWARF out anyway, so skip the release strip step there (as
+# scripts/bootstrap.sh does) whenever this script rebuilds the extension.
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  export CARGO_PROFILE_RELEASE_STRIP=none
+fi
+
 MODULE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$(mktemp -d)"
 trap 'rm -rf "$DIST_DIR"' EXIT

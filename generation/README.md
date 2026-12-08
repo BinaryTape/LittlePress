@@ -138,7 +138,7 @@ Keep expected outputs under `tests/fixtures/` fixed when testing the compiler.
 
 Prerequisites: Python 3.13 and `uv`, plus Rust 1.97.1 (via `rustup`, pinned in `answer-core/rust-toolchain.toml`) with the `wasm32-unknown-unknown` target and the `wasm-bindgen` CLI at the version in `answer-core/Cargo.lock` for the Rust answer core. `./scripts/doctor.sh` checks them.
 
-The `littlepress-answer-core` wheel is built from `answer-core/` by `uv sync` with maturin, per machine; it is not published. A `littlepress-generation` wheel installed outside this repository needs the matching `littlepress-answer-core` wheel for its platform and Python version supplied beside it (`scripts/ci/check-package-isolation.sh` passes it with `--with`). On macOS 26 with Xcode 26, run `uv sync` with `CARGO_PROFILE_RELEASE_STRIP=none` (`scripts/bootstrap.sh` sets it): Xcode's `strip` can leave the extension's LINKEDIT string pool misaligned, and dyld then refuses to load it.
+The `littlepress-answer-core` wheel is built from `answer-core/` by `uv sync` with maturin, per machine; it is not published. A `littlepress-generation` wheel installed outside this repository needs the matching `littlepress-answer-core` wheel for its platform and Python version supplied beside it (`scripts/ci/check-package-isolation.sh` passes it with `--with`). On macOS 26 with Xcode 26, run `uv sync` with `CARGO_PROFILE_RELEASE_STRIP=none` (`scripts/bootstrap.sh`, `generation/scripts/check.sh`, `scripts/ci/core.sh` and `scripts/ci/check-package-isolation.sh` set it on macOS): Xcode's `strip` can leave the extension's LINKEDIT string pool misaligned, and dyld then refuses to load it.
 
 Run checks from the `generation/` directory:
 
