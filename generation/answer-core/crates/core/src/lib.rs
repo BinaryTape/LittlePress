@@ -7,6 +7,7 @@ pub mod compiler;
 pub mod download;
 pub mod guide;
 pub mod host_values;
+pub mod inline_link;
 pub mod json_pointer;
 pub mod markdown;
 pub mod lpmdx_blocks;

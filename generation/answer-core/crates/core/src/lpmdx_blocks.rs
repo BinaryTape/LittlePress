@@ -548,12 +548,10 @@ impl LpListScanner {
 /// cells and blank body lines by ASCII whitespace only (markdown-it-py `strip()`s, so a line of
 /// U+3000 ends the table) and reads `-\t` as a delimiter. This port follows `table.py` step by
 /// step, keeps the crate's node types, and leaves body termination to the crate's rules, as
-/// the crate does.
+/// the crate does. It runs first, as `table` leads markdown-it-py's block rules (`table, code,
+/// math_block, fence, blockquote, hr, list, …`), so `> a|b\n-|-` and `- a|b\n-|-` are tables.
 pub fn add_table(md: &mut MarkdownIt) {
-    md.block
-        .add_rule::<LpTableScanner>()
-        .before::<markdown_it::plugins::cmark::block::list::ListScanner>()
-        .before::<markdown_it::plugins::cmark::block::heading::HeadingScanner>();
+    md.block.add_rule::<LpTableScanner>().before_all();
 }
 
 /// markdown-it-py's `MAX_AUTOCOMPLETED_CELLS`: a body stops once this many cells were missing.
