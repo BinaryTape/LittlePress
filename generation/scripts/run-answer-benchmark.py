@@ -148,7 +148,8 @@ def host_tools_missing() -> list[str]:
 
     A missing Aegis checker or typesetter does not raise: every script block or formula falls
     back to its text and the diagnostic goes unread, so the timings would measure failed Node
-    launches instead of the compiler.
+    launches instead of the compiler. Only `unavailable` means a tool is missing; an `invalid`
+    verdict comes from a working checker.
     """
 
     from littlepress_generation.answer import _core
@@ -157,9 +158,9 @@ def host_tools_missing() -> list[str]:
 
     missing = []
     programs = _core.rust_core.extract_script_programs(lpmdx_document(), True)
-    if programs and default_script_checker().check(programs[0]).status != "ok":
+    if programs and default_script_checker().check(programs[0]).status == "unavailable":
         missing.append("the Aegis checker (set up generation/aegis-check)")
-    if default_typesetter().typeset("x^2", False).status != "ok":
+    if default_typesetter().typeset("x^2", False).status == "unavailable":
         missing.append("the math typesetter (set up generation/typeset)")
     return missing
 
