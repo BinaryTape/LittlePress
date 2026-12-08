@@ -396,7 +396,7 @@ JS
 
 echo "[5b/6] Running Node.js WASM deep-emphasis regression test..."
 ANSWER_WASM_PKG="$TMP_DIR/pkg/littlepress_answer_wasm.js" \
-  node --test "$CORE_ROOT/crates/wasm/tests/deep-emphasis.test.cjs"
+  node --test "$CORE_ROOT/../answer/test/wasm-deep-emphasis.test.mjs"
 
 echo "[6/6] Checking byte-identical parity between Python (PyO3) and Node (WASM)..."
 diff -u "$TMP_DIR/py_out.json" "$TMP_DIR/node_out.json"
