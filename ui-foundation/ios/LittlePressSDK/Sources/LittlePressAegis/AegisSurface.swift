@@ -366,18 +366,22 @@ public final class AegisController: NSObject, ObservableObject {
     var isOnScreen: Bool { !mountTokens.isEmpty }
     var currentRevision: Int { snapshot.revision }
     private var isBusy: Bool { pendingActions > 0 || !outputContexts.isEmpty }
-    private lazy var preloadedUiArtifact: Bool = {
+    /// The runtime the artifact names before it is verified; nil when it names none.
+    private lazy var preloadedRuntimeID: String? = {
         guard let json = try? JSONSerialization.jsonObject(with: configuration.artifactBytes) as? [String: Any],
-              let runtime = json["runtime"] as? [String: Any],
-              let id = runtime["id"] as? String else { return false }
-        return id == AegisUiRuntimeDecoder.runtimeId
+              let runtime = json["runtime"] as? [String: Any] else { return nil }
+        return runtime["id"] as? String
     }()
-    private var isUiArtifact: Bool {
-        if let artifact { return artifact.runtime.id == AegisUiRuntimeDecoder.runtimeId }
-        return preloadedUiArtifact
+    private var artifactRuntimeID: String? { artifact?.runtime.id ?? preloadedRuntimeID }
+    private var isUiArtifact: Bool { artifactRuntimeID == AegisUiRuntimeDecoder.runtimeId }
+    /// Whether `AegisOffscreen` keeps and releases programs of `runtimeID`: both Aegis runtimes.
+    static func isOffscreenRuntime(_ runtimeID: String?) -> Bool {
+        runtimeID == AegisUiRuntimeDecoder.runtimeId || runtimeID == "aegis-quickjs-2d"
     }
+    /// A program of either runtime that runs or is still starting. A failed one or a fallback
+    /// holds no `WKWebView` and is not counted.
     private var isReleasable: Bool {
-        !disposed && !releasedOffscreen && isUiArtifact && (webView != nil || admissionTask != nil)
+        !disposed && !releasedOffscreen && Self.isOffscreenRuntime(artifactRuntimeID) && (webView != nil || admissionTask != nil)
     }
 
     public func start() {
@@ -423,7 +427,7 @@ public final class AegisController: NSObject, ObservableObject {
         guard mountTokens.isEmpty, !disposed else { return }
         activity.onScreen = false
         let drawn = phase == .ready
-        // A UI program that has not drawn its first frame yet keeps starting: AegisOffscreen
+        // A program that has not drawn its first frame yet keeps starting: AegisOffscreen
         // releases it at once (taking no slot), or it returns before that turn runs.
         if drawn || !isReleasable {
             applyActivity()
@@ -432,6 +436,7 @@ public final class AegisController: NSObject, ObservableObject {
             if let onLeftUnkept {
                 onLeftUnkept()
             } else if !isUiArtifact {
+                // A 2D program that failed or fell back holds nothing worth keeping.
                 unmount()
             }
             return
@@ -511,7 +516,7 @@ public final class AegisController: NSObject, ObservableObject {
         onReleasedOffscreen?()
     }
 
-    /// Stops an unkept program (first-runtime `aegis-quickjs-2d`, failed or fallback) once it leaves
+    /// Stops an unkept program (one that failed or fell back) once it leaves
     /// the screen in an `AegisViewStore`, keeping the controller reusable for a later return.
     func stopOffscreen() {
         guard !disposed, !isOnScreen, !releasedOffscreen else { return }
