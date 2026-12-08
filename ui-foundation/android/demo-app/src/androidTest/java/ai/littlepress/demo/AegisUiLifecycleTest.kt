@@ -14,6 +14,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Space
 import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -278,6 +281,59 @@ class AegisUiLifecycleTest {
             box.addView(AegisView(activity, packaged(activity, "bounce", "collapsedBox")), FrameLayout.LayoutParams(-1, -2))
         }
         assertTrue("starts in a collapsed box: ${history("collapsedBox")}", waitStatus("collapsedBox", "ready", 30_000))
+    }
+
+    /**
+     * A scroll container [height] px tall at the top of the screen, holding [before] px of space,
+     * a view at height 0 and [after] px of space.
+     */
+    private fun zeroInScroll(activity: Activity, key: String, height: Int, before: Int, after: Int): Pair<ScrollView, AegisView> = main {
+        val scroll = ScrollView(activity)
+        val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val view = AegisView(activity, packaged(activity, "bounce", key))
+        column.addView(Space(activity), LinearLayout.LayoutParams(-1, before))
+        column.addView(view, LinearLayout.LayoutParams(-1, 0))
+        if (after > 0) column.addView(Space(activity), LinearLayout.LayoutParams(-1, after))
+        scroll.addView(column, FrameLayout.LayoutParams(-1, -2))
+        activity.addContentView(scroll, ViewGroup.LayoutParams(-1, height))
+        scroll to view
+    }
+
+    private fun topInWindow(view: View) = main { IntArray(2).also { view.getLocationInWindow(it) }[1] }
+
+    @Test fun aViewAtHeightZeroBelowTheScreenWaitsUntilScrolledIn() {
+        val activity = activity()
+        val screen = activity.resources.displayMetrics.heightPixels
+        val (scroll, view) = zeroInScroll(activity, "zeroBelow", -1, 2 * screen, screen)
+        SystemClock.sleep(3000)
+        assertEquals("waits below the screen: ${history("zeroBelow")}", listOf("loading"), history("zeroBelow"))
+        main { scroll.scrollTo(0, view.top - scroll.height / 2) }
+        assertTrue("starts once scrolled in: ${history("zeroBelow")}", waitStatus("zeroBelow", "ready", 30_000))
+    }
+
+    @Test fun aLastViewAtHeightZeroStartsWhenItsListIsScrolledToTheEnd() {
+        // A chat scrolled to its newest answer, which the Host keeps closed until `ready`: the
+        // answer's top edge lies on the list's bottom edge, the window's bottom.
+        val activity = activity()
+        val screen = activity.resources.displayMetrics.heightPixels
+        val (scroll, view) = zeroInScroll(activity, "zeroLast", -1, 2 * screen, 0)
+        SystemClock.sleep(3000)
+        assertEquals("waits below the screen: ${history("zeroLast")}", listOf("loading"), history("zeroLast"))
+        main { scroll.scrollTo(0, scroll.getChildAt(0).height - scroll.height) }
+        assertTrue("starts at the end of the list: ${history("zeroLast")}", waitStatus("zeroLast", "ready", 30_000))
+        assertEquals("its top is the list's bottom", topInWindow(scroll) + main { scroll.height }, topInWindow(view))
+    }
+
+    @Test fun aViewAtHeightZeroPastTheEndOfAPanelWaitsAlthoughItIsInTheWindow() {
+        val activity = activity()
+        val screen = activity.resources.displayMetrics.heightPixels
+        val (scroll, view) = zeroInScroll(activity, "zeroPastPanel", screen / 3, screen / 2, 0)
+        SystemClock.sleep(3000)
+        assertTrue("in the window, past the panel: ${topInWindow(view)}",
+            topInWindow(view) > topInWindow(scroll) + main { scroll.height } && topInWindow(view) < main { activity.window.decorView.height })
+        assertEquals("waits past the panel: ${history("zeroPastPanel")}", listOf("loading"), history("zeroPastPanel"))
+        main { scroll.scrollTo(0, scroll.getChildAt(0).height - scroll.height) }
+        assertTrue("starts at the end of the panel: ${history("zeroPastPanel")}", waitStatus("zeroPastPanel", "ready", 30_000))
     }
 
     @Test fun aViewAListDropsBeforeItIsShownKeepsItsPlaceAndStartsOnceShown() {

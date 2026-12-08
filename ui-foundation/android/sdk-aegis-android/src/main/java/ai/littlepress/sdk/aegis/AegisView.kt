@@ -256,6 +256,7 @@ class AegisView internal constructor(context: Context, options: AegisViewOptions
     init { controller.awaitShown() }
 
     private val visibleRect = android.graphics.Rect()
+    private val windowPosition = IntArray(2)
     private var startObserver: android.view.ViewTreeObserver? = null
     // Checked before each frame while the program waits to start: scrolling, a parent that
     // becomes visible and a layout all draw a frame.
@@ -274,22 +275,27 @@ class AegisView internal constructor(context: Context, options: AegisViewOptions
     }
 
     /**
-     * Whether some of this view is within its window's visible area. A view laid out without a
-     * height (a Host that keeps the area closed until `ready`) counts when its top edge is
-     * within the window's visible display frame. That is decided by its position in the window,
-     * not by the parents' clip rects, which are empty when the parent is also 0 px tall.
+     * Whether some of this view is within its window's visible area. A view laid out at a height
+     * counts when some of it is visible through its parents' clips. A view laid out without a
+     * height (a Host that keeps the area closed until `ready`) has no visible rect, and neither
+     * has a parent that is also 0 px tall, so it is measured against its nearest parent with a
+     * height instead: it counts when its top edge lies within that parent's visible rect, both
+     * edges included, and it overlaps that rect sideways. The parent's rect is clipped by every
+     * scroll container, pager and window above it, so an item past the bottom of a half-height
+     * panel or a dialog does not count, and a last item at the bottom edge of a list scrolled to
+     * its end does. With no such parent, or one clipped out entirely, the view does not count.
      */
     private fun withinWindow(): Boolean {
         if (height > 0) return getGlobalVisibleRect(visibleRect)
-        // The window's own top and left, not the frame's: edge-to-edge content lies under the
-        // status bar, which the visible display frame leaves out.
-        val at = IntArray(2)
-        val window = IntArray(2)
-        getLocationOnScreen(at)
-        rootView.getLocationOnScreen(window)
-        getWindowVisibleDisplayFrame(visibleRect)
-        return at[1] >= window[1] && at[1] < visibleRect.bottom &&
-            at[0] < visibleRect.right && at[0] + width > window[0]
+        var area = parent
+        while (area is View && area.height == 0) area = area.parent
+        // getGlobalVisibleRect gives the root view's coordinates, as getLocationInWindow does.
+        if (area !is View || !area.getGlobalVisibleRect(visibleRect)) return false
+        getLocationInWindow(windowPosition)
+        val left = windowPosition[0]
+        val top = windowPosition[1]
+        return top >= visibleRect.top && top <= visibleRect.bottom &&
+            left < visibleRect.right && left + width > visibleRect.left
     }
 
     private fun watchStart() {
