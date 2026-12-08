@@ -268,7 +268,7 @@ impl<'a> MarkdownBuilder<'a> {
     /// `strip()`ped its source the way Python does, before inline parsing; `leading_skip` is
     /// set only for a task item, whose marker the first text still starts with.
     fn edge_trimmed_spans(&self, _node: &Node, children: &[Node], leading_skip: usize) -> Vec<Value> {
-        collect_spans(children, self.tags, self.math, leading_skip, 0, false)
+        collect_spans(children, self.tags, self.math, leading_skip, 0, false, 0)
     }
 
     fn next_id(&mut self, parent: Option<&str>, kind: &str) -> String {
@@ -759,7 +759,7 @@ pub fn inline_spans_with_leading_skip(
     math: bool,
     leading_skip: usize,
 ) -> Vec<Value> {
-    collect_spans(children, tags, math, leading_skip, 0, false)
+    collect_spans(children, tags, math, leading_skip, 0, false, 0)
 }
 
 /// The spans of an image description. markdown-it's `text_join` turns `text_special` tokens
@@ -767,8 +767,13 @@ pub fn inline_spans_with_leading_skip(
 /// in the children nested under an image, and the span builder reads only text. So an entity
 /// or escape in an image description says nothing: `![&lt;](u)` has no description.
 pub fn image_alt_spans(children: &[Node], tags: &[InlineTag], math: bool) -> Vec<Value> {
-    collect_spans(children, tags, math, 0, 0, true)
+    collect_spans(children, tags, math, 0, 0, true, 0)
 }
+
+/// Image descriptions read deeper than this say nothing. The parser already stops nesting
+/// images where markdown-it-py does (about `max_nesting` levels, see `inline_link`), so this
+/// only keeps the walk's stack bounded whatever tree it is given.
+const MAX_IMAGE_DEPTH: usize = 64;
 
 fn collect_spans(
     children: &[Node],
@@ -777,6 +782,7 @@ fn collect_spans(
     leading_skip: usize,
     trailing_skip: usize,
     in_image: bool,
+    image_depth: usize,
 ) -> Vec<Value> {
     let mut emitter = SpanEmitter {
         spans: Vec::new(),
@@ -785,6 +791,7 @@ fn collect_spans(
         tags,
         math,
         in_image,
+        image_depth,
         trailing_skip: 0,
     };
     for (idx, child) in children.iter().enumerate() {
@@ -812,6 +819,8 @@ struct SpanEmitter<'a> {
     math: bool,
     /// Inside an image description, where `text_special` tokens stay unjoined and say nothing.
     in_image: bool,
+    /// How many image descriptions enclose this one.
+    image_depth: usize,
     /// Bytes to leave off the end of the last text, set while visiting it.
     trailing_skip: usize,
 }
@@ -1046,7 +1055,12 @@ impl<'a> SpanEmitter<'a> {
             }
             self.links.pop();
         } else if let Some(img) = node.cast::<Image>() {
-            let alt = plain_spans_text(&image_alt_spans(&node.children, self.tags, false));
+            let alt = if self.image_depth < MAX_IMAGE_DEPTH {
+                let depth = self.image_depth + 1;
+                plain_spans_text(&collect_spans(&node.children, self.tags, false, 0, 0, true, depth))
+            } else {
+                String::new()
+            };
             let raw_src = restore_sentinels(&img.url, self.tags);
             let source = image_reference(&raw_src, None);
             let target = source.as_deref().and_then(link_target);

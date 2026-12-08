@@ -446,3 +446,99 @@ fn c0_separators_are_stripped_before_inline_parsing() {
     assert_eq!(spans("~~~\n~~~\n\u{1f} \rx"), vec!["x"]);
     assert_eq!(spans("# #\u{1d}"), vec!["#"]);
 }
+
+#[test]
+fn deeply_nested_images_and_links_compile_on_a_wasm_sized_stack() {
+    for (open, close) in [("![", "](u)"), ("[", "](u)"), ("[![", "](u)")] {
+        for n in [2_000, 20_000] {
+            let text = format!("{}a{}", open.repeat(n), close.repeat(n));
+            for format in ["markdown", "lp-mdx"] {
+                let text = text.clone();
+                let blocks = on_small_stack(move || {
+                    let compiled = if format == "markdown" {
+                        compile_partial_markdown(&text, true, &NoopCallbacks)
+                    } else {
+                        compile_partial(&text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks)
+                    };
+                    compiled.components.len()
+                });
+                assert!(blocks >= 1, "{open:?} x {n} ({format})");
+            }
+        }
+    }
+}
+
+#[test]
+fn svg_content_inside_dropped_elements_never_reaches_the_program_or_fallback() {
+    // A `use` naming an id inside a dropped element draws nothing.
+    for markup in [
+        "<svg><foreignObject><g id=\"a\"><text>LEAKED</text></g></foreignObject><use href=\"#a\"/><rect/></svg>",
+        "<svg><style><g id=\"a\"><text>LEAKED</text></g></style><use href=\"#a\"/><rect/></svg>",
+        "<svg><script><g><g id=\"a\"><text>LEAKED</text></g></g></script><use href=\"#a\"/><rect/></svg>",
+        "<svg xmlns:h=\"http://www.w3.org/1999/xhtml\"><h:div><g id=\"a\"><text>LEAKED</text></g></h:div><use href=\"#a\"/><rect/></svg>",
+        "<svg><animate><g id=\"a\"><text>LEAKED</text></g></animate><use href=\"#a\"/><rect/></svg>",
+    ] {
+        let compiled = svg_program(markup).expect(markup);
+        assert!(!compiled.program.contains("LEAKED"), "{markup}: {}", compiled.program);
+        assert!(compiled.program.contains("\"rect\""), "{markup}: {}", compiled.program);
+    }
+    // A `title` inside a dropped element is not the fallback or the `aria-label`.
+    for markup in [
+        "<svg><script><title>LEAKED</title></script><rect/></svg>",
+        "<svg><foreignObject><title>LEAKED</title></foreignObject><rect/></svg>",
+        "<svg><SCRIPT><g><title>LEAKED</title></g></SCRIPT><title>Kept</title><rect/></svg>",
+    ] {
+        let compiled = svg_program(markup).expect(markup);
+        assert!(!compiled.program.contains("LEAKED"), "{markup}: {}", compiled.program);
+        assert!(!compiled.fallback.contains("LEAKED"), "{markup}: {}", compiled.fallback);
+        assert!(!svg_fallback(markup).contains("LEAKED"), "{markup}");
+    }
+    assert_eq!(svg_fallback("<svg><SCRIPT><g><title>LEAKED</title></g></SCRIPT><title>Kept</title><rect/></svg>"), "Kept");
+    // Markup that does not parse is read loosely, and loosely the same titles stay out.
+    for (markup, expected) in [
+        ("<svg><script><title>LEAKED</title></script><title>Kept</title><rect>", "Kept"),
+        ("<svg><foreignObject x=\"1\"><title>LEAKED</title></foreignObject><rect>", "Image"),
+        ("<svg><script/><title>Kept</title><rect>", "Kept"),
+        ("<svg><script><title>LEAKED</title>", "Image"),
+        ("<svg><title>Kept</title></script><rect>", "Kept"),
+    ] {
+        assert_eq!(svg_fallback(markup), expected, "{markup}");
+    }
+}
+
+#[test]
+fn svg_drops_unsafe_presentation_attributes_and_escaped_style_values() {
+    let markup = concat!(
+        "<svg viewBox=\"0 0 1 1\"><defs><linearGradient id=\"grad\"/></defs>",
+        "<rect fill=\"url(https://evil/x.svg#a)\" filter=\"url(https://e/f)\" stroke=\"red\"/>",
+        "<rect mask=\"url( 'https://e/m' )\" clip-path=\"url (//e/c)\" marker-start=\"url(data:x)\" marker-mid=\"url(http://e/mm)\" marker-end=\"url(http://e/me)\" cursor=\"url(https://e/cur), auto\"/>",
+        "<rect fill=\"url(#grad)\" stroke=\"url( '#grad' )\" filter=\"\\75 rl(https://e/esc)\"/>",
+        "<rect style=\"fill:\\75 rl(https://e/style-esc); stroke: image-set('https://e/set' 1x); opacity: .5\"/>",
+        "<rect style=\"fill: element(#x); stroke: u/**/rl(https://e/cmt)\" fill=\"javascript:alert(1)\"/>",
+        "</svg>",
+    );
+    let compiled = svg_program(markup).expect("compiles");
+    let program = &compiled.program;
+    for gone in ["evil", "https://e/", "//e/c", "data:x", "javascript:", "\\\\75", "element(", "image-set"] {
+        assert!(!program.contains(gone), "{gone}: {program}");
+    }
+    assert!(program.contains("\"fill\":\"url(#grad)\""), "{program}");
+    assert!(program.contains("\"stroke\":\"url( '#grad' )\""), "{program}");
+    assert!(program.contains("\"stroke\":\"red\""), "{program}");
+    assert!(program.contains("\"opacity\":\".5\""), "{program}");
+}
+
+#[test]
+fn svg_drops_animation_elements() {
+    for name in ["animate", "set", "animateTransform", "animateMotion", "ANIMATE", "discard"] {
+        let markup = format!(
+            "<svg><a><{name} attributeName=\"href\" values=\"javascript:alert(1)\" to=\"javascript:alert(2)\"/></a><rect><{name} attributeName=\"fill\" to=\"url(https://e/x)\"><mpath/></{name}></rect></svg>"
+        );
+        let compiled = svg_program(&markup).expect(&markup);
+        assert!(!compiled.program.contains(name), "{markup}: {}", compiled.program);
+        assert!(!compiled.program.contains("javascript:"), "{markup}: {}", compiled.program);
+        assert!(!compiled.program.contains("https://e/x"), "{markup}: {}", compiled.program);
+        assert!(!compiled.program.contains("mpath"), "{markup}: {}", compiled.program);
+        assert!(compiled.program.contains("\"rect\""), "{markup}: {}", compiled.program);
+    }
+}
