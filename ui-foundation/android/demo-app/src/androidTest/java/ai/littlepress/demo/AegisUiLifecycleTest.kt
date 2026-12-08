@@ -10,11 +10,13 @@ import android.content.Context
 import android.graphics.Rect
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.ScrollView
 import android.widget.Space
 import android.widget.TextView
@@ -281,6 +283,20 @@ class AegisUiLifecycleTest {
             box.addView(AegisView(activity, packaged(activity, "bounce", "collapsedBox")), FrameLayout.LayoutParams(-1, -2))
         }
         assertTrue("starts in a collapsed box: ${history("collapsedBox")}", waitStatus("collapsedBox", "ready", 30_000))
+    }
+
+    @Test fun aViewAtHeightZeroAloneInAWrappingPopupStarts() {
+        val activity = activity()
+        val popup = main {
+            val box = FrameLayout(activity)
+            box.addView(AegisView(activity, packaged(activity, "bounce", "zeroInPopup")), FrameLayout.LayoutParams(-1, 0))
+            PopupWindow(box, -1, -2).also { it.showAtLocation(activity.window.decorView, Gravity.TOP, 0, 0) }
+        }
+        try {
+            assertTrue("starts at height 0 alone in a popup: ${history("zeroInPopup")}", waitStatus("zeroInPopup", "ready", 30_000))
+        } finally {
+            main { popup.dismiss() }
+        }
     }
 
     /**

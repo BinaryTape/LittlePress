@@ -283,14 +283,17 @@ class AegisView internal constructor(context: Context, options: AegisViewOptions
      * edges included, and it overlaps that rect sideways. The parent's rect is clipped by every
      * scroll container, pager and window above it, so an item past the bottom of a half-height
      * panel or a dialog does not count, and a last item at the bottom edge of a list scrolled to
-     * its end does. With no such parent, or one clipped out entirely, the view does not count.
+     * its end does. With that parent clipped out entirely the view does not count. With no such
+     * parent the window is collapsed around the view, as a popup whose only content it is, and the
+     * view counts.
      */
     private fun withinWindow(): Boolean {
         if (height > 0) return getGlobalVisibleRect(visibleRect)
         var area = parent
         while (area is View && area.height == 0) area = area.parent
+        if (area !is View) return true
         // getGlobalVisibleRect gives the root view's coordinates, as getLocationInWindow does.
-        if (area !is View || !area.getGlobalVisibleRect(visibleRect)) return false
+        if (!area.getGlobalVisibleRect(visibleRect)) return false
         getLocationInWindow(windowPosition)
         val left = windowPosition[0]
         val top = windowPosition[1]
