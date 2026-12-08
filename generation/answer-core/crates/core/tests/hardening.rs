@@ -339,3 +339,24 @@ fn c0_separators_are_stripped_before_inline_parsing() {
     assert_eq!(spans("~~~\n~~~\n\u{1f} \rx"), vec!["x"]);
     assert_eq!(spans("# #\u{1d}"), vec!["#"]);
 }
+
+#[test]
+fn deeply_nested_images_and_links_compile_on_a_wasm_sized_stack() {
+    for (open, close) in [("![", "](u)"), ("[", "](u)"), ("[![", "](u)")] {
+        for n in [2_000, 20_000] {
+            let text = format!("{}a{}", open.repeat(n), close.repeat(n));
+            for format in ["markdown", "lp-mdx"] {
+                let text = text.clone();
+                let blocks = on_small_stack(move || {
+                    let compiled = if format == "markdown" {
+                        compile_partial_markdown(&text, true, &NoopCallbacks)
+                    } else {
+                        compile_partial(&text, "lp-mdx", &LpMdxOptions::default(), &NoopCallbacks)
+                    };
+                    compiled.components.len()
+                });
+                assert!(blocks >= 1, "{open:?} x {n} ({format})");
+            }
+        }
+    }
+}

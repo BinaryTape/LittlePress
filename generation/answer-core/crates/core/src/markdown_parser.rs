@@ -1030,8 +1030,7 @@ fn build_parser(lpmdx: bool) -> MarkdownIt {
     add_emph_pair::<'*', 2, true>(&mut md, || Node::new(Strong { marker: '*' }));
     add_emph_pair::<'_', 2, false>(&mut md, || Node::new(Strong { marker: '_' }));
     add_emph_pair::<'~', 2, true>(&mut md, || Node::new(Strikethrough { marker: '~' }));
-    cmark::inline::link::add(&mut md);
-    cmark::inline::image::add(&mut md);
+    crate::inline_link::add(&mut md);
     cmark::inline::autolink::add(&mut md);
     cmark::inline::entity::add(&mut md);
 
