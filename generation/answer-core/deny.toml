@@ -3,13 +3,15 @@
 
 [advisories]
 ignore = [
-    # idna < 1.0 accepts Punycode labels that decode to plain ASCII. It reaches the lock only
-    # through markdown-it 0.6.1 -> mdurl 0.3.1 (no release on idna 1.x), whose `normalize_link`
-    # and display formatting call `domain_to_ascii`/`domain_to_unicode`. The core punycodes hosts
-    # with idna 1.x before that (`punycode_host`), and every href is then checked by
-    # `host_values::link_reference` (idna 1.x UTS-46) before a link is emitted, so idna 0.3 never
-    # decides whether a link is allowed.
-    { id = "RUSTSEC-2024-0421", reason = "idna 0.3 only via markdown-it -> mdurl; hrefs are checked by host_values (idna 1.x) before a link is emitted" },
+    # idna < 1.0 accepts Punycode labels that decode to plain ASCII. idna 0.3 is linked but never
+    # called: it reaches the lock only through markdown-it 0.6.1 -> mdurl 0.3.1 (no release on
+    # idna 1.x), and only mdurl's `format_url_for_computers`/`format_url_for_humans` call it
+    # (`mdurl-0.3.1/src/format.rs`). In markdown-it those are used only by the `beautify_links`
+    # plugin, which the core does not add (`build_parser` in `crates/core/src/markdown_parser.rs`).
+    # The default `MDLinkFormatter::normalize_link` only url-encodes (`mdurl::urlencode::encode`)
+    # and `normalize_link_text` returns its input. The core converts hosts itself with idna 1.x
+    # (`punycode_host`/`unicode_host`), and `host_values::link_reference` checks every href.
+    { id = "RUSTSEC-2024-0421", reason = "idna 0.3 is linked via markdown-it -> mdurl but not called: only mdurl's format_url_* use it, reached only by markdown-it's beautify_links plugin, which the core does not add" },
     # Both are in pyo3 < 0.29 functions the binding (`crates/py`) never calls:
     # `BoundListIterator`/`BoundTupleIterator::nth`/`nth_back` and `PyCFunction::new_closure`.
     # Moving to pyo3 0.29 is a breaking API change, tracked as a follow-up.
