@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Xcode 26's `strip` can leave the answer-core extension's LINKEDIT string pool misaligned, which
+# dyld rejects; macOS linkers leave DWARF out anyway, so skip the release strip step there (as
+# scripts/bootstrap.sh does) whenever this script rebuilds the extension.
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  export CARGO_PROFILE_RELEASE_STRIP=none
+fi
+
 MODULE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$(mktemp -d)"
 trap 'rm -rf "$DIST_DIR"' EXIT
@@ -15,9 +22,14 @@ fi
 cargo test --manifest-path "$MODULE_ROOT/answer-core/Cargo.toml" -p littlepress-answer-core
 # Clippy at its default levels: deny-by-default (correctness) lints fail the check, warnings do not.
 cargo clippy --manifest-path "$MODULE_ROOT/answer-core/Cargo.toml" -p littlepress-answer-core --all-targets
-# Advisories and licenses of every crate in answer-core/Cargo.lock (policy: answer-core/deny.toml).
+# Licenses of every crate in answer-core/Cargo.lock (policy: answer-core/deny.toml). Licenses are
+# fixed by the lockfile, so they fail the check. Advisories come from the live RustSec database, so
+# a new advisory or an unreachable database only warns: it must not fail unrelated changes.
 if command -v cargo-deny >/dev/null 2>&1; then
-  (cd "$MODULE_ROOT/answer-core" && cargo deny check advisories licenses)
+  (cd "$MODULE_ROOT/answer-core" && cargo deny check licenses)
+  if ! (cd "$MODULE_ROOT/answer-core" && cargo deny check advisories); then
+    echo "::warning title=cargo deny advisories::answer-core/Cargo.lock has a new RustSec advisory or the database could not be fetched; see the log above."
+  fi
 elif [[ "${CI:-}" == "true" ]]; then
   echo "cargo-deny is required in CI (cargo install --locked cargo-deny)" >&2
   exit 1

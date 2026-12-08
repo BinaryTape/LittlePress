@@ -8,6 +8,13 @@
 # scripts/ci/check.sh -- always runs everything, in the same order as before this file existed.
 set -euo pipefail
 
+# Xcode 26's `strip` can leave the answer-core extension's LINKEDIT string pool misaligned, which
+# dyld rejects; macOS linkers leave DWARF out anyway, so skip the release strip step there (as
+# scripts/bootstrap.sh does) whenever this script rebuilds the extension.
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  export CARGO_PROFILE_RELEASE_STRIP=none
+fi
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
