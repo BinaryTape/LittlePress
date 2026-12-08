@@ -521,3 +521,44 @@ test('mirror and reflections pin the scene runtime when an earlier prop holds an
   });
   assert.notEqual(inner.target.runtimeVersion, '2.3.0');
 });
+
+test('2.3.0 scene props pin the scene runtime however the source spells them', async () => {
+  const scene = (open, body = '<Box color="#38bdf8" metalness={0.8} />') => `function App() {
+      const go = () => {};
+      return ${open}${body}</Scene3D>;
+    }`;
+  const cases = {
+    'block comment with a quote': scene(`<Scene3D height={240} onPick={() => { /* don't */ go(); }} reflections="studio">`),
+    'line comment with a quote': scene(`<Scene3D height={240} onPick={() => { // it's\n go(); }} reflections="studio">`),
+    'JSX text with a quote': scene(`<Scene3D height={240} label={<Text>Don't</Text>} reflections="studio">`),
+    'regex with a quote': scene(`<Scene3D height={240} onPick={s => /"/.test(s)} reflections="studio">`),
+    'spread object literal': scene(`<Scene3D height={240} {...{ reflections: "studio" }}>`),
+    'spread variable (trial only)': `function App() {
+      const look = { reflections: 'studio' };
+      return <Scene3D height={240} {...look}><Box color="#38bdf8" /></Scene3D>;
+    }`,
+    'element factory call': `function App() { return h(Scene3D, { height: 240, reflections: 'studio' }, h(Box, { color: '#38bdf8' })); }`,
+    'quoted emissiveIntensity': scene('<Scene3D height={240}>', '<Box color="#38bdf8" emissive="#0ea5e9" emissiveIntensity="2" />'),
+    'spaced emissiveIntensity': scene('<Scene3D height={240}>', '<Box color="#38bdf8" emissive="#0ea5e9" emissiveIntensity = {2} />'),
+    'spread emissiveIntensity': scene('<Scene3D height={240}>', '<Box color="#38bdf8" emissive="#0ea5e9" {...{ emissiveIntensity: 2 }} />'),
+  };
+  for (const [name, source] of Object.entries(cases)) {
+    const result = await checkUiProgram({ source });
+    assert.equal(result.status, 'ok', `${name}: ${JSON.stringify(result.diagnostics)}`);
+    assert.equal(result.target?.runtimeVersion, '2.3.0', name);
+  }
+  const later = await checkUiProgram({
+    source: `function App() {
+      const [look, setLook] = useState({});
+      return <div><button onClick={() => setLook({ reflections: 'studio' })}>Shine</button><Scene3D height={240} {...look}><Box color="#38bdf8" /></Scene3D></div>;
+    }`,
+  });
+  assert.equal(later.status, 'ok', JSON.stringify(later.diagnostics));
+  assert.equal(later.target.runtimeVersion, '2.3.0');
+  const card = await checkUiProgram({
+    source: `function Total({ environment }) { return <p>{environment.locale}</p>; }
+    function App() { const environment = useEnvironment(); const note = "it's /* not */ reflections"; return <Total environment={environment} label={note} />; }`,
+  });
+  assert.equal(card.status, 'ok', JSON.stringify(card.diagnostics));
+  assert.notEqual(card.target.runtimeVersion, '2.3.0');
+});
