@@ -98,9 +98,9 @@ fn unicode_host(url: &str) -> std::borrow::Cow<'_, str> {
     if scheme.is_empty() || !scheme.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'+' | b'-')) {
         return std::borrow::Cow::Borrowed(url);
     }
-    let lower = scheme.to_ascii_lowercase();
+    // mdurl compares the protocol case-sensitively, so `HTTP://xn--p1ai.com` stays as written.
     let after = &url[colon + 1..];
-    let start = match lower.as_str() {
+    let start = match scheme {
         "http" | "https" if after.starts_with("//") => colon + 3,
         "mailto" => colon + 1 + if after.starts_with("//") { 2 } else { 0 },
         _ => return std::borrow::Cow::Borrowed(url),
@@ -134,7 +134,11 @@ fn unicode_host(url: &str) -> std::borrow::Cow<'_, str> {
         .count();
     let hostname_len = labels[..valid].iter().map(|l| l.len()).sum::<usize>() + valid.saturating_sub(1);
     let hostname = &host[..hostname_len];
-    if !hostname.split(['.', '\u{3002}', '\u{FF0E}', '\u{FF61}']).any(|l| l.starts_with("xn--")) {
+    // `_punycode.to_unicode` rewrites the ideographic full stops `。．｡` to `.` in every
+    // hostname, punycode or not.
+    if !hostname.split(['.', '\u{3002}', '\u{FF0E}', '\u{FF61}']).any(|l| l.starts_with("xn--"))
+        && !hostname.contains(['\u{3002}', '\u{FF0E}', '\u{FF61}'])
+    {
         return std::borrow::Cow::Borrowed(url);
     }
     let mut decoded = String::new();
@@ -1030,8 +1034,7 @@ fn build_parser(lpmdx: bool) -> MarkdownIt {
     add_emph_pair::<'*', 2, true>(&mut md, || Node::new(Strong { marker: '*' }));
     add_emph_pair::<'_', 2, false>(&mut md, || Node::new(Strong { marker: '_' }));
     add_emph_pair::<'~', 2, true>(&mut md, || Node::new(Strikethrough { marker: '~' }));
-    cmark::inline::link::add(&mut md);
-    cmark::inline::image::add(&mut md);
+    crate::inline_link::add(&mut md);
     cmark::inline::autolink::add(&mut md);
     cmark::inline::entity::add(&mut md);
 
