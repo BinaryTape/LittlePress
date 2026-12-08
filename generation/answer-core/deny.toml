@@ -1,4 +1,4 @@
-# cargo-deny policy for the Rust answer core. CI runs `cargo deny check advisories licenses`
+# cargo-deny policy for the Rust answer core. `generation/scripts/check.sh` runs `cargo deny check licenses` (blocking) and `cargo deny check advisories` (warning only)
 # from this directory (see generation/answer-core/README.md).
 
 [advisories]
