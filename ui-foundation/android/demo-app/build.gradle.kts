@@ -8,6 +8,11 @@ android {
     namespace = "ai.littlepress.demo"
     compileSdk = 36
 
+    testOptions {
+        // The call logs a failed step with android.util.Log, which a JVM test would otherwise refuse.
+        unitTests.isReturnDefaultValues = true
+    }
+
     defaultConfig {
         applicationId = "ai.littlepress.demo"
         minSdk = 29

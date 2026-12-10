@@ -9,7 +9,7 @@ from collections.abc import Iterable, Mapping, Sequence
 import json
 from typing import Any, Literal, cast
 
-from ._core import rust_core, sanitize_json
+from ._core import clean_text, rust_core, sanitize_json
 
 DEFAULT_FILENAME = "download"
 MAX_FILENAME_BASE = 80
@@ -17,7 +17,7 @@ Shape = Literal["objects", "rows"]
 
 
 def safe_filename(name: str, format: str) -> str:
-    return cast(str, rust_core.safe_filename(name, format))
+    return cast(str, rust_core.safe_filename(clean_text(name), format))
 
 
 def table_shape(value: Any) -> Shape | None:

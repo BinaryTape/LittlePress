@@ -16,7 +16,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -43,7 +43,10 @@ class AndroidPhoneSpeech(context: Context) : PhoneSpeech {
             throw LiveError(403, if (chinese) "手机语音识别需要 Android 13 或更高版本，请换成 DeepSeek 语音。" else "Phone speech recognition needs Android 13 or later; choose DeepSeek voice instead.")
         }
         val audio = readWav(wav) ?: return ""
-        return withTimeout(30_000) { withContext(Dispatchers.Main) { recognize(audio, chinese) } }
+        // withTimeout would throw a CancellationException, which the call's step runner rethrows
+        // and so ends the call's worker silently; a LiveError is handled like any failed step.
+        return withTimeoutOrNull(30_000) { withContext(Dispatchers.Main) { recognize(audio, chinese) } }
+            ?: throw LiveError(0, if (chinese) "语音识别超时。" else "Speech recognition timed out.")
     }
 
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.TIRAMISU)
