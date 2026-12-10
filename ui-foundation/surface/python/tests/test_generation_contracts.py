@@ -647,6 +647,24 @@ def test_host_component_declaration_round_trips() -> None:
         ),
         (lambda r: r["render_target"]["host_components"][0].update(fallback_text=""), "fallback_text"),
         (lambda r: r["render_target"]["host_components"][0].update(guidance="x" * 1201), "guidance"),
+        (
+            lambda r: r["render_target"]["host_components"][0]["props_schema"]["properties"].update(
+                {f"p{i}": {"type": "string"} for i in range(12)}
+            ),
+            "at most 12 props",
+        ),
+        (
+            lambda r: r["render_target"]["host_components"][0]["props_schema"]["properties"].update(
+                {"unit-price": {"type": "number"}}
+            ),
+            "must match",
+        ),
+        (
+            lambda r: r["render_target"]["host_components"][0]["props_schema"]["properties"].update(
+                {"action": {"type": "string"}}
+            ),
+            "is reserved",
+        ),
     ],
 )
 def test_host_component_declarations_are_bounded_and_closed(change: Any, message: str) -> None:

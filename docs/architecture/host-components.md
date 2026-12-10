@@ -16,7 +16,7 @@ This page is the design. [What ships today](#status) lists which parts are imple
 | Prompt section, LPML authoring tag, and Widget/Answer route wiring | Planned | See [Next steps](#next-steps) |
 | Compose and SwiftUI registration and fallback | Planned, not shipped | See [Rollout](#rollout) |
 
-The server accepts declarations today but ignores them for generation: a request with `host_components` and `host-components-v1` returns 200 with the same surface it would return without them, and the model never places a Host component. The contract, validator, and Web renderer are usable by any code path that builds a `SurfaceIR` directly and calls `compile_surface_ir(..., catalog=..., host_components=...)`.
+The server accepts declarations today but ignores them for generation: a request with `host_components` and `host-components-v1` returns 200 with the same surface it would return without them, and the model never places a Host component. `compile_surface_ir(..., catalog=..., host_components=...)` accepts a valid Host node, but the Widget pipeline's catalog message check (`validate_catalog_messages`) still rejects every `host:` node, so no generated surface can carry one yet. [Next steps](#next-steps) lists the remaining work.
 
 ## Declaring a component
 
@@ -56,8 +56,8 @@ The fields and their limits come from `HostComponentDeclaration`:
 | `name` | `^host:[a-z][a-z0-9-]{0,31}\.[a-z][a-z0-9-]{0,47}$`. The `host:` prefix keeps it apart from catalog names (`lp.*`, `LP*_Default`), so it can never shadow one. Unique within the request. |
 | `version` | Integer 1-9999. It is the Host's schema version for this name. |
 | `summary` | 1-160 characters. |
-| `guidance` | 0-1200 characters of Atlas-style authoring advice. |
-| `props_schema` | A closed JSON Schema subset; see below. At most 24 top-level props and 4 KiB. |
+| `guidance` | 0-1200 characters of authoring guidance for the model: when to place the component and what to bind. |
+| `props_schema` | A closed JSON Schema subset; see below. At most 12 top-level props and 4 KiB. Each top-level prop name matches `^[a-z][a-zA-Z0-9_]{0,31}$`, because the model writes props as LPML attributes, and `name` and `action` are reserved. |
 | `actions` | 0-4 unique action names. Each must also be in the request's `actions.allowed`, so it keeps that action's risk, payload schema, and bindings. |
 | `fallback_text` | 1-200 characters, required. A client without the renderer shows it. |
 
@@ -91,6 +91,8 @@ A Host node in `SurfaceIR` (and in the artifact) has a fixed shape:
 - an action key is not declared by the component, or its value is anything other than `{"event": {"name": <the same key>, "context": {...}}}` (no `functionCall`);
 - `fallback` is not exactly the declared `fallback_text` with strategy `replace_with_text`. The fallback is Host text and never model text.
 
+Not checked yet: function calls and binding paths inside the node's `accessibility` and inside an action's `context`. See [Next steps](#next-steps).
+
 Payload values still pass the existing Host action path. The Host revalidates every event against the action's `payload_schema` before it executes it (`validate_action_event` in Python, `validateActionEvent` in TypeScript).
 
 ## Artifact representation
@@ -119,6 +121,8 @@ const hostComponents: HostComponentRenderers = {
 ```
 
 - The renderer receives `id`, `name`, `props` (bindings resolved, frozen), `actions`, `streaming`, and `accessibilityLabel` (the node's resolved `accessibility.label`, when it has one).
+- `props` are typed `unknown`. The compiler checks them against `props_schema` once, at compile time. A bound value that changes afterwards (a data-model update while streaming, a local input write, a calculation) reaches the renderer unchecked, so the renderer must not rely on the schema when it reads them.
+- If your renderer uses hooks, return your own component element (as `<SkuGroupBuyCard … />` does above) instead of calling hooks in the function itself. The function runs inside a LittlePress component, and swapping it for another function under the same name would change that component's hook order.
 - `actions` holds one click handler per bound action. Each handler dispatches through the surface's normal action channel (`actionHandler`, pending and blocked state, payload context). The map only includes event actions whose event name equals their key.
 - The renderer function is called inside one stable internal component, never used as a component type, and the composed registry is rebuilt only when the set of Host names or the base registry changes. An inline `hostComponents` map therefore keeps the Host component's state across parent renders.
 - `hostComponentRegistry()` throws `HostComponentNameError` for a name outside `host:<org>.<name>`. On `A2uiSurface` such a name is skipped and logged with `console.error` instead, so it never takes the surface down; its nodes draw their fallback. A name that collides with an existing registry entry throws `RendererRegistryCollisionError`. A Host can never replace a catalog component.
@@ -134,7 +138,7 @@ const hostComponents: HostComponentRenderers = {
 
 ## Rollout
 
-1. **Web (this change):** contract, fixtures, compiler validation, and `@littlepress/web` registration and fallback.
+1. **Web:** contract, fixtures, compiler validation, and `@littlepress/web` registration and fallback.
 2. **Planned, Compose:** a `hostComponents: Map<String, @Composable (HostComponentProps) -> Unit>` parameter on the surface composable, the same name rule, and fallback text for unregistered names.
 3. **Planned, SwiftUI:** a `hostComponents: [String: (HostComponentProps) -> AnyView]` parameter with the same rules.
 
@@ -142,7 +146,8 @@ Compose and SwiftUI Host component rendering is not shipped. Neither renderer re
 
 ## Next steps
 
-- `generation`: add an LPML authoring form for Host nodes (for example `<host name="host:acme.sku-group-buy" title="/sku/title" .../>`), compile it to the node shape above with the declared `fallback_text`, pass `render_target.host_components` into `compile_surface_ir`, and add a prompt section that lists the declarations as bounded, quoted Host data.
+- `generation`: let the Widget pipeline's catalog message check accept declared `host:` nodes, and check function calls and binding paths in a Host node's `accessibility` and action `context` the way catalog nodes are checked.
+- `generation`: add an LPML authoring form for Host nodes (for example `<ui-host name="host:acme.sku-group-buy" title="{$/sku/title}" .../>`), compile it to the node shape above with the declared `fallback_text`, pass `render_target.host_components` into `compile_surface_ir`, and add a prompt section that gives the model each declaration, its guidance as written, in its own marked section.
 - `server`: pass the accepted `render_target.host_components` to generation once that wiring exists, so the routes stop ignoring them.
 - `integrations`: expose the declaration in the Python and TypeScript SDK request builders.
 - Compose and SwiftUI registration as described in [Rollout](#rollout).

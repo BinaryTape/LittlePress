@@ -88,7 +88,11 @@ HOST_COMPONENT_NAME_PATTERN = r"^host:[a-z][a-z0-9-]{0,31}\.[a-z][a-z0-9-]{0,47}
 HOST_COMPONENTS_CAPABILITY: Final = "host-components-v1"
 MAX_HOST_COMPONENTS: Final = 8
 MAX_HOST_COMPONENT_ACTIONS: Final = 4
-MAX_HOST_COMPONENT_PROPS: Final = 24
+MAX_HOST_COMPONENT_PROPS: Final = 12
+#: A top-level prop is written as an LPML attribute, so its name must be a plain XML name.
+HOST_COMPONENT_PROP_NAME_PATTERN: Final = r"^[a-z][a-zA-Z0-9_]{0,31}$"
+#: LPML ``<ui-host>`` attributes that are not props.
+HOST_COMPONENT_RESERVED_PROP_NAMES: Final = frozenset({"name", "action"})
 MAX_HOST_COMPONENT_SCHEMA_BYTES: Final = 4 * 1024
 MAX_HOST_COMPONENTS_BYTES: Final = 16 * 1024
 _HOST_PROP_TYPES: Final = frozenset({"string", "number", "integer", "boolean", "array", "object"})
@@ -193,7 +197,7 @@ class HostComponentDeclaration(ContractModel):
     name: str = Field(pattern=HOST_COMPONENT_NAME_PATTERN)
     version: int = Field(ge=1, le=9999)
     summary: str = Field(min_length=1, max_length=160)
-    #: Atlas-style authoring guidance. It is Host text, so the prompt quotes it as untrusted.
+    #: Authoring guidance for the model: when to place the component and what to bind.
     guidance: str = Field(max_length=1200)
     props_schema: JsonObject
     actions: list[str] = Field(max_length=MAX_HOST_COMPONENT_ACTIONS)
@@ -218,6 +222,16 @@ class HostComponentDeclaration(ContractModel):
             raise ValueError(
                 f"host component props_schema allows at most {MAX_HOST_COMPONENT_PROPS} props"
             )
+        for prop in value["properties"]:
+            if not re.fullmatch(HOST_COMPONENT_PROP_NAME_PATTERN, prop):
+                raise ValueError(
+                    f"host component prop {prop!r} must match {HOST_COMPONENT_PROP_NAME_PATTERN}"
+                )
+            if prop in HOST_COMPONENT_RESERVED_PROP_NAMES:
+                raise ValueError(
+                    f"host component prop {prop!r} is reserved: "
+                    + ", ".join(sorted(HOST_COMPONENT_RESERVED_PROP_NAMES))
+                )
         if _json_byte_size(value) > MAX_HOST_COMPONENT_SCHEMA_BYTES:
             raise ValueError("host component props_schema exceeds 4 KiB")
         return value
