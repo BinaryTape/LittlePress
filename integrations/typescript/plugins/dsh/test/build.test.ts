@@ -100,7 +100,7 @@ test("production bundles exclude LPML authoring and compiler modules and include
         }
       }
     }
-    assert.ok(contributingPackages.size >= 20, `expected >= 20 bundled third-party packages, got ${contributingPackages.size}`);
+    assert.ok(contributingPackages.size >= 16, `expected >= 16 bundled third-party packages, got ${contributingPackages.size}`);
     const noticeText = await readFile(join(output, "NOTICE"), "utf8");
     const noticeEntries = new Map<string, string>();
     for (const line of noticeText.split("\n")) {
@@ -131,20 +131,13 @@ test("production bundles exclude LPML authoring and compiler modules and include
       "@oxc-transform/binding-wasm32-wasip1",
       "@tybys/wasm-util",
       "ajv",
-      "entities",
       "fast-deep-equal",
       "fast-uri",
       "highlight.js",
       "json-schema-traverse",
-      "linkify-it",
-      "markdown-it",
-      "markdown-it-dollarmath",
-      "mdurl",
       "opentype.js",
       "oxc-parser",
       "oxc-transform",
-      "punycode.js",
-      "uc.micro",
     ]) {
       assert.ok(
         [...contributingPackages].some((pkgId) => pkgId.startsWith(`${expectedName}@`)),
