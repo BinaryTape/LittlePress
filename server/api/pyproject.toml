@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "littlepress-cloud-platform"
-version = "1.1.0"
+version = "1.2.0"
 description = "LittlePress API service"
 requires-python = ">=3.13"
 license = "Apache-2.0"
 dependencies = [
   "fastapi==0.136.3",
-  "littlepress-generation-core==1.1.0",
-  "littlepress-contracts==1.1.0",
+  "littlepress-generation-core==1.2.0",
+  "littlepress-contracts==1.2.0",
   "pydantic==2.9.0",
   "pydantic-settings==2.5.0",
   "uvicorn[standard]==0.30.0",

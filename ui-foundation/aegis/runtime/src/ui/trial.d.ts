@@ -49,7 +49,8 @@ export interface UiTrialResult {
   unsupported: { what: string; count: number }[];
   /** Distinct opaque `imageKey` values rendered by `<HostImage>` during the trial (sorted). */
   imageKeys: string[];
-  stats: { elements: number; texts: number; textLength: number; canvasCommands: number; listeners: number; tags: Record<string, number> };
+  /** `sceneAttributes` counts the 2.3.0 scene attributes set, by `"<tag> <attribute>"` (`lp-scene3d reflections`, `lp-mesh emissive-intensity`). */
+  stats: { elements: number; texts: number; textLength: number; canvasCommands: number; listeners: number; tags: Record<string, number>; sceneAttributes: Record<string, number> };
 }
 /** Runs a compiled program in QuickJS with the runtime's own checks and no page. */
 export function trialRun(programSource: string, options?: UiTrialOptions): Promise<UiTrialResult>;

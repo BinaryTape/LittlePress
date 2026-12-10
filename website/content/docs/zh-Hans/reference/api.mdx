@@ -1,0 +1,50 @@
+---
+title: "HTTP 与 SSE 接口参考"
+description: "LittlePress 生成服务的完整接口清单、鉴权头、SSE 流式行为与常见错误码。"
+---
+
+## 接口一览 [#endpoints]
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| `GET` | `/health` | 检查服务健康状态与模型可用性（无需令牌） |
+| `GET` | `/v1/models` | 列出已配置模型及各产品默认模型 |
+| `GET` | `/v1/catalogs` | 列出支持的 A2UI 协议版本与组件目录 |
+| `GET` | `/v1/themes` | 列出可用主题预设 |
+| `POST` | `/v1/widget-generations` | 生成交互式 Widget（`SurfaceArtifact`） |
+| `POST` | `/v1/widget-generations/{run_id}/data-updates` | 零模型调用刷新 Widget 数据 |
+| `POST` | `/v1/answers/compile` | 将流式 Markdown 或 LP-MDX 编译为 `SurfaceArtifact` |
+| `GET` | `/v1/answers/authoring-guide` | 获取供模型系统提示词使用的 LP-MDX 编写指南 |
+| `POST` | `/v1/report-generations` | 生成多章节结构化报告（`ReportDocument`） |
+| `GET` | `/v1/{product}-generations/{run_id}` | 查询运行状态与最新产物 |
+| `GET` | `/v1/{product}-generations/{run_id}/events` | 订阅运行任务的 SSE 事件流 |
+| `POST` | `/v1/{product}-generations/{run_id}/cancel` | 协作式取消运行中的任务 |
+
+## 请求头与查询参数 [#headers]
+
+所有 `/v1/*` 路由均需由后端携带 `Authorization: Bearer <LITTLEPRESS_TOKEN>`。创建类接口需提供 `Idempotency-Key`（最长 160 字符，SDK 默认复用 `request_id`）。
+
+| 选项 | 行为说明 |
+| --- | --- |
+| `Accept: text/event-stream` | 在 `POST` 响应中直接返回 SSE 事件流 |
+| `Prefer: respond-async` | 立即返回 `202 Accepted` 及 `status_url` / `event_url` |
+| `Prefer: wait=<seconds>` | 缩短同步等待上限（默认 Widget 30 秒，Report 300 秒） |
+| `partial_ui=true` | 流式或异步模式下下发中间渲染结果（同步 JSON 模式返回 `400`） |
+| `engine=live` | 使用指定 `model` 或产品默认模型（未配置时返回 `501 engine_not_configured`） |
+| `engine=offline` | 离线确定性生成，不调用模型（此时请勿传 `model`） |
+
+## 留存周期与流式行为 [#events]
+
+- 已完成任务在进程内存中最多留存 **24 小时**（上限 **500** 条），容器重启即清空；长期保存请由业务后端落盘。
+- 活跃 SSE 流缓冲最多 128 条中间事件，每 15 秒发送 `: keep-alive`，支持 `Last-Event-ID` 断线续传。
+- 请求体采用 `snake_case` 与严格校验（未声明字段返回 `422 unknown_field`）；错误响应绝不回显凭证、原始模型输出或堆栈。
+
+## 常见错误码 [#errors]
+
+| HTTP | `error.code` / 明细 | 原因 |
+| --- | --- | --- |
+| `400` | `unsupported_with_offline` | 在 `engine=offline` 时同时传入了 `model` |
+| `401` | `unauthorized` | 缺少或无效的 `Authorization: Bearer` 令牌 |
+| `409` | `idempotency_conflict` | 复用 `Idempotency-Key` 但请求内容与首次不一致 |
+| `422` | `unknown_field` / `missing_material` / `unknown_model` | 未声明字段、`answer` 与 `data` 均为空或未知模型 ID |
+| `501` | `engine_not_configured` | 请求 `engine=live` 但未配置默认模型 |

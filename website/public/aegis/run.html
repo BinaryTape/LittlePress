@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LittlePress Aegis Sandbox</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      color: #0f172a;
+      font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+    body[data-theme="dark"] {
+      background: #0b1016;
+      color: #f2f6fa;
+    }
+    main {
+      max-width: var(--width, 100%);
+      margin: 0 auto;
+      padding: 0;
+    }
+    #program {
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    body[data-theme="dark"] #program {
+      background: #111821;
+    }
+    #status {
+      font-size: 13px;
+      color: #64748b;
+      margin: 8px 12px 0;
+      min-height: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    #status:empty {
+      display: none;
+    }
+    #log {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="program" aria-label="Aegis interactive program"></section>
+    <p id="status" role="status"></p>
+    <div id="log"></div>
+  </main>
+  <script type="module" src="run.js"></script>
+</body>
+</html>

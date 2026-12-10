@@ -1,0 +1,112 @@
+---
+title: "Widgets, Actions & Data Refreshes"
+description: "Generate interactive cards from agent tool data, verify clicks with HostBridge, run local quote math, and refresh data without calling an LLM."
+---
+
+Widgets turn structured agent tool results into interactive cards—metric rows, charts, comparison tables, step trackers, forms, and action buttons—directly inside the conversation.
+
+## 1. Request a Widget (`POST /v1/widget-generations`) [#quickstart]
+
+Every `GenerateRequest` enforces strict validation (`extra="forbid"`) and requires 9 top-level fields (`contract_version`, `request_id`, `question`, `actions`, `locale`, `footprint`, `state`, `chrome`, `render_target`) plus at least one of `answer` or `data`.
+
+```json title="request.json"
+{
+  "contract_version": "1.0",
+  "request_id": "ticket-esc-001",
+  "question": "Should we escalate ticket T-4821?",
+  "answer": "Customer cannot sign in after SSO rotation.",
+  "data": {
+    "ticket": { "id": "T-4821", "priority": "high", "owner": "On-call" }
+  },
+  "actions": {
+    "allowed": [
+      {
+        "name": "ticket.escalate",
+        "label": "Escalate ticket",
+        "risk": "medium",
+        "loading_behavior": "surface",
+        "invokes_model": false,
+        "payload_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "ticket_id": { "type": "string" } },
+          "required": ["ticket_id"]
+        },
+        "payload_bindings": {
+          "ticket_id": { "source": "data", "path": "/ticket/id" }
+        }
+      }
+    ],
+    "required": ["ticket.escalate"]
+  },
+  "locale": "en",
+  "footprint": "medium",
+  "state": "success",
+  "chrome": { "frame": "card", "section_dividers": "subtle", "item_dividers": "inset" },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": { "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json", "version": "1.0.0" },
+    "capabilities": ["local-calculation-v1"]
+  }
+}
+```
+
+Send the request from your backend (append `?engine=offline` to test without a model key):
+
+```bash title="Terminal"
+curl -sS -X POST "$LITTLEPRESS_API_BASE_URL/v1/widget-generations?engine=offline" \
+  -H "Authorization: Bearer $LITTLEPRESS_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: ticket-esc-001" \
+  --data @request.json
+```
+
+## 2. Render & handle actions with `HostBridge` [#actions]
+
+On the frontend, `<A2uiSurface actionHandler={...}>` sends `action.name`, `action.payload`, `action.itemId`, and `invocation.id` to your backend. On the backend, `HostBridge` re-validates the action allowlist, payload schema, row identity, and `invocation_id` deduplication before invoking your business handler:
+
+```ts tab="TypeScript" tab-group="widget-bridge"
+import { HostBridge } from "@littlepress/integrations";
+
+const bridge = new HostBridge();
+bridge.register("ticket.escalate", async (event) => {
+  return escalateTicket(String(event.payload.ticket_id));
+});
+
+const surface = bridge.attach(generateRequest, artifact);
+const outcome = await surface.dispatch({
+  actionName: body.name,
+  payload: body.payload,
+  itemId: body.itemId,
+  invocationId: body.invocationId,
+});
+```
+
+```python tab="Python" tab-group="widget-bridge"
+from littlepress_integrations import ActionEvent, ActionInvocation, HostBridge
+
+bridge = HostBridge()
+
+async def escalate(event: ActionEvent) -> dict[str, object]:
+    return {"escalated": True, "ticket_id": event.payload.get("ticket_id")}
+
+bridge.register("ticket.escalate", escalate)
+surface = bridge.attach(generate_request, artifact)
+outcome = await surface.dispatch(
+    ActionInvocation(
+        invocation_id=body["invocationId"],
+        action_name=body["name"],
+        payload=body["payload"],
+        item_id=body.get("itemId"),
+    )
+)
+```
+
+## 3. Refresh card data with zero LLM calls [#data-updates]
+
+When underlying business state changes (for example flight gate updates, order progress, or inventory counts), call `POST /v1/widget-generations/{run_id}/data-updates` with replacement `data`. LittlePress reuses the frozen projection plan compiled during the initial run and emits a single `updateDataModel` message with an incremented `revision`—preserving user form drafts and consuming **zero model tokens**.
+
+## 4. Instant local calculations [#calculations]
+
+Adding `"local-calculation-v1"` to `render_target.capabilities` enables instant client-side quotation math (quantity × unit price and discount selection) directly in the browser or native SDK without calling your backend or a model.

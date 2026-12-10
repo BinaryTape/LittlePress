@@ -117,3 +117,46 @@ def test_a_dropped_pypi_read_is_tried_once_more_but_an_http_error_is_not(
             age_check.fetch_published_at("pydantic", "2.10.6")
         assert len(calls) == len(failures)
     age_check.fetch_published_at.cache_clear()
+
+
+def young_application(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    directory = tmp_path / "integrations/examples/app"
+    directory.mkdir(parents=True)
+    path = directory / "pyproject.toml"
+    path.write_text('[project]\ndependencies = ["first-party==1.0.0"]\n')
+    monkeypatch.setattr(
+        age_check, "fetch_published_at", lambda *a: age_check.NOW - timedelta(days=1)
+    )
+    return path
+
+
+def test_an_exception_lets_in_only_the_exact_version_it_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = young_application(tmp_path, monkeypatch)
+    used: set[str] = set()
+    allowed = frozenset({"first-party==1.0.0"})
+    assert age_check.validate_project(path, tmp_path, allowed, used) == []
+    assert used == {"first-party==1.0.0"}
+
+    failures = age_check.validate_project(path, tmp_path, frozenset({"first-party==1.0.1"}))
+    assert len(failures) == 1 and "first-party==1.0.0" in failures[0]
+
+
+@pytest.mark.parametrize(
+    "entry", ["first-party", "first-party>=1.0.0", "first-party==1.*", "first-party@1.0.0"]
+)
+def test_an_exception_cannot_name_a_range_or_a_bare_package(tmp_path: Path, entry: str) -> None:
+    exceptions = tmp_path / "exceptions.toml"
+    exceptions.write_text(
+        f'[[exceptions]]\napproved = "maintainers"\nreason = "test"\npackages = ["{entry}"]\n'
+    )
+    with pytest.raises(ValueError, match="one exact version"):
+        age_check.load_age_exceptions(exceptions)
+
+
+def test_an_exception_needs_an_approver_and_a_reason(tmp_path: Path) -> None:
+    exceptions = tmp_path / "exceptions.toml"
+    exceptions.write_text('[[exceptions]]\nreason = "test"\npackages = ["first-party==1.0.0"]\n')
+    with pytest.raises(ValueError, match="approved"):
+        age_check.load_age_exceptions(exceptions)

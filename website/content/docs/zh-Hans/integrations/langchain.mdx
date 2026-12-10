@@ -1,0 +1,121 @@
+---
+title: "LangChain 与 LangGraph 集成"
+description: "将 LittlePress 的流式 answer_node、Widget 与 Report 节点接入 LangChain / LangGraph 工作流，并通过 HostBridge 安全处理用户操作。"
+---
+
+Python SDK 的可选扩展 `littlepress-integrations[langchain]` 提供了 **`answer_node`**（让对话模型直接流式输出可交互 LP-MDX 界面）以及 **`report_node`** 与 Widget 辅助封装，把密钥、业务工具与操作校验全部留在后端。
+
+## 安装 [#overview]
+
+```bash tab="公开包 1.0.0 (PyPI)" tab-group="lc-install"
+pip install 'littlepress-integrations[langchain]==1.0.0'
+```
+
+```bash tab="离线部署包" tab-group="lc-install"
+uv pip install --python .venv/bin/python \
+  "$(ls ../../client/files/littlepress_integrations-*.whl)[langchain]"
+```
+
+## 用 `answer_node` 输出流式 LP-MDX [#answer-node]
+
+把 `answer_node` 接入 LangGraph `StateGraph`，通过 `stream_mode=["custom", "values"]` 实时向前端推送 `snapshot`、`update`（或编译失败时的 `host_rendered` 回退帧）：
+
+```python title="answer_graph.py"
+from typing import Annotated, TypedDict
+
+from langchain_core.messages import AnyMessage, HumanMessage
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
+from langgraph.types import RetryPolicy
+from littlepress_integrations import CloudAnswerCompiler
+from littlepress_integrations.langchain import AnswerTurn, answer_node
+
+
+class ChatState(TypedDict, total=False):
+    messages: Annotated[list[AnyMessage], add_messages]
+    answer: AnswerTurn
+    lpmdx: bool
+
+
+compiler = CloudAnswerCompiler(base_url=BASE_URL, api_token=API_TOKEN)
+graph = StateGraph(ChatState)
+graph.add_node(
+    "answer",
+    answer_node(
+        model,  # 例如 ChatOpenAI(...)
+        compiler,
+        locale="zh-CN",
+        enabled=lambda state: state.get("lpmdx", True),
+        instructions="回答简洁明了，适合时使用交互式界面组件。",
+        actions=ACTIONS,
+        data=lambda state: {"sales": state_sales(state)},
+    ),
+    retry_policy=RetryPolicy(max_attempts=2),
+)
+graph.add_edge(START, "answer")
+graph.add_edge("answer", END)
+app = graph.compile()
+
+values = {"messages": [HumanMessage(content="本周销售情况怎么样？")], "lpmdx": True}
+async for mode, chunk in app.astream(values, stream_mode=["custom", "values"]):
+    if mode == "custom" and chunk["type"] == "littlepress.answer":
+        await deliver(chunk)
+```
+
+## 运行仓库内置 LangGraph 示例 [#demo]
+
+在源码克隆中可直接跑通完整示例（详细说明见 [integrations/README.md](https://github.com/BinaryTape/LittlePress/blob/main/integrations/README.md#langgraph-demo)）：
+
+```bash tab="完整示例（Answer + Widget + Report）" tab-group="lc-demo"
+export LITTLEPRESS_API_TOKEN="<你的服务或 Playground 令牌>"
+LITTLEPRESS_API_KEY="$LITTLEPRESS_API_TOKEN" uv run --directory integrations/python --extra langchain \
+  python examples/langchain/run_demo.py --base-url "http://127.0.0.1:8080" --engine offline
+```
+
+```bash tab="单文件 Report 节点示例" tab-group="lc-demo"
+cd integrations/examples/web-python-service
+export LITTLEPRESS_API_BASE_URL="<cloud-api-url>"
+export LITTLEPRESS_API_TOKEN="<你的服务或 Playground 令牌>"
+uv run --no-sync --with 'littlepress-integrations[langchain]==1.0.0' \
+  python langchain_fixed_material.py
+```
+
+两个示例均默认 `engine="offline"`，零模型调用费。
+
+## 将按钮点击安全回传给后端 [#actions]
+
+前端用 `<A2uiSurface>` 渲染节点产出的产物，并通过单个后端接口回传给 `HostBridge`：
+
+```tsx title="ChatCard.tsx"
+import { readA2uiSurfaceState } from "@littlepress/web";
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/web/react";
+
+export function ChatCard({ artifact }: { artifact: unknown }) {
+  const surface = readA2uiSurfaceState(artifact);
+  if (!surface) return null;
+
+  const actionHandler: A2uiActionHandler = {
+    canHandle: (action) => action.kind === "event" && action.name === "campaign.budget.raise",
+    async execute({ id, action }) {
+      const response = await fetch("/api/chat/taps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          invocation_id: id,
+          surface_id: action.surfaceId,
+          action_name: action.name,
+          payload: action.payload,
+          item_id: action.itemId,
+        }),
+      });
+      if (!response.ok) return { status: "unknown" };
+      const body: { outcome?: ActionOutcome } = await response.json();
+      return body.outcome ?? { status: "unknown" };
+    },
+  };
+
+  return <A2uiSurface state={surface} pack="neutral" mode="light" actionHandler={actionHandler} />;
+}
+```
+
+服务端收到请求后调用 `HostBridge.attach(request, artifact).dispatch(...)`，在写库或调用下游工具前自动拦截越权动作、不匹配的行 ID 与重复提交。
