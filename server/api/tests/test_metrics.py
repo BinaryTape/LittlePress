@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import threading
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -17,7 +19,6 @@ from littlepress_api.platform.metrics import (
 from littlepress_api.runs.service import GenerationService
 from littlepress_api.runs.store import GenerationStore, Principal
 
-from littlepress_generation.answer.mdx import _REASONS
 from littlepress_generation.answer.typeset import MATH_REASONS
 from littlepress_contracts.contracts import GenerateRequest, GenerationEvent
 
@@ -26,6 +27,18 @@ from test_widget_generations import CATALOG_ID, FakeGenerator, _request
 TOKEN = "lp_test_metrics_token_00001"
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
 SECRET_TEXT = "ultra-secret-customer-question"
+
+#: The answer compiler's diagnostic reasons live in the Rust core, which exports no list of
+#: codes, so the test reads them from `diagnostic_reason`'s match arms.
+_CORE_REASONS = (
+    Path(__file__).resolve().parents[3] / "generation/answer-core/crates/core/src/mdx/state.rs"
+)
+
+
+def _core_diagnostic_codes() -> frozenset[str]:
+    source = _CORE_REASONS.read_text(encoding="utf-8")
+    body = source.split("pub fn diagnostic_reason(", 1)[1].split("\n}\n", 1)[0]
+    return frozenset(re.findall(r'^\s*"([a-z_]+)" =>', body, re.MULTILINE))
 
 
 def _client(*, enabled: bool = True) -> TestClient:
@@ -230,7 +243,9 @@ def test_a_model_bound_after_startup_is_labelled_by_name() -> None:
 
 def test_diagnostic_and_error_code_sets_follow_generation_and_the_contract() -> None:
     # `ANSWER_DIAGNOSTIC_CODES` is hard-coded because generation exports no public list; this
-    # fails when generation's compiler or typesetter tables and the set drift apart.
-    assert ANSWER_DIAGNOSTIC_CODES == frozenset({*_REASONS, *MATH_REASONS})
+    # fails when the Rust core's reasons or the typesetter's table and the set drift apart.
+    core_codes = _core_diagnostic_codes()
+    assert len(core_codes) == 35 and not core_codes & MATH_REASONS.keys()
+    assert ANSWER_DIAGNOSTIC_CODES == frozenset({*core_codes, *MATH_REASONS})
     assert {"conflicting_path", "script_timeout", "math_invalid"} <= ANSWER_DIAGNOSTIC_CODES
     assert "internal" in ERROR_CODES and "cancelled" in ERROR_CODES
