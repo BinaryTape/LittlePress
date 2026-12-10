@@ -7,32 +7,59 @@ interface SpeedProofSectionProps {
   copy: HomeCopy["speed"];
 }
 
+const VIDEO_SRC = "/media/littlepress-demo-35s.mp4?v=2";
+const POSTER_SRC = "/media/littlepress-demo-35s-poster.jpg";
+
+type WebKitVideoElement = HTMLVideoElement & {
+  webkitDisplayingFullscreen?: boolean;
+};
+
 export function SpeedProofSection({ copy }: SpeedProofSectionProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const sectionRef = useRef<HTMLElement>(null);
+  const pendingSeekRef = useRef<(() => void) | null>(null);
   const [activeId, setActiveId] = useState(copy.chapters[0]!.id);
   const [muted, setMuted] = useState(true);
 
   useEffect(() => {
     const video = videoRef.current;
-    const section = sectionRef.current;
-    if (!video || !section) return;
+    if (!video) return;
+    video.muted = muted;
+  }, [muted]);
+
+  useEffect(() => {
+    const video = videoRef.current as WebKitVideoElement | null;
+    if (!video) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    let wasInView = false;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          const inView = entry.isIntersecting && entry.intersectionRatio >= 0.25;
+          if (inView && !wasInView) {
+            wasInView = true;
             void video.play().catch(() => {});
-          } else {
-            video.pause();
+          } else if (!entry.isIntersecting) {
+            wasInView = false;
+            const isFullscreen =
+              document.fullscreenElement === video ||
+              Boolean(video.webkitDisplayingFullscreen);
+            if (!isFullscreen) {
+              video.pause();
+            }
           }
         }
       },
-      { threshold: 0.35 },
+      { threshold: [0, 0.25] },
     );
-    observer.observe(section);
-    return () => observer.disconnect();
+    observer.observe(video);
+    return () => {
+      observer.disconnect();
+      if (pendingSeekRef.current) {
+        video.removeEventListener("loadedmetadata", pendingSeekRef.current);
+        pendingSeekRef.current = null;
+      }
+    };
   }, []);
 
   const handleTimeUpdate = () => {
@@ -46,11 +73,34 @@ export function SpeedProofSection({ copy }: SpeedProofSectionProps) {
     setActiveId(current);
   };
 
+  const handleVolumeChange = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    setMuted(video.muted || video.volume === 0);
+  };
+
   const jumpTo = (timeSec: number, id: string) => {
     const video = videoRef.current;
     setActiveId(id);
     if (!video) return;
-    video.currentTime = timeSec;
+    if (pendingSeekRef.current) {
+      video.removeEventListener("loadedmetadata", pendingSeekRef.current);
+      pendingSeekRef.current = null;
+    }
+    if (video.readyState >= 1) {
+      video.currentTime = timeSec;
+    } else {
+      const onMeta = () => {
+        video.removeEventListener("loadedmetadata", onMeta);
+        pendingSeekRef.current = null;
+        video.currentTime = timeSec;
+      };
+      pendingSeekRef.current = onMeta;
+      video.addEventListener("loadedmetadata", onMeta);
+      if (video.networkState === HTMLMediaElement.NETWORK_EMPTY) {
+        video.load();
+      }
+    }
     void video.play().catch(() => {});
   };
 
@@ -67,7 +117,6 @@ export function SpeedProofSection({ copy }: SpeedProofSectionProps) {
   return (
     <section
       id="speed"
-      ref={sectionRef}
       className="relative py-24 sm:py-28"
     >
       <div className="mx-auto max-w-7xl px-6">
@@ -82,32 +131,27 @@ export function SpeedProofSection({ copy }: SpeedProofSectionProps) {
 
         <div className="mt-12 grid items-start gap-8 lg:grid-cols-12">
           {/* Cinema frame */}
-          <div className="lp-reveal-card lg:col-span-7">
+          <div className="lg:col-span-7">
             <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-slate-950 shadow-[0_28px_72px_-24px_rgba(15,23,42,0.28)]">
               <video
                 ref={videoRef}
                 className="block aspect-video w-full object-cover"
-                src="/media/littlepress-demo-35s.mp4"
+                src={VIDEO_SRC}
+                poster={POSTER_SRC}
                 muted={muted}
                 loop
                 playsInline
                 controls
                 preload="metadata"
                 onTimeUpdate={handleTimeUpdate}
-              >
-                <track
-                  src="/media/littlepress-demo-35s.vtt"
-                  kind="captions"
-                  srcLang="en"
-                  label="English"
-                />
-              </video>
+                onVolumeChange={handleVolumeChange}
+              />
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 bg-slate-950/95 px-5 py-3.5 text-sm text-slate-300">
                 <span>{copy.attribution}</span>
                 <button
                   type="button"
                   onClick={toggleMute}
-                  className="lp-spring-btn inline-flex min-h-[40px] items-center rounded-full border border-slate-600 bg-slate-900 px-4 text-sm font-medium text-white hover:border-slate-400 hover:bg-slate-800"
+                  className="lp-spring-btn inline-flex min-h-[44px] items-center rounded-full border border-slate-600 bg-slate-900 px-4 text-sm font-medium text-white hover:border-slate-400 hover:bg-slate-800"
                 >
                   {muted ? copy.playWithSound : copy.muteSound}
                 </button>

@@ -12,7 +12,7 @@ corepack pnpm --dir "$REPO_ROOT/ui-foundation/surface/typescript" \
   --filter @littlepress/contracts pack \
   --pack-destination "$REPO_ROOT/build/packages" >/dev/null
 "$TOOLS_PYTHON" "$REPO_ROOT/scripts/release/normalize-npm-archive.py" \
-  "$REPO_ROOT/build/packages/littlepress-contracts-1.1.0.tgz"
+  "$REPO_ROOT/build/packages/littlepress-contracts-1.2.0.tgz"
 "$REPO_ROOT/scripts/release/pack-aegis-runtime.sh" >/dev/null
 "$TOOLS_PYTHON" "$REPO_ROOT/scripts/ci/verify-playground-install.py"
 CI=true corepack pnpm --dir "$MODULE_ROOT/web" install --frozen-lockfile

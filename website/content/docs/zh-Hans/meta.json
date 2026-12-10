@@ -13,6 +13,7 @@
     "---框架与工具集成---",
     "integrations/deepseek-harness",
     "integrations/langchain",
+    "integrations/adk",
     "---接口参考---",
     "reference/api"
   ]

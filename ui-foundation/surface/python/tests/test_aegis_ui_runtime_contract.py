@@ -57,19 +57,21 @@ def test_registered_manifest_is_valid_and_schema_copies_match() -> None:
     assert manifest_210.image_limits is not None
     assert "image/svg+xml" not in manifest_210.image_limits.media_types
     Draft202012Validator(schemas["manifest"]).validate(raw_210)
-    # 2.2.0 keeps the 2.1.0 image contract; its registered manifest lands with the runtime.
-    raw_220 = {**deepcopy(raw_210), "runtime_version": "2.2.0"}
-    manifest_220 = parse_aegis_ui_runtime_manifest(raw_220)
-    assert manifest_220.runtime_version == "2.2.0"
-    assert manifest_220.image_limits == manifest_210.image_limits
-    Draft202012Validator(schemas["manifest"]).validate(raw_220)
+    # 2.2.0 and 2.3.0 keep the 2.1.0 image contract.
+    for version in ("2.2.0", "2.3.0"):
+        raw = {**deepcopy(raw_210), "runtime_version": version}
+        manifest = parse_aegis_ui_runtime_manifest(raw)
+        assert manifest.runtime_version == version
+        assert manifest.image_limits == manifest_210.image_limits
+        Draft202012Validator(schemas["manifest"]).validate(raw)
 
 
 def test_scene_runtime_keeps_the_image_contract() -> None:
-    missing_limits_on_220 = {**json.loads((RUNTIMES / "aegis-quickjs-ui/2.1.0/manifest.json").read_text()), "runtime_version": "2.2.0"}
-    del missing_limits_on_220["image_limits"]
-    with pytest.raises(AegisRuntimeError):
-        parse_aegis_ui_runtime_manifest(missing_limits_on_220)
+    for version in ("2.2.0", "2.3.0"):
+        missing_limits = {**json.loads((RUNTIMES / "aegis-quickjs-ui/2.1.0/manifest.json").read_text()), "runtime_version": version}
+        del missing_limits["image_limits"]
+        with pytest.raises(AegisRuntimeError):
+            parse_aegis_ui_runtime_manifest(missing_limits)
 
 
 def test_image_limits_are_version_gated_and_raster_only() -> None:

@@ -8,7 +8,8 @@ import { bundleGuest, bundleBrowser, bundleModule, bundleTrial } from './ui-bund
 
 export const UI_RUNTIME = { id: 'aegis-quickjs-ui', version: '2.0.0' };
 export const UI_IMAGE_RUNTIME = { id: 'aegis-quickjs-ui', version: '2.1.0' };
-export const UI_SCENE_RUNTIME = { id: 'aegis-quickjs-ui', version: '2.2.0' };
+export const UI_CINEMATIC_RUNTIME = { id: 'aegis-quickjs-ui', version: '2.2.0' };
+export const UI_SCENE_RUNTIME = { id: 'aegis-quickjs-ui', version: '2.3.0' };
 export const UI_IMAGE_LIMITS = Object.freeze({
   max_bytes: 2 * 1024 * 1024,
   total_bytes: 6 * 1024 * 1024,
@@ -65,7 +66,15 @@ export async function buildUiRuntime({ root, writeArtifacts, notice }) {
   copyDirectory(registered210, path.join(packagedRoot, UI_IMAGE_RUNTIME.version));
   const manifest210Sha256 = digest(fs.readFileSync(path.join(registered210, 'manifest.json')));
 
-  // 2.2.0 is built from `src/`: the 2.1.0 contract plus the scene effects of its 3D module.
+  // 2.2.0 (cinematic 3D scene) shipped in @littlepress/dsh 1.1.0 and is frozen too.
+  const registered220 = path.resolve(root, `../spec/runtime/${UI_CINEMATIC_RUNTIME.id}/${UI_CINEMATIC_RUNTIME.version}`);
+  if (!fs.existsSync(path.join(registered220, 'manifest.json'))) {
+    throw new Error(`Frozen 2.2.0 runtime missing at ${registered220}`);
+  }
+  copyDirectory(registered220, path.join(packagedRoot, UI_CINEMATIC_RUNTIME.version));
+  const manifest220Sha256 = digest(fs.readFileSync(path.join(registered220, 'manifest.json')));
+
+  // 2.3.0 is built from `src/`: the 2.2.0 contract plus instanced meshes and procedural reflections.
   const registered = path.resolve(root, `../spec/runtime/${UI_SCENE_RUNTIME.id}/${UI_SCENE_RUNTIME.version}`);
   const packaged = path.join(packagedRoot, UI_SCENE_RUNTIME.version);
   const publish = (name, bytes) => {
@@ -124,5 +133,5 @@ export async function buildUiRuntime({ root, writeArtifacts, notice }) {
     publish(`example/${id}-state.json`, `${JSON.stringify(meta.state ?? { revision: 0, inputs: {} }, null, 2)}\n`);
   }
   const total = Object.values(files).reduce((sum, bytes) => sum + bytes.length, 0);
-  return { guest, manifestSha256: runtime.manifest_sha256, manifest200Sha256, manifest210Sha256, total, trial: await bundleTrial(guest) };
+  return { guest, manifestSha256: runtime.manifest_sha256, manifest200Sha256, manifest210Sha256, manifest220Sha256, total, trial: await bundleTrial(guest) };
 }

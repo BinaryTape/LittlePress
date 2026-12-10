@@ -62,6 +62,9 @@ uv run --isolated --no-project python "$SCRIPT_DIR/check-contract-wheel-boundary
   uv run --isolated --no-project --python 3.13 \
     --with "$FOUNDATION_WHEEL" --with "$INTEGRATIONS_WHEEL[langchain]" python -c \
     'from littlepress_integrations.langchain import widget_node, report_node; assert widget_node and report_node'
+  uv run --isolated --no-project --python 3.13 \
+    --with "$FOUNDATION_WHEEL" --with "$INTEGRATIONS_WHEEL[adk]" python -c \
+    'import importlib.util; from littlepress_integrations.adk import answer_callback, stream_answer; assert answer_callback and stream_answer; assert importlib.util.find_spec("langchain_core") is None'
   uv run --isolated --no-project --python 3.11 --with "$FOUNDATION_WHEEL" \
     --with "$INTEGRATIONS_SDIST" python -c \
     'import importlib.util; import littlepress_integrations; assert littlepress_integrations.__all__; assert importlib.util.find_spec("littlepress_integrations.mode") is None'
@@ -91,9 +94,9 @@ for package_file in "$FOUNDATION_PACKS"/*.tgz "$HARNESS_PACKS"/*.tgz; do
   fi
 done
 
-CONTRACTS_PACK="$FOUNDATION_PACKS/littlepress-contracts-1.1.0.tgz"
-RENDERER_PACK="$FOUNDATION_PACKS/littlepress-web-1.1.0.tgz"
-TYPESCRIPT_SDK_PACK="$HARNESS_PACKS/littlepress-integrations-1.1.0.tgz"
+CONTRACTS_PACK="$FOUNDATION_PACKS/littlepress-contracts-1.2.0.tgz"
+RENDERER_PACK="$FOUNDATION_PACKS/littlepress-web-1.2.0.tgz"
+TYPESCRIPT_SDK_PACK="$HARNESS_PACKS/littlepress-integrations-1.2.0.tgz"
 
 # Existing checkout builds must not ship retired implementation files left in dist.
 for package_file in "$CONTRACTS_PACK" "$TYPESCRIPT_SDK_PACK"; do
@@ -243,6 +246,6 @@ for react_version in 18.3.1 19.3.0; do
 done
 
 "$REPO_ROOT/ui-foundation/surface/typescript/packages/renderer-web/test/package-host/run.sh" \
-  "$FOUNDATION_PACKS/littlepress-web-1.1.0.tgz"
+  "$FOUNDATION_PACKS/littlepress-web-1.2.0.tgz"
 
 echo "Package isolation: Python wheel/sdist and TypeScript tarball checks passed."

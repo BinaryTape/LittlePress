@@ -41,6 +41,15 @@
   {
     "page": "docs",
     "lang": "en",
+    "path": "/en/docs/integrations/adk",
+    "slugs": [
+      "integrations",
+      "adk"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "en",
     "path": "/en/docs/integrations/deepseek-harness",
     "slugs": [
       "integrations",
@@ -135,6 +144,15 @@
     "lang": "zh-Hans",
     "path": "/zh-Hans/docs",
     "slugs": []
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs/integrations/adk",
+    "slugs": [
+      "integrations",
+      "adk"
+    ]
   },
   {
     "page": "docs",

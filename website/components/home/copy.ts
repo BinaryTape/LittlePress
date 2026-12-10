@@ -299,6 +299,12 @@ const en: HomeCopy = {
         href: `${GITHUB_REPO}/blob/main/integrations/README.md#langgraph-demo`,
       },
       {
+        name: "Google ADK",
+        summary: "Add the Python answer callback to your ADK agent and stream its answers into your app as interactive UI.",
+        cta: "View ADK demo",
+        href: `${GITHUB_REPO}/blob/main/integrations/README.md#google-adk-demo`,
+      },
+      {
         name: "Web + Python Starter",
         summary: "Self-host the generation service via Docker or run the complete full-stack Web + Python starter with published packages.",
         cta: "Open starter",
@@ -493,6 +499,12 @@ const zh: HomeCopy = {
         summary: "将 Python Answer 节点接入 LangGraph 工作流，并通过 HostBridge 校验与路由用户操作。",
         cta: "查看 LangGraph 示例",
         href: `${GITHUB_REPO}/blob/main/integrations/README.md#langgraph-demo`,
+      },
+      {
+        name: "Google ADK",
+        summary: "为 ADK Agent 挂上 Python 回答回调，把它的回答以可交互界面流式呈现在你的应用中。",
+        cta: "查看 ADK 示例",
+        href: `${GITHUB_REPO}/blob/main/integrations/README.md#google-adk-demo`,
       },
       {
         name: "Web + Python 全栈示例",

@@ -7,20 +7,6 @@
 
 LittlePress is **Open Intelligent UI** for your agent: as your model writes a reply, your agent app renders interactive UI on Web, Android, and iOS instead of static text.
 
-*Why "LittlePress"?* We **press** raw AI output and tool data into finished, interactive surfaces—**Widgets**, **Reports**, **sandboxed web containers (Aegis)**, and **rich-experience MDX (LP-MDX)**—ready to render in your agent app.
-
-LittlePress turns model output into [A2UI](https://github.com/google/A2UI) and routes user actions back to your agent app:
-
-- **LP-MDX** — LittlePress's restricted MDX that compiles a model's reply directly into live UI, combining charts, forms, maps, and other native UI with an optional **Widget** and **Aegis** programs in one stream.
-- **Widget** — an interactive card built from your tool data, usable standalone or attached to an LP-MDX reply.
-- **Aegis** — a web sandbox on every platform where model-written mini apps run safely, while everything else stays native UI.
-- **Report** — a separate generator for structured, multi-section documents backed by your data.
-
-## Try LittlePress
-
-- **[Local Playground](#quick-start)**: try Widgets, LP-MDX answers, Reports, and Aegis programs in your browser. The examples need no model API key.
-- **[DeepSeek Harness](integrations/README.md#deepseek-harness)**: add the LittlePress plugin, built from source for now, and your DeepSeek Harness model's answers render with interactive controls.
-
 ## Build with LittlePress
 
 <a href="integrations/README.md#langgraph-demo">
@@ -32,7 +18,25 @@ LittlePress turns model output into [A2UI](https://github.com/google/A2UI) and r
 
 **[LangChain / LangGraph](integrations/README.md#langgraph-demo)**: connect the Python answer node to your graph and render its output in your app.
 
+**[Google ADK](integrations/README.md#google-adk-demo)**: add the Python answer callback to your ADK agent and render its answers in your app.
+
+## How it works
+
+*Why "LittlePress"?* We **press** raw AI output and tool data into finished, interactive surfaces—**Widgets**, **Reports**, **sandboxed web containers (Aegis)**, and **rich-experience MDX (LP-MDX)**—ready to render in your agent app.
+
+LittlePress turns model output into [A2UI](https://github.com/google/A2UI) and routes user actions back to your agent app:
+
+- **LP-MDX** — LittlePress's restricted MDX that compiles a model's reply directly into live UI, combining charts, forms, maps, and other native UI with an optional **Widget** and **Aegis** programs in one stream.
+- **Widget** — an interactive card built from your tool data, usable standalone or attached to an LP-MDX reply.
+- **Aegis** — a web sandbox on every platform where model-written mini apps run safely, while everything else stays native UI.
+- **Report** — a separate generator for structured, multi-section documents backed by your data.
+
 ![LittlePress architecture overview](docs/architecture/overview.svg)
+
+## Try LittlePress
+
+- **[Local Playground](#quick-start)**: try Widgets, LP-MDX answers, Reports, and Aegis programs in your browser. The examples need no model API key.
+- **[DeepSeek Harness](integrations/README.md#deepseek-harness)**: add the LittlePress plugin, built from source for now, and your DeepSeek Harness model's answers render with interactive controls.
 
 ## Install a client SDK
 

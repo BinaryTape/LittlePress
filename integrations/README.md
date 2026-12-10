@@ -1,7 +1,8 @@
 # LittlePress Harness Integrations
 
 - **Python SDK** for Python backends that call the generation API or handle
-  Widget actions. It also includes a LangChain and LangGraph adapter.
+  Widget actions. It also includes adapters for LangChain and LangGraph, and
+  for Google ADK.
 - **TypeScript SDK** for Node.js backends. It is included in the self-hosted
   bundle as an installable package.
 - **DeepSeek Harness plugin** for people who want read-only LittlePress cards
@@ -238,12 +239,42 @@ uv run --directory integrations/python --extra langchain \
 
 The example writes a Report, a Widget and a drawn answer under `integrations/python/tmp/langchain-demo/`. Use `--help` on the checkpoint example `python/examples/langchain/restart_demo.py` to exercise the SQLite checkpoint flow.
 
+## Google ADK demo
+
+`littlepress_integrations.adk` connects a Google ADK `LlmAgent` to LittlePress
+answers when your backend runs `Runner.run_async` itself:
+`answer_callback(compiler)` goes in the agent's `before_model_callback`, and
+`stream_answer(...)` wraps the run and adds the answer frames. The
+[Answer guide](../playground/web/content/docs/en/answer/index.mdx#in-a-google-adk-agent-adk)
+covers the text rules and failures. `adk web`, `adk api_server` and Agent
+Engine are not supported, because they run the loop themselves.
+
+The example uses a scripted model, so it needs no model key. Run it against a
+LittlePress service:
+
+```bash
+export LITTLEPRESS_API_KEY="${LITTLEPRESS_TOKEN:-$(cat ~/.littlepress/token)}"
+uv run --directory integrations/python --extra adk \
+  python examples/adk/run_adk_demo.py --base-url http://127.0.0.1:8080
+```
+
+The agent writes one sentence, calls a tool, then answers. The same question
+is asked with the switch on and then off. The drawn answer is saved to
+`integrations/python/tmp/adk-demo/answer.json`.
+
+[littlepress-adk-support-demo](https://github.com/BinaryTape/littlepress-adk-support-demo)
+is a customer-support app with Gemini, a web frontend and action handlers. It
+is the original implementation: it pins `littlepress-integrations==1.0.0` and
+runs its own adapter instead of `littlepress_integrations.adk`. Use the bundled
+example above for the current API.
+
 ## Public entries
 
 TypeScript exports the root, `/cloud`, `/host`, and `/dsh` from
 `@littlepress/integrations`. Python exposes `cloud`, `report`, and
 `host` from `littlepress_integrations`. Install the `langchain` extra for the
-LangChain adapter.
+LangChain adapter (`littlepress_integrations.langchain`) and the `adk` extra for
+the Google ADK adapter (`littlepress_integrations.adk`).
 
 - `CloudGenerator` validates requests and streamed events against the
   [Foundation contracts](../ui-foundation/surface/README.md). It checks request and run IDs,
@@ -263,6 +294,11 @@ LangChain adapter.
   ID and backend deduplication for actions that must execute once. The
   [action handling guide](../playground/web/content/docs/en/widget/handling-actions.mdx)
   explains the bridge's in-memory retention window.
+- `checkAnswerAction` / `check_answer_action` check an event from an LP-MDX answer's
+  button, image or form: the action is one of the answer's `actions`, the payload matches
+  its `payload_schema`, and, given the answer's final artifact, the answer names the action.
+  It raises `HostActionError` and runs nothing; both SDKs pass the cases in
+  `typescript/test/fixtures/answer-action-check.json`.
 - `LocalAnswerCompiler` (`integrations/typescript/plugins/dsh/src/local-compiler.ts`)
   has the same `compile()` and `getAuthoringGuide()` calls as `CloudAnswerCompiler` and runs
   `@littlepress/generation-answer` in process, so it needs no service. It lives in the
@@ -323,7 +359,7 @@ and the [Report API reference](../playground/web/content/docs/en/reference/api.m
 ```bash
 ./scripts/check.sh                         # whole module gate
 corepack pnpm --dir typescript run check   # root SDK typecheck + tests + build
-uv run --directory python --extra langchain ruff check . && uv run --directory python --extra langchain mypy src examples && uv run --directory python --extra langchain pytest
+uv run --directory python --extra langchain --extra adk ruff check . && uv run --directory python --extra langchain --extra adk mypy src examples && uv run --directory python --extra langchain --extra adk pytest
 ```
 
 The module gate also runs the DSH plugin's own typecheck, tests, and production
@@ -337,12 +373,14 @@ The cancellation regression uses real local HTTP/SSE connections for Widget and
 Report, disconnecting both before the first event and after `started`. It requires
 one remote cancellation, a `cancelled` run, and no saved result.
 
-No test calls a model or an external service. The `langchain` extra is installed for the
-checks; one test proves the core package still imports without it.
+No test calls a model or an external service. The `langchain` and `adk` extras are
+installed for the checks; tests prove the core package still imports without either.
 
 The repository check installs the two built Python wheels in isolated customer
 environments at the declared dependency floors and at the highest compatible versions
-released at least seven days earlier. It runs client runtime tests in both.
+released at least seven days earlier. It runs client runtime tests in each. The floors
+are tested once without the `adk` extra, because `google-adk` needs a newer `pydantic`
+than the core package's floor, and once with it.
 Canonical schema export is checked separately with Foundation’s locked Pydantic;
 client applications use the fixed schema shipped in the wheel.
 

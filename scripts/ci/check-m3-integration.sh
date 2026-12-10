@@ -73,6 +73,10 @@ DEMO_OUT="$(mktemp -d)"
 LITTLEPRESS_API_KEY="m3-integration-token-0001" uv run --directory "$REPO_ROOT/integrations/python" \
   --extra langchain python examples/langchain/run_demo.py \
   --base-url "$BASE_URL" --engine offline --out "$DEMO_OUT" --check
+# The Google ADK example uses a scripted model, so it compiles a real answer without a model key.
+LITTLEPRESS_API_KEY="m3-integration-token-0001" uv run --directory "$REPO_ROOT/integrations/python" \
+  --extra adk python examples/adk/run_adk_demo.py \
+  --base-url "$BASE_URL" --out "$DEMO_OUT" --check
 rm -rf "$DEMO_OUT"
 
 if [ -n "$CLIENT_VALIDATION" ]; then
