@@ -28,7 +28,8 @@ The Host draws them with its own code. Place one only when its guidance fits thi
 name is a declared name. Every other attribute is one of that component's declared props: one whole {$/path}
 binding to the JSON data, or a literal of the prop's type (true or false for a boolean). An array or object prop
 must be a binding. Give every required prop. action lists only that component's declared actions, separated by
-spaces. a11y-label is an optional spoken label. Never write a fallback, and never put a ui-host in a ui-list row."""
+spaces; such an action does not count toward required_actions, so a required action still needs its own
+ui-button. a11y-label is an optional spoken label. Never write a fallback, and never put a ui-host in a ui-list row."""
 
 
 # Widget-only action rules. Report output has no action buttons in its first version, so
