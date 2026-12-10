@@ -1,0 +1,33 @@
+---
+title: "DeepSeek Harness Plugin"
+description: "Install the @littlepress/dsh plugin so DeepSeek Harness answers render interactive LP-MDX controls, widgets, and sandboxed Aegis mini-apps."
+---
+
+The `@littlepress/dsh` plugin integrates LittlePress directly into **DeepSeek Harness (DSH)**—compiling streaming model replies into interactive controls, charts, widgets, and embedded Aegis mini-apps (bundling `2.0.0`, `2.1.0`, and `2.2.0` runtimes, including Host images, canvas PNG export, and 3D scenes).
+
+## Install from npm (once published) [#install]
+
+Add `@littlepress/dsh` to your DSH profile (`web` is the default profile booted by `dsh web`):
+
+```bash title="Terminal"
+dsh plugin --profile web add @littlepress/dsh
+```
+
+In DSH Web you can also open **Plugins → Add plugin** to install into the active profile.
+
+## Build and link from `main` source [#from-source]
+
+To build the self-contained plugin directly from a `BinaryTape/LittlePress` checkout:
+
+```bash title="Repository root"
+./integrations/scripts/build-dsh-plugin.sh
+dsh plugin --profile web add "link:/absolute/path/to/LittlePress/build/littlepress-dsh"
+```
+
+The build script compiles `generation/answer/`, bundles the math typesetter assets and version-routed `aegis-quickjs-ui` runtimes (`2.0.0`, `2.1.0`, and `2.2.0`), and outputs a zero-external-dependency npm package under `build/littlepress-dsh/`.
+
+## Supported DSH & Node versions [#compatibility]
+
+- Tested DSH versions declared in `engines.dsh` and `peerDependencies`: **`0.2.2-rc.3`**, **`0.2.2-rc.5`**, and **`0.2.3-alpha.3`**.
+- Requires **Node 24** (`24.22.3+` for DSH `0.2.3-alpha.3`).
+- DSH Android developer builds on `0.2.2-rc.5` can also connect through `answer.presentation`, `littlepress/answer/resync`, and `littlepress/answer/dispatch` using the native Android renderer and bundled Aegis runtimes.

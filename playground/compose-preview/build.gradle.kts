@@ -6,10 +6,10 @@ plugins {
 }
 
 group = "ai.littlepress.playground"
-version = "1.1.0"
+version = "1.2.0"
 kotlin { jvmToolchain(21) }
 dependencies {
-    implementation("ai.littlepress:compose-jvm:1.1.0")
+    implementation("ai.littlepress:compose-jvm:1.2.0")
     implementation("org.jetbrains.compose.desktop:desktop-jvm:1.11.1")
     // Not compose.desktop.currentOs: that resolves to whichever OS runs the Gradle build, so the
     // same configuration would lock a different module on a Mac vs. on Linux CI. Declaring every

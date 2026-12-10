@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "runtime_id": "aegis-quickjs-ui",
+  "runtime_version": "2.3.0",
+  "bridge_version": 1,
+  "assets": {
+    "bootstrap_html": {
+      "asset_key": "bootstrap.html",
+      "media_type": "text/html",
+      "size_bytes": 637,
+      "sha256": "0b823dd089d33d185fc5fc5b920976a900fea7bc9aed25cde8b375fcc7f2cd8c"
+    },
+    "bootstrap_script": {
+      "asset_key": "bootstrap.js",
+      "media_type": "text/javascript",
+      "size_bytes": 364268,
+      "sha256": "71ca66b63caf5e2bbeaa63e6dfbdb2ea5464f53839d25b87906ecd0e2a7d8a3d"
+    },
+    "display_script": {
+      "asset_key": "display.js",
+      "media_type": "text/javascript",
+      "size_bytes": 59270,
+      "sha256": "a52d1ce8d5e9f8021541c375b3511ea9955d5ac45ad130f4f655f1c4e47aaf50"
+    },
+    "worker_script": {
+      "asset_key": "worker.js",
+      "media_type": "text/javascript",
+      "size_bytes": 1157154,
+      "sha256": "ca50432709fdf451616b377d664671dba10b22ced68f963880d0a64081d166bc"
+    }
+  },
+  "modules": [
+    {
+      "asset_key": "scene3d.js",
+      "media_type": "text/javascript",
+      "size_bytes": 653952,
+      "sha256": "3fbed3c44a012c9eb697607a50b706506a3dad731e3d24d897ed5c66d47b4aa3"
+    }
+  ],
+  "image_limits": {
+    "max_bytes": 2097152,
+    "total_bytes": 6291456,
+    "max_pixels": 4000000,
+    "max_side": 4096,
+    "max_keys": 8,
+    "max_nodes": 24,
+    "media_types": [
+      "image/png",
+      "image/jpeg",
+      "image/webp"
+    ]
+  }
+}

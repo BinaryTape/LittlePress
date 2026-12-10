@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "glass-nave",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-ui",
+    "version": "2.3.0",
+    "manifest_sha256": "59fddb8570119ccfe65f75601f91c457f450dfb44dcedcddd55a0257c026226e"
+  },
+  "source": {
+    "asset_key": "glass-nave.js",
+    "media_type": "text/javascript",
+    "size_bytes": 2458,
+    "sha256": "eca941d1233acb7e55680c9ce2eefbb855f2a34d55e56145264d2b94a492ab49"
+  },
+  "dependencies": [],
+  "inputs": {},
+  "outputs": {},
+  "required_actions": [],
+  "client_effects": [],
+  "fallback": {
+    "text": "The glass-nave demo is unavailable. / 演示暂不可用。"
+  }
+}

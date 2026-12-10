@@ -1,0 +1,216 @@
+[
+  {
+    "page": "docs",
+    "lang": "en",
+    "path": "/en/docs/answer",
+    "slugs": [
+      "answer"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "en",
+    "path": "/en/docs/foundation/aegis",
+    "slugs": [
+      "foundation",
+      "aegis"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "en",
+    "path": "/en/docs/fullstack-example",
+    "slugs": [
+      "fullstack-example"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "en",
+    "path": "/en/docs/host-appearance",
+    "slugs": [
+      "host-appearance"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "en",
+    "path": "/en/docs",
+    "slugs": []
+  },
+  {
+    "page": "docs",
+    "lang": "en",
+    "path": "/en/docs/integrations/adk",
+    "slugs": [
+      "integrations",
+      "adk"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "en",
+    "path": "/en/docs/integrations/deepseek-harness",
+    "slugs": [
+      "integrations",
+      "deepseek-harness"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "en",
+    "path": "/en/docs/integrations/langchain",
+    "slugs": [
+      "integrations",
+      "langchain"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "en",
+    "path": "/en/docs/quickstart",
+    "slugs": [
+      "quickstart"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "en",
+    "path": "/en/docs/reference/api",
+    "slugs": [
+      "reference",
+      "api"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "en",
+    "path": "/en/docs/report",
+    "slugs": [
+      "report"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "en",
+    "path": "/en/docs/self-hosted-setup",
+    "slugs": [
+      "self-hosted-setup"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "en",
+    "path": "/en/docs/widget",
+    "slugs": [
+      "widget"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs/answer",
+    "slugs": [
+      "answer"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs/foundation/aegis",
+    "slugs": [
+      "foundation",
+      "aegis"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs/fullstack-example",
+    "slugs": [
+      "fullstack-example"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs/host-appearance",
+    "slugs": [
+      "host-appearance"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs",
+    "slugs": []
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs/integrations/adk",
+    "slugs": [
+      "integrations",
+      "adk"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs/integrations/deepseek-harness",
+    "slugs": [
+      "integrations",
+      "deepseek-harness"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs/integrations/langchain",
+    "slugs": [
+      "integrations",
+      "langchain"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs/quickstart",
+    "slugs": [
+      "quickstart"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs/reference/api",
+    "slugs": [
+      "reference",
+      "api"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs/report",
+    "slugs": [
+      "report"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs/self-hosted-setup",
+    "slugs": [
+      "self-hosted-setup"
+    ]
+  },
+  {
+    "page": "docs",
+    "lang": "zh-Hans",
+    "path": "/zh-Hans/docs/widget",
+    "slugs": [
+      "widget"
+    ]
+  }
+]

@@ -449,3 +449,116 @@ test('plain text mentioning CanvasExport stays on 2.0.0; real CanvasExport or lp
     assert.deepEqual(result.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.1.0' }, exportSource);
   }
 });
+
+test('an InstancedMesh3D is charged its shape once per instance against the vertex budget', async () => {
+  const dense = await checkUiProgram({
+    source: `function App() {
+      const spheres = Array.from({ length: 2048 }, (_, i) => [i % 64, Math.floor(i / 64), 0, 0.4, 0.4, 0.4, 1, 1, 1]);
+      return <Scene3D height={260}><InstancedMesh3D geometry="sphere" args={[0.5, 64, 48]} instances={spheres} /></Scene3D>;
+    }`,
+  });
+  assert.equal(dense.status, 'invalid', JSON.stringify(dense.diagnostics));
+  assert.equal(dense.diagnostics[0].code, 'NODE_LIMIT');
+  assert.match(dense.diagnostics[0].message, /once per instance/);
+
+  const boxes = await checkUiProgram({
+    source: `function App() {
+      const bars = Array.from({ length: 2048 }, (_, i) => [i % 64, 0.5, Math.floor(i / 64), 0.4, 1, 0.4, 0.2, 0.6, 1]);
+      return <Scene3D height={260}><InstancedMesh3D geometry="box" instances={bars} /></Scene3D>;
+    }`,
+  });
+  assert.equal(boxes.status, 'ok', JSON.stringify(boxes.diagnostics));
+});
+
+test('InstancedMesh3D, procedural scene reflections, and emissiveIntensity pin to 2.3.0', async () => {
+  const instanced = await checkUiProgram({
+    source: `function App() {
+      const bars = [[0, 0.5, 0, 0.5, 1, 0.5, 0.1, 0.8, 1], [1, 1, 0, 0.5, 2, 0.5, 1.4, 0.6, 0.2]];
+      return <Scene3D height={260} reflections="cyber" bloom={0.6}><InstancedMesh3D geometry="box" args={[1, 1, 1]} instances={bars} metalness={0.7} roughness={0.25} /></Scene3D>;
+    }`,
+  });
+  assert.equal(instanced.status, 'ok', JSON.stringify(instanced.diagnostics));
+  assert.deepEqual(instanced.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
+
+  const envOnly = await checkUiProgram({
+    source: `function App() {
+      return <Scene3D height={240} reflections="studio"><Box color="#38bdf8" metalness={0.8} roughness={0.2} emissive="#0ea5e9" emissiveIntensity={1.6} /></Scene3D>;
+    }`,
+  });
+  assert.equal(envOnly.status, 'ok', JSON.stringify(envOnly.diagnostics));
+  assert.deepEqual(envOnly.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
+});
+
+test('an environment prop outside Scene3D does not pin a program to 2.3.0', async () => {
+  const card = await checkUiProgram({
+    source: `function Total({ environment }) { return <p>{environment.locale}</p>; }
+    function App() { const environment = useEnvironment(); return <Total environment={environment} />; }`,
+  });
+  assert.equal(card.status, 'ok', JSON.stringify(card.diagnostics));
+  assert.notEqual(card.target.runtimeVersion, '2.3.0');
+});
+
+test('mirror and reflections pin the scene runtime when an earlier prop holds an arrow function', async () => {
+  const reflections = await checkUiProgram({
+    source: `function App() {
+      return <Scene3D height={240} onClick={() => 1} label="a > b" reflections="studio"><Box color="#38bdf8" metalness={0.8} /></Scene3D>;
+    }`,
+  });
+  assert.equal(reflections.status, 'ok', JSON.stringify(reflections.diagnostics));
+  assert.equal(reflections.target.runtimeVersion, '2.3.0');
+  const mirror = await checkUiProgram({
+    source: `function App() {
+      return <Scene3D height={240} onClick={() => 1} mirror><Box color="#38bdf8" /></Scene3D>;
+    }`,
+  });
+  assert.equal(mirror.status, 'ok', JSON.stringify(mirror.diagnostics));
+  assert.equal(mirror.target.runtimeVersion, '2.2.0');
+  const inner = await checkUiProgram({
+    source: `function App() {
+      const look = { reflections: 'studio' };
+      return <Scene3D height={240} camera={{ position: [0, 2, 5] }}><Box color="#38bdf8" /></Scene3D>;
+    }`,
+  });
+  assert.notEqual(inner.target.runtimeVersion, '2.3.0');
+});
+
+test('2.3.0 scene props pin the scene runtime however the source spells them', async () => {
+  const scene = (open, body = '<Box color="#38bdf8" metalness={0.8} />') => `function App() {
+      const go = () => {};
+      return ${open}${body}</Scene3D>;
+    }`;
+  const cases = {
+    'block comment with a quote': scene(`<Scene3D height={240} onPick={() => { /* don't */ go(); }} reflections="studio">`),
+    'line comment with a quote': scene(`<Scene3D height={240} onPick={() => { // it's\n go(); }} reflections="studio">`),
+    'JSX text with a quote': scene(`<Scene3D height={240} label={<Text>Don't</Text>} reflections="studio">`),
+    'regex with a quote': scene(`<Scene3D height={240} onPick={s => /"/.test(s)} reflections="studio">`),
+    'spread object literal': scene(`<Scene3D height={240} {...{ reflections: "studio" }}>`),
+    'spread variable (trial only)': `function App() {
+      const look = { reflections: 'studio' };
+      return <Scene3D height={240} {...look}><Box color="#38bdf8" /></Scene3D>;
+    }`,
+    'element factory call': `function App() { return h(Scene3D, { height: 240, reflections: 'studio' }, h(Box, { color: '#38bdf8' })); }`,
+    'quoted emissiveIntensity': scene('<Scene3D height={240}>', '<Box color="#38bdf8" emissive="#0ea5e9" emissiveIntensity="2" />'),
+    'spaced emissiveIntensity': scene('<Scene3D height={240}>', '<Box color="#38bdf8" emissive="#0ea5e9" emissiveIntensity = {2} />'),
+    'spread emissiveIntensity': scene('<Scene3D height={240}>', '<Box color="#38bdf8" emissive="#0ea5e9" {...{ emissiveIntensity: 2 }} />'),
+  };
+  for (const [name, source] of Object.entries(cases)) {
+    const result = await checkUiProgram({ source });
+    assert.equal(result.status, 'ok', `${name}: ${JSON.stringify(result.diagnostics)}`);
+    assert.equal(result.target?.runtimeVersion, '2.3.0', name);
+  }
+  const later = await checkUiProgram({
+    source: `function App() {
+      const [look, setLook] = useState({});
+      return <div><button onClick={() => setLook({ reflections: 'studio' })}>Shine</button><Scene3D height={240} {...look}><Box color="#38bdf8" /></Scene3D></div>;
+    }`,
+  });
+  assert.equal(later.status, 'ok', JSON.stringify(later.diagnostics));
+  assert.equal(later.target.runtimeVersion, '2.3.0');
+  const card = await checkUiProgram({
+    source: `function Total({ environment }) { return <p>{environment.locale}</p>; }
+    function App() { const environment = useEnvironment(); const note = "it's /* not */ reflections"; return <Total environment={environment} label={note} />; }`,
+  });
+  assert.equal(card.status, 'ok', JSON.stringify(card.diagnostics));
+  assert.notEqual(card.target.runtimeVersion, '2.3.0');
+});
