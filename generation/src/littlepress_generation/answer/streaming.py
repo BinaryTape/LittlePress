@@ -14,6 +14,7 @@ from typing import Any, cast
 from littlepress_contracts.contracts import AnswerAction, AnswerEntity, AnswerSource
 
 from ._core import (
+    clean_text,
     highlight_callback,
     make_script_callback,
     may_have_script,
@@ -47,11 +48,11 @@ def root_component(children: list[str]) -> dict[str, Any]:
 
 
 def hold_unclosed_marks(block: str) -> str:
-    return cast(str, rust_core.hold_unclosed_marks(block))
+    return cast(str, rust_core.hold_unclosed_marks(clean_text(block)))
 
 
 def open_tail(text: str, *, lpmdx: bool = False) -> str:
-    return cast(str, rust_core.open_tail(text, lpmdx))
+    return cast(str, rust_core.open_tail(clean_text(text), lpmdx))
 
 
 def compile_partial(
@@ -67,6 +68,7 @@ def compile_partial(
     typesetter: MathTypesetter | None = None,
     exports: list[str] | None = None,
 ) -> Compiled:
+    text = clean_text(text)
     script_cb = None
     if format == "lp-mdx" and may_have_script(text):
         session = CheckSession(scripts)

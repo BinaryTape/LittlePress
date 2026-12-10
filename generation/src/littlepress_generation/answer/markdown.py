@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import json
 from typing import Any, cast
 
-from ._core import highlight_callback, rust_core
+from ._core import clean_text, highlight_callback, rust_core
 
 RICH_TEXT = "LPRichText_Default"
 LIST = "LPList_Default"
@@ -67,7 +67,7 @@ def compiled_from_core_json(raw: str) -> Compiled:
 
 def compile_markdown(text: str) -> Compiled:
     raw = rust_core.compile_partial(
-        text,
+        clean_text(text),
         "markdown",
         json.dumps({"final_frame": True}),
         highlight_callback,
@@ -76,7 +76,7 @@ def compile_markdown(text: str) -> Compiled:
 
 
 def link_target(href: str) -> str | None:
-    return cast(str | None, rust_core.link_target(href))
+    return cast(str | None, rust_core.link_target(clean_text(href)))
 
 
 def plain_text(component: dict[str, Any]) -> str:

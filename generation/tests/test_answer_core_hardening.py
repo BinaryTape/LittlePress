@@ -4,10 +4,12 @@ and `AnswerStream` options follow reassignment."""
 from __future__ import annotations
 
 from decimal import Decimal
+import json
 
 import pytest
 
 from littlepress_contracts.contracts import AnswerAction
+from littlepress_generation.answer._core import clean_text
 from littlepress_generation.answer.checks import AnswerCompileError
 from littlepress_generation.answer.compiler import compile_answer
 from littlepress_generation.answer.scripts import ScriptCheck, ScriptChecker
@@ -54,3 +56,46 @@ def test_answer_stream_uses_reassigned_actions() -> None:
     frames = stream.feed('<button action="go" payload="{}">Go</button>')
     assert any(c["component"] == "LPButton_Default" for frame in frames
                for c in frame.get("updateComponents", {}).get("components", []))
+
+
+LONE_HIGH = "\ud83d"
+LONE_LOW = "\ude00"
+
+
+@pytest.mark.parametrize("fmt", ["markdown", "lp-mdx"])
+@pytest.mark.parametrize("lone", [LONE_HIGH, LONE_LOW])
+def test_lone_surrogate_compiles_as_replacement_character(fmt: str, lone: str) -> None:
+    bundle = compile_answer(f"a{lone}b", surface_id="s", catalog_id=CATALOG, format=fmt)
+    dumped = json.dumps(bundle, ensure_ascii=False)
+    assert "a�b" in dumped
+    dumped.encode("utf-8")
+
+
+@pytest.mark.parametrize("fmt", ["markdown", "lp-mdx"])
+@pytest.mark.parametrize("lone", [LONE_HIGH, LONE_LOW])
+def test_stream_survives_lone_surrogate(fmt: str, lone: str) -> None:
+    stream = AnswerStream("s", CATALOG, format=fmt, min_interval=0)
+    stream.feed("hello ")
+    stream.feed(lone)
+    stream.feed(" tail")
+    messages = stream.finish()
+    assert "hello � tail" in json.dumps(messages, ensure_ascii=False)
+
+
+@pytest.mark.parametrize("fmt", ["markdown", "lp-mdx"])
+def test_split_emoji_halves_rejoin_across_deltas(fmt: str) -> None:
+    stream = AnswerStream("s", CATALOG, format=fmt, min_interval=0)
+    stream.feed("x \ud83d")
+    stream.feed("\ude00 y")
+    dumped = json.dumps(stream.finish(), ensure_ascii=False)
+    assert "x \U0001f600 y" in dumped
+    assert "�" not in dumped
+
+
+@pytest.mark.parametrize("fmt", ["markdown", "lp-mdx"])
+def test_paired_emoji_is_unchanged(fmt: str) -> None:
+    bundle = compile_answer("hi \U0001f600!", surface_id="s", catalog_id=CATALOG, format=fmt)
+    dumped = json.dumps(bundle, ensure_ascii=False)
+    assert "hi \U0001f600!" in dumped
+    assert "�" not in dumped
+    assert clean_text("hi \U0001f600!") == "hi \U0001f600!"

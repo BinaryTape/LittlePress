@@ -32,6 +32,22 @@ def may_have_script(text: str) -> bool:
     return _MAY_HAVE_SCRIPT_RE.search(text) is not None
 
 
+def clean_text(text: str) -> str:
+    """Make `text` encodable as UTF-8 for the Rust core.
+
+    A Python `str` may hold lone surrogates (for example a provider splitting an emoji escape
+    across deltas); PyO3 refuses those. Adjacent high and low halves are rejoined, and any
+    remaining lone half becomes U+FFFD. Well-formed text is returned as is.
+    """
+    if text.isascii():
+        return text
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+    return text
+
+
 def sanitize_json(value: Any) -> Any:
     """Make arbitrary Python data JSON-serializable while preserving invalid-number rejection."""
     if isinstance(value, float):
