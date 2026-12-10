@@ -46,8 +46,8 @@ if [ "$uv_major" -lt 0 ] || { [ "$uv_major" -eq 0 ] && [ "$uv_minor" -lt 10 ]; }
   fail "uv must be at least 0.10.10, got $uv_version"
 fi
 
-rustup target list --installed 2>/dev/null | grep -qx 'wasm32-unknown-unknown' || \
-  fail "Rust target wasm32-unknown-unknown is missing; run: rustup target add wasm32-unknown-unknown"
+(cd "$REPO_ROOT/generation/answer-core" && rustup target list --installed 2>/dev/null) | grep -qx 'wasm32-unknown-unknown' || \
+  fail "Rust target wasm32-unknown-unknown is missing from the pinned toolchain; run: (cd generation/answer-core && rustup target add wasm32-unknown-unknown)"
 require_command wasm-bindgen
 wb_expected=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/[^0-9.]/,"",$0); print; exit}' "$REPO_ROOT/generation/answer-core/Cargo.lock")
 wb_version=$(wasm-bindgen --version)
