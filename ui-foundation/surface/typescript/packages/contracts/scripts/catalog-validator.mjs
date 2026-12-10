@@ -32,9 +32,10 @@ const componentRefs = Object.fromEntries(Object.keys(catalog.components).sort().
 if (MESSAGES in componentRefs) throw new Error(`A catalog component is named ${MESSAGES}`);
 const code = standaloneCode(ajv, { [MESSAGES]: LIST, ...componentRefs });
 // `allErrors` makes every branch of the component `oneOf` collect all of its errors, about 4.7x the
-// time of stopping at the first one on real answers. Valid lists are the common case and both
-// settings accept exactly the same inputs, so `validateCatalogMessages` checks with this
-// first-error validator and only reruns the full one to report why a list failed.
+// time of stopping at the first one on real answers. Valid lists are the common case, so
+// `validateCatalogMessages` checks with this first-error validator and only reruns the full one to
+// report why a list failed. That relies on Ajv giving both settings the same verdict, which
+// test/catalog-validation.test.mjs checks on this module's fixtures and seeded mutations of them.
 const firstErrorCode = standaloneCode(schemaSuite(false), { [MESSAGES]: LIST });
 
 const outputs = {

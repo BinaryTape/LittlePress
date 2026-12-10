@@ -16,7 +16,8 @@ export type CatalogMessageIssue = { path: string; message: string };
  */
 export function validateCatalogMessages(messages: unknown): CatalogMessageIssue[] {
   if (!Array.isArray(messages) || messages.length === 0) return [];
-  // Same verdict either way; the full pass only runs to list every error of a rejected list.
+  // Both validators give the same verdict (see the agreement test); the full pass only runs to list
+  // every error of a rejected list.
   if (accepts(messages) || validate(messages)) return [];
   return (validate.errors ?? []).map((error) => ({
     path: `/a2ui/messages${error.instancePath}`,
