@@ -17,7 +17,11 @@ from littlepress_contracts.contracts import (
     pinned_protocol_descriptor,
 )
 from littlepress_contracts.contracts.a2ui import A2UI_PROTOCOL_VERSION
-from .catalog_validation import CatalogValidationError, validate_surface_ir_catalog
+from .catalog_validation import (
+    CatalogValidationError,
+    validate_surface_ir_catalog,
+    validate_surface_ir_host_components,
+)
 
 
 class FoundationCompileError(ValueError):
@@ -44,11 +48,13 @@ def compile_surface_ir(
         path, error_message = _first_validation_issue(exc)
         raise FoundationCompileError("invalid_surface_ir", path, error_message) from exc
 
-    if catalog is not None:
-        try:
+    try:
+        if catalog is not None:
             validate_surface_ir_catalog(validated_ir, catalog, host_components)
-        except CatalogValidationError as exc:
-            raise FoundationCompileError("invalid_catalog_component", "", str(exc)) from exc
+        elif host_components:
+            validate_surface_ir_host_components(validated_ir, host_components)
+    except CatalogValidationError as exc:
+        raise FoundationCompileError(exc.code, exc.path, str(exc)) from exc
 
     envelope_message: dict[str, Any] = {
         "version": A2UI_PROTOCOL_VERSION,

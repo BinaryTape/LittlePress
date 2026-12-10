@@ -381,8 +381,19 @@ def catalog_structure_errors(catalog: dict[str, Any] | None = None) -> list[str]
     return [error.message for error in catalog_structure_validator().iter_errors(document)]
 
 
+def named_functions_are_valid(value: Any) -> bool:
+    """Whether every ``{"call": ...}`` inside ``value`` names a catalog function correctly.
+
+    The catalog pass checks this on catalog components; a Host node, which the catalog pass
+    does not see, is checked with this directly.
+    """
+
+    return _named_functions_are_valid(value)
+
+
 __all__ = [
     "A2uiSchemaError",
+    "named_functions_are_valid",
     "AGENT_TO_RENDERER_LIST_URI",
     "AGENT_TO_RENDERER_URI",
     "CATALOG_DEFINITION_URI",

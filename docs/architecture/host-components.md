@@ -10,13 +10,13 @@ This page is the design. [What ships today](#status) lists which parts are imple
 | --- | --- | --- |
 | Declaration contract (`render_target.host_components`, `host-components-v1`), including `props_schema` checks that refuse malformed schemas | Shipped | [`generation.py`](../../ui-foundation/surface/python/src/littlepress_contracts/contracts/generation.py), [`contracts.ts`](../../ui-foundation/surface/typescript/packages/contracts/src/contracts.ts), [`validation.ts`](../../ui-foundation/surface/typescript/packages/contracts/src/validation.ts) |
 | Shared fixtures | Shipped | [`generate-request-host-component.json`](../../ui-foundation/surface/contracts/fixtures/valid/generate-request-host-component.json), [`generate-request-host-component-catalog-name.json`](../../ui-foundation/surface/contracts/fixtures/invalid/generate-request-host-component-catalog-name.json) |
-| Deterministic node validation in the compiler | Shipped | [`host_components.py`](../../generation/src/littlepress_generation/lpml/host_components.py), [`catalog_validation.py`](../../generation/src/littlepress_generation/lpml/catalog_validation.py), `compile_surface_ir(host_components=...)` |
+| Deterministic node validation in the compiler and the Widget pipeline's A2UI gate | Shipped | [`host_components.py`](../../generation/src/littlepress_generation/lpml/host_components.py), [`catalog_validation.py`](../../generation/src/littlepress_generation/lpml/catalog_validation.py), `compile_surface_ir(host_components=...)` |
 | Web renderer registration and fallback | Shipped | [`hostComponents.ts`](../../ui-foundation/surface/typescript/packages/renderer-web/src/core/hostComponents.ts), `A2uiSurface` `hostComponents` and `onHostComponentError` props |
-| `server` partner routes | Accepted and validated, not used | The routes accept and validate `render_target.host_components` and [`openapi.json`](../../server/contracts/openapi.json) lists it, but nothing passes the declarations to a prompt or to `compile_surface_ir` |
+| `server` partner routes | Accepted and validated, not used | The routes accept and validate `render_target.host_components` and [`openapi.json`](../../server/contracts/openapi.json) lists it, and the Widget pipeline validates declared nodes, but no prompt or LPML tag lets the model place one |
 | Prompt section, LPML authoring tag, and Widget/Answer route wiring | Planned | See [Next steps](#next-steps) |
 | Compose and SwiftUI registration and fallback | Planned, not shipped | See [Rollout](#rollout) |
 
-The server accepts declarations today but ignores them for generation: a request with `host_components` and `host-components-v1` returns 200 with the same surface it would return without them, and the model never places a Host component. `compile_surface_ir(..., catalog=..., host_components=...)` accepts a valid Host node, but the Widget pipeline's catalog message check (`validate_catalog_messages`) still rejects every `host:` node, so no generated surface can carry one yet. [Next steps](#next-steps) lists the remaining work.
+The server accepts declarations today but ignores them for generation: a request with `host_components` and `host-components-v1` returns 200 with the same surface it would return without them, and the model never places a Host component. The Widget pipeline carries the declarations from `render_target.host_components` through compilation and validation, and accepts a declared `host:` node, but the model has no way to write one yet. [Next steps](#next-steps) lists the remaining work.
 
 ## Declaring a component
 
@@ -91,7 +91,16 @@ A Host node in `SurfaceIR` (and in the artifact) has a fixed shape:
 - an action key is not declared by the component, or its value is anything other than `{"event": {"name": <the same key>, "context": {...}}}` (no `functionCall`);
 - `fallback` is not exactly the declared `fallback_text` with strategy `replace_with_text`. The fallback is Host text and never model text.
 
-Not checked yet: function calls and binding paths inside the node's `accessibility` and inside an action's `context`. See [Next steps](#next-steps).
+The Widget compiler runs these checks whenever the request declares Host components (`compile_surface_ir(..., host_components=...)`), with or without a catalog.
+
+The Widget pipeline's A2UI gate, `validate_a2ui(bundle, host_components=...)` in `generation/src/littlepress_generation/surface/validation.py`, then works as follows:
+
+- The catalog schema cannot describe a `host:` node, so the gate swaps each declared one for an `LPText_Default` stand-in that carries its `fallback_text`, and runs the catalog, graph, data-shape and budget checks on that. An undeclared `host:` name is not swapped, so the catalog pass still refuses it.
+- The gate also checks the Host node's `accessibility` and each action's `context`:
+  - every `{"call": ...}` must name a catalog function with its declared arguments (`host_component_function_error`);
+  - every `{"path": ...}` must be absolute and present in the data model (`host_component_binding_error`).
+
+The Answer and Report pipelines still refuse every `host:` node.
 
 Payload values still pass the existing Host action path. The Host revalidates every event against the action's `payload_schema` before it executes it (`validate_action_event` in Python, `validateActionEvent` in TypeScript).
 
@@ -146,8 +155,7 @@ Compose and SwiftUI Host component rendering is not shipped. Neither renderer re
 
 ## Next steps
 
-- `generation`: let the Widget pipeline's catalog message check accept declared `host:` nodes, and check function calls and binding paths in a Host node's `accessibility` and action `context` the way catalog nodes are checked.
-- `generation`: add an LPML authoring form for Host nodes (for example `<ui-host name="host:acme.sku-group-buy" title="{$/sku/title}" .../>`), compile it to the node shape above with the declared `fallback_text`, pass `render_target.host_components` into `compile_surface_ir`, and add a prompt section that gives the model each declaration, its guidance as written, in its own marked section.
+- `generation`: add an LPML authoring form for Host nodes (for example `<ui-host name="host:acme.sku-group-buy" title="{$/sku/title}" .../>`), compile it to the node shape above with the declared `fallback_text`, and add a prompt section that gives the model each declaration, its guidance as written, in its own marked section.
 - `server`: pass the accepted `render_target.host_components` to generation once that wiring exists, so the routes stop ignoring them.
 - `integrations`: expose the declaration in the Python and TypeScript SDK request builders.
 - Compose and SwiftUI registration as described in [Rollout](#rollout).
