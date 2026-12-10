@@ -48,7 +48,7 @@ import WebKit
     public func check(_ program: String) async -> LocalScriptVerdict {
         if let cached = cache[program] { return cached }
         guard await prepare(), let webView else { return .unavailable("NOT_STARTED") }
-        let verdict = await race(timeout: LocalScriptVerdict(status: "timeout", code: "TIMEOUT")) { @MainActor in
+        let verdict = await Self.race(timeout: timeout, fallback: LocalScriptVerdict(status: "timeout", code: "TIMEOUT")) { @MainActor in
             do {
                 let reply = try await webView.callAsyncJavaScript(
                     "return await globalThis.littlepressAegisCheck(source)",
@@ -88,7 +88,7 @@ import WebKit
         } else {
             options = "{}"
         }
-        return await race(timeout: failed("timeout", "TIMEOUT")) { @MainActor in
+        return await Self.race(timeout: timeout, fallback: failed("timeout", "TIMEOUT")) { @MainActor in
             do {
                 let reply = try await webView.callAsyncJavaScript(
                     "return await globalThis.littlepressAegisCheck(source, JSON.parse(options))",
@@ -122,17 +122,26 @@ import WebKit
         return try? String(contentsOf: url, encoding: .utf8)
     }
 
-    /// `body`, or `timeout` when it takes longer than `self.timeout`.
-    private func race<T: Sendable>(timeout fallback: T, _ body: @escaping @MainActor () async -> T) async -> T {
-        await withTaskGroup(of: T.self) { group in
-            group.addTask { @MainActor in await body() }
-            group.addTask { [timeout] in
-                try? await Task.sleep(for: timeout)
-                return fallback
+    /// `body`, or `fallback` when it takes longer than `timeout` or the caller is cancelled.
+    ///
+    /// It returns as soon as either happens and cancels the other. A task group would not do: it
+    /// waits for every child before returning, so a `callAsyncJavaScript` that never answers and
+    /// ignores cancellation would hold the check, and the answer waiting for it, forever.
+    static func race<T: Sendable>(
+        timeout: Duration, fallback: T, _ body: @escaping @MainActor () async -> T
+    ) async -> T {
+        let once = ResumeOnce<T>()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                once.start(continuation)
+                once.add(Task { @MainActor in once.finish(await body()) })
+                once.add(Task {
+                    try? await Task.sleep(for: timeout)
+                    once.finish(fallback)
+                })
             }
-            let first = await group.next() ?? fallback
-            group.cancelAll()
-            return first
+        } onCancel: {
+            once.finish(fallback)
         }
     }
 
@@ -144,16 +153,21 @@ import WebKit
         webView = view
         view.load(URLRequest(url: URL(string: "\(Self.scheme)://checker/index.html")!))
         // The module fetches and instantiates the two oxc binaries before it sets the entry point.
-        for _ in 0..<150 {
-            // Dropped because its content process went away.
-            guard webView === view else { return false }
-            if (try? await view.evaluateJavaScript("typeof globalThis.littlepressAegisCheck")) as? String == "function" {
-                return webView === view
+        // Bounded as a whole, since one evaluation that never answers would otherwise hold
+        // `ready`, and every later check, forever.
+        let loaded = await Self.race(timeout: .seconds(15), fallback: false) { @MainActor [weak self] in
+            while !Task.isCancelled {
+                // Dropped because its content process went away.
+                guard let self, self.webView === view else { return false }
+                if (try? await view.evaluateJavaScript("typeof globalThis.littlepressAegisCheck")) as? String == "function" {
+                    return self.webView === view
+                }
+                try? await Task.sleep(for: .milliseconds(100))
             }
-            try? await Task.sleep(for: .milliseconds(100))
+            return false
         }
-        if webView === view { webView = nil }
-        return false
+        if !loaded, webView === view { webView = nil }
+        return loaded && webView === view
     }
 
     /// Forgets the checker whose content process is gone, so the next check loads a new one.
@@ -192,6 +206,52 @@ import WebKit
         }
         let sha = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
         return LocalScriptVerdict.Runtime(id: Self.runtimeId, version: version, manifestSHA256: sha)
+    }
+}
+
+/// Resumes a continuation once, with whichever value comes first, and then cancels the tasks
+/// racing to give one.
+private final class ResumeOnce<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Never>?
+    private var result: T?
+    private var done = false
+    private var tasks: [Task<Void, Never>] = []
+
+    func start(_ continuation: CheckedContinuation<T, Never>) {
+        lock.lock()
+        guard done, let result else {
+            self.continuation = continuation
+            lock.unlock()
+            return
+        }
+        lock.unlock()
+        continuation.resume(returning: result)
+    }
+
+    func add(_ task: Task<Void, Never>) {
+        lock.lock()
+        let finished = done
+        if !finished { tasks.append(task) }
+        lock.unlock()
+        if finished { task.cancel() }
+    }
+
+    func finish(_ value: T) {
+        lock.lock()
+        guard !done else {
+            lock.unlock()
+            return
+        }
+        done = true
+        result = value
+        let continuation = self.continuation
+        let tasks = self.tasks
+        self.continuation = nil
+        self.tasks = []
+        lock.unlock()
+        tasks.forEach { $0.cancel() }
+        continuation?.resume(returning: value)
     }
 }
 

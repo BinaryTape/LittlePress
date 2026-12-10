@@ -78,6 +78,39 @@ import LittlePressLocalAnswers
         XCTAssertFalse(checker.webView === view)
     }
 
+    func testATimeoutReturnsEvenWhenTheCheckNeverAnswersAndIgnoresCancellation() async {
+        let start = ContinuousClock.now
+        let result = await WebAegisScriptChecker.race(timeout: .milliseconds(200), fallback: "timeout") { @MainActor in
+            // Never resumed, and deaf to cancellation, like a web view that never answers.
+            await withUnsafeContinuation { (_: UnsafeContinuation<String, Never>) in }
+        }
+        XCTAssertEqual(result, "timeout")
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(2))
+    }
+
+    func testAnAnswerBeforeTheTimeoutReturnsAtOnce() async {
+        let start = ContinuousClock.now
+        let result = await WebAegisScriptChecker.race(timeout: .seconds(20), fallback: "timeout") { @MainActor in
+            "answer"
+        }
+        XCTAssertEqual(result, "answer")
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(2))
+    }
+
+    func testACancelledCallerGetsTheFallbackAtOnce() async {
+        let start = ContinuousClock.now
+        let waiting = Task { @MainActor in
+            await WebAegisScriptChecker.race(timeout: .seconds(20), fallback: "timeout") { @MainActor in
+                await withUnsafeContinuation { (_: UnsafeContinuation<String, Never>) in }
+            }
+        }
+        try? await Task.sleep(for: .milliseconds(50))
+        waiting.cancel()
+        let result = await waiting.value
+        XCTAssertEqual(result, "timeout")
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(2))
+    }
+
     func testTheGuideAndRulesShipWithTheChecker() {
         XCTAssertTrue(WebAegisScriptChecker.authoringGuide?.contains("useHostState") ?? false)
         XCTAssertTrue(WebAegisScriptChecker.liveProgramRules?.hasPrefix("## In this conversation") ?? false)
