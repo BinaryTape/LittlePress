@@ -14,7 +14,9 @@ from math import isfinite
 import re
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+from littlepress_generation.lpml.host_components import host_component_problem, is_host_component
 
 from littlepress_generation.lpml import (
     MISSING,
@@ -31,6 +33,7 @@ from littlepress_contracts.contracts import (
     AuthoringNode,
     GenerateRequest,
     HostActions,
+    HostComponentDeclaration,
     pinned_protocol_descriptor,
     validate_input_json,
 )
@@ -264,6 +267,65 @@ def _check_omitted_block(node: AuthoringNode, attribute: str, data: Any) -> None
         path="" if pointer == "/" else pointer, code="regenerate_required")
 
 
+def validate_host_props(
+    request: GenerateRequest,
+    surface_messages: Sequence[dict[str, Any]],
+    data: dict[str, Any],
+    validation: dict[str, Any],
+) -> None:
+    """Raise `DataUpdateRejected` when the new data breaks a Host node's declared props.
+
+    Generation checks a Host node's props against its `props_schema` once. A refresh
+    replaces the values they bind, so it checks them again, against the declarations the
+    card was compiled with. A refreshing request that declares a used component
+    differently cannot be checked against what the card draws, so it asks for a new
+    generation instead.
+    """
+    create = surface_messages[0].get("createSurface") if surface_messages else None
+    components = create.get("components") if isinstance(create, dict) else None
+    hosts = [
+        component
+        for component in components or []
+        if isinstance(component, dict) and is_host_component(component.get("component"))
+    ]
+    if not hosts:
+        return
+    try:
+        stored = {
+            declaration.name: declaration
+            for declaration in (
+                HostComponentDeclaration.model_validate(item)
+                for item in validation["host_components"]
+            )
+        }
+    except (KeyError, TypeError, ValidationError) as exc:
+        raise _regenerate(_REGENERATE_DECLARATIONS) from exc
+    declared = {
+        declaration.name: declaration
+        for declaration in request.render_target.host_components or []
+    }
+    data_model = {"data": data}
+    for component in hosts:
+        name = component["component"]
+        declaration = stored.get(name)
+        if declaration is None or declared.get(name) != declaration:
+            raise _regenerate(
+                f"The request declares Host component {name!r} differently from the "
+                "declaration this surface was generated with; generate it again."
+            )
+        problem = host_component_problem(component, declaration, data_model)
+        if problem is None:
+            continue
+        relative, message = problem
+        runtime = ""
+        parts = relative.split("/")
+        if len(parts) >= 3 and parts[1] == "props":
+            binding = component.get("props", {}).get(parts[2])
+            if isinstance(binding, dict) and isinstance(binding.get("path"), str):
+                runtime = binding["path"].removeprefix("/data") + relative[len(f"/props/{parts[2]}"):]
+        raise DataUpdateRejected(message, path=runtime, code="invalid_component_props")
+
+
 def validate_component_limits(
     surface_messages: Sequence[dict[str, Any]], data: dict[str, Any]
 ) -> None:
@@ -433,6 +495,7 @@ def compile_data_update(
         projected = validate_data_update(request, data, projection_plan=projection_plan)
         try:
             validate_component_limits(surface_messages, projected)
+            validate_host_props(request, surface_messages, projected, validation)
         except DataUpdateRejected as exc:
             path = exc.path
             # Shared rows may live under an aliased field in a parent row. Use their
