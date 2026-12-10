@@ -92,10 +92,10 @@ internal fun loadUiPrograms(context: Context): List<UiProgram> {
 private fun sha256(bytes: ByteArray): String =
     MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
 
-/** Allow-list the exact installed Answer runtimes (2.0.0, 2.1.0 and 2.2.0) and read only their declared files. */
+/** Allow-list the exact installed Answer runtimes (2.0.0, 2.1.0, 2.2.0 and 2.3.0) and read only their declared files. */
 internal fun installedAnswerRuntime(context: Context): (AegisRuntimeReference) -> AegisRuntimeReader? {
     val readers = buildMap<AegisRuntimeReference, AegisRuntimeReader> {
-        for (versionDir in listOf("2.0.0", "2.1.0", "2.2.0")) {
+        for (versionDir in listOf("2.0.0", "2.1.0", "2.2.0", "2.3.0")) {
             val bytes = runCatching {
                 readPackaged(context, "$versionDir/manifest.json", AegisUiRuntimeLimits.manifestBytes)
             }.getOrNull() ?: continue

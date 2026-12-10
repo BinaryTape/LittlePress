@@ -1,8 +1,9 @@
 packages:
   - "."
 
-overrides:
-  "@littlepress/web": "file:../../../client/files/littlepress-web-1.1.0.tgz"
+# The pinned first-party renderer may be newer than the minimum release age.
+minimumReleaseAgeExclude:
+  - "@littlepress/web@1.0.0"
 
 allowBuilds:
   esbuild: true

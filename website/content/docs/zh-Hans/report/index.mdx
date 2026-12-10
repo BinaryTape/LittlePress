@@ -1,0 +1,63 @@
+---
+title: "结构化报告（Report）"
+description: "通过 POST /v1/report-generations 生成带代码校验数值、目录导航与交互图表的多章节分析报告。"
+---
+
+当 Agent 需要整合多路工具数据并交付一份结构严谨的深度文档——包含章节目录、数据表格、交互图表、结论摘要以及显式数据核查提示——使用 **Report** 比单张卡片更合适。
+
+## 使用 `CloudReportClient` 生成报告 [#quickstart]
+
+```python
+from littlepress_integrations import CloudReportClient, ReportFailed, ReportReady
+
+reports = CloudReportClient(
+    base_url="http://127.0.0.1:8080",
+    api_token=token,
+)
+outcome = await reports.generate({
+    "request_id": "weekly-channels-2026-10-12",
+    "question": "本周各获客渠道表现如何？",
+    "locale": "zh-CN",
+    "data": [
+        {
+            "tool": "get_channel_metrics",
+            "arguments": {"week": "2026-W41"},
+            "result": {
+                "channels": [
+                    {"channel": "搜索投放", "leads": 340, "spend": 4200},
+                    {"channel": "生态合作", "leads": 195, "spend": 1800},
+                ]
+            },
+        }
+    ],
+})
+
+if isinstance(outcome, ReportReady):
+    save_report(outcome.report)    # ReportDocument（含标题、目录、核查提示与 body）
+    post_chat_summary(outcome.answer)
+elif isinstance(outcome, ReportFailed):
+    handle_error(outcome.error, retryable=outcome.retryable)
+```
+
+调用 `reports.stream(request, partial_ui=True)` 可在每完成一个章节时逐步渲染；传入 `engine="offline"` 可在不调模型的情况下做确定性回归测试。
+
+<Callout title="Report 请求不要传 render_target">
+与 Widget 不同，`POST /v1/report-generations` 不接受 `render_target` 字段（传入会返回 `422 unknown_field`）。
+</Callout>
+
+## 在 React 中渲染报告正文 [#display]
+
+用 `readA2uiSurfaceState` 解析 `report.body`，并以 `<A2uiSurface layout="flow" />` 渲染：
+
+```tsx
+import { readA2uiSurfaceState } from "@littlepress/web";
+import { A2uiSurface } from "@littlepress/web/react";
+
+const surface = readA2uiSurfaceState(report.body);
+
+<A2uiSurface state={surface} pack="neutral" mode="light" layout="flow" />;
+```
+
+## 数值校验与数据溯源 [#numbers]
+
+Report 会将派生指标与你传入的原始 `data` 对账，把口径冲突或缺失维度汇总到 `outcome.issues`。展示报告时建议始终一并呈现 `outcome.issues`，便于读者核查每一处边界说明。

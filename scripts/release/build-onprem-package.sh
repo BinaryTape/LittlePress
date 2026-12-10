@@ -77,6 +77,10 @@ if [ -n "$LP_CLIENT_ROOT" ]; then
   git -C "$LP_REPO" archive --format=tar \
     "$LP_COMMIT":integrations/examples/web-python-service | \
     tar -C "$LP_PACKAGE/examples/web-python-service" -xf -
+  # The repository example installs the renderer from npm; the bundle installs its own batch.
+  LP_RENDERER_FILE="$(jq -r '.artifacts["renderer-web"].file' <<<"$LP_CLIENT_VALIDATION")"
+  python3 "$LP_REPO/scripts/release/onprem/pin_example_renderer.py" \
+    "$LP_PACKAGE/examples/web-python-service/frontend" "$LP_PACKAGE/client/$LP_RENDERER_FILE"
   jq --arg manifest 'client/client-manifest.json' --arg sha256 "$LP_CLIENT_MANIFEST_HASH" \
     '. + {client_artifacts:{manifest:$manifest,sha256:$sha256}}' \
     "$LP_PACKAGE/manifest.json" > "$LP_PACKAGE/manifest.json.tmp"

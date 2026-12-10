@@ -76,7 +76,7 @@ if [[ -z "$client_manifest" ]]; then
     --filter @littlepress/contracts pack \
     --pack-destination "$REPO_ROOT/build/packages" >/dev/null
   "$tools_python" "$SCRIPT_DIR/release/normalize-npm-archive.py" \
-    "$REPO_ROOT/build/packages/littlepress-contracts-1.1.0.tgz"
+    "$REPO_ROOT/build/packages/littlepress-contracts-1.2.0.tgz"
   "$SCRIPT_DIR/release/pack-aegis-runtime.sh" >/dev/null
   "$tools_python" "$SCRIPT_DIR/ci/verify-playground-install.py"
   CI=true corepack pnpm --dir "$REPO_ROOT/playground/web" install --frozen-lockfile --force
@@ -133,8 +133,8 @@ else
     mv "$temporary" "$target"
   }
 
-  contracts_tgz="$package_stage/littlepress-contracts-1.1.0.tgz"
-  renderer_tgz="$package_stage/littlepress-web-1.1.0.tgz"
+  contracts_tgz="$package_stage/littlepress-contracts-1.2.0.tgz"
+  renderer_tgz="$package_stage/littlepress-web-1.2.0.tgz"
   foundation_file=$(printf '%s\n' "$validation_json" | jq -er '.artifacts["foundation-wheel"].file')
   sdk_file=$(printf '%s\n' "$validation_json" | jq -er '.artifacts["python-sdk-wheel"].file')
   foundation_wheel="$wheel_stage/$(basename -- "$foundation_file")"
@@ -180,7 +180,7 @@ fi
 serve_args=(--artifact-python "$artifact_python")
 [ "$native" = 1 ] || serve_args+=(--no-native)
 if corepack pnpm --dir "$REPO_ROOT/website" install --frozen-lockfile &&
-  (cd "$REPO_ROOT/website" && node scripts/render-sdk-previews.mjs); then
+  (cd "$REPO_ROOT/website" && node scripts/stage-real-presets.mjs); then
   :
 else
   printf 'Website preparation failed; its entry will be unavailable.\n' >&2

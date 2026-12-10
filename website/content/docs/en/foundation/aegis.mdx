@@ -1,0 +1,84 @@
+---
+title: "Aegis Sandbox Runtime (2.0–2.2)"
+description: "Validate and mount model-authored 2D/3D mini-apps safely inside a QuickJS + WebGL sandbox on Web, Android, and iOS."
+---
+
+Aegis runs model-authored interactive mini-apps—3D particle scenes, physics simulations, calculators, and custom canvases—inside an isolated QuickJS Web Worker + sandboxed iframe (`WebView` on Android, `WKWebView` on iOS). Every artifact is verified against your Host policy and SHA-256 checksums before execution.
+
+## Runtime versions side by side [#versions]
+
+`@littlepress/aegis` ships three versioned `aegis-quickjs-ui` runtimes that can be pinned independently in `policy.runtimes`:
+
+| Version | Capabilities |
+| --- | --- |
+| **`2.0.0`** | Frozen default interactive UI runtime (controls, state, SVG, 2D canvas, Host actions & confirmation) |
+| **`2.1.0`** | Adds Host-authorized raster images (`<HostImage>`) and display-owned user-initiated PNG export (`<CanvasExport>`) over independent resource channels |
+| **`2.2.0`** | Adds cinematic 3D scenes (`<Scene3D>`, `<Points3D>`, `<Ocean3D>`, toon shading, bloom, interactive hover/tap ripples—e.g. `galaxy-forge`, `data-city`, `orbits`, `seed-hill`) |
+| **`2.3.0`** | Adds `<InstancedMesh3D>` (GPU-instanced shapes, up to 2,048 per node) and `<Scene3D reflections="studio" \| "cyber">` procedural reflections |
+
+## 1. Validate with Host policy (`prepareAegisArtifact`) [#host-policy]
+
+Your Host application owns the allowlist of installed runtimes (`id`, exact `version`, and `manifest_sha256`), allowed actions, and authenticated asset storage. Never trust a runtime declaration from an untrusted artifact alone.
+
+```ts
+import { prepareAegisArtifact } from "@littlepress/contracts/aegis";
+
+const controller = new AbortController();
+const result = await prepareAegisArtifact({
+  artifact: receivedArtifact,
+  policy: {
+    enabled: true,
+    runtimes: installedRuntimes,
+    surfaceActions: surfaceActionNames,
+    registeredActions: registeredActionNames,
+    clientEffects: allowedClientEffects,
+    maxSourceBytes: 1024 * 1024,
+    sourceTimeoutMs: 10_000,
+    fallbackText: "Program unavailable.",
+  },
+  readSource: (assetKey, { signal, maxBytes }) => hostAssets.read(assetKey, { signal, maxBytes }),
+  signal: controller.signal,
+});
+```
+
+## 2. Mount in the browser (`@littlepress/aegis`) [#web-runtime]
+
+Install `@littlepress/aegis@1.0.0` (or build from `main` for `2.2.0` 3D scenes) and mount with `mountAegis`:
+
+```ts
+import { mountAegis } from "@littlepress/aegis";
+
+const handle = mountAegis(containerElement, {
+  artifact: receivedArtifact,
+  policy: {
+    enabled: true,
+    runtimes: installedRuntimes,
+    surfaceActions: [],
+    registeredActions: [],
+    clientEffects: [],
+    fallbackText: "The interactive mini-app is unavailable.",
+  },
+  readSource: (key, opts) => hostAssets.read(key, opts),
+  readRuntimeAsset: (runtime, key, opts) => installedRuntimeAssets.read(runtime, key, opts),
+  stateBinding,
+  actions,
+  environment: { theme: "dark", locale: "en", reducedMotion: false },
+});
+
+// Clean up when unmounting or switching programs:
+handle.dispose();
+```
+
+### Content Security Policy (CSP) [#csp]
+
+Embedded `srcdoc` frames use `sandbox="allow-scripts"` (without `allow-same-origin`) and inherit the parent page's CSP:
+
+- `script-src`: allow the exact `bootstrap.js` SHA-256 digest (`openssl dgst -sha256 -binary bootstrap.js | openssl base64 -A`), `blob:`, and `'wasm-unsafe-eval'`.
+- `worker-src`: allow `blob:`.
+- `frame-src`: allow `'self'`.
+- `img-src`: include `blob:` when mounting `2.1.0+` programs with `<HostImage>`.
+
+## 3. Host images & canvas PNG export (`2.1.0+`) [#host-images]
+
+- **Images**: Supply `readImage` and `allowedImageKeys` scoped strictly to the current answer. Keys must be opaque identifiers (`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`), never URLs or file paths. The SDK validates PNG/JPEG/WebP headers and dimensions against `image_limits`.
+- **Canvas PNG export**: Supply `saveImage` so `<CanvasExport>` renders a trusted display-owned save button. Bytes flow over `lp-image-save`, re-verified as PNG (`<= 2 MiB`, `<= 4096 px` per side), and file paths or outcomes are never revealed back to sandbox code.
