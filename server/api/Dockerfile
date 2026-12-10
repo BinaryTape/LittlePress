@@ -14,11 +14,20 @@
 # (LITTLEPRESS_HOST=0.0.0.0), so it refuses to start unless LITTLEPRESS_TOKEN is given, as an
 # environment variable or as the file LITTLEPRESS_TOKEN in LITTLEPRESS_SECRETS_DIR.
 
-FROM python:3.13-slim AS builder
+FROM python:3.13-slim-trixie AS builder
 
-COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.10.10 /uv /usr/local/bin/uv
+COPY --from=rust:1.97.1-slim-trixie /usr/local/cargo /usr/local/cargo
+COPY --from=rust:1.97.1-slim-trixie /usr/local/rustup /usr/local/rustup
 
-ENV UV_COMPILE_BYTECODE=1 \
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gcc libc6-dev \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV PATH="/usr/local/cargo/bin:$PATH" \
+    CARGO_HOME=/usr/local/cargo \
+    RUSTUP_HOME=/usr/local/rustup \
+    UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never
 
@@ -36,12 +45,23 @@ WORKDIR /build/server/api
 # the source trees to stay where the build left them. `--no-dev` keeps the test and lint
 # toolchain out of the image.
 #
-# The four local packages are reinstalled explicitly because their versions never change.
+# The local packages are reinstalled explicitly because their versions never change.
 # uv keys its build cache on name and version, so a warm cache happily serves a wheel built
 # from older source, and the image then starts with code nobody wrote. This was not
 # hypothetical: an unpinned run on the host installed a five-day-old Foundation and died on
 # `ImportError: cannot import name 'AuthoringLimits'`. Third-party wheels stay cached.
-RUN uv sync --frozen --no-dev --no-editable       --reinstall-package littlepress-contracts       --reinstall-package littlepress-atlas       --reinstall-package littlepress-generation-core       --reinstall-package littlepress-cloud-platform
+# The answer-core wheel is a Rust build (maturin). Its crate downloads and compiled objects live
+# in BuildKit cache mounts, so a change to Python source alone does not recompile the core from
+# scratch; the registry mount is locked because two builds on one daemon would race on it.
+ENV CARGO_TARGET_DIR=/cargo-target
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,target=/cargo-target \
+    uv sync --frozen --no-dev --no-editable \
+      --reinstall-package littlepress-contracts \
+      --reinstall-package littlepress-atlas \
+      --reinstall-package littlepress-answer-core \
+      --reinstall-package littlepress-generation-core \
+      --reinstall-package littlepress-cloud-platform
 
 
 # The Aegis UI checker (generation/aegis-check) compiles and checks script blocks in answers before
@@ -100,7 +120,7 @@ RUN node scripts/fetch-cjk-font.mjs fonts/NotoSansCJKsc-Regular.otf \
  && rm scripts/fetch-cjk-font.mjs
 
 
-FROM python:3.13-slim AS runtime
+FROM python:3.13-slim-trixie AS runtime
 
 # A shutdown that never finishes is worse than a slow one, so the service must receive
 # SIGTERM directly rather than through a shell.
