@@ -631,7 +631,19 @@ class _AuthoringCompiler:
                 )
             token = raw.strip()
             if token.startswith("{$"):
-                props[attribute] = self.binding(node, attribute, required=True)[0]
+                try:
+                    props[attribute] = self.binding(node, attribute, required=True)[0]
+                except AuthoringCompileError as exc:
+                    if exc.code != "missing_binding":
+                        raise
+                    # Keep the pointer as the path: a refresh maps it back to the Host's data.
+                    raise AuthoringCompileError(
+                        exc.code,
+                        exc.path,
+                        f"<ui-host name={name!r}> {attribute}={token} reads {exc.path or '/'!r}, which "
+                        "is not in the data. In a path, a key holding / is written ~1 and ~ is "
+                        "written ~0. If the data has no value for this prop, remove the <ui-host>.",
+                    ) from exc
             else:
                 props[attribute] = self.host_literal(node, attribute, token, prop_schema)
         missing = [prop for prop in schema.get("required", []) if prop not in props]
@@ -639,7 +651,8 @@ class _AuthoringCompiler:
             raise self.error(
                 node,
                 "missing_prop",
-                f"<ui-host name={name!r}> requires " + ", ".join(missing) + ".",
+                f"<ui-host name={name!r}> requires " + ", ".join(missing) + ". Bind each one "
+                "from the data, or remove the <ui-host> if the data has no value for it.",
             )
         component: dict[str, Any] = {
             "id": component_id,
@@ -680,7 +693,7 @@ class _AuthoringCompiler:
                 node,
                 "unbound_numeric_value",
                 f"<ui-host> {attribute} is a number, so it must bind to the data with one "
-                f"{{$/path}}; got {token!r}.",
+                f"{{$/path}}; got {token!r}. If the data holds no such number, remove the <ui-host>.",
             )
         expected = "true or false" if kind == "boolean" else "a {$/path} binding to the data"
         raise self.error(
