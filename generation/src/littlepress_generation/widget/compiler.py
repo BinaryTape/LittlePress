@@ -52,7 +52,9 @@ from littlepress_generation.surface.versions import CATALOG_VERSION, STYLE_PACK_
 from littlepress_generation.surface.text_utils import iso_now, slugify
 
 from .answer_tables import inline_answer_tables, prepare_answer_tables
-from .models import WidgetSurfaceRequest
+from littlepress_generation.lpml.host_components import is_host_component
+
+from .models import WidgetActionCapability, WidgetSurfaceRequest
 
 
 ICON_NAMES = frozenset(catalog_icon_names())
@@ -1176,6 +1178,7 @@ def _compile_components(
         nodes_before=nodes_before,
         capabilities=request.render_capabilities,
         action_data=action_data,
+        host_components=request.host_components,
     )
     max_components = limits.max_nodes
     if max_components is not None and len(components) > max_components:
@@ -1192,6 +1195,12 @@ def _compile_components(
             if window is not None and chart_windows is not None:
                 chart_windows[component["id"]] = window
         name = component["component"]
+        if is_host_component(name):
+            # A Host node keeps its declared fallback; its events carry the same action
+            # metadata a catalog button's do.
+            for action in component.get("actions", {}).values():
+                _attach_action_metadata(action["event"], capabilities, request)
+            continue
         if name == "lp.icon":
             component.pop("accessibility", None)
         if name == "lp.stat" and not isinstance(component["value"], dict):
@@ -1212,18 +1221,25 @@ def _compile_components(
         component["component"] = _BASE_COMPONENT_NAMES.get(name, name)
         action_key = "submitAction" if "submitAction" in component else "tapAction"
         if action_key in component:
-            event = component[action_key]["event"]
-            action = capabilities[event["name"]]
-            metadata: dict[str, Any] = {
-                "handler": action.handler,
-                "risk": action.risk,
-                "loadingBehavior": action.loading_behavior,
-                "invokesModel": action.invokes_model,
-            }
-            if request.benchmark_id:
-                metadata["benchmarkId"] = request.benchmark_id
-            event["context"]["_littlepress"] = metadata
+            _attach_action_metadata(component[action_key]["event"], capabilities, request)
     return components
+
+
+def _attach_action_metadata(
+    event: dict[str, Any],
+    capabilities: dict[str, WidgetActionCapability],
+    request: WidgetSurfaceRequest,
+) -> None:
+    action = capabilities[event["name"]]
+    metadata: dict[str, Any] = {
+        "handler": action.handler,
+        "risk": action.risk,
+        "loadingBehavior": action.loading_behavior,
+        "invokesModel": action.invokes_model,
+    }
+    if request.benchmark_id:
+        metadata["benchmarkId"] = request.benchmark_id
+    event["context"]["_littlepress"] = metadata
 
 
 def _style_pack(style_ref: str) -> str:

@@ -41,6 +41,12 @@
       "valid": true
     },
     {
+      "id": "host-component",
+      "file": "valid/host-component.xml",
+      "expected": "valid/host-component.document.json",
+      "valid": true
+    },
+    {
       "id": "unknown-attribute",
       "file": "invalid/unknown-attribute.xml",
       "valid": false,
@@ -75,6 +81,12 @@
       "file": "invalid/child-in-text-tag.xml",
       "valid": false,
       "error": "invalid_child"
+    },
+    {
+      "id": "host-component-attribute",
+      "file": "invalid/host-component-attribute.xml",
+      "valid": false,
+      "error": "unknown_attribute"
     }
   ]
 }

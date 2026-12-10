@@ -1,0 +1,3 @@
+<ui-surface>
+  <ui-host name="host:acme.sku-group-buy" title="{$ /sku/title}" tone="neutral" target="5" action="group_buy.join" a11y-label="Group buy"/>
+</ui-surface>

@@ -22,6 +22,7 @@ from .calculation import (
     calculation_binding_rules,
     parse_integer_source,
 )
+from .host_components import is_host_component
 from .pointers import MISSING, read_source, resolve_json_pointer
 from .surface import FoundationCompileError
 
@@ -661,7 +662,10 @@ def project_widget_data(
                 value["path"] = slot(
                     pointer[5:],
                     *(fields or (None, None)),
-                    whole_json=prop in {"tapAction", "submitAction", "itemAction", "action"},
+                    # A Host node's schema is the Host's, not a catalog read contract, so
+                    # its reads are copied whole and checked against that schema later.
+                    whole_json=prop in {"tapAction", "submitAction", "itemAction", "action"}
+                    or is_host_component(component.get("component")),
                     json_fields=json_fields_for(component, prop),
                     window=window,
                 )

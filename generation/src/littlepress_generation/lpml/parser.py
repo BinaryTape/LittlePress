@@ -5,7 +5,12 @@ from __future__ import annotations
 import re
 import xml.etree.ElementTree as ET
 
-from littlepress_contracts.contracts import AuthoringDocument, AuthoringFormat, AuthoringNode
+from littlepress_contracts.contracts import (
+    HOST_COMPONENT_PROP_NAME_PATTERN,
+    AuthoringDocument,
+    AuthoringFormat,
+    AuthoringNode,
+)
 
 from .frontend import AuthoringLimits, AuthoringParseError
 from .slips import (
@@ -21,7 +26,14 @@ from .slips import (
 
 WIDGET_LPML_FORMAT = AuthoringFormat(id="littlepress.widget-lpml", version="0.1")
 
+# A <ui-host> names one of the request's declared Host components. Besides these fixed
+# attributes, each attribute whose name matches HOST_COMPONENT_PROP_NAME_PATTERN is one of the
+# component's props; the compiler checks it against the declaration.
+_HOST_TAG = "ui-host"
+_HOST_FIXED_ATTRIBUTES = frozenset({"name", "action", "a11y-label"})
+
 _ATTRIBUTES: dict[str, frozenset[str]] = {
+    _HOST_TAG: _HOST_FIXED_ATTRIBUTES,
     "ui-surface": frozenset({"recipe", "state"}),
     "ui-compute": frozenset({"name", "function", "value", "left", "right", "minor", "currency"}),
     "ui-column": frozenset({"gap", "align", "justify", "wrap"}),
@@ -121,6 +133,7 @@ def widget_lpml_spec() -> dict[str, object]:
             tag: sorted(attributes) for tag, attributes in sorted(BINDING_ONLY_ATTRIBUTES.items())
         },
         "toneAliases": dict(sorted(TONE_ALIASES.items())),
+        "openAttributes": {_HOST_TAG: HOST_COMPONENT_PROP_NAME_PATTERN},
     }
 
 
@@ -170,8 +183,12 @@ class WidgetLpmlFrontend:
                 raise AuthoringParseError(
                     "unknown_tag", f"Unsupported Widget LPML tag <{element.tag}>."
                 )
+            # A Host prop named like a catalog attribute (``tone``) is the Host's own value,
+            # so no catalog alias applies to it.
             attributes = {
-                name: read_tone_alias(name, read_binding_slip(value))
+                name: read_binding_slip(value)
+                if element.tag == _HOST_TAG
+                else read_tone_alias(name, read_binding_slip(value))
                 for name, value in element.attrib.items()
             }
             text = read_text_content(element.text or "")
@@ -195,7 +212,12 @@ class WidgetLpmlFrontend:
                 raise AuthoringParseError(
                     "attribute_limit", f"<{element.tag}> exceeds the attribute limit."
                 )
-            unknown = sorted(set(element.attrib) - _ATTRIBUTES[element.tag])
+            unknown = sorted(
+                name
+                for name in set(element.attrib) - _ATTRIBUTES[element.tag]
+                if element.tag != _HOST_TAG
+                or not re.fullmatch(HOST_COMPONENT_PROP_NAME_PATTERN, name)
+            )
             if unknown:
                 raise AuthoringParseError(
                     "unknown_attribute",
