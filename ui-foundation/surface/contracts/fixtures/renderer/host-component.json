@@ -1,0 +1,150 @@
+{
+  "description": "A Widget artifact with one declared Host component node, compiled from <ui-host>. A renderer without a Host renderer for the name must keep the rest of the surface; Web draws fallback.text, and Compose and SwiftUI hand the node to a registered extension or draw their unsupported-component line.",
+  "host_component": "host:acme.sku-group-buy",
+  "host_node_id": "host_02",
+  "fallback_text": "Open the app to join this group-buy offer.",
+  "resolved_props": {
+    "title": "Tea set",
+    "price": 129.0,
+    "joined": 3,
+    "target": 5
+  },
+  "artifact": {
+    "contract_version": "1.0",
+    "artifact_id": "artifact.widget.surface.245df6a375.0",
+    "request_id": "widget.surface.245df6a375",
+    "run_id": "compile.widget.surface.245df6a375",
+    "surface_id": "widget.surface.245df6a375",
+    "revision": 0,
+    "protocol": {
+      "version": "v1.0",
+      "schema": "agent_to_renderer",
+      "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
+      "media_type": "application/a2ui+json"
+    },
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "messages": [
+      {
+        "version": "v1.0",
+        "createSurface": {
+          "surfaceId": "widget.surface.245df6a375",
+          "catalogId": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+          "sendDataModel": true,
+          "metadata": {
+            "extensions": {
+              "littlepress": {
+                "surfaceTitle": "Tea set",
+                "surfaceType": "chat_widget",
+                "language": "en",
+                "mode": "system",
+                "flowModel": "widget",
+                "pageFormatPreset": "widget_narrow",
+                "footprint": "narrow",
+                "widgetState": "success",
+                "frame": "none",
+                "sectionDividers": "none",
+                "itemDividers": "none"
+              }
+            }
+          },
+          "components": [
+            {
+              "id": "root",
+              "component": "LPStack_Default",
+              "axis": "vertical",
+              "gap": "md",
+              "align": "stretch",
+              "justify": "start",
+              "wrap": false,
+              "children": [
+                "title_01",
+                "host_02"
+              ]
+            },
+            {
+              "id": "title_01",
+              "component": "LPText_Default",
+              "role": "title",
+              "text": {
+                "path": "/data/v0"
+              },
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Content unavailable."
+              }
+            },
+            {
+              "id": "host_02",
+              "component": "host:acme.sku-group-buy",
+              "props": {
+                "title": {
+                  "path": "/data/v0"
+                },
+                "price": {
+                  "path": "/data/v1"
+                },
+                "joined": {
+                  "path": "/data/v2"
+                },
+                "target": {
+                  "path": "/data/v3"
+                }
+              },
+              "fallback": {
+                "strategy": "replace_with_text",
+                "text": "Open the app to join this group-buy offer."
+              },
+              "actions": {
+                "group_buy.join": {
+                  "event": {
+                    "name": "group_buy.join",
+                    "context": {
+                      "sku_id": {
+                        "path": "/data/v4"
+                      },
+                      "_littlepress": {
+                        "handler": "host",
+                        "risk": "medium",
+                        "loadingBehavior": "component",
+                        "invokesModel": false
+                      }
+                    }
+                  }
+                }
+              },
+              "accessibility": {
+                "label": "Group buy"
+              }
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "v0": "Tea set",
+              "v1": 129.0,
+              "v2": 3,
+              "v3": 5,
+              "v4": "SKU-1"
+            },
+            "runtimeState": {
+              "widgetState": "success"
+            },
+            "meta": {
+              "benchmarkId": null
+            }
+          }
+        }
+      }
+    ],
+    "source": {
+      "id": "littlepress.generation-core",
+      "version": "fixture"
+    },
+    "authoring": {
+      "id": "littlepress.widget-lpml",
+      "version": "0.1"
+    }
+  }
+}
