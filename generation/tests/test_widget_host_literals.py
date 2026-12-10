@@ -1,4 +1,4 @@
-"""How <ui-host> reads a literal prop, and what its actions do not satisfy."""
+"""What <ui-host> accepts as a literal prop, and what its actions do not satisfy."""
 
 from __future__ import annotations
 
@@ -9,27 +9,18 @@ from test_widget_host_components import (
     HOST,
     _compile,
     _compile_error,
-    _host_node,
     _lpml,
     _widget_request,
 )
 
 
-@pytest.mark.parametrize(
-    ("target", "expected"),
-    [("5", 5), ("1e1", 10), ("9007199254740993", 9007199254740993), ("1E+1", 10)],
-)
-def test_an_integer_literal_is_read_exactly(target: str, expected: int) -> None:
-    attributes = GOOD.replace('target="5"', f'target="{target}"')
+@pytest.mark.parametrize("target", ["5", "1e1", "9007199254740993", "1_000", "NaN", "five"])
+def test_a_number_prop_must_bind_to_the_data(target: str) -> None:
+    attributes = GOOD.replace('target="{$/sku/target}"', f'target="{target}"')
 
-    assert _host_node(_compile(_lpml(HOST.format(attributes=attributes))))["props"]["target"] == expected
+    code, message = _compile_error(_lpml(HOST.format(attributes=attributes)))
 
-
-@pytest.mark.parametrize("target", ["1_000", "١٢٣", "0x10", "NaN", "inf", "1e400", "05", "+5", "5."])
-def test_a_number_literal_must_be_a_json_number(target: str) -> None:
-    attributes = GOOD.replace('target="5"', f'target="{target}"')
-
-    assert _compile_error(_lpml(HOST.format(attributes=attributes)))[0] == "invalid_prop_value"
+    assert code == "unbound_numeric_value" and "target is a number" in message
 
 
 def test_a_host_action_does_not_satisfy_a_required_action() -> None:

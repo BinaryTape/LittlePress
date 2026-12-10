@@ -84,7 +84,8 @@ The model places a declared component with one `<ui-host>` leaf in Widget LPML:
 - `name` must be one of the request's `host_components`. Otherwise the compiler raises `unknown_component` and lists the declared names.
 - Every other attribute except `action` and `a11y-label` is a top-level prop, and must be one of the declared `props_schema.properties` (`unknown_attribute`). The parser accepts any attribute name that matches the prop name pattern; `widget_lpml_spec()["openAttributes"]` exports that pattern.
 - A prop is either one whole `{$/path}` binding to the request data, or a literal:
-  - the literal is read as the prop's declared `type`: a string as written, `true` or `false` for a boolean, or a JSON number in ASCII digits (a whole number for an integer, read exactly);
+  - a `string` literal is kept as written and a `boolean` literal is `true` or `false`;
+  - a `number` or `integer` prop must be bound (`unbound_numeric_value`), as a catalog KPI must, so the model cannot invent a business number;
   - an `array` or `object` prop must be bound (`invalid_prop_value`);
   - an attribute that holds `{$` must be one whole binding, so text mixed with a binding is refused (`mixed_binding`) rather than kept as a literal;
   - a declared `required` prop that is missing raises `missing_prop`.

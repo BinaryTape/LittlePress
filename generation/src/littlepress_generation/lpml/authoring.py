@@ -100,11 +100,6 @@ _ROW_LEAVES = frozenset(
 )
 
 
-# A <ui-host> number literal must be written as JSON writes it, in ASCII digits.
-_JSON_NUMBER = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
-_JSON_INTEGER = re.compile(r"-?(?:0|[1-9][0-9]*)")
-
-
 class AuthoringCompileError(ValueError):
     def __init__(self, code: str, path: str, message: str) -> None:
         super().__init__(message)
@@ -678,18 +673,16 @@ class _AuthoringCompiler:
             return token
         if kind == "boolean" and token in {"true", "false"}:
             return token == "true"
-        if kind in {"number", "integer"} and _JSON_NUMBER.fullmatch(token):
-            # A whole number is read exactly; only a fraction or exponent goes through float.
-            if _JSON_INTEGER.fullmatch(token):
-                return int(token)
-            number = float(token)
-            if isfinite(number) and (kind == "number" or number.is_integer()):
-                return int(number) if number.is_integer() else number
-        expected = {
-            "boolean": "true or false",
-            "integer": "a whole number",
-            "number": "a number",
-        }.get(str(kind), "a {$/path} binding to the data")
+        if kind in {"number", "integer"}:
+            # A business number comes from the Host's data, as it does for a catalog KPI: a
+            # number written into the markup would be one the model made up.
+            raise self.error(
+                node,
+                "unbound_numeric_value",
+                f"<ui-host> {attribute} is a number, so it must bind to the data with one "
+                f"{{$/path}}; got {token!r}.",
+            )
+        expected = "true or false" if kind == "boolean" else "a {$/path} binding to the data"
         raise self.error(
             node,
             "invalid_prop_value",

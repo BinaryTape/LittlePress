@@ -203,7 +203,7 @@ def test_a_context_binding_with_other_keys_is_still_a_binding() -> None:
 
 HOST = '<ui-host name="host:acme.sku-group-buy" {attributes}/>'
 GOOD = (
-    'title="{$/sku/title}" price="{$/sku/price}" joined="{$/sku/joined}" target="5" '
+    'title="{$/sku/title}" price="{$/sku/price}" joined="{$/sku/joined}" target="{$/sku/target}" '
     'action="group_buy.join" a11y-label="Group buy"'
 )
 
@@ -257,12 +257,13 @@ def test_ui_host_compiles_to_the_declared_node_and_passes_the_gate() -> None:
     assert validate_a2ui(bundle, host_components=request.host_components).status == "pass"
 
 
-def test_a_ui_host_with_only_literals_and_no_action_compiles() -> None:
-    node = _host_node(
-        _compile(_lpml(HOST.format(attributes='title="Tea" price="9.5" joined="0" target="2"')))
-    )
+def test_a_ui_host_with_a_text_literal_and_no_action_compiles() -> None:
+    attributes = 'title="Tea" price="{$/sku/price}" joined="{$/sku/joined}" target="{$/sku/target}"'
+    bundle = _compile(_lpml(HOST.format(attributes=attributes)))
+    node = _host_node(bundle)
 
-    assert node["props"] == {"title": "Tea", "price": 9.5, "joined": 0, "target": 2}
+    assert node["props"]["title"] == "Tea"
+    assert _resolve(bundle, node["props"]["target"]) == 5
     assert "actions" not in node and "accessibility" not in node
 
 
@@ -293,15 +294,15 @@ def test_an_array_prop_is_bound_whole_and_a_boolean_literal_is_read() -> None:
 @pytest.mark.parametrize(
     ("attributes", "code", "message"),
     [
-        (GOOD.replace('target="5"', 'target="5.5"'), "invalid_prop_value", "whole number"),
-        (GOOD.replace('price="{$/sku/price}"', 'price="cheap"'), "invalid_prop_value", "a number"),
+        (GOOD.replace('target="{$/sku/target}"', 'target="5"'), "unbound_numeric_value", "must bind"),
+        (GOOD.replace('price="{$/sku/price}"', 'price="cheap"'), "unbound_numeric_value", "must bind"),
         (GOOD + ' colour="red"', "unknown_attribute", "has no prop 'colour'"),
-        (GOOD.replace('target="5" ', ""), "missing_prop", "requires target"),
+        (GOOD.replace('target="{$/sku/target}" ', ""), "missing_prop", "requires target"),
         (GOOD.replace("group_buy.join", "group_buy.leave"), "unknown_action", "group_buy.leave"),
         (GOOD.replace('title="{$/sku/title}"', 'title="{$/sku/missing}"'), "missing_binding", "does not exist"),
         (GOOD + ' unit-price="1"', "unknown_attribute", "unit-price"),
-        # The schema says target >= 2; compile_surface_ir checks it after projection.
-        (GOOD.replace('target="5"', 'target="1"'), "invalid_component_props", "minimum"),
+        # The schema says title is at most 80 characters; compile_surface_ir checks it.
+        (GOOD.replace('title="{$/sku/title}"', 'title="' + "x" * 81 + '"'), "invalid_component_props", "too long"),
     ],
 )
 def test_ui_host_mistakes_are_compile_errors(attributes: str, code: str, message: str) -> None:
