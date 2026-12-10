@@ -9455,5 +9455,397 @@
         }
       }
     }
+  },
+  {
+    "id": "strikethrough-after-lone-tilde-closer",
+    "source": "~~a~a~~~~",
+    "reason": "a lone ~ is text in markdown-it-py, so it must not hide the ~~ opener from the later ~~~~ closer (they share an openers-bottom slot)",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~a",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "~~"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~a",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "~~"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "strikethrough-after-lone-tilde-before-space",
+    "source": "~~a~ b~~~~",
+    "reason": "the same with a lone ~ that can only close: the ~~~~ closer still pairs with the first ~~",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~ b",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~ b",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "~~"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~ b",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~ b",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "~~"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "strikethrough-after-lone-tilde-both-flanking",
+    "source": "~~a~a~~~~a",
+    "reason": "the same where the lone ~ and the ~~~~ run can both open as well as close, so they share the other openers-bottom slot",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~a",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "a"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~a",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "~~a"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~a",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "a"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~a",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "~~a"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "strikethrough-after-lone-tilde-seven-closer",
+    "source": "~~a~ b~~~~~~~",
+    "reason": "a seven-marker closer has the same length modulo 3 as the lone ~ and still pairs with the first ~~",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~ b",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "~~~~~"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~ b",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "~~~~~"
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~ b",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "~~~~~"
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a~ b",
+                "marks": [
+                  "strikethrough"
+                ]
+              },
+              {
+                "text": "~~~~~"
+              }
+            ]
+          }
+        }
+      }
+    }
   }
 ]
