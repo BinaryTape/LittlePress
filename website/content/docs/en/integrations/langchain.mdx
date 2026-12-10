@@ -1,0 +1,121 @@
+---
+title: "LangChain & LangGraph"
+description: "Connect LittlePress streaming answer_node, Widget, and Report nodes into LangChain / LangGraph agents and handle user actions via HostBridge."
+---
+
+The Python SDK (`littlepress-integrations[langchain]`) ships **`answer_node`** (for streaming LP-MDX answers right from your chat model) as well as **`report_node`** and Widget helpers—keeping credentials, tool execution, and action verification inside your backend.
+
+## Install [#overview]
+
+```bash tab="Published 1.0.0 (PyPI)" tab-group="lc-install"
+pip install 'littlepress-integrations[langchain]==1.0.0'
+```
+
+```bash tab="Offline server bundle" tab-group="lc-install"
+uv pip install --python .venv/bin/python \
+  "$(ls ../../client/files/littlepress_integrations-*.whl)[langchain]"
+```
+
+## Streaming LP-MDX with `answer_node` [#answer-node]
+
+Connect `answer_node` into a LangGraph `StateGraph` so your chat model streams interactive LP-MDX frames (`snapshot`, `update`, or `host_rendered` fallback) over `stream_mode=["custom", "values"]`:
+
+```python title="answer_graph.py"
+from typing import Annotated, TypedDict
+
+from langchain_core.messages import AnyMessage, HumanMessage
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
+from langgraph.types import RetryPolicy
+from littlepress_integrations import CloudAnswerCompiler
+from littlepress_integrations.langchain import AnswerTurn, answer_node
+
+
+class ChatState(TypedDict, total=False):
+    messages: Annotated[list[AnyMessage], add_messages]
+    answer: AnswerTurn
+    lpmdx: bool
+
+
+compiler = CloudAnswerCompiler(base_url=BASE_URL, api_token=API_TOKEN)
+graph = StateGraph(ChatState)
+graph.add_node(
+    "answer",
+    answer_node(
+        model,  # e.g. ChatOpenAI(...)
+        compiler,
+        locale="en",
+        enabled=lambda state: state.get("lpmdx", True),
+        instructions="Answer concisely and use interactive UI where helpful.",
+        actions=ACTIONS,
+        data=lambda state: {"sales": state_sales(state)},
+    ),
+    retry_policy=RetryPolicy(max_attempts=2),
+)
+graph.add_edge(START, "answer")
+graph.add_edge("answer", END)
+app = graph.compile()
+
+values = {"messages": [HumanMessage(content="How did sales do?")], "lpmdx": True}
+async for mode, chunk in app.astream(values, stream_mode=["custom", "values"]):
+    if mode == "custom" and chunk["type"] == "littlepress.answer":
+        await deliver(chunk)
+```
+
+## Run the bundled LangGraph demos [#demo]
+
+From a repository clone (see the full guide in [integrations/README.md](https://github.com/BinaryTape/LittlePress/blob/main/integrations/README.md#langgraph-demo)):
+
+```bash tab="Full demo (Answer + Widget + Report)" tab-group="lc-demo"
+export LITTLEPRESS_API_TOKEN="<your-service-or-playground-token>"
+LITTLEPRESS_API_KEY="$LITTLEPRESS_API_TOKEN" uv run --directory integrations/python --extra langchain \
+  python examples/langchain/run_demo.py --base-url "http://127.0.0.1:8080" --engine offline
+```
+
+```bash tab="Standalone Report node" tab-group="lc-demo"
+cd integrations/examples/web-python-service
+export LITTLEPRESS_API_BASE_URL="<cloud-api-url>"
+export LITTLEPRESS_API_TOKEN="<your-service-or-playground-token>"
+uv run --no-sync --with 'littlepress-integrations[langchain]==1.0.0' \
+  python langchain_fixed_material.py
+```
+
+Both demos use `engine="offline"` with zero paid model calls.
+
+## Wire user actions back to your backend [#actions]
+
+Render the artifact emitted by your LangGraph node with `<A2uiSurface>` and dispatch clicks through a single backend endpoint backed by `HostBridge`:
+
+```tsx title="ChatCard.tsx"
+import { readA2uiSurfaceState } from "@littlepress/web";
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/web/react";
+
+export function ChatCard({ artifact }: { artifact: unknown }) {
+  const surface = readA2uiSurfaceState(artifact);
+  if (!surface) return null;
+
+  const actionHandler: A2uiActionHandler = {
+    canHandle: (action) => action.kind === "event" && action.name === "campaign.budget.raise",
+    async execute({ id, action }) {
+      const response = await fetch("/api/chat/taps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          invocation_id: id,
+          surface_id: action.surfaceId,
+          action_name: action.name,
+          payload: action.payload,
+          item_id: action.itemId,
+        }),
+      });
+      if (!response.ok) return { status: "unknown" };
+      const body: { outcome?: ActionOutcome } = await response.json();
+      return body.outcome ?? { status: "unknown" };
+    },
+  };
+
+  return <A2uiSurface state={surface} pack="neutral" mode="light" actionHandler={actionHandler} />;
+}
+```
+
+On the server, validate the incoming payload with `HostBridge.attach(request, artifact).dispatch(...)` before touching your database or downstream tools.

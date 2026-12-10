@@ -1,0 +1,154 @@
+---
+title: "LP-MDX 流式界面"
+description: "将模型流式输出的 Markdown 或 LP-MDX 标签增量编译为可交互原生界面，支持图表、表单、追问按钮与内嵌 Aegis 小程序。"
+---
+
+<Callout title="零额外模型调用">
+LP-MDX 通过 `POST /v1/answers/compile` 直接编译你的 Agent 模型写出的流式文本，不需要再额外调用一次大模型。
+</Callout>
+
+## 工作原理 [#how-it-works]
+
+模型持续输出 Markdown 或 LP-MDX 组件标签时，后端把收到的增量片段交给 `AnswerStream`。SDK 自动做节流编译（同一时间最多一个在途请求，流式期间每 150 ms 编译一次，`finish()` 时保证做一次终态编译），先发出一份完整快照，后续仅下发轻量增量 `SurfaceUpdate`。
+
+```text
+模型流式文本 → AnswerStream（后端 SDK） → POST /v1/answers/compile
+             → snapshot, SurfaceUpdate, SurfaceUpdate… → <A2uiSurface stream={stream} />
+```
+
+支持标题、段落（含中文全角标点旁的加粗与删除线，例如 `**预算：**8000元`）、列表、任务清单、表格、语法高亮代码块、引用、公式、交互式 LP-MDX 标签、可选末尾 Widget，以及内联 `<script-block>` Aegis 小程序。
+
+## 后端流式编译 [#host]
+
+先声明模型允许触发的业务动作（带封闭对象 `payload_schema`），把同一份 `actions` 同时传给 `answerSystemPrompt` / `answer_system_prompt` 与 `AnswerStream`，再把模型流式输出送入编译：
+
+```ts tab="TypeScript" tab-group="answer-sdk"
+import { AnswerStream, CloudAnswerCompiler, answerSystemPrompt } from "@littlepress/integrations";
+
+const actions = [
+  {
+    name: "budget.review",
+    risk: "low" as const,
+    loading_behavior: "component" as const,
+    invokes_model: false,
+    payload_schema: {
+      type: "object" as const,
+      additionalProperties: false,
+      required: ["month"],
+      properties: { month: { type: "string" as const } },
+    },
+  },
+];
+
+const compiler = new CloudAnswerCompiler({
+  baseUrl: process.env.LITTLEPRESS_API_BASE_URL!,
+  apiToken: process.env.LITTLEPRESS_API_TOKEN!,
+});
+const guide = await compiler.getAuthoringGuide();
+const systemPrompt = answerSystemPrompt(guide, {
+  instructions: "回答简洁明了，适合时使用 LP-MDX 组件。",
+  actions,
+});
+
+const stream = new AnswerStream({
+  compiler,
+  surfaceId: "answer_8f2c",
+  locale: "zh-CN",
+  format: "lp-mdx",
+  actions,
+});
+
+stream.onSnapshot((artifact) => sendToApp({ type: "snapshot", artifact }));
+stream.onUpdate((update) => sendToApp({ type: "update", update }));
+
+for await (const chunk of modelText) stream.append(chunk);
+await stream.finish();
+```
+
+```python tab="Python" tab-group="answer-sdk"
+from littlepress_integrations import AnswerStream, CloudAnswerCompiler, answer_system_prompt
+
+actions = [
+    {
+        "name": "budget.review",
+        "risk": "low",
+        "loading_behavior": "component",
+        "invokes_model": False,
+        "payload_schema": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["month"],
+            "properties": {"month": {"type": "string"}},
+        },
+    }
+]
+
+compiler = CloudAnswerCompiler(base_url=base_url, api_token=api_token)
+guide = await compiler.get_authoring_guide()
+system_prompt = answer_system_prompt(
+    guide,
+    instructions="回答简洁明了，适合时使用 LP-MDX 组件。",
+    actions=actions,
+)
+
+stream = AnswerStream(
+    compiler=compiler,
+    surface_id="answer_8f2c",
+    locale="zh-CN",
+    format="lp-mdx",
+    actions=actions,
+)
+stream.on_snapshot(lambda artifact: send_to_app("snapshot", artifact))
+stream.on_update(lambda update: send_to_app("update", update))
+
+async for chunk in model_text:
+    stream.append(chunk)
+await stream.finish()
+```
+
+未在 `actions` 中声明的 `<button action="...">` 会触发 `undeclared_action` 诊断，并安全退化为普通文字。
+
+## 前端流式渲染与 `followUp` 处理 [#app]
+
+```tsx
+import { createSurfaceStream } from "@littlepress/web";
+import { A2uiSurface, type A2uiActionHandler } from "@littlepress/web/react";
+
+const stream = createSurfaceStream();
+// 收到后端消息时：
+const res = msg.type === "snapshot" ? stream.snapshot(msg.artifact) : stream.update(msg.update);
+if (res.status === "needs_snapshot") askBackendForSnapshot(res.reason);
+
+const actionHandler: A2uiActionHandler = {
+  canHandle: (action) =>
+    action.kind === "event" && (action.name === "budget.review" || action.name === "followUp"),
+  async execute(invocation) {
+    if (invocation.action.name === "followUp") {
+      sendNextUserTurn(String(invocation.action.payload.query ?? ""));
+      return { status: "succeeded", message: "已发送追问。" };
+    }
+    return callBackendAction({
+      invocationId: invocation.id,
+      action: invocation.action,
+    });
+  },
+};
+
+<A2uiSurface stream={stream} pack="neutral" mode="light" actionHandler={actionHandler} />;
+```
+
+## 常用 LP-MDX 标签与宿主安全策略 [#tags]
+
+```text title="LP-MDX 回复示例"
+<card padding="md">
+  <title>Q3 云推理成本</title>
+  <text color="muted">GPU 推理开销环比增长 <bold>+24%</bold>。</text>
+  <button action="budget.review" payload='{"month": "2026-08"}'>查看拆解</button>
+</card>
+
+<follow-up query="按模型端点拆解本月 GPU 开销" />
+```
+
+- **推荐追问按钮（`<follow-up>`）**：放在回答末尾独立成行（最多编译前 4 条有效追问）。省略正文时自动把去空格后的 `query` 作为按钮文案。用户点击后，`actionHandler` 会收到名为 `followUp`、载荷为 `{ query }` 的事件，由你的应用决定是否发送下一轮提问；若 `canHandle` 不接受 `followUp`，追问按钮不会占空间。
+- **链接与图片安全策略**：脚本型协议（`javascript:`、`vbscript:`、`data:text/html`、`data:image/svg+xml`）一律置为不可点击；由宿主接管的链接在 Web 端渲染为 `<button type="button">`，杜绝右键/中键绕过宿主拦截；传入 `imageLoader` 可将全部图片加载统一收口至宿主策略。
+- **内嵌 `<script-block>` 小程序**：模型可在 LP-MDX 回答中直接嵌入 `2.0.0` / `2.1.0` / `2.2.0` Aegis 交互块，详见 [Aegis 隔离沙箱运行时](../foundation/aegis.mdx#host-policy)。

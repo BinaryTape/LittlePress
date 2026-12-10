@@ -1,5 +1,3 @@
 dist/
 dist-server/
 *.tsbuildinfo
-# Drawn by scripts/render-sdk-previews.mjs before dev and build.
-public/sdk-previews/

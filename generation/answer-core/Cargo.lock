@@ -491,7 +491,7 @@ dependencies = [
 
 [[package]]
 name = "littlepress-answer-core"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "html-escape",
  "icu_properties",
@@ -509,7 +509,7 @@ dependencies = [
 
 [[package]]
 name = "littlepress-answer-ffi"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "littlepress-answer-core",
  "serde_json",
@@ -518,7 +518,7 @@ dependencies = [
 
 [[package]]
 name = "littlepress-answer-py"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "littlepress-answer-core",
  "pyo3",
@@ -527,7 +527,7 @@ dependencies = [
 
 [[package]]
 name = "littlepress-answer-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "littlepress-answer-core",

@@ -11,10 +11,14 @@ the GIL decides: whether another Python thread runs at all while the core works.
 
 from __future__ import annotations
 
+import json
+import subprocess
+import sys
 import threading
 import time
 
 import _littlepress_answer_core as core
+import pytest
 
 ROUNDS = 5
 
@@ -96,3 +100,94 @@ def test_a_python_thread_keeps_its_pace_while_the_core_compiles() -> None:
     assert (
         rate_busy > rate_idle * 0.25
     ), f"counter ran at {rate_busy:.0f}/s during the compile vs {rate_idle:.0f}/s idle"
+
+
+def _run_isolated(source: str) -> str:
+    """Run ``source`` in a fresh interpreter, so a deadlock fails the test instead of hanging it."""
+    try:
+        result = subprocess.run(
+            [sys.executable, "-c", source], capture_output=True, text=True, timeout=60
+        )
+    except subprocess.TimeoutExpired:
+        pytest.fail("the AnswerStream calls deadlocked")
+    assert result.returncode == 0, result.stderr
+    return result.stdout
+
+
+_FENCED = "```python\\nprint(1)\\n```\\n\\nmore text\\n"
+
+
+def test_scripts_base64_waits_for_a_feed_on_another_thread() -> None:
+    """``scripts_base64`` from a second thread while ``feed`` runs a callback finishes.
+
+    ``feed`` holds the stream with the GIL released and takes the GIL back for the highlight
+    callback. The reader asks for the scripts while the callback sleeps; it must wait for the
+    stream without holding the GIL, or neither thread can go on.
+    """
+    out = _run_isolated(f"""
+import threading, time
+import _littlepress_answer_core as core
+stream = core.AnswerStream("s", "c", 0.0, "markdown")
+entered = threading.Event()
+done = []
+
+def highlight(code, language):
+    entered.set()
+    time.sleep(0.3)
+    return None
+
+def feed():
+    stream.feed("{_FENCED}", 1.0, highlight)
+    done.append("feed")
+
+def read():
+    entered.wait()
+    stream.scripts_base64()
+    done.append("scripts")
+
+threads = [threading.Thread(target=feed), threading.Thread(target=read)]
+for thread in threads:
+    thread.start()
+for thread in threads:
+    thread.join()
+print(",".join(sorted(done)))
+""")
+    assert out.strip() == "feed,scripts"
+
+
+def test_a_callback_that_calls_back_into_its_own_stream_gets_an_error() -> None:
+    """A callback calling ``feed``, ``finish`` or ``scripts_base64`` on the stream that is
+    calling it raises ``RuntimeError``, where waiting for the lock would hang for good. The
+    stream works normally afterwards, and an uncaught error leaves through ``feed``."""
+    out = _run_isolated(f"""
+import json
+import _littlepress_answer_core as core
+stream = core.AnswerStream("s", "c", 0.0, "markdown")
+errors = []
+
+def reenter(code, language):
+    for name, call in (
+        ("feed", lambda: stream.feed("x", 2.0)),
+        ("finish", lambda: stream.finish()),
+        ("scripts_base64", stream.scripts_base64),
+    ):
+        try:
+            call()
+        except RuntimeError as error:
+            errors.append([name, str(error)])
+    return None
+
+stream.feed("{_FENCED}", 1.0, reenter)
+assert json.loads(stream.finish()), "the stream still finishes"
+
+other = core.AnswerStream("s2", "c", 0.0, "markdown")
+try:
+    other.feed("{_FENCED}", 1.0, lambda code, language: other.scripts_base64())
+except RuntimeError as error:
+    errors.append(["uncaught", str(error)])
+other.scripts_base64()
+print(json.dumps(errors))
+""")
+    errors = json.loads(out)
+    assert [name for name, _message in errors] == ["feed", "finish", "scripts_base64", "uncaught"]
+    assert all("already compiling on this thread" in message for _name, message in errors)

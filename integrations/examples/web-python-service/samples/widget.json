@@ -1,0 +1,72 @@
+{
+  "contract_version": "1.0",
+  "request_id": "req_01J9XQ2M4W8YT3B7",
+  "actions": {
+    "allowed": [
+      {
+        "name": "ticket.escalate",
+        "label": "Escalate",
+        "risk": "medium",
+        "loading_behavior": "surface",
+        "invokes_model": false,
+        "payload_schema": {
+          "type": "object",
+          "required": [
+            "ticket_id"
+          ],
+          "properties": {
+            "ticket_id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "payload_bindings": {
+          "ticket_id": {
+            "source": "data",
+            "path": "/ticket_id"
+          }
+        }
+      }
+    ],
+    "required": [
+      "ticket.escalate"
+    ]
+  },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "capabilities": []
+  },
+  "footprint": "medium",
+  "locale": "en-US",
+  "state": "success",
+  "chrome": {
+    "frame": "card",
+    "section_dividers": "subtle",
+    "item_dividers": "inset"
+  },
+  "question": "What is the status of my ticket?",
+  "instructions": "show the ticket status and let the user escalate it",
+  "data": {
+    "ticket_id": "T-4821",
+    "title": "Cannot sign in",
+    "status": "in_progress",
+    "owner": "Lin",
+    "updated_at": "2026-09-11T02:10:00Z",
+    "events": [
+      {
+        "at": "2026-09-10T09:00:00Z",
+        "text": "Received"
+      },
+      {
+        "at": "2026-09-11T02:10:00Z",
+        "text": "Assigned to an engineer"
+      }
+    ]
+  }
+}

@@ -29,7 +29,7 @@ const palette = colors => (Array.isArray(colors) ? colors.join(' ') : colors);
  * drag to look around and pinch or scroll to zoom. `autoRotate` turns the view by that many
  * radians per second.
  */
-export function Scene3D({ height = 300, background, camera = {}, orbit = true, autoRotate, label, style, sky, mirror, bloom, exposure, quality, pulse, fog, tone, shadows, dof, ink, inkColor, children, ...rest }) {
+export function Scene3D({ height = 300, background, camera = {}, orbit = true, autoRotate, label, style, sky, mirror, bloom, exposure, quality, pulse, fog, tone, shadows, dof, ink, inkColor, reflections, children, ...rest }) {
   return h('lp-scene3d', defined({
     ...passthrough(rest), height, background, 'camera-position': list(camera.position ?? [4, 3, 6]), 'camera-target': list(camera.target ?? [0, 0, 0]),
     fov: camera.fov ?? 50, orbit: orbit ? true : undefined, 'auto-rotate': autoRotate || undefined, label, style,
@@ -42,22 +42,57 @@ export function Scene3D({ height = 300, background, camera = {}, orbit = true, a
     'fog-color': fog?.color, 'fog-near': fog?.near, 'fog-far': fog?.far, tone,
     // `shadows`: shapes cast shadows from the first DirectionalLight. `dof` (0 to 1) blurs what is
     // nearer or farther than the camera's target. `ink` (0 to 1) draws lines where one thing ends
-    // against another, in `inkColor`.
-    shadows: shadows ? true : undefined, dof, ink, 'ink-color': inkColor,
+    // against another, in `inkColor`. `reflections`: 'none', 'studio' (neutral white room) or 'cyber' (dark room, cyan and magenta lights) procedural IBL.
+    shadows: shadows ? true : undefined, dof, ink, 'ink-color': inkColor, reflections,
   }), children);
 }
 export const Group3D = ({ children, ...props }) => h('lp-group3d', defined({ ...passthrough(props), ...placed(props) }), children);
 
 /** `geometry`: box, sphere, cylinder, cone, torus, plane, circle, ring, tetrahedron, octahedron, icosahedron. */
-export function Mesh({ geometry = 'box', args, color, opacity, wireframe, material, metalness, roughness, emissive, doubleSided, outline, outlineColor, brush, brushSize, children, ...props }) {
+export function Mesh({ geometry = 'box', args, color, opacity, wireframe, material, metalness, roughness, emissive, emissiveIntensity, doubleSided, outline, outlineColor, brush, brushSize, children, ...props }) {
   return h('lp-mesh', defined({
     ...passthrough(props), ...placed(props), geometry, args: list(args), color, opacity, wireframe: wireframe ? true : undefined, material,
-    metalness, roughness, emissive, 'double-sided': doubleSided ? true : undefined,
+    metalness, roughness, emissive, 'emissive-intensity': emissiveIntensity, 'double-sided': doubleSided ? true : undefined,
     // `outline` (scene units) draws an ink line around the shape, as on a drawn character.
     outline, 'outline-color': outlineColor,
     // `brush` (0 to 1) breaks the colour into painted patches, `brushSize` scene units across.
     brush, 'brush-size': brushSize,
   }), children);
+}
+/**
+ * GPU-instanced meshes in a single WebGL2 draw call (up to 2,048 instances).
+ * `instances`: array of `[x, y, z, sx, sy, sz, r, g, b]` tuples (or a flat numeric array).
+ * A short tuple keeps its place: a missing scale is 1 and a missing colour is white.
+ */
+const MAX_INSTANCES = 2048;
+const INSTANCE_DEFAULTS = [0, 0, 0, 1, 1, 1, 1, 1, 1];
+const packedInstances = new WeakMap();
+function packInstances(instances) {
+  if (!Array.isArray(instances)) return instances;
+  let text = packedInstances.get(instances);
+  if (text === undefined) {
+    // Each tuple is packed on its own, so one short tuple cannot shift the ones after it.
+    const tuples = instances.some(Array.isArray) ? instances
+      : Array.from({ length: Math.floor(instances.length / 9) }, (_, i) => instances.slice(i * 9, i * 9 + 9));
+    const out = [];
+    for (const tuple of tuples.slice(0, MAX_INSTANCES)) {
+      const item = Array.isArray(tuple) ? tuple : [];
+      for (let k = 0; k < 9; k++) {
+        const value = Number(item[k]);
+        out.push(Number.isFinite(value) ? Math.round(value * 1000) / 1000 : INSTANCE_DEFAULTS[k]);
+      }
+    }
+    text = out.join(' ');
+    if (instances.length > 8) packedInstances.set(instances, text);
+  }
+  return text;
+}
+export function InstancedMesh3D({ geometry = 'box', args, instances = [], color, opacity, wireframe, material, metalness, roughness, emissive, emissiveIntensity, doubleSided, ...props }) {
+  return h('lp-instanced-mesh', defined({
+    ...passthrough(props), ...placed(props), geometry, args: list(args), instances: packInstances(instances),
+    color, opacity, wireframe: wireframe ? true : undefined, material,
+    metalness, roughness, emissive, 'emissive-intensity': emissiveIntensity, 'double-sided': doubleSided ? true : undefined,
+  }));
 }
 export const Box = ({ size = [1, 1, 1], ...props }) => h(Mesh, { ...props, geometry: 'box', args: typeof size === 'number' ? [size, size, size] : size });
 export const Sphere = ({ radius = 0.5, segments = 32, ...props }) => h(Mesh, { ...props, geometry: 'sphere', args: [radius, segments, Math.max(8, Math.round(segments / 2))] });

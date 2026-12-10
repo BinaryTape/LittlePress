@@ -13,6 +13,8 @@ import { largeTextEnvironment } from './appearance.js';
 /* global __LP_UI_GUEST_SOURCE__ */
 const guestSource = __LP_UI_GUEST_SOURCE__;
 let modulePromise;
+// Scene attributes a runtime before 2.3.0 drops, by the tags that take them.
+const SCENE_V3_ATTRIBUTES = { 'lp-scene3d': ['reflections'], 'lp-mesh': ['emissive-intensity'], 'lp-instanced-mesh': ['emissive-intensity'] };
 
 /**
  * @param programSource Compiled JavaScript (no JSX) that ends by calling `__lpMount`.
@@ -36,6 +38,17 @@ export async function trialRun(programSource, options = {}) {
   const sink = createCountingSink();
   const listen = sink.listen;
   sink.listen = (id, type, on) => { listen(id, type, on); const key = `${id}:${type}`; if (on) listeners.set(key, { id, type }); else listeners.delete(key); };
+  // The 2.3.0 scene attributes the program sets, counted as `"<tag> <attribute>"`, so the checker
+  // pins the runtime that draws them whichever way the program spelled them.
+  const sceneAttributes = sink.stats.sceneAttributes = {};
+  const watched = new Map();
+  const element = sink.element;
+  sink.element = (id, tag, svg) => { element(id, tag, svg); if (Object.hasOwn(SCENE_V3_ATTRIBUTES, tag)) watched.set(id, tag); else watched.delete(id); };
+  sink.attribute = (id, name, value) => {
+    const tag = watched.get(id);
+    if (tag === undefined || value === null || !SCENE_V3_ATTRIBUTES[tag].includes(name)) return;
+    sceneAttributes[`${tag} ${name}`] = (sceneAttributes[`${tag} ${name}`] ?? 0) + 1;
+  };
   const protocol = createProtocol(sink, UI_LIMITS, options.imageLimits ?? null);
   const session = createUiSession(module, { guestSource, now: () => performance.now(), onRequest: message => requests.push(message), onReport: report => reports.push(report) });
   const result = { status: 'ok', bootMs: 0, firstRenderMs: 0, nodes: 0, wantsFrame: false, frames: 0, maxTurnMs: 0, requests: [], reports, logs, unsupported: [], imageKeys: [], stats: sink.stats };

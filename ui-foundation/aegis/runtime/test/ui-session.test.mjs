@@ -74,3 +74,12 @@ test('a late interval runs once per frame message instead of catching up', async
   assert.equal(late.wants.timer, 100);
   run.session.dispose();
 });
+
+test('InstancedMesh3D packs each tuple on its own: a short tuple gets a white colour and does not shift the next', async () => {
+  const { first, tags } = await start(`function App() {
+    return <Scene3D><InstancedMesh3D instances={[[0, 1, 2, 0, 0, 0], [3, 4, 5, 1, 2, 1, 0.5, 0.25, 0]]} /></Scene3D>;
+  }`);
+  const id = tags.get('lp-instanced-mesh');
+  const packed = first.ops.find(op => op[0] === 'a' && op[1] === id && op[2] === 'instances');
+  assert.equal(packed?.[3], '0 1 2 0 0 0 1 1 1 3 4 5 1 2 1 0.5 0.25 0');
+});

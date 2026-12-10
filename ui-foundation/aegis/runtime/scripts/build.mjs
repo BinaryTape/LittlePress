@@ -102,5 +102,5 @@ const compiled = spawnSync('corepack', ['pnpm', 'exec', 'tsc', '-p', 'tsconfig.j
 if (compiled.status !== 0) process.exit(compiled.status ?? 1);
 fs.writeFileSync(path.join(root, 'dist/trial.js'), ui.trial);
 fs.copyFileSync(path.join(root, 'src/ui/trial.d.ts'), path.join(root, 'dist/trial.d.ts'));
-console.log(`Built ${ui.total} ${UI_SCENE_RUNTIME.id}@${UI_SCENE_RUNTIME.version} runtime bytes; manifest SHA-256 ${ui.manifestSha256} (2.0.0 frozen ${ui.manifest200Sha256}, 2.1.0 frozen ${ui.manifest210Sha256})`);
+console.log(`Built ${ui.total} ${UI_SCENE_RUNTIME.id}@${UI_SCENE_RUNTIME.version} runtime bytes; manifest SHA-256 ${ui.manifestSha256} (2.0.0 frozen ${ui.manifest200Sha256}, 2.1.0 frozen ${ui.manifest210Sha256}, 2.2.0 frozen ${ui.manifest220Sha256})`);
 console.log(`Built ${total} runtime bytes; manifest SHA-256 ${digest(manifestBytes)}`);

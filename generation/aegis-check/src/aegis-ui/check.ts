@@ -3,10 +3,14 @@ import { performance } from "node:perf_hooks";
 import { parseAegisUiRuntimeManifest, type AegisUiImageLimits } from "@littlepress/contracts/aegis-ui-runtime";
 import { largeTextEnvironment, trialRun } from "@littlepress/aegis/trial";
 import { compileUiProgram, utf8Bytes } from "./compile.js";
-import { AEGIS_UI_IMAGE_TARGET, AEGIS_UI_SCENE_TARGET, AEGIS_UI_TARGET, type UiCheckRequest, type UiCheckResult, type UiDiagnostic } from "./types.js";
+import { AEGIS_UI_CINEMATIC_TARGET, AEGIS_UI_IMAGE_TARGET, AEGIS_UI_SCENE_TARGET, AEGIS_UI_TARGET, type UiCheckRequest, type UiCheckResult, type UiDiagnostic } from "./types.js";
 
 const SCENE_TAGS = ["lp-points3d", "lp-ocean3d", "lp-flock3d", "lp-shaft3d"];
-const SCENE_SOURCE = /<(Points3D|Ocean3D|Flock3D|Shaft3D)\b|\b(sky|bloom|mirror|pulse|transition|easing)=\{|<Scene3D\b[^>]*\bmirror\b/;
+const SCENE_SOURCE = /<(Points3D|Ocean3D|Flock3D|Shaft3D)\b|\b(sky|bloom|mirror|pulse|transition|easing)=\{/;
+// What 2.3.0 adds to the 2.2.0 scene: instanced meshes, procedural reflections, a mesh's
+// `emissiveIntensity`. A runtime before it drops them, so the trial run reports each one it sees
+// set (`stats.sceneAttributes`), and the parsed source catches those set only after an event.
+const SCENE_V3_TAGS = ["lp-instanced-mesh"];
 // The drawn look is drawn by 2.2.0 as well: toon shading, ink lines, brushwork, fog, a neutral
 // tone, a followed node, the point a pointer meets. Missing one would hand the program to a
 // runtime that ignores it. These names also occur outside 3D (`Badge` has a `tone`, any object
@@ -42,7 +46,7 @@ const FAILURES: Readonly<Record<string, [string, string]>> = {
   listener_limit: ["NODE_LIMIT", "The program registered more than 2000 event listeners."],
   image_limit: ["NODE_LIMIT", "The program exceeded the Host image limits declared in the 2.1.0 runtime manifest."],
   empty_first_frame: ["EMPTY_FIRST_FRAME", "The program rendered nothing visible."],
-  scene_limit: ["NODE_LIMIT", "The 3D scenes ask for too much: at most 4 scenes, 1500 scene nodes, 300000 vertices in all and 100000 built or rebuilt in one step. A 128 × 128 surface is 16384 vertices. Use fewer or smaller surfaces, and change only position, rotation or scale while animating."],
+  scene_limit: ["NODE_LIMIT", "The 3D scenes ask for too much: at most 4 scenes, 1500 scene nodes, 300000 vertices in all and 100000 built or rebuilt in one step. A 128 × 128 surface is 16384 vertices; an InstancedMesh3D costs its shape's vertices once per instance (a box is 24, a default sphere 561). Use fewer or smaller surfaces, and change only position, rotation or scale while animating."],
   content_limit: ["OUTPUT_LIMIT", "The program holds more than 8 MB of attribute, style and text values on the page."],
   trial_time: ["CPU_LIMIT", "The program was too slow: its trial frames took more than 5 seconds together. Do less work per frame."],
 };
@@ -127,11 +131,16 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
       result.imageKeys = [...new Set([...(trial.imageKeys ?? []), ...(largeText?.imageKeys ?? [])])].sort();
     }
   }
-  // The cinematic scene needs 2.2.0: its nodes seen in a trial run, or its props in the source
+  // The cinematic scene needs 2.2.0 (2.3.0 with the pieces above): its nodes seen in a trial run, or its props in the source
   // (a transition or sky only set later is still found). 2.2.0 keeps the 2.1.0 image contract.
-  const usesScene = SCENE_TAGS.some(tag => (trial.stats.tags[tag] ?? 0) > 0 || (largeText?.stats.tags[tag] ?? 0) > 0) || SCENE_SOURCE.test(source)
+  const usesScene = SCENE_TAGS.some(tag => (trial.stats.tags[tag] ?? 0) > 0 || (largeText?.stats.tags[tag] ?? 0) > 0) || SCENE_SOURCE.test(source) || (compilation.scene3dProps ?? []).includes("mirror")
     || (/<Scene3D\b/.test(source) && DRAWN_SOURCE.test(source));
-  if (usesScene) result.target = AEGIS_UI_SCENE_TARGET;
+  if (usesScene) result.target = AEGIS_UI_CINEMATIC_TARGET;
+  // 2.3.0 (instanced meshes, procedural reflections) contains everything 2.2.0 draws.
+  const usesSceneV3 = SCENE_V3_TAGS.some(tag => (trial.stats.tags[tag] ?? 0) > 0 || (largeText?.stats.tags[tag] ?? 0) > 0)
+    || Object.keys(trial.stats.sceneAttributes ?? {}).length > 0 || Object.keys(largeText?.stats.sceneAttributes ?? {}).length > 0
+    || compilation.usesSceneV3 === true || (compilation.scene3dProps ?? []).includes("reflections");
+  if (usesSceneV3) result.target = AEGIS_UI_SCENE_TARGET;
   result.smoke = {
     bootMs: trial.bootMs, firstRenderMs: trial.firstRenderMs, maxTurnMs: trial.maxTurnMs, nodes: trial.nodes, frames: trial.frames,
     wantsFrame: trial.wantsFrame, interacted: trial.interacted !== undefined, reports: trial.reports, requests: trial.requests, logs: trial.logs,
