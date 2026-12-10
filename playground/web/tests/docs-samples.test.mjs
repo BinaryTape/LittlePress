@@ -249,6 +249,84 @@ asyncio.run(main())
     assert.match(result.output, /langgraph-ok/);
   });
 
+  test(`${language}: the Google ADK sample runs as written and LittlePress draws the answer`, async () => {
+    // The sample runs as written, with a scripted ADK model and an in-process compiler in place
+    // of the service, through the integration package's ADK extra.
+    const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
+    const snippet = blockByTitle(language, "answer/index.mdx", "support_agent.py");
+    const prelude = `
+import asyncio, sys
+sys.path.insert(0, ${JSON.stringify(join(repoRoot, "integrations/python/tests"))})
+import littlepress_integrations
+from google.adk.models.base_llm import BaseLlm
+from google.adk.models.llm_response import LlmResponse
+from google.adk.sessions import InMemorySessionService
+from google.genai import types
+from test_answers import answer
+
+class Compiler:
+    def __init__(self, *, base_url, api_token):
+        self.sent = []
+    async def get_authoring_guide(self):
+        return "# Writing the answer in LP-MDX {not a placeholder}"
+    async def compile(self, request):
+        self.sent.append(request)
+        return answer(request.revision, request.answer, "done" if request.done else "streaming", surface=request.surface_id)
+
+class Model(BaseLlm):
+    model: str = "scripted"
+    instructions: list = []
+    async def generate_content_async(self, llm_request, stream=False):
+        self.instructions.append(str(llm_request.config.system_instruction))
+        for piece in ["Your plan ", "is **B**."]:
+            yield LlmResponse(content=types.Content(role="model", parts=[types.Part(text=piece)]), partial=True)
+        yield LlmResponse(content=types.Content(role="model", parts=[types.Part(text="Your plan is **B**.")]))
+
+littlepress_integrations.CloudAnswerCompiler = Compiler
+BASE_URL, API_KEY = "https://littlepress.internal", "lp_test_sample"
+MODEL = Model()
+def get_plan() -> dict:
+    """The user's plan."""
+    return {"plan": "B"}
+ACTIONS, plan, lpmdx = [], {"name": "B", "price": 45}, True
+user_id, session_id = "u1", "s1"
+message = types.Content(role="user", parts=[types.Part(text="Which plan am I on?")])
+session_service = InMemorySessionService()
+frames, events, turns = [], [], []
+async def deliver(frame):
+    frames.append(frame)
+show_tool_progress = events.append
+save_turn = turns.append
+
+async def main():
+    await session_service.create_session(app_name="support", user_id=user_id, session_id=session_id, state={"user_name": "Ada"})
+`;
+    const check = `
+    assert [frame["event"] for frame in frames][:1] == ["snapshot"], frames
+    assert events and not any(isinstance(event, dict) for event in events)
+    sent = compiler.sent[-1]
+    assert sent.done and sent.format == "lp-mdx" and sent.answer == "Your plan is **B**." and sent.data == {"plan": plan}
+    prompt = MODEL.instructions[0]
+    assert prompt.startswith("You help Ada with their plan.") and "{not a placeholder}" in prompt, prompt
+    assert turns[0]["enabled"] and turns[0]["rendered_by"] == "littlepress", turns
+    print("adk-ok")
+
+asyncio.run(main())
+`;
+    const code = prelude + snippet.split("\n").map((line) => `    ${line}`).join("\n") + check;
+    const file = join(work, `adk-answer-${language}.py`);
+    writeFileSync(file, code);
+    const result = await new Promise((resolve) => {
+      const child = spawn("uv", ["run", "--quiet", "--directory", join(repoRoot, "integrations/python"), "--extra", "adk", "python", file], { cwd: work, env });
+      let output = "";
+      child.stdout.on("data", (chunk) => (output += chunk));
+      child.stderr.on("data", (chunk) => (output += chunk));
+      child.on("close", (status) => resolve({ status, output }));
+    });
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.output, /adk-ok/);
+  });
+
   test(`${language}: the streaming sample reports rejection, cancellation and a broken stream`, async () => {
     const stubs = 'const calls: string[] = [];\nconst showDraft = (report: unknown) => calls.push("draft");\nconst showReport = (report: unknown, answer: unknown) => calls.push("report");\nconst showError = (error: { code: string }) => calls.push(`error:${error.code}`);\nconst showInterrupted = (state: { runId: string | null; lastEventId: string | null; idempotencyKey: string }) => calls.push(`interrupted:${state.runId ?? "none"}:${state.lastEventId ?? "none"}:${state.idempotencyKey}`);\n';
     const code = sample(language, "display", "TypeScript");

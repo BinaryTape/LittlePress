@@ -137,6 +137,8 @@ class AegisPerformanceBenchmark {
                         if (status.startsWith("failed") || status == "fallback") latch.countDown()
                     })
                     column.addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (280 * density).toInt()))
+                    // A program starts once its view is shown: bring each new one into view.
+                    column.post { scroll.scrollTo(0, view.bottom) }
                 }
                 assertTrue("instance $i did not finish", latch.await(15, TimeUnit.SECONDS))
                 assertTrue("instance $i ended as ${run.status}", run.ready > 0)

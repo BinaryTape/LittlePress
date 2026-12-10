@@ -48,6 +48,10 @@ from store import JsonResultStore, SavedKind, SavedRecord
 RunEvent = GenerationEvent | ReportGenerationEvent
 
 
+# Request templates for the two runs; set LITTLEPRESS_EXAMPLES_DIR to use your own.
+SAMPLES_DIR = Path(__file__).resolve().parent / "samples"
+
+
 @dataclass(frozen=True, slots=True)
 class ExampleConfig:
     api_base_url: str
@@ -62,7 +66,6 @@ class ExampleConfig:
         required = {
             "LITTLEPRESS_API_BASE_URL": environment.get("LITTLEPRESS_API_BASE_URL"),
             "LITTLEPRESS_API_TOKEN": environment.get("LITTLEPRESS_API_TOKEN"),
-            "LITTLEPRESS_EXAMPLES_DIR": environment.get("LITTLEPRESS_EXAMPLES_DIR"),
         }
         missing = [name for name, value in required.items() if value is None or not value.strip()]
         if missing:
@@ -78,7 +81,7 @@ class ExampleConfig:
         return cls(
             api_base_url=base_url,
             api_token=cast(str, required["LITTLEPRESS_API_TOKEN"]).strip(),
-            examples_dir=Path(cast(str, required["LITTLEPRESS_EXAMPLES_DIR"])),
+            examples_dir=Path(environment.get("LITTLEPRESS_EXAMPLES_DIR") or SAMPLES_DIR),
             saved_dir=Path(saved),
             engine=engine,
         )

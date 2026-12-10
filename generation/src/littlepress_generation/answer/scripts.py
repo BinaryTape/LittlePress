@@ -50,8 +50,10 @@ RUNTIME_ID = "aegis-quickjs-ui"
 RUNTIME_VERSION = "2.0.0"
 RUNTIME_IMAGE_VERSION = "2.1.0"
 #: Programs with cinematic 3D scenes (points, ocean, flock, light shafts, sky, bloom, transitions).
-RUNTIME_SCENE_VERSION = "2.2.0"
-RUNTIME_VERSIONS = frozenset({RUNTIME_VERSION, RUNTIME_IMAGE_VERSION, RUNTIME_SCENE_VERSION})
+RUNTIME_CINEMATIC_VERSION = "2.2.0"
+#: Programs with instanced meshes or procedural scene reflections.
+RUNTIME_SCENE_VERSION = "2.3.0"
+RUNTIME_VERSIONS = frozenset({RUNTIME_VERSION, RUNTIME_IMAGE_VERSION, RUNTIME_CINEMATIC_VERSION, RUNTIME_SCENE_VERSION})
 #: The most script blocks one answer runs, counted as the renderers count them.
 MAX_SCRIPT_BLOCKS = MAX_ANSWER_SCRIPTS
 #: The largest program the checker reads (``UI_SOURCE_BYTES`` in generation/aegis-check).

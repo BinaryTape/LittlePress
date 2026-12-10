@@ -10,10 +10,15 @@ import android.content.Context
 import android.graphics.Rect
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.PopupWindow
+import android.widget.ScrollView
+import android.widget.Space
 import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -243,13 +248,141 @@ class AegisUiLifecycleTest {
         }
     }
 
+    @Test fun aViewStartsItsProgramOnlyOnceItIsShown() {
+        // A lazy list may attach and measure an item ahead of showing it: that takes no WebView.
+        val activity = activity()
+        lateinit var holder: LateHolder
+        val view = main {
+            holder = LateHolder(activity)
+            activity.addContentView(holder, ViewGroup.LayoutParams(-1, -2))
+            AegisView(activity, packaged(activity, "bounce", "unshown")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)) }
+        }
+        SystemClock.sleep(3000)
+        assertEquals("only loading before it is shown: ${history("unshown")}", listOf("loading"), history("unshown"))
+        assertFalse("no page before it is shown", main { (0 until view.childCount).any { view.getChildAt(it) is android.webkit.WebView } })
+        assertTrue("the place is held", main { view.measuredHeight } > 0)
+        main { holder.place() }
+        assertTrue("starts once shown: ${history("unshown")}", waitStatus("unshown", "ready", 30_000))
+    }
+
+    @Test fun aViewAtHeightZeroInAWrappingBoxStarts() {
+        val activity = activity()
+        main {
+            val box = FrameLayout(activity)
+            activity.addContentView(box, ViewGroup.LayoutParams(-1, -2))
+            box.addView(AegisView(activity, packaged(activity, "bounce", "zeroInWrap")), FrameLayout.LayoutParams(-1, 0))
+        }
+        assertTrue("starts at height 0: ${history("zeroInWrap")}", waitStatus("zeroInWrap", "ready", 30_000))
+    }
+
+    @Test fun aViewInABoxTheHostSetsToHeightZeroStarts() {
+        val activity = activity()
+        main {
+            val box = FrameLayout(activity)
+            activity.addContentView(box, ViewGroup.LayoutParams(-1, 0))
+            box.addView(AegisView(activity, packaged(activity, "bounce", "collapsedBox")), FrameLayout.LayoutParams(-1, -2))
+        }
+        assertTrue("starts in a collapsed box: ${history("collapsedBox")}", waitStatus("collapsedBox", "ready", 30_000))
+    }
+
+    @Test fun aViewAtHeightZeroAloneInAWrappingPopupStarts() {
+        val activity = activity()
+        val popup = main {
+            val box = FrameLayout(activity)
+            box.addView(AegisView(activity, packaged(activity, "bounce", "zeroInPopup")), FrameLayout.LayoutParams(-1, 0))
+            PopupWindow(box, -1, -2).also { it.showAtLocation(activity.window.decorView, Gravity.TOP, 0, 0) }
+        }
+        try {
+            assertTrue("starts at height 0 alone in a popup: ${history("zeroInPopup")}", waitStatus("zeroInPopup", "ready", 30_000))
+        } finally {
+            main { popup.dismiss() }
+        }
+    }
+
+    /**
+     * A scroll container [height] px tall at the top of the screen, holding [before] px of space,
+     * a view at height 0 and [after] px of space.
+     */
+    private fun zeroInScroll(activity: Activity, key: String, height: Int, before: Int, after: Int): Pair<ScrollView, AegisView> = main {
+        val scroll = ScrollView(activity)
+        val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val view = AegisView(activity, packaged(activity, "bounce", key))
+        column.addView(Space(activity), LinearLayout.LayoutParams(-1, before))
+        column.addView(view, LinearLayout.LayoutParams(-1, 0))
+        if (after > 0) column.addView(Space(activity), LinearLayout.LayoutParams(-1, after))
+        scroll.addView(column, FrameLayout.LayoutParams(-1, -2))
+        activity.addContentView(scroll, ViewGroup.LayoutParams(-1, height))
+        scroll to view
+    }
+
+    private fun topInWindow(view: View) = main { IntArray(2).also { view.getLocationInWindow(it) }[1] }
+
+    @Test fun aViewAtHeightZeroBelowTheScreenWaitsUntilScrolledIn() {
+        val activity = activity()
+        val screen = activity.resources.displayMetrics.heightPixels
+        val (scroll, view) = zeroInScroll(activity, "zeroBelow", -1, 2 * screen, screen)
+        SystemClock.sleep(3000)
+        assertEquals("waits below the screen: ${history("zeroBelow")}", listOf("loading"), history("zeroBelow"))
+        main { scroll.scrollTo(0, view.top - scroll.height / 2) }
+        assertTrue("starts once scrolled in: ${history("zeroBelow")}", waitStatus("zeroBelow", "ready", 30_000))
+    }
+
+    @Test fun aLastViewAtHeightZeroStartsWhenItsListIsScrolledToTheEnd() {
+        // A chat scrolled to its newest answer, which the Host keeps closed until `ready`: the
+        // answer's top edge lies on the list's bottom edge, the window's bottom.
+        val activity = activity()
+        val screen = activity.resources.displayMetrics.heightPixels
+        val (scroll, view) = zeroInScroll(activity, "zeroLast", -1, 2 * screen, 0)
+        SystemClock.sleep(3000)
+        assertEquals("waits below the screen: ${history("zeroLast")}", listOf("loading"), history("zeroLast"))
+        main { scroll.scrollTo(0, scroll.getChildAt(0).height - scroll.height) }
+        assertTrue("starts at the end of the list: ${history("zeroLast")}", waitStatus("zeroLast", "ready", 30_000))
+        assertEquals("its top is the list's bottom", topInWindow(scroll) + main { scroll.height }, topInWindow(view))
+    }
+
+    @Test fun aViewAtHeightZeroPastTheEndOfAPanelWaitsAlthoughItIsInTheWindow() {
+        val activity = activity()
+        val screen = activity.resources.displayMetrics.heightPixels
+        val (scroll, view) = zeroInScroll(activity, "zeroPastPanel", screen / 3, screen / 2, 0)
+        SystemClock.sleep(3000)
+        assertTrue("in the window, past the panel: ${topInWindow(view)}",
+            topInWindow(view) > topInWindow(scroll) + main { scroll.height } && topInWindow(view) < main { activity.window.decorView.height })
+        assertEquals("waits past the panel: ${history("zeroPastPanel")}", listOf("loading"), history("zeroPastPanel"))
+        main { scroll.scrollTo(0, scroll.getChildAt(0).height - scroll.height) }
+        assertTrue("starts at the end of the panel: ${history("zeroPastPanel")}", waitStatus("zeroPastPanel", "ready", 30_000))
+    }
+
+    @Test fun aViewAListDropsBeforeItIsShownKeepsItsPlaceAndStartsOnceShown() {
+        // A lazy list builds an item ahead, lets it go before it is shown, then shows it. The
+        // program never started, so there is nothing to stop or release: the view keeps its
+        // "Loading" placeholder and its height, and starts once it is placed and shown.
+        val activity = activity()
+        val store = AegisViewStore()
+        lateinit var holder: LateHolder
+        val view = main {
+            holder = LateHolder(activity)
+            activity.addContentView(holder, ViewGroup.LayoutParams(-1, -2))
+            store.view("dropped", activity, packaged(activity, "bounce", "dropped")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)) }
+        }
+        SystemClock.sleep(1500)
+        main { holder.removeView(view) }
+        SystemClock.sleep(1500)
+        assertEquals("not suspended or released while waiting: ${history("dropped")}", listOf("loading"), history("dropped"))
+        assertTrue("the placeholder is kept", main { view.childCount } > 0)
+        assertTrue("the place is held", main { view.measuredHeight } > 0)
+        main { holder.addView(view, FrameLayout.LayoutParams(-1, -2)); holder.place() }
+        assertTrue("starts once shown: ${history("dropped")}", waitStatus("dropped", "ready", 30_000))
+        main { store.clear() }
+    }
+
     @Test fun aProgramStartedBeforeItsViewIsLaidOutIsReadyWhenItIs() {
         val activity = activity()
         lateinit var holder: LateHolder
         val view = main {
             holder = LateHolder(activity)
             activity.addContentView(holder, ViewGroup.LayoutParams(-1, -2))
-            AegisView(activity, packaged(activity, "bounce", "late")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)) }
+            // A view starts only once shown; retry() starts it now, before the view is laid out.
+            AegisView(activity, packaged(activity, "bounce", "late")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)); it.controller.retry() }
         }
         assertTrue("started while not laid out: ${history("late")}", waitStatus("late", "ready", 30_000))
         val web = main { view.getChildAt(0) }
@@ -283,7 +416,7 @@ class AegisUiLifecycleTest {
                 override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) { if (placed) super.onLayout(changed, left, top, right, bottom) }
             }
             activity.addContentView(holder, ViewGroup.LayoutParams(-1, -2))
-            AegisView(activity, packaged(activity, "bounce", "unheard")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)) }
+            AegisView(activity, packaged(activity, "bounce", "unheard")).also { holder.addView(it, FrameLayout.LayoutParams(-1, -2)); it.controller.retry() }
         }
         assertTrue("started while not laid out: ${history("unheard")}", waitStatus("unheard", "ready", 30_000))
         SystemClock.sleep(1500)

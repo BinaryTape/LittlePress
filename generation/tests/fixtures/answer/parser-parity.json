@@ -8383,5 +8383,1077 @@
         }
       }
     }
+  },
+  {
+    "id": "emphasis-nesting-20",
+    "source": "*a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b x b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a*",
+    "reason": "alternating * and _ emphasis, 20 delimiters deep: markdown-it-py keeps emphasis flat and renders every level",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "strong-nesting-20",
+    "source": "**a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b x b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a**",
+    "reason": "alternating ** and __ strong, 20 delimiters deep: markdown-it-py keeps emphasis flat and renders every level",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "strikethrough-nesting-20",
+    "source": "~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a x a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~",
+    "reason": "nested ~~ strikethrough, 20 delimiters deep: markdown-it-py keeps emphasis flat and renders every level",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a a a a a a a a a a a a a a a a a a a a x a a a a a a a a a a a a a a a a a a a a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a a a a a a a a a a a a a a a a a a a a x a a a a a a a a a a a a a a a a a a a a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a a a a a a a a a a a a a a a a a a a a x a a a a a a a a a a a a a a a a a a a a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a a a a a a a a a a a a a a a a a a a a x a a a a a a a a a a a a a a a a a a a a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "delimiter-run-nesting-20",
+    "source": "********************x********************",
+    "reason": "a run of * on each side of a word, 20 delimiters deep: markdown-it-py keeps emphasis flat and renders every level",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "emphasis-nesting-21",
+    "source": "*a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a x a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a*",
+    "reason": "alternating * and _ emphasis, 21 delimiters deep: markdown-it-py keeps emphasis flat and renders every level",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a x a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a x a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a x a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a x a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "strong-nesting-21",
+    "source": "**a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a x a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a**",
+    "reason": "alternating ** and __ strong, 21 delimiters deep: markdown-it-py keeps emphasis flat and renders every level",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a x a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a x a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a x a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a x a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "strikethrough-nesting-21",
+    "source": "~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a x a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~",
+    "reason": "nested ~~ strikethrough, 21 delimiters deep: markdown-it-py keeps emphasis flat and renders every level",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a a a a a a a a a a a a a a a a a a a a a x a a a a a a a a a a a a a a a a a a a a a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a a a a a a a a a a a a a a a a a a a a a x a a a a a a a a a a a a a a a a a a a a a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a a a a a a a a a a a a a a a a a a a a a x a a a a a a a a a a a a a a a a a a a a a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a a a a a a a a a a a a a a a a a a a a a x a a a a a a a a a a a a a a a a a a a a a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "delimiter-run-nesting-21",
+    "source": "*********************x*********************",
+    "reason": "a run of * on each side of a word, 21 delimiters deep: markdown-it-py keeps emphasis flat and renders every level",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x",
+                "marks": [
+                  "italic",
+                  "bold"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x",
+                "marks": [
+                  "italic",
+                  "bold"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x",
+                "marks": [
+                  "italic",
+                  "bold"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x",
+                "marks": [
+                  "italic",
+                  "bold"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "emphasis-nesting-100",
+    "source": "*a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b *a _b x b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a* b_ a*",
+    "reason": "alternating * and _ emphasis, 100 delimiters deep: markdown-it-py keeps emphasis flat and renders every level",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "italic"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "strong-nesting-100",
+    "source": "**a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b **a __b x b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a** b__ a**",
+    "reason": "alternating ** and __ strong, 100 delimiters deep: markdown-it-py keeps emphasis flat and renders every level",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b x b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "strikethrough-nesting-100",
+    "source": "~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a ~~a x a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~ a~~",
+    "reason": "nested ~~ strikethrough, 100 delimiters deep: markdown-it-py keeps emphasis flat and renders every level",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a x a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a x a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a x a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a x a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a",
+                "marks": [
+                  "strikethrough"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "delimiter-run-nesting-100",
+    "source": "****************************************************************************************************x****************************************************************************************************",
+    "reason": "a run of * on each side of a word, 100 delimiters deep: markdown-it-py keeps emphasis flat and renders every level",
+    "expected": {
+      "markdown/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "markdown/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "lp-mdx/streaming": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ],
+            "streaming": true
+          }
+        }
+      },
+      "lp-mdx/final": {
+        "top": [
+          "b1"
+        ],
+        "components": {
+          "b1": {
+            "id": "b1",
+            "component": "LPRichText_Default",
+            "role": "body",
+            "content": [
+              {
+                "text": "x",
+                "marks": [
+                  "bold"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
   }
 ]

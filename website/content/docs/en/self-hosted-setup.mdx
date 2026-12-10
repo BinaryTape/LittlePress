@@ -1,0 +1,114 @@
+---
+title: "Self-Hosted Deployment & Packages"
+description: "Package and run the self-hosted LittlePress server on linux/amd64, configure models and reverse proxies, and install matching client packages."
+---
+
+This guide covers packaging and deploying `littlepress-server-<version>-linux-amd64.tar` on a private Linux host, exporting the service token, configuring reverse proxies, and choosing between published registry packages and bundle-matched archives.
+
+## Build & install the `linux/amd64` bundle [#server-install]
+
+Target hosts need Docker Engine, Docker Compose v2, Bash, and `sha256sum` (or `shasum`); Python, `jq`, and `uv` are not required on the production host.
+
+From a repository checkout on a build machine with Docker 25+:
+
+```bash title="Build the server + client bundle"
+./scripts/release/build-client-artifacts.sh /absolute/path/client-output
+./scripts/release/build-onprem-package.sh "$(cat VERSION)" /absolute/path/output \
+  /absolute/path/client-output/client-manifest.json
+```
+
+Omit the third argument to produce a server-only bundle.
+
+On the target host, verify the checksum, extract the archive, install, and run the built-in offline verification check:
+
+```bash title="Target host"
+sha256sum -c "littlepress-server-<version>-linux-amd64.tar.sha256"
+tar -xf "littlepress-server-<version>-linux-amd64.tar"
+cd "littlepress-server-<version>-linux-amd64"
+
+./littlepress install
+./littlepress check
+```
+
+- `./littlepress install` verifies checksums, loads `images/api.tar` offline (`--pull never`), initializes `config/instance.env` and a random `LITTLEPRESS_TOKEN` under `secrets/` on first run without overwriting existing secrets, and waits for `GET /health`.
+- `./littlepress check` verifies `GET /health` (`200`), unauthenticated rejection (`401`), and offline Widget + Report completions, writing a sanitized summary to `checks/result.json`.
+
+Runs live in process memory (retained up to 24 hours / 500 finished runs) with no database. Persist generated artifacts in your own application store.
+
+## Export the service token [#export-credential]
+
+Every endpoint except `GET /health` requires `Authorization: Bearer <token>`. Export the token with `0600` permissions for your backend or BFF:
+
+```bash title="Terminal"
+./littlepress export-credential /secure/path/littlepress.token
+```
+
+Never embed this token in browser JavaScript, mobile binaries, or public repositories.
+
+## Configure live model generation [#configure-models]
+
+Set `LITTLEPRESS_MODEL_BASE_URL` and `LITTLEPRESS_MODEL` in `config/instance.env` to any OpenAI-compatible Chat Completions endpoint, place the API key in `secrets/LITTLEPRESS_MODEL_API_KEY`, and optionally set `LITTLEPRESS_REPORT_MODEL`. Apply changes with:
+
+```bash title="Terminal"
+./littlepress start
+./littlepress models
+```
+
+## Port binding & reverse proxy requirements [#network]
+
+The container binds to loopback `127.0.0.1:8080` by default (override `LP_API_PORT` in `config/instance.env`). When placing an internal HTTPS reverse proxy in front of it:
+
+- Set the read timeout to at least **310 seconds** (for long Reports).
+- Allow request bodies up to **4 MiB**.
+- Disable response buffering on SSE routes (e.g. `proxy_buffering off;` in Nginx).
+
+## Client packages: Registry vs. Bundle vs. Source [#client-packages]
+
+### Option A: Published registry packages (`1.0.0`)
+
+Install from npm and PyPI for tagged releases listed on [GitHub Releases](https://github.com/BinaryTape/LittlePress/releases):
+
+```bash tab="Python" tab-group="pkg"
+pip install littlepress-integrations==1.0.0
+```
+
+```bash tab="TypeScript" tab-group="pkg"
+npm install @littlepress/integrations@1.0.0
+```
+
+```bash tab="React" tab-group="pkg"
+npm install @littlepress/web@1.0.0 react react-dom
+```
+
+### Option B: Version-matched offline bundle archives (`client/files/`)
+
+When deploying an offline bundle (such as a `1.1.0` build from `main`), install the five matching archives from `client/files/` so your client and server share the exact same catalog version:
+
+| Role | Package | Purpose |
+| --- | --- | --- |
+| `foundation-wheel` | `littlepress-contracts` | Python contracts & validation foundation |
+| `python-sdk-wheel` | `littlepress-integrations` | Python SDK (`CloudGenerator`, `CloudReportClient`, `HostBridge`, optional `[langchain]`) |
+| `typescript-contracts` | `@littlepress/contracts` | TypeScript contracts & Aegis admission |
+| `typescript-sdk` | `@littlepress/integrations` | Node.js / TypeScript backend SDK |
+| `renderer-web` | `@littlepress/web` | React Web renderer (`readA2uiSurfaceState`, `<A2uiSurface>`) |
+
+```bash tab="Python" tab-group="bundle"
+BUNDLE_DIR=/path/to/littlepress-server-<version>-linux-amd64
+pip install \
+  "$BUNDLE_DIR"/client/files/littlepress_contracts-*.whl \
+  "$BUNDLE_DIR"/client/files/littlepress_integrations-*.whl
+```
+
+```bash tab="TypeScript / React" tab-group="bundle"
+BUNDLE_DIR=/path/to/littlepress-server-<version>-linux-amd64
+npm install \
+  "$BUNDLE_DIR"/client/files/littlepress-contracts-*.tgz \
+  "$BUNDLE_DIR"/client/files/littlepress-integrations-*.tgz \
+  "$BUNDLE_DIR"/client/files/littlepress-web-*.tgz
+```
+
+<Callout title="Transitive third-party packages">
+Offline bundles ship the 5 LittlePress packages above, not public dependencies (`httpx`, `pydantic`, `react`, `react-dom`). Point `pip` and `npm` at your internal mirrors in air-gapped environments.
+</Callout>
+
+Continue to [Full-Stack Web + Python Example](./fullstack-example.mdx#layout) to verify the end-to-end browser → BFF → server loop.

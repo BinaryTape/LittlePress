@@ -299,7 +299,8 @@ export const aegisUiRuntimeSchemas = {
         "enum": [
           "2.0.0",
           "2.1.0",
-          "2.2.0"
+          "2.2.0",
+          "2.3.0"
         ],
         "title": "Runtime Version",
         "type": "string"
@@ -1794,7 +1795,7 @@ export type Unknown = {
 export type AegisUiRuntimeManifest = {
   readonly "schema_version": "1.0";
   readonly "runtime_id": "aegis-quickjs-ui";
-  readonly "runtime_version": "2.0.0" | "2.1.0" | "2.2.0";
+  readonly "runtime_version": "2.0.0" | "2.1.0" | "2.2.0" | "2.3.0";
   readonly "bridge_version": 1;
   readonly "assets": RuntimeAssets;
   readonly "modules": ReadonlyArray<RuntimeAsset>;

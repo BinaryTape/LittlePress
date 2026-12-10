@@ -374,7 +374,7 @@ final class AegisOffscreenHostTests: XCTestCase {
     /// Store keeps at most 8 released controllers, disposes older ones while remembering their
     /// height, reuses on appearance-only changes, replaces on config changes, and stops 1st-runtime
     /// programs without taking an `AegisOffscreen` keep slot.
-    func testStoreCapsReleasedEntriesAtEightRemembersHeightAndHandlesUnkeptPrograms() async throws {
+    func testStoreCapsReleasedEntriesAtEightRemembersHeightAndKeepsAndReleases2DPrograms() async throws {
         guard #available(iOS 18.0, *) else { throw XCTSkip("AegisController needs iOS 18") }
         AegisOffscreen.keep = 0
         let (window, cleanup) = try makeWindow()
@@ -425,8 +425,8 @@ final class AegisOffscreenHostTests: XCTestCase {
         XCTAssertFalse(replaced === reused, "autoHeight change must replace controller")
         XCTAssertTrue(reused.isDisposed)
 
-        // 3. First-runtime program in store stops offscreen and takes no AegisOffscreen slot.
-        AegisOffscreen.keep = 2
+        // 3. A 2D program is kept and released like a UI program.
+        AegisOffscreen.keep = 1
         let walkLog = StatusLog()
         let walkConfig = try cityWalkConfiguration(log: walkLog)
         final class WalkState: ObservableObject { @Published var shown = true }
@@ -443,12 +443,31 @@ final class AegisOffscreenHostTests: XCTestCase {
         let walkController = store.controller(for: "walk", configuration: walkConfig)
         try await wait(window, seconds: 25) { walkController.phase == .ready }
         walkState.shown = false
+        // Within `keep`: paused with its WKWebView, and it takes a slot.
+        try await wait(window, seconds: 5) { walkController.status == "suspended" }
+        XCTAssertEqual(walkController.status, "suspended")
+        XCTAssertEqual(AegisOffscreen.trackedCountForTesting, 1, "a kept 2D program takes an AegisOffscreen slot")
+        let keptWebView = try XCTUnwrap(walkController.webView)
+        walkState.shown = true
+        try await wait(window, seconds: 10) { walkController.status == "ready" }
+        XCTAssertEqual(walkController.status, "ready")
+        XCTAssertTrue(walkController.webView === keptWebView, "a kept 2D program returns with the same WKWebView")
+        XCTAssertEqual(AegisOffscreen.trackedCountForTesting, 0)
+
+        // Over `keep`: released, at the same height, and restarted from Host state on return.
+        let walkHeight = keptWebView.bounds.height
+        XCTAssertGreaterThan(walkHeight, 0)
+        AegisOffscreen.keep = 0
+        walkState.shown = false
         try await wait(window, seconds: 5) { walkController.status == "released" }
         XCTAssertEqual(walkController.status, "released")
-        XCTAssertEqual(AegisOffscreen.trackedCountForTesting, 0, "1st-runtime program must not consume an AegisOffscreen slot")
+        XCTAssertNil(walkController.webView, "a released 2D program holds no WKWebView")
+        XCTAssertEqual(AegisOffscreen.trackedCountForTesting, 0)
+        XCTAssertEqual(try XCTUnwrap(walkController.placeholderHeight), walkHeight, accuracy: 1)
         walkState.shown = true
         try await wait(window, seconds: 25) { walkController.phase == .ready }
         XCTAssertEqual(walkController.status, "ready")
+        XCTAssertFalse(walkController.webView === keptWebView, "a released 2D program restarts on a new page")
 
         store.clear()
         XCTAssertTrue(walkController.isDisposed)

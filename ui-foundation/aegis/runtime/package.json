@@ -1,6 +1,6 @@
 {
   "name": "@littlepress/aegis",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/BinaryTape/LittlePress.git",
@@ -25,7 +25,7 @@
     "test": "corepack pnpm run build && node --test test/*.test.mjs",
     "prepack": "node scripts/licenses.mjs"
   },
-  "dependencies": {"@littlepress/contracts": "workspace:1.1.0"},
+  "dependencies": {"@littlepress/contracts": "workspace:1.2.0"},
   "peerDependencies": {"react": "^18.3.1 || ^19.0.0"},
   "peerDependenciesMeta": {"react": {"optional": true}},
   "devDependencies": {
