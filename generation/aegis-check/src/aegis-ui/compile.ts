@@ -57,6 +57,14 @@ export interface UiCompileResult {
   usesHostImage?: boolean;
   /** Whether the authored program references the runtime's `CanvasExport` / `<lp-canvas-export>` node (`2.1.0`). */
   usesCanvasExport?: boolean;
+  /**
+   * Props the program hands a `<Scene3D>` (or `h(Scene3D, …)`) in its own props object, spreads of
+   * object literals included. Read from the parsed program, so comments, strings and JSX text
+   * never count.
+   */
+  scene3dProps?: string[];
+  /** Whether the program names a 2.3.0 scene piece: `InstancedMesh3D` or an `emissiveIntensity` prop. */
+  usesSceneV3?: boolean;
   diagnostics: UiDiagnostic[];
   /** Maps a one-based line and column of `compiled` to the authored source. */
   locate(line: number, column: number): { line: number; column: number };
@@ -294,6 +302,29 @@ function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (
   let canvasExportReferenced = false;
   let canvasExportImportedUsed = false;
   let canvasExportTagUsed = false;
+  const scene3dProps = new Set<string>();
+  let usesSceneV3 = false;
+  const keyName = (property: AnyNode): string | undefined => {
+    const key = property.key as AnyNode | undefined;
+    if (!key) return undefined;
+    if (!property.computed && key.type === "Identifier") return key.name as string;
+    return key.type === "Literal" && typeof key.value === "string" ? key.value : undefined;
+  };
+  // The names an element's props argument sets: its own keys, and those of object literals it
+  // spreads or merges (`{...{a: 1}}`, `{...(on ? {a: 1} : {})}`, `Object.assign({}, {a: 1})`).
+  const propNames = (props: unknown, names: Set<string>): void => {
+    const node = props as AnyNode | null | undefined;
+    if (!node || typeof node !== "object") return;
+    if (node.type === "ObjectExpression") {
+      for (const item of node.properties as AnyNode[]) {
+        if (item.type === "Property") { const name = keyName(item); if (name) names.add(name); }
+        else if (item.type === "SpreadElement") propNames(item.argument, names);
+      }
+    } else if (node.type === "ConditionalExpression") { propNames(node.consequent, names); propNames(node.alternate, names); }
+    else if (node.type === "LogicalExpression") { propNames(node.left, names); propNames(node.right, names); }
+    else if (node.type === "ParenthesizedExpression") propNames(node.expression, names);
+    else if (node.type === "CallExpression") for (const argument of node.arguments as unknown[]) propNames(argument, names);
+  };
   walk(parsed.program, (node, parent) => {
     if (node.type === "ImportExpression") diagnostics.push({ severity: "error", phase: "policy", code: "MODULE_UNAVAILABLE", ...original(node.start), message: "import() is not available. Programs cannot load packages." });
     if (node.type === "VariableDeclarator" || node.type === "FunctionDeclaration" || node.type === "FunctionExpression" || node.type === "ClassDeclaration" || node.type === "ArrowFunctionExpression" || node.type === "CatchClause") {
@@ -324,6 +355,14 @@ function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (
     if (node.type === "Literal" && node.value === "lp-canvas-export" && isElementFactoryCall(parent) && Array.isArray(parent?.arguments) && parent.arguments[0] === node) {
       canvasExportTagUsed = true;
     }
+    if (node.type === "CallExpression" && Array.isArray(node.arguments)) {
+      const [kind, props] = node.arguments as AnyNode[];
+      if ((kind?.type === "Identifier" && kind.name === "Scene3D") || (kind?.type === "Literal" && kind.value === "lp-scene3d")) propNames(props, scene3dProps);
+      if (kind?.type === "Literal" && kind.value === "lp-instanced-mesh" && isElementFactoryCall(node)) usesSceneV3 = true;
+    }
+    if (node.type === "Identifier" && node.name === "InstancedMesh3D" && !(parent?.type === "MemberExpression" && parent.property === node && !parent.computed)
+      && !(parent?.type === "Property" && parent.key === node && !parent.computed && !parent.shorthand)) usesSceneV3 = true;
+    if (node.type === "Property" && (keyName(node) === "emissiveIntensity" || keyName(node) === "emissive-intensity")) usesSceneV3 = true;
     if (node.type === "Identifier" && Object.hasOwn(UNAVAILABLE, node.name as string)) {
       const key = parent?.type === "MemberExpression" && parent.property === node && !parent.computed;
       const property = parent?.type === "Property" && parent.key === node && !parent.computed && !parent.shorthand;
@@ -348,5 +387,5 @@ function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (
   const prefix = '(function () { "use strict"; '.length;
   const usesHostImage = (hostImageReferenced && !declared.has("HostImage")) || hostImageImportedUsed || hostImageTagUsed;
   const usesCanvasExport = (canvasExportReferenced && !declared.has("CanvasExport")) || canvasExportImportedUsed || canvasExportTagUsed;
-  return { ok: true, compiled, usesHostImage, usesCanvasExport, diagnostics, locate: (line, column) => locate(line, line === 1 ? Math.max(1, column - prefix) : column) };
+  return { ok: true, compiled, usesHostImage, usesCanvasExport, scene3dProps: [...scene3dProps].sort(), usesSceneV3, diagnostics, locate: (line, column) => locate(line, line === 1 ? Math.max(1, column - prefix) : column) };
 }

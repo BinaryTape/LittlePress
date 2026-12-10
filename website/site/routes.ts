@@ -1,11 +1,18 @@
+import docRoutesJson from "../lib/doc-routes.generated.json" with { type: "json" };
 import { languages } from "../lib/languages.ts";
 
-/**
- * The site's pages: the home page, in every language. The build renders each (site/server.tsx,
- * scripts/prerender.mjs), the dev server answers each address (vite.config.ts), and the browser
- * hydrates the same tree (site/client.tsx).
- */
-export type PageName = "home";
-export type Route = { page: PageName; lang: string; path: string };
+export type PageName = "home" | "docs";
 
-export const routes: Route[] = languages.map((lang) => ({ page: "home" as const, lang, path: `/${lang}` }));
+export type HomeRoute = { page: "home"; lang: string; path: string };
+export type DocsRoute = { page: "docs"; lang: string; path: string; slugs: string[] };
+export type Route = HomeRoute | DocsRoute;
+
+const homeRoutes: HomeRoute[] = languages.map((lang) => ({
+  page: "home" as const,
+  lang,
+  path: `/${lang}`,
+}));
+
+const docsRoutes: DocsRoute[] = docRoutesJson as DocsRoute[];
+
+export const routes: Route[] = [...homeRoutes, ...docsRoutes];

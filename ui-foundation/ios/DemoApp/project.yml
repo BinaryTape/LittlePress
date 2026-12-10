@@ -31,7 +31,7 @@ targets:
       - path: ../../aegis/spec/runtime/aegis-quickjs-2d/1.0.0
         type: folder
         buildPhase: resources
-      # The second runtime (`aegis-quickjs-ui`) with its example programs, installed as 2.0.0, 2.1.0 and 2.2.0 (cinematic 3D) folders.
+      # The second runtime (`aegis-quickjs-ui`) with its example programs, installed as 2.0.0, 2.1.0, 2.2.0 (cinematic 3D) and 2.3.0 folders.
       - path: ../../aegis/spec/runtime/aegis-quickjs-ui/2.0.0
         type: folder
         buildPhase: resources
@@ -39,6 +39,9 @@ targets:
         type: folder
         buildPhase: resources
       - path: ../../aegis/spec/runtime/aegis-quickjs-ui/2.2.0
+        type: folder
+        buildPhase: resources
+      - path: ../../aegis/spec/runtime/aegis-quickjs-ui/2.3.0
         type: folder
         buildPhase: resources
     dependencies:

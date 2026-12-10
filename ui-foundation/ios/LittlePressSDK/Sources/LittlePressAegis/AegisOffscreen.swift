@@ -3,7 +3,8 @@ import Foundation
 import LittlePressContracts
 import UIKit
 
-/// `aegis-quickjs-ui` programs off the screen, counted across the whole app to bound WebKit memory.
+/// Programs off the screen, of either runtime (`aegis-quickjs-ui` and `aegis-quickjs-2d`), counted
+/// across the whole app to bound WebKit memory.
 /// A program is off the screen while its `AegisSurface` is not visible (for example, scrolled out
 /// of a `LazyVStack`, `List` or `UICollectionView`).
 ///
@@ -16,8 +17,11 @@ import UIKit
 /// Released means its `WKWebView` is destroyed. When the surface returns, the program starts over
 /// from the Host's latest state: what it held itself is gone. Until the restart draws, the surface
 /// keeps its previous height and shows a snapshot of its last frame when one could be captured
-/// (3D / accelerated content may not come through, in which case the area stays empty at the same
-/// height). Programs of the first runtime (`aegis-quickjs-2d`) are not kept here.
+/// (3D, a 2D canvas or other accelerated content may not come through; a single-colour snapshot is
+/// dropped and the area stays empty at the same height). A 2D program restarts at the same height
+/// from the Host's state like a UI one. A program that failed or fell back is not counted. A
+/// program starts only when its `AegisSurface` appears (or on an explicit `start()`), never when
+/// its controller is created.
 @available(iOS 18.0, *) @MainActor
 public enum AegisOffscreen {
     // 1, as on Android: with 3 kept, a list of 3D programs ran out of WebView tile memory on a
@@ -36,8 +40,8 @@ public enum AegisOffscreen {
     private static var observers: [NSObjectProtocol] = []
     static var clock: AegisClock = .system
 
-    /// How many `aegis-quickjs-ui` programs that left the screen most recently stay paused.
-    /// Must be 0 or more; default is 3 (matching Android's `AegisOffscreen.keep`).
+    /// How many programs that left the screen most recently stay paused.
+    /// Must be 0 or more; default is 1 (matching Android's `AegisOffscreen.keep`).
     public static var keep: Int = defaultKeep {
         didSet {
             precondition(keep >= 0, "keep must be 0 or more")
@@ -187,8 +191,7 @@ public enum AegisOffscreen {
 /// released; older ones are disposed and only their height is remembered so a newly created
 /// controller for that key takes the same height in the list while restarting.
 ///
-/// A program `AegisOffscreen` does not keep (first-runtime `aegis-quickjs-2d`, or one that failed
-/// or fell back) is stopped once offscreen and counts as released the same way; when shown again,
+/// A program `AegisOffscreen` does not keep (one that failed or fell back) is stopped once offscreen and counts as released the same way; when shown again,
 /// it starts over.
 ///
 /// Create one store per conversation screen, keep it alive for the screen's lifetime, and call

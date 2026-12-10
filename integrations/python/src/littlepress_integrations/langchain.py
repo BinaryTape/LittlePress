@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
 import weakref
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
@@ -71,14 +70,21 @@ from littlepress_contracts.contracts import (
     GenerateRequest,
     GenerationError,
     SurfaceArtifact,
-    SurfaceUpdate,
 )
 
 from .answers import (
+    _TURN_DIGITS,
+    ANSWER_FRAME,
     DEFAULT_ANSWER_INTERVAL_SECONDS,
+    MAX_ANSWER_PREFIX_LENGTH,
     AnswerCompiler,
     AnswerStream,
+    AnswerTurn,
+    _check_prefix,
     _export_paths,
+    _host_rendered_frame,
+    _snapshot_frame,
+    _update_frame,
     answer_system_prompt,
 )
 from .cloud import (
@@ -1248,35 +1254,10 @@ def pending_card(snapshot: Any) -> WidgetCard | None:
 
 # --- Answer --------------------------------------------------------------------------------
 
-#: The ``type`` of every frame ``answer_node`` writes to LangGraph's ``custom`` stream.
-ANSWER_FRAME = "littlepress.answer"
 #: Tags on the model call, so a ``messages`` stream can tell LP-MDX text from a plain answer.
 ANSWER_TAG = "littlepress.answer"
 LPMDX_TAG = "littlepress.answer.lp-mdx"
 HOST_TAG = "littlepress.answer.host"
-
-
-class AnswerTurn(TypedDict):
-    """One answer turn in graph state, as plain JSON a checkpointer can save.
-
-    ``enabled`` is the switch's value for this turn; the prompt and the display both followed
-    it. ``rendered_by`` says how to show the turn, now and in history: ``littlepress`` means
-    draw ``artifact`` (the final ``SurfaceArtifact``; its ``scripts`` hold the compiled program
-    of each script block, to serve by ``asset_key``); ``host`` means show ``text`` as you show
-    any answer, because the switch was off or, with ``error``, because LittlePress could not
-    compile it. ``text`` is what the model wrote. ``turn_id`` names the turn: it is the id of
-    the ``AIMessage`` the node added (``message_id``) and stays the same when a ``RetryPolicy``
-    runs the node again; ``surface_id`` is the surface of the attempt that succeeded.
-    """
-
-    enabled: bool
-    rendered_by: Literal["littlepress", "host"]
-    turn_id: str
-    surface_id: str
-    message_id: str
-    text: str
-    artifact: NotRequired[dict[str, Any]]
-    error: NotRequired[dict[str, Any]]
 
 
 class _TurnStart(NamedTuple):
@@ -1294,13 +1275,7 @@ _answer_turns: dict[str, _TurnStart] = {}
 _MAX_ANSWER_TURNS = 1024
 
 # A surface id is ``<prefix>_<turn>.a<attempt><random>``: the turn is 12 hex digits, the
-# attempt two digits (its count modulo 100) and the random part 8 hex digits, so the suffix
-# is always 25 characters and the prefix may take the rest of the contract's 160.
-_TURN_DIGITS = 12
-_ID_SUFFIX = len(f"_{'0' * _TURN_DIGITS}.a00{'0' * 8}")
-#: The longest ``surface_id_prefix`` ``answer_node`` takes.
-MAX_ANSWER_PREFIX_LENGTH = 160 - _ID_SUFFIX
-_PREFIX = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]*")
+# attempt two digits (its count modulo 100) and the random part 8 hex digits.
 
 
 def _turn_key(config: RunnableConfig | None) -> str:
@@ -1422,14 +1397,7 @@ def answer_node(
     ``littlepress.answer.host``, so a ``messages`` stream can leave LP-MDX text out. Run the
     graph asynchronously (``ainvoke``, ``astream``).
     """
-    if len(surface_id_prefix) > MAX_ANSWER_PREFIX_LENGTH or not _PREFIX.fullmatch(
-        surface_id_prefix
-    ):
-        raise ValueError(
-            f"surface_id_prefix must be 1 to {MAX_ANSWER_PREFIX_LENGTH} letters, digits, '.', "
-            "'_', ':' or '-', starting with a letter or digit: the node adds 25 characters and "
-            "a surface id has at most 160."
-        )
+    _check_prefix(surface_id_prefix)
     if guide is None and not callable(getattr(compiler, "get_authoring_guide", None)):
         raise TypeError("Pass guide=..., or a compiler with get_authoring_guide().")
     known_guide = guide
@@ -1550,32 +1518,10 @@ def answer_node(
                 min_interval=min_interval,
             )
 
-            def snapshot(artifact: SurfaceArtifact) -> None:
-                frame = artifact.model_dump(mode="json", exclude_none=True)
-                write(
-                    {
-                        "type": ANSWER_FRAME,
-                        "event": "snapshot",
-                        "turn_id": turn_id,
-                        "surface_id": surface_id,
-                        "artifact": frame,
-                    }
-                )
-
-            def update(change: SurfaceUpdate) -> None:
-                frame = change.model_dump(mode="json", exclude_none=True)
-                write(
-                    {
-                        "type": ANSWER_FRAME,
-                        "event": "update",
-                        "turn_id": turn_id,
-                        "surface_id": surface_id,
-                        "update": frame,
-                    }
-                )
-
-            stream.on_snapshot(snapshot)
-            stream.on_update(update)
+            stream.on_snapshot(
+                lambda artifact: write(_snapshot_frame(turn_id, surface_id, artifact))
+            )
+            stream.on_update(lambda change: write(_update_frame(turn_id, surface_id, change)))
         tagged = model.with_config(tags=[ANSWER_TAG, LPMDX_TAG if lpmdx else HOST_TAG])
         chunks: list[Any] = []
         try:
@@ -1602,15 +1548,7 @@ def answer_node(
             turn["artifact"] = artifact.model_dump(mode="json", exclude_none=True)
         else:
             turn["rendered_by"] = "host"
-            write(
-                {
-                    "type": ANSWER_FRAME,
-                    "event": "host_rendered",
-                    "turn_id": turn_id,
-                    "surface_id": surface_id,
-                    "text": text,
-                }
-            )
+            write(_host_rendered_frame(turn_id, surface_id, text))
         marker = {
             "turn_id": turn_id,
             "surface_id": surface_id,

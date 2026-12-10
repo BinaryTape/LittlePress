@@ -8,10 +8,8 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -58,7 +56,9 @@ PLAYGROUND = ROOT / "playground/web"
 COMPOSE_PREVIEW = ROOT / "playground/compose-preview"
 ANDROID = ROOT / "ui-foundation/android"
 WEBSITE = ROOT / "website"
-EXAMPLE = ROOT / "integrations/examples/web-python-service/frontend"
+# The example installs published packages from PyPI and npm, so its LittlePress dependency pins
+# stay on the latest published release instead of following VERSION. Bundles override them.
+EXAMPLE = ROOT / "integrations/examples/web-python-service"
 
 
 def replace_version(text: str, field: re.Pattern[str], version: str, path: Path) -> str:
@@ -89,12 +89,15 @@ def synchronize_cargo_lock(text: str, version: str, path: Path) -> str:
 
 def synchronize(path: Path, text: str, version: str) -> str:
     relative = path.relative_to(ROOT).as_posix()
+    published_pins = path.is_relative_to(EXAMPLE)
     if path.name == "package.json" and "name" in json.loads(text):
         text = replace_version(text, JSON_VERSION, version, path)
-        text = NPM_DEPENDENCY.sub(lambda match: match[1] + version + match[2], text)
+        if not published_pins:
+            text = NPM_DEPENDENCY.sub(lambda match: match[1] + version + match[2], text)
     elif path.name == "pyproject.toml" and "project" in tomllib.loads(text):
         text = replace_version(text, TOML_VERSION, version, path)
-        text = PYTHON_DEPENDENCY.sub(lambda match: match[1] + version + match[2], text)
+        if not published_pins:
+            text = PYTHON_DEPENDENCY.sub(lambda match: match[1] + version + match[2], text)
     elif relative in {
         "ui-foundation/android/demo-app/build.gradle.kts",
         "playground/compose-preview/build.gradle.kts",
@@ -153,7 +156,7 @@ def refresh_locks(paths: list[Path], version: str) -> None:
     for path in paths:
         if path.name == "uv.lock":
             run("uv", "lock", "--directory", path.parent)
-        elif path.name == "pnpm-lock.yaml" and path.parent not in {PLAYGROUND, WEBSITE, EXAMPLE}:
+        elif path.name == "pnpm-lock.yaml" and path.parent not in {PLAYGROUND, WEBSITE}:
             lock_web(path.parent)
 
     packages = ROOT / "build/packages"
@@ -169,19 +172,6 @@ def refresh_locks(paths: list[Path], version: str) -> None:
     run(ROOT / "scripts/release/pack-aegis-runtime.sh")
     lock_web(PLAYGROUND)
     lock_web(WEBSITE)
-
-    # The example expects the renderer alongside a delivered server bundle.
-    with TemporaryDirectory(dir=packages) as temporary:
-        bundle = Path(temporary)
-        frontend = bundle / "examples/web-python-service/frontend"
-        artifacts = bundle / "client/files"
-        frontend.mkdir(parents=True)
-        artifacts.mkdir(parents=True)
-        for name in ("package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml"):
-            shutil.copy2(EXAMPLE / name, frontend)
-        shutil.copy2(packages / f"littlepress-web-{version}.tgz", artifacts)
-        lock_web(frontend)
-        shutil.copy2(frontend / "pnpm-lock.yaml", EXAMPLE)
 
     run(ANDROID / "scripts/build-preview-sdk.sh")
     run(

@@ -1837,7 +1837,7 @@ impl<'a> MdxBuilder<'a> {
     ) -> Vec<String> {
         let source = dedent(self.raw_source(node));
         let normalized_src = crate::markdown::normalized_source(&source);
-        let mut root = mdx_parser().parse(&normalized_src);
+        let mut root = crate::markdown_parser::ParsedTree::parse(mdx_parser(), &normalized_src);
         softbreaks_to_hardbreaks(&mut root);
 
         let block_id = self.next_id(parent, "w");

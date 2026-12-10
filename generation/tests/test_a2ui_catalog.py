@@ -1043,3 +1043,115 @@ def test_function_calls_are_looked_for_only_where_the_schema_allows_them() -> No
         assert verdicts() == pruned
     finally:
         a2ui_schema._function_capable_properties = original
+
+
+# Keywords whose subschemas hold further schemas (walked) or names and data (not keywords).
+_SCHEMA_MAPS = {"properties", "patternProperties", "$defs", "definitions", "dependentSchemas",
+                "components", "functions"}
+_DATA_KEYWORDS = {"const", "enum", "default", "examples", "metadata"}
+
+
+def test_the_pinned_schemas_use_no_keyword_the_pruned_function_walk_skips() -> None:
+    """``_function_capable_properties`` and ``_reaches_any_function`` follow ``$ref`` within
+    one base URI per resource. They do not follow ``$dynamicRef``/``$recursiveRef`` or
+    ``dependentSchemas``, and a ``$id`` below a resource's root would move the base that
+    relative references resolve against. A schema update that brings one in could hide a
+    function call from the quick gate, so it fails here until the walk learns it."""
+    unsupported = {"$dynamicRef", "$recursiveRef", "dependentSchemas", "dependencies"}
+    found: list[str] = []
+
+    def walk(node: Any, where: str, root: bool) -> None:
+        if isinstance(node, list):
+            for index, value in enumerate(node):
+                walk(value, f"{where}/{index}", False)
+            return
+        if not isinstance(node, dict):
+            return
+        found.extend(f"{where}/{key}" for key in unsupported & set(node))
+        if "$id" in node and not root:
+            found.append(f"{where}/$id")
+        for key, value in node.items():
+            if key in _DATA_KEYWORDS:
+                continue
+            if key in _SCHEMA_MAPS and isinstance(value, dict):
+                for name, child in value.items():
+                    walk(child, f"{where}/{key}/{name}", False)
+            else:
+                walk(value, f"{where}/{key}", False)
+
+    registry = a2ui_schema._littlepress_registry()
+    uris = list(registry)
+    assert a2ui_schema.AGENT_TO_RENDERER_URI in uris and len(uris) >= 4
+    for uri in uris:
+        walk(registry.contents(uri), uri, True)
+    assert found == []
+
+
+def _function_lookups(error: Any, prop: str) -> bool:
+    """Whether the full pass tried ``no_such_function`` against a catalog function under ``prop``."""
+    path = list(error.absolute_path)
+    if (path[:1] == [prop] and path[-1:] == ["call"] and error.validator == "const"
+            and error.instance == "no_such_function"):
+        return True
+    return any(_function_lookups(child, prop) for child in error.context or ())
+
+
+def test_every_property_where_the_full_pass_reads_a_function_is_walked() -> None:
+    """Per catalog entry and per property name its schema declares, plant a call to an
+    unknown function (directly, in a list, and under every declared name one level down).
+    Where the full catalog pass (whose ``anyFunction`` is the real union) reads the planted
+    value as a function call and the quick entry check (whose ``anyFunction`` accepts
+    anything) does not, only ``_named_functions_are_valid`` can catch a bad call, so the
+    pruned walk must name that property. Inline function unions such as an image's
+    ``tapAction.functionCall`` are checked by the quick entry check itself."""
+    from littlepress_atlas import A2UI_CATALOG_ALIAS_URI
+    from jsonschema import Draft202012Validator
+
+    registry = a2ui_schema._littlepress_registry()
+    bad_call = {"call": "no_such_function", "args": {}}
+
+    def declared_names(name: str) -> set[str]:
+        names: set[str] = set()
+        seen: set[tuple[str, int]] = set()
+        stack: list[tuple[str, Any]] = [(A2UI_CATALOG_ALIAS_URI, a2ui_schema._entry_schema(name))]
+        while stack:
+            base, node = stack.pop()
+            if isinstance(node, list):
+                stack.extend((base, value) for value in node)
+                continue
+            if not isinstance(node, dict):
+                continue
+            if isinstance(node.get("properties"), dict):
+                names.update(node["properties"])
+            ref = node.get("$ref")
+            if isinstance(ref, str) and not ("anyComponent" in ref or ref.endswith("/Component")):
+                resolved = a2ui_schema._resolve_ref(base, ref, registry)
+                assert resolved is not None, (name, ref)
+                if (resolved[0], id(resolved[1])) not in seen:
+                    seen.add((resolved[0], id(resolved[1])))
+                    stack.append(resolved)
+            stack.extend((base, value) for key, value in node.items()
+                         if key not in _DATA_KEYWORDS and key != "$ref")
+        return names
+
+    checked = 0
+    for name in catalog_schema()["components"]:
+        full = Draft202012Validator(a2ui_schema._entry_schema(name), registry=registry)
+        quick = a2ui_schema._entry_validator(name)
+        capable = a2ui_schema._function_capable_properties(name)
+        assert capable is not None, name
+        names = declared_names(name)
+        nested = {key: bad_call for key in names}
+        read_as_function: set[str] = set()
+        for prop in names - {"id", "component"}:
+            for planted in (bad_call, [bad_call], nested, [nested]):
+                component = {"id": "x", "component": name, prop: planted}
+                if (any(_function_lookups(error, prop) for error in full.iter_errors(component))
+                        and not any(_function_lookups(error, prop)
+                                    for error in quick.iter_errors(component))):
+                    read_as_function.add(prop)
+                    break
+            checked += 1
+        assert "accessibility" in read_as_function, name
+        assert read_as_function <= capable, (name, sorted(read_as_function - capable))
+    assert checked > 100

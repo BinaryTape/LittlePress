@@ -23,6 +23,17 @@ PACKAGES = {
     "typescript-sdk": "@littlepress/integrations",
     "renderer-web": "@littlepress/web",
 }
+# The packaged example pins the renderer only when its locked dependencies match the tarball's.
+_RENDERER_MANIFEST = json.loads(
+    (REPO_ROOT / "ui-foundation/surface/typescript/packages/renderer-web/package.json").read_text(
+        encoding="utf-8"
+    )
+)
+RENDERER_DEPENDENCIES = {
+    field: _RENDERER_MANIFEST[field]
+    for field in ("dependencies", "optionalDependencies", "peerDependencies")
+    if field in _RENDERER_MANIFEST
+}
 # Committed legal sources read by the validator; npm packages copy theirs in prepack.
 LEGAL_SOURCES = {
     "foundation-wheel": ("ui-foundation/surface/python/LICENSE", "ui-foundation/surface/python/NOTICE"),
@@ -87,8 +98,8 @@ def _write_legal_sources(repo: Path) -> None:
             (repo / relative).write_text(text, encoding="utf-8")
 
 
-def _npm(path: Path, name: str, version: str) -> None:
-    payload = json.dumps({"name": name, "version": version}, sort_keys=True).encode()
+def _npm(path: Path, name: str, version: str, **fields: object) -> None:
+    payload = json.dumps({"name": name, "version": version, **fields}, sort_keys=True).encode()
     output = io.BytesIO()
     with gzip.GzipFile(fileobj=output, mode="wb", mtime=0) as compressed:
         with tarfile.open(fileobj=compressed, mode="w") as archive:
@@ -130,7 +141,7 @@ def _client_batch(batch: Path, source_commit: str) -> Path:
                     f"Metadata-Version: 2.3\nName: {name}\nVersion: {version}\n",
                 )
         else:
-            _npm(path, name, version)
+            _npm(path, name, version, **(RENDERER_DEPENDENCIES if role == "renderer-web" else {}))
         data = path.read_bytes()
         artifacts.append(
             {
@@ -399,7 +410,13 @@ def test_onprem_builder_archives_only_committed_example_files(tmp_path: Path) ->
     shutil.copy2(REPO_ROOT / "scripts/release/validate-client-artifacts.py", scripts)
     (scripts / "onprem").mkdir()
     (scripts / "onprem/package_examples.py").write_text("print({})\n", encoding="utf-8")
+    shutil.copy2(REPO_ROOT / "scripts/release/onprem/pin_example_renderer.py", scripts / "onprem")
     (example / "tracked.txt").write_text("tracked\n", encoding="utf-8")
+    shutil.copytree(
+        REPO_ROOT / "integrations/examples/web-python-service/frontend",
+        example / "frontend",
+        ignore=shutil.ignore_patterns("node_modules", "dist", "*.tsbuildinfo"),
+    )
     (bundle / "README.md").write_text("bundle\n", encoding="utf-8")
     fixture = repo / "server/api/tests/fixtures/widget-request.json"
     fixture.parent.mkdir(parents=True)
@@ -464,6 +481,22 @@ elif args and args[0] == "save":
     assert result.returncode == 0, result.stderr
     packaged = output / "littlepress-server-test-linux-amd64/examples/web-python-service"
     assert (packaged / "tracked.txt").read_text(encoding="utf-8") == "tracked\n"
+    # The packaged frontend installs the bundled renderer; the source example keeps the registry.
+    renderer = next(
+        item["file"]
+        for item in json.loads(manifest.read_text(encoding="utf-8"))["artifacts"]
+        if item["role"] == "renderer-web"
+    )
+    spec = f"file:../../../client/{renderer}"
+    assert f'"@littlepress/web": "{spec}"' in (
+        packaged / "frontend/pnpm-workspace.yaml"
+    ).read_text(encoding="utf-8")
+    packaged_lock = (packaged / "frontend/pnpm-lock.yaml").read_text(encoding="utf-8")
+    assert f"overrides:\n  '@littlepress/web': {spec}\n" in packaged_lock
+    assert f"tarball: {spec}}}" in packaged_lock
+    assert "overrides:" not in (example / "frontend/pnpm-workspace.yaml").read_text(
+        encoding="utf-8"
+    )
     assert not (packaged / "logs").exists()
     assert not (packaged / ".vite").exists()
     assert not (packaged / "coverage").exists()

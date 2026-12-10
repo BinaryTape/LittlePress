@@ -1,0 +1,119 @@
+---
+title: "Full-Stack Web + Python Example"
+description: "Run the React + FastAPI example from a repository clone (PyPI/npm) or from an offline deployment bundle to verify SSE streaming, catalog checks, and HostBridge actions."
+---
+
+The `integrations/examples/web-python-service/` project (also bundled inside offline server deliveries under `examples/web-python-service/`) demonstrates a complete browser → Python BFF → LittlePress service loop without exposing credentials to the browser.
+
+## Architecture & security boundary [#layout]
+
+| File | Responsibility |
+| --- | --- |
+| `app.py` | FastAPI BFF holding `LITTLEPRESS_API_TOKEN`, verifying catalog compatibility, streaming SSE events via `CloudGenerator` / `CloudReportClient`, and dispatching `HostBridge` actions |
+| `store.py` | Local JSON store (`JsonResultStore`) persisting only `completed` artifacts that pass protocol & catalog checks |
+| `frontend/src/App.tsx` | React + Vite app reading `@littlepress/web` catalog constants, rendering with `<A2uiSurface>`, and posting clicks back to the BFF |
+| `langchain_fixed_material.py` | Optional standalone script showing `report_node` against the same service |
+
+## Run from a repository clone (published PyPI & npm packages) [#from-clone]
+
+First start a LittlePress service in one terminal (for example the local Playground from [Quick Start](./quickstart.mdx#local-playground)):
+
+```bash title="Terminal 1 (repo root)"
+uv python install "$(cat .python-version)"
+./scripts/dev.sh --no-native
+```
+
+Read the printed `Playground token (Demo Apps)` and the `Cloud API` URL from `./scripts/dev.sh --list`. Then install and run the example from `integrations/examples/web-python-service/`:
+
+```bash title="Terminal 2 (Python BFF)"
+cd integrations/examples/web-python-service
+uv sync --frozen --no-dev
+corepack pnpm --dir frontend install --frozen-lockfile
+
+export LITTLEPRESS_API_BASE_URL="<cloud-api-url>"
+export LITTLEPRESS_API_TOKEN="<playground-or-service-token>"
+uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+```bash title="Terminal 3 (React frontend)"
+cd integrations/examples/web-python-service
+corepack pnpm --dir frontend dev
+```
+
+By default `LITTLEPRESS_GENERATION_ENGINE=offline` runs deterministic previews with zero paid model calls. Export `LITTLEPRESS_GENERATION_ENGINE=live` once your server has a configured model.
+
+## Run from an offline deployment bundle [#from-bundle]
+
+Inside an extracted `littlepress-server-<version>-linux-amd64` bundle, `frontend/pnpm-workspace.yaml` already points `@littlepress/web` at `../../../client/files/littlepress-web-<version>.tgz`. For Python, install the bundled wheels and pass `--no-sync` to `uv run`:
+
+```bash title="Offline bundle BFF"
+BUNDLE_DIR=/path/to/littlepress-server-<version>-linux-amd64
+cd "$BUNDLE_DIR/examples/web-python-service"
+
+uv sync --frozen --no-dev \
+  --no-install-package littlepress-contracts --no-install-package littlepress-integrations
+uv pip install --python .venv/bin/python \
+  ../../client/files/littlepress_contracts-*.whl \
+  ../../client/files/littlepress_integrations-*.whl
+
+corepack pnpm --dir frontend install --frozen-lockfile
+
+export LITTLEPRESS_API_BASE_URL="http://127.0.0.1:8080"
+export LITTLEPRESS_API_TOKEN="$(cat /secure/path/littlepress.token)"
+export LITTLEPRESS_EXAMPLES_DIR="$BUNDLE_DIR/examples"
+export LITTLEPRESS_GENERATION_ENGINE="offline"
+
+uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+## Core integration pattern [#code-walkthrough]
+
+```tsx tab="React Frontend" tab-group="fullstack"
+import { readA2uiSurfaceState } from "@littlepress/web";
+import { A2uiSurface, type A2uiActionHandler, type ActionOutcome } from "@littlepress/web/react";
+
+const surface = readA2uiSurfaceState(saved.artifact);
+
+const actionHandler: A2uiActionHandler = {
+  canHandle: (action) => action.kind === "event",
+  async execute({ id, action }) {
+    const res = await fetch(`/api/saved/${saved.id}/actions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: action.name,
+        payload: action.payload,
+        itemId: action.itemId,
+        invocationId: id,
+      }),
+    });
+    if (!res.ok) return { status: "unknown" };
+    const body: { outcome?: ActionOutcome } = await res.json();
+    return body.outcome ?? { status: "unknown" };
+  },
+};
+
+<A2uiSurface state={surface} pack="neutral" mode="light" layout="flow" actionHandler={actionHandler} />;
+```
+
+```python tab="Python BFF" tab-group="fullstack"
+from littlepress_integrations import CloudGenerator, HostBridge
+
+generator = CloudGenerator(base_url=api_base_url, api_token=api_token, engine="offline", partial_ui=True)
+bridge = HostBridge()
+
+async def escalate(event):
+    return {"accepted": True, "ticket_id": event.payload.get("ticket_id")}
+
+bridge.register("ticket.escalate", escalate)
+```
+
+## Five checks in the browser [#verify]
+
+Open the Vite URL printed in Terminal 3 and confirm:
+
+1. **Catalog match**: Header shows `Renderer and service catalog match.`
+2. **Widget & Report generation**: Clicking **Generate Widget** and **Generate Report** streams surfaces and persists them under **Saved results** across refreshes.
+3. **Formal validation**: **Show formal failure** displays the `422 missing_material` refusal while preserving the previous saved result.
+4. **Cancellation**: **Cancel current stream** (or closing the tab) aborts the BFF stream and requests server-side run cancellation.
+5. **Action callback**: Clicking **Escalate** on the saved ticket card routes through `HostBridge` and confirms `"The demo escalation was recorded."`

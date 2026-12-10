@@ -63,6 +63,39 @@ def test_local_version_mismatch_is_rejected(tmp_path: Path) -> None:
     assert failures == ["@littlepress/contracts pins '0.0.1', but the local package is 0.0.2"]
 
 
+def test_a_published_consumer_checks_its_first_party_pin_on_the_registry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    producer = write_package(tmp_path / "producer", "@littlepress/web", "1.1.0")
+    example = write_package(tmp_path / "example", "example-frontend", "1.1.0")
+    document = json.loads(example.read_text())
+    document["dependencies"] = {"@littlepress/web": "1.0.0"}
+    example.write_text(json.dumps(document))
+
+    monkeypatch.setattr(age_check, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(age_check, "PUBLISHED_CONSUMERS", frozenset({example.resolve()}))
+    monkeypatch.setattr(age_check, "discover_package_json_files", lambda: [producer, example])
+    monkeypatch.setattr(age_check, "MIN_DAYS", 7)
+    requests = []
+
+    def registry_response(url: str, *, timeout: int) -> BytesIO:
+        requests.append(url)
+        published_at = (age_check.NOW - timedelta(days=30)).isoformat()
+        return BytesIO(json.dumps({"time": {"1.0.0": published_at}}).encode())
+
+    monkeypatch.setattr(age_check.urllib.request, "urlopen", registry_response)
+    age_check.main()
+    assert requests == ["https://registry.npmjs.org/@littlepress%2Fweb"]
+
+
+def test_the_example_frontend_is_a_published_consumer() -> None:
+    example = (
+        age_check.REPO_ROOT / "integrations/examples/web-python-service/frontend/package.json"
+    )
+    assert example.is_file()
+    assert example.resolve() in age_check.PUBLISHED_CONSUMERS
+
+
 def test_link_must_resolve_to_the_named_local_package(tmp_path: Path) -> None:
     producer = write_package(tmp_path / "producer", "@littlepress/contracts", "0.0.1")
     other = write_package(tmp_path / "other", "@littlepress/other", "0.0.1")

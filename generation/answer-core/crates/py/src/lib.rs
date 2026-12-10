@@ -7,7 +7,8 @@ use littlepress_answer_core::{
     streaming, svg,
 };
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, TryLockError};
+use std::thread::{self, ThreadId};
 
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
@@ -464,8 +465,65 @@ fn compile_answer(
 struct PyAnswerStream {
     /// Behind a mutex so two Python threads driving one stream wait for each other, as they
     /// did when the GIL serialised them, instead of failing PyO3's borrow check now that the
-    /// compile runs with the GIL released.
+    /// compile runs with the GIL released. It is only ever locked with the GIL released, so a
+    /// thread waiting for it never holds the GIL that the holder's callbacks need.
     inner: Mutex<streaming::AnswerStream>,
+    /// The thread inside `inner` while it is locked. A host callback runs on that thread, so a
+    /// callback that calls back into its own stream finds itself here and gets an error,
+    /// where locking again would wait forever.
+    holder: Mutex<Option<ThreadId>>,
+}
+
+const REENTRANT_STREAM: &str = "AnswerStream is already compiling on this thread: a callback \
+    cannot call feed(), finish() or scripts_base64() on the stream that is calling it";
+
+/// The stream lock plus its holder entry; dropping it clears the entry before the lock is
+/// released, also when the core panics.
+struct StreamGuard<'a> {
+    holder: &'a Mutex<Option<ThreadId>>,
+    stream: MutexGuard<'a, streaming::AnswerStream>,
+}
+
+impl Drop for StreamGuard<'_> {
+    fn drop(&mut self) {
+        *self
+            .holder
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+    }
+}
+
+impl PyAnswerStream {
+    /// Lock the stream. Call with the GIL released. Another thread's compile is waited for; a
+    /// call from the thread that already holds the stream (a re-entrant callback) is an error.
+    fn lock_stream(&self) -> PyResult<StreamGuard<'_>> {
+        let me = thread::current().id();
+        let stream = match self.inner.try_lock() {
+            Ok(guard) => guard,
+            Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
+            Err(TryLockError::WouldBlock) => {
+                let held_here = *self
+                    .holder
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    == Some(me);
+                if held_here {
+                    return Err(PyRuntimeError::new_err(REENTRANT_STREAM));
+                }
+                self.inner
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+            }
+        };
+        *self
+            .holder
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(me);
+        Ok(StreamGuard {
+            holder: &self.holder,
+            stream,
+        })
+    }
 }
 
 #[pymethods]
@@ -492,6 +550,7 @@ impl PyAnswerStream {
                     .with_format(format)
                     .with_options(opts),
             ),
+            holder: Mutex::new(None),
         })
     }
 
@@ -514,11 +573,8 @@ impl PyAnswerStream {
             error: Mutex::new(None),
         };
         guarded(py, &callbacks, || {
-            let mut inner = self
-                .inner
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            let messages = inner.feed(delta, now_seconds, &callbacks);
+            let mut guard = self.lock_stream()?;
+            let messages = guard.stream.feed(delta, now_seconds, &callbacks);
             serde_json::to_string(&messages).map_err(|err| {
                 PyValueError::new_err(format!("failed to serialize messages: {err}"))
             })
@@ -542,25 +598,24 @@ impl PyAnswerStream {
             error: Mutex::new(None),
         };
         guarded(py, &callbacks, || {
-            let mut inner = self
-                .inner
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            let messages = inner.finish(&callbacks);
+            let mut guard = self.lock_stream()?;
+            let messages = guard.stream.finish(&callbacks);
             serde_json::to_string(&messages).map_err(|err| {
                 PyValueError::new_err(format!("failed to serialize messages: {err}"))
             })
         })
     }
 
-    fn scripts_base64(&self) -> PyResult<String> {
-        let inner = self
-            .inner
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let map = mdx::interactive::script_assets_to_base64(&inner.scripts);
-        serde_json::to_string(&map)
-            .map_err(|err| PyValueError::new_err(format!("failed to serialize scripts: {err}")))
+    fn scripts_base64(&self, py: Python<'_>) -> PyResult<String> {
+        // The lock is taken with the GIL released: a feed() on another thread holds it while its
+        // callbacks wait for the GIL, so holding the GIL here while waiting would deadlock.
+        py.allow_threads(|| {
+            let guard = self.lock_stream()?;
+            let map = mdx::interactive::script_assets_to_base64(&guard.stream.scripts);
+            serde_json::to_string(&map).map_err(|err| {
+                PyValueError::new_err(format!("failed to serialize scripts: {err}"))
+            })
+        })
     }
 }
 

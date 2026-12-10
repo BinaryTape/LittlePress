@@ -286,7 +286,7 @@ struct InstalledAnswerRuntime {
 
     init?() {
         var loaded: [Entry] = []
-        for versionDir in ["2.0.0", "2.1.0", "2.2.0"] {
+        for versionDir in ["2.0.0", "2.1.0", "2.2.0", "2.3.0"] {
             guard let root = Bundle.main.resourceURL?.appendingPathComponent(versionDir, isDirectory: true),
                   let bytes = try? Data(contentsOf: root.appendingPathComponent("manifest.json")),
                   let manifest = try? AegisUiRuntimeDecoder.manifest(bytes) else { continue }

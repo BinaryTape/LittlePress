@@ -18,7 +18,9 @@ export type { AegisState, AegisActionOutcome } from "../generated/aegisRuntimeCo
 export const AEGIS_UI_RUNTIME = Object.freeze({ id: "aegis-quickjs-ui", version: "2.0.0" } as const);
 export const AEGIS_UI_IMAGE_RUNTIME = Object.freeze({ id: "aegis-quickjs-ui", version: "2.1.0" } as const);
 /** 2.1.0 plus the scene effects of the 3D module. */
-export const AEGIS_UI_SCENE_RUNTIME = Object.freeze({ id: "aegis-quickjs-ui", version: "2.2.0" } as const);
+export const AEGIS_UI_CINEMATIC_RUNTIME = Object.freeze({ id: "aegis-quickjs-ui", version: "2.2.0" } as const);
+/** 2.2.0 plus instanced meshes and procedural reflections. */
+export const AEGIS_UI_SCENE_RUNTIME = Object.freeze({ id: "aegis-quickjs-ui", version: "2.3.0" } as const);
 
 const allowedPath = new Set([
   "assets", "modules", "image_limits", "max_bytes", "total_bytes", "max_pixels", "max_side", "max_keys", "max_nodes", "media_types",
@@ -80,7 +82,7 @@ export function parseAegisUiRuntimeManifest(input: unknown): AegisUiRuntimeManif
   if (value.runtime_version === "2.0.0" && value.image_limits !== undefined) {
     throw new AegisRuntimeError("invalid_runtime_manifest", "/image_limits", "image_limits");
   }
-  if (value.runtime_version === "2.1.0" || value.runtime_version === "2.2.0") {
+  if (value.runtime_version === "2.1.0" || value.runtime_version === "2.2.0" || value.runtime_version === "2.3.0") {
     const limits = value.image_limits;
     if (!limits) {
       throw new AegisRuntimeError("invalid_runtime_manifest", "/image_limits", "image_limits");

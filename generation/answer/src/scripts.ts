@@ -6,7 +6,7 @@
 // the verdicts are the ones the CLI prints. A program it passes is delivered as compiled
 // JavaScript, described by an AegisArtifact manifest that pins the runtime it was checked
 // against: `2.1.0` when the program uses Host-authorized images (`HostImage` or an `lp-image`
-// element), `2.2.0` when it uses the cinematic 3D scene, `2.0.0` otherwise; the checker decides which. Results are cached by the program's SHA-256; only a verdict is cached (passed,
+// element), `2.2.0` when it uses the cinematic 3D scene, `2.3.0` when it also uses instanced meshes or scene reflections, `2.0.0` otherwise; the checker decides which. Results are cached by the program's SHA-256; only a verdict is cached (passed,
 // refused, or ran out of time), a checker that could not run is asked again next time.
 //
 // Limit: an in-process check cannot be killed. `timeoutSeconds` stops waiting for the verdict
@@ -25,8 +25,10 @@ export const RUNTIME_VERSION = '2.0.0';
 /** The runtime a program that shows Host-authorized images (`HostImage`) is checked against and pinned to. */
 export const RUNTIME_IMAGE_VERSION = '2.1.0';
 /** The runtime a program with cinematic 3D scenes (points, ocean, flock, shafts, sky, bloom, transitions) is pinned to. */
-export const RUNTIME_SCENE_VERSION = '2.2.0';
-export const RUNTIME_VERSIONS: ReadonlySet<string> = new Set([RUNTIME_VERSION, RUNTIME_IMAGE_VERSION, RUNTIME_SCENE_VERSION]);
+export const RUNTIME_CINEMATIC_VERSION = '2.2.0';
+/** The runtime a program with instanced meshes or procedural scene reflections is pinned to. */
+export const RUNTIME_SCENE_VERSION = '2.3.0';
+export const RUNTIME_VERSIONS: ReadonlySet<string> = new Set([RUNTIME_VERSION, RUNTIME_IMAGE_VERSION, RUNTIME_CINEMATIC_VERSION, RUNTIME_SCENE_VERSION]);
 /** The largest program the checker reads (`UI_SOURCE_BYTES` in generation/aegis-check). */
 export const MAX_PROGRAM_BYTES = 262_144;
 /** The largest compiled program an AegisArtifact may deliver (`MAX_SCRIPT_BYTES`). */

@@ -1,0 +1,25 @@
+{
+  "contract_version": "1.0",
+  "request_id": "sample.report",
+  "question": "How did the channels perform yesterday?",
+  "locale": "en",
+  "data": [
+    {
+      "tool": "get_channel_metrics",
+      "arguments": {
+        "date": "2026-10-11"
+      },
+      "result": [
+        {
+          "channel": "Search",
+          "leads": 340
+        },
+        {
+          "channel": "Social",
+          "leads": 210
+        }
+      ]
+    }
+  ],
+  "sources": []
+}

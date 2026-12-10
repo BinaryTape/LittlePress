@@ -394,12 +394,12 @@ wheels = [
 
 [[package]]
 name = "littlepress-answer-core"
-version = "1.1.0"
+version = "1.2.0"
 source = { editable = "answer-core" }
 
 [[package]]
 name = "littlepress-atlas"
-version = "1.1.0"
+version = "1.2.0"
 source = { editable = "../atlas/retrieval" }
 dependencies = [
     { name = "fastembed" },
@@ -425,7 +425,7 @@ dev = [
 
 [[package]]
 name = "littlepress-contracts"
-version = "1.1.0"
+version = "1.2.0"
 source = { editable = "../ui-foundation/surface/python" }
 dependencies = [
     { name = "idna" },
@@ -451,7 +451,7 @@ dev = [
 
 [[package]]
 name = "littlepress-generation-core"
-version = "1.1.0"
+version = "1.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "jsonschema" },
