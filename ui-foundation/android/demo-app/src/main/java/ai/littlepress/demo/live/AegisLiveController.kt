@@ -909,13 +909,13 @@ class AegisLiveController(
                         say(ChatRole.NOTE, t("$name was not changed: $reason", "$name 没有改：$reason"))
                     }
                 }
-                if (surface?.jobId == jobId) {
-                    apply()
+                val pending = drawn[jobId]
+                if (pending == null) {
+                    if (surface?.jobId == jobId) apply()
                     return
                 }
-                // Sent right after its program was made, before it runs here: set it once it does,
-                // if it is still the program on screen in this conversation.
-                val pending = drawn[jobId] ?: return
+                // A surface can expose the job ID before it is ready to accept input.
+                // Wait for the mount result and make sure this program is still on screen.
                 val mine = conversation
                 scope.launch {
                     if (pending.await() == Mounted.MOUNTED && mine == conversation && surface?.jobId == jobId) apply()

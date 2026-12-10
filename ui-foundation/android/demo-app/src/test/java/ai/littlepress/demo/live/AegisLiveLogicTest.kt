@@ -340,9 +340,9 @@ class AegisLiveLogicTest {
                 """{"type": "ui", "job_id": "job-1", "status": "ready",
                    "inputs": [{"name": "length_m", "type": "number", "min": 0.5, "max": 5, "value": 1}]}""",
             ).jsonObject)
-            set("job-1", 4.0)  // sent with its program, before it runs here
-            // hasProgram is set after the program's inputs, on the state flow: safe to read here.
+            // The surface has received the program but has not reported that it is ready.
             withTimeout(5_000) { while (!controller.ui.value.hasProgram) kotlinx.coroutines.delay(20) }
+            set("job-1", 4.0)
             assertTrue(applied.isEmpty())
             controller.onSurfaceStatus("job-1", "ready")
             withTimeout(5_000) { while (applied["length_m"] == null) kotlinx.coroutines.delay(20) }
