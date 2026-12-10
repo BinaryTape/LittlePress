@@ -18,7 +18,13 @@ OUT="$ROOT/swift/build/LittlePressAnswerFFI.xcframework"
 LIB=liblittlepress_answer_ffi.a
 
 for target in "${TARGETS[@]}"; do
-  (cd "$ROOT" && "$CARGO" build --locked -p littlepress-answer-ffi --release --target "$target")
+  # macOS 27 rejects some stripped proc-macro libraries from the pinned Rust toolchain.
+  # Keep debug info in the host-side build tools (rust-lang/rust#157750).
+  (
+    cd "$ROOT"
+    "$CARGO" build --locked --config 'profile.release.build-override.strip="none"' \
+      -p littlepress-answer-ffi --release --target "$target"
+  )
 done
 
 HEADERS="$(mktemp -d)"
