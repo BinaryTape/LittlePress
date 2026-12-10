@@ -169,6 +169,7 @@ public struct LocalScriptVerdict: Equatable, Sendable {
             verdicts[program] = await task.value
         }
         checks = [:]
+        try Task.checkCancellation()
         return try compile(text, done: true)
     }
 

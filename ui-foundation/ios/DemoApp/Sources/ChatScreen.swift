@@ -21,6 +21,8 @@ import SwiftUI
 struct ChatScreen: View {
     @StateObject private var model = ChatModel()
     @StateObject private var dictation = SpeechDictation()
+    /// False while another section is shown; the screen stays mounted but must not hold the mic.
+    var isActive = true
     /// What was typed before dictation started; the transcript is added after it.
     @State private var typedBeforeDictation = ""
     @AppStorage(ChatSettings.compilerKey) private var compiler = ChatSettings.Compiler.device.rawValue
@@ -205,6 +207,9 @@ struct ChatScreen: View {
         .padding(.vertical, 8)
         .background(.bar)
         .onDisappear { dictation.stop() }
+        .onChange(of: isActive) { _, active in
+            if !active { dictation.stop() }
+        }
     }
 
     /// Starts dictation, adding what is heard after what was typed; a second tap stops it.
@@ -226,7 +231,7 @@ struct ChatScreen: View {
     private func send(_ text: String) {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let configuration, !question.isEmpty, !model.running else { return }
-        dictation.stop()
+        dictation.cancel()
         draft = ""
         inputFocused = false
         model.send(question, configuration: configuration)
@@ -323,19 +328,25 @@ struct ChatConfiguration {
     @Published private(set) var turns: [ChatTurn] = []
     @Published private(set) var running = false
     private var task: Task<Void, Never>?
+    /// Identifies the current run; a stopped run that returns late must not touch newer state.
+    private var generation = 0
 
     func send(_ question: String, configuration: ChatConfiguration) {
         let history = turns.filter { $0.done && !$0.answer.isEmpty }
         let turn = ChatTurn(question: question)
         turns.append(turn)
         running = true
+        generation &+= 1
+        let mine = generation
         task = Task { [weak self] in
-            await self?.run(turn, history: history, configuration: configuration)
-            self?.running = false
+            await self?.run(turn, history: history, configuration: configuration, generation: mine)
+            guard let self, self.generation == mine else { return }
+            self.running = false
         }
     }
 
     func stop() {
+        generation &+= 1
         task?.cancel()
         task = nil
         running = false
@@ -346,7 +357,7 @@ struct ChatConfiguration {
         turns = []
     }
 
-    private func run(_ turn: ChatTurn, history: [ChatTurn], configuration: ChatConfiguration) async {
+    private func run(_ turn: ChatTurn, history: [ChatTurn], configuration: ChatConfiguration, generation: Int) async {
         let compiler: TurnCompiler
         switch configuration.compiler {
         case .device: compiler = DeviceTurnCompiler(checker: Self.checker)
@@ -376,7 +387,10 @@ struct ChatConfiguration {
             if compiler.checksPrograms, !LocalAnswerCompiler.scriptPrograms(in: text, finalFrame: true).isEmpty {
                 turn.status = cityWalkText("Checking programs…", "正在检查程序…")
             }
-            apply(try await compiler.artifact(for: text, done: true), to: turn, characters: text.count, done: true)
+            let final = try await compiler.artifact(for: text, done: true)
+            try Task.checkCancellation()
+            guard self.generation == generation else { throw CancellationError() }
+            apply(final, to: turn, characters: text.count, done: true)
         } catch is CancellationError {
             turn.status = cityWalkText("Stopped", "已停止")
         } catch {

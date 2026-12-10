@@ -13,10 +13,14 @@ import SwiftUI
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var tapped = false
+    /// Bumped on every start and cancel; results from an older session are dropped.
+    private var session = 0
 
     /// Starts listening. `onText` gets the whole transcript so far each time it changes.
     func start(onText: @escaping @MainActor (String) -> Void) async {
         problem = nil
+        session += 1
+        let current = session
         guard await Self.authorized() else {
             problem = cityWalkText("Allow the microphone and speech recognition in Settings to dictate.",
                                    "要语音输入，请在“设置”里允许麦克风和语音识别。")
@@ -42,8 +46,9 @@ import SwiftUI
             self.request = request
             listening = true
             task = recognizer.recognitionTask(with: request, resultHandler: Self.results { [weak self] text, ended in
+                guard let self, self.session == current else { return }
                 if let text { onText(text) }
-                if ended { self?.stop() }
+                if ended { self.stop() }
             })
         } catch {
             problem = cityWalkText("The microphone could not start.", "麦克风没能启动。")
@@ -65,6 +70,13 @@ import SwiftUI
             listening = false
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
+    }
+
+    /// Stops listening and drops anything the recognizer still delivers, e.g. after a send.
+    func cancel() {
+        session += 1
+        task?.cancel()
+        stop()
     }
 
     private static func authorized() async -> Bool {
