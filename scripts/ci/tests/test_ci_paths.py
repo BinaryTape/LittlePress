@@ -49,6 +49,18 @@ def test_android_job_and_ci_scripts_gate_compose_preview_image_and_deps() -> Non
     )
 
 
+def test_native_checks_run_for_shared_answer_compiler_and_checker_changes() -> None:
+    paths = yaml.safe_load(CI_PATHS_FILE.read_text(encoding="utf-8"))
+
+    for platform in ("apple", "android"):
+        assert {
+            "generation/answer-core/**/!(*.md|*.mdx)",
+            "generation/aegis-check/**/!(*.md|*.mdx)",
+            "generation/aegis-check/src/aegis-ui/{authoring-guide,live-program-rules}.md",
+            "ui-foundation/aegis/runtime/**/!(*.md|*.mdx)",
+        } <= set(paths[platform])
+
+
 def test_cloud_light_branch_executes_module_check_script_without_docker(tmp_path: Path) -> None:
     (tmp_path / "scripts/ci").mkdir(parents=True)
     (tmp_path / "server/scripts").mkdir(parents=True)

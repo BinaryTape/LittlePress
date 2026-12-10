@@ -59,12 +59,13 @@ print(ids[0] if ids else "")
     xcodebuild test -scheme LittlePress-Package -destination "id=$SIMULATOR_ID" -quiet
   )
   "$REPO_ROOT/ui-foundation/ios/scripts/verify-ios-demo.sh"
-  # Run the demo app's non-UI StudioReportClient unit & shared-fixture conformance tests on the
-  # same Simulator that just ran LittlePress-Package.
+  swift test --package-path "$REPO_ROOT/generation/answer-core/swift"
+  # Run the demo's local Live and remote Report tests on the same simulator as LittlePress-Package.
   xcodebuild test \
     -project "$REPO_ROOT/ui-foundation/ios/DemoApp/LittlePressDemo.xcodeproj" \
     -scheme LittlePressDemo \
     -destination "id=$SIMULATOR_ID" \
+    -only-testing:LittlePressDemoTests/LocalLiveBackendTests \
     -only-testing:LittlePressDemoTests/StudioReportClientTests \
     -only-testing:LittlePressDemoTests/StudioReportStreamConformanceTests \
     -quiet

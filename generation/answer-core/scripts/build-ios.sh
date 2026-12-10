@@ -2,7 +2,7 @@
 # Builds littlepress-answer-ffi for iOS devices, the iOS Simulator and macOS (for `swift test`)
 # and packs the static libraries into swift/build/LittlePressAnswerFFI.xcframework, which the
 # LittlePressLocalAnswers Swift package links, then bundles the Aegis UI checker for the optional
-# LittlePressAegisCheck target (needs generation/aegis-check dependencies: corepack pnpm install).
+# LittlePressAegisCheck target.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -18,7 +18,7 @@ OUT="$ROOT/swift/build/LittlePressAnswerFFI.xcframework"
 LIB=liblittlepress_answer_ffi.a
 
 for target in "${TARGETS[@]}"; do
-  "$CARGO" build --manifest-path "$ROOT/Cargo.toml" -p littlepress-answer-ffi --release --target "$target"
+  (cd "$ROOT" && "$CARGO" build --locked -p littlepress-answer-ffi --release --target "$target")
 done
 
 HEADERS="$(mktemp -d)"
@@ -34,5 +34,4 @@ xcodebuild -create-xcframework "${args[@]}" -output "$OUT" >/dev/null
 echo "Built $OUT"
 
 # The optional LittlePressAegisCheck target: the Aegis UI checker bundled for a web view.
-CHECKER_OUT="$ROOT/swift/Sources/LittlePressAegisCheck/build/aegis-check"
-corepack pnpm --dir "$ROOT/../aegis-check" run --silent build:browser -- "$CHECKER_OUT"
+"$ROOT/scripts/build-native-checker.sh" "$ROOT/swift/Sources/LittlePressAegisCheck/build/aegis-check"

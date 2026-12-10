@@ -39,7 +39,7 @@ cargo test --manifest-path generation/answer-core/Cargo.toml -p littlepress-answ
 
 ```bash
 # Needs the Rust targets (aarch64-apple-ios, aarch64-apple-ios-sim, aarch64-apple-darwin)
-# and generation/aegis-check dependencies (corepack pnpm install there).
+# and Node 24. The build installs the locked checker dependencies through Corepack.
 ./generation/answer-core/scripts/build-ios.sh      # XCFramework + checker bundle
 swift test --package-path generation/answer-core/swift
 ```
@@ -68,8 +68,8 @@ The demo app's Chat tab (`ui-foundation/ios/DemoApp/Sources/ChatScreen.swift`) u
 | `aegis-check` (`:answer-aegis-check`, optional) | `WebAegisScriptChecker`: the same browser checker in a hidden `WebView`, served from the library's assets through `WebViewAssetLoader`; every other request is refused |
 
 ```bash
-# Needs the Android NDK and cargo-ndk (cargo install cargo-ndk); the script adds the Rust targets
-# aarch64-linux-android and x86_64-linux-android. Also needs generation/aegis-check dependencies.
+# Needs Android NDK 28.2.13676358, cargo-ndk 4.1.2 and Node 24. The build adds the Rust
+# targets for arm64-v8a and x86_64 and installs the locked checker dependencies through Corepack.
 ./generation/answer-core/scripts/build-android.sh   # build/jniLibs + build/assets/aegis-check
 cd ui-foundation/android && ./gradlew :answer-local:connectedAndroidTest :answer-aegis-check:connectedAndroidTest
 ```

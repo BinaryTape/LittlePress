@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Builds littlepress-answer-android (JNI over the answer core) with cargo-ndk for the device and
 # emulator ABIs into android/local-answers/build/jniLibs, which that library packages, then
-# bundles the Aegis UI checker into android/aegis-check/build/assets for the optional checker
-# library (needs generation/aegis-check dependencies: corepack pnpm install).
+# bundles the Aegis UI checker into android/aegis-check/build/assets for the optional checker library.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CARGO="${CARGO:-cargo}"
@@ -19,7 +18,6 @@ for abi in "${ABIS[@]}"; do
   args+=(-t "$abi")
 done
 # The platform matches the libraries' minSdk.
-(cd "$ROOT" && "$CARGO" ndk "${args[@]}" --platform 29 -o "$OUT" build -p littlepress-answer-android --release)
+(cd "$ROOT" && "$CARGO" ndk "${args[@]}" --platform 29 -o "$OUT" build --locked -p littlepress-answer-android --release)
 echo "Built $OUT"
-CHECKER_OUT="$ROOT/android/aegis-check/build/assets/aegis-check"
-corepack pnpm --dir "$ROOT/../aegis-check" run --silent build:browser -- "$CHECKER_OUT"
+"$ROOT/scripts/build-native-checker.sh" "$ROOT/android/aegis-check/build/assets/aegis-check"
