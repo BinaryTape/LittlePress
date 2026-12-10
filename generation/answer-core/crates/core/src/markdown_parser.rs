@@ -367,6 +367,14 @@ struct PairConfig<const MARKER: char> {
 }
 impl<const MARKER: char> MarkdownItExt for PairConfig<MARKER> {}
 
+impl<const MARKER: char> PairConfig<MARKER> {
+    /// The fewest markers any pair of this kind takes from each side: 1 for `*` and `_`
+    /// (emphasis), 2 for `~` (strikethrough has no one-marker form).
+    fn min_pair_len(&self) -> usize {
+        self.fns.iter().position(Option::is_some).map_or(usize::MAX, |i| i + 1)
+    }
+}
+
 #[derive(Debug, Default)]
 struct OpenersBottom<const MARKER: char>([usize; 6]);
 impl<const MARKER: char> NodeExt for OpenersBottom<MARKER> {}
@@ -468,6 +476,13 @@ fn scan_and_match_delimiters<const MARKER: char>(
     if !closer.close {
         return closer_token;
     }
+    // A closer with fewer markers left than any pair takes is spent: it can match nothing. For
+    // `~` that is a lone `~`, which markdown-it-py's strikethrough keeps as text and never puts
+    // on the delimiter list, so it must neither scan nor record an openers bottom.
+    let min_pair_len = state.md.ext.get::<PairConfig<MARKER>>().unwrap().min_pair_len();
+    if closer.remaining < min_pair_len {
+        return closer_token;
+    }
 
     let openers_for_marker = state
         .node
@@ -478,7 +493,6 @@ fn scan_and_match_delimiters<const MARKER: char>(
 
     let mut idx = state.node.children.len() - 1;
     let mut new_min_opener_idx = idx;
-    let mut length_blocked = false;
     while idx > min_opener_idx {
         idx -= 1;
 
@@ -499,7 +513,6 @@ fn scan_and_match_delimiters<const MARKER: char>(
                     }
                 }
                 let Some((marker_len, marker_fn)) = matched_rule else {
-                    length_blocked = true;
                     break;
                 };
 
@@ -541,17 +554,22 @@ fn scan_and_match_delimiters<const MARKER: char>(
         }
         // A spent closer can match nothing further down. Scanning on would only rewrite each
         // older marker unchanged, which made nested emphasis quadratic in its depth.
-        if closer.remaining == 0 {
+        if closer.remaining < min_pair_len {
             break;
         }
     }
 
-    // A match zeroes the bottom, but a closer longer than its opener keeps `remaining > 0` after
-    // scanning to the old bottom. Record the bottom then too, so later closers skip those
-    // leftovers instead of rescanning them (quadratic on `" *b***"` repeated). Skip this when an
-    // opener was refused only because too few markers remained (`~` cannot pair as strikethrough):
-    // a later, longer closer of the same kind could still match it.
-    if closer.remaining > 0 && new_min_opener_idx == 0 && !length_blocked {
+    // A match zeroes the bottom, but a closer longer than its opener is still unspent after
+    // scanning to the old bottom. Record the bottom then too, as markdown-it does when the next
+    // marker of the closer run finds nothing, so later closers skip those leftovers instead of
+    // rescanning them (quadratic on `" *b***"` repeated). This is sound because the closer is not
+    // spent, so it examined every opener down to the old bottom, and each one it left behind can
+    // never match a closer with the same `openers_parameter`: it cannot open, fails the rule of 3
+    // for this closer length and openness, or has fewer markers left than any pair takes. The same
+    // holds for the bottom recorded below after a scan that matched nothing. A closer that ran out
+    // of usable markers stopped early and records nothing, and a lone `~` returned before
+    // scanning, so it can no longer hide a `~~` opener from a later `~~~~` closer (`~~a~a~~~~`).
+    if closer.remaining >= min_pair_len && new_min_opener_idx == 0 {
         new_min_opener_idx = state.node.children.len() - 1;
     }
 
