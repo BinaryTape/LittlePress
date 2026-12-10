@@ -60,6 +60,24 @@ import LittlePressLocalAnswers
         XCTAssertNil(broken.compiled)
     }
 
+    func testTheCheckerLoadsAgainAfterItsContentProcessTerminates() async throws {
+        let checker = WebAegisScriptChecker()
+        let loaded = await checker.prepare()
+        XCTAssertTrue(loaded)
+        let view = try XCTUnwrap(checker.webView)
+        // Kill the content process as the system does when it reclaims the memory.
+        let pid = (view.value(forKey: "_webProcessIdentifier") as? NSNumber)?.int32Value ?? 0
+        try XCTSkipUnless(pid > 0, "this WebKit does not tell the content process")
+        XCTAssertEqual(kill(pid, SIGKILL), 0)
+        for _ in 0..<100 where checker.webView === view {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertNil(checker.webView, "the terminated web view is still in use")
+        let verdict = await checker.check("function App() { fetch('https://example.com'); return <Text>x</Text>; }")
+        XCTAssertEqual(verdict.status, "invalid", verdict.code)
+        XCTAssertFalse(checker.webView === view)
+    }
+
     func testTheGuideAndRulesShipWithTheChecker() {
         XCTAssertTrue(WebAegisScriptChecker.authoringGuide?.contains("useHostState") ?? false)
         XCTAssertTrue(WebAegisScriptChecker.liveProgramRules?.hasPrefix("## In this conversation") ?? false)

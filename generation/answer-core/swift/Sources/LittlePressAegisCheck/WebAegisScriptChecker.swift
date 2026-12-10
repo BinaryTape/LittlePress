@@ -11,7 +11,9 @@ import WebKit
 /// which must match the runtime the Host installs for its renderer.
 ///
 /// Verdicts are cached by program. A check that takes longer than `timeout` reports `timeout`; the
-/// web view keeps running it, and the next check waits behind it.
+/// web view keeps running it, and the next check waits behind it. When the web view's content
+/// process goes away (a crash, or the system reclaiming its memory), checks in flight report
+/// `unavailable` and the next one loads the checker again.
 @available(iOS 16.0, macOS 13.0, *)
 @MainActor public final class WebAegisScriptChecker: LocalScriptChecker {
     public static let runtimeId = "aegis-quickjs-ui"
@@ -19,9 +21,10 @@ import WebKit
 
     public let timeout: Duration
     private let root: URL
-    private var webView: WKWebView?
+    private(set) var webView: WKWebView?
     private var ready: Task<Bool, Never>?
     private var cache: [String: LocalScriptVerdict] = [:]
+    private lazy var watcher = ProcessWatcher { [weak self] view in self?.contentProcessTerminated(view) }
 
     /// - Parameter timeout: the longest one check may take (the server allows 20 s).
     public init(timeout: Duration = .seconds(20)) {
@@ -33,10 +36,12 @@ import WebKit
     @discardableResult
     public func prepare() async -> Bool {
         if let ready { return await ready.value }
+        // Not a child task, so a caller cancelled while it waits does not cancel the load.
         let task = Task { await load() }
         ready = task
         let loaded = await task.value
-        if !loaded { ready = nil }
+        // A process termination may already have dropped this load and another begun.
+        if !loaded, ready == task { ready = nil }
         return loaded
     }
 
@@ -135,17 +140,29 @@ import WebKit
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(BundleSchemeHandler(root: root), forURLScheme: Self.scheme)
         let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 1, height: 1), configuration: configuration)
+        view.navigationDelegate = watcher
         webView = view
         view.load(URLRequest(url: URL(string: "\(Self.scheme)://checker/index.html")!))
         // The module fetches and instantiates the two oxc binaries before it sets the entry point.
         for _ in 0..<150 {
+            // Dropped because its content process went away.
+            guard webView === view else { return false }
             if (try? await view.evaluateJavaScript("typeof globalThis.littlepressAegisCheck")) as? String == "function" {
-                return true
+                return webView === view
             }
             try? await Task.sleep(for: .milliseconds(100))
         }
-        webView = nil
+        if webView === view { webView = nil }
         return false
+    }
+
+    /// Forgets the checker whose content process is gone, so the next check loads a new one.
+    /// Without this the web view stays blank, and every later check reports `CHECKER_FAILED`.
+    /// Checks in flight on it fail with an error, which they report as `unavailable`.
+    private func contentProcessTerminated(_ view: WKWebView) {
+        guard webView === view else { return }
+        webView = nil
+        ready = nil
     }
 
     /// The Rust core's `ScriptCheckOutput` for one reply of `littlepressAegisCheck`.
@@ -176,6 +193,15 @@ import WebKit
         let sha = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
         return LocalScriptVerdict.Runtime(id: Self.runtimeId, version: version, manifestSHA256: sha)
     }
+}
+
+/// Tells the checker when its web view's content process terminates.
+@MainActor private final class ProcessWatcher: NSObject, WKNavigationDelegate {
+    private let terminated: @MainActor (WKWebView) -> Void
+
+    init(_ terminated: @escaping @MainActor (WKWebView) -> Void) { self.terminated = terminated }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { terminated(webView) }
 }
 
 /// Serves the checker's files from this package, and nothing outside its folder.
