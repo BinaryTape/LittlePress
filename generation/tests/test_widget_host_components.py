@@ -299,7 +299,7 @@ def test_an_array_prop_is_bound_whole_and_a_boolean_literal_is_read() -> None:
         (GOOD + ' colour="red"', "unknown_attribute", "has no prop 'colour'"),
         (GOOD.replace('target="{$/sku/target}" ', ""), "missing_prop", "requires target"),
         (GOOD.replace("group_buy.join", "group_buy.leave"), "unknown_action", "group_buy.leave"),
-        (GOOD.replace('title="{$/sku/title}"', 'title="{$/sku/missing}"'), "missing_binding", "does not exist"),
+        (GOOD.replace('title="{$/sku/title}"', 'title="{$/sku/missing}"'), "missing_binding", "is not in the data"),
         (GOOD + ' unit-price="1"', "unknown_attribute", "unit-price"),
         # The schema says title is at most 80 characters; compile_surface_ir checks it.
         (GOOD.replace('title="{$/sku/title}"', 'title="' + "x" * 81 + '"'), "invalid_component_props", "too long"),

@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from littlepress_contracts.contracts import ArtifactSource, GenerateRequest
-from littlepress_generation.lpml import WidgetLpmlFrontend
+from littlepress_generation.lpml import AuthoringCompileError, WidgetLpmlFrontend
 from littlepress_generation.lpml.streaming import iter_snapshots
 from littlepress_generation.surface.validation import validate_a2ui
 from littlepress_generation.widget.data_updates import DataUpdateRejected, compile_data_update
@@ -289,3 +289,26 @@ def test_every_streamed_snapshot_compiles_and_the_host_node_never_disappears() -
         seen = seen or has_host
 
     assert seen
+
+
+@pytest.mark.parametrize(
+    ("attributes", "code", "hint"),
+    [
+        (GOOD.replace('joined="{$/sku/joined}" ', ""), "missing_prop", "remove the <ui-host>"),
+        (GOOD.replace('joined="{$/sku/joined}"', 'joined="0"'), "unbound_numeric_value", "remove the <ui-host>"),
+        (GOOD.replace('title="{$/sku/title}"', 'title="{$/sku/title/zh}"'), "missing_binding", "written ~1"),
+    ],
+)
+def test_host_errors_tell_the_repair_what_to_do(attributes: str, code: str, hint: str) -> None:
+    error_code, message = _compile_error(_lpml(HOST.format(attributes=attributes)))
+
+    assert error_code == code and hint in message
+
+
+def test_a_missing_host_binding_keeps_its_data_path() -> None:
+    attributes = GOOD.replace('title="{$/sku/title}"', 'title="{$/sku/title/zh}"')
+
+    with pytest.raises(AuthoringCompileError) as caught:
+        _compile(_lpml(HOST.format(attributes=attributes)))
+
+    assert caught.value.path == "/sku/title/zh"
