@@ -216,6 +216,18 @@
       "contract": "GenerateRequest",
       "file": "valid/generate-request-recursive-schema.json",
       "valid": true
+    },
+    {
+      "id": "host-component",
+      "contract": "GenerateRequest",
+      "file": "valid/generate-request-host-component.json",
+      "valid": true
+    },
+    {
+      "id": "host-component-catalog-name",
+      "contract": "GenerateRequest",
+      "file": "invalid/generate-request-host-component-catalog-name.json",
+      "valid": false
     }
   ]
 }

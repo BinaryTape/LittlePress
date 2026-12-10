@@ -336,6 +336,17 @@ function semanticIssues(name: ContractName, payload: unknown): ContractIssue[] {
     }
     const names = request.actions.allowed.map((action) => action.name);
     if (new Set(names).size !== names.length) return [{ path: "/actions/allowed", message: "action names must be unique" }];
+    const hostComponents = request.render_target.host_components ?? [];
+    if (hostComponents.length && !request.render_target.capabilities.includes("host-components-v1")) {
+      return [{ path: "/render_target/host_components", message: "host_components need the host-components-v1 capability" }];
+    }
+    if (new Set(hostComponents.map((component) => component.name)).size !== hostComponents.length) {
+      return [{ path: "/render_target/host_components", message: "host component names must be unique" }];
+    }
+    for (const [index, component] of hostComponents.entries()) {
+      const undeclaredAction = component.actions.find((action) => !names.includes(action));
+      if (undeclaredAction) return [{ path: `/render_target/host_components/${index}/actions`, message: `${undeclaredAction} is not allowed` }];
+    }
     if (new Set(request.actions.required).size !== request.actions.required.length) {
       return [{ path: "/actions/required", message: "required action names must be unique" }];
     }

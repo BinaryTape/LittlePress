@@ -40,6 +40,8 @@ Component definitions, props, defaults, icons, accessibility semantics, and visu
 
 For interactive calculations such as quote totals ([local quotation calculations](../../ui-foundation/surface/README.md#local-quotation-calculations)), Foundation defines a fixed set of pure arithmetic, rounding, and formatting functions. The server validates dependencies, types, and budgets and compiles them into standard A2UI `FunctionCall` expressions that Web, Compose, and SwiftUI evaluate identically on device. These functions cannot evaluate arbitrary strings, mutate business records, access the network, or invoke Host handlers. Clients opt in by advertising `local-calculation-v1` in `render_target.capabilities`.
 
+Hosts that advertise `host-components-v1` may also declare `host:<org>.<name>` components on `render_target.host_components`. The compiler validates those nodes against the Host's declaration instead of the catalog, and a client without a registered renderer shows the Host's `fallback_text`. See [Host components](host-components.md).
+
 ## 5. Orthogonal layout dimensions
 
 Keep these dimensions separate instead of overloading a single enum:
