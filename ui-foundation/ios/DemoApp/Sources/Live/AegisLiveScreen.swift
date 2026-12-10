@@ -16,7 +16,11 @@ struct AegisLiveScreen: View {
     @StateObject private var model: AegisLiveScreenModel
     @State private var settingsOpen: Bool
 
-    init(initialOrigin: String = LiveClient.localDevOrigin, initialSettingsOpen: Bool = false) {
+    /// False while another section is shown; the screen stays mounted but must not hold the mic.
+    private let isActive: Bool
+
+    init(initialOrigin: String = LiveClient.localDevOrigin, initialSettingsOpen: Bool = false, isActive: Bool = true) {
+        self.isActive = isActive
         _model = StateObject(wrappedValue: AegisLiveScreenModel(initialOrigin: initialOrigin))
         _settingsOpen = State(initialValue: initialSettingsOpen)
     }
@@ -94,6 +98,9 @@ struct AegisLiveScreen: View {
         }
         .onChange(of: colorScheme) { _, _ in
             model.surfaceHost.updateColorScheme()
+        }
+        .onChange(of: isActive) { _, active in
+            if !active { model.controller.stopVoice() }
         }
         .onDisappear {
             model.dispose()
