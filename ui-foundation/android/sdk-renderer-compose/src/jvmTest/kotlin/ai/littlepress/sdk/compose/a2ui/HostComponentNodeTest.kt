@@ -4,6 +4,7 @@ import ai.littlepress.sdk.runtime.StaticNode
 import ai.littlepress.sdk.runtime.WidgetSurfaceDecoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
@@ -35,5 +36,27 @@ class HostComponentNodeTest {
         val event = host.props.getValue("actions").jsonObject.getValue("group_buy.join").jsonObject
             .getValue("event").jsonObject
         assertEquals("SKU-1", event.getValue("context").jsonObject.getValue("sku_id").jsonPrimitive.content)
+    }
+
+    private fun node(component: String, fallback: JsonObject?): StaticNode = StaticNode(
+        id = "n",
+        component = component,
+        props = if (fallback == null) JsonObject(emptyMap()) else JsonObject(mapOf("fallback" to fallback)),
+        children = emptyList(),
+    )
+
+    private fun strategy(value: String) = JsonObject(mapOf("strategy" to JsonPrimitive(value), "text" to JsonPrimitive("Open the app.")))
+
+    @Test
+    fun aHostNodeWithoutARendererDrawsItsDeclaredFallbackLikeWeb() {
+        val state = WidgetSurfaceDecoder.decode(fixture.getValue("artifact").toString())
+        val host = flatten(state.surface.root).single { it.component.startsWith("host:") }
+
+        assertEquals("replace_with_text", hostComponentFallback(host))
+        assertEquals("hide", hostComponentFallback(node("host:acme.card", strategy("hide"))))
+        // Only host: nodes, and only the two strategies Web honours; anything else keeps the unsupported line.
+        assertEquals(null, hostComponentFallback(node("acme.card", strategy("replace_with_text"))))
+        assertEquals(null, hostComponentFallback(node("host:acme.card", strategy("render_degraded"))))
+        assertEquals(null, hostComponentFallback(node("host:acme.card", null)))
     }
 }
