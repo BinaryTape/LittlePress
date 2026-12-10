@@ -1480,6 +1480,7 @@ def compile_widget(
         run_id=f"compile.{surface_id}",
         artifact_id=f"artifact.{surface_id}.0",
         source=ArtifactSource(id="littlepress.generation-core", version=workflow_version),
+        host_components=request.host_components or None,
     )
     artifact_payload = artifact.model_dump(mode="json")
     authoring: dict[str, Any] = {

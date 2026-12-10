@@ -26,6 +26,33 @@ class CatalogValidationError(ValueError):
         self.path = path
 
 
+def validate_surface_ir_host_components(
+    ir: SurfaceIR, host_components: Iterable[HostComponentDeclaration] | None
+) -> None:
+    """Check every ``host:`` node against the request's declarations.
+
+    It needs no catalog: the Widget compiler runs it on its own, and the catalog pass of
+    ``validate_surface_ir_catalog`` runs it too.
+    """
+    hosted = declared_host_components(host_components)
+    for index, component in enumerate(ir.components):
+        component_name = component.get("component")
+        if not (isinstance(component_name, str) and is_host_component(component_name)):
+            continue
+        declaration = hosted.get(component_name)
+        if declaration is None:
+            raise CatalogValidationError(
+                "unknown_component",
+                f"/components/{index}/component",
+                f"Host component {component_name!r} is not declared by this request.",
+            )
+        problem = host_component_problem(component, declaration, ir.data_model)
+        if problem is not None:
+            raise CatalogValidationError(
+                "invalid_component_props", f"/components/{index}{problem[0]}", problem[1]
+            )
+
+
 def validate_surface_ir_catalog(
     ir: SurfaceIR,
     catalog: CatalogManifest,
@@ -52,22 +79,10 @@ def validate_surface_ir_catalog(
     if calculation is not None:
         raise CatalogValidationError(calculation.code, calculation.path, calculation.message)
     definitions = {component.name: component for component in catalog.components}
-    hosted = declared_host_components(host_components)
+    validate_surface_ir_host_components(ir, host_components)
     for index, component in enumerate(ir.components):
         component_name = component.get("component")
         if isinstance(component_name, str) and is_host_component(component_name):
-            declaration = hosted.get(component_name)
-            if declaration is None:
-                raise CatalogValidationError(
-                    "unknown_component",
-                    f"/components/{index}/component",
-                    f"Host component {component_name!r} is not declared by this request.",
-                )
-            problem = host_component_problem(component, declaration, ir.data_model)
-            if problem is not None:
-                raise CatalogValidationError(
-                    "invalid_component_props", f"/components/{index}{problem[0]}", problem[1]
-                )
             continue
         definition = definitions.get(component_name) if isinstance(component_name, str) else None
         if definition is None:

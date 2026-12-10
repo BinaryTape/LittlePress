@@ -6,7 +6,11 @@ from typing import Any, Literal
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
-from littlepress_contracts.contracts import SurfaceArtifact
+from littlepress_contracts.contracts import (
+    HOST_COMPONENTS_CAPABILITY,
+    HostComponentDeclaration,
+    SurfaceArtifact,
+)
 from littlepress_generation.harness.models import RunTrace
 from littlepress_generation.surface.models import PublishPolicyResult, QaReport, ValidationReport
 
@@ -158,6 +162,8 @@ class WidgetSurfaceRequest(BaseModel):
     benchmark_id: str | None = Field(default=None, max_length=120)
     chrome: WidgetChrome = Field(default_factory=WidgetChrome)
     render_capabilities: list[str] = Field(default_factory=list, max_length=32)
+    #: The Host components this request declares, already validated by ``GenerateRequest``.
+    host_components: list[HostComponentDeclaration] = Field(default_factory=list, max_length=8)
 
     _report_projection: bool = PrivateAttr(default=False)
 
@@ -194,6 +200,19 @@ class WidgetSurfaceRequest(BaseModel):
         )
         self.answer = self.answer.strip() if self.answer and self.answer.strip() else None
         _validate_action_contract(self.allowed_actions, self.required_actions)
+        if self.host_components:
+            if HOST_COMPONENTS_CAPABILITY not in self.render_capabilities:
+                raise ValueError(
+                    f"host_components need the {HOST_COMPONENTS_CAPABILITY} render capability"
+                )
+            allowed = {action.name for action in self.allowed_actions}
+            for declaration in self.host_components:
+                missing = [name for name in declaration.actions if name not in allowed]
+                if missing:
+                    raise ValueError(
+                        f"host component {declaration.name} actions must be allowed: "
+                        + ", ".join(missing)
+                    )
         return self
 
 

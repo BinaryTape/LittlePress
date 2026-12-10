@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from littlepress_contracts.catalog import LOCAL_CALCULATION_CAPABILITY
 from littlepress_contracts.contracts import (
+    HOST_COMPONENTS_CAPABILITY,
     CONTRACT_VERSION,
     ArtifactSource,
     AuthoringFormat,
@@ -41,7 +42,12 @@ from .workflow import create_widget_surface
 
 
 SUPPORTED_RENDER_TARGET_CAPABILITIES = frozenset(
-    {LOCAL_CALCULATION_CAPABILITY, LIST_ROW_THUMBNAIL_CAPABILITY, LIST_ROW_TAP_CAPABILITY}
+    {
+        LOCAL_CALCULATION_CAPABILITY,
+        LIST_ROW_THUMBNAIL_CAPABILITY,
+        LIST_ROW_TAP_CAPABILITY,
+        HOST_COMPONENTS_CAPABILITY,
+    }
 )
 
 
@@ -101,6 +107,7 @@ def widget_request_from_generate_request(request: GenerateRequest) -> WidgetSurf
         benchmark_id=None,
         chrome=WidgetChrome.model_validate(request.chrome.model_dump(mode="json")),
         render_capabilities=capabilities,
+        host_components=list(target.host_components or []),
     )
 
 

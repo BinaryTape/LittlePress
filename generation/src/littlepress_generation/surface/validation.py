@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any, Literal
 
 from littlepress_contracts.catalog import scrollable_component_names
+from littlepress_contracts.contracts import HostComponentDeclaration
 
 from littlepress_generation.a2ui.messages import (
     components_of,
@@ -21,12 +22,14 @@ from littlepress_generation.a2ui.contract import (
     renderer_hints_of,
 )
 from littlepress_generation.a2ui.schema import (
+    named_functions_are_valid,
     validate_catalog_messages,
     validate_envelope_messages,
 )
 from littlepress_generation.json_pointer import MISSING, resolve_pointer
 from littlepress_generation.surface.models import ValidationIssue, ValidationReport
 from littlepress_generation.lpml import AuthoringLimits
+from littlepress_generation.lpml.host_components import declared_host_components
 
 # A2UI has no place for presentation budgets: `presentation.constraints` had no
 # home in the v1.0 envelope, so the governance layer keeps them here instead of
@@ -280,7 +283,141 @@ def text_budget_issue(
     )
 
 
-def validate_a2ui(bundle: dict[str, Any], *, budget: Mapping[str, int | None] | None = None) -> ValidationReport:
+def validate_a2ui(
+    bundle: dict[str, Any],
+    *,
+    budget: Mapping[str, int | None] | None = None,
+    host_components: Iterable[HostComponentDeclaration] | None = None,
+) -> ValidationReport:
+    """Validate one compiled A2UI bundle, with the request's declared Host components.
+
+    The catalog cannot describe a ``host:`` node, so each declared one is swapped for a
+    stand-in text component carrying its ``fallback_text`` before the checks below run. The
+    graph, data shape and text budget then see a node in its place, the way a client without
+    the renderer draws it. A ``host:`` name the request does not declare is left as it is, so
+    the catalog pass still refuses it. The Host node's own ``accessibility`` and action
+    ``context`` are checked here, because the catalog pass never sees them.
+    """
+
+    declared = declared_host_components(host_components)
+    if not declared:
+        return _validate_catalog_a2ui(bundle, budget=budget)
+    stand_in, host_nodes = _with_host_stand_ins(bundle, declared)
+    report = _validate_catalog_a2ui(stand_in, budget=budget)
+    host_errors = _host_node_issues(host_nodes, _data_model_of(bundle))
+    if not host_errors:
+        return report
+    return report.model_copy(
+        update={"status": "fail", "errors": [*report.errors, *host_errors]}
+    )
+
+
+_HOST_STAND_IN_COMPONENT = "LPText_Default"
+
+
+def _components_path(index: int) -> str:
+    return f"/a2ui/messages/0/createSurface/components/{index}"
+
+
+def _with_host_stand_ins(
+    bundle: dict[str, Any], declared: Mapping[str, HostComponentDeclaration]
+) -> tuple[dict[str, Any], list[tuple[int, dict[str, Any]]]]:
+    messages = _messages_of(bundle)
+    if not isinstance(messages, list) or not messages or not isinstance(messages[0], dict):
+        return bundle, []
+    create = messages[0].get("createSurface")
+    if not isinstance(create, dict):
+        return bundle, []
+    components = create.get("components")
+    if not isinstance(components, list):
+        return bundle, []
+    host_nodes: list[tuple[int, dict[str, Any]]] = []
+    replaced: list[Any] = []
+    for index, component in enumerate(components):
+        name = component.get("component") if isinstance(component, dict) else None
+        declaration = declared.get(name) if isinstance(name, str) else None
+        if declaration is None:
+            replaced.append(component)
+            continue
+        host_nodes.append((index, component))
+        replaced.append(
+            {
+                "id": component.get("id"),
+                "component": _HOST_STAND_IN_COMPONENT,
+                "role": "body",
+                "text": declaration.fallback_text,
+            }
+        )
+    if not host_nodes:
+        return bundle, []
+    first = {**messages[0], "createSurface": {**create, "components": replaced}}
+    return {**bundle, "messages": [first, *messages[1:]]}, host_nodes
+
+
+def _data_model_of(bundle: dict[str, Any]) -> Any:
+    messages = _messages_of(bundle)
+    if isinstance(messages, list) and messages and isinstance(messages[0], dict):
+        create = messages[0].get("createSurface")
+        if isinstance(create, dict):
+            return create.get("dataModel")
+    return None
+
+
+def _host_node_issues(
+    host_nodes: list[tuple[int, dict[str, Any]]], data_model: Any
+) -> list[ValidationIssue]:
+    issues: list[ValidationIssue] = []
+    for index, component in host_nodes:
+        checked: list[tuple[str, Any]] = []
+        if "accessibility" in component:
+            checked.append(("/accessibility", component["accessibility"]))
+        actions = component.get("actions")
+        if isinstance(actions, dict):
+            for key, action in actions.items():
+                event = action.get("event") if isinstance(action, dict) else None
+                if isinstance(event, dict) and "context" in event:
+                    checked.append((f"/actions/{key}/event/context", event["context"]))
+        for suffix, value in checked:
+            path = _components_path(index) + suffix
+            if not named_functions_are_valid(value):
+                issues.append(
+                    ValidationIssue(
+                        level="error",
+                        code="host_component_function_error",
+                        message="A Host component may only call catalog functions, with their declared arguments.",
+                        path=path,
+                    )
+                )
+            for pointer in _binding_paths(value):
+                if not pointer.startswith("/") or resolve_pointer(data_model, pointer) is MISSING:
+                    issues.append(
+                        ValidationIssue(
+                            level="error",
+                            code="host_component_binding_error",
+                            message=f"Host component binding {pointer!r} must be an absolute path present in the data model.",
+                            path=path,
+                        )
+                    )
+    return issues
+
+
+def _binding_paths(value: Any) -> list[str]:
+    if isinstance(value, list):
+        return [path for item in value for path in _binding_paths(item)]
+    if not isinstance(value, dict):
+        return []
+    found: list[str] = []
+    if isinstance(value.get("path"), str) and set(value) == {"path"}:
+        found.append(value["path"])
+    for key, item in value.items():
+        if key != "path":
+            found.extend(_binding_paths(item))
+    return found
+
+
+def _validate_catalog_a2ui(
+    bundle: dict[str, Any], *, budget: Mapping[str, int | None] | None = None
+) -> ValidationReport:
     """Double check plus governance gate for one compiled A2UI bundle.
 
     Pass 1 is the vendored A2UI v1.0 envelope schema with a permissive catalog,
