@@ -25,3 +25,24 @@ test("rejects unknown components and stray properties with indexed paths", () =>
   const stray = validateCatalogMessages([update([{ ...STACK, bogus: 1 }])]);
   assert.ok(stray.length > 0);
 });
+
+test("the first-error validator accepts exactly what the full validator accepts", async () => {
+  const { createRequire } = await import("node:module");
+  const require = createRequire(import.meta.url);
+  const full = require("../dist/generated/littlepressCatalogValidator.cjs").messages;
+  const firstError = require("../dist/generated/littlepressCatalogFirstErrorValidator.cjs").messages;
+  const cases = [
+    [create, update([STACK])],
+    [create, update([{ id: "root", component: "Nope" }])],
+    [update([{ ...STACK, bogus: 1 }])],
+    [update([{ ...STACK, gap: "huge" }, { id: 7 }])],
+    [{ version: "v0.9", createSurface: { surfaceId: "s" } }],
+  ];
+  for (const messages of cases) assert.equal(firstError(messages), full(messages), JSON.stringify(messages));
+  // A rejected list still reports every error of the full pass, not only the first one.
+  const messages = cases[3];
+  assert.equal(full(messages), false);
+  const expected = full.errors.map((error) => ({ path: `/a2ui/messages${error.instancePath}`, message: error.message ?? error.keyword }));
+  assert.ok(expected.length > 1);
+  assert.deepEqual(validateCatalogMessages(messages), expected);
+});
