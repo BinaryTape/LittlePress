@@ -34,6 +34,7 @@ from .host import (
     IdempotencyConflictError,
     PartnerActionHandler,
     SurfaceHostBridge,
+    check_answer_action,
 )
 from .report import (
     DEFAULT_REPORT_PATH,
@@ -85,5 +86,6 @@ __all__ = [
     "SurfaceHostBridge",
     "answer_host_section",
     "answer_system_prompt",
+    "check_answer_action",
     "report_outcome",
 ]

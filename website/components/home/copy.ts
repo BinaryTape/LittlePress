@@ -1,387 +1,536 @@
-/*
- * Everything the home page says, in both languages. The example is one week at a bookshop in
- * Bloomsbury, London: sales, transactions, gross profit and ad spend for 21–27 September 2026
- * against the week before, split into three sections (fiction, history and biography, children's).
- * Percentages written out here are rounded to one decimal from the two numbers they compare;
- * tables and charts work theirs out in `figures.ts`.
- */
-
 export type HomeLanguage = "en" | "zh";
 
-export type Tone = "up" | "down" | "flat";
-export type Metric = { label: string; value: string; change: string; tone: Tone };
-export type Bar = { label: string; value: string; amount: number };
-export type Pair = { label: string; current: number; previous: number };
+export type SpeedChapter = {
+  id: string;
+  timeSec: number;
+  metric: string;
+  title: string;
+  prompt: string;
+};
 
-/** A block of the plain chat answer: a paragraph or a bullet list. `**text**` is shown bold. */
-export type AnswerBlock = { kind: "p"; text: string } | { kind: "ul"; items: string[] };
+export type AegisDemoMeta = {
+  id: "galaxy-forge" | "data-city" | "orbits" | "seed-hill" | "budget";
+  label: string;
+  prompt: string;
+  hint: string;
+  theme: "dark" | "light";
+  height: number;
+};
+
+export type SurfacePillar = {
+  id: string;
+  name: string;
+  summary: string;
+};
+
+export type IntegrationCard = {
+  name: string;
+  summary: string;
+  cta: string;
+  href: string;
+};
 
 export type HomeCopy = {
-  /** The page's title and description for browsers and search results. */
-  meta: { title: string; description: string };
-  docs: string;
-  playground: string;
-  /** The page's one action, at the top and again at the foot. */
-  readDocs: string;
-  /** The language menu's name, for screen readers. */
-  language: string;
-  money: (amount: number) => string;
-  count: (amount: number) => string;
-  hero: { lines: string[]; lead: string };
-  compare: {
-    heading: string;
-    app: string;
-    placeholder: string;
-    question: string;
-    answer: AnswerBlock[];
-    widget: { title: string; period: string; metrics: Metric[]; bars: Bar[]; note: string; action: string };
-  };
-  report: {
-    heading: string;
-    contents: string;
+  meta: {
     title: string;
-    period: string;
-    reviewTitle: string;
-    review: string[];
-    summary: string;
-    metrics: Metric[];
-    sales: { title: string; text: string; legend: [string, string]; groups: Pair[] };
-    transactions: { title: string; text: string; head: [string, string, string, string]; rows: Pair[]; total: Pair };
-    profit: { title: string; text: string; pairs: Pair[]; legend: [string, string] };
-    next: { title: string; items: string[] };
-    footnote: string;
+    description: string;
   };
-  figures: {
+  skipToContent: string;
+  nav: {
+    ariaLabel: string;
+    showcase: string;
+    aegis: string;
+    speed: string;
+    quickStart: string;
+    docs: string;
+    docsHref: string;
+    github: string;
+    switchLangLabel: string;
+    switchLangHref: string;
+    switchLangText: string;
+  };
+  motion: {
+    pause: string;
+    play: string;
+  };
+  hero: {
+    titleLine1: string;
+    titleAccent: string;
+    lead: string;
+    primaryCta: string;
+    secondaryCta: string;
+    replayPress: string;
+    promptRole: string;
+    pressingStatus: string;
+    heroTabsAria: string;
+  };
+  speed: {
     heading: string;
     lead: string;
-    /** Under the two sheets: what the model typed in our test, and the same data's own numbers. */
-    captions: [string, string];
-    title: string;
-    period: string;
-    kpi: [string, string, string];
-    head: [string, string, string];
-    legend: [string, string];
-    /** Before the right value, on a mistake found in the model's sheet. */
-    dataSays: string;
-  };
-  byoc: {
-    heading: string;
-    lead: string;
-    /** The parts of the diagram: what runs inside the customer's own cloud, and what comes from us. */
-    boundary: string;
-    app: string;
-    agent: string;
-    littlepress: string;
-    model: string;
-    database: string;
-    image: string;
+    attribution: string;
+    playWithSound: string;
+    muteSound: string;
+    chapters: SpeedChapter[];
   };
   aegis: {
     heading: string;
     lead: string;
-    /** Three short points beside the screenshots: safe, controllable, useful. */
-    points: { title: string; text: string }[];
-    /** Alt text for the two screenshots. */
-    cityWalk: string;
-    pelican: string;
+    tabsAria: string;
+    promptPrefix: string;
+    resetBtn: string;
+    launchBtn: string;
+    loadingText: string;
+    demos: AegisDemoMeta[];
   };
-  sdk: { heading: string; lead: string };
-  /** A line break in `title` (\n) is kept, so a Chinese line can break at its comma. */
-  closing: { title: string };
-  footer: { copyright: string };
+  gallery: {
+    heading: string;
+    lead: string;
+    filtersAria: string;
+    categories: {
+      all: string;
+      analytics: string;
+      operations: string;
+      booking: string;
+      forms: string;
+    };
+  };
+  surfaces: {
+    heading: string;
+    lead: string;
+    items: SurfacePillar[];
+  };
+  quickStart: {
+    heading: string;
+    lead: string;
+    copyBtn: string;
+    copiedBtn: string;
+    note: string;
+    integrationsHeading: string;
+    integrations: IntegrationCard[];
+    sdkLine: string;
+    releasesLinkText: string;
+  };
+  actionToast: {
+    title: string;
+    dismiss: string;
+  };
+  footer: {
+    license: string;
+    maintainedBy: string;
+    github: string;
+    releases: string;
+  };
 };
 
-const sections = {
-  en: ["Fiction", "History & Biography", "Children's"],
-  zh: ["小说", "历史与传记", "童书"],
-};
-
-const sales = (names: string[]): Pair[] => [
-  { label: names[0], current: 9860, previous: 8120 },
-  { label: names[1], current: 5240, previous: 5060 },
-  { label: names[2], current: 3540, previous: 3320 },
-];
-
-const pounds = (amount: number) => `£${amount.toLocaleString("en-GB")}`;
+const GITHUB_REPO = "https://github.com/BinaryTape/LittlePress";
 
 const en: HomeCopy = {
   meta: {
-    title: "LittlePress",
-    description: "UI inside your agent. LittlePress turns the data your agent finds into Widgets and Reports that show up right in your app.",
+    title: "LittlePress — Open Intelligent UI for AI Agents",
+    description:
+      "As your model writes a reply, LittlePress presses raw output and tool data into interactive widgets, reports, and sandboxed mini-apps right inside your AI agent.",
   },
-  docs: "Docs",
-  playground: "Playground",
-  readDocs: "Read the docs",
-  language: "Language",
-  money: pounds,
-  count: (amount) => amount.toLocaleString("en-GB"),
+  skipToContent: "Skip to content",
+  nav: {
+    ariaLabel: "Primary",
+    speed: "Speed",
+    aegis: "Aegis 3D",
+    showcase: "Showcase",
+    quickStart: "Quick Start",
+    docs: "Docs",
+    docsHref: "/en/docs",
+    github: "GitHub",
+    switchLangLabel: "Switch language to Chinese",
+    switchLangHref: "/zh-Hans",
+    switchLangText: "中文",
+  },
+  motion: {
+    pause: "Pause motion",
+    play: "Play motion",
+  },
   hero: {
-    lines: ["UI inside", "your agent"],
-    lead: "No more long walls of text. Make Widgets and Reports your agent's native language.",
+    titleLine1: "Open Intelligent UI",
+    titleAccent: "for your AI agents.",
+    lead: "As your model writes a reply, LittlePress presses raw output and tool data into interactive widgets, reports, and sandboxed mini-apps—ready to use right inside the conversation.",
+    primaryCta: "View on GitHub",
+    secondaryCta: "Try live demos",
+    replayPress: "Press again",
+    promptRole: "User prompt",
+    pressingStatus: "Pressing agent output into live UI…",
+    heroTabsAria: "Choose a live hero scenario",
   },
-  compare: {
-    heading: "Widgets in the conversation",
-    app: "Shop assistant",
-    placeholder: "Ask anything",
-    question: "How did the shop do this week?",
-    answer: [
-      { kind: "p", text: "The shop had a good week. Sales came to **£18,640**, up **13.0%** from £16,500 last week. By section:" },
+  speed: {
+    heading: "Models are fast enough now—generated UI feels like part of the conversation.",
+    lead: "Watch three live single-take runs turn plain prompts and spoken voice into interactive dashboards, calculators, and timers in seconds.",
+    attribution: "Measured with LittlePress running DeepSeek V4.1 Flash Fast on Baseten.",
+    playWithSound: "Unmute audio",
+    muteSound: "Mute audio",
+    chapters: [
       {
-        kind: "ul",
-        items: [
-          "**Fiction**: £9,860, up 21.4% from £8,120",
-          "**History & Biography**: £5,240, up 3.6% from £5,060",
-          "**Children's**: £3,540, up 6.6% from £3,320",
-        ],
+        id: "arr",
+        timeSec: 2.6,
+        metric: "2.58s",
+        title: "Interactive ARR Dashboard",
+        prompt: "Summarize Q3 ARR and regional growth into a clickable dashboard.",
       },
-      { kind: "p", text: "There were 1,139 transactions, against 1,045 last week, an increase of 9.0%. One thing to note: gross profit was **£6,150**, down **1.9%** from £6,270, while ad spend went from £380 to £720, an increase of 89.5%." },
-      { kind: "p", text: "Gross profit and ad spend aren't split by section yet, so it isn't possible to say which section the drop came from, or whether the extra ad spend is behind the growth in fiction. If you like, I can split gross profit by section, compare ad spend over the last few weeks, or put all of this into a weekly report." },
+      {
+        id: "calc",
+        timeSec: 11.4,
+        metric: "3.31s",
+        title: "LLM Inference Cost Calculator",
+        prompt: "Build an interactive inference cost calculator with live token sliders.",
+      },
+      {
+        id: "voice",
+        timeSec: 20.6,
+        metric: "4.51s",
+        title: "Voice to Pour-Over Timer",
+        prompt: "“Can you make me a pour-over coffee recipe for two, with a timer?”",
+      },
     ],
-    widget: {
-      title: "This week",
-      period: "21–27 September",
-      metrics: [
-        { label: "Sales", value: "£18,640", change: "+13.0%", tone: "up" },
-        { label: "Gross profit", value: "£6,150", change: "−1.9%", tone: "down" },
-        { label: "Ad spend", value: "£720", change: "+89.5%", tone: "flat" },
-      ],
-      bars: sales(sections.en).map((pair) => ({ label: pair.label, value: pounds(pair.current), amount: pair.current })),
-      note: "Gross profit isn't split by section yet, so the cause of the drop is still open.",
-      action: "Write the weekly report",
-    },
-  },
-  report: {
-    heading: "Reports, one tap away",
-    contents: "In this report",
-    title: "Week 39: sales up 13.0%, gross profit down 1.9%",
-    period: "21–27 September 2026, compared with the week before",
-    reviewTitle: "Needs review",
-    review: [
-      "Gross profit isn't split by section, so the drop can't be traced to one section.",
-      "Ad spend rose 89.5%. The data doesn't show that it drove the growth in fiction.",
-    ],
-    summary:
-      "Sales were £18,640, 13.0% more than last week, and every section grew, fiction most of all. Gross profit was £6,150, 1.9% lower: sales rose by £2,140 while gross profit fell by £120, so this week's books earned less on each sale. Gross profit by section is needed to find out why.",
-    metrics: [
-      { label: "Sales", value: "£18,640", change: "+13.0%", tone: "up" },
-      { label: "Transactions", value: "1,139", change: "+9.0%", tone: "up" },
-      { label: "Gross profit", value: "£6,150", change: "−1.9%", tone: "down" },
-      { label: "Ad spend", value: "£720", change: "+89.5%", tone: "flat" },
-    ],
-    sales: {
-      title: "Sales: fiction grew the most",
-      text: "Fiction sold £1,740 more than last week (+21.4%) and made up more than half of the week's sales. History & Biography grew 3.6% and Children's 6.6%.",
-      legend: ["This week", "Last week"],
-      groups: sales(sections.en),
-    },
-    transactions: {
-      title: "Transactions: 27 fewer in Children's",
-      text: "Children's sales rose 6.6%, but its transactions fell from 268 to 241 (−10.1%), so each customer bought more. Fiction transactions grew 22.9%.",
-      head: ["Section", "This week", "Last week", "Change"],
-      rows: [
-        { label: sections.en[0], current: 612, previous: 498 },
-        { label: sections.en[1], current: 286, previous: 279 },
-        { label: sections.en[2], current: 241, previous: 268 },
-      ],
-      total: { label: "Total", current: 1139, previous: 1045 },
-    },
-    profit: {
-      title: "Gross profit and ad spend",
-      text: "Ad spend went from £380 to £720, and gross profit from £6,270 to £6,150. Neither is split by section, so the data can't show how the two are related.",
-      legend: ["Last week", "This week"],
-      pairs: [
-        { label: "Gross profit", current: 6150, previous: 6270 },
-        { label: "Ad spend", current: 720, previous: 380 },
-      ],
-    },
-    next: {
-      title: "For next week",
-      items: [
-        "Split gross profit by section to see where the drop came from.",
-        "Look at what each Children's transaction included, and whether school reading lists explain it.",
-        "Check where the extra £340 of ad spend went.",
-      ],
-    },
-    footnote: "Every number here is read from your data; the model never types one.",
-  },
-  figures: {
-    heading: "Tables and charts that never invent a number",
-    lead: "When a model types numbers itself, it can copy them wrong or work them out wrong, and nothing looks off. LittlePress has the model mark only where each number sits in your data, and the program reads the value from there.",
-    captions: [
-      "A model typing the numbers itself: taken from two September 2026 test runs on the same mock data",
-      "The same data, every number read from it by the program",
-    ],
-    title: "Contribution profit by channel (SGD)",
-    period: "12–18 September, against the week before",
-    kpi: ["This week", "Last week", "Change"],
-    head: ["Channel", "Last week", "This week"],
-    legend: ["Last week", "This week"],
-    dataSays: "Your data says",
-  },
-  byoc: {
-    heading: "Runs in your own cloud",
-    lead: "LittlePress ships as a container image you run in your own cloud account or data centre, calling your own model service. Your data, your users' questions and the UI it sets stay inside your network, behind the same API as the Playground you run on your own machine.",
-    boundary: "Your cloud account or data centre",
-    app: "Your app",
-    agent: "Your agent",
-    littlepress: "LittlePress",
-    model: "Your model service",
-    database: "PostgreSQL",
-    image: "Image and updates",
   },
   aegis: {
-    heading: "Mini apps in the conversation",
-    lead: "Some answers work better as a mini app than as text or a card: a day plan you can rearrange, a quiz for a class, a game to break the ice. Aegis runs mini apps inside the conversation, in a web sandbox on every platform.",
-    points: [
-      { title: "Sealed off", text: "Each mini app runs in its own sandbox. It reads only the data your app hands it, and cannot reach credentials or the network on its own." },
-      { title: "On your terms", text: "It can only ask for the actions you allow, and your app decides whether to carry them out." },
-      { title: "Made for real use", text: "Planning, practice and learning in everyday tools, classrooms and support desks." },
+    heading: "Model-written mini-apps, running live in Aegis.",
+    lead: "When an agent needs custom physics, 3D visualization, or rich local state, Aegis runs model-authored code safely in a sandbox right inside the reply. Drag, tap, and play below.",
+    tabsAria: "Choose a live Aegis sandbox program",
+    promptPrefix: "Agent mini-app",
+    resetBtn: "Reset",
+    launchBtn: "Launch interactive sandbox",
+    loadingText: "Booting QuickJS + WebGL sandbox…",
+    demos: [
+      {
+        id: "galaxy-forge",
+        label: "Galaxy Forge 3D",
+        prompt: "Simulate 100,000 interactive stars with Big Bang, Supernova, and Collapse modes.",
+        hint: "Drag to orbit, hover to scatter stars, tap to trigger shockwaves.",
+        theme: "dark",
+        height: 648,
+      },
+      {
+        id: "data-city",
+        label: "Sales City 3D",
+        prompt: "Turn multi-year regional revenue into an interactive 3D waterfront city.",
+        hint: "Switch years to morph towers live, or tap any building to inspect sales.",
+        theme: "dark",
+        height: 600,
+      },
+      {
+        id: "orbits",
+        label: "Planetary Orbits 3D",
+        prompt: "Build a 3D orbital mechanics sandbox with interactive time and camera controls.",
+        hint: "Drag the camera and adjust orbital speed inside the sandbox.",
+        theme: "dark",
+        height: 540,
+      },
+      {
+        id: "seed-hill",
+        label: "Seed Hill 3D",
+        prompt: "Generate a stylized 3D mini-game rendered with cel-shading and live controls.",
+        hint: "Interactive stylized 3D world running inside QuickJS.",
+        theme: "light",
+        height: 560,
+      },
+      {
+        id: "budget",
+        label: "Budget Allocator",
+        prompt: "Create an interactive $8,000 budget splitter that confirms changes with the host.",
+        hint: "Drag the allocation sliders and click Apply to trigger Host confirmation.",
+        theme: "light",
+        height: 460,
+      },
     ],
-    cityWalk: "A day in Kyoto: three stops on a route the user can rearrange, run as an Aegis mini app",
-    pelican: "Pelican Rider, a small game from the Aegis demo",
   },
-  sdk: {
-    heading: "Native on Web, iOS and Android",
-    lead: "LittlePress returns a description of the UI, not a screenshot or a web page. The Web, iOS and Android SDKs draw it with each platform's own components. Pick one of five built-in styles, or we tailor a theme to the design system you already have.",
+  gallery: {
+    heading: "Real agent answers. Every control works.",
+    lead: "Every card below is a real compiled LittlePress artifact rendered live in your browser. Click buttons, toggle tabs, and submit forms to inspect the structured action routed back to your agent.",
+    filtersAria: "Filter real agent scenarios",
+    categories: {
+      all: "All scenarios",
+      analytics: "Analytics",
+      operations: "Approvals & Ops",
+      booking: "Travel & Booking",
+      forms: "Interactive Forms",
+    },
   },
-  closing: { title: "The next app your customers open will be written by your agent." },
-  footer: { copyright: "© 2026 LittlePress" },
+  surfaces: {
+    heading: "Four surfaces, one open architecture.",
+    lead: "Everything in LittlePress 1.0 & 1.1 is open source under Apache-2.0, model-agnostic, and ready to drop into your existing agent stack.",
+    items: [
+      {
+        id: "lp-mdx",
+        name: "LP-MDX",
+        summary: "Restricted MDX that streams a model’s reply directly into charts, forms, maps, widgets, and Aegis blocks in one pass.",
+      },
+      {
+        id: "widget",
+        name: "Widget",
+        summary: "Interactive cards built directly from tool data—usable standalone or attached inside any conversational answer.",
+      },
+      {
+        id: "aegis",
+        name: "Aegis",
+        summary: "An isolated QuickJS + WebGL web sandbox where model-written mini-apps run safely without risking the host app.",
+      },
+      {
+        id: "report",
+        name: "Report",
+        summary: "Structured, multi-section documents backed by verified data provenance, tables of contents, and interactive charts.",
+      },
+    ],
+  },
+  quickStart: {
+    heading: "Run the local Playground on your machine.",
+    lead: "Explore 46 saved Widget presets, streaming LP-MDX answers, Reports, and Aegis mini-apps locally—no API key or database required.",
+    copyBtn: "Copy commands",
+    copiedBtn: "Copied",
+    note: "Requires Node.js 24, pnpm 11.22, uv, and Python 3.13. Add your OpenAI-compatible key in .env whenever you want live generation.",
+    integrationsHeading: "Try & integrate with your agent stack",
+    integrations: [
+      {
+        name: "DeepSeek Harness",
+        summary: "Install the LittlePress plugin so your DeepSeek Harness agent responds with live interactive widgets and mini-apps.",
+        cta: "Integration guide",
+        href: `${GITHUB_REPO}/blob/main/integrations/README.md#deepseek-harness`,
+      },
+      {
+        name: "LangChain & LangGraph",
+        summary: "Connect the Python answer node straight into your LangGraph workflow and route user actions back through HostBridge.",
+        cta: "View LangGraph demo",
+        href: `${GITHUB_REPO}/blob/main/integrations/README.md#langgraph-demo`,
+      },
+      {
+        name: "Google ADK",
+        summary: "Add the Python answer callback to your ADK agent and stream its answers into your app as interactive UI.",
+        cta: "View ADK demo",
+        href: `${GITHUB_REPO}/blob/main/integrations/README.md#google-adk-demo`,
+      },
+      {
+        name: "Web + Python Starter",
+        summary: "Self-host the generation service via Docker or run the complete full-stack Web + Python starter with published packages.",
+        cta: "Open starter",
+        href: `${GITHUB_REPO}/blob/main/integrations/examples/web-python-service/README.md`,
+      },
+    ],
+    sdkLine: "Official client SDKs are published for Web (npm), Python (PyPI), Android / Compose Multiplatform (Maven Central), and Swift (SPM).",
+    releasesLinkText: "Browse GitHub Releases",
+  },
+  actionToast: {
+    title: "Action routed to your agent",
+    dismiss: "Dismiss",
+  },
+  footer: {
+    license: "Apache License 2.0",
+    maintainedBy: "© BinaryTape",
+    github: "GitHub",
+    releases: "Releases",
+  },
 };
 
 const zh: HomeCopy = {
   meta: {
-    title: "LittlePress",
-    description: "Agent 里的 UI。LittlePress 把 Agent 查到的数据排成 Widget 和 Report，直接呈现在你的 App 里。",
+    title: "LittlePress — 给 AI Agent 的开源 Intelligent UI",
+    description:
+      "模型生成回答的同时，LittlePress 将原始输出与工具数据压制成可交互的 Widget、报告与沙箱小应用，直接呈现在你的 AI Agent 对话中。",
   },
-  docs: "文档",
-  playground: "Playground",
-  readDocs: "阅读文档",
-  language: "语言",
-  money: pounds,
-  count: (amount) => amount.toLocaleString("en-GB"),
+  skipToContent: "跳到正文内容",
+  nav: {
+    ariaLabel: "主导航",
+    speed: "实测速度",
+    aegis: "Aegis 3D 沙箱",
+    showcase: "真实用例",
+    quickStart: "快速开始",
+    docs: "文档",
+    docsHref: "/zh-Hans/docs",
+    github: "GitHub",
+    switchLangLabel: "切换到英文版",
+    switchLangHref: "/en",
+    switchLangText: "EN",
+  },
+  motion: {
+    pause: "暂停动效",
+    play: "开启动效",
+  },
   hero: {
-    lines: ["Agent 里的 UI"],
-    lead: "告别大段文字回答，让 Widget 和 Report 成为 Agent 的母语。",
+    titleLine1: "给 AI Agent 的",
+    titleAccent: "开源 Intelligent UI",
+    lead: "模型生成回答的同时，LittlePress 将原始输出与工具数据压制成可交互的 Widget、报告与沙箱小应用，直接呈现在对话之中。",
+    primaryCta: "访问 GitHub",
+    secondaryCta: "体验真实案例",
+    replayPress: "再压一次",
+    promptRole: "用户提问",
+    pressingStatus: "正在将 Agent 输出压制成可交互界面…",
+    heroTabsAria: "切换首屏实时场景",
   },
-  compare: {
-    heading: "对话里的 Widget",
-    app: "店务助手",
-    placeholder: "问点什么",
-    question: "这周书店卖得怎么样？",
-    answer: [
-      { kind: "p", text: "本周书店销售额 **£18,640**，比上周的 £16,500 增长 **13.0%**。按书类看：" },
+  speed: {
+    heading: "今天的模型已经够快，实时生成的界面就像对话本身。",
+    lead: "三段一镜到底的真实录制：从文字提问或语音开口，到可点击的经营看板、推理费用计算器和手冲计时器，几秒内直接可用。",
+    attribution: "实测环境：LittlePress 接入 Baseten 运行 DeepSeek V4.1 Flash Fast。",
+    playWithSound: "开启声音",
+    muteSound: "静音播放",
+    chapters: [
       {
-        kind: "ul",
-        items: [
-          "**小说**：£9,860，上周 £8,120，增长 21.4%",
-          "**历史与传记**：£5,240，上周 £5,060，增长 3.6%",
-          "**童书**：£3,540，上周 £3,320，增长 6.6%",
-        ],
+        id: "arr",
+        timeSec: 2.6,
+        metric: "2.58s",
+        title: "交互式 ARR 经营看板",
+        prompt: "汇总 Q3 ARR 与区域增速，直接生成可切换指标的经营看板。",
       },
-      { kind: "p", text: "共成交 1,139 笔，比上周的 1,045 笔增长 9.0%。需要留意的是，毛利为 **£6,150**，比上周的 £6,270 下降 **1.9%**；同期广告费从 £380 涨到 £720，增幅达 89.5%。" },
-      { kind: "p", text: "目前毛利和广告费还没有按书类拆分，暂时看不出毛利下降来自哪一类书，也没法判断小说销量增长是不是广告拉动的。如果需要，我可以按书类拆分毛利、对比近几周的广告费，或者把这些整理成一份周报。" },
+      {
+        id: "calc",
+        timeSec: 11.4,
+        metric: "3.31s",
+        title: "LLM 推理成本计算器",
+        prompt: "现场生成带滑块的推理成本计算器，拖动参数总价实时变化。",
+      },
+      {
+        id: "voice",
+        timeSec: 20.6,
+        metric: "4.51s",
+        title: "语音直出手冲咖啡计时器",
+        prompt: "语音提问：“帮我做一个双人手冲咖啡配方和计时器”，说完 4.51 秒即可点 Start。",
+      },
     ],
-    widget: {
-      title: "本周经营",
-      period: "9 月 21 日 – 27 日",
-      metrics: [
-        { label: "销售额", value: "£18,640", change: "+13.0%", tone: "up" },
-        { label: "毛利", value: "£6,150", change: "−1.9%", tone: "down" },
-        { label: "广告费", value: "£720", change: "+89.5%", tone: "flat" },
-      ],
-      bars: sales(sections.zh).map((pair) => ({ label: pair.label, value: pounds(pair.current), amount: pair.current })),
-      note: "毛利尚未按书类拆分，下降原因有待核实。",
-      action: "写成周报",
-    },
-  },
-  report: {
-    heading: "一键展开的报告",
-    contents: "本报告",
-    title: "第 39 周：销售额增长 13.0%，毛利下降 1.9%",
-    period: "2026 年 9 月 21 日至 27 日，与上一周对比",
-    reviewTitle: "需要核实",
-    review: ["毛利尚未按书类拆分，无法判断下降来自哪一类书。", "广告费增加了 89.5%，但现有数据还看不出小说增长是不是它带来的。"],
-    summary:
-      "本周销售额 £18,640，比上周增长 13.0%，三类书都有增长，其中小说增幅最大。毛利 £6,150，比上周下降 1.9%：销售额增加了 £2,140，毛利反而少了 £120，说明本周每卖出一本书赚得更少。要查明原因，需要先按书类拆分毛利。",
-    metrics: [
-      { label: "销售额", value: "£18,640", change: "+13.0%", tone: "up" },
-      { label: "交易笔数", value: "1,139 笔", change: "+9.0%", tone: "up" },
-      { label: "毛利", value: "£6,150", change: "−1.9%", tone: "down" },
-      { label: "广告费", value: "£720", change: "+89.5%", tone: "flat" },
-    ],
-    sales: {
-      title: "销售额：小说增长最多",
-      text: "小说比上周多卖了 £1,740（+21.4%），占本周销售额的一半以上。历史与传记、童书分别增长 3.6% 和 6.6%。",
-      legend: ["本周", "上周"],
-      groups: sales(sections.zh),
-    },
-    transactions: {
-      title: "交易笔数：童书少了 27 笔",
-      text: "童书销售额增长 6.6%，交易笔数却从 268 笔降到 241 笔（−10.1%），说明单笔购买金额更高了。小说交易笔数增长 22.9%。",
-      head: ["书类", "本周", "上周", "变化"],
-      rows: [
-        { label: sections.zh[0], current: 612, previous: 498 },
-        { label: sections.zh[1], current: 286, previous: 279 },
-        { label: sections.zh[2], current: 241, previous: 268 },
-      ],
-      total: { label: "合计", current: 1139, previous: 1045 },
-    },
-    profit: {
-      title: "毛利与广告费",
-      text: "广告费从 £380 涨到 £720，毛利从 £6,270 降到 £6,150。这两项都未按书类拆分，仅凭现有数据看不出两者之间的关联。",
-      legend: ["上周", "本周"],
-      pairs: [
-        { label: "毛利", current: 6150, previous: 6270 },
-        { label: "广告费", current: 720, previous: 380 },
-      ],
-    },
-    next: {
-      title: "下周建议",
-      items: ["按书类拆分毛利，找出下降来自哪一类书。", "查看童书订单明细，确认客单价上升是否与开学书单有关。", "核对广告投放明细，确认新增的 £340 投向了哪些书。"],
-    },
-    footnote: "这里的每个数字都直接取自你的数据，不由模型手写。",
-  },
-  figures: {
-    heading: "不编造数字的表格与图表",
-    lead: "让模型自己写数字，难免抄错、算错，而且表面上看不出来。LittlePress 只让模型标出每个数字在数据里的位置，再由程序直接从源数据读取。",
-    captions: ["模型自己写数字：取自 2026 年 9 月基于同一份模拟数据的两次测试", "同一份数据，每个数字都由程序直接从源数据读取"],
-    title: "各渠道贡献利润（新元）",
-    period: "9 月 12 日至 18 日，与上一周对比",
-    kpi: ["本周", "上周", "变化"],
-    head: ["渠道", "上周", "本周"],
-    legend: ["上周", "本周"],
-    dataSays: "数据里是",
-  },
-  byoc: {
-    heading: "部署在你自己的云里",
-    lead: "LittlePress 以容器镜像交付，直接运行在你自己的云账号或机房里，调用你自己的模型服务。业务数据、用户提问和生成的界面都留在你的网络内，接口与你在自己电脑上跑的 Playground 完全一致。",
-    boundary: "你的云账号或机房",
-    app: "你的 App",
-    agent: "你的 Agent",
-    littlepress: "LittlePress",
-    model: "你的模型服务",
-    database: "PostgreSQL",
-    image: "镜像与更新",
   },
   aegis: {
-    heading: "对话里的 Mini App",
-    lead: "有些回答，做成可交互的 Mini App 比写成文字或静态卡片更合适：比如能随时调整顺序的一日行程、课堂小测验、破冰小游戏。Aegis 通过各端网页沙箱，在对话里安全运行这类 Mini App。",
-    points: [
-      { title: "隔离运行", text: "每个 Mini App 都在独立沙箱里运行，只能读取你的 App 交给它的数据，不能自行读取账号凭据，也不能访问网络。" },
-      { title: "由你掌控", text: "它只能发起你允许的操作，是否执行由你的 App 决定。" },
-      { title: "贴近日常场景", text: "可用于效率工具里的行程规划、课堂教学里的互动练习，以及客服对话里的分步指引。" },
+    heading: "模型现写的小程序，在 Aegis 沙箱里直接运行。",
+    lead: "当 Agent 需要 3D 粒子可视化、物理模拟或复杂本地状态时，Aegis 在隔离沙箱中安全运行模型生成的代码。下面全部为浏览器内实时运行的真沙箱，直接拖动和点击体验。",
+    tabsAria: "切换实时运行的 Aegis 沙箱程序",
+    promptPrefix: "Agent 沙箱小应用",
+    resetBtn: "重置沙箱",
+    launchBtn: "启动交互沙箱",
+    loadingText: "正在启动 QuickJS + WebGL 沙箱…",
+    demos: [
+      {
+        id: "galaxy-forge",
+        label: "星系锻造炉 3D",
+        prompt: "用 10 万颗可交互粒子模拟星系演化，支持大爆炸、超新星、星团与坍缩切换。",
+        hint: "拖动旋转视角、悬停推开星辰、点击释放星环冲击波。",
+        theme: "dark",
+        height: 648,
+      },
+      {
+        id: "data-city",
+        label: "区域销售之城 3D",
+        prompt: "把跨年度区域销售数据变成水上 3D 夜景城市，点击每栋楼查看精确营收。",
+        hint: "切换 2024–2026 年份实时变形，点击任意楼宇查看该区销售额。",
+        theme: "dark",
+        height: 600,
+      },
+      {
+        id: "orbits",
+        label: "行星轨道 3D",
+        prompt: "生成一个支持自由旋转镜头和实时调速的 3D 行星公转物理模拟。",
+        hint: "拖动 3D 镜头并调节公转速度参数。",
+        theme: "dark",
+        height: 540,
+      },
+      {
+        id: "seed-hill",
+        label: "种子山丘 3D",
+        prompt: "生成一款带卡通渲染与交互控制的轻量 3D 小游戏。",
+        hint: "在 QuickJS 沙箱中实时驱动的风格化 3D 世界。",
+        theme: "light",
+        height: 560,
+      },
+      {
+        id: "budget",
+        label: "预算分配器",
+        prompt: "生成一个带实时滑块与宿主二次确认机制的 8,000 元预算分配小工具。",
+        hint: "拖动分配滑块并点击应用，体验宿主安全确认流。",
+        theme: "light",
+        height: 460,
+      },
     ],
-    cityWalk: "京都一日行程：由三个地点组成的路线，用户可以调整顺序，作为 Aegis Mini App 运行",
-    pelican: "Aegis 演示里的鹈鹕骑车小游戏",
   },
-  sdk: {
-    heading: "Web、iOS、Android 原生呈现",
-    lead: "LittlePress 返回的是界面描述，不是截图，也不是网页。Web、iOS 和 Android SDK 会用各自平台的原生组件把它画出来。内置五套风格，也可以按你现有的设计规范定制主题。",
+  gallery: {
+    heading: "真实 Agent 回答，每个控件都能直接点。",
+    lead: "下方每张卡片都由 LittlePress 真实编译产物在你的浏览器中现场渲染。点击按钮、切换标签页或提交表单，观察结构化操作如何回传给 Agent。",
+    filtersAria: "按场景筛选真实用例",
+    categories: {
+      all: "全部场景",
+      analytics: "数据分析",
+      operations: "审批与运维",
+      booking: "出行与预订",
+      forms: "交互表单",
+    },
   },
-  closing: { title: "客户打开的下一个应用，\n由你的 Agent 创造。" },
-  footer: { copyright: "© 2026 LittlePress" },
+  surfaces: {
+    heading: "四种交互形态，一套开源底座。",
+    lead: "LittlePress 1.0 / 1.1 采用 Apache-2.0 协议开源，不绑定特定模型，可直接接入你现有的 Agent 工程栈。",
+    items: [
+      {
+        id: "lp-mdx",
+        name: "LP-MDX",
+        summary: "受限 MDX 语法，让模型回复一边流式输出、一边实时编译为图表、表单、地图、Widget 与 Aegis 区块。",
+      },
+      {
+        id: "widget",
+        name: "Widget",
+        summary: "基于工具返回数据生成的交互式卡片，既可独立展示，也能自然嵌入任意对话回答。",
+      },
+      {
+        id: "aegis",
+        name: "Aegis",
+        summary: "内置 QuickJS 与 WebGL 的隔离沙箱，让模型现写的小应用安全运行而不触碰宿主权限。",
+      },
+      {
+        id: "report",
+        name: "Report",
+        summary: "面向深度分析的多章节结构化报告，自带目录导航、交互图表与数据溯源视图。",
+      },
+    ],
+  },
+  quickStart: {
+    heading: "一键在本地跑起 Playground。",
+    lead: "无需配置模型 API Key 或数据库，即可在本地浏览器直接体验 46 个真实 Widget 样本、LP-MDX 流式编译、Report 报告与 Aegis 沙箱。",
+    copyBtn: "复制命令",
+    copiedBtn: "已复制",
+    note: "环境要求：Node.js 24、pnpm 11.22、uv 与 Python 3.13。需要实时调用模型生成时，在 .env 填入任意 OpenAI 兼容接口即可。",
+    integrationsHeading: "与现有 Agent 框架及工具集成",
+    integrations: [
+      {
+        name: "DeepSeek Harness",
+        summary: "安装 LittlePress 插件，让 DeepSeek Harness 的模型回答直接呈现可交互控件与迷你应用。",
+        cta: "查看接入说明",
+        href: `${GITHUB_REPO}/blob/main/integrations/README.md#deepseek-harness`,
+      },
+      {
+        name: "LangChain & LangGraph",
+        summary: "将 Python Answer 节点接入 LangGraph 工作流，并通过 HostBridge 校验与路由用户操作。",
+        cta: "查看 LangGraph 示例",
+        href: `${GITHUB_REPO}/blob/main/integrations/README.md#langgraph-demo`,
+      },
+      {
+        name: "Google ADK",
+        summary: "为 ADK Agent 挂上 Python 回答回调，把它的回答以可交互界面流式呈现在你的应用中。",
+        cta: "查看 ADK 示例",
+        href: `${GITHUB_REPO}/blob/main/integrations/README.md#google-adk-demo`,
+      },
+      {
+        name: "Web + Python 全栈示例",
+        summary: "支持 Docker 自托管生成服务，或直接基于已发布包运行完整的 Web + Python 端到端示例。",
+        cta: "打开全栈示例",
+        href: `${GITHUB_REPO}/blob/main/integrations/examples/web-python-service/README.md`,
+      },
+    ],
+    sdkLine: "官方客户端 SDK 已覆盖 Web（npm）、Python（PyPI）、Android / Compose Multiplatform（Maven Central）与 Swift（SPM）。",
+    releasesLinkText: "查看 GitHub Releases",
+  },
+  actionToast: {
+    title: "操作已回传给 Agent",
+    dismiss: "关闭",
+  },
+  footer: {
+    license: "Apache License 2.0",
+    maintainedBy: "© BinaryTape",
+    github: "GitHub",
+    releases: "Releases",
+  },
 };
 
 export function homeCopy(lang: string): { language: HomeLanguage; copy: HomeCopy } {
-  return lang.startsWith("zh") ? { language: "zh", copy: zh } : { language: "en", copy: en };
+  if (lang.startsWith("zh")) {
+    return { language: "zh", copy: zh };
+  }
+  return { language: "en", copy: en };
 }

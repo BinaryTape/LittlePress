@@ -1,12 +1,13 @@
 [project]
 name = "littlepress-web-python-service-example"
-version = "1.1.0"
+version = "1.2.0"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 dependencies = [
   "anyio==4.15.1",
   "fastapi==0.115.2",
   "httpx==0.28.1",
+  "littlepress-integrations==1.0.0",
   "uvicorn==0.32.0",
 ]
 

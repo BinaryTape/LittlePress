@@ -7,6 +7,7 @@ import type {
 declare const __LP_UI_PROGRAM_MANIFEST_SHA256__: string;
 declare const __LP_UI_PROGRAM_MANIFEST_210_SHA256__: string;
 declare const __LP_UI_PROGRAM_MANIFEST_220_SHA256__: string;
+declare const __LP_UI_PROGRAM_MANIFEST_230_SHA256__: string;
 
 const UI_RUNTIME_ASSET_BASE = "/program-assets/aegis-quickjs-ui/";
 const UI_RUNTIME_ID = "aegis-quickjs-ui";
@@ -39,6 +40,11 @@ function uiRuntimePins(): readonly RuntimePin[] {
       id: UI_RUNTIME_ID,
       version: "2.2.0",
       manifest_sha256: __LP_UI_PROGRAM_MANIFEST_220_SHA256__,
+    },
+    {
+      id: UI_RUNTIME_ID,
+      version: "2.3.0",
+      manifest_sha256: __LP_UI_PROGRAM_MANIFEST_230_SHA256__,
     },
   ];
 }

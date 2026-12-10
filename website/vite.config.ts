@@ -2,17 +2,13 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import mdx from "fumadocs-mdx/vite";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { answerFor } from "./site/address.ts";
 import { routes } from "./site/routes.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
-/**
- * In development, answer each page address with the same document the build writes
- * (site/server.tsx `renderDocument`), so what you see locally is what is deployed. `/` forwards
- * to `/en`, as Caddy does on the hosted site.
- */
 function pages(): Plugin {
   return {
     name: "littlepress-website-pages",
@@ -39,13 +35,13 @@ function pages(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), pages()],
-  // Every page comes from `pages()`; an address that is not a page is a 404, not the bare template.
+  plugins: [mdx(), react(), tailwindcss(), pages()],
   appType: "mpa",
-  resolve: { alias: { "@": root } },
-  // The website's build-time addresses (lib/env.ts). Not `VITE_`: the local launcher sets those for the Playground.
+  resolve: {
+    alias: { "@": root },
+    dedupe: ["react", "react-dom"],
+  },
   envPrefix: "PUBLIC_",
-  // Hashed build output gets its own folder name, apart from the app's `/assets/` (Caddyfile caches both for a year).
   build: { assetsDir: "_assets" },
   server: { port: 5176, strictPort: true },
 });
