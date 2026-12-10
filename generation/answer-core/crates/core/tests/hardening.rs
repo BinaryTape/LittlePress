@@ -322,6 +322,30 @@ fn deep_block_nesting_cost_stays_linear() {
 }
 
 #[test]
+fn over_long_closer_runs_do_not_rescan_leftover_openers() {
+    // A closer longer than its opener matches once and stays unspent; without recording the
+    // openers bottom, every later closer rescanned all earlier leftovers (quadratic).
+    let n = 20_000;
+    let cases = [
+        " *b***".repeat(n),
+        "*a** ".repeat(n),
+        " ~~a~~~~".repeat(n),
+        " _a___".repeat(n),
+        format!("{}{}", " _a".repeat(n), " *b***".repeat(n)),
+    ];
+    for text in cases {
+        let started = std::time::Instant::now();
+        compile_both_on_small_stack(text.clone());
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(5),
+            "{:?} took {:?}",
+            &text[..12],
+            started.elapsed()
+        );
+    }
+}
+
+#[test]
 fn c0_separators_are_stripped_before_inline_parsing() {
     // Python's `str.strip()` removes U+001C..U+001F from a paragraph, heading or table cell
     // before inline parsing; JavaScript's `trim()` keeps them, so these stay out of the shared
