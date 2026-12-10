@@ -37,3 +37,20 @@ def test_a_host_action_does_not_satisfy_a_required_action() -> None:
 
     with pytest.raises(ValueError, match="omits required actions: group_buy.join"):
         _compile(_lpml(HOST.format(attributes=GOOD)), request)
+
+
+@pytest.mark.parametrize(
+    ("attribute", "value"),
+    [("a11y-label", "Offer for {$/sku/title}"), ("title", "Tea {$/sku/title}"), ("title", "{$/sku/title}{$/sku/id}")],
+)
+def test_a_ui_host_attribute_cannot_mix_text_and_a_binding(attribute: str, value: str) -> None:
+    attributes = f'{GOOD} {attribute}="{value}"' if attribute == "a11y-label" else GOOD.replace(
+        'title="{$/sku/title}"', f'title="{value}"'
+    )
+    if attribute == "a11y-label":
+        attributes = attributes.replace(' a11y-label="Group buy"', "")
+
+    code, message = _compile_error(_lpml(HOST.format(attributes=attributes)))
+
+    assert code == "mixed_binding"
+    assert f"{attribute} mixes text with a binding" in message

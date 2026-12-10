@@ -86,6 +86,7 @@ The model places a declared component with one `<ui-host>` leaf in Widget LPML:
 - A prop is either one whole `{$/path}` binding to the request data, or a literal:
   - the literal is read as the prop's declared `type`: a string as written, `true` or `false` for a boolean, or a JSON number in ASCII digits (a whole number for an integer, read exactly);
   - an `array` or `object` prop must be bound (`invalid_prop_value`);
+  - an attribute that holds `{$` must be one whole binding, so text mixed with a binding is refused (`mixed_binding`) rather than kept as a literal;
   - a declared `required` prop that is missing raises `missing_prop`.
 - `action` lists the component's declared actions, separated by spaces (`unknown_action` otherwise). Each one compiles to the same event a `<ui-button>` writes: the action's `payload_bindings` become its `context`, and its handler, risk and loading metadata go in `context._littlepress`.
 - An action on a `<ui-host>` does not count toward the request's `required_actions`. A client without the renderer draws only the fallback text, so a required action still needs its own `<ui-button>`.
