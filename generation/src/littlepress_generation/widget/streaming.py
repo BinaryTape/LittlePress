@@ -39,6 +39,7 @@ from littlepress_generation.providers.registry import build_surface_authoring_cl
 from .answer_tables import inline_answer_tables, prepare_answer_tables
 from .compiler import (
     _compile_components,
+    _drop_host_action_buttons,
     _required_renderer_capabilities,
     _validate_widget_kpi_bindings,
     _surface_contract,
@@ -106,8 +107,12 @@ def compile_partial_widget(
     # A partial document cannot carry every required action yet; the final compile enforces them.
     relaxed = request.model_copy(update={"required_actions": []})
     chart_windows: dict[str, int] = {}
+    # A button for an action a ui-host already shows goes here too, as in the final compile:
+    # the ui-host is in this snapshot and stays in every later one, so the button never
+    # appears and then disappears. A required action keeps its button, as it will at the end.
+    root = _drop_host_action_buttons(document.root, request.required_actions, None)
     components = _compile_components(
-        document.root,
+        root,
         relaxed,
         allowed_icon_names,
         action_data=business_data,

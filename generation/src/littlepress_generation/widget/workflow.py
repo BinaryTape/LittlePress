@@ -172,6 +172,7 @@ def _note_metadata(report: ValidationReport) -> dict[str, object]:
         "authoring_property_dropped": "dropped_properties",
         "empty_data_component_skipped": "skipped_components",
         "repeated_action_button_removed": "removed_buttons",
+        "host_action_button_removed": "removed_buttons",
     }
     grouped: dict[str, list[str]] = {}
     for note in report.notes:
