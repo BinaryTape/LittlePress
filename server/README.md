@@ -85,6 +85,57 @@ Answer compilation logs the surface ID, revision, format, input size, and
 diagnostic count. The response carries any value-free diagnostics. See the
 [Answer API](../playground/web/content/docs/en/reference/api.mdx#answer).
 
+## Metrics
+
+Set `LITTLEPRESS_METRICS_ENABLED=true` to serve Prometheus text format 0.0.4 from
+`GET /metrics`. It is off by default and the route is not mounted otherwise
+(404). Like `/internal/diagnostics`, it is private (absent from
+`contracts/openapi.json`) and requires the shared `Authorization: Bearer <token>`.
+The registry lives in this process (`littlepress_api/platform/metrics.py`), adds no
+dependency, and resets on restart; run one scrape target per replica.
+
+Privacy: metrics are aggregate. Label values come from closed sets (product, the
+deployment's configured model ids, including those a key change binds later, plus `offline`, outcome, contract error code,
+answer diagnostic code, answer format); anything else becomes `other`. No question,
+answer, prompt, model output, run ID, idempotency key or tenant value is a label.
+Each metric holds at most 256 label combinations; extra ones are dropped and counted in
+`littlepress_metrics_dropped_series_total`.
+
+| Metric | Type | Labels | Meaning |
+| --- | --- | --- | --- |
+| `littlepress_generation_runs_total` | counter | `product`, `model`, `outcome` | Finished runs (`completed`, `failed`, `cancelled`); a run closed by a cancel or an internal error is counted as `cancelled` or `failed` too |
+| `littlepress_generation_errors_total` | counter | `product`, `code` | Failed runs by contract error code |
+| `littlepress_generation_first_output_seconds` | histogram | `product`, `model` | Run acceptance to the first `progress` or `surface` event (`started` is sent before any model work and is not counted) |
+| `littlepress_generation_duration_seconds` | histogram | `product`, `model`, `outcome` | Run acceptance to its end |
+| `littlepress_generation_runs_with_extra_model_calls_total` | counter | `product`, `model` | Runs that made more than one model call (repair or retry) |
+| `littlepress_generation_extra_model_calls_total` | counter | `product`, `model` | Calls beyond the first |
+| `littlepress_generation_tokens_total` | counter | `product`, `model`, `direction` | Provider input and output tokens |
+| `littlepress_answer_compiles_total` | counter | `format` | `POST /v1/answers/compile` calls with `done=true` |
+| `littlepress_answer_diagnostics_total` | counter | `code` | Entries of `diagnostics` (such as `unknown_tag`) in compiled answers with `done=true` |
+
+`product` is `widget` or `report`. Buckets (seconds) are 0.1 to 320 on a roughly
+doubling scale. A run with extra model calls is a repair or a provider retry; the
+server cannot tell them apart. Not exported yet: per-tag counts (the tag is
+only in the diagnostic's message text), Aegis check rule rejections and LPML repair stages;
+these live inside Generation Core.
+
+Scrape config:
+
+```yaml
+scrape_configs:
+  - job_name: littlepress
+    metrics_path: /metrics
+    authorization: { type: Bearer, credentials_file: /etc/prometheus/littlepress-token }
+    static_configs: [{ targets: ["littlepress.internal:8000"] }]
+```
+
+Suggested Grafana panels:
+
+- Extra-call rate: `sum(rate(littlepress_generation_runs_with_extra_model_calls_total[1h])) by (model) / sum(rate(littlepress_generation_runs_total[1h])) by (model)`
+- Diagnostics rate: `sum(rate(littlepress_answer_diagnostics_total[1h])) by (code) / scalar(sum(rate(littlepress_answer_compiles_total[1h])))`
+- First-output latency p95: `histogram_quantile(0.95, sum(rate(littlepress_generation_first_output_seconds_bucket[5m])) by (le, product, model))`
+- Failure rate: `sum(rate(littlepress_generation_runs_total{outcome="failed"}[15m])) / sum(rate(littlepress_generation_runs_total[15m]))`
+
 ## Local key management
 
 `./scripts/dev.sh` sets `LITTLEPRESS_LOCAL_KEY_MANAGEMENT=true`; deployments

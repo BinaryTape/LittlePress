@@ -537,6 +537,11 @@ fn scan_and_match_delimiters<const MARKER: char>(
         if opener.remaining > 0 {
             state.node.children[idx].replace(opener);
         }
+        // A spent closer can match nothing further down. Scanning on would only rewrite each
+        // older marker unchanged, which made nested emphasis quadratic in its depth.
+        if closer.remaining == 0 {
+            break;
+        }
     }
 
     if new_min_opener_idx != 0 {
@@ -595,7 +600,59 @@ struct CjkFragmentsJoin;
 impl CoreRule for CjkFragmentsJoin {
     fn run(node: &mut Node, _: &MarkdownIt) {
         text_special_to_text(node);
-        node.walk_mut(|node, _| fragments_join(node));
+        walk_mut(node, |node| {
+            fragments_join(node);
+            true
+        });
+    }
+}
+
+/// Pre-order walk like `Node::walk_mut`, on a heap stack: emphasis nests as deep as the
+/// input, and the crate's recursive walk only grows the stack where `stacker` can (not on
+/// WASM). `f` returns whether to descend into the node's children.
+pub fn walk_mut(root: &mut Node, mut f: impl FnMut(&mut Node) -> bool) {
+    let mut stack: Vec<&mut Node> = vec![root];
+    while let Some(node) = stack.pop() {
+        if f(node) {
+            stack.extend(node.children.iter_mut().rev());
+        }
+    }
+}
+
+/// Drop every descendant of `node` without recursing. markdown-it's `Drop for Node` walks
+/// the tree recursively, so a deep tree must lose its children bottom-up before it drops.
+pub fn drain_children(node: &mut Node) {
+    let mut pending = std::mem::take(&mut node.children);
+    while let Some(mut child) = pending.pop() {
+        pending.append(&mut child.children);
+    }
+}
+
+/// A parsed document that drops without recursion (see [`drain_children`]).
+pub struct ParsedTree(Node);
+
+impl ParsedTree {
+    pub fn parse(md: &MarkdownIt, source: &str) -> Self {
+        Self(md.parse(source))
+    }
+}
+
+impl std::ops::Deref for ParsedTree {
+    type Target = Node;
+    fn deref(&self) -> &Node {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for ParsedTree {
+    fn deref_mut(&mut self) -> &mut Node {
+        &mut self.0
+    }
+}
+
+impl Drop for ParsedTree {
+    fn drop(&mut self) {
+        drain_children(&mut self.0);
     }
 }
 
@@ -603,17 +660,18 @@ impl CoreRule for CjkFragmentsJoin {
 /// text, so they join the text around them. Like markdown-it, leave an image's description
 /// alone: its tokens nest under the image token, out of `text_join`'s reach.
 fn text_special_to_text(node: &mut Node) {
-    if node.is::<Image>() {
-        return;
-    }
-    for child in node.children.iter_mut() {
-        if let Some(special) = child.cast::<TextSpecial>() {
-            let content = special.content.clone();
-            child.replace(Text { content });
-        } else {
-            text_special_to_text(child);
+    walk_mut(node, |node| {
+        if node.is::<Image>() {
+            return false;
         }
-    }
+        for child in node.children.iter_mut() {
+            if let Some(special) = child.cast::<TextSpecial>() {
+                let content = special.content.clone();
+                child.replace(Text { content });
+            }
+        }
+        true
+    });
 }
 
 fn fragments_join(node: &mut Node) {
@@ -1113,7 +1171,7 @@ pub fn mdx_parser() -> &'static MarkdownIt {
 }
 
 /// Inline-only LP-MDX parser matching `_MDX.parseInline(source)`.
-pub fn parse_inline_mdx(source: &str) -> Node {
+pub fn parse_inline_mdx(source: &str) -> ParsedTree {
     static MDX_INLINE: OnceLock<MarkdownIt> = OnceLock::new();
     let md = MDX_INLINE.get_or_init(|| {
         let mut p = build_parser(true);
@@ -1126,9 +1184,9 @@ pub fn parse_inline_mdx(source: &str) -> Node {
     // lone `\r` becomes `\n`, and NUL becomes U+FFFD.
     if source.contains(['\r', '\0']) {
         let normalized = source.replace("\r\n", "\n").replace('\r', "\n").replace('\0', "\u{FFFD}");
-        return md.parse(&normalized);
+        return ParsedTree::parse(md, &normalized);
     }
-    md.parse(source)
+    ParsedTree::parse(md, source)
 }
 
 struct WrapRootAsInline;
@@ -1148,10 +1206,11 @@ impl CoreRule for WrapRootAsInline {
 /// Convert every `Softbreak` inside `node` into a `Hardbreak` (used by `<writing-block>`).
 pub fn softbreaks_to_hardbreaks(node: &mut Node) {
     use markdown_it::plugins::cmark::inline::newline::{Hardbreak, Softbreak};
-    node.walk_mut(|n, _| {
+    walk_mut(node, |n| {
         if n.is::<Softbreak>() {
             n.replace(Hardbreak);
         }
+        true
     });
 }
 
@@ -1163,7 +1222,7 @@ pub fn top_level_ranges(text: &str, lpmdx: bool) -> Vec<(usize, usize)> {
     let parser = if lpmdx { mdx_parser() } else { md_parser() };
     let normalized = crate::mdx::normalize_source(text);
     let text = normalized.as_str();
-    let root = parser.parse(text);
+    let root = ParsedTree::parse(parser, text);
     // Precompute byte offsets of each 0-indexed line start.
     let mut line_starts: Vec<usize> = vec![0];
     for (idx, b) in text.bytes().enumerate() {

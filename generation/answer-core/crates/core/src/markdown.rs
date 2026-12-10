@@ -32,7 +32,7 @@ use serde_json::{Map, Value, json};
 
 use crate::HostCallbacks;
 use crate::host_values::{MAX_HTTPS_URL_LENGTH, image_reference, link_reference};
-use crate::markdown_parser::{MathBlock, MathInline, md_parser, mdx_parser};
+use crate::markdown_parser::{MathBlock, MathInline, ParsedTree, md_parser, mdx_parser};
 
 pub const RICH_TEXT: &str = "LPRichText_Default";
 pub const LIST: &str = "LPList_Default";
@@ -132,7 +132,7 @@ pub fn normalized_source(text: &str) -> std::borrow::Cow<'_, str> {
 /// Compile a whole Markdown answer (`format: "markdown"`). Every block is complete.
 pub fn compile_markdown(text: &str, callbacks: &dyn HostCallbacks) -> Compiled {
     let text = normalized_source(text);
-    let root = md_parser().parse(&text);
+    let root = ParsedTree::parse(md_parser(), &text);
     let mut compiled = Compiled::default();
     let mut counts = HashMap::new();
     let mut journal = NoopIdJournal;
@@ -149,7 +149,7 @@ pub fn compile_mdx_markdown(
     callbacks: &dyn HostCallbacks,
 ) -> Compiled {
     let text = normalized_source(text);
-    let root = mdx_parser().parse(&text);
+    let root = ParsedTree::parse(mdx_parser(), &text);
     let mut compiled = Compiled::default();
     let mut counts = HashMap::new();
     let mut journal = NoopIdJournal;
@@ -786,7 +786,7 @@ fn collect_spans(
 ) -> Vec<Value> {
     let mut emitter = SpanEmitter {
         spans: Vec::new(),
-        marks: Vec::new(),
+        marks: MarkSet::default(),
         links: Vec::new(),
         tags,
         math,
@@ -811,9 +811,43 @@ fn collect_spans(
     emitter.spans
 }
 
+/// The marks open at the current text, as markdown-it-py's span builder lists them: each
+/// distinct mark once, in the order it first opened. A count per mark replaces the stack of
+/// every open mark, so text under thousands of nested emphasis levels costs no more to emit
+/// than text under one. Closing a mark removes its innermost opening; while an outer one is
+/// still open the mark keeps its place, since its first opening is older than the one closed.
+#[derive(Default)]
+struct MarkSet(Vec<(String, usize)>);
+
+impl MarkSet {
+    fn open(&mut self, mark: &str) {
+        match self.0.iter_mut().find(|(m, _)| m == mark) {
+            Some((_, count)) => *count += 1,
+            None => self.0.push((mark.to_string(), 1)),
+        }
+    }
+
+    fn close(&mut self, mark: &str) {
+        if let Some(pos) = self.0.iter().position(|(m, _)| m == mark) {
+            self.0[pos].1 -= 1;
+            if self.0[pos].1 == 0 {
+                self.0.remove(pos);
+            }
+        }
+    }
+}
+
+/// Work left in an iterative walk of an inline tree. Emphasis can nest as deep as the input
+/// (markdown-it-py keeps it as a flat token list), so the walk keeps its own stack.
+enum Step<'n> {
+    Visit(&'n Node, usize),
+    CloseMark(&'static str),
+    CloseLink,
+}
+
 struct SpanEmitter<'a> {
     spans: Vec<Value>,
-    marks: Vec<String>,
+    marks: MarkSet,
     links: Vec<Option<String>>,
     tags: &'a [InlineTag],
     math: bool,
@@ -828,12 +862,7 @@ struct SpanEmitter<'a> {
 impl<'a> SpanEmitter<'a> {
     fn build_attrs(&self, extra: Option<&str>) -> Map<String, Value> {
         let mut attrs = Map::new();
-        let mut unique_marks: Vec<String> = Vec::new();
-        for m in &self.marks {
-            if !unique_marks.contains(m) {
-                unique_marks.push(m.clone());
-            }
-        }
+        let mut unique_marks: Vec<String> = self.marks.0.iter().map(|(m, _)| m.clone()).collect();
         if let Some(ex) = extra {
             if !unique_marks.iter().any(|m| m == ex) {
                 unique_marks.push(ex.to_string());
@@ -919,14 +948,12 @@ impl<'a> SpanEmitter<'a> {
         match tag.action.as_str() {
             "mark+" => {
                 if let Some(val) = &tag.value {
-                    self.marks.push(val.clone());
+                    self.marks.open(val);
                 }
             }
             "mark-" => {
-                if let Some(val) = &tag.value
-                    && let Some(pos) = self.marks.iter().rposition(|m| m == val)
-                {
-                    self.marks.remove(pos);
+                if let Some(val) = &tag.value {
+                    self.marks.close(val);
                 }
             }
             "link+" => self.links.push(tag.value.clone()),
@@ -973,6 +1000,24 @@ impl<'a> SpanEmitter<'a> {
     }
 
     fn visit(&mut self, node: &Node, leading_skip: usize) {
+        let mut work = vec![Step::Visit(node, leading_skip)];
+        while let Some(step) = work.pop() {
+            match step {
+                Step::Visit(node, skip) => self.visit_one(node, skip, &mut work),
+                Step::CloseMark(mark) => self.marks.close(mark),
+                Step::CloseLink => {
+                    self.links.pop();
+                }
+            }
+        }
+    }
+
+    /// Emit one node, or open its marks and queue its children ahead of their closing.
+    fn visit_one<'n>(&mut self, node: &'n Node, leading_skip: usize, work: &mut Vec<Step<'n>>) {
+        fn enter<'n>(work: &mut Vec<Step<'n>>, node: &'n Node, close: Step<'n>) {
+            work.push(close);
+            work.extend(node.children.iter().rev().map(|child| Step::Visit(child, 0)));
+        }
         if let Some(t) = node.cast::<Text>() {
             let end = t.content.len() - self.trailing_skip;
             let slice = &t.content[leading_skip.min(end)..end];
@@ -1017,43 +1062,22 @@ impl<'a> SpanEmitter<'a> {
                 self.emit(&format!("{delim}{tex}{delim}"), None);
             }
         } else if node.is::<Strong>() {
-            self.marks.push("bold".to_string());
-            for child in &node.children {
-                self.visit(child, 0);
-            }
-            if let Some(pos) = self.marks.iter().rposition(|m| m == "bold") {
-                self.marks.remove(pos);
-            }
+            self.marks.open("bold");
+            enter(work, node, Step::CloseMark("bold"));
         } else if node.is::<Em>() {
-            self.marks.push("italic".to_string());
-            for child in &node.children {
-                self.visit(child, 0);
-            }
-            if let Some(pos) = self.marks.iter().rposition(|m| m == "italic") {
-                self.marks.remove(pos);
-            }
+            self.marks.open("italic");
+            enter(work, node, Step::CloseMark("italic"));
         } else if node.is::<Strikethrough>() {
-            self.marks.push("strikethrough".to_string());
-            for child in &node.children {
-                self.visit(child, 0);
-            }
-            if let Some(pos) = self.marks.iter().rposition(|m| m == "strikethrough") {
-                self.marks.remove(pos);
-            }
+            self.marks.open("strikethrough");
+            enter(work, node, Step::CloseMark("strikethrough"));
         } else if let Some(link) = node.cast::<Link>() {
             let href = restore_sentinels(&link.url, self.tags);
             self.links.push(link_target(&href));
-            for child in &node.children {
-                self.visit(child, 0);
-            }
-            self.links.pop();
+            enter(work, node, Step::CloseLink);
         } else if let Some(auto) = node.cast::<Autolink>() {
             let href = restore_sentinels(&auto.url, self.tags);
             self.links.push(link_target(&href));
-            for child in &node.children {
-                self.visit(child, 0);
-            }
-            self.links.pop();
+            enter(work, node, Step::CloseLink);
         } else if let Some(img) = node.cast::<Image>() {
             let alt = if self.image_depth < MAX_IMAGE_DEPTH {
                 let depth = self.image_depth + 1;
@@ -1068,9 +1092,7 @@ impl<'a> SpanEmitter<'a> {
             self.emit(&alt, None);
             self.links.pop();
         } else {
-            for child in &node.children {
-                self.visit(child, 0);
-            }
+            work.extend(node.children.iter().rev().map(|child| Step::Visit(child, 0)));
         }
     }
 }

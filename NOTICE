@@ -125,6 +125,12 @@ Pixel 11 Pro Fold device art from Android Studio (Android Open Source Project): 
   Source: https://android.googlesource.com/platform/tools/adt/idea/+/ae3a1b856719a44dd350cb8c4afe153df9505a57/artwork/resources/device-art-resources/pixel_11_pro_fold/
   Licence: playground/web/public/device-frames/pixel-11-pro-fold/LICENSE.txt
 
+LangChain logo: trademark of LangChain, Inc., not licensed under Apache-2.0
+  docs/brand/third-party/langchain/*.svg, unmodified copies from the brand
+  asset archive at https://www.langchain.com/brand-assets, used under that
+  page's usage guidelines. LittlePress is not affiliated with LangChain.
+  Source and terms: docs/brand/third-party/langchain/README.md
+
 Gradle Wrapper: Apache License, Version 2.0
   Copyright 2015 the original authors.
   ui-foundation/android/gradle/wrapper/ and playground/compose-preview/gradle/wrapper/,

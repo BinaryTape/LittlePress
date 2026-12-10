@@ -4,3 +4,8 @@
 # the same package waits 7 days like everything else; a whole scope or a version range cannot be
 # listed. Every group says who approved it and why. An entry stops mattering once its package is
 # 7 days old: the check then prints that it can be removed.
+
+[[exceptions]]
+approved = "LittlePress maintainers, 2026-12-02"
+reason = "First-party SDK release that integrations/examples/web-python-service pins so a clone installs the published package."
+packages = ["@littlepress/web@1.0.0"]

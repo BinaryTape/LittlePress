@@ -4,15 +4,15 @@ build-backend = "hatchling.build"
 
 [project]
 name = "littlepress-generation-core"
-version = "1.1.0"
+version = "1.2.0"
 description = "LittlePress inference service and agent harness"
 requires-python = ">=3.13"
 license = "Apache-2.0"
 dependencies = [
   "jsonschema==4.23.0",
-  "littlepress-answer-core==1.1.0",
-  "littlepress-contracts==1.1.0",
-  "littlepress-atlas==1.1.0",
+  "littlepress-answer-core==1.2.0",
+  "littlepress-contracts==1.2.0",
+  "littlepress-atlas==1.2.0",
   "pygments==2.21.0",
   "pydantic==2.9.0",
   "pydantic-settings==2.5.0"

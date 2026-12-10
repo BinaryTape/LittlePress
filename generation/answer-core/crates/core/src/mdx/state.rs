@@ -564,7 +564,7 @@ impl<'a> MdxBuilder<'a> {
             source.to_string()
         };
         let normalized_src = crate::markdown::normalized_source(&prepared);
-        let root = mdx_parser().parse(&normalized_src);
+        let root = crate::markdown_parser::ParsedTree::parse(mdx_parser(), &normalized_src);
         let mut md = MarkdownBuilder::new(
             &mut self.out,
             &mut self.counts,

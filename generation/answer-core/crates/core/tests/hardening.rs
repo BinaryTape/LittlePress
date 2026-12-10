@@ -435,3 +435,42 @@ fn svg_drops_animation_elements() {
         assert!(compiled.program.contains("\"rect\""), "{markup}: {}", compiled.program);
     }
 }
+
+/// Emphasis, strong and strikethrough nested as deep as the input, plus a long delimiter run
+/// on each side of a word. markdown-it-py keeps these flat; the Rust tree nests them, so every
+/// walk over it (and dropping it) has to stay iterative.
+fn deep_emphasis_inputs(n: usize) -> [(&'static str, String); 4] {
+    [
+        ("em/em", format!("{}x{}", "*a _b ".repeat(n), " b_ a*".repeat(n))),
+        ("strong/strong", format!("{}x{}", "**a __b ".repeat(n), " b__ a**".repeat(n))),
+        ("strikethrough", format!("{}x{}", "~~a ".repeat(2 * n), " a~~".repeat(2 * n))),
+        ("delimiter run", format!("{}x{}", "*".repeat(2 * n), "*".repeat(2 * n))),
+    ]
+}
+
+#[test]
+fn deeply_nested_emphasis_compiles_on_a_wasm_sized_stack() {
+    for n in [1_000, 10_000] {
+        for (name, text) in deep_emphasis_inputs(n) {
+            for format in ["markdown", "lp-mdx"] {
+                for done in [true, false] {
+                    let text = text.clone();
+                    let spans = on_small_stack(move || {
+                        let compiled = if format == "markdown" {
+                            compile_partial_markdown(&text, done, &NoopCallbacks)
+                        } else {
+                            let options = LpMdxOptions { final_frame: done, ..LpMdxOptions::default() };
+                            compile_partial(&text, "lp-mdx", &options, &NoopCallbacks)
+                        };
+                        compiled
+                            .components
+                            .values()
+                            .filter_map(|c| c.get("content").and_then(|v| v.as_array()).map(Vec::len))
+                            .sum::<usize>()
+                    });
+                    assert!(spans >= 1, "{name} x {n} ({format}, done={done})");
+                }
+            }
+        }
+    }
+}

@@ -2364,3 +2364,23 @@ def test_invalid_or_misplaced_segmented_control_degrades_to_text(snippet: str, e
     assert any(d["code"] == expected_code for d in compiled.diagnostics), compiled.diagnostics
     assert all(c["component"] not in ("LPTabs_Default", "LPChoiceGroup_Default")
                for c in compiled.components.values())
+
+
+_RANGES_SAMPLE = (
+    "# Title\r\n\r\nText with **bold**, `code`, [a link](https://example.com) and $x^2$.\n\n"
+    "| Plan | Price |\n| --- | --- |\n| A | 12 |\n\n> quoted\n> **still open\n\n"
+    "- one\n  - nested\n- [ ] task\n\n1. first\n2) second\n\n```py\nprint(1)\n```\n\n"
+    "$$\nx^2\n$$\n\n    indented\n\n<callout tone=\"info\">\nInside **a** tag\n</callout>\n\n"
+    "<chart type=\"bar\" data=\"/data/rows\" />\n\n[ref]: https://example.com\n\nNUL \0 here\n---\n"
+)
+
+
+def test_top_level_ranges_match_a_full_parse_at_every_cut() -> None:
+    from littlepress_generation.answer.markdown import _MD, _MDX, top_level_ranges
+
+    for parser in (_MD, _MDX):
+        for cut in range(len(_RANGES_SAMPLE) + 1):
+            text = _RANGES_SAMPLE[:cut]
+            full = [(token.map[0], token.map[1]) for token in parser.parse(text)
+                    if token.level == 0 and token.map is not None and token.nesting in (0, 1)]
+            assert top_level_ranges(text, parser=parser) == full, cut
