@@ -22,7 +22,7 @@ Before changing code, identify which module owns the behavior. For cross-module 
 
 ## Development environment
 
-- Toolchain pins: Node 24 (`mise.toml`), invoked with `corepack pnpm`; `uv` `0.10.10`; Python 3.13 (`.python-version`).
+- Toolchain pins: Node 24 (`mise.toml`), invoked with `corepack pnpm`; `uv` `0.10.10`; Python 3.13 (`.python-version`); Rust 1.97.1 with the `wasm32-unknown-unknown` target (`generation/answer-core/rust-toolchain.toml`) and the `wasm-bindgen` CLI at the version in `generation/answer-core/Cargo.lock`.
 - Run `./scripts/doctor.sh` to check the toolchain, `./scripts/bootstrap.sh` to install dependencies, and `./scripts/dev.sh` to start the local Playground. Details are in [scripts/README.md](scripts/README.md).
 - Always run Python through `uv run --directory <module-dir> ...`. Do not use system Python, `pip`, or manual virtualenvs. `--project` does not change the working directory and is not a substitute for `--directory`.
 - Each TypeScript module uses its own pnpm workspace, and each Python module uses its own `pyproject.toml` and `uv.lock`. Keep dependencies, config, and caches scoped to their owning module; never read private files from sibling modules.

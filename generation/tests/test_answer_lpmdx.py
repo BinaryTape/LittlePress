@@ -12,13 +12,11 @@ from littlepress_contracts.contracts import AnswerAction, AnswerCompileRequest, 
 from littlepress_generation import compile_answer_artifact
 from littlepress_generation.answer.compiler import compile_answer
 from littlepress_generation.answer.markdown import ANSWER_COMPONENTS, Compiled
+from littlepress_generation.answer._core import rust_core
 from littlepress_generation.answer.mdx import (
     CONTROL_COMPONENTS,
     FORM,
     LPMDX_COMPONENTS,
-    Tag,
-    parse_tag,
-    scan,
 )
 from littlepress_generation.answer.streaming import AnswerStream, compile_partial
 
@@ -31,6 +29,14 @@ ACTIONS = [AnswerAction.model_validate({
     "payload_schema": {"type": "object", "additionalProperties": False, "required": ["id"],
                        "properties": {"id": {"type": "string"}, "qty": {"type": "integer", "minimum": 1}}},
 })]
+
+def test_open_tail_transforms_only_unfinished_text() -> None:
+    from littlepress_generation.answer.mdx import compile_lpmdx
+
+    for final, expected in ((False, "tail: growing"), (True, "growing")):
+        compiled = compile_lpmdx("growing", final=final, open_tail=lambda text: f"tail: {text}")
+        assert compiled.components["b1"]["content"] == [{"text": expected}]
+
 
 MIXED = """# Two plans
 
@@ -342,9 +348,11 @@ def test_tags_inside_code_or_escaped_are_text_and_lone_angle_brackets_are_not_ta
     assert compiled.diagnostics == []
     assert _words(compiled, "b1") == "a < b, x<y, https://example.com, <card>, <card>"
     assert compiled.components["b2"]["code"] == "<card>\n"
-    tags = [item for item in scan('<card a="1" b c=\'2\'>').items if isinstance(item, Tag)]
-    assert [(tag.kind, tag.attrs) for tag in tags] == [("open", {"a": "1", "b": True, "c": "2"})]
-    assert parse_tag("<card pad", 0)[0] == "partial" and parse_tag("<a@b.com>", 0)[0] == "invalid"
+    scanned = json.loads(rust_core.scan_tags('<card a="1" b c=\'2\'>', True))
+    tags = [item for item in scanned["items"] if item.get("type") != "text"]
+    assert [(tag["kind"], tag["attrs"]) for tag in tags] == [("open", {"a": "1", "b": True, "c": "2"})]
+    assert json.loads(rust_core.parse_tag("<card pad", 0))[0] == "partial"
+    assert json.loads(rust_core.parse_tag("<a@b.com>", 0))[0] == "invalid"
 
 
 def test_buttons_are_sent_while_streaming_and_the_renderers_hold_their_taps_until_done() -> None:
@@ -2356,23 +2364,3 @@ def test_invalid_or_misplaced_segmented_control_degrades_to_text(snippet: str, e
     assert any(d["code"] == expected_code for d in compiled.diagnostics), compiled.diagnostics
     assert all(c["component"] not in ("LPTabs_Default", "LPChoiceGroup_Default")
                for c in compiled.components.values())
-
-
-_RANGES_SAMPLE = (
-    "# Title\r\n\r\nText with **bold**, `code`, [a link](https://example.com) and $x^2$.\n\n"
-    "| Plan | Price |\n| --- | --- |\n| A | 12 |\n\n> quoted\n> **still open\n\n"
-    "- one\n  - nested\n- [ ] task\n\n1. first\n2) second\n\n```py\nprint(1)\n```\n\n"
-    "$$\nx^2\n$$\n\n    indented\n\n<callout tone=\"info\">\nInside **a** tag\n</callout>\n\n"
-    "<chart type=\"bar\" data=\"/data/rows\" />\n\n[ref]: https://example.com\n\nNUL \0 here\n---\n"
-)
-
-
-def test_top_level_ranges_match_a_full_parse_at_every_cut() -> None:
-    from littlepress_generation.answer.markdown import _MD, _MDX, top_level_ranges
-
-    for parser in (_MD, _MDX):
-        for cut in range(len(_RANGES_SAMPLE) + 1):
-            text = _RANGES_SAMPLE[:cut]
-            full = [(token.map[0], token.map[1]) for token in parser.parse(text)
-                    if token.level == 0 and token.map is not None and token.nesting in (0, 1)]
-            assert top_level_ranges(text, parser=parser) == full, cut

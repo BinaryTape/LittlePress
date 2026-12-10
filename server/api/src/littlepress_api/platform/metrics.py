@@ -26,10 +26,10 @@ CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
 #: The contract's `GenerationErrorCode`, read from `GenerationError.code`, so a code added
 #: there is counted by name.
 ERROR_CODES = frozenset(get_args(GenerationError.model_fields["code"].annotation))
-#: The `code` values of `diagnostics` notes: the LP-MDX compiler's reasons and the math
-#: typesetter's. Generation exports no public list of them, so `tests/test_metrics.py` compares
-#: this set to generation's tables and fails when they drift; until it is updated a new code
-#: counts as `other`.
+#: The `code` values of `diagnostics` notes: the LP-MDX compiler's reasons (in the Rust answer
+#: core) and the math typesetter's. Generation exports no public list of them, so
+#: `tests/test_metrics.py` compares this set to those tables and fails when they drift; until it
+#: is updated a new code counts as `other`.
 ANSWER_DIAGNOSTIC_CODES = frozenset(
     {
         "unknown_tag",

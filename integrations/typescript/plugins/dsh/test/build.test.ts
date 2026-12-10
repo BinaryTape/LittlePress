@@ -72,6 +72,7 @@ test("production bundles exclude LPML authoring and compiler modules and include
       "NOTICE",
       "licenses/LUCIDE-LICENSE.txt",
       "licenses/third-party/A2UI-APACHE-2.0.txt",
+      "assets/answer-core/LICENSE.markdown-it",
       "assets/typeset/node_modules/ratex-wasm/LICENSE",
       "assets/typeset/node_modules/ratex-wasm/pkg/LICENSE",
     ]) {
@@ -100,7 +101,7 @@ test("production bundles exclude LPML authoring and compiler modules and include
         }
       }
     }
-    assert.ok(contributingPackages.size >= 20, `expected >= 20 bundled third-party packages, got ${contributingPackages.size}`);
+    assert.ok(contributingPackages.size >= 16, `expected >= 16 bundled third-party packages, got ${contributingPackages.size}`);
     const noticeText = await readFile(join(output, "NOTICE"), "utf8");
     const noticeEntries = new Map<string, string>();
     for (const line of noticeText.split("\n")) {
@@ -131,26 +132,49 @@ test("production bundles exclude LPML authoring and compiler modules and include
       "@oxc-transform/binding-wasm32-wasip1",
       "@tybys/wasm-util",
       "ajv",
-      "entities",
       "fast-deep-equal",
       "fast-uri",
       "highlight.js",
       "json-schema-traverse",
-      "linkify-it",
-      "markdown-it",
-      "markdown-it-dollarmath",
-      "mdurl",
       "opentype.js",
       "oxc-parser",
       "oxc-transform",
-      "punycode.js",
-      "uc.micro",
     ]) {
       assert.ok(
         [...contributingPackages].some((pkgId) => pkgId.startsWith(`${expectedName}@`)),
         `expected ${expectedName} among bundled third-party packages`,
       );
     }
+    // Every Rust crate linked into the answer-core WASM module has a NOTICE line and its packaged
+    // licence texts under licenses/answer-core/, and nothing else is there.
+    const rustEntries = new Map<string, string>();
+    for (const line of noticeText.split("\n")) {
+      const match = /^  (\S+) (\d\S*) \((.+)\): (licenses\/answer-core\/\S+)\/$/u.exec(line);
+      if (match) rustEntries.set(`${match[1]} ${match[2]}`, match[4]);
+    }
+    assert.ok(rustEntries.size >= 50, `expected >= 50 linked Rust crates, got ${rustEntries.size}`);
+    for (const [crate, dir] of rustEntries) {
+      const files = await readdir(join(output, dir));
+      assert.ok(files.length > 0, `Rust crate ${crate} has no licence files in ${dir}`);
+      for (const file of files) {
+        assert.ok((await readFile(join(output, dir, file))).byteLength > 0, `empty licence file ${dir}/${file}`);
+      }
+    }
+    assert.deepEqual(
+      (await readdir(join(output, "licenses/answer-core"))).sort(),
+      [...rustEntries.values()].map((dir) => dir.slice("licenses/answer-core/".length)).sort(),
+    );
+    const rustNames = new Set([...rustEntries.keys()].map((entry) => entry.split(" ")[0]));
+    for (const crate of ["markdown-it", "memchr", "aho-corasick", "icu_properties", "serde_json", "wasm-bindgen"]) {
+      assert.ok(rustNames.has(crate), `expected Rust crate ${crate} in NOTICE`);
+    }
+    // Python-only crates and build-time proc macros are not linked into the WASM module.
+    for (const crate of ["pyo3", "serde_derive", "syn"]) assert.ok(!rustNames.has(crate), crate);
+    // The shared Rust LP-MDX answer compiler ships its WASM binary beside dist/.
+    assert.ok(
+      (await readFile(join(output, "assets/answer-core/littlepress_answer_wasm_bg.wasm"))).byteLength > 0,
+      "expected non-empty assets/answer-core/littlepress_answer_wasm_bg.wasm",
+    );
     const manifestHashes = new Map<string, string>();
     for (const version of ["2.0.0", "2.1.0", "2.2.0", "2.3.0"]) {
       const manifestBytes = await readFile(join(output, "assets/aegis-quickjs-ui", version, "manifest.json"));

@@ -44,6 +44,13 @@ COMPOSE_ARTIFACT_VERSION = re.compile(
     r'(ai\.littlepress:compose-jvm:)[^"]+(")'
 )
 COMPOSE_LOCK_VERSION = re.compile(r"^ai\.littlepress:[^:]+:([^=]+)=", re.MULTILINE)
+# The Rust answer core shares the release version: the workspace version in Cargo.toml, which
+# every member crate inherits, and every workspace crate's entry in Cargo.lock, the packages
+# without a `source` (written here, so `--set` needs no cargo run).
+ANSWER_CORE = "generation/answer-core/"
+ANSWER_CORE_MANIFEST = ANSWER_CORE + "Cargo.toml"
+ANSWER_CORE_LOCK = ANSWER_CORE + "Cargo.lock"
+CARGO_LOCK_VERSION = re.compile(r'^(version = ")[^"]+(")', re.MULTILINE)
 REFERENCE_TYPES = {".md", ".mdx", ".py", ".sh", ".yaml"}
 PLAYGROUND = ROOT / "playground/web"
 COMPOSE_PREVIEW = ROOT / "playground/compose-preview"
@@ -59,6 +66,25 @@ def replace_version(text: str, field: re.Pattern[str], version: str, path: Path)
     if count != 1:
         raise ValueError(f"{path.relative_to(ROOT)}: expected one release version field, got {count}")
     return updated
+
+
+def synchronize_cargo_lock(text: str, version: str, path: Path) -> str:
+    """Every workspace crate in ``Cargo.lock`` (a ``[[package]]`` without ``source``) at ``version``."""
+    workspace = [package for package in tomllib.loads(text).get("package", []) if "source" not in package]
+    if not workspace:
+        raise ValueError(f"{path.relative_to(ROOT)}: expected workspace crates without a source")
+    blocks = text.split("\n\n")
+    for index, block in enumerate(blocks):
+        if block.lstrip("\n").startswith("[[package]]") and "source" not in tomllib.loads(block)["package"][0]:
+            blocks[index] = replace_version(block, CARGO_LOCK_VERSION, version, path)
+    text = "\n\n".join(blocks)
+    stale = [
+        package["name"] for package in tomllib.loads(text)["package"]
+        if "source" not in package and package.get("version") != version
+    ]
+    if stale:
+        raise ValueError(f"{path.relative_to(ROOT)}: could not set the version of {', '.join(stale)}")
+    return text
 
 
 def synchronize(path: Path, text: str, version: str) -> str:
@@ -79,6 +105,14 @@ def synchronize(path: Path, text: str, version: str) -> str:
         text = replace_version(text, GRADLE_VERSION, version, path)
         if relative == "playground/compose-preview/build.gradle.kts":
             text = replace_version(text, COMPOSE_ARTIFACT_VERSION, version, path)
+    elif relative == ANSWER_CORE_MANIFEST:
+        text = replace_version(text, TOML_VERSION, version, path)
+    elif relative == ANSWER_CORE_LOCK:
+        text = synchronize_cargo_lock(text, version, path)
+    elif relative.startswith(ANSWER_CORE) and path.name == "Cargo.toml":
+        package = tomllib.loads(text).get("package", {})
+        if package and package.get("version") != {"workspace": True}:
+            raise ValueError(f"{relative}: a workspace crate takes the release version with `version.workspace = true`")
     elif relative in VERSION_FIELDS:
         text = replace_version(text, re.compile(VERSION_FIELDS[relative]), version, path)
     if (
@@ -98,8 +132,11 @@ def tracked_paths() -> list[Path]:
 def version_updates(paths: list[Path], version: str) -> dict[Path, str]:
     updates = {}
     for path in paths:
-        if path.name in {"package.json", "pyproject.toml", "build.gradle.kts"} or (
-            path.relative_to(ROOT).as_posix() in VERSION_FIELDS or path.suffix in REFERENCE_TYPES
+        relative = path.relative_to(ROOT).as_posix()
+        if path.name in {"package.json", "pyproject.toml", "build.gradle.kts", "Cargo.toml"} or (
+            relative in VERSION_FIELDS
+            or relative in {ANSWER_CORE_MANIFEST, ANSWER_CORE_LOCK}
+            or path.suffix in REFERENCE_TYPES
         ):
             before = path.read_text(encoding="utf-8")
             after = synchronize(path, before, version)

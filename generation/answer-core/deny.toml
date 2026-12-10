@@ -1,0 +1,36 @@
+# cargo-deny policy for the Rust answer core. `generation/scripts/check.sh` runs `cargo deny check licenses` (blocking) and `cargo deny check advisories` (warning only)
+# from this directory (see generation/answer-core/README.md).
+
+[advisories]
+ignore = [
+    # idna < 1.0 accepts Punycode labels that decode to plain ASCII. idna 0.3 is linked but never
+    # called: it reaches the lock only through markdown-it 0.6.1 -> mdurl 0.3.1 (no release on
+    # idna 1.x), and only mdurl's `format_url_for_computers`/`format_url_for_humans` call it
+    # (`mdurl-0.3.1/src/format.rs`). In markdown-it those are used only by the `beautify_links`
+    # plugin, which the core does not add (`build_parser` in `crates/core/src/markdown_parser.rs`).
+    # The default `MDLinkFormatter::normalize_link` only url-encodes (`mdurl::urlencode::encode`)
+    # and `normalize_link_text` returns its input. The core converts hosts itself with idna 1.x
+    # (`punycode_host`/`unicode_host`), and `host_values::link_reference` checks every href.
+    { id = "RUSTSEC-2024-0421", reason = "idna 0.3 is linked via markdown-it -> mdurl but not called: only mdurl's format_url_* use it, reached only by markdown-it's beautify_links plugin, which the core does not add" },
+    # Both are in pyo3 < 0.29 functions the binding (`crates/py`) never calls:
+    # `BoundListIterator`/`BoundTupleIterator::nth`/`nth_back` and `PyCFunction::new_closure`.
+    # Moving to pyo3 0.29 is a breaking API change, tracked as a follow-up.
+    { id = "RUSTSEC-2026-0176", reason = "pyo3 PyList/PyTuple iterator nth/nth_back, not used by crates/py" },
+    { id = "RUSTSEC-2026-0177", reason = "pyo3 PyCFunction::new_closure, not used by crates/py" },
+]
+
+[licenses]
+# Every license in the dependency graph. A new one fails the check, so NOTICE can be updated
+# before it ships in the wheel or the WASM module.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+
+[licenses.private]
+# The workspace crates are not published to crates.io.
+ignore = true

@@ -20,6 +20,8 @@ require_command() {
 require_command node
 require_command corepack
 require_command uv
+require_command rustup
+require_command cargo
 
 node_version=$(node -v)
 node_major=$(printf '%s\n' "$node_version" | sed -E 's/^v?([0-9]+).*/\1/')
@@ -44,8 +46,19 @@ if [ "$uv_major" -lt 0 ] || { [ "$uv_major" -eq 0 ] && [ "$uv_minor" -lt 10 ]; }
   fail "uv must be at least 0.10.10, got $uv_version"
 fi
 
+(cd "$REPO_ROOT/generation/answer-core" && rustup target list --installed 2>/dev/null) | grep -qx 'wasm32-unknown-unknown' || \
+  fail "Rust target wasm32-unknown-unknown is missing from the pinned toolchain; run: (cd generation/answer-core && rustup target add wasm32-unknown-unknown)"
+require_command wasm-bindgen
+wb_expected=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/[^0-9.]/,"",$0); print; exit}' "$REPO_ROOT/generation/answer-core/Cargo.lock")
+wb_version=$(wasm-bindgen --version)
+[ "$wb_version" = "wasm-bindgen $wb_expected" ] || \
+  fail "wasm-bindgen must be $wb_expected (generation/answer-core/Cargo.lock), got $wb_version; run: cargo install --locked wasm-bindgen-cli --version $wb_expected"
+rust_version=$(cd "$REPO_ROOT/generation/answer-core" && cargo --version)
+
 printf '[doctor] Environment looks compatible.\n'
 printf -- '- node:   %s\n' "$node_version"
 printf -- '- pnpm:   %s\n' "$pnpm_version"
 printf -- '- uv:     %s\n' "$uv_version"
 printf -- '- python: %s\n' "$python_version"
+printf -- '- rust:   %s\n' "$rust_version"
+printf -- '- wasm-bindgen: %s\n' "$wb_version"

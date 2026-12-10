@@ -43,6 +43,13 @@ printf '[bootstrap] Enforcing 7-day dependency-age policy...\n'
 "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-python-package-age.py"
 "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-android-package-age.py"
 
+# `uv sync` builds the Rust answer core with maturin. On macOS, Xcode 26's `strip` can leave the
+# extension's LINKEDIT string pool misaligned, so dyld refuses to load it; the linker leaves DWARF
+# out of a Mach-O, so skipping the strip step there costs little.
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  export CARGO_PROFILE_RELEASE_STRIP=none
+fi
+
 find \
   "$REPO_ROOT/ui-foundation/surface" \
   "$REPO_ROOT/atlas" \

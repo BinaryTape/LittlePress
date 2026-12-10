@@ -15,6 +15,7 @@ for dir in generation/aegis-check generation/typeset generation/answer; do
   corepack pnpm --dir "$REPO_ROOT/$dir" install --frozen-lockfile
 done
 corepack pnpm --dir "$REPO_ROOT/generation/aegis-check" run build
+corepack pnpm --dir "$REPO_ROOT/generation/answer" run build:wasm
 corepack pnpm --dir "$REPO_ROOT/generation/answer" run build
 (
   cd "$MODULE_ROOT/typescript"

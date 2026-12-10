@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Xcode 26's `strip` can leave the answer-core extension's LINKEDIT string pool misaligned, which
+# dyld rejects; macOS linkers leave DWARF out anyway, so skip the release strip step there (as
+# scripts/bootstrap.sh does) whenever this script rebuilds the extension.
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  export CARGO_PROFILE_RELEASE_STRIP=none
+fi
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 mkdir -p "$WORK_DIR/python/foundation" "$WORK_DIR/python/atlas" \
-  "$WORK_DIR/python/generation" "$WORK_DIR/python/integrations"
+  "$WORK_DIR/python/generation" "$WORK_DIR/python/answer-core" "$WORK_DIR/python/integrations"
 
 (
   cd "$REPO_ROOT/ui-foundation/surface/python"
@@ -21,6 +28,12 @@ mkdir -p "$WORK_DIR/python/foundation" "$WORK_DIR/python/atlas" \
   cd "$REPO_ROOT/generation"
   uv build --out-dir "$WORK_DIR/python/generation"
 )
+# The generation wheel depends on the Rust answer core, which lives in its own maturin
+# project and is not on any index, so build its platform wheel beside the others.
+(
+  cd "$REPO_ROOT/generation/answer-core"
+  uv build --wheel --out-dir "$WORK_DIR/python/answer-core"
+)
 (
   cd "$REPO_ROOT/integrations/python"
   uv build --out-dir "$WORK_DIR/python/integrations"
@@ -30,11 +43,12 @@ FOUNDATION_WHEEL=$(find "$WORK_DIR/python/foundation" -name '*.whl' -print -quit
 FOUNDATION_SDIST=$(find "$WORK_DIR/python/foundation" -name '*.tar.gz' -print -quit)
 ATLAS_WHEEL=$(find "$WORK_DIR/python/atlas" -name '*.whl' -print -quit)
 GENERATION_WHEEL=$(find "$WORK_DIR/python/generation" -name '*.whl' -print -quit)
+ANSWER_CORE_WHEEL=$(find "$WORK_DIR/python/answer-core" -name '*.whl' -print -quit)
 INTEGRATIONS_WHEEL=$(find "$WORK_DIR/python/integrations" -name '*.whl' -print -quit)
 INTEGRATIONS_SDIST=$(find "$WORK_DIR/python/integrations" -name '*.tar.gz' -print -quit)
 
 for artifact in "$FOUNDATION_WHEEL" "$FOUNDATION_SDIST" "$ATLAS_WHEEL" \
-  "$GENERATION_WHEEL" "$INTEGRATIONS_WHEEL" "$INTEGRATIONS_SDIST"; do
+  "$GENERATION_WHEEL" "$ANSWER_CORE_WHEEL" "$INTEGRATIONS_WHEEL" "$INTEGRATIONS_SDIST"; do
   test -n "$artifact"
   test -f "$artifact"
 done
@@ -52,7 +66,7 @@ uv run --isolated --no-project python "$SCRIPT_DIR/check-contract-wheel-boundary
     --with "$FOUNDATION_WHEEL" --with "$ATLAS_WHEEL" python -c \
     'from littlepress_atlas import atlas_export, prewarm_icon_subsystem; assert prewarm_icon_subsystem().vector_status == "unavailable"; assert atlas_export()["components"]'
   uv run --isolated --no-project --with "$FOUNDATION_WHEEL" --with "$ATLAS_WHEEL" \
-    --with "$GENERATION_WHEEL" python -c \
+    --with "$ANSWER_CORE_WHEEL" --with "$GENERATION_WHEEL" python -c \
     'from littlepress_generation import CommercialSurfaceGenerator, ReportGenerator, DiagnosticCheckpoint, installed_catalogs; assert installed_catalogs()'
   for python_version in 3.11 3.13; do
     uv run --isolated --no-project --python "$python_version" \

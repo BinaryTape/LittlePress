@@ -22,6 +22,7 @@ Both scripts also prepare the Aegis program checker through `generation/aegis-ch
 
 - **Node.js 24:** Pinned in root `mise.toml`, checked by `scripts/doctor.sh`, configured in CI (`node-version: "24"`), and declared in `engines.node` (`<25`). Node 25 no longer bundles Corepack, and repository scripts invoke `corepack pnpm`. `pnpm` versions come from each `package.json`'s `packageManager` field rather than `mise.toml`.
 - **uv 0.10.10+:** Pinned in `mise.toml` to match CI (`setup-uv`) and verified by `doctor.sh`.
+- **Rust 1.97.1 + `wasm32-unknown-unknown` + `wasm-bindgen` CLI:** The channel and target are pinned in `generation/answer-core/rust-toolchain.toml` (installed through `rustup`). The `wasm-bindgen` CLI must match the version in `generation/answer-core/Cargo.lock`; install it with `cargo install --locked wasm-bindgen-cli --version <version>`. `doctor.sh` verifies all three.
 
 ### Maintenance Scripts
 

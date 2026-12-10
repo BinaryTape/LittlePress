@@ -290,5 +290,122 @@
         "text": "before**§note§**after"
       }
     ]
+  },
+  {
+    "id": "symbol-emoji-after-bold-colon",
+    "source": "**Note:**✅ done",
+    "spans": [
+      {
+        "text": "Note:",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "✅ done"
+      }
+    ]
+  },
+  {
+    "id": "symbol-emoji-after-bold-paren",
+    "source": "**(beta)**🚀",
+    "spans": [
+      {
+        "text": "(beta)",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "🚀"
+      }
+    ]
+  },
+  {
+    "id": "symbol-emoji-before-bold-paren",
+    "source": "🚀**(beta)** next",
+    "spans": [
+      {
+        "text": "🚀"
+      },
+      {
+        "text": "(beta)",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": " next"
+      }
+    ]
+  },
+  {
+    "id": "symbol-arrow-after-bold",
+    "source": "**(beta)**→ next",
+    "spans": [
+      {
+        "text": "(beta)",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "→ next"
+      }
+    ]
+  },
+  {
+    "id": "symbol-copyright-after-bold",
+    "source": "**(beta)**© x",
+    "spans": [
+      {
+        "text": "(beta)",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "© x"
+      }
+    ]
+  },
+  {
+    "id": "symbol-currency-after-italic",
+    "source": "*(a)*€",
+    "spans": [
+      {
+        "text": "(a)",
+        "marks": [
+          "italic"
+        ]
+      },
+      {
+        "text": "€"
+      }
+    ]
+  },
+  {
+    "id": "symbol-emoji-after-underscore-bold",
+    "source": "__(a)__😀",
+    "spans": [
+      {
+        "text": "(a)",
+        "marks": [
+          "bold"
+        ]
+      },
+      {
+        "text": "😀"
+      }
+    ]
+  },
+  {
+    "id": "line-separator-is-not-whitespace",
+    "source": "x ** y** z",
+    "spans": [
+      {
+        "text": "x ** y** z"
+      }
+    ]
   }
 ]

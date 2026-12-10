@@ -1,0 +1,50 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/py",
+    "crates/wasm",
+]
+
+[workspace.package]
+version = "1.2.0"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+html-escape = "0.2"
+icu_properties = "2"
+idna = "1.0"
+indexmap = { version = "2", features = ["serde"] }
+markdown-it = { version = "0.6.1", default-features = false }
+regex = "1"
+roxmltree = "0.21"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["preserve_order", "arbitrary_precision"] }
+sha2 = "0.10"
+unicode-general-category = "1.0"
+unicode-normalization = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+# Strip debuginfo: the precompiled standard library carries DWARF, and Linux linkers copy it
+# into the extension. On macOS 26 with Xcode 26's `strip`, that step can leave the Mach-O's
+# LINKEDIT string pool misaligned, so dyld refuses to load the extension ("mis-aligned
+# LINKEDIT string pool"). The macOS build paths (`scripts/bootstrap.sh`,
+# `answer-core/scripts/verify-core.sh`) set `CARGO_PROFILE_RELEASE_STRIP=none` instead; the
+# linker leaves DWARF out of a Mach-O, so that costs about 57 KB.
+strip = "debuginfo"
+
+# The WebAssembly module only. A panic on wasm32-unknown-unknown traps whichever strategy is
+# set, and the panic hook still records the message first, so `abort` costs nothing there and
+# drops the unwinding tables; fat LTO shrinks the module further. `strip` stays at debuginfo:
+# `symbols` also removes the `target_features` section wasm-bindgen reads. The Python extension
+# keeps the release profile, because it turns panics into exceptions with `catch_unwind`.
+[profile.wasm]
+inherits = "release"
+panic = "abort"
+lto = "fat"
+strip = "debuginfo"

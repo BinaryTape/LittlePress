@@ -21,6 +21,9 @@ server/infra/
 # Build outputs the aegis-check stage makes again. A copy from the host (built for another OS, or
 # stale) must never stand in for them or hide a build that fails in the image.
 generation/aegis-check/dist/
+generation/answer/dist/
+generation/answer/wasm/
+generation/answer-core/target/
 ui-foundation/aegis/runtime/dist/
 ui-foundation/aegis/runtime/assets/
 ui-foundation/surface/typescript/packages/*/dist/

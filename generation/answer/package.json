@@ -12,10 +12,12 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./wasm/littlepress_answer_wasm_bg.wasm": "./wasm/littlepress_answer_wasm_bg.wasm"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build:wasm": "../answer-core/scripts/build-wasm.sh",
+    "build": "../answer-core/scripts/build-wasm.sh --if-stale && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "pnpm run build && node --test test/*.test.mjs"
   },
@@ -23,13 +25,9 @@
     "@littlepress/generation-aegis-check": "link:../aegis-check",
     "@littlepress/generation-math-typeset": "link:../typeset",
     "@littlepress/contracts": "link:../../ui-foundation/surface/typescript/packages/contracts",
-    "entities": "4.5.0",
-    "highlight.js": "11.12.0",
-    "markdown-it": "14.1.0",
-    "markdown-it-dollarmath": "0.5.0"
+    "highlight.js": "11.12.0"
   },
   "devDependencies": {
-    "@types/markdown-it": "14.1.2",
     "@types/node": "24.3.0",
     "typescript": "5.8.3"
   }

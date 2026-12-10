@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import re
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, cast
 
@@ -821,3 +823,335 @@ def test_checkbox_line_through_and_slider_marks_validate_in_catalog() -> None:
     assert validate_catalog_messages(
         surface({**valid_slider, "marks": [{"value": n} for n in range(21)]})
     )
+
+
+def test_the_fast_checks_agree_with_the_full_validators() -> None:
+    """``jsonschema-rs`` and ``jsonschema`` give the same verdicts on the quick checks.
+
+    The corpus is every message and component in the answer parity outputs, plus three
+    mutations of each component (a dropped property, a stray one, a wrong type, a renamed
+    key, or a stray key in a nested object). The quick path trusts the Rust verdict when it
+    is "valid", so a disagreement in that direction would let a bad component through;
+    any disagreement fails here so it is looked at.
+    """
+    import copy
+    import json
+    import random
+
+    parity = Path(__file__).resolve().parents[1] / "answer/test/parity"
+    messages: list[dict[str, Any]] = []
+    components: list[dict[str, Any]] = []
+    for file in sorted(parity.glob("*/*.json")):
+        ok = (json.loads(file.read_text("utf-8")).get("expected") or {}).get("ok")
+        if not isinstance(ok, dict):
+            continue
+        for message in ok.get("messages") or []:
+            messages.append(message)
+            for found in a2ui_schema._component_lists(message):
+                components.extend(item for item in found if isinstance(item, dict))
+    assert len(messages) > 100 and len(components) > 500
+
+    rng = random.Random(7)
+
+    def mutate(component: dict[str, Any]) -> dict[str, Any]:
+        mutant = copy.deepcopy(component)
+        keys = [key for key in mutant if key != "component"]
+        kind = rng.choice(["drop", "stray", "type", "rename", "nested"])
+        if kind == "drop" and keys:
+            del mutant[rng.choice(keys)]
+        elif kind == "stray":
+            mutant["bogusProp"] = 1
+        elif kind == "type" and keys:
+            key = rng.choice(keys)
+            value = mutant[key]
+            mutant[key] = (
+                123
+                if isinstance(value, str)
+                else "x"
+                if isinstance(value, (int, float, bool))
+                else None
+            )
+        elif kind == "rename" and keys:
+            key = rng.choice(keys)
+            mutant[key.upper() + "_"] = mutant.pop(key)
+        elif kind == "nested":
+            for value in mutant.values():
+                if isinstance(value, dict):
+                    value["bogus"] = True
+                    break
+        return mutant
+
+    def calls(value: Any) -> Iterator[dict[str, Any]]:
+        if isinstance(value, dict):
+            if isinstance(value.get("call"), str):
+                yield value
+            for child in value.values():
+                yield from calls(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from calls(child)
+
+    names = catalog_schema()["components"]
+    functions = catalog_schema()["functions"]
+    compared = 0
+    for component in components + [mutate(component) for component in components for _ in range(3)]:
+        name = component.get("component")
+        if name in names:
+            full = a2ui_schema._entry_validator(name).is_valid(component)
+            fast = a2ui_schema._fast_entry_validator(name).is_valid(component)
+            assert fast == full, (name, component)
+            compared += 1
+        for call in calls(component):
+            if call["call"] in functions:
+                full = a2ui_schema._function_validator(call["call"]).is_valid(call)
+                fast = a2ui_schema._fast_function_validator(call["call"]).is_valid(call)
+                assert fast == full, call
+                compared += 1
+    for message in messages:
+        for broken in (message, {**message, "bogusTop": 1}):
+            assert a2ui_schema._fast_without_components_validator().is_valid(
+                broken
+            ) == a2ui_schema._without_components_validator().is_valid(broken), broken
+            assert a2ui_schema._fast_quick_envelope_message_validator().is_valid(
+                broken
+            ) == a2ui_schema._quick_envelope_message_validator().is_valid(broken), broken
+            compared += 2
+    assert compared > 5000
+
+
+def test_every_schema_pattern_is_safe_for_both_engines() -> None:
+    """Every regular expression the fast checks read is one ECMA 262 cannot read more loosely.
+
+    ``jsonschema-rs`` compiles patterns as ECMA 262 and ``jsonschema`` as Python ``re``.
+    Built from ASCII literals and classes, ``\\d``, ``\\w``, ``\\W``, ``(?:…)`` and the usual
+    quantifiers, the ECMA reading is the same or stricter (``\\d`` and ``\\w`` are ASCII
+    there, and ``$`` does not match before a trailing newline). ``\\s``, ``\\b``, Unicode
+    properties, anchors like ``\\A``/``\\Z``, inline flags, lookaround and backreferences
+    can go the other way, so a pattern using one fails here until it is reviewed.
+    """
+    forbidden = re.compile(r"\\[sSbBpPAZ1-9]|\(\?(?!:)|[^\x20-\x7e]")
+    patterns: dict[str, str] = {}
+
+    def collect(node: Any, where: str) -> None:
+        if isinstance(node, dict):
+            if isinstance(node.get("pattern"), str):
+                patterns[f"{where}/pattern"] = node["pattern"]
+            if isinstance(node.get("patternProperties"), dict):
+                for key in node["patternProperties"]:
+                    patterns[f"{where}/patternProperties/{key}"] = key
+            for key, value in node.items():
+                collect(value, f"{where}/{key}")
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                collect(value, f"{where}/{index}")
+
+    for registry in (
+        a2ui_schema._littlepress_registry(),
+        a2ui_schema._quick_littlepress_registry(),
+        a2ui_schema._quick_envelope_registry(),
+        a2ui_schema._without_components_registry(),
+    ):
+        for uri in registry:
+            collect(registry.contents(uri), uri)
+    assert len(patterns) > 20
+    unsafe = {where: pattern for where, pattern in patterns.items() if forbidden.search(pattern)}
+    assert unsafe == {}, unsafe
+
+
+def test_a_fast_refusal_only_sends_the_value_to_the_full_pass() -> None:
+    """Where the engines differ, the Rust one refuses and the Python one has the last word.
+
+    Python's ``$`` matches before a trailing newline and ECMA's does not, so a ``fieldId``
+    such as ``"done\\n"`` against ``^[A-Za-z][A-Za-z0-9_.-]{0,79}$`` is the one kind of
+    value the two read differently. The fast check refuses it, the full pass then accepts
+    it, and the gate reports what it always did.
+    """
+    component = {
+        "id": "chk",
+        "component": "LPCheckbox_Default",
+        "fieldId": "done\n",
+        "valuePath": "/data/done",
+        "label": "Complete",
+        "required": False,
+        "disabled": False,
+    }
+    message = {
+        "version": "v1.0",
+        "createSurface": {
+            "surfaceId": "surface_demo",
+            "catalogId": LITTLEPRESS_CATALOG_ID,
+            "components": [component],
+        },
+    }
+    assert a2ui_schema._fast_entry_validator("LPCheckbox_Default").is_valid(component) is False
+    assert a2ui_schema._entry_validator("LPCheckbox_Default").is_valid(component) is True
+    assert validate_catalog_messages([message]) == []
+
+
+def test_function_calls_are_looked_for_only_where_the_schema_allows_them() -> None:
+    """The quick path walks a component's function-capable properties and no others.
+
+    ``_function_capable_properties`` names, per catalog entry, the properties whose schema
+    can reach ``anyFunction``. Every entry shares ``accessibility`` (its attributes are
+    dynamic values), and none has a reason to walk a text run. The pruned walk gives the
+    full gate the same verdict as walking everything, including when a call is planted
+    under a capable property (caught) or a free-form one (not a function to either engine).
+    """
+    names = list(catalog_schema()["components"])
+    capable = {name: a2ui_schema._function_capable_properties(name) for name in names}
+    assert all(props is not None and "accessibility" in props for props in capable.values())
+    assert "content" not in (capable["LPRichText_Default"] or set())
+
+    def surface(component: dict[str, Any]) -> list[dict[str, Any]]:
+        return [
+            {
+                "version": "v1.0",
+                "createSurface": {
+                    "surfaceId": "surface_demo",
+                    "catalogId": LITTLEPRESS_CATALOG_ID,
+                    "components": [component],
+                },
+            }
+        ]
+
+    stack = {
+        "id": "root",
+        "component": "LPStack_Default",
+        "axis": "vertical",
+        "gap": "md",
+        "align": "stretch",
+        "justify": "start",
+        "wrap": False,
+        "children": [],
+    }
+    bad_call = {"call": "no_such_function", "args": {}}
+    planted_where_it_counts = {**stack, "accessibility": {"hidden": bad_call}}
+    planted_in_free_form = {**stack, "metadata": {"extensions": {"x": bad_call}}}
+
+    def verdicts() -> list[bool]:
+        return [
+            validate_catalog_messages(surface(component)) == []
+            for component in (stack, planted_where_it_counts, planted_in_free_form)
+        ]
+
+    pruned = verdicts()
+    assert pruned[0] is True and pruned[1] is False
+    original = a2ui_schema._function_capable_properties
+    try:
+        # With no property set, _functions_in_component_are_valid walks the whole component.
+        a2ui_schema._function_capable_properties = lambda name: None  # type: ignore[assignment]
+        assert verdicts() == pruned
+    finally:
+        a2ui_schema._function_capable_properties = original
+
+
+# Keywords whose subschemas hold further schemas (walked) or names and data (not keywords).
+_SCHEMA_MAPS = {"properties", "patternProperties", "$defs", "definitions", "dependentSchemas",
+                "components", "functions"}
+_DATA_KEYWORDS = {"const", "enum", "default", "examples", "metadata"}
+
+
+def test_the_pinned_schemas_use_no_keyword_the_pruned_function_walk_skips() -> None:
+    """``_function_capable_properties`` and ``_reaches_any_function`` follow ``$ref`` within
+    one base URI per resource. They do not follow ``$dynamicRef``/``$recursiveRef`` or
+    ``dependentSchemas``, and a ``$id`` below a resource's root would move the base that
+    relative references resolve against. A schema update that brings one in could hide a
+    function call from the quick gate, so it fails here until the walk learns it."""
+    unsupported = {"$dynamicRef", "$recursiveRef", "dependentSchemas", "dependencies"}
+    found: list[str] = []
+
+    def walk(node: Any, where: str, root: bool) -> None:
+        if isinstance(node, list):
+            for index, value in enumerate(node):
+                walk(value, f"{where}/{index}", False)
+            return
+        if not isinstance(node, dict):
+            return
+        found.extend(f"{where}/{key}" for key in unsupported & set(node))
+        if "$id" in node and not root:
+            found.append(f"{where}/$id")
+        for key, value in node.items():
+            if key in _DATA_KEYWORDS:
+                continue
+            if key in _SCHEMA_MAPS and isinstance(value, dict):
+                for name, child in value.items():
+                    walk(child, f"{where}/{key}/{name}", False)
+            else:
+                walk(value, f"{where}/{key}", False)
+
+    registry = a2ui_schema._littlepress_registry()
+    uris = list(registry)
+    assert a2ui_schema.AGENT_TO_RENDERER_URI in uris and len(uris) >= 4
+    for uri in uris:
+        walk(registry.contents(uri), uri, True)
+    assert found == []
+
+
+def _function_lookups(error: Any, prop: str) -> bool:
+    """Whether the full pass tried ``no_such_function`` against a catalog function under ``prop``."""
+    path = list(error.absolute_path)
+    if (path[:1] == [prop] and path[-1:] == ["call"] and error.validator == "const"
+            and error.instance == "no_such_function"):
+        return True
+    return any(_function_lookups(child, prop) for child in error.context or ())
+
+
+def test_every_property_where_the_full_pass_reads_a_function_is_walked() -> None:
+    """Per catalog entry and per property name its schema declares, plant a call to an
+    unknown function (directly, in a list, and under every declared name one level down).
+    Where the full catalog pass (whose ``anyFunction`` is the real union) reads the planted
+    value as a function call and the quick entry check (whose ``anyFunction`` accepts
+    anything) does not, only ``_named_functions_are_valid`` can catch a bad call, so the
+    pruned walk must name that property. Inline function unions such as an image's
+    ``tapAction.functionCall`` are checked by the quick entry check itself."""
+    from littlepress_atlas import A2UI_CATALOG_ALIAS_URI
+    from jsonschema import Draft202012Validator
+
+    registry = a2ui_schema._littlepress_registry()
+    bad_call = {"call": "no_such_function", "args": {}}
+
+    def declared_names(name: str) -> set[str]:
+        names: set[str] = set()
+        seen: set[tuple[str, int]] = set()
+        stack: list[tuple[str, Any]] = [(A2UI_CATALOG_ALIAS_URI, a2ui_schema._entry_schema(name))]
+        while stack:
+            base, node = stack.pop()
+            if isinstance(node, list):
+                stack.extend((base, value) for value in node)
+                continue
+            if not isinstance(node, dict):
+                continue
+            if isinstance(node.get("properties"), dict):
+                names.update(node["properties"])
+            ref = node.get("$ref")
+            if isinstance(ref, str) and not ("anyComponent" in ref or ref.endswith("/Component")):
+                resolved = a2ui_schema._resolve_ref(base, ref, registry)
+                assert resolved is not None, (name, ref)
+                if (resolved[0], id(resolved[1])) not in seen:
+                    seen.add((resolved[0], id(resolved[1])))
+                    stack.append(resolved)
+            stack.extend((base, value) for key, value in node.items()
+                         if key not in _DATA_KEYWORDS and key != "$ref")
+        return names
+
+    checked = 0
+    for name in catalog_schema()["components"]:
+        full = Draft202012Validator(a2ui_schema._entry_schema(name), registry=registry)
+        quick = a2ui_schema._entry_validator(name)
+        capable = a2ui_schema._function_capable_properties(name)
+        assert capable is not None, name
+        names = declared_names(name)
+        nested = {key: bad_call for key in names}
+        read_as_function: set[str] = set()
+        for prop in names - {"id", "component"}:
+            for planted in (bad_call, [bad_call], nested, [nested]):
+                component = {"id": "x", "component": name, prop: planted}
+                if (any(_function_lookups(error, prop) for error in full.iter_errors(component))
+                        and not any(_function_lookups(error, prop)
+                                    for error in quick.iter_errors(component))):
+                    read_as_function.add(prop)
+                    break
+            checked += 1
+        assert "accessibility" in read_as_function, name
+        assert read_as_function <= capable, (name, sorted(read_as_function - capable))
+    assert checked > 100
