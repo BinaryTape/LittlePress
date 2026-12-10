@@ -5,6 +5,7 @@ import ai.littlepress.answers.LocalScriptVerdict
 import android.annotation.SuppressLint
 import android.content.Context
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -16,7 +17,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -35,28 +38,26 @@ import org.json.JSONObject
  *
  * Verdicts are cached by program. A check that takes longer than [timeoutMillis] reports
  * `timeout`; the WebView keeps running it, and the next check waits behind it. Calls may come
- * from any thread; the WebView is used on the main thread.
+ * from any thread; the WebView is used on the main thread. When the WebView's renderer goes away
+ * (a crash, or the system reclaiming its memory), checks in flight report `unavailable` and the
+ * next one loads the checker again.
  *
  * @param timeoutMillis the longest one check may take (the server allows 20 s).
  */
 class WebAegisScriptChecker(context: Context, val timeoutMillis: Long = 20_000) : LocalScriptChecker {
     private val app = context.applicationContext
     private var webView: WebView? = null
-    private var ready: CompletableDeferred<Boolean>? = null
+
+    // The load runs in the checker's own scope, so a caller cancelled while it waits does not
+    // cancel it for everyone else.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val ready = SharedLoad(scope) { load() }
     private val cache = ConcurrentHashMap<String, LocalScriptVerdict>()
     private val replies = ConcurrentHashMap<Int, CompletableDeferred<String?>>()
     private val nextId = AtomicInteger()
 
     /** Loads the checker now, so the first program does not wait for it. Safe to call repeatedly. */
-    suspend fun prepare(): Boolean = withContext(Dispatchers.Main.immediate) {
-        ready?.let { return@withContext it.await() }
-        val task = CompletableDeferred<Boolean>()
-        ready = task
-        val loaded = load()
-        if (!loaded) ready = null
-        task.complete(loaded)
-        loaded
-    }
+    suspend fun prepare(): Boolean = ready.await()
 
     override suspend fun check(program: String): LocalScriptVerdict {
         cache[program]?.let { return it }
@@ -150,29 +151,59 @@ class WebAegisScriptChecker(context: Context, val timeoutMillis: Long = 20_000) 
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(app))
             .build()
         val view = WebView(app)
-        view.settings.javaScriptEnabled = true
-        view.settings.allowFileAccess = false
-        view.settings.allowContentAccess = false
-        view.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
-                val response = (if (request.url.host == HOST) loader.shouldInterceptRequest(request.url) else null)
-                    ?: return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
-                // WebAssembly.instantiateStreaming insists on the WASM type.
-                if (request.url.path.orEmpty().endsWith(".wasm")) response.mimeType = "application/wasm"
-                return response
-            }
-        }
-        view.addJavascriptInterface(Bridge(), BRIDGE)
         webView = view
-        view.loadUrl("https://$HOST/assets/$ROOT/index.html")
-        // The module fetches and instantiates the two oxc binaries before it sets the entry point.
-        repeat(150) {
-            if (evaluate(view, "typeof globalThis.littlepressAegisCheck") == "\"function\"") return true
-            delay(100)
+        var loaded = false
+        try {
+            view.settings.javaScriptEnabled = true
+            view.settings.allowFileAccess = false
+            view.settings.allowContentAccess = false
+            view.webViewClient = object : WebViewClient() {
+                // Without this, Android kills the whole app when the renderer that all its WebViews
+                // share crashes or is killed for memory, for instance by a heavy 3D program.
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    rendererGone(view)
+                    return true
+                }
+
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
+                    val response = (if (request.url.host == HOST) loader.shouldInterceptRequest(request.url) else null)
+                        ?: return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                    // WebAssembly.instantiateStreaming insists on the WASM type.
+                    if (request.url.path.orEmpty().endsWith(".wasm")) response.mimeType = "application/wasm"
+                    return response
+                }
+            }
+            view.addJavascriptInterface(Bridge(), BRIDGE)
+            view.loadUrl("https://$HOST/assets/$ROOT/index.html")
+            // The module fetches and instantiates the two oxc binaries before it sets the entry point.
+            repeat(150) {
+                if (evaluate(view, "typeof globalThis.littlepressAegisCheck") == "\"function\"") {
+                    loaded = true
+                    return true
+                }
+                delay(100)
+            }
+            return false
+        } finally {
+            // Timed out, threw, or cancelled because the renderer went away.
+            if (!loaded) drop(view)
         }
-        view.destroy()
+    }
+
+    /** Forgets the checker whose renderer is gone, so the next check loads a new one. */
+    private fun rendererGone(view: WebView) {
+        if (webView !== view) return
+        drop(view)
+        ready.reset()
+        // Checks in flight on it will never be answered.
+        replies.values.forEach { it.complete(null) }
+    }
+
+    /** Destroys [view] unless that was done already: only the current WebView is still alive. */
+    private fun drop(view: WebView) {
+        if (webView !== view) return
         webView = null
-        return false
+        view.destroy()
     }
 
     private suspend fun evaluate(view: WebView, script: String): String? = suspendCancellableCoroutine { continuation ->
