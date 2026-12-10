@@ -106,10 +106,10 @@ struct DemoRootView: View {
     @ViewBuilder private func screen(_ item: DemoSection) -> some View {
         switch item {
         case .chat:
-            ChatScreen()
+            ChatScreen(isActive: section == .chat)
         case .aegis:
             NavigationStack {
-                AegisLiveScreen()
+                AegisLiveScreen(isActive: section == .aegis)
                     .toolbar { ToolbarItem(placement: .topBarLeading) { SideMenuButton() } }
             }
         case .examples:
