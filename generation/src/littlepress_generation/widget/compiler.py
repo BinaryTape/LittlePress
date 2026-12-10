@@ -1458,6 +1458,12 @@ def compile_widget(
             "root": prepared_roots[0].model_dump(mode="json"),
             "allowed_icon_names": sorted(candidate_set) if candidate_set is not None else None,
         }
+        if request.host_components:
+            # A refresh checks Host props against the declarations this card was compiled
+            # with, not whatever the refreshing request declares.
+            projection_plan["validation"]["host_components"] = [
+                declaration.model_dump(mode="json") for declaration in request.host_components
+            ]
         if materials is not None and materials.key is not None:
             projection_plan["validation"]["answer_tables_key"] = materials.key
             projection_plan["validation"]["answer_tables_inline"] = True

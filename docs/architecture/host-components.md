@@ -84,10 +84,11 @@ The model places a declared component with one `<ui-host>` leaf in Widget LPML:
 - `name` must be one of the request's `host_components`. Otherwise the compiler raises `unknown_component` and lists the declared names.
 - Every other attribute except `action` and `a11y-label` is a top-level prop, and must be one of the declared `props_schema.properties` (`unknown_attribute`). The parser accepts any attribute name that matches the prop name pattern; `widget_lpml_spec()["openAttributes"]` exports that pattern.
 - A prop is either one whole `{$/path}` binding to the request data, or a literal:
-  - the literal is read as the prop's declared `type`: a string as written, `true` or `false` for a boolean, a number, or a whole number for an integer;
+  - the literal is read as the prop's declared `type`: a string as written, `true` or `false` for a boolean, or a JSON number in ASCII digits (a whole number for an integer, read exactly);
   - an `array` or `object` prop must be bound (`invalid_prop_value`);
   - a declared `required` prop that is missing raises `missing_prop`.
 - `action` lists the component's declared actions, separated by spaces (`unknown_action` otherwise). Each one compiles to the same event a `<ui-button>` writes: the action's `payload_bindings` become its `context`, and its handler, risk and loading metadata go in `context._littlepress`.
+- An action on a `<ui-host>` does not count toward the request's `required_actions`. A client without the renderer draws only the fallback text, so a required action still needs its own `<ui-button>`.
 - `a11y-label` becomes `accessibility.label`.
 - The compiler writes `fallback` from the declaration. The model never writes it.
 - `<ui-host>` is a leaf, and it cannot sit in a `ui-list` row (`invalid_list_row`).
