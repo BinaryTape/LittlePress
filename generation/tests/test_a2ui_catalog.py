@@ -6,7 +6,11 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, cast
 
+import jsonschema_rs
 import pytest
+from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
 from littlepress_contracts.catalog import base_catalog_manifest, calculation_functions_spec
 from littlepress_contracts.contracts.a2ui import (
     a2ui_schema_integrity_errors,
@@ -954,8 +958,157 @@ def test_every_schema_pattern_is_safe_for_both_engines() -> None:
         for uri in registry:
             collect(registry.contents(uri), uri)
     assert len(patterns) > 20
+    # The vendored ``Extensions`` key uses ``\\p{XID_Start}``; ``_registry`` swaps it for an ASCII-free
+    # Unicode-aware ASCII-class approximation before either engine sees it, which is why ``forbidden`` never meets it.
+    extensions = a2ui_schema._littlepress_registry().contents("https://a2ui.org/specification/v1_0/common_types.json")
+    assert list(extensions["$defs"]["Extensions"]["patternProperties"]) == [r"^(?:[^\W\d]|_)\w*$"]
     unsafe = {where: pattern for where, pattern in patterns.items() if forbidden.search(pattern)}
     assert unsafe == {}, unsafe
+
+
+METASCHEMA = "https://json-schema.org/draft/2020-12/"
+
+
+def _schema_position_violations(registry: Any) -> list[str]:
+    """Schema shapes in ``registry`` where Rust can be the looser engine, following ``$ref``.
+
+    ``jsonschema-rs`` is only guaranteed to be the stricter engine where a regex or number
+    check passes less often in Rust than in Python *and* a pass can only help the value. Four
+    positions break that, because a check that fails in Rust but passes in Python flips the
+    verdict of the schema around it:
+
+    - ``not``, ``if`` (``if`` failing selects ``else``, passing selects ``then``) and
+      ``oneOf`` (a branch that Rust rejects can leave exactly one match where Python sees
+      two) invert or count the result of their subschemas. A ``oneOf`` whose branches are
+      pairwise exclusive by ``type``, by a required ``const`` ``component``/``call`` tag (the
+      catalog's ``anyComponent`` and ``anyFunction``), or because one object refuses
+      the other's required keys (closed with ``additionalProperties: false``, or a ``not`` over
+      ``required``) is exempt: at most one branch can
+      match in either engine, so Rust failing that branch only makes the union stricter;
+    - ``contains`` with ``maxContains`` caps the number of matches;
+    - ``patternProperties`` without ``additionalProperties: false`` on the same node: a key
+      Rust does not match is skipped, so its value is never validated, where Python
+      validates it. With ``additionalProperties: false`` the unmatched key is refused.
+
+    ``multipleOf`` is float arithmetic that differs between the engines (``0.3`` against
+    ``0.1``), in either direction, so it is refused anywhere. ``anyOf``, ``allOf``,
+    ``then``, ``dependentSchemas`` and plain ``contains`` are monotone: a stricter branch
+    can only make the result stricter, so they are not flagged.
+    """
+    violations: list[str] = []
+    seen: set[tuple[int, bool]] = set()
+    single = (
+        "not", "if", "then", "else", "items", "additionalProperties", "unevaluatedProperties",
+        "unevaluatedItems", "propertyNames", "contains", "contentSchema",
+    )
+    listed = ("allOf", "anyOf", "oneOf", "prefixItems")
+    named = ("properties", "patternProperties", "$defs", "dependentSchemas")
+
+    def deref(branch: Any, resolver: Any) -> tuple[Any, Any]:
+        while isinstance(branch, dict) and isinstance(branch.get("$ref"), str) and len(branch) == 1:
+            resolved = resolver.lookup(branch["$ref"])
+            branch, resolver = resolved.contents, resolved.resolver
+        return branch, resolver
+
+    def flatten(branches: list[Any], resolver: Any) -> list[Any]:
+        flat: list[Any] = []
+        for branch in branches:
+            branch, inner = deref(branch, resolver)
+            if isinstance(branch, dict) and list(branch) == ["oneOf"]:
+                flat.extend(flatten(branch["oneOf"], inner))
+            else:
+                flat.append(branch)
+        return flat
+
+    def exclusive(left: dict[str, Any], right: dict[str, Any]) -> bool:
+        """No instance can match both branches, in either engine."""
+        kinds = (left.get("type"), right.get("type"))
+        if all(isinstance(kind, str) for kind in kinds) and kinds[0] != kinds[1]:
+            return not {"number", "integer"} <= set(kinds)
+        for tag in ("component", "call"):
+            tags = [
+                branch.get("properties", {}).get(tag, {}).get("const") if tag in branch.get("required", []) else None
+                for branch in (left, right)
+            ]
+            if None not in tags and tags[0] != tags[1]:
+                return True
+        for closed, other in ((left, right), (right, left)):
+            if closed.get("additionalProperties") is False and not set(other.get("required", [])) <= set(
+                closed.get("properties", {})
+            ):
+                return True
+        for barred, other in ((left, right), (right, left)):
+            negated = barred.get("not", {})
+            barred_keys = {key for rule in negated.get("anyOf", [negated]) for key in rule.get("required", [])}
+            if barred_keys & set(other.get("required", [])):
+                return True
+        return False
+
+    def discriminated(branches: list[Any], resolver: Any) -> bool:
+        flat = flatten(branches, resolver)
+        return all(isinstance(branch, dict) for branch in flat) and all(
+            exclusive(left, right) for i, left in enumerate(flat) for right in flat[i + 1 :]
+        )
+
+    def walk(node: Any, resolver: Any, where: str, inverted: bool) -> None:
+        if not isinstance(node, dict) or (id(node), inverted) in seen:
+            return
+        seen.add((id(node), inverted))
+        assert "$dynamicRef" not in node, where
+        if "multipleOf" in node:
+            violations.append(f"{where}: multipleOf")
+        if inverted:
+            for key in ("pattern", "patternProperties"):
+                if key in node:
+                    violations.append(f"{where}: {key} in an inverted position")
+        if "patternProperties" in node and node.get("additionalProperties") is not False:
+            violations.append(f"{where}: patternProperties without additionalProperties: false")
+        # The draft 2020-12 metaschema is not in the registry; only the catalog definition
+        # (never a message validator) refers to it.
+        if isinstance(node.get("$ref"), str) and not node["$ref"].startswith(METASCHEMA):
+            resolved = resolver.lookup(node["$ref"])
+            walk(resolved.contents, resolved.resolver, f"{where}/$ref={node['$ref']}", inverted)
+        for key in single:
+            flips = key in ("not", "if") or (key == "contains" and "maxContains" in node)
+            walk(node.get(key), resolver, f"{where}/{key}", inverted or flips)
+        for key in listed:
+            flips = key == "oneOf" and key in node and not discriminated(node[key], resolver)
+            for index, child in enumerate(node.get(key) or []):
+                walk(child, resolver, f"{where}/{key}/{index}", inverted or flips)
+        for key in named:
+            for name, child in (node.get(key) or {}).items():
+                walk(child, resolver, f"{where}/{key}/{name}", inverted)
+
+    for uri in registry:
+        walk(registry.contents(uri), registry.resolver(uri), uri, False)
+    return violations
+
+
+def test_no_schema_shape_lets_the_fast_path_accept_what_the_full_pass_refuses() -> None:
+    """The ASCII-pattern guard only covers patterns in positive position; this covers the rest."""
+    probes = (
+        ({"not": {"pattern": "^a$"}}, "a\n"),
+        ({"oneOf": [{"pattern": "^a$"}, {"pattern": "^a"}]}, "a\n"),
+        ({"if": {"pattern": "^a$"}, "then": False}, "a\n"),
+        ({"patternProperties": {"^a$": {"type": "integer"}}}, {"a\n": "x"}),
+        ({"multipleOf": 0.1}, 0.3),
+    )
+    for schema, value in probes:  # the engines really do disagree on each shape
+        assert not Draft202012Validator(schema).is_valid(value)
+        assert jsonschema_rs.validator_for(schema).is_valid(value)
+        probe = Registry().with_resource("urn:probe", Resource.from_contents(schema, default_specification=DRAFT202012))
+        assert _schema_position_violations(probe), schema
+    loop = {"$id": "urn:loop", "$defs": {"a": {"not": {"$ref": "#/$defs/a"}}}, "$ref": "#/$defs/a"}
+    cyclic = Registry().with_resource("urn:loop", Resource.from_contents(loop, default_specification=DRAFT202012))
+    assert _schema_position_violations(cyclic) == []
+
+    for registry in (
+        a2ui_schema._littlepress_registry(),
+        a2ui_schema._quick_littlepress_registry(),
+        a2ui_schema._quick_envelope_registry(),
+        a2ui_schema._without_components_registry(),
+    ):
+        assert _schema_position_violations(registry) == []
 
 
 def test_a_fast_refusal_only_sends_the_value_to_the_full_pass() -> None:
