@@ -96,7 +96,7 @@ WORKDIR /build/server/api
 # The answer-core wheel is a Rust build (maturin). Its crate downloads and compiled objects live
 # in BuildKit cache mounts, so a change to Python source alone does not recompile the core from
 # scratch; the registry mount is locked because two builds on one daemon would race on it.
-RUN grep -qx "channel = \"$RUSTUP_TOOLCHAIN\"" generation/answer-core/rust-toolchain.toml \
+RUN grep -qx "channel = \"$RUSTUP_TOOLCHAIN\"" /build/generation/answer-core/rust-toolchain.toml \
  || { echo "server/api/Dockerfile pins Rust $RUSTUP_TOOLCHAIN but generation/answer-core/rust-toolchain.toml does not; update both." >&2; exit 1; }
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
