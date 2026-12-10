@@ -609,6 +609,16 @@ class _AuthoringCompiler:
                 f"<ui-host name={name!r}> is not a Host component this request declares "
                 f"(declared: {declared}).",
             )
+        for attribute, raw in node.attributes.items():
+            token = raw.strip()
+            whole = token.startswith("{$") and token.endswith("}") and token.count("{$") == 1
+            if "{$" in token and not whole:
+                raise self.error(
+                    node,
+                    "mixed_binding",
+                    f"<ui-host name={name!r}> {attribute} mixes text with a binding; write plain "
+                    f"text or one whole {{$/path}} binding. Got {raw!r}.",
+                )
         schema = declaration.props_schema
         properties: dict[str, Any] = schema.get("properties", {})
         props: dict[str, Any] = {}
