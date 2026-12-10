@@ -20,12 +20,22 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from jsonschema import Draft202012Validator
+from referencing import Registry
+from referencing.exceptions import NoSuchResource, Unresolvable
 
 from littlepress_contracts.contracts import HostComponentDeclaration
 
 HOST_COMPONENT_PREFIX = "host:"
 _NODE_KEYS = frozenset({"id", "component", "props", "actions", "fallback", "accessibility"})
 _MISSING = object()
+
+
+def _refuse_retrieval(uri: str) -> Any:
+    raise NoSuchResource(ref=uri)
+
+
+# Declarations are Host input: no reference may ever be fetched, whatever the schema says.
+_OFFLINE_REGISTRY: Registry[Any] = Registry(retrieve=_refuse_retrieval)
 
 
 def is_host_component(name: object) -> bool:
@@ -69,17 +79,25 @@ def host_component_problem(
         if isinstance(value, dict) and "path" in value:
             path = value["path"]
             if set(value) != {"path"} or not isinstance(path, str) or not path.startswith("/"):
-                return f"/props/{key}", "Host component bindings are {\"path\": \"/absolute\"}."
+                return f"/props/{key}", 'Host component bindings are {"path": "/absolute"}.'
             bound = _read_pointer(data_model, path)
             if bound is _MISSING:
                 return f"/props/{key}", f"Binding {path!r} is not in the data model."
             resolved[key] = bound
         else:
             resolved[key] = value
-    errors = sorted(
-        Draft202012Validator(declaration.props_schema).iter_errors(resolved),
-        key=lambda error: list(error.absolute_path),
-    )
+    try:
+        errors = sorted(
+            Draft202012Validator(declaration.props_schema, registry=_OFFLINE_REGISTRY).iter_errors(
+                resolved
+            ),
+            key=lambda error: list(error.absolute_path),
+        )
+    except Unresolvable:
+        return (
+            "/props",
+            f"Component {declaration.name!r} has a props schema that cannot be checked.",
+        )
     if errors:
         first = errors[0]
         suffix = "/".join(str(part) for part in first.absolute_path)

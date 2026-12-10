@@ -110,6 +110,10 @@ _HOST_SCHEMA_KEYWORDS: Final = frozenset(
         "maxItems",
     }
 )
+_HOST_OBJECT_ONLY_KEYWORDS: Final = frozenset({"properties", "required", "additionalProperties"})
+_HOST_ARRAY_ONLY_KEYWORDS: Final = frozenset({"items", "minItems", "maxItems"})
+#: Nested object keys the compiler and renderers read as a binding or a value function.
+_HOST_RESERVED_PROPERTY_NAMES: Final = frozenset({"path", "call"})
 _HOST_SCHEMA_MAX_DEPTH: Final = 4
 
 
@@ -133,6 +137,14 @@ def _host_props_schema_problem(schema: Any, depth: int = 0) -> str | None:
     kind = schema.get("type")
     if not isinstance(kind, str) or kind not in _HOST_PROP_TYPES:
         return "every schema node needs one of the types " + ", ".join(sorted(_HOST_PROP_TYPES))
+    if kind != "object":
+        stray = sorted(set(schema) & _HOST_OBJECT_ONLY_KEYWORDS)
+        if stray:
+            return f"{', '.join(stray)} only belong on object nodes"
+    if kind != "array":
+        stray = sorted(set(schema) & _HOST_ARRAY_ONLY_KEYWORDS)
+        if stray:
+            return f"{', '.join(stray)} only belong on array nodes"
     for keyword in ("minimum", "maximum"):
         if keyword in schema and not _is_number(schema[keyword]):
             return f"{keyword} must be a number"
@@ -148,6 +160,8 @@ def _host_props_schema_problem(schema: Any, depth: int = 0) -> str | None:
             return "object nodes must declare properties"
         if schema.get("additionalProperties") is not False:
             return "object nodes must set additionalProperties to false"
+        if depth > 0 and _HOST_RESERVED_PROPERTY_NAMES & set(properties):
+            return "nested objects cannot declare the reserved property names path or call"
         required = schema.get("required", [])
         if (
             not isinstance(required, list)

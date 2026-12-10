@@ -65,7 +65,7 @@ A request may declare at most 8 components, at most 16 KiB of declarations in to
 
 ### The props schema subset
 
-`props_schema` must be `type: object` with `additionalProperties: false`. Every node uses only `type`, `title`, `description`, `properties`, `required`, `additionalProperties`, `items`, `enum`, `minimum`, `maximum`, `minLength`, `maxLength`, `minItems`, and `maxItems`. It nests at most 4 levels. Every nested object is closed, and every array declares `items`. `$ref`, `pattern`, `format`, and `anyOf`/`oneOf`/`allOf` are refused. Evaluation is therefore bounded, offline, and free of regular-expression backtracking.
+`props_schema` must be `type: object` with `additionalProperties: false`. Every node uses only `type`, `title`, `description`, `properties`, `required`, `additionalProperties`, `items`, `enum`, `minimum`, `maximum`, `minLength`, `maxLength`, `minItems`, and `maxItems`. It nests at most 4 levels. Every nested object is closed, and every array declares `items`. Each keyword sits only on its own node type: `properties`, `required`, and `additionalProperties` on `object` nodes, `items`, `minItems`, and `maxItems` on `array` nodes. Nested objects cannot declare the property names `path` or `call`, which the compiler and the Web renderer read as a binding or a value function. `$ref`, `pattern`, `format`, and `anyOf`/`oneOf`/`allOf` are refused. Evaluation is therefore bounded, offline, and free of regular-expression backtracking.
 
 ## Prompt guidance
 
