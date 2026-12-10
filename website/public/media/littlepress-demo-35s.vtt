@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00.000 --> 00:03.200
+LittlePress: Interfaces, written live.
+
+00:03.200 --> 00:10.500
+Ask a business question — an interactive Q3 ARR dashboard renders in 2.58 seconds.
+
+00:10.500 --> 00:19.800
+Request an LLM inference cost calculator — live interactive sliders appear in 3.31 seconds.
+
+00:19.800 --> 00:25.200
+Spoken voice request: "Can you make me a pour-over coffee recipe for two, with a brew timer?"
+
+00:25.200 --> 00:31.500
+A working pour-over timer appears 4.51 seconds after the speaker finishes, ready to tap Start.
+
+00:31.500 --> 00:35.000
+LittlePress. Open source under Apache-2.0. Powered by Baseten.

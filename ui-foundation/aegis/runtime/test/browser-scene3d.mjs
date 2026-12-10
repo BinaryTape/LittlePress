@@ -26,8 +26,8 @@ fs.mkdirSync(out, { recursive: true });
 
 // ---- Three copies of the run page and runtime ------------------------------------------
 const site = path.join(out, 'site');
-// 2.2.0 is the runtime built from src/; it runs the older programs too.
-execFileSync(process.execPath, [path.join(root, 'scripts/serve-ui.mjs'), '--static-out', path.join(site, 'intact'), '--runtime-version', '2.2.0'], { cwd: root });
+// 2.3.0 is the runtime built from src/; it runs the older programs too.
+execFileSync(process.execPath, [path.join(root, 'scripts/serve-ui.mjs'), '--static-out', path.join(site, 'intact'), '--runtime-version', '2.3.0'], { cwd: root });
 fs.cpSync(path.join(site, 'intact'), path.join(site, 'altered'), { recursive: true });
 fs.cpSync(path.join(site, 'intact'), path.join(site, 'missing'), { recursive: true });
 const altered = path.join(site, 'altered/runtime/scene3d.js'), bytes = fs.readFileSync(altered);
@@ -37,7 +37,7 @@ fs.rmSync(path.join(site, 'missing/runtime/scene3d.js'));
 
 const mount = body => `${body}\n;globalThis.__lpMount(typeof App === "undefined" ? undefined : App);\n`;
 const programs = {
-  'orbits.js': fs.readFileSync(path.join(root, 'assets/aegis-quickjs-ui/2.2.0/example/orbits.js'), 'utf8'),
+  'orbits.js': fs.readFileSync(path.join(root, 'assets/aegis-quickjs-ui/2.3.0/example/orbits.js'), 'utf8'),
   // Points at the origin under a sky with bloom: the case where an undefined GLSL operation
   // (pow of a negative number) once made every point NaN and the scene came out black.
   'cinematic.js': mount(`function App() {
@@ -105,6 +105,24 @@ const programs = {
     React.createElement(Plane, { size: [30, 30], rotation: [-Math.PI / 2, 0, 0], color: '#78c24c', material: 'toon', brush: 0.8, brushSize: 3 }),
     React.createElement(Sphere, { radius: 0.8, position: [0, 0.8, 0], color: '#e0563f', material: 'toon', outline: 0.04, outlineColor: '#3a1410' }));
 }`),
+  // GPU-instanced skyline bars with procedural PMREM reflections and selective HDR emissive highlights.
+  // A scene with reflections, to lose and restore its context.
+  // The same scene with no reflections: an unlit metal sphere, drawn almost black.
+  ...Object.fromEntries([['reflect.js', 'studio'], ['reflect-none.js', 'none']].map(([name, reflections]) => [name, mount(`function App() {
+  return React.createElement(Scene3D, { height: 240, orbit: false, reflections: '${reflections}', camera: { position: [3, 2, 4], target: [0, 0, 0] } },
+    React.createElement(Sphere, { radius: 1, color: '#9ca3af', metalness: 1, roughness: 0.2 }));
+}`)])),
+  'instanced.js': mount(`function App() {
+  const bars = [];
+  for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) {
+    const h = 0.6 + ((Math.abs(x * 3 + z * 5) % 5) * 0.45);
+    bars.push([x * 0.9, h / 2, z * 0.9, 0.55, h, 0.55, 0.2, 0.75, 1.0]);
+  }
+  return React.createElement(Scene3D, { height: 320, orbit: false, background: '#040812', reflections: 'cyber', bloom: 0.6, camera: { position: [5.5, 4.5, 6.5], target: [0, 0.8, 0] } },
+    React.createElement(DirectionalLight, { color: '#e0f2fe', intensity: 1.6, position: [6, 10, 6] }),
+    React.createElement(InstancedMesh3D, { geometry: 'box', args: [1, 1, 1], instances: bars, metalness: 0.7, roughness: 0.25 }),
+    React.createElement(Sphere, { radius: 0.35, position: [0, 2.8, 0], color: '#38bdf8', emissive: '#22d3ee', emissiveIntensity: 2.2, material: 'basic' }));
+}`),
 };
 for (const copy of ['intact', 'altered', 'missing']) for (const [name, source] of Object.entries(programs)) fs.writeFileSync(path.join(site, copy, 'programs', name), source);
 
@@ -150,19 +168,20 @@ async function open(browser, copy, program, options = {}) {
 }
 const said = frame => frame.evaluate(() => document.querySelector('p').textContent);
 const url = picture => (picture.startsWith('data:') ? picture : `data:image/png;base64,${picture}`);
-/** The mean brightness, 0 to 255, of a PNG picture (base64 or a data URL). */
-const brightness = (page, picture) => page.evaluate(async data => {
+/** The mean brightness, 0 to 255, of a PNG picture (base64 or a data URL), or of its middle `part`. */
+const brightness = (page, picture, part = 1) => page.evaluate(async ([data, part]) => {
   const image = new Image();
   image.src = data;
   await image.decode();
   const copy = document.createElement('canvas'), context = copy.getContext('2d');
   copy.width = 64; copy.height = 40;
   context.drawImage(image, 0, 0, 64, 40);
-  const pixels = context.getImageData(0, 0, 64, 40).data;
+  const width = Math.round(64 * part), height = Math.round(40 * part);
+  const pixels = context.getImageData((64 - width) / 2, (40 - height) / 2, width, height).data;
   let sum = 0;
   for (let index = 0; index < pixels.length; index += 4) sum += pixels[index] + pixels[index + 1] + pixels[index + 2];
   return sum / (pixels.length / 4) / 3;
-}, url(picture));
+}, [url(picture), part]);
 /** How many pixels of two PNG pictures of one size differ by more than 4 of 255 in a channel. */
 const differing = (page, first, second) => page.evaluate(async pictures => {
   const [one, two] = await Promise.all(pictures.map(async data => {
@@ -268,9 +287,19 @@ try {
     return state;
   });
 
-  await check('a lost context shows the note, and a restored one removes it', async () => {
-    const { page, frame } = await open(withWebgl, 'intact', 'orbits.js');
+  for (const [label, program] of [['', 'orbits.js'], [' with reflections', 'reflect.js']]) await check(`a lost context shows the note, and a restored one removes it${label}`, async () => {
+    // The reflections light the metal sphere: the scene is brighter than the same one without them.
+    let dark = null;
+    if (program === 'reflect.js') {
+      const plain = await open(withWebgl, 'intact', 'reflect-none.js');
+      await until(() => sceneState(plain.frame), value => value.canvases === 1);
+      dark = await until(async () => brightness(plain.page, await screenshot(plain.frame), 0.25), value => value > 0);
+      assert.deepEqual(plain.errors, []);
+      await plain.page.close();
+    }
+    const { page, frame, errors } = await open(withWebgl, 'intact', program);
     await until(() => sceneState(frame), value => value.canvases === 1);
+    const lit = dark === null ? null : await until(async () => brightness(page, await screenshot(frame), 0.25), value => value > dark + 20);
     const detail = await frame.evaluate(async () => {
       // Waits for what should happen, not for a time; after 20 s it goes on with whatever is there.
       const when = async accept => { for (const end = Date.now() + 20_000; !accept() && Date.now() < end;) await new Promise(resolve => setTimeout(resolve, 50)); };
@@ -288,7 +317,17 @@ try {
     assert.equal(detail.afterLoss.length, 1);
     assert.deepEqual(detail.afterRestore, []);
     assert.equal(detail.lost, false);
-    await shot(page, 'restored');
+    if (program === 'reflect.js') {
+      // The scene draws again after the restore with its reflections rebuilt: as bright as before the
+      // loss, and brighter than the scene without reflections.
+      const restored = await until(async () => brightness(page, await screenshot(frame), 0.25), value => Math.abs(value - lit) < 2);
+      Object.assign(detail, { lit, restored, dark });
+      assert.ok(lit > dark + 20, `reflections light the scene: ${lit} against ${dark}`);
+      assert.ok(Math.abs(restored - lit) < 2, `the restored scene is lit as before the loss: ${restored} against ${lit}`);
+      assert.deepEqual(errors, []);
+      assert.deepEqual(await page.evaluate(() => globalThis.__lpRun.moduleFailures), []);
+    }
+    await shot(page, `restored${program === 'reflect.js' ? '-reflections' : ''}`);
     return detail;
   });
 
@@ -476,13 +515,30 @@ try {
     assert.deepEqual(errors, []);
     return { mean, attributes };
   });
+
+  await check('an instanced scene with procedural reflections draws without errors', async () => {
+    const { page, frame, errors, logged } = await open(withWebgl, 'intact', 'instanced.js');
+    await until(() => sceneState(frame), value => value.canvases === 1);
+    const mean = await until(async () => brightness(page, await screenshot(frame)), value => value > 10);
+    const attributes = await frame.evaluate(() => ({
+      env: document.querySelector('lp-scene3d')?.getAttribute('reflections'),
+      hasInstanced: Boolean(document.querySelector('lp-instanced-mesh')?.getAttribute('instances')),
+      emissiveIntensity: document.querySelector('lp-mesh')?.getAttribute('emissive-intensity'),
+    }));
+    assert.ok(mean > 10, `instanced skyline renders visibly (mean brightness ${mean.toFixed(1)})`);
+    assert.deepEqual(attributes, { env: 'cyber', hasInstanced: true, emissiveIntensity: '2.2' });
+    assert.deepEqual(logged.filter(text => /three|webgl|shader|program/i.test(text)), []);
+    assert.deepEqual(errors, []);
+    await shot(page, 'instanced');
+    return { mean, attributes };
+  });
 } finally {
   await withWebgl.close();
   await withoutWebgl.close();
   server.close();
 }
 
-result.valid = result.checks.length === 13 && result.checks.every(entry => entry.pass);
+result.valid = result.checks.length === 15 && result.checks.every(entry => entry.pass);
 fs.writeFileSync(path.join(out, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
 for (const entry of result.checks) console.log(`${entry.pass ? 'pass' : 'FAIL'}  ${entry.name}${entry.pass ? '' : `\n${entry.error}`}`);
 console.log(`${result.checks.filter(entry => entry.pass).length}/${result.checks.length} checks passed; evidence in ${out}`);

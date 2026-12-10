@@ -417,7 +417,7 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
 name = "littlepress-answer-core"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "html-escape",
  "icu_properties",
@@ -435,7 +435,7 @@ dependencies = [
 
 [[package]]
 name = "littlepress-answer-py"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "littlepress-answer-core",
  "pyo3",
@@ -444,7 +444,7 @@ dependencies = [
 
 [[package]]
 name = "littlepress-answer-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "littlepress-answer-core",

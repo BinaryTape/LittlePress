@@ -101,8 +101,12 @@ class AegisUiColumnTest {
             SystemClock.sleep(1000)
             log.append("start ready=${AegisUiStats.count("ready")} rendererKb=${rendererKb()}\n")
             // Real finger swipes, a screenful at a time, waiting on each one like a reader would.
+            // They start in the list's margin beside the cards: a drag that starts on a program's
+            // draggable canvas stays with that canvas, as documented, and which program is under
+            // the middle of the screen depends on the screen's size.
             val size = shell("wm size").substringAfterLast(":").trim().split("x").map { it.trim().toInt() }
-            val (x, top, bottom) = Triple(size[0] / 2, size[1] / 4, size[1] * 3 / 4)
+            // x = 20 px relies on the demo list's side margin being at least that wide.
+            val (x, top, bottom) = Triple(20, size[1] / 4, size[1] * 3 / 4)
             var mostKept = 0
             for (step in 1..18) {
                 shell("input swipe $x $bottom $x $top 500")

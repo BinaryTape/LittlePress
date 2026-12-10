@@ -11,6 +11,8 @@ from fastapi import FastAPI
 from littlepress_api.api.compression import ResponseCompressionMiddleware
 from littlepress_api.api.errors import UnexpectedErrorBoundary, install_error_handlers
 from littlepress_api.platform.health import router as health_router
+from littlepress_api.platform.metrics import ServerMetrics
+from littlepress_api.platform.metrics_routes import router as metrics_router
 from littlepress_api.platform.models import ModelDefaults, ModelListResponse, ModelSummary
 from littlepress_api.runs.diagnostics_routes import router as internal_diagnostics_router
 from littlepress_api.platform.routes import router as platform_router
@@ -135,6 +137,9 @@ def create_app(
         report_generator = report_generators[report_model]
     if offline_report is None:
         offline_report = offline_report_generator(usage_sink=store.record_usage)
+    server_metrics = (
+        ServerMetrics(entry.id for entry in models.models) if settings.metrics_enabled else None
+    )
     grace_seconds = settings.shutdown_grace_seconds
 
     @asynccontextmanager
@@ -263,7 +268,9 @@ def create_app(
         widget_generators=widget_generators,
         report_generators=report_generators,
         diagnostic_store=diagnostic_store,
+        metrics=server_metrics,
     )
+    app.state.metrics = server_metrics
     app.include_router(health_router)
     app.include_router(platform_router, prefix="/v1")
     app.include_router(widget_generations_router, prefix="/v1")
@@ -271,6 +278,8 @@ def create_app(
     app.include_router(report_generations_router, prefix="/v1")
     if settings.internal_diagnostics_enabled:
         app.include_router(internal_diagnostics_router)
+    if server_metrics is not None:
+        app.include_router(metrics_router)
     if local_keys is not None:
         app.state.local_keys = local_keys
         generations = app.state.generations

@@ -188,7 +188,7 @@ test("Host action validates closed schema strictly and returns visible receipts 
   }
 });
 
-test("readBundledRuntimeAsset serves allowlisted 2.0.0, 2.1.0 and 2.2.0 aegis-quickjs-ui assets and blocks invalid versions or path traversal", () => {
+test("readBundledRuntimeAsset serves allowlisted 2.0.0, 2.1.0, 2.2.0 and 2.3.0 aegis-quickjs-ui assets and blocks invalid versions or path traversal", () => {
   const manifest200Res = readBundledRuntimeAsset("2.0.0", "manifest.json");
   assert.equal(manifest200Res.runtimeVersion, "2.0.0");
   assert.equal(manifest200Res.assetKey, "manifest.json");
@@ -206,13 +206,14 @@ test("readBundledRuntimeAsset serves allowlisted 2.0.0, 2.1.0 and 2.2.0 aegis-qu
   assert.ok(parsed210.image_limits);
   assert.notEqual(manifest200Res.base64, manifest210Res.base64);
 
-  for (const badVersion of ["1.0.0", "2.3.0", "../2.0.0", "2.0.0/..", ""]) {
+  for (const badVersion of ["1.0.0", "2.4.0", "../2.0.0", "2.0.0/..", ""]) {
     assert.throws(() => readBundledRuntimeAsset(badVersion, "manifest.json"), /Invalid runtime version/);
   }
   for (const badKey of ["../package.json", "aegis-quickjs-ui/manifest.json", "evil.js", "..\\manifest.json", ""]) {
     assert.throws(() => readBundledRuntimeAsset("2.0.0", badKey), /Invalid runtime asset key/);
     assert.throws(() => readBundledRuntimeAsset("2.1.0", badKey), /Invalid runtime asset key/);
     assert.throws(() => readBundledRuntimeAsset("2.2.0", badKey), /Invalid runtime asset key/);
+    assert.throws(() => readBundledRuntimeAsset("2.3.0", badKey), /Invalid runtime asset key/);
   }
 
   // 2.2.0 declares one on-demand module; the display reads it by asset key and verifies it against the manifest.
@@ -233,6 +234,10 @@ test("readBundledRuntimeAsset serves allowlisted 2.0.0, 2.1.0 and 2.2.0 aegis-qu
   }
   assert.throws(() => readBundledRuntimeAsset("2.2.0", "scene3d.map"), /Invalid runtime asset key/);
   assert.throws(() => readBundledRuntimeAsset("2.2.0", "NOTICE"), /Invalid runtime asset key/);
+  // 2.3.0 declares the same module.
+  const parsed230 = JSON.parse(Buffer.from(readBundledRuntimeAsset("2.3.0", "manifest.json").base64, "base64").toString("utf8"));
+  assert.equal(parsed230.runtime_version, "2.3.0");
+  assert.deepEqual(parsed230.modules.map((m: { asset_key: string }) => m.asset_key), ["scene3d.js"]);
 });
 
 test("HOST_ANSWER_INSTRUCTIONS hints inline <script-block> for unspecified mini apps without blocking explicit platform/file asks", () => {
@@ -1356,7 +1361,8 @@ test("ClientAnswerStore isolates 2.0.0 and 2.1.0 runtime asset caches and downlo
   assert.equal(declaredAegisUiVersion({ runtime: { id: "aegis-quickjs-ui", version: "2.0.0" } }), "2.0.0");
   assert.equal(declaredAegisUiVersion({ runtime: { id: "aegis-quickjs-ui", version: "2.1.0" } }), "2.1.0");
   assert.equal(declaredAegisUiVersion({ runtime: { id: "aegis-quickjs-ui", version: "2.2.0" } }), "2.2.0");
-  assert.equal(declaredAegisUiVersion({ runtime: { id: "aegis-quickjs-ui", version: "2.3.0" } }), null);
+  assert.equal(declaredAegisUiVersion({ runtime: { id: "aegis-quickjs-ui", version: "2.3.0" } }), "2.3.0");
+  assert.equal(declaredAegisUiVersion({ runtime: { id: "aegis-quickjs-ui", version: "2.4.0" } }), null);
   // A real 2.2.0 program artifact pins the bundled manifest.
   const seedHill = JSON.parse(readFileSync(fileURLToPath(new URL("../../../../../ui-foundation/aegis/spec/runtime/aegis-quickjs-ui/2.2.0/example/seed-hill-artifact.json", import.meta.url)), "utf8"));
   assert.equal(declaredAegisUiVersion(seedHill), "2.2.0");

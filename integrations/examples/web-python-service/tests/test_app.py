@@ -19,9 +19,15 @@ from littlepress_contracts.contracts import (
     GenerationEvent,
     SurfaceArtifact,
 )
-from littlepress_integrations import CatalogTarget, CloudHttpError, ReportGenerationEvent
+from littlepress_integrations import (
+    CatalogTarget,
+    CloudHttpError,
+    ReportGenerationEvent,
+    ReportGenerationRequest,
+)
 
 from app import (
+    SAMPLES_DIR,
     ExampleConfig,
     RendererDeclaration,
     _stream_response,
@@ -698,3 +704,22 @@ def test_missing_selected_handler_is_refused_before_generation(tmp_path: Path) -
     assert response.status_code == 422
     assert response.json()["detail"] == "A selected action has no configured Host handler."
     assert widgets.generated == 0
+
+
+def test_samples_are_the_default_templates_and_match_the_installed_contracts() -> None:
+    settings = ExampleConfig.from_environment(
+        {"LITTLEPRESS_API_BASE_URL": "http://127.0.0.1:8080", "LITTLEPRESS_API_TOKEN": "t"}
+    )
+    assert settings.examples_dir == SAMPLES_DIR
+    widget = GenerateRequest.model_validate_json((SAMPLES_DIR / "widget.json").read_text())
+    assert [action.name for action in widget.actions.allowed] == ["ticket.escalate"]
+    ReportGenerationRequest.model_validate_json((SAMPLES_DIR / "report.json").read_text())
+
+    custom = ExampleConfig.from_environment(
+        {
+            "LITTLEPRESS_API_BASE_URL": "http://127.0.0.1:8080",
+            "LITTLEPRESS_API_TOKEN": "t",
+            "LITTLEPRESS_EXAMPLES_DIR": "/srv/templates",
+        }
+    )
+    assert custom.examples_dir == Path("/srv/templates")

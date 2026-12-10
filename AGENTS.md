@@ -11,7 +11,7 @@ Each top-level directory belongs to a module. Module IDs, owners, and allowed cr
 | `ui-foundation/` | `ui-foundation` | Surface contracts, component catalog, Web renderer, Android and iOS SDKs and demos, and Aegis runtime and specs |
 | `atlas/` | `atlas` | Component authoring guidance, styles, preview assets, icon retrieval, and Atlas Lab data |
 | `generation/` | `generation` | Model providers, LPML authoring and compilation, deterministic validation, repair, prompts, and the Aegis checker |
-| `integrations/` | `integrations` | TypeScript and Python SDKs, HostBridge, harness adapters (LangChain, DSH), and examples |
+| `integrations/` | `integrations` | TypeScript and Python SDKs, HostBridge, harness adapters (LangChain, Google ADK, DSH), and examples |
 | `server/` | `server` | Generation HTTP/SSE API, OpenAPI contract, and self-hosted delivery bundle |
 | `playground/` | `playground` | Local Playground web app and service, Compose and SwiftUI preview workers, and `/docs` |
 | `website/` | `website` | Static project website |

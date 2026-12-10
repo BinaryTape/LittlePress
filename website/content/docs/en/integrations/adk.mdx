@@ -1,0 +1,67 @@
+---
+title: "Google ADK"
+description: "Draw the answers of a Google ADK agent with LittlePress: one before_model_callback for the prompt and one wrapper around Runner.run_async for the answer frames."
+---
+
+The Python SDK's `adk` extra (`littlepress-integrations[adk]`) adds **`answer_callback`** and **`stream_answer`** for an ADK `LlmAgent` whose backend calls `Runner.run_async` itself. Your Runner, sessions, tools and action handling stay in your backend. `adk web`, `adk api_server` and Agent Engine run the loop themselves, so they are not supported.
+
+## Install [#overview]
+
+```bash tab="Published package (PyPI)" tab-group="adk-install"
+pip install 'littlepress-integrations[adk]>=1.2.0'
+```
+
+```bash tab="Offline server bundle" tab-group="adk-install"
+uv pip install --python .venv/bin/python \
+  "$(ls ../../client/files/littlepress_integrations-*.whl)[adk]"
+```
+
+The offline bundle supplies the LittlePress wheels only. `google-adk` and its dependencies still come from a package index or a wheel cache you already have.
+
+## Stream LP-MDX from your agent [#stream-answer]
+
+Put `answer_callback` in the agent's `before_model_callback`. It adds the LP-MDX guide after your instruction, and your `{state}` placeholders still work. Wrap each run with `stream_answer`: it passes every ADK `Event` on unchanged and adds `littlepress.answer` frames (`snapshot`, `update`, or the `host_rendered` fallback) between them.
+
+```python title="support_agent.py"
+from google.adk.agents import LlmAgent
+from google.adk.agents.run_config import RunConfig, StreamingMode
+from littlepress_integrations import CloudAnswerCompiler
+from littlepress_integrations.adk import answer_callback, stream_answer
+
+compiler = CloudAnswerCompiler(base_url=BASE_URL, api_token=API_TOKEN)
+agent = LlmAgent(
+    name="support",
+    model=MODEL,
+    instruction="You help {user_name} with their plan.",
+    tools=[get_plan],
+    before_model_callback=answer_callback(compiler),
+)
+
+turn = stream_answer(
+    runner.run_async(user_id=user_id, session_id=session_id, new_message=message,
+                     run_config=RunConfig(streaming_mode=StreamingMode.SSE)),
+    compiler,
+    locale="en",
+    enabled=True,
+    actions=ACTIONS,
+    data={"plan": plan},
+)
+async for item in turn:
+    if isinstance(item, dict):
+        await deliver(item)
+save_turn(turn.result)
+```
+
+Only the text of the agent with the callback becomes the answer: no thoughts, no tool calls, no other agent's text. Text written before a tool call and the answer after it are separated by a blank line. If your `after_model_callback` rewrites a response, the answer follows the rewritten text and is drawn again under the same `turn_id`. If the answer cannot be compiled, the turn ends with `host_rendered` and the model's text, so you can show it as plain text.
+
+## Run the bundled ADK demo [#demo]
+
+From a repository clone (see [integrations/README.md](https://github.com/BinaryTape/LittlePress/blob/main/integrations/README.md#google-adk-demo)). The model is scripted, so no model key is needed:
+
+```bash
+export LITTLEPRESS_API_TOKEN="<your-service-or-playground-token>"
+LITTLEPRESS_API_KEY="$LITTLEPRESS_API_TOKEN" uv run --directory integrations/python --extra adk \
+  python examples/adk/run_adk_demo.py --base-url "http://127.0.0.1:8080"
+```
+
+[littlepress-adk-support-demo](https://github.com/BinaryTape/littlepress-adk-support-demo) is a customer-support app with Gemini and a web frontend. It is the original implementation: it pins `littlepress-integrations==1.0.0` and runs its own adapter instead of `littlepress_integrations.adk`, so follow the bundled example for the current API.
