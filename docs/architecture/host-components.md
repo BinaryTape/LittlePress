@@ -185,7 +185,13 @@ const hostComponents: HostComponentRenderers = {
 2. **Planned, Compose:** a `hostComponents: Map<String, @Composable (HostComponentProps) -> Unit>` parameter on the surface composable, the same name rule, and fallback text for unregistered names.
 3. **Planned, SwiftUI:** a `hostComponents: [String: (HostComponentProps) -> AnyView]` parameter with the same rules.
 
-Compose and SwiftUI Host component rendering is not shipped. Neither renderer registers Host renderers or draws the `replace_with_text` fallback for a `host:` node: SwiftUI shows its "Unsupported component" placeholder, and Compose uses its own handling for unknown components. Hosts should advertise `host-components-v1` only from Web clients until those platforms ship registration.
+Compose and SwiftUI have no Host component API yet. Their tests (`HostComponentNodeTest.kt` and `HostComponentNodeTests.swift`, both on the shared [`host-component.json`](../../ui-foundation/surface/contracts/fixtures/renderer/host-component.json)) pin what they do with a `host:` node today:
+
+- The decoder keeps the node, with its `props`, its action `context` and its `fallback` resolved against the data model. The rest of the surface draws normally.
+- An extension registered under the node's name receives that node and can draw it: Compose `StaticRendererExtension.components`, or SwiftUI `LittlePressWidgetSurface(extensions:)`. The SDK binds no click for the node's `actions`, so the extension dispatches them itself.
+- Without such an extension, both draw "Unsupported component: <name>", not the declared `fallback_text`.
+
+Hosts should advertise `host-components-v1` only from Web clients until those platforms ship registration.
 
 ## Next steps
 

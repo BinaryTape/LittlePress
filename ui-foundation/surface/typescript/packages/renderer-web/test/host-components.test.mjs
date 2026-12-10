@@ -158,3 +158,21 @@ test("listUnsupportedComponents counts registered Host components as supported",
   assert.deepEqual(listUnsupportedComponents(state), ["host:acme.sku-group-buy"]);
   assert.deepEqual(listUnsupportedComponents(state, { "host:acme.sku-group-buy": () => null }), []);
 });
+
+test("the shared host-component fixture: unsupported until registered, props resolved for the renderer", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const fixture = JSON.parse(
+    await readFile(new URL("../../../../contracts/fixtures/renderer/host-component.json", import.meta.url), "utf8"),
+  );
+  const state = readA2uiSurfaceStateFromMessages(fixture.artifact.messages);
+  const name = fixture.host_component;
+  assert.ok(listUnsupportedComponents(state).includes(name));
+  assert.ok(!listUnsupportedComponents(state, { [name]: () => null }).includes(name));
+  const node = fixture.artifact.messages[0].createSurface.components.find((c) => c.id === fixture.host_node_id);
+  assert.equal(node.fallback.text, fixture.fallback_text);
+  const data = fixture.artifact.messages[0].createSurface.dataModel;
+  const resolve = (value) => (value && typeof value === "object" && "path" in value
+    ? value.path.split("/").slice(1).reduce((at, key) => at[key], data)
+    : value);
+  assert.deepEqual(Object.fromEntries(Object.entries(node.props).map(([k, v]) => [k, resolve(v)])), fixture.resolved_props);
+});
