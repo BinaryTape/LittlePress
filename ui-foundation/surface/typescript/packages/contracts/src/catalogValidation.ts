@@ -1,6 +1,8 @@
+import firstError from "./generated/littlepressCatalogFirstErrorValidator.cjs";
 import validators from "./generated/littlepressCatalogValidator.cjs";
 
 const validate = validators.messages;
+const accepts = firstError.messages;
 
 export { LITTLEPRESS_CATALOG_ID, LITTLEPRESS_CATALOG_VERSION } from "./generated/littlepressCatalog.js";
 
@@ -14,7 +16,9 @@ export type CatalogMessageIssue = { path: string; message: string };
  */
 export function validateCatalogMessages(messages: unknown): CatalogMessageIssue[] {
   if (!Array.isArray(messages) || messages.length === 0) return [];
-  if (validate(messages)) return [];
+  // Both validators give the same verdict (see the agreement test); the full pass only runs to list
+  // every error of a rejected list.
+  if (accepts(messages) || validate(messages)) return [];
   return (validate.errors ?? []).map((error) => ({
     path: `/a2ui/messages${error.instancePath}`,
     message: error.message ?? error.keyword,
