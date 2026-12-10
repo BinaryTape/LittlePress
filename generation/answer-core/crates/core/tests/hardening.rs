@@ -324,7 +324,8 @@ fn deep_block_nesting_cost_stays_linear() {
 #[test]
 fn over_long_closer_runs_do_not_rescan_leftover_openers() {
     // A closer longer than its opener matches once and stays unspent; without recording the
-    // openers bottom, every later closer rescanned all earlier leftovers (quadratic).
+    // openers bottom, every later closer rescanned all earlier leftovers (quadratic). A `~`
+    // closer down to one marker is spent, since strikethrough has no one-marker pair.
     let n = 20_000;
     let cases = [
         " *b***".repeat(n),
@@ -332,6 +333,11 @@ fn over_long_closer_runs_do_not_rescan_leftover_openers() {
         " ~~a~~~~".repeat(n),
         " _a___".repeat(n),
         format!("{}{}", " _a".repeat(n), " *b***".repeat(n)),
+        // A `~~~` closer left with one marker after each match, against `~~~~` openers left with
+        // two: the lone marker can pair with nothing, so it must not keep scanning.
+        "a ~~~~b~~~ ".repeat(n),
+        " ~~a~~~".repeat(n),
+        "~~a~ ".repeat(n),
     ];
     for text in cases {
         let started = std::time::Instant::now();
