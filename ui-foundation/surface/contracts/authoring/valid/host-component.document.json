@@ -1,0 +1,24 @@
+{
+  "format": {
+    "id": "littlepress.widget-lpml",
+    "version": "0.1"
+  },
+  "root": {
+    "tag": "ui-surface",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "ui-host",
+        "attributes": {
+          "name": "host:acme.sku-group-buy",
+          "title": "{$/sku/title}",
+          "tone": "neutral",
+          "target": "5",
+          "action": "group_buy.join",
+          "a11y-label": "Group buy"
+        },
+        "children": []
+      }
+    ]
+  }
+}
