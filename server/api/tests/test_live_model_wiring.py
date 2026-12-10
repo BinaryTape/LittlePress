@@ -78,6 +78,8 @@ class FakeChatCompletions:
         self.replies_by_model = replies_by_model
         self.paths: list[str] = []
         self.models: list[str] = []
+        #: Each request body, in order, so a test can read the prompt the model was sent.
+        self.bodies: list[dict[str, Any]] = []
         self.lock = threading.Lock()
         #: When set by a test, each reply waits for it (to cancel a run while a call is out).
         self.gate: threading.Event | None = None
@@ -93,6 +95,7 @@ class FakeChatCompletions:
                 with fake.lock:
                     fake.paths.append(self.path)
                     fake.models.append(model)
+                    fake.bodies.append(body)
                 if fake.gate is not None:
                     fake.gate.wait(10)
                 with fake.lock:

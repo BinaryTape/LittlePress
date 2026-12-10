@@ -9,14 +9,18 @@ to build and install an offline bundle.
 
 ## Host component declarations
 
-The partner routes (`/v1/widget-generations` and the other routes that take a
-`GenerateRequest`) accept `render_target.host_components` with the
+`/v1/widget-generations` accepts `render_target.host_components` with the
 `host-components-v1` capability, and `server/contracts/openapi.json` lists the
-field. The server validates the declarations and answers 422 (`retryable: false`)
-for a malformed one, but does not use them yet: no prompt or compile step reads
-them, so the model never places a Host component and the response is the surface
-the same request would get without declarations. See
-[Host Components](../docs/architecture/host-components.md#status).
+field.
+
+- A malformed declaration gets 422 (`retryable: false`).
+- On a live run, the model sees each declaration in its prompt and may place one
+  with `<ui-host>`. The artifact then carries a `host:` node that the compiler
+  checked against the declaration.
+- An offline run (`?engine=offline`) uses no model and places none, and a
+  question-only request's prompt does not offer them.
+
+See [Host Components](../docs/architecture/host-components.md#status).
 
 ## Run locally
 
