@@ -21,7 +21,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 from referencing import Registry
-from referencing.exceptions import NoSuchResource, Unresolvable
+from referencing.exceptions import Unresolvable
 
 from littlepress_contracts.contracts import HostComponentDeclaration
 
@@ -30,12 +30,8 @@ _NODE_KEYS = frozenset({"id", "component", "props", "actions", "fallback", "acce
 _MISSING = object()
 
 
-def _refuse_retrieval(uri: str) -> Any:
-    raise NoSuchResource(ref=uri)
-
-
-# Declarations are Host input: no reference may ever be fetched, whatever the schema says.
-_OFFLINE_REGISTRY: Registry[Any] = Registry(retrieve=_refuse_retrieval)
+# An empty registry's default retrieve raises, so no reference is ever fetched.
+_OFFLINE_REGISTRY: Registry[Any] = Registry()
 
 
 def is_host_component(name: object) -> bool:
