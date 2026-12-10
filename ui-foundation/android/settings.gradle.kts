@@ -27,3 +27,10 @@ include(":demo-app")
 
 // Optional URL loader; the base renderer and JVM previews never depend on it.
 include(":sdk-images-coil")
+
+// The on-device answer compiler and Aegis checker of generation/answer-core, for the demo.
+// generation/answer-core/scripts/build-android.sh builds their native library and checker assets.
+include(":answer-local")
+project(":answer-local").projectDir = file("../../generation/answer-core/android/local-answers")
+include(":answer-aegis-check")
+project(":answer-aegis-check").projectDir = file("../../generation/answer-core/android/aegis-check")

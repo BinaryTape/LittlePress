@@ -325,6 +325,10 @@ jobs:
           docker buildx create --name lp-compose-cache --driver docker-container --use
           echo "CI_DOCKER_CACHE_DIR=/tmp/.buildx-cache-compose" >> "$GITHUB_ENV"
 
+      - name: Set up Android answer compiler tools
+        if: needs.changes.outputs.full == 'true' || needs.changes.outputs.android == 'true'
+        run: ./scripts/ci/setup-native-answer-tools.sh android
+
       - name: Run Android checks
         run: ./scripts/ci/android.sh
 
@@ -394,6 +398,10 @@ jobs:
         uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
         with:
           cache-disabled: ${{ runner.environment != 'github-hosted' }}
+
+      - name: Set up Apple answer compiler tools
+        if: needs.changes.outputs.full == 'true' || needs.changes.outputs.apple == 'true'
+        run: ./scripts/ci/setup-native-answer-tools.sh apple
 
       - name: Run Apple checks
         run: ./scripts/ci/apple.sh

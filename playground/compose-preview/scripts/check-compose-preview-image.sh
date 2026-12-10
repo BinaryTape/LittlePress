@@ -91,6 +91,10 @@ render() {
 }
 start_playground
 wait_playground
+docker exec "$LP_CHECK_PLAYGROUND" python -c '
+from littlepress_playground.aegis_live.generation import RULES_PATH
+assert RULES_PATH.read_text(encoding="utf-8").strip(), RULES_PATH
+'
 render
 # Neither a restart nor a fresh container may leave the relay attached to stale loopback.
 docker restart --time 5 "$LP_CHECK_PLAYGROUND" >/dev/null

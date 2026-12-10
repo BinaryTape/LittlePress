@@ -437,8 +437,8 @@ private struct AegisExampleContent: View {
     }
 }
 
-/// Prepares one program container for the installed runtime while the sample list is open, so the
-/// first program opened from it does not wait for WebKit start-up.
+/// Prepares one program container for the installed runtime at launch, so the
+/// first program the user opens does not wait for WebKit start-up.
 @MainActor @available(iOS 18.0, *)
 func prepareDemoPrograms() throws {
     guard let root = Bundle.main.resourceURL?.appendingPathComponent("1.0.0", isDirectory: true) else {

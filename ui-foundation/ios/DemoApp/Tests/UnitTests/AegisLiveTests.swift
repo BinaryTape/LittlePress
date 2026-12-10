@@ -1224,6 +1224,10 @@ final class AegisLiveTests: XCTestCase {
             }
         }
 
+        // The screen runs on the Playground service here (it starts on the phone by default).
+        let savedLocal = UserDefaults.standard.object(forKey: AegisLiveController.localKey)
+        UserDefaults.standard.set(false, forKey: AegisLiveController.localKey)
+        defer { UserDefaults.standard.set(savedLocal, forKey: AegisLiveController.localKey) }
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let previousKey = scene.windows.first(where: \.isKeyWindow)
         let window = UIWindow(windowScene: scene)
@@ -1254,7 +1258,7 @@ final class AegisLiveTests: XCTestCase {
             }
             try image.pngData()?.write(to: dir.appendingPathComponent("aegis-live-portrait.png"))
 
-            // Also capture the Sources & Connection sheet so PR reviews can verify provider options.
+            // Also capture the Settings sheet so PR reviews can verify the connection and provider options.
             let settingsWindow = UIWindow(windowScene: scene)
             settingsWindow.rootViewController = UIHostingController(rootView: NavigationStack {
                 AegisLiveScreen(initialOrigin: server.origin, initialSettingsOpen: true)

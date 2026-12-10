@@ -114,6 +114,12 @@ playground:
   - "scripts/dev.sh"
 
 android:
+  - "generation/answer-core/**/!(*.md|*.mdx)"
+  - "generation/aegis-check/**/!(*.md|*.mdx)"
+  - "generation/aegis-check/src/aegis-ui/{authoring-guide,live-program-rules}.md"
+  - "ui-foundation/aegis/runtime/**/!(*.md|*.mdx)"
+  - "ui-foundation/surface/typescript/{package.json,pnpm-lock.yaml,pnpm-workspace.yaml}"
+  - "ui-foundation/surface/typescript/packages/contracts/**/!(*.md|*.mdx)"
   - "ui-foundation/android/**/!(*.md|*.mdx)"
   - "ui-foundation/surface/contracts/**/!(*.md|*.mdx)"
   - "server/contracts/fixtures/**"
@@ -158,6 +164,13 @@ kn_ios:
   - "ui-foundation/android/gradle.properties"
 
 apple:
+  - "generation/answer-core/**/!(*.md|*.mdx)"
+  - "generation/aegis-check/**/!(*.md|*.mdx)"
+  - "generation/aegis-check/src/aegis-ui/{authoring-guide,live-program-rules}.md"
+  - "ui-foundation/aegis/runtime/**/!(*.md|*.mdx)"
+  - "ui-foundation/aegis/spec/**"
+  - "ui-foundation/surface/typescript/{package.json,pnpm-lock.yaml,pnpm-workspace.yaml}"
+  - "ui-foundation/surface/typescript/packages/contracts/**/!(*.md|*.mdx)"
   - "Package.swift"
   - "ui-foundation/ios/**/!(*.md|*.mdx)"
   - "playground/swiftui-preview/**/!(*.md|*.mdx)"

@@ -19,6 +19,7 @@ final class FormInteractionUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launch()
+        app.showExamples()
         openPreset("Workshop registration")
     }
 

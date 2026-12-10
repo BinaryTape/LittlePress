@@ -156,6 +156,15 @@ Aegis checker in the DeepSeek Harness plugin (assets/aegis-check/): MIT License
   MIT licence kept under the plugin's licenses/ directory), copied into
   licenses/third-party/, and appended to the built plugin's NOTICE.
 
+On-device Aegis checker in the LittlePressAegisCheck Swift package and the aegis-check Android
+  library (generation/answer-core/swift and generation/answer-core/android, written by
+  generation/aegis-check build:browser): the same
+  third-party code as the DeepSeek Harness plugin's checker above, bundled for a web view:
+  oxc-parser and oxc-transform 0.154.0 with their wasm32-wasip1 `.wasm` files,
+  @napi-rs/wasm-runtime, @tybys/wasm-util, @emnapi/runtime, @emnapi/core and
+  @emnapi/wasi-threads (MIT License), and QuickJS / quickjs-emscripten 0.32.0 inside the
+  Aegis trial runtime (MIT License, see below).
+
 Lucide icons (lucide-react 1.33.0): ISC License
   Copyright (c) 2026 Lucide Icons and Contributors.
   115 of the icons are derived from Feather: MIT License,
@@ -219,3 +228,8 @@ in this repository):
     see ui-foundation/android/sdk-images-coil/NOTICE and Coil-LICENSE
   Kingfisher 8.13.0: MIT License, Copyright (c) 2019 Wei Wang;
     see ui-foundation/ios/LittlePressKingfisher/Kingfisher-LICENSE
+
+On-device answer compiler for Android (generation/answer-core/crates/android, linked into
+  liblittlepress_answer_android.so of the local-answers Android library): the jni 0.21, cesu8,
+  jni-sys, log and thiserror crates (MIT License or Apache License 2.0), the combine and bytes
+  crates (MIT License), and the walkdir and same-file crates (MIT License or the Unlicense).

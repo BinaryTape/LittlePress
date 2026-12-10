@@ -9,11 +9,16 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 if [ "${CI_FULL:-true}" = "true" ] || [ "${CI_ANDROID:-true}" = "true" ]; then
   (
     cd "$REPO_ROOT/ui-foundation/android"
+    # shellcheck source=ui-foundation/android/scripts/require-sdk.sh
+    source ./scripts/require-sdk.sh
+    "$REPO_ROOT/generation/answer-core/scripts/build-android.sh"
     ./scripts/build-widget-sample.sh \
       :sdk-export:testAndroidHostTest \
       :sdk-aegis-android:testDebugUnitTest :sdk-aegis-android:assembleRelease \
       :sdk-runtime:jvmTest :sdk-renderer-compose:jvmTest \
-      :demo-app:compileDebugKotlin :demo-app:testDebugUnitTest
+      :answer-local:assembleRelease :answer-local:assembleDebugAndroidTest \
+      :answer-aegis-check:assembleRelease :answer-aegis-check:assembleDebugAndroidTest \
+      :demo-app:assembleDebug :demo-app:testDebugUnitTest
   )
 else
   echo "[android] Android app/SDK inputs unchanged: running Compose preview distribution + Docker image smoke only"

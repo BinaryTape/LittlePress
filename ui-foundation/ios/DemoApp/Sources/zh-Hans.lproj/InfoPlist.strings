@@ -1,1 +1,3 @@
 "NSLocalNetworkUsageDescription" = "连接你的 Playground 以生成报告。";
+"NSMicrophoneUsageDescription" = "用语音输入对话消息，或和 Aegis Live 语音助手交谈。";
+"NSSpeechRecognitionUsageDescription" = "把你说的话转成对话消息。";

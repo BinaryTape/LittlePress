@@ -224,6 +224,8 @@ Build the checker before running:
 cd generation/aegis-check && corepack pnpm install --frozen-lockfile && corepack pnpm run build
 ```
 
+`corepack pnpm run build:browser -- <dir>` bundles the same UI checker for a web view (`generation/aegis-check/src/aegis-ui/browser.ts`, oxc over its `wasm32-wasip1` builds, `node:fs` and `node:perf_hooks` stubbed). It writes `check.js`, the two oxc `.wasm` files, `index.html`, the `aegis-quickjs-ui` runtime manifests it pins to, and `guide/` with `authoring-guide.md` and `live-program-rules.md` (how a program is asked for in a conversation: a ```json description of title, usage and inputs, and a ```jsx program reading them with `useHostState()`; the Playground's Aegis Live reads the same file). `littlepressAegisCheck(source, { state })` runs the trial from the program's starting values and returns up to five `problems` for an invalid program; the iOS `LittlePressAegisCheck` package runs it on the device (see [answer-core](answer-core/README.md#on-device-answers-on-ios)).
+
 Every invocation (including `--dry-run` and `--recheck`) runs a fixed smoke program through the checker first and exits immediately if the checker does not return a verdict.
 
 Run offline with a canned program:

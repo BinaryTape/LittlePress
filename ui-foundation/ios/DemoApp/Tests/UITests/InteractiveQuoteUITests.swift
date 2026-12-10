@@ -11,6 +11,7 @@ final class InteractiveQuoteUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launch()
+        app.showExamples()
         let row = app.buttons["Open Interactive quote"]
         for _ in 0..<60 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(row.isHittable, "Missing the Interactive quote preset")

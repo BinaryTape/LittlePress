@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 from types import ModuleType
 
@@ -484,14 +485,16 @@ def test_an_application_entry_is_validated_rather_than_trusted(boundaries: Modul
     manifest = boundaries.BOUNDARY_MANIFEST
     original = manifest.read_text(encoding="utf-8")
 
-    manifest.write_text(
-        original.replace(
-            'root = "ui-foundation/android/demo-app"\ncode_dependencies = ["ui-foundation"]',
-            'root = "ui-foundation/android/demo-app"\ncode_dependencies = ["atlas-typo"]',
-            1,
-        ),
-        encoding="utf-8",
+    # Replace the demo app's whole dependency list, whatever it holds today, so the test does
+    # not silently pass on an unchanged manifest when someone adds a dependency.
+    typo, replaced = re.subn(
+        r'(root = "ui-foundation/android/demo-app"\ncode_dependencies = )\[[^\]]*\]',
+        r'\1["atlas-typo"]',
+        original,
+        count=1,
     )
+    assert replaced == 1
+    manifest.write_text(typo, encoding="utf-8")
     assert any("unknown code dependency" in failure for failure in boundaries.collect_failures())
 
     manifest.write_text(

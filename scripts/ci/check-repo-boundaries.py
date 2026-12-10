@@ -28,6 +28,9 @@ IGNORED_PARTS = {
     ".ruff_cache",
     ".venv",
     "build",
+    # SwiftPM's build directory (git-ignored), which copies package resources such as the
+    # on-device Aegis checker bundle.
+    ".build",
     "dist",
     "node_modules",
     "tmp",

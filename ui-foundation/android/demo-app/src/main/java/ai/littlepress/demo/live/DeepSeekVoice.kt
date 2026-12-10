@@ -45,11 +45,11 @@ class DeepSeekVoice internal constructor(
     /** Runs a callback on the main thread. */
     private val post: (() -> Unit) -> Unit,
     private val toolTimeoutMillis: Long = TOOL_SECONDS * 1000,
+    /** [VoiceProvider.DEEPSEEK], or [VoiceProvider.DEVICE] for the phone's own speech in front of the desk. */
+    override val provider: VoiceProvider = VoiceProvider.DEEPSEEK,
 ) : VoiceSession {
-    constructor(options: VoiceOptions, micKeepAlive: MicKeepAlive = NoOpMicKeepAlive) :
-        this(options, DeviceAudio(micKeepAlive), mainThread())
-
-    override val provider: VoiceProvider = VoiceProvider.DEEPSEEK
+    constructor(options: VoiceOptions, micKeepAlive: MicKeepAlive = NoOpMicKeepAlive, provider: VoiceProvider = VoiceProvider.DEEPSEEK) :
+        this(options, DeviceAudio(micKeepAlive), mainThread(), provider = provider)
 
     private val desk: DeskTransport = requireNotNull(options.desk) { "DeepSeek voice needs a desk transport" }
     private val lock = Any()
@@ -93,7 +93,7 @@ class DeepSeekVoice internal constructor(
         activeScope.launch { for (step in queue) step() }
         activeScope.launch {
             try {
-                val fetched = options.fetchToken.fetch(VoiceProvider.DEEPSEEK, null)
+                val fetched = options.fetchToken.fetch(provider, null)
                 val playback = audio.player(OUTPUT_RATE) { settle() }
                 val capture = try {
                     audio.microphone(INPUT_RATE) { pcm -> onMicChunk(pcm) }

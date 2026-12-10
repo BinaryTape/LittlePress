@@ -1,5 +1,25 @@
 import Foundation
 
+/// What `AegisLiveController` talks to: the Playground service (`LiveClient`) or the phone itself
+/// (`LocalLiveBackend`). The calls and events are the service's; see `playground/README.md`.
+protocol LiveBackend: AnyObject, LiveDeskTransport {
+    var origin: String { get }
+    var token: String { get }
+    func profiles(language: String?) async throws -> LiveProfiles
+    func startSession(profile: String?, local: Bool, web: Bool, language: String?, thinking: String?) async throws -> LiveSession
+    func setThinking(session: String, thinking: String?) async throws
+    func setSources(session: String, local: Bool, web: Bool) async throws
+    func readKnowledge(session: String) async throws -> String
+    func saveKnowledge(session: String, text: String) async throws
+    func turn(session: String, callId: String, request: String, transcript: String?) async throws -> String
+    func uiEvent(session: String, jobId: String, kind: String, name: String, data: LiveJSON?) async throws
+    func voiceToken(session: String, provider: LiveVoiceProvider, resume: String?) async throws -> LiveVoiceToken
+    func webSocketRequest(token voiceToken: LiveVoiceToken) throws -> URLRequest
+    func postOffer(token voiceToken: LiveVoiceToken, offerSdp: String) async throws -> String
+    func artifact(session: String, jobId: String) async throws -> LiveArtifact
+    func events(session: String, onOpen: @escaping @Sendable () -> Void) -> AsyncThrowingStream<[String: LiveJSON], Error>
+}
+
 /// Client for the Aegis Live service (`/api/aegis/live`), mirroring Web `liveApi.ts` and
 /// Android `LiveClient.kt`.
 ///
@@ -20,6 +40,8 @@ final class LiveClient: @unchecked Sendable {
     private let baseKey: String
     private let redirectBlocker = LiveNoRedirectDelegate()
     private let httpSession: URLSession
+    private let deskSession: URLSession
+    static let deskReadSeconds: TimeInterval = 75
 
     init(origin: String, token: String = "") {
         let cleaned = usableOrigin(origin) ?? Self.localDevOrigin
@@ -36,10 +58,16 @@ final class LiveClient: @unchecked Sendable {
         config.timeoutIntervalForRequest = 30
         config.timeoutIntervalForResource = 60
         self.httpSession = URLSession(configuration: config, delegate: redirectBlocker, delegateQueue: nil)
+        // DeepSeek voice: `/reply` may try two chat models in turn, and `/speech` streams a whole answer.
+        let deskConfig = config.copy() as! URLSessionConfiguration
+        deskConfig.timeoutIntervalForRequest = Self.deskReadSeconds
+        deskConfig.timeoutIntervalForResource = Self.deskReadSeconds * 2
+        self.deskSession = URLSession(configuration: deskConfig, delegate: redirectBlocker, delegateQueue: nil)
     }
 
     deinit {
         httpSession.invalidateAndCancel()
+        deskSession.invalidateAndCancel()
     }
 
     /// Returns `raw` trimmed of surrounding whitespace, or `nil` when it contains spaces or
@@ -293,6 +321,27 @@ final class LiveClient: @unchecked Sendable {
         }
     }
 
+    // ---- DeepSeek voice ------------------------------------------------------------------
+
+    /// One request of a DeepSeek call to `token.endpoint` + `path`, with the call's ticket; only to
+    /// this Playground service.
+    private func deskRequest(token voiceToken: LiveVoiceToken, path: String, body: Data, contentType: String) throws -> URLRequest {
+        guard let endpoint = voiceToken.endpoint, !endpoint.isEmpty else {
+            throw LiveError(status: 0, message: "no endpoint for the voice call")
+        }
+        let raw = endpoint.hasPrefix("http") ? endpoint + path : origin + endpoint + path
+        guard let url = URL(string: raw), sameService(url) else {
+            throw LiveError(status: 0, message: "the voice call's endpoint is not on the Playground service")
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        request.setValue(voiceToken.token, forHTTPHeaderField: Self.callTicketHeader)
+        request.httpBody = body
+        applySameOriginToken(&request)
+        return request
+    }
+
     // ---- HTTP helpers --------------------------------------------------------------------
 
     private func sameService(_ url: URL) -> Bool {
@@ -303,7 +352,7 @@ final class LiveClient: @unchecked Sendable {
         return "\(scheme)://\(host):\(port)" == baseKey
     }
 
-    private func applySameOriginToken(_ request: inout URLRequest) {
+    fileprivate func applySameOriginToken(_ request: inout URLRequest) {
         guard !token.isEmpty, let url = request.url, sameService(url) else { return }
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     }
@@ -340,9 +389,9 @@ final class LiveClient: @unchecked Sendable {
         return LiveJSON.parse(data)?.objectValue ?? [:]
     }
 
-    private func perform(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+    fileprivate func perform(_ request: URLRequest, on session: URLSession? = nil) async throws -> (Data, HTTPURLResponse) {
         do {
-            let (data, response) = try await httpSession.data(for: request)
+            let (data, response) = try await (session ?? httpSession).data(for: request)
             guard let http = response as? HTTPURLResponse else {
                 throw LiveError(status: 0, message: "network: invalid response")
             }
@@ -356,7 +405,7 @@ final class LiveClient: @unchecked Sendable {
         }
     }
 
-    private func parseError(status: Int, text: String) -> LiveError {
+    fileprivate func parseError(status: Int, text: String) -> LiveError {
         let body = LiveJSON.parse(text)?.objectValue
         let detail = body?["detail"]
         let failure = body?.obj("error")
@@ -502,5 +551,61 @@ private final class LiveSSEDelegate: NSObject, URLSessionDataDelegate, @unchecke
         if outcome.shouldFinish {
             onFinish(outcome.err)
         }
+    }
+}
+
+extension LiveClient: LiveBackend {
+    func deskPost(token: LiveVoiceToken, path: String, body: Data, contentType: String) async throws -> Data {
+        let request = try deskRequest(token: token, path: path, body: body, contentType: contentType)
+        let (data, http) = try await perform(request, on: deskSession)
+        guard (200..<300).contains(http.statusCode) else {
+            throw parseError(status: http.statusCode, text: String(data: data, encoding: .utf8) ?? "")
+        }
+        return data
+    }
+
+    /// The spoken answer, handed over while it arrives. Cancelling the caller cancels the request,
+    /// so a hung-up call does not keep the service synthesizing speech nobody hears.
+    func deskStream(
+        token: LiveVoiceToken,
+        path: String,
+        body: Data,
+        contentType: String,
+        onChunk: (Data) -> Void
+    ) async throws {
+        let request = try deskRequest(token: token, path: path, body: body, contentType: contentType)
+        let bytes: URLSession.AsyncBytes
+        let response: URLResponse
+        do {
+            (bytes, response) = try await deskSession.bytes(for: request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw LiveError(status: 0, message: "network: \(error.localizedDescription)")
+        }
+        guard let http = response as? HTTPURLResponse else {
+            throw LiveError(status: 0, message: "network: invalid response")
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            var text = Data()
+            for try await byte in bytes { text.append(byte) }
+            throw parseError(status: http.statusCode, text: String(data: text, encoding: .utf8) ?? "")
+        }
+        // 100 ms of 24 kHz PCM16 per chunk.
+        var buffer = Data()
+        buffer.reserveCapacity(4_800)
+        do {
+            for try await byte in bytes {
+                buffer.append(byte)
+                if buffer.count >= 4_800 {
+                    onChunk(buffer)
+                    buffer.removeAll(keepingCapacity: true)
+                }
+            }
+        } catch {
+            try Task.checkCancellation()
+            throw LiveError(status: 0, message: "network: \(error.localizedDescription)")
+        }
+        if !buffer.isEmpty { onChunk(buffer) }
     }
 }

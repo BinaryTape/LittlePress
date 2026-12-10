@@ -47,7 +47,7 @@ final class PlaygroundSampleUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["LP-MDX"].waitForExistence(timeout: 10))
         // As on the web page, nothing is drawn until Play.
         XCTAssertTrue(app.staticTexts["answer-placeholder"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Equal payments or equal principal?"].exists)
+        XCTAssertFalse(app.staticTexts["Equal payments vs. equal principal"].exists)
 
         // Play streams the recording in; it ends with the answer done and Play offered again.
         // The status is checked once it is final, so the test does not depend on how long the
@@ -59,7 +59,7 @@ final class PlaygroundSampleUITests: XCTestCase {
         XCTAssertTrue(app.buttons["answer-play"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["answer-stop"].exists)
         // Its heading comes from the Markdown `##`.
-        XCTAssertTrue(app.staticTexts["Equal payments or equal principal?"].exists)
+        XCTAssertTrue(app.staticTexts["Equal payments vs. equal principal"].exists)
         XCTAssertFalse(app.staticTexts["answer-placeholder"].exists)
         keep(app.screenshot(), named: "ios-answer")
 
@@ -67,7 +67,7 @@ final class PlaygroundSampleUITests: XCTestCase {
         app.buttons["answer-sample-picker"].tap()
         app.buttons["Remove duplicates in Python"].tap()
         XCTAssertTrue(app.staticTexts["answer-placeholder"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Equal payments or equal principal?"].exists)
+        XCTAssertFalse(app.staticTexts["Equal payments vs. equal principal"].exists)
         app.buttons["answer-play"].tap()
         XCTAssertTrue(status.waitForExistence(timeout: 10))
         wait(status, "label ENDSWITH 'done'", timeout: 30)

@@ -17,9 +17,12 @@ python_private_packages = []
 # packages Playground's preset snapshots, and its Answer samples (recorded offline) and Report
 # presets: scripts/export-demo-samples.py. composition_files (build files outside the app
 # directory that wire the same assembly) is empty because nothing outside demo-app wires it.
+# Its build (ui-foundation/android/settings.gradle.kts) also includes the local-answers and
+# aegis-check Android libraries of generation/answer-core/android, the Rust answer compiler
+# through JNI and the on-device Aegis checker; the renderer SDK itself never depends on generation.
 [applications.android-widget-sample]
 root = "ui-foundation/android/demo-app"
-code_dependencies = ["ui-foundation"]
+code_dependencies = ["ui-foundation", "generation"]
 artifact_dependencies = ["playground.widget-preset-snapshots", "playground.answer-samples", "playground.report-presets"]
 
 # The SwiftUI counterpart. Atlas compositions ship inside Foundation's LittlePressSwiftUI and
@@ -27,9 +30,12 @@ artifact_dependencies = ["playground.widget-preset-snapshots", "playground.answe
 # Playground artifacts, registered in docs/architecture/overview.md (Demo asset boundaries):
 # the Answer samples as recorded streams and two saved Report presets. Root
 # playground/scripts/export-demo-samples.py writes them; the app reads only its packaged copies.
+# Its On-device LP-MDX page also links the separate LittlePressLocalAnswers Swift package
+# (generation/answer-core/swift), the Rust answer compiler behind a C ABI; the renderer SDK
+# itself never depends on generation.
 [applications.ios-widget-sample]
 root = "ui-foundation/ios/DemoApp"
-code_dependencies = ["ui-foundation"]
+code_dependencies = ["ui-foundation", "generation"]
 artifact_dependencies = ["playground.widget-preset-snapshots", "playground.answer-samples", "playground.report-presets"]
 
 [modules.ui-foundation]

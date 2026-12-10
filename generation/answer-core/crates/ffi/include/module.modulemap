@@ -1,0 +1,4 @@
+module LittlePressAnswerFFI {
+    header "littlepress_answer_ffi.h"
+    export *
+}

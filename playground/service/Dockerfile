@@ -91,7 +91,9 @@ COPY --chown=littlepress:littlepress playground/web/public/samples/images /app/s
 # `link:../../ui-foundation/surface/typescript/packages/*` links resolve unchanged.
 COPY --chown=littlepress:littlepress playground/service/aegis-live-profiles /app/aegis-live-profiles
 COPY --from=node-builder --chown=littlepress:littlepress \
-    /build/generation/aegis-check/src/aegis-ui/authoring-guide.md /app/aegis-check/authoring-guide.md
+    /build/generation/aegis-check/src/aegis-ui/authoring-guide.md \
+    /build/generation/aegis-check/src/aegis-ui/live-program-rules.md \
+    /app/aegis-check/
 COPY --from=node-builder --chown=littlepress:littlepress \
     /build/ui-foundation/surface/typescript/node_modules /app/aegis-check/ui-foundation/surface/typescript/node_modules
 COPY --from=node-builder --chown=littlepress:littlepress \
@@ -120,6 +122,7 @@ COPY --from=node-builder --chown=littlepress:littlepress \
 ENV LITTLEPRESS_PLAYGROUND_SAMPLE_IMAGES=/app/sample-images \
     VOICE_UI_PROFILES=/app/aegis-live-profiles \
     VOICE_UI_GUIDE=/app/aegis-check/authoring-guide.md \
+    VOICE_UI_RULES=/app/aegis-check/live-program-rules.md \
     VOICE_UI_CHECKER=/app/aegis-check/generation/aegis-check/scripts/ui-check.mjs
 
 USER littlepress

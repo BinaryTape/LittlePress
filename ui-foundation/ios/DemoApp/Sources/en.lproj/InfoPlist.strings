@@ -1,1 +1,3 @@
 "NSLocalNetworkUsageDescription" = "Connect to your Playground to generate a report.";
+"NSMicrophoneUsageDescription" = "Dictate a chat message, or talk to the Aegis Live voice assistant.";
+"NSSpeechRecognitionUsageDescription" = "Turn what you say into a chat message.";

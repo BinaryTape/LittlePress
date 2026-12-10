@@ -17,6 +17,7 @@ final class AegisUiExamplesUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
+        app.showExamples()
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Interface programs")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
         entry.tap()
@@ -41,6 +42,7 @@ final class AegisUiExamplesUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
+        app.showExamples()
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Interface programs")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
         entry.tap()
@@ -58,6 +60,7 @@ final class AegisUiExamplesUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
+        app.showExamples()
         let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Interface programs")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
         entry.tap()

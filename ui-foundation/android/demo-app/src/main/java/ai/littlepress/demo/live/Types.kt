@@ -12,6 +12,12 @@ enum class VoiceProvider(val wire: String, val label: String) {
     OPENAI("openai", "OpenAI Realtime"),
     GEMINI("gemini", "Gemini Live"),
     DEEPSEEK("deepseek", "DeepSeek"),
+    /**
+     * The phone's own speech recognition and synthesis, in a [DeepSeekVoice] call: on the phone
+     * its desk is [LocalLiveBackend]; with the service, [PhoneSpeechDesk] hears and speaks here and
+     * sends `/reply` to the service's DeepSeek desk.
+     */
+    DEVICE("device", "Phone speech"),
 }
 
 enum class VoiceState { IDLE, CONNECTING, LISTENING, SPEAKING, CLOSED, ERROR }

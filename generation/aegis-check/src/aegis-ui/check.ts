@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { performance } from "node:perf_hooks";
 import { parseAegisUiRuntimeManifest, type AegisUiImageLimits } from "@littlepress/contracts/aegis-ui-runtime";
 import { largeTextEnvironment, trialRun } from "@littlepress/aegis/trial";
-import { compileUiProgram } from "./compile.js";
+import { compileUiProgram, utf8Bytes } from "./compile.js";
 import { AEGIS_UI_CINEMATIC_TARGET, AEGIS_UI_IMAGE_TARGET, AEGIS_UI_SCENE_TARGET, AEGIS_UI_TARGET, type UiCheckRequest, type UiCheckResult, type UiDiagnostic } from "./types.js";
 
 const SCENE_TAGS = ["lp-points3d", "lp-ocean3d", "lp-flock3d", "lp-shaft3d"];
@@ -73,7 +73,7 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
   const source = typeof request?.source === "string" ? request.source : "";
   const diagnostics: UiDiagnostic[] = [];
   const result: UiCheckResult = {
-    status: "invalid", target: AEGIS_UI_TARGET, diagnostics, sourceBytes: Buffer.byteLength(source, "utf8"),
+    status: "invalid", target: AEGIS_UI_TARGET, diagnostics, sourceBytes: utf8Bytes(source),
     unsupported: [], timings: { compileMs: 0, trialMs: null, totalMs: 0 },
   };
   let compilation: ReturnType<typeof compileUiProgram>;
@@ -89,7 +89,7 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
   result.timings.compileMs = result.timings.totalMs = performance.now() - started;
   diagnostics.push(...compilation.diagnostics);
   if (!compilation.ok || compilation.compiled === undefined) return result;
-  result.compiledBytes = Buffer.byteLength(compilation.compiled, "utf8");
+  result.compiledBytes = utf8Bytes(compilation.compiled);
   const imageLimits = manifestImageLimits();
   const trialStarted = performance.now();
   let trial: Awaited<ReturnType<typeof trialRun>>;

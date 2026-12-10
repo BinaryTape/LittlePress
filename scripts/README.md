@@ -231,6 +231,7 @@ For isolated offline verification on Linux amd64 (also runnable via the manual `
 
 - Ordinary `.md` / `.mdx` edits run `core` boundary checks, `scripts/ci/check-doc-paths.py`, and root script tests (`scripts/ci/tests`).
 - Mobile-only changes (`ui-foundation/android/**` or `ui-foundation/ios/**`) run fast fixture and preview-catalog freshness checks in `core` without cascading through backend and web suites.
+- The Apple and Android jobs rebuild the native answer compiler and browser checker when their Rust or checker inputs change. Apple runs the Swift package tests. Android assembles the two AARs, their instrumentation APKs, and the demo APK. Run the instrumentation tests on an emulator or device with the commands in [the answer core guide](../generation/answer-core/README.md#on-device-answers-on-android).
 - Dependency-age checks (`scripts/ci/check-*-package-age.py`) and `scripts/ci/check-package-isolation.sh` run on manifest/lockfile changes (`deps` filter) and full runs.
 - `scripts/dev.sh`, `playground/compose-preview/scripts/dev-compose-preview.sh`, and `playground/swiftui-preview/scripts/dev-swiftui-preview.sh` trigger only their respective consumers; changes to `.github/workflows/**`, `.github/ci-paths.yml`, or other non-Markdown files under `scripts/**` trigger a full run.
 

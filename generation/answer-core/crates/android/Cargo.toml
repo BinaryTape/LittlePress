@@ -1,0 +1,15 @@
+[package]
+name = "littlepress-answer-android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# JNI entry points over the C ABI of `littlepress-answer-ffi`, for the Android library in
+# generation/answer-core/android/local-answers (scripts/build-android.sh builds it per ABI).
+[lib]
+name = "littlepress_answer_android"
+crate-type = ["cdylib"]
+
+[dependencies]
+littlepress-answer-ffi = { path = "../ffi" }
+jni = { version = "0.21", default-features = false }

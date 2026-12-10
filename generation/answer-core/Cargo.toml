@@ -4,6 +4,8 @@ members = [
     "crates/core",
     "crates/py",
     "crates/wasm",
+    "crates/ffi",
+    "crates/android",
 ]
 
 [workspace.package]

@@ -273,7 +273,9 @@ private struct AnswerPlaybackContent: View {
     }
 }
 
-private struct InstalledAnswerRuntime {
+/// The `aegis-quickjs-ui` runtimes packaged in the app, by the pin an answer's program names.
+/// Also used by the On-device LP-MDX page.
+struct InstalledAnswerRuntime {
     private struct Entry {
         let pin: AegisRuntimeReference
         let root: URL
