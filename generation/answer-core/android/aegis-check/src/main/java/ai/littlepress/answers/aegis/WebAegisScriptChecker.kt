@@ -20,7 +20,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -176,14 +175,12 @@ class WebAegisScriptChecker(context: Context, val timeoutMillis: Long = 20_000) 
             view.addJavascriptInterface(Bridge(), BRIDGE)
             view.loadUrl("https://$HOST/assets/$ROOT/index.html")
             // The module fetches and instantiates the two oxc binaries before it sets the entry point.
-            repeat(150) {
-                if (evaluate(view, "typeof globalThis.littlepressAegisCheck") == "\"function\"") {
-                    loaded = true
-                    return true
-                }
-                delay(100)
+            // The limit covers each evaluation, since one whose callback never fires would
+            // otherwise hold the load, and every check waiting for it, forever.
+            loaded = pollUntil(limitMillis = 15_000, everyMillis = 100) {
+                evaluate(view, "typeof globalThis.littlepressAegisCheck") == "\"function\""
             }
-            return false
+            return loaded
         } finally {
             // Timed out, threw, or cancelled because the renderer went away.
             if (!loaded) drop(view)
