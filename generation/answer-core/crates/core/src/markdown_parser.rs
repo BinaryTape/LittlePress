@@ -478,6 +478,7 @@ fn scan_and_match_delimiters<const MARKER: char>(
 
     let mut idx = state.node.children.len() - 1;
     let mut new_min_opener_idx = idx;
+    let mut length_blocked = false;
     while idx > min_opener_idx {
         idx -= 1;
 
@@ -498,6 +499,7 @@ fn scan_and_match_delimiters<const MARKER: char>(
                     }
                 }
                 let Some((marker_len, marker_fn)) = matched_rule else {
+                    length_blocked = true;
                     break;
                 };
 
@@ -542,6 +544,15 @@ fn scan_and_match_delimiters<const MARKER: char>(
         if closer.remaining == 0 {
             break;
         }
+    }
+
+    // A match zeroes the bottom, but a closer longer than its opener keeps `remaining > 0` after
+    // scanning to the old bottom. Record the bottom then too, so later closers skip those
+    // leftovers instead of rescanning them (quadratic on `" *b***"` repeated). Skip this when an
+    // opener was refused only because too few markers remained (`~` cannot pair as strikethrough):
+    // a later, longer closer of the same kind could still match it.
+    if closer.remaining > 0 && new_min_opener_idx == 0 && !length_blocked {
+        new_min_opener_idx = state.node.children.len() - 1;
     }
 
     if new_min_opener_idx != 0 {
