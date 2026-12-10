@@ -138,7 +138,9 @@ LP-MDX answer compiler dependencies (generation/answer-core and generation/answe
     MIT License, Copyright (c) 2015-2021 Evgeny Poberezkin.
   The DeepSeek Harness plugin bundle (integrations/typescript/plugins/dsh)
   includes the TypeScript adapter in dist/tool.js, copies the compiled answer-core
-  WebAssembly binary into assets/answer-core/littlepress_answer_wasm_bg.wasm, and
+  WebAssembly binary into assets/answer-core/littlepress_answer_wasm_bg.wasm with the
+  licence texts of the Rust crates linked into it under licenses/answer-core/ (listed
+  in the bundle's NOTICE, derived from cargo metadata at build time), and
   ships RaTeX, its KaTeX fonts (the `KaTeX_*.ttf` files) and opentype.js listed above
   in assets/typeset/. The standalone plugin build ships LICENSE, NOTICE, and the
   bundled dependency licence texts under licenses/.

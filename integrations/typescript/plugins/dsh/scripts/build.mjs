@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, writeFile, copyFile, realpath, lstat, rm, cp } from "node:fs/promises";
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path";
@@ -84,6 +85,7 @@ for (const entry of [
   "licenses",
   "licenses/LUCIDE-LICENSE.txt",
   "licenses/third-party",
+  "licenses/answer-core",
   "assets",
   "assets/aegis-quickjs-ui",
   "assets/answer-core",
@@ -372,8 +374,71 @@ for (const pkg of sortedThirdParty) {
   generatedNoticeLines.push(`  ${pkg.name}@${pkg.version} (${pkg.license}): licenses/third-party/${licenseFilename}`);
 }
 
+// The answer-core WebAssembly module statically links Rust crates. They are the crates cargo
+// resolves from generation/answer-core/Cargo.lock for the wasm32 build of littlepress-answer-wasm:
+// normal dependencies, not followed through proc macros, which only run at build time.
+function linkedRustCrates() {
+  let metadata;
+  try {
+    metadata = JSON.parse(execFileSync(
+      "cargo",
+      ["metadata", "--format-version", "1", "--locked", "--filter-platform", "wasm32-unknown-unknown"],
+      { cwd: resolve(repositoryRoot, "generation/answer-core"), encoding: "utf8", maxBuffer: 256 * 1024 * 1024 },
+    ));
+  } catch (error) {
+    throw new Error(`cargo metadata failed, so the Rust crates in the answer-core WASM module cannot be listed: ${error.message}`);
+  }
+  const packages = new Map(metadata.packages.map((pkg) => [pkg.id, pkg]));
+  const nodes = new Map(metadata.resolve.nodes.map((node) => [node.id, node]));
+  const root = metadata.packages.find((pkg) => pkg.name === "littlepress-answer-wasm");
+  if (!root) throw new Error("littlepress-answer-wasm is missing from the answer-core workspace.");
+  const linked = new Set();
+  const stack = [root.id];
+  while (stack.length > 0) {
+    const id = stack.pop();
+    if (linked.has(id) || packages.get(id).targets.some((target) => target.kind.includes("proc-macro"))) continue;
+    linked.add(id);
+    for (const dep of nodes.get(id).deps) {
+      if (dep.dep_kinds.some((kind) => kind.kind === null)) stack.push(dep.pkg);
+    }
+  }
+  return [...linked].map((id) => packages.get(id))
+    .filter((pkg) => pkg.source !== null)
+    .map((pkg) => ({
+      name: pkg.name,
+      version: pkg.version,
+      license: (pkg.license ?? "").replaceAll("/", " OR "),
+      dir: dirname(pkg.manifest_path),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
+}
+
+const answerCoreLicenseOut = resolve(output, "licenses/answer-core");
+const existingAnswerCoreDir = await assertNotLinked(answerCoreLicenseOut);
+if (existingAnswerCoreDir) await rm(answerCoreLicenseOut, { recursive: true, force: true });
+const rustNoticeLines = [];
+for (const crate of linkedRustCrates()) {
+  if (!crate.license) throw new Error(`Rust crate ${crate.name} ${crate.version} declares no license.`);
+  const files = (await readdir(crate.dir, { withFileTypes: true }))
+    .filter((entry) => entry.isFile() && /^(?:licen[cs]e|copying|unlicense|notice)(?:[-.][\w.-]+)?$/iu.test(entry.name))
+    .map((entry) => entry.name)
+    .sort();
+  if (files.length === 0) throw new Error(`Rust crate ${crate.name} ${crate.version} (${crate.dir}) has no packaged license file.`);
+  const relativeDir = `licenses/answer-core/${crate.name}-${crate.version}`;
+  await mkdir(resolve(output, relativeDir), { recursive: true });
+  for (const file of files) {
+    const destination = resolve(output, relativeDir, file);
+    await copyFile(resolve(crate.dir, file), destination);
+    if ((await readFile(destination)).byteLength === 0) {
+      throw new Error(`Packaged license file for Rust crate ${crate.name} ${crate.version} is empty: ${file}`);
+    }
+  }
+  rustNoticeLines.push(`  ${crate.name} ${crate.version} (${crate.license}): ${relativeDir}/`);
+}
+
 const baseNotice = (await readFile(resolve(repositoryRoot, "NOTICE"), "utf8")).trimEnd();
-const bundleNotice = `${baseNotice}\n\nBundled JavaScript third-party packages (derived from esbuild bundle metadata):\n${generatedNoticeLines.join("\n")}\n`;
+const bundleNotice = `${baseNotice}\n\nBundled JavaScript third-party packages (derived from esbuild bundle metadata):\n${generatedNoticeLines.join("\n")}\n`
+  + `\nRust crates linked into assets/answer-core/littlepress_answer_wasm_bg.wasm (derived from cargo metadata):\n${rustNoticeLines.join("\n")}\n`;
 await writeFile(resolve(output, "NOTICE"), bundleNotice);
 
 for (const version of AEGIS_UI_VERSIONS) {
