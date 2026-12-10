@@ -109,3 +109,22 @@ test('the package exports its public API and nothing internal', () => {
     'aegisRunner', 'authoringGuide', 'authoringGuideSha256', 'compileAnswerArtifact', 'compilePartial', 'defaultScriptChecker', 'defaultTypesetter',
   ]);
 });
+
+test('a widget carrying a Host component node is refused, as in Python', async () => {
+  const widget = wireWidget();
+  const create = widget.messages[0].createSurface;
+  const root = create.components.find((c) => Array.isArray(c.children));
+  create.components.push({
+    id: 'offer',
+    component: 'host:acme.sku-group-buy',
+    props: { title: 'Tea set' },
+    fallback: { strategy: 'replace_with_text', text: 'Open the app to join this group-buy offer.' },
+  });
+  root.children = [...root.children, 'offer'];
+  await assert.rejects(compileAnswerArtifact(request({ answer: '先看这三家。', done: true, revision: 4, widget })), (error) => {
+    assert.ok(error instanceof AnswerRequestRejected);
+    assert.equal(error.code, 'invalid_widget');
+    assert.equal(error.path, `/widget/messages/0/createSurface/components/${create.components.length - 1}`);
+    return true;
+  });
+});

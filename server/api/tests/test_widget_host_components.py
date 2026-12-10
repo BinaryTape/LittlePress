@@ -180,3 +180,57 @@ def test_without_declarations_a_ui_host_never_reaches_the_artifact(
     assert "## Host components" not in _prompt(fake, 0)
     assert result["status"] == "failed", result
     assert result["artifact"] is None
+
+
+def _placed(chat: list[FakeChatCompletions], api: TestClient, key: str) -> dict[str, Any]:
+    response = api.post("/v1/widget-generations", json=_declaring_body(), headers=_headers(key))
+    assert response.status_code == 200, response.text
+    result: dict[str, Any] = response.json()
+    assert result["status"] == "completed", result
+    return result
+
+
+def test_a_host_card_refreshes_and_refuses_data_outside_its_schema(
+    chat: list[FakeChatCompletions],
+) -> None:
+    fake = _start(chat, _model_writes(PLACED))
+    data = _declaring_body()["data"]
+    with TestClient(main.create_app(_settings(), inference=fake.inference())) as api:
+        result = _placed(chat, api, "host-refresh")
+        url = f"/v1/widget-generations/{result['run_id']}/data-updates"
+        accepted = api.post(url, json={"data": {"sku": {**data["sku"], "joined": 4}}}, headers=_headers("r1"))
+        refused = api.post(url, json={"data": {"sku": {**data["sku"], "price": -5}}}, headers=_headers("r2"))
+
+    assert accepted.status_code == 200, accepted.text
+    update = accepted.json()["messages"][0]["updateDataModel"]["value"]
+    assert 4 in update.values()
+    assert refused.status_code == 422, refused.text
+    detail = refused.json()["error"]["details"][0]
+    assert (detail["code"], detail["path"]) == ("invalid_component_props", "/sku/price")
+
+
+def test_the_answer_route_refuses_a_widget_carrying_a_host_node(
+    chat: list[FakeChatCompletions],
+) -> None:
+    fake = _start(chat, _model_writes(PLACED))
+    with TestClient(main.create_app(_settings(), inference=fake.inference())) as api:
+        widget = _placed(chat, api, "host-answer")["artifact"]
+        response = api.post(
+            "/v1/answers/compile",
+            json={
+                "contract_version": "1.0",
+                "request_id": "req_1",
+                "surface_id": "ans_1",
+                "revision": 1,
+                "answer": "The tea set group buy needs two more people.",
+                "done": True,
+                "locale": "en",
+                "widget": widget,
+            },
+            headers=_headers("host-answer-compile"),
+        )
+
+    assert response.status_code == 422, response.text
+    detail = response.json()["error"]["details"][0]
+    assert detail["code"] == "invalid_widget"
+    assert detail["path"].startswith("/widget/messages/0/createSurface/components/")
