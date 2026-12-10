@@ -23,13 +23,19 @@ from .models import LIST_ROW_THUMBNAIL_CAPABILITY, WidgetSurfaceRequest
 # Only for a request that declares Host components; the declarations themselves go in the
 # user prompt's own section, as the Host wrote them.
 HOST_COMPONENT_RULES = """Host components: the request may list the Host's own components under "Host components".
-The Host draws them with its own code. Place one only when its guidance fits this result, as one leaf element:
+The Host draws each one with its own code, including its props and its actions. Place one only when the question is
+about what that component shows, as its guidance describes; data that happens to fit is not a reason, so a card about
+something else leaves it out. Write it as one leaf element:
 <ui-host name="host:org.name" prop="{$/path}" other="literal" action="declared.action" a11y-label="..."/>
 name is a declared name. Every other attribute is one of that component's declared props: one whole {$/path}
 binding to the JSON data, or a literal of the prop's type (true or false for a boolean). An array or object prop
-must be a binding. Give every required prop. action lists only that component's declared actions, separated by
-spaces; such an action does not count toward required_actions, so a required action still needs its own
-ui-button. a11y-label is an optional spoken label. Never write a fallback, and never put a ui-host in a ui-list row."""
+must be a binding. Give every required prop. Put the component's declared actions that fit on its action attribute,
+separated by spaces: the Host draws their buttons inside the component, so this replaces the standalone or footer
+ui-button the action rules above would place, and no ui-button for that action is written. Do not repeat what the
+component draws either: no separate title, number or progress for its props. The one exception is an action in
+required_actions: a ui-host action does not count toward them, so a required action still gets its own ui-button.
+a11y-label is an optional spoken label in plain text, or one whole {$/path} binding; no ui-host attribute mixes text
+with a binding. Never write a fallback, and never put a ui-host in a ui-list row."""
 
 
 # Widget-only action rules. Report output has no action buttons in its first version, so
