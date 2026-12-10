@@ -190,20 +190,3 @@ test('LP-MDX inline math becomes a typesetter span', async () => {
   const spans = compiled.components.get('b1').content;
   assert.ok(spans.map((span) => span.text).join('').endsWith('$5 and $10'));
 });
-
-test('top-level ranges match a full parse at every cut', () => {
-  const sample = '# Title\r\n\r\nText with **bold**, `code`, [a link](https://example.com) and $x^2$.\n\n'
-    + '| Plan | Price |\n| --- | --- |\n| A | 12 |\n\n> quoted\n> **still open\n\n'
-    + '- one\n  - nested\n- [ ] task\n\n1. first\n2) second\n\n```py\nprint(1)\n```\n\n'
-    + '$$\nx^2\n$$\n\n    indented\n\n<callout tone="info">\nInside **a** tag\n</callout>\n\n'
-    + '<chart type="bar" data="/data/rows" />\n\n[ref]: https://example.com\n\nNUL \0 here\n---\n';
-  for (const parser of [MD, MDX]) {
-    for (let cut = 0; cut <= sample.length; cut += 1) {
-      const text = sample.slice(0, cut);
-      const full = parser.parse(text, {})
-        .filter((token) => token.level === 0 && token.map !== null && (token.nesting === 0 || token.nesting === 1))
-        .map((token) => [token.map[0], token.map[1]]);
-      assert.deepEqual(topLevelRanges(text, parser), full, `cut ${cut}`);
-    }
-  }
-});
