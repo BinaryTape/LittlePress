@@ -1,6 +1,8 @@
 package ai.littlepress.demo.live
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -211,6 +213,35 @@ class DeepSeekVoiceTest {
     }
 
     @Test
+    fun aSpeechRecognitionThatTimesOutDoesNotStopTheCallHearingTheNextUtterance() {
+        val heard = AtomicInteger()
+        val speech = object : PhoneSpeech {
+            override suspend fun transcribe(wav: ByteArray, chinese: Boolean): String {
+                if (heard.incrementAndGet() == 1) {
+                    // What the phone does on a timeout: a LiveError, not a CancellationException.
+                    try { withTimeout(50) { delay(1000) } } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
+                        throw LiveError(0, "Speech recognition timed out.")
+                    }
+                }
+                return "画一个单摆"
+            }
+            override suspend fun speak(text: String, chinese: Boolean, onChunk: (ByteArray) -> Unit) = Unit
+        }
+        val call = Call(wrapDesk = { PhoneSpeechDesk(it, speech, chinese = false) })
+        call.voice.start()
+        call.ticket("t")
+        call.until { call.states.lastOrNull() == VoiceState.LISTENING }
+        repeat(2) {
+            repeat(10) { call.microphone.onChunk(chunk(8000)) }
+            repeat(20) { call.microphone.onChunk(chunk(0)) }
+            call.until { heard.get() > it && call.states.lastOrNull() == VoiceState.LISTENING }
+        }
+        // The second utterance was heard and answered: the first timeout did not end the worker.
+        call.until { call.requests.any { it.second == "/reply" } }
+        call.voice.stop()
+    }
+
+    @Test
     fun aPlayerOpenedBeforeAMicrophoneThatFailsIsClosed() {
         val call = Call(failMicrophone = true)
         call.voice.start()
@@ -260,6 +291,7 @@ class DeepSeekVoiceTest {
         /** Runs before the service answers a `/reply`, with its body. */
         beforeReply: (String) -> Unit = {},
         failMicrophone: Boolean = false,
+        wrapDesk: (DeskTransport) -> DeskTransport = { it },
     ) {
         val toolCalls: MutableList<ToolCall> = Collections.synchronizedList(mutableListOf())
         val states: MutableList<VoiceState> = Collections.synchronizedList(mutableListOf())
@@ -276,7 +308,7 @@ class DeepSeekVoiceTest {
                     override fun onToolCall(call: ToolCall) { toolCalls += call }
                 },
                 postOffer = { _, _ -> "" },
-                desk = object : DeskTransport {
+                desk = wrapDesk(object : DeskTransport {
                     override suspend fun post(token: VoiceToken, path: String, body: ByteArray, contentType: String): ByteArray {
                         requests += Triple(token.token, path, body.toString(Charsets.UTF_8))
                         if (refuse != null) throw refuse
@@ -285,7 +317,7 @@ class DeepSeekVoiceTest {
                         return (synchronized(replies) { replies.removeFirstOrNull() } ?: """{"say": "", "calls": []}""").toByteArray()
                     }
                     override suspend fun stream(token: VoiceToken, path: String, body: ByteArray, contentType: String, onChunk: (ByteArray) -> Unit) = Unit
-                },
+                }),
             ),
             object : DeskAudio {
                 override fun player(rate: Int, onIdle: () -> Unit): DeskPlayer = object : DeskPlayer {
