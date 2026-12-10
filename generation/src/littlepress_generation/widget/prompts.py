@@ -28,8 +28,9 @@ about what that component shows, as its guidance describes; data that happens to
 something else leaves it out. Write it as one leaf element:
 <ui-host name="host:org.name" prop="{$/path}" other="literal" action="declared.action" a11y-label="..."/>
 name is a declared name. Every other attribute is one of that component's declared props: one whole {$/path}
-binding to the JSON data, or a literal of the prop's type (true or false for a boolean). An array or object prop
-must be a binding. Give every required prop. Put the component's declared actions that fit on its action attribute,
+binding to the JSON data, or a literal for text or a boolean (true or false). A number, array or object prop must be
+a binding; never write a number the data does not hold. Give every required prop the data can fill; if the data
+lacks one, leave the component out. Put the component's declared actions that fit on its action attribute,
 separated by spaces: the Host draws their buttons inside the component, so this replaces the standalone or footer
 ui-button the action rules above would place, and no ui-button for that action is written. Do not repeat what the
 component draws either: no separate title, number or progress for its props. The one exception is an action in
