@@ -1,5 +1,6 @@
 import XCTest
 import LittlePressContracts
+@testable import LittlePressSwiftUI
 
 /// A Widget carrying a declared Host component node (`host-component.json`, shared with Web and
 /// Compose and copied here by `ui-foundation/surface/scripts/sync-mobile-test-fixtures.py`).
@@ -32,5 +33,23 @@ final class HostComponentNodeTests: XCTestCase {
         let actions = try XCTUnwrap(host.props["actions"] as? [String: Any])
         let event = try XCTUnwrap((actions["group_buy.join"] as? [String: Any])?["event"] as? [String: Any])
         XCTAssertEqual((event["context"] as? [String: Any])?["sku_id"] as? String, "SKU-1")
+    }
+
+    private func node(_ component: String, _ strategy: String?) -> StaticNode {
+        let props: [String: Any] = strategy.map { ["fallback": ["strategy": $0, "text": "Open the app."]] } ?? [:]
+        return StaticNode(id: "n", component: component, props: props, children: [])
+    }
+
+    func testAHostNodeWithoutARendererDrawsItsDeclaredFallbackLikeWeb() throws {
+        let fixture = try loadFixture()
+        let artifact = try JSONSerialization.data(withJSONObject: try XCTUnwrap(fixture["artifact"]))
+        let host = try XCTUnwrap(flatten(try WidgetSurfaceDecoder.decode(artifact).surface.root).first { $0.component.hasPrefix("host:") })
+
+        XCTAssertEqual(hostComponentFallback(host), "replace_with_text")
+        XCTAssertEqual(hostComponentFallback(node("host:acme.card", "hide")), "hide")
+        // Only host: nodes, and only the two strategies Web honours; anything else keeps the unsupported line.
+        XCTAssertNil(hostComponentFallback(node("acme.card", "replace_with_text")))
+        XCTAssertNil(hostComponentFallback(node("host:acme.card", "render_degraded")))
+        XCTAssertNil(hostComponentFallback(node("host:acme.card", nil)))
     }
 }

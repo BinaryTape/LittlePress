@@ -15,7 +15,8 @@ This page is the design. [What ships today](#status) lists which parts are imple
 | `server` Widget route (`/v1/widget-generations`) | Shipped for live runs | The route validates `render_target.host_components` ([`openapi.json`](../../server/contracts/openapi.json)) and passes it to generation. An offline run uses no model and places none. A question-only request places none either: when the model writes the material first (`material_fallback`), the widget is built from a request without `host_components`, because that material is not the Host's data ([`knowledge.py`](../../generation/src/littlepress_generation/widget/knowledge.py)). |
 | Widget LPML `<ui-host>` tag | Shipped | [`parser.py`](../../generation/src/littlepress_generation/lpml/parser.py), [`authoring.py`](../../generation/src/littlepress_generation/lpml/authoring.py); see [Authoring a Host node](#authoring-a-host-node) |
 | Widget prompt section | Shipped | [`widget/prompts.py`](../../generation/src/littlepress_generation/widget/prompts.py); see [Prompt guidance](#prompt-guidance) |
-| Compose and SwiftUI registration and fallback | Planned, not shipped | See [Rollout](#rollout) |
+| Compose and SwiftUI declared fallback for an unregistered `host:` node | Shipped | [`HostComponentFallback.kt`](../../ui-foundation/android/sdk-renderer-compose/src/commonMain/kotlin/ai/littlepress/sdk/compose/a2ui/HostComponentFallback.kt), [`HostComponentFallback.swift`](../../ui-foundation/ios/LittlePressSDK/Sources/LittlePressSwiftUI/HostComponentFallback.swift) |
+| Compose and SwiftUI Host component registration API | Planned, not shipped | See [Rollout](#rollout) |
 
 On a live `/v1/widget-generations` run, the model sees each declaration in its prompt, places a component with `<ui-host>`, and gets a `host:` node in the artifact after the compiler checks it. The Answer and Report pipelines, Compose and SwiftUI do not support Host components yet.
 
@@ -185,11 +186,11 @@ const hostComponents: HostComponentRenderers = {
 2. **Planned, Compose:** a `hostComponents: Map<String, @Composable (HostComponentProps) -> Unit>` parameter on the surface composable, the same name rule, and fallback text for unregistered names.
 3. **Planned, SwiftUI:** a `hostComponents: [String: (HostComponentProps) -> AnyView]` parameter with the same rules.
 
-Compose and SwiftUI have no Host component API yet. Their tests (`HostComponentNodeTest.kt` and `HostComponentNodeTests.swift`, both on the shared [`host-component.json`](../../ui-foundation/surface/contracts/fixtures/renderer/host-component.json)) pin what they do with a `host:` node today:
+Compose and SwiftUI have no Host component registration API yet. Their tests (`HostComponentNodeTest.kt` and `HostComponentNodeTests.swift`, both on the shared [`host-component.json`](../../ui-foundation/surface/contracts/fixtures/renderer/host-component.json)) pin what they do with a `host:` node today:
 
 - The decoder keeps the node, with its `props`, its action `context` and its `fallback` resolved against the data model. The rest of the surface draws normally.
 - An extension registered under the node's name receives that node and can draw it: Compose `StaticRendererExtension.components`, or SwiftUI `LittlePressWidgetSurface(extensions:)`. The SDK binds no click for the node's `actions`, so the extension dispatches them itself.
-- Without such an extension, both draw "Unsupported component: <name>", not the declared `fallback_text`.
+- Without such an extension, both draw the node's fallback the way Web does. `replace_with_text` draws the declared `fallback_text` in the catalog's fallback style (`AtlasFallbackContent`, `AtlasFallbackView`), and `hide` draws nothing. A `host:` node with no such fallback still draws "Unsupported component: <name>". Both report an `unsupported_component` diagnostic.
 
 Hosts should advertise `host-components-v1` only from Web clients until those platforms ship registration.
 

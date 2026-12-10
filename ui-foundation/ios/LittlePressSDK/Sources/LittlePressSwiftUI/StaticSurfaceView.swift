@@ -1382,6 +1382,13 @@ private func mediaURL(_ props: [String: Any]) -> String? {
             // Built-in Atlas compositions come first: a Host extension never replaces a built-in name.
             if let builder = AtlasStaticExtension.builders[node.component] ?? context.extensions[node.component] {
                 builder(node, context)
+            } else if hostComponentFallback(node) != nil {
+                // Like Web: a Host component without a registered renderer draws its declared fallback.
+                AtlasFallbackView<EmptyView>(
+                    node: node, colors: context.colors,
+                    surfaceRadius: CGFloat(radiusFor(.surface, 8, context.appearance)),
+                    appearance: context.appearance, degraded: nil
+                )
             } else { VStack(alignment: .leading, spacing: 8) { Text("Unsupported component: \(node.component)").font(.caption); children } }
         }
     }

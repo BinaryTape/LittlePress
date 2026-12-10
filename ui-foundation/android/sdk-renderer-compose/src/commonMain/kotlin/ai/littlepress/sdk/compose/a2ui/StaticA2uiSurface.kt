@@ -12,6 +12,7 @@ import ai.littlepress.sdk.compose.LittlePressTheme
 import ai.littlepress.sdk.compose.LocalLittlePressColors
 import ai.littlepress.sdk.compose.LocalLittlePressDarkTheme
 import ai.littlepress.sdk.compose.hexColor
+import ai.littlepress.sdk.compose.atlas.AtlasFallbackContent
 import ai.littlepress.sdk.compose.atlas.atlasStaticRenderers
 import ai.littlepress.sdk.compose.foundation.LpDivider
 import ai.littlepress.sdk.compose.foundation.LpText
@@ -264,7 +265,11 @@ internal fun StaticComponent(node: StaticNode, modifier: Modifier, context: Stat
         // Built-in Atlas compositions first, so a context map naming one cannot replace it.
         val renderer = atlasStaticRenderers[node.component] ?: context.extensions[node.component]
         if (renderer != null) renderer.Render(node, semantics, context)
-        else {
+        else if (hostComponentFallback(node) != null) {
+            // Like Web: a Host component without a registered renderer draws its declared fallback.
+            context.report(PreviewDiagnostic("unsupported_component", node.id, node.component))
+            AtlasFallbackContent(node, semantics, context, reportMissing = false)
+        } else {
             context.report(PreviewDiagnostic("unsupported_component", node.id, node.component))
             Column(semantics.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LpText("Unsupported component: ${node.component}", sizeSp = 13, color = Color(0xFF963D23))
