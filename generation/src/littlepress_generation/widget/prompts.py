@@ -20,6 +20,17 @@ from littlepress_generation.lpml import LIST_ROW_TAP_CAPABILITY
 from .models import LIST_ROW_THUMBNAIL_CAPABILITY, WidgetSurfaceRequest
 
 
+# Only for a request that declares Host components; the declarations themselves go in the
+# user prompt's own section, as the Host wrote them.
+HOST_COMPONENT_RULES = """Host components: the request may list the Host's own components under "Host components".
+The Host draws them with its own code. Place one only when its guidance fits this result, as one leaf element:
+<ui-host name="host:org.name" prop="{$/path}" other="literal" action="declared.action" a11y-label="..."/>
+name is a declared name. Every other attribute is one of that component's declared props: one whole {$/path}
+binding to the JSON data, or a literal of the prop's type (true or false for a boolean). An array or object prop
+must be a binding. Give every required prop. action lists only that component's declared actions, separated by
+spaces. a11y-label is an optional spoken label. Never write a fallback, and never put a ui-host in a ui-list row."""
+
+
 # Widget-only action rules. Report output has no action buttons in its first version, so
 # these stay here rather than in the shared component guide.
 ACTION_RULES = """
@@ -151,6 +162,8 @@ def widget_developer_prompt(request: WidgetSurfaceRequest | None = None) -> str:
         )
         if capability in declared
     )
+    if request is not None and request.host_components:
+        capability_rules += "\n\n" + HOST_COMPONENT_RULES
     return f"""You are the governed Widget authoring stage for LittlePress.
 Emit Elemental-style nested markup. The markup is authoring input, never runtime code.
 It compiles to a pinned A2UI catalog; it cannot contain HTML, CSS, JavaScript, arbitrary functions, coordinates, colors,
@@ -233,7 +246,38 @@ def widget_user_prompt(
     return (
         "Author one Widget for this validated request. Do not invent facts or actions.\n\n"
         + json.dumps(payload, ensure_ascii=False, indent=2)
+        + host_components_section(request)
     )
+
+
+def host_components_section(request: WidgetSurfaceRequest) -> str:
+    """The request's Host component declarations, each one's guidance as the Host wrote it."""
+
+    if not request.host_components:
+        return ""
+    blocks = [
+        "\n\n## Host components\n\n"
+        "The Host declares these components for this request. Place one with <ui-host> only when "
+        "its guidance fits."
+    ]
+    for declaration in request.host_components:
+        schema = declaration.props_schema
+        required = set(schema.get("required", []))
+        props = "\n".join(
+            f"- {name}{' (required)' if name in required else ''}: "
+            + json.dumps(prop, ensure_ascii=False, separators=(",", ":"))
+            for name, prop in schema.get("properties", {}).items()
+        )
+        lines = [
+            f"### {declaration.name}",
+            f"Summary: {declaration.summary}",
+        ]
+        if declaration.guidance.strip():
+            lines += ["Guidance:", declaration.guidance]
+        lines += ["Props:", props or "(none)"]
+        lines.append("Actions: " + (", ".join(declaration.actions) or "none"))
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)
 
 
 def widget_repair_prompt(

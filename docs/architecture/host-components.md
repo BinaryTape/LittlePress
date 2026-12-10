@@ -14,7 +14,7 @@ This page is the design. [What ships today](#status) lists which parts are imple
 | Web renderer registration and fallback | Shipped | [`hostComponents.ts`](../../ui-foundation/surface/typescript/packages/renderer-web/src/core/hostComponents.ts), `A2uiSurface` `hostComponents` and `onHostComponentError` props |
 | `server` partner routes | Accepted and validated, not used | The routes accept and validate `render_target.host_components` and [`openapi.json`](../../server/contracts/openapi.json) lists it, and the Widget pipeline validates declared nodes, but no prompt or LPML tag lets the model place one |
 | Widget LPML `<ui-host>` tag | Shipped | [`parser.py`](../../generation/src/littlepress_generation/lpml/parser.py), [`authoring.py`](../../generation/src/littlepress_generation/lpml/authoring.py); see [Authoring a Host node](#authoring-a-host-node) |
-| Prompt section | Planned | See [Next steps](#next-steps) |
+| Widget prompt section | Shipped | [`widget/prompts.py`](../../generation/src/littlepress_generation/widget/prompts.py); see [Prompt guidance](#prompt-guidance) |
 | Compose and SwiftUI registration and fallback | Planned, not shipped | See [Rollout](#rollout) |
 
 The server accepts declarations today but ignores them for generation: a request with `host_components` and `host-components-v1` returns 200 with the same surface it would return without them, and the model never places a Host component. The Widget pipeline carries the declarations from `render_target.host_components` through compilation and validation, and accepts a declared `host:` node, but the model has no way to write one yet. [Next steps](#next-steps) lists the remaining work.
@@ -70,7 +70,16 @@ A request may declare at most 8 components, at most 16 KiB of declarations in to
 
 ## Prompt guidance
 
-Planned. No code yet builds a prompt section from the declarations; see [Next steps](#next-steps).
+When the request declares Host components, the Widget prompts (`generation/src/littlepress_generation/widget/prompts.py`) carry them in two places. The repair and streaming paths use the same prompts.
+
+- The developer prompt gains `HOST_COMPONENT_RULES`, a fixed block that explains the `<ui-host>` form. It names no Host component.
+- The user prompt ends with its own `## Host components` section, after the request JSON. Each declaration gets:
+  - a `### <name>` heading and its `summary`;
+  - its `guidance` exactly as the Host wrote it, with no quoting, escaping, or framing;
+  - one line per top-level prop with the prop's schema as compact JSON, marked `(required)` when it is;
+  - its actions.
+
+A request without declarations gets the same prompts as before.
 
 ## Authoring a Host node
 
@@ -180,7 +189,6 @@ Compose and SwiftUI Host component rendering is not shipped. Neither renderer re
 
 ## Next steps
 
-- `generation`: add a prompt section that gives the model each declaration, its guidance as written, in its own marked section.
 - `server`: pass the accepted `render_target.host_components` to generation once that wiring exists, so the routes stop ignoring them.
 - `integrations`: expose the declaration in the Python and TypeScript SDK request builders.
 - Compose and SwiftUI registration as described in [Rollout](#rollout).
