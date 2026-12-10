@@ -681,3 +681,54 @@ def test_a_malformed_props_schema_is_a_validation_error_not_a_crash(
     with pytest.raises(ValidationError, match=message):
         GenerateRequest.model_validate(request)
     assert validate_contract("GenerateRequest", request)
+
+
+def _closed(properties: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    return {"type": "object", "additionalProperties": False, "properties": properties, **extra}
+
+
+@pytest.mark.parametrize(
+    ("schema", "message"),
+    [
+        (
+            _closed({"a": {"type": "string", "additionalProperties": {"$ref": "http://127.0.0.1:9/x.json"}}}),
+            "only belong on object nodes",
+        ),
+        (
+            _closed({"a": {"type": "string", "additionalProperties": {"anyOf": [{"format": "uri"}]}}}),
+            "only belong on object nodes",
+        ),
+        (
+            _closed(
+                {
+                    "a": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "properties": {"k": {"type": "string", "pattern": "^(a+)+$"}},
+                    }
+                }
+            ),
+            "only belong on object nodes",
+        ),
+        (
+            _closed({"a": {"type": "string"}}, items={"$ref": "http://127.0.0.1:9/y.json"}),
+            "only belong on array nodes",
+        ),
+        (
+            _closed({"a": _closed({"path": {"type": "string"}})}),
+            "reserved property names",
+        ),
+        (
+            _closed({"a": _closed({"call": {"type": "string"}})}),
+            "reserved property names",
+        ),
+    ],
+)
+def test_props_schema_keywords_must_sit_on_their_own_node_type(
+    schema: dict[str, Any], message: str
+) -> None:
+    request = _host_component_request()
+    request["render_target"]["host_components"][0]["props_schema"] = schema
+
+    with pytest.raises(ValidationError, match=message):
+        GenerateRequest.model_validate(request)

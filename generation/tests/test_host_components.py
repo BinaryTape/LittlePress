@@ -145,7 +145,6 @@ def test_host_component_nodes_are_checked_against_their_declaration(
     assert message in str(error)
 
 
-
 def _items_node(path: str) -> dict[str, Any]:
     node = _node()
     node["props"] = {**node["props"], "price": {"path": path}}
@@ -193,3 +192,32 @@ def test_compile_surface_ir_accepts_a_valid_host_component() -> None:
         host_components=_declarations(),
     )
     assert "host:acme.sku-group-buy" in artifact.model_dump_json()
+
+
+def test_props_validation_never_fetches_a_remote_reference(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import socket
+
+    from littlepress_generation.lpml.host_components import host_component_problem
+
+    attempts: list[object] = []
+
+    def refuse(address: object, *args: object, **kwargs: object) -> socket.socket:
+        attempts.append(address)
+        raise OSError("network disabled in test")
+
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    # model_construct skips the contract's subset check, standing in for any future gap in it.
+    declaration = _declarations()[0].model_construct(
+        **{
+            **_declarations()[0].model_dump(),
+            "props_schema": {
+                "type": "object",
+                "properties": {"a": {"$ref": "http://127.0.0.1:9/x.json"}},
+            },
+        }
+    )
+    problem = host_component_problem({"id": "x", "props": {"a": 1}}, declaration, {})
+    assert attempts == []
+    assert problem is not None and problem[0] == "/props"
