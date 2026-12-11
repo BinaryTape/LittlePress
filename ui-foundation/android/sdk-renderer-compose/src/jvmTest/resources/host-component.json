@@ -1,5 +1,6 @@
 {
   "description": "A Widget artifact with one declared Host component node, compiled from <ui-host>. A renderer without a Host renderer for the name must keep the rest of the surface; Web draws fallback.text, and Compose and SwiftUI hand the node to a registered extension or draw their unsupported-component line.",
+  "lpml": "<ui-surface><ui-title value=\"{$/sku/title}\"/><ui-host name=\"host:acme.sku-group-buy\" title=\"{$/sku/title}\" price=\"{$/sku/price}\" joined=\"{$/sku/joined}\" target=\"{$/sku/target}\" action=\"group_buy.join\" a11y-label=\"Group buy\"/></ui-surface>",
   "host_component": "host:acme.sku-group-buy",
   "host_node_id": "host_02",
   "fallback_text": "Open the app to join this group-buy offer.",

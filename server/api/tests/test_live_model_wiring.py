@@ -104,7 +104,30 @@ class FakeChatCompletions:
                         if fake.replies_by_model is not None
                         else fake.replies
                     )
-                    status, body, headers = replies.pop(0)
+                    status, reply, headers = replies.pop(0)
+                if body.get("stream") and status == 200:
+                    # A streamed call gets the same reply as OpenAI-style chunks.
+                    content = reply["choices"][0]["message"]["content"]
+                    chunks = [
+                        {"choices": [{"index": 0, "delta": {"content": content[at : at + 24]}}]}
+                        for at in range(0, len(content), 24)
+                    ]
+                    chunks.append(
+                        {
+                            "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                            "usage": reply.get("usage", {}),
+                        }
+                    )
+                    stream = "".join(f"data: {json.dumps(chunk)}\n\n" for chunk in chunks)
+                    stream += "data: [DONE]\n\n"
+                    encoded = stream.encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.send_header("Content-Length", str(len(encoded)))
+                    self.end_headers()
+                    self.wfile.write(encoded)
+                    return
+                body = reply
                 payload = json.dumps(body).encode("utf-8")
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")

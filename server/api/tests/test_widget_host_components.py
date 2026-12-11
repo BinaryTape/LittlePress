@@ -234,3 +234,34 @@ def test_the_answer_route_refuses_a_widget_carrying_a_host_node(
     detail = response.json()["error"]["details"][0]
     assert detail["code"] == "invalid_widget"
     assert detail["path"].startswith("/widget/messages/0/createSurface/components/")
+
+
+def test_the_streaming_route_carries_the_host_node_to_the_completed_artifact(
+    chat: list[FakeChatCompletions],
+) -> None:
+    fake = _start(chat, _model_writes(PLACED))
+
+    with TestClient(main.create_app(_settings(), inference=fake.inference())) as api:
+        response = api.post(
+            "/v1/widget-generations?partial_ui=true",
+            json=_declaring_body(),
+            headers={**_headers("host-stream"), "Accept": "text/event-stream"},
+        )
+
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"].startswith("text/event-stream")
+    events = [
+        json.loads(line.removeprefix("data:").strip())
+        for line in response.text.splitlines()
+        if line.startswith("data:")
+    ]
+    final = events[-1]
+    assert final["event"] == "completed", final
+    assert [c["component"] for c in _components(final)].count(NAME) == 1
+    streamed = [
+        [c["component"] for c in _components(event)].count(NAME)
+        for event in events
+        if event.get("artifact") and event is not final
+    ]
+    # Once the Host node shows in a partial card, no later one drops it.
+    assert all(later >= earlier for earlier, later in zip(streamed, streamed[1:]))

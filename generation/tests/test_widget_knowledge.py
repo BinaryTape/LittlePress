@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -315,3 +316,24 @@ def test_next_steps_nobody_asked_for_are_ignored() -> None:
 def test_the_prompt_keeps_earlier_turns_as_context_not_facts() -> None:
     assert "not facts the user provided" in WIDGET_KNOWLEDGE_DEVELOPER_PROMPT
     assert "never an action with" in WIDGET_KNOWLEDGE_DEVELOPER_PROMPT
+
+
+def test_material_the_model_wrote_offers_no_host_components() -> None:
+    fixture = Path(__file__).resolve().parents[2] / (
+        "ui-foundation/surface/contracts/fixtures/valid/generate-request-host-component.json"
+    )
+    declared = json.loads(fixture.read_text("utf-8"))
+    question = _question(actions=declared["actions"], render_target=declared["render_target"])
+    assert question.render_target.host_components
+    reply = json.dumps(
+        {
+            "answer": "A sample group-buy offer.",
+            "material": "sample_data",
+            "data": {"sku": {"id": "SKU-X", "title": "Invented", "price": 99}},
+        }
+    )
+
+    request, source = read_widget_knowledge(reply, question)
+
+    assert source == "sample_data"
+    assert request.render_target.host_components is None
