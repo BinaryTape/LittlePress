@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 import json
+from pathlib import Path
 import subprocess
 import sys
 from typing import Annotated, Any, TypedDict
@@ -920,6 +921,30 @@ def test_widget_node_uses_existing_answer_without_inventing_a_tool_call() -> Non
     assert sent.data is None
     assert sent.instructions == "Keep the uncertainty."
     assert "input" not in sent.model_dump()
+
+
+def test_widget_node_sends_the_host_component_declarations_it_is_given() -> None:
+    fixture = (
+        Path(__file__).resolve().parents[3]
+        / "ui-foundation/surface/contracts/fixtures/valid/generate-request-host-component.json"
+    )
+    material = json.loads(fixture.read_text("utf-8"))
+    widgets = FakeWidgets()
+    node = widget_node(
+        widgets,
+        question=material["question"],
+        locale="en",
+        data=lambda state: material["data"],
+        actions=material["actions"],
+        render_target=material["render_target"],
+    )
+    result = asyncio.run(node({"messages": []}, {}))
+    assert result["card"]["status"] == "ready"
+    (sent,) = widgets.requests
+    assert (
+        sent.model_dump(mode="json", exclude_none=True)["render_target"]
+        == material["render_target"]
+    )
 
 
 @pytest.mark.parametrize("material", [0, False, [{"tool": "today", "result": {"revenue": 123}}]])

@@ -16,6 +16,7 @@ This page is the design. [What ships today](#status) lists which parts are imple
 | Widget LPML `<ui-host>` tag | Shipped | [`parser.py`](../../generation/src/littlepress_generation/lpml/parser.py), [`authoring.py`](../../generation/src/littlepress_generation/lpml/authoring.py); see [Authoring a Host node](#authoring-a-host-node) |
 | Widget prompt section | Shipped | [`widget/prompts.py`](../../generation/src/littlepress_generation/widget/prompts.py); see [Prompt guidance](#prompt-guidance) |
 | Compose and SwiftUI declared fallback for an unregistered `host:` node | Shipped | [`HostComponentFallback.kt`](../../ui-foundation/android/sdk-renderer-compose/src/commonMain/kotlin/ai/littlepress/sdk/compose/a2ui/HostComponentFallback.kt), [`HostComponentFallback.swift`](../../ui-foundation/ios/LittlePressSDK/Sources/LittlePressSwiftUI/HostComponentFallback.swift) |
+| Python and TypeScript SDK requests | Shipped | `widget_node` in [`langchain.py`](../../integrations/python/src/littlepress_integrations/langchain.py) and `createDshGenerateRequest` in [`dsh.ts`](../../integrations/typescript/src/dsh.ts) send `render_target` as given, `host_components` included |
 | Compose and SwiftUI Host component registration API | Planned, not shipped | See [Rollout](#rollout) |
 
 On a live `/v1/widget-generations` run, the model sees each declaration in its prompt, places a component with `<ui-host>`, and gets a `host:` node in the artifact after the compiler checks it. The Answer and Report pipelines do not support Host components yet. Compose and SwiftUI draw a `host:` node's fallback but have no registration API yet.
@@ -201,5 +202,4 @@ Hosts should advertise `host-components-v1` only from Web clients until those pl
 
 ## Next steps
 
-- `integrations`: expose the declaration in the Python and TypeScript SDK request builders.
 - Compose and SwiftUI registration as described in [Rollout](#rollout).
