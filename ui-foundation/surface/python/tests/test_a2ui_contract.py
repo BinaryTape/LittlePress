@@ -159,9 +159,6 @@ def test_the_fast_envelope_check_avoids_jsonschema_for_standard_messages(
     def forbidden() -> Any:
         raise AssertionError("jsonschema validator ran for a standard valid envelope")
 
-    monkeypatch.setattr(envelope, "_quick_envelope_validator", forbidden)
-    monkeypatch.setattr(envelope, "_envelope_validator", forbidden)
-
     standard_stream: list[dict[str, Any]] = [
         *_SURFACE,
         {
@@ -190,7 +187,28 @@ def test_the_fast_envelope_check_avoids_jsonschema_for_standard_messages(
         },
         {"version": "v1.0", "deleteSurface": {"surfaceId": "surface.test"}},
     ]
+    # The fast path accepted it; the full validator has to agree, or the short cut is wrong.
+    assert envelope._envelope_validator().is_valid(standard_stream)
+
+    monkeypatch.setattr(envelope, "_quick_envelope_validator", forbidden)
+    monkeypatch.setattr(envelope, "_envelope_validator", forbidden)
     assert envelope.validate_a2ui_envelope_messages(standard_stream) == []
+
+
+def test_the_fast_envelope_check_is_pinned_to_the_schema_bytes(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    """An edit to the pinned suite turns the fast path off instead of silently widening it."""
+    assert envelope._suite_sha256() == envelope._PINNED_SUITE_SHA256
+    assert envelope._envelope_fast_path_safe()
+
+    monkeypatch.setattr(envelope, "_pinned_suite_matches", lambda: False)
+    assert envelope._envelope_fast_path_safe() is False
+    # With the fast path off, the same stream still validates through jsonschema.
+    assert envelope.validate_a2ui_envelope_messages(envelope_fast_path_probe()) == []
+
+def envelope_fast_path_probe() -> list[dict[str, Any]]:
+    return deepcopy(_SURFACE)
 
 
 def test_the_fast_envelope_check_never_accepts_anything_the_full_validator_rejects() -> None:
