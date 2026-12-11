@@ -429,7 +429,14 @@ public enum StaticSurfaceDecoder {
                 try require(isWritableInputPath(resolvedPath!), "Input valuePath must target writable /data content")
             }
             if let resolvedPath { try checkPointer(resolvedPath, absolute: false) }
-            let declaredActions: Set<String> = Set(actionKeys.filter { key in
+            // A Host component (`host:<org>.<name>`) binds each declared action under its own name,
+            // as Web does: only event actions whose event name equals their key.
+            let hostActions: [(String, Any?)] = (raw["component"] as? String)?.hasPrefix("host:") == true
+                ? ((raw["actions"] as? [String: Any]) ?? [:]).filter { key, value in
+                    ((value as? [String: Any])?["event"] as? [String: Any])?["name"] as? String == key
+                }.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
+                : []
+            let declaredActions: Set<String> = Set(hostActions.map(\.0)).union(actionKeys.filter { key in
                 guard let action = raw[key] as? [String: Any] else { return false }
                 let event = action["event"] as? [String: Any]
                 let function = action["functionCall"] as? [String: Any]
@@ -440,7 +447,7 @@ public enum StaticSurfaceDecoder {
             if preserveInteractions {
                 // A linked inline span is bound like a top-level action, keyed by its path inside the props
                 // (`content/5`, `rows/0/1/content/0`); the component ID plus that path is its execution identity.
-                var declared: [(String, Any?)] = actionKeys.sorted().map { ($0, raw[$0]) }
+                var declared: [(String, Any?)] = actionKeys.sorted().map { ($0, raw[$0]) } + hostActions
                 for path in inlinePaths.sorted() {
                     let span = path.split(separator: "/").reduce(Optional<Any>.some(raw)) { at, step in
                         if let object = at as? [String: Any] { return object[String(step)] }

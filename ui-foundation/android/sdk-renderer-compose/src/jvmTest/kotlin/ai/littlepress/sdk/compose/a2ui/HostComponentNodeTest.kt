@@ -8,7 +8,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
+import ai.littlepress.sdk.export.WidgetAction
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** A Widget carrying a declared Host component node (`host-component.json`, shared with Web and SwiftUI). */
@@ -59,5 +61,68 @@ class HostComponentNodeTest {
         // Only host: nodes honour a fallback; without one, the unsupported line, as on Web.
         assertEquals(UnregisteredDraw.Unsupported, unregisteredDraw(node("acme.card", strategy("replace_with_text"))))
         assertEquals(UnregisteredDraw.Unsupported, unregisteredDraw(node("host:acme.card", null)))
+    }
+
+    private fun interactiveHost(): StaticNode {
+        return flatten(WidgetSurfaceDecoder.decode(fixture.getValue("artifact").toString()).surface.root)
+            .single { it.component.startsWith("host:") }
+    }
+
+    @Test
+    fun aHostNodeBindsEachDeclaredActionUnderItsName() {
+        val host = interactiveHost()
+        val binding = host.actions.getValue("group_buy.join")
+
+        assertEquals(setOf("group_buy.join"), host.actions.keys)
+        assertEquals("SKU-1", binding.payload.getValue("sku_id").jsonPrimitive.content)
+        assertEquals("host", binding.metadata.getValue("handler").jsonPrimitive.content)
+        assertTrue("group_buy.join" in host.declaredActions)
+    }
+
+    @Test
+    fun anActionWhoseEventNameDiffersFromItsKeyIsDropped() {
+        val artifact = fixture.getValue("artifact").toString().replace(
+            "\"event\":{\"name\":\"group_buy.join\"",
+            "\"event\":{\"name\":\"admin.delete_all\"",
+        )
+        val host = flatten(WidgetSurfaceDecoder.decode(artifact).surface.root)
+            .single { it.component.startsWith("host:") }
+
+        assertTrue(host.actions.isEmpty(), "${host.actions}")
+    }
+
+    @Test
+    fun aRegisteredRendererGetsResolvedPropsAndAHandlerThatSendsTheAction() {
+        val host = interactiveHost()
+        val sent = mutableListOf<WidgetAction>()
+        val context = StaticRenderContext(surfaceId = "s", onAction = { sent += it }, interactive = true)
+
+        val props = hostComponentProps(host, host.component, context)
+        props.actions.getValue("group_buy.join")()
+
+        assertEquals(fixture.getValue("resolved_props"), props.props)
+        assertEquals(fixture.getValue("host_node_id").jsonPrimitive.content, props.id)
+        assertEquals("Group buy", props.accessibilityLabel)
+        assertEquals(false, props.streaming)
+        assertEquals(listOf("group_buy.join"), sent.map { it.name })
+        assertEquals("SKU-1", sent.single().payload.getValue("sku_id").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aReadOnlySurfaceGivesTheRendererNoActions() {
+        val host = interactiveHost()
+
+        assertTrue(hostComponentProps(host, host.component, StaticRenderContext(surfaceId = "s")).actions.isEmpty())
+    }
+
+    @Test
+    fun onlyHostNamesCanBeRegistered() {
+        val renderer: HostComponentRenderer = { _, _ -> }
+
+        assertEquals(setOf("host:acme.sku-group-buy"), hostComponents(mapOf("host:acme.sku-group-buy" to renderer)).components.keys)
+        val error = assertFailsWith<IllegalArgumentException> {
+            hostComponents(mapOf("LPText_Default" to renderer, "host:Acme.x" to renderer, "host:acme.ok" to renderer))
+        }
+        assertEquals("Host component names must match host:<org>.<name>: LPText_Default, host:Acme.x", error.message)
     }
 }
