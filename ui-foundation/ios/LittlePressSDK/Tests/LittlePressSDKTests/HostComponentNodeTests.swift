@@ -40,16 +40,17 @@ final class HostComponentNodeTests: XCTestCase {
         return StaticNode(id: "n", component: component, props: props, children: [])
     }
 
-    func testAHostNodeWithoutARendererDrawsItsDeclaredFallbackLikeWeb() throws {
+    func testAHostNodeWithoutARendererDrawsWhatWebDraws() throws {
         let fixture = try loadFixture()
         let artifact = try JSONSerialization.data(withJSONObject: try XCTUnwrap(fixture["artifact"]))
         let host = try XCTUnwrap(flatten(try WidgetSurfaceDecoder.decode(artifact).surface.root).first { $0.component.hasPrefix("host:") })
 
-        XCTAssertEqual(hostComponentFallback(host), "replace_with_text")
-        XCTAssertEqual(hostComponentFallback(node("host:acme.card", "hide")), "hide")
-        // Only host: nodes, and only the two strategies Web honours; anything else keeps the unsupported line.
-        XCTAssertNil(hostComponentFallback(node("acme.card", "replace_with_text")))
-        XCTAssertNil(hostComponentFallback(node("host:acme.card", "render_degraded")))
-        XCTAssertNil(hostComponentFallback(node("host:acme.card", nil)))
+        XCTAssertEqual(unregisteredDraw(host), .fallbackText)
+        XCTAssertEqual(unregisteredDraw(node("host:acme.card", "hide")), .hidden)
+        // Web's withFallback(..., null) draws nothing for render_degraded on a Host node.
+        XCTAssertEqual(unregisteredDraw(node("host:acme.card", "render_degraded")), .hidden)
+        // Only host: nodes honour a fallback; without one, the unsupported line, as on Web.
+        XCTAssertEqual(unregisteredDraw(node("acme.card", "replace_with_text")), .unsupported)
+        XCTAssertEqual(unregisteredDraw(node("host:acme.card", nil)), .unsupported)
     }
 }

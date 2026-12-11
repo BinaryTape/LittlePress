@@ -48,15 +48,16 @@ class HostComponentNodeTest {
     private fun strategy(value: String) = JsonObject(mapOf("strategy" to JsonPrimitive(value), "text" to JsonPrimitive("Open the app.")))
 
     @Test
-    fun aHostNodeWithoutARendererDrawsItsDeclaredFallbackLikeWeb() {
+    fun aHostNodeWithoutARendererDrawsWhatWebDraws() {
         val state = WidgetSurfaceDecoder.decode(fixture.getValue("artifact").toString())
         val host = flatten(state.surface.root).single { it.component.startsWith("host:") }
 
-        assertEquals("replace_with_text", hostComponentFallback(host))
-        assertEquals("hide", hostComponentFallback(node("host:acme.card", strategy("hide"))))
-        // Only host: nodes, and only the two strategies Web honours; anything else keeps the unsupported line.
-        assertEquals(null, hostComponentFallback(node("acme.card", strategy("replace_with_text"))))
-        assertEquals(null, hostComponentFallback(node("host:acme.card", strategy("render_degraded"))))
-        assertEquals(null, hostComponentFallback(node("host:acme.card", null)))
+        assertEquals(UnregisteredDraw.FallbackText, unregisteredDraw(host))
+        assertEquals(UnregisteredDraw.Hidden, unregisteredDraw(node("host:acme.card", strategy("hide"))))
+        // Web's withFallback(..., null) draws nothing for render_degraded on a Host node.
+        assertEquals(UnregisteredDraw.Hidden, unregisteredDraw(node("host:acme.card", strategy("render_degraded"))))
+        // Only host: nodes honour a fallback; without one, the unsupported line, as on Web.
+        assertEquals(UnregisteredDraw.Unsupported, unregisteredDraw(node("acme.card", strategy("replace_with_text"))))
+        assertEquals(UnregisteredDraw.Unsupported, unregisteredDraw(node("host:acme.card", null)))
     }
 }

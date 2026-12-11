@@ -264,17 +264,21 @@ internal fun StaticComponent(node: StaticNode, modifier: Modifier, context: Stat
     if (name !in foundationStaticComponents) {
         // Built-in Atlas compositions first, so a context map naming one cannot replace it.
         val renderer = atlasStaticRenderers[node.component] ?: context.extensions[node.component]
-        if (renderer != null) renderer.Render(node, semantics, context)
-        else if (hostComponentFallback(node) != null) {
-            // Like Web: a Host component without a registered renderer draws its declared fallback.
-            context.report(PreviewDiagnostic("unsupported_component", node.id, node.component))
-            AtlasFallbackContent(node, semantics, context, reportMissing = false)
-        } else {
-            context.report(PreviewDiagnostic("unsupported_component", node.id, node.component))
-            Column(semantics.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                LpText("Unsupported component: ${node.component}", sizeSp = 13, color = Color(0xFF963D23))
-                node.children.forEach { context.RenderNode(it) }
-            }
+        if (renderer != null) {
+            renderer.Render(node, semantics, context)
+            return
+        }
+        context.report(PreviewDiagnostic("unsupported_component", node.id, node.component))
+        when (unregisteredDraw(node)) {
+            // Like Web: a Host component without a registered renderer draws its declared text.
+            // The plain modifier: the component's own label would describe a card that isn't drawn.
+            UnregisteredDraw.FallbackText -> AtlasFallbackContent(node, modifier, context, reportMissing = false)
+            UnregisteredDraw.Hidden -> Unit
+            UnregisteredDraw.Unsupported ->
+                Column(semantics.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LpText("Unsupported component: ${node.component}", sizeSp = 13, color = Color(0xFF963D23))
+                    node.children.forEach { context.RenderNode(it) }
+                }
         }
         return
     }
