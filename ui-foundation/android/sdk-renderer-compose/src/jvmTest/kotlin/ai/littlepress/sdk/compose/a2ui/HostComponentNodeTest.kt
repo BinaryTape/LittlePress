@@ -4,6 +4,7 @@ import ai.littlepress.sdk.runtime.StaticNode
 import ai.littlepress.sdk.runtime.WidgetSurfaceDecoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
@@ -35,5 +36,28 @@ class HostComponentNodeTest {
         val event = host.props.getValue("actions").jsonObject.getValue("group_buy.join").jsonObject
             .getValue("event").jsonObject
         assertEquals("SKU-1", event.getValue("context").jsonObject.getValue("sku_id").jsonPrimitive.content)
+    }
+
+    private fun node(component: String, fallback: JsonObject?): StaticNode = StaticNode(
+        id = "n",
+        component = component,
+        props = if (fallback == null) JsonObject(emptyMap()) else JsonObject(mapOf("fallback" to fallback)),
+        children = emptyList(),
+    )
+
+    private fun strategy(value: String) = JsonObject(mapOf("strategy" to JsonPrimitive(value), "text" to JsonPrimitive("Open the app.")))
+
+    @Test
+    fun aHostNodeWithoutARendererDrawsWhatWebDraws() {
+        val state = WidgetSurfaceDecoder.decode(fixture.getValue("artifact").toString())
+        val host = flatten(state.surface.root).single { it.component.startsWith("host:") }
+
+        assertEquals(UnregisteredDraw.FallbackText, unregisteredDraw(host))
+        assertEquals(UnregisteredDraw.Hidden, unregisteredDraw(node("host:acme.card", strategy("hide"))))
+        // Web's withFallback(..., null) draws nothing for render_degraded on a Host node.
+        assertEquals(UnregisteredDraw.Hidden, unregisteredDraw(node("host:acme.card", strategy("render_degraded"))))
+        // Only host: nodes honour a fallback; without one, the unsupported line, as on Web.
+        assertEquals(UnregisteredDraw.Unsupported, unregisteredDraw(node("acme.card", strategy("replace_with_text"))))
+        assertEquals(UnregisteredDraw.Unsupported, unregisteredDraw(node("host:acme.card", null)))
     }
 }

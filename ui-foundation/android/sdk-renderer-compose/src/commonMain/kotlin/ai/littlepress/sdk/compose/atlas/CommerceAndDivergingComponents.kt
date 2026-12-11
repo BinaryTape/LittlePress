@@ -197,8 +197,9 @@ internal fun AtlasFallbackContent(
     context: StaticRenderContext,
     message: String = "No bound content",
     degraded: (@Composable () -> Unit)? = null,
+    reportMissing: Boolean = true,
 ) {
-    context.report(PreviewDiagnostic("missing_content", node.id, message))
+    if (reportMissing) context.report(PreviewDiagnostic("missing_content", node.id, message))
     val fallback = node.props["fallback"] as? JsonObject
     when (fallback?.string("strategy")) {
         "hide" -> return

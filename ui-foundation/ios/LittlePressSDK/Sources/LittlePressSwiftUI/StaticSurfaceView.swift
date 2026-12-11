@@ -1382,7 +1382,21 @@ private func mediaURL(_ props: [String: Any]) -> String? {
             // Built-in Atlas compositions come first: a Host extension never replaces a built-in name.
             if let builder = AtlasStaticExtension.builders[node.component] ?? context.extensions[node.component] {
                 builder(node, context)
-            } else { VStack(alignment: .leading, spacing: 8) { Text("Unsupported component: \(node.component)").font(.caption); children } }
+            } else {
+                switch unregisteredDraw(node) {
+                case .fallbackText:
+                    // Like Web: a Host component without a registered renderer draws its declared text.
+                    AtlasFallbackView<EmptyView>(
+                        node: node, colors: context.colors,
+                        surfaceRadius: CGFloat(radiusFor(.surface, 8, context.appearance)),
+                        appearance: context.appearance, degraded: nil
+                    )
+                case .hidden:
+                    EmptyView()
+                case .unsupported:
+                    VStack(alignment: .leading, spacing: 8) { Text("Unsupported component: \(node.component)").font(.caption); children }
+                }
+            }
         }
     }
     /// R8: a title-row stat (`StaticComposedRows.isTitleRowStat`) on one line and one baseline: its

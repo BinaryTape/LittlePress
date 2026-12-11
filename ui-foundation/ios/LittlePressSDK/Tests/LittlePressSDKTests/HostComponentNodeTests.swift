@@ -1,5 +1,6 @@
 import XCTest
 import LittlePressContracts
+@testable import LittlePressSwiftUI
 
 /// A Widget carrying a declared Host component node (`host-component.json`, shared with Web and
 /// Compose and copied here by `ui-foundation/surface/scripts/sync-mobile-test-fixtures.py`).
@@ -32,5 +33,24 @@ final class HostComponentNodeTests: XCTestCase {
         let actions = try XCTUnwrap(host.props["actions"] as? [String: Any])
         let event = try XCTUnwrap((actions["group_buy.join"] as? [String: Any])?["event"] as? [String: Any])
         XCTAssertEqual((event["context"] as? [String: Any])?["sku_id"] as? String, "SKU-1")
+    }
+
+    private func node(_ component: String, _ strategy: String?) -> StaticNode {
+        let props: [String: Any] = strategy.map { ["fallback": ["strategy": $0, "text": "Open the app."]] } ?? [:]
+        return StaticNode(id: "n", component: component, props: props, children: [])
+    }
+
+    func testAHostNodeWithoutARendererDrawsWhatWebDraws() throws {
+        let fixture = try loadFixture()
+        let artifact = try JSONSerialization.data(withJSONObject: try XCTUnwrap(fixture["artifact"]))
+        let host = try XCTUnwrap(flatten(try WidgetSurfaceDecoder.decode(artifact).surface.root).first { $0.component.hasPrefix("host:") })
+
+        XCTAssertEqual(unregisteredDraw(host), .fallbackText)
+        XCTAssertEqual(unregisteredDraw(node("host:acme.card", "hide")), .hidden)
+        // Web's withFallback(..., null) draws nothing for render_degraded on a Host node.
+        XCTAssertEqual(unregisteredDraw(node("host:acme.card", "render_degraded")), .hidden)
+        // Only host: nodes honour a fallback; without one, the unsupported line, as on Web.
+        XCTAssertEqual(unregisteredDraw(node("acme.card", "replace_with_text")), .unsupported)
+        XCTAssertEqual(unregisteredDraw(node("host:acme.card", nil)), .unsupported)
     }
 }
