@@ -403,7 +403,31 @@ jobs:
         if: needs.changes.outputs.full == 'true' || needs.changes.outputs.apple == 'true'
         run: ./scripts/ci/setup-native-answer-tools.sh apple
 
+      # Release builds of the answer FFI for three Apple targets took 2.5-4 minutes and change only with
+      # the answer core. The cache key hashes every input of that build. It is built in a step of its
+      # own and saved right away, so a run that later fails or hits the time limit still keeps it.
+      - name: Restore the answer FFI XCFramework
+        id: answer-ffi
+        if: needs.changes.outputs.full == 'true' || needs.changes.outputs.apple == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: generation/answer-core/swift/build/LittlePressAnswerFFI.xcframework
+          key: answer-ffi-xcframework-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('generation/answer-core/crates/**', 'generation/answer-core/Cargo.toml', 'generation/answer-core/Cargo.lock', 'generation/answer-core/rust-toolchain.toml', 'generation/answer-core/scripts/build-ios.sh') }}
+
+      - name: Build the answer FFI XCFramework
+        if: (steps.answer-ffi.conclusion == 'success') && steps.answer-ffi.outputs.cache-hit != 'true'
+        run: ./generation/answer-core/scripts/build-ios.sh --xcframework-only
+
+      - name: Save the answer FFI XCFramework
+        if: (steps.answer-ffi.conclusion == 'success') && steps.answer-ffi.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: generation/answer-core/swift/build/LittlePressAnswerFFI.xcframework
+          key: ${{ steps.answer-ffi.outputs.cache-primary-key }}
+
       - name: Run Apple checks
+        env:
+          ANSWER_FFI_PREBUILT: ${{ steps.answer-ffi.conclusion == 'success' }}
         run: ./scripts/ci/apple.sh
 
   # The image a customer installs on their own machine: build it from the Dockerfile and check
