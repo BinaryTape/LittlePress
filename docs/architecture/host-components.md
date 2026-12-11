@@ -78,7 +78,7 @@ The model places a declared component with one `<ui-host>` leaf in Widget LPML:
 
 ```xml
 <ui-host name="host:acme.sku-group-buy" title="{$/sku/title}" price="{$/sku/price}"
-         joined="{$/sku/joined}" target="5" action="group_buy.join" a11y-label="Group buy"/>
+         joined="{$/sku/joined}" target="{$/sku/target}" action="group_buy.join" a11y-label="Group buy"/>
 ```
 
 - `name` must be one of the request's `host_components`. Otherwise the compiler raises `unknown_component` and lists the declared names.
