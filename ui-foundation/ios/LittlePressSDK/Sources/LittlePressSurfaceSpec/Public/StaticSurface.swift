@@ -381,7 +381,9 @@ public enum StaticSurfaceDecoder {
                 "itemAction",
                 "submitAction",
             ]
-            let excluded: Set<String> = actionKeys.union(["children"])
+            let isHost = (raw["component"] as? String)?.hasPrefix("host:") == true
+            // A Host node's `actions` are bound below, not resolved as a value.
+            let excluded: Set<String> = actionKeys.union(isHost ? ["children", "actions"] : ["children"])
             try chargeValue(id) // The resolved props object itself.
             let inlinePaths = inlineSpanPaths(raw)
             func resolveProp(_ value: Any, _ path: String) throws -> Any {
@@ -397,7 +399,25 @@ public enum StaticSurfaceDecoder {
                 }
                 return try resolve(value, item, id)
             }
-            var props = try raw.filter { !excluded.contains($0.key) }.reduce(into: [String: Any]()) { $0[$1.key] = try resolveProp($1.value, $1.key) }
+            // A Host node's props resolve one by one, as Web resolves them: a prop named `path` or
+            // `call` is a prop, not a binding or a function, and one whose binding has no value is
+            // left out.
+            func hostProps(_ value: Any) throws -> Any {
+                guard let entries = value as? [String: Any] else { return try resolve(value, item, id) }
+                try chargeValue(id)
+                var resolved: [String: Any] = [:]
+                for (key, entry) in entries {
+                    if let binding = entry as? [String: Any], binding.count == 1, let path = binding["path"] as? String,
+                       try pointer(path, item).flatMap({ A2uiPointer.read(root: state.dataModel, pointer: $0) }) == nil {
+                        continue
+                    }
+                    resolved[key] = try resolve(entry, item, id)
+                }
+                return resolved
+            }
+            var props = try raw.filter { !excluded.contains($0.key) }.reduce(into: [String: Any]()) {
+                $0[$1.key] = isHost && $1.key == "props" ? try hostProps($1.value) : try resolveProp($1.value, $1.key)
+            }
             if raw["component"] as? String == "LPListRow_ChapterTimeline" {
                 // Web reads this pointer from the current model for its playback indicator.
                 let at = (raw["progressPath"] as? String).flatMap { A2uiPointer.read(root: state.dataModel, pointer: $0) }
@@ -431,12 +451,12 @@ public enum StaticSurfaceDecoder {
             if let resolvedPath { try checkPointer(resolvedPath, absolute: false) }
             // A Host component (`host:<org>.<name>`) binds each declared action under its own name,
             // as Web does: only event actions whose event name equals their key.
-            let hostActions: [(String, Any?)] = (raw["component"] as? String)?.hasPrefix("host:") == true
+            let hostActions: [(String, Any?)] = isHost
                 ? ((raw["actions"] as? [String: Any]) ?? [:]).filter { key, value in
-                    ((value as? [String: Any])?["event"] as? [String: Any])?["name"] as? String == key
+                    !key.isEmpty && ((value as? [String: Any])?["event"] as? [String: Any])?["name"] as? String == key
                 }.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
                 : []
-            let declaredActions: Set<String> = Set(hostActions.map(\.0)).union(actionKeys.filter { key in
+            let declaredActions: Set<String> = isHost ? Set(hostActions.map(\.0)) : Set(actionKeys.filter { key in
                 guard let action = raw[key] as? [String: Any] else { return false }
                 let event = action["event"] as? [String: Any]
                 let function = action["functionCall"] as? [String: Any]
@@ -447,8 +467,10 @@ public enum StaticSurfaceDecoder {
             if preserveInteractions {
                 // A linked inline span is bound like a top-level action, keyed by its path inside the props
                 // (`content/5`, `rows/0/1/content/0`); the component ID plus that path is its execution identity.
-                var declared: [(String, Any?)] = actionKeys.sorted().map { ($0, raw[$0]) } + hostActions
-                for path in inlinePaths.sorted() {
+                // A Host component binds only its `actions`: a top-level action key or an inline span
+                // on a Host node binds nothing.
+                var declared: [(String, Any?)] = isHost ? hostActions : actionKeys.sorted().map { ($0, raw[$0]) }
+                for path in isHost ? [] : inlinePaths.sorted() {
                     let span = path.split(separator: "/").reduce(Optional<Any>.some(raw)) { at, step in
                         if let object = at as? [String: Any] { return object[String(step)] }
                         if let array = at as? [Any], let index = Int(step), array.indices.contains(index) { return array[index] }

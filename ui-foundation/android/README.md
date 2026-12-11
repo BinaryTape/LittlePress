@@ -57,7 +57,7 @@ Maven artifacts use the group `ai.littlepress`. The corresponding Gradle project
 
 ## Integrating Widgets
 
-Use `ai.littlepress.sdk.compose.a2ui.LittlePressWidgetSurface` with a complete A2UI bundle, `onInputChange`, and an optional `actionHandler`. All Foundation primitives and Atlas compositions (including wire aliases) are built in and require no extensions; `extensions` is reserved for host-defined components and rejects any name that collides with a built-in component. To draw a declared Host component (`host:<org>.<name>`), pass `hostComponents(mapOf(name to renderer))` in `extensions`; the renderer receives `HostComponentProps` with resolved props and one handler per declared action ([Host components](../../docs/architecture/host-components.md#native-renderers)).
+Use `ai.littlepress.sdk.compose.a2ui.LittlePressWidgetSurface` with a complete A2UI bundle, `onInputChange`, and an optional `actionHandler`. All Foundation primitives and Atlas compositions (including wire aliases) are built in and require no extensions; `extensions` is reserved for host-defined components and rejects any name that collides with a built-in component. To draw a declared Host component (`host:<org>.<name>`), pass `hostComponents(mapOf(name to renderer))` in `extensions`; the renderer receives `HostComponentProps` with resolved props and one `HostComponentAction` per declared action ([Host components](../../docs/architecture/host-components.md#native-renderers)).
 
 Changing `bundleJson` resets the widget's draft input state; to reset the same bundle, wrap the composable in Compose `key(...)`.
 

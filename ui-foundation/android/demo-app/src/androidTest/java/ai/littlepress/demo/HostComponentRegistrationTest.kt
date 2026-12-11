@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -50,7 +51,9 @@ class HostComponentRegistrationTest {
             val joined = host.props.getValue("joined").jsonPrimitive.content
             val target = host.props.getValue("target").jsonPrimitive.content
             Text("${host.props.getValue("title").jsonPrimitive.content}: $joined of $target joined")
-            host.actions["group_buy.join"]?.let { join -> Button(onClick = join) { Text("Join group") } }
+            host.actions["group_buy.join"]?.let { join ->
+                Button(onClick = { join() }, enabled = join.enabled) { Text(if (join.pending) "Joining" else "Join group") }
+            }
         }
     }
 
@@ -77,6 +80,26 @@ class HostComponentRegistrationTest {
             assertEquals(listOf("group_buy.join"), sent.map { it.name })
             assertEquals("SKU-1", sent.single().payload.getValue("sku_id").jsonPrimitive.content)
         }
+        rule.onNodeWithText("Joined").assertExists()
+    }
+
+    @Test fun whileTheActionRunsTheHostsButtonIsPendingAndDisabled() {
+        val running = CompletableFuture<ActionOutcome>()
+        rule.setContent {
+            LittlePressWidgetSurface(
+                bundleJson = bundle,
+                extensions = listOf(hostComponents(mapOf("host:acme.sku-group-buy" to groupBuy))),
+                actionHandler = object : WidgetActionHandler {
+                    override fun canHandle(action: WidgetAction) = true
+                    override fun execute(invocation: WidgetActionInvocation): CompletionStage<ActionOutcome> = running
+                },
+            )
+        }
+
+        rule.onNodeWithText("Join group").performClick()
+
+        rule.onNodeWithText("Joining").assertIsNotEnabled()
+        rule.runOnIdle { running.complete(ActionOutcome.Succeeded("Joined")) }
         rule.onNodeWithText("Joined").assertExists()
     }
 

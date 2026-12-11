@@ -265,7 +265,9 @@ internal fun StaticComponent(node: StaticNode, modifier: Modifier, context: Stat
         // Built-in Atlas compositions first, so a context map naming one cannot replace it.
         val renderer = atlasStaticRenderers[node.component] ?: context.extensions[node.component]
         if (renderer != null) {
-            renderer.Render(node, semantics, context)
+            // A Host renderer puts the node's label on its own root (HostComponentProps), as on
+            // Web and SwiftUI, so it gets the plain modifier and the label is read once.
+            renderer.Render(node, if (node.component.startsWith("host:")) modifier else semantics, context)
             return
         }
         context.report(PreviewDiagnostic("unsupported_component", node.id, node.component))
