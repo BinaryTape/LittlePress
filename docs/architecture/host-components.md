@@ -58,8 +58,8 @@ The fields and their limits come from `HostComponentDeclaration`:
 | `version` | Integer 1-9999. It is the Host's schema version for this name. |
 | `summary` | 1-160 characters. |
 | `guidance` | 0-1200 characters of authoring guidance for the model: when to place the component and what to bind. |
-| `props_schema` | A closed JSON Schema subset; see below. At most 12 top-level props and 4 KiB. Each top-level prop name matches `^[a-z][a-zA-Z0-9_]{0,31}$`, because the model writes props as LPML attributes, and `name` and `action` are reserved. |
-| `actions` | 0-4 unique action names. Each must also be in the request's `actions.allowed`, so it keeps that action's risk, payload schema, and bindings. |
+| `props_schema` | A closed JSON Schema subset; see below. At most 12 top-level props and 4 KiB. Each top-level prop name matches `^[a-z][a-zA-Z0-9_]{0,31}$`, because the model writes props as LPML attributes, and `name`, `action` and `fallback` are reserved. |
+| `actions` | 0-4 unique action names. Each must also be in the request's `actions.allowed`, so it keeps that action's risk, payload schema, and bindings. A Host component never sits in a list row, so an action whose `payload_bindings` read the list item (`source: "item"`) is refused. |
 | `fallback_text` | 1-200 characters, required. A client without the renderer shows it. |
 
 A request may declare at most 8 components, at most 16 KiB of declarations in total, and must advertise `host-components-v1` in `render_target.capabilities`. Python enforces every rule, and a malformed `props_schema` (a non-string `type`, a non-string `required` entry, a non-numeric `minimum`, a non-array `enum`, or anything `Draft202012Validator.check_schema` rejects) is a validation error, which the server answers with 422. The TypeScript `validateContract("GenerateRequest", ...)` enforces the JSON Schema (name pattern, sizes) plus the capability, uniqueness, and allowed-action rules. It does not re-check the `props_schema` subset, because the service rejects it.

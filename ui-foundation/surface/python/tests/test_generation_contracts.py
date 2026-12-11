@@ -665,6 +665,18 @@ def test_host_component_declaration_round_trips() -> None:
             ),
             "is reserved",
         ),
+        (
+            lambda r: r["render_target"]["host_components"][0]["props_schema"]["properties"].update(
+                {"fallback": {"type": "string"}}
+            ),
+            "is reserved",
+        ),
+        (
+            lambda r: r["actions"]["allowed"][0]["payload_bindings"].update(
+                sku_id={"source": "item", "path": "/id"}
+            ),
+            "cannot read a list item: group_buy.join",
+        ),
     ],
 )
 def test_host_component_declarations_are_bounded_and_closed(change: Any, message: str) -> None:

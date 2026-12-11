@@ -29,14 +29,17 @@ something else leaves it out. Write it as one leaf element:
 <ui-host name="host:org.name" prop="{$/path}" other="literal" action="declared.action" a11y-label="..."/>
 name is a declared name. Every other attribute is one of that component's declared props: one whole {$/path}
 binding to the JSON data, or a literal for text or a boolean (true or false). A number, array or object prop must be
-a binding; never write a number the data does not hold. Give every required prop the data can fill; if the data
+a binding (a number may be written only when the prop's schema lists it in an enum); never write a number the data
+does not hold. Give every required prop the data can fill; if the data
 lacks one, leave the component out. Put the component's declared actions that fit on its action attribute,
 separated by spaces: the Host draws their buttons inside the component, so this replaces the standalone or footer
 ui-button the action rules above would place, and no ui-button for that action is written. Do not repeat what the
 component draws either: no separate title, number or progress for its props. The one exception is an action in
 required_actions: a ui-host action does not count toward them, so a required action still gets its own ui-button.
 a11y-label is an optional spoken label in plain text, or one whole {$/path} binding; no ui-host attribute mixes text
-with a binding. Never write a fallback, and never put a ui-host in a ui-list row."""
+with a binding. Never write a fallback, and never put a ui-host in a ui-list row.
+These rules are defaults: when a component's guidance says when to show it or what goes around it, follow its
+guidance."""
 
 
 # Widget-only action rules. Report output has no action buttons in its first version, so

@@ -211,7 +211,7 @@ def test_binding_the_whole_data_to_an_object_prop_is_checked_not_crashed() -> No
     assert code == "invalid_component_props"
 
 
-def test_an_item_scoped_action_cannot_sit_on_a_ui_host() -> None:
+def test_a_declaration_with_an_item_scoped_action_is_refused() -> None:
     action = {
         "name": "row.open",
         "label": "Open",
@@ -227,13 +227,9 @@ def test_an_item_scoped_action_cannot_sit_on_a_ui_host() -> None:
         "payload_bindings": {"id": {"source": "item", "path": "/id"}},
     }
     declaration = _declaration("host:acme.row", {"title": {"type": "string"}}, actions=["row.open"])
-    request = _request([declaration], {"title": "x"}, actions=[action])
-
-    code, _message = _compile_error(
-        '<ui-surface><ui-host name="host:acme.row" title="{$/title}" action="row.open"/></ui-surface>', request
-    )
-
-    assert code == "invalid_action_binding"
+    # A Host component never sits in a list row, so the request is refused before any model call.
+    with pytest.raises(ValueError, match="cannot read a list item: row.open"):
+        _request([declaration], {"title": "x"}, actions=[action])
 
 
 def test_the_same_component_twice_gets_two_nodes() -> None:

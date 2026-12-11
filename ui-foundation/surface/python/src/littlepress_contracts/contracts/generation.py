@@ -92,7 +92,7 @@ MAX_HOST_COMPONENT_PROPS: Final = 12
 #: A top-level prop is written as an LPML attribute, so its name must be a plain XML name.
 HOST_COMPONENT_PROP_NAME_PATTERN: Final = r"^[a-z][a-zA-Z0-9_]{0,31}$"
 #: LPML ``<ui-host>`` attributes that are not props.
-HOST_COMPONENT_RESERVED_PROP_NAMES: Final = frozenset({"name", "action"})
+HOST_COMPONENT_RESERVED_PROP_NAMES: Final = frozenset({"name", "action", "fallback"})
 MAX_HOST_COMPONENT_SCHEMA_BYTES: Final = 4 * 1024
 MAX_HOST_COMPONENTS_BYTES: Final = 16 * 1024
 _HOST_PROP_TYPES: Final = frozenset({"string", "number", "integer", "boolean", "array", "object"})
@@ -435,13 +435,27 @@ class GenerateRequest(ContractModel):
 
     @model_validator(mode="after")
     def host_component_actions_allowed(self) -> "GenerateRequest":
-        allowed = {action.name for action in self.actions.allowed}
+        allowed = {action.name: action for action in self.actions.allowed}
         for component in self.render_target.host_components or []:
-            undeclared = sorted(set(component.actions) - allowed)
+            undeclared = sorted(set(component.actions) - set(allowed))
             if undeclared:
                 raise ValueError(
                     f"host component {component.name} actions must be allowed: "
                     + ", ".join(undeclared)
+                )
+            # A Host component never sits in a list row, so it has no item to read.
+            item_bound = sorted(
+                name
+                for name in component.actions
+                if any(
+                    binding.source == "item"
+                    for binding in allowed[name].payload_bindings.values()
+                )
+            )
+            if item_bound:
+                raise ValueError(
+                    f"host component {component.name} actions cannot read a list item: "
+                    + ", ".join(item_bound)
                 )
         return self
 
