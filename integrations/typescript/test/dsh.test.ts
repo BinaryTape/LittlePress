@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import type {
@@ -8,7 +9,7 @@ import type {
   SurfaceArtifact,
 } from "@littlepress/contracts";
 
-import { DshAdapter, type DshPresentationInput, type DshRendererWiring } from "../src/dsh.js";
+import { createDshGenerateRequest, DshAdapter, type DshPresentationInput, type DshRendererWiring } from "../src/dsh.js";
 import { HostBridge } from "../src/host.js";
 import { artifact, collect, completed, request } from "./helpers.js";
 
@@ -87,4 +88,18 @@ test("DSH adapter rejects missing material before generation", async () => {
     adapter.present(input)[Symbol.asyncIterator]().next(),
     /cannot form GenerateRequest/u,
   );
+});
+
+test("DSH request carries the Host component declarations it is given", () => {
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL("../../../ui-foundation/surface/contracts/fixtures/valid/generate-request-host-component.json", import.meta.url),
+      "utf8",
+    ),
+  ) as GenerateRequest;
+
+  const sent = createDshGenerateRequest({ ...dshInput(), data: fixture.data, actions: fixture.actions, renderTarget: fixture.render_target });
+
+  assert.deepEqual(sent.render_target, fixture.render_target);
+  assert.equal(sent.render_target.host_components?.[0]?.name, "host:acme.sku-group-buy");
 });
