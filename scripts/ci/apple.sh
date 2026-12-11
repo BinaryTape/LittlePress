@@ -22,15 +22,24 @@ wants() {
 # Each phase is a collapsible log group and reports its duration; the table at exit (also written to
 # the job summary on GitHub) shows where the job's time goes, including after a failure.
 TIMINGS=()
+PHASE=""
+PHASE_START=0
 timed() {
-  local name="$1" start=$SECONDS
+  PHASE="$1"
+  PHASE_START=$SECONDS
   shift
-  printf '::group::%s\n' "$name"
+  printf '::group::%s\n' "$PHASE"
   "$@"
   printf '::endgroup::\n'
-  TIMINGS+=("$(printf '| %s | %ss |' "$name" "$((SECONDS - start))")")
+  TIMINGS+=("$(printf '| %s | %ss |' "$PHASE" "$((SECONDS - PHASE_START))")")
+  PHASE=""
 }
+# A phase that fails (set -e) or is cancelled never returns to timed, so it is closed and listed here.
 report_timings() {
+  if [ -n "$PHASE" ]; then
+    printf '::endgroup::\n'
+    TIMINGS+=("$(printf '| %s (unfinished) | %ss |' "$PHASE" "$((SECONDS - PHASE_START))")")
+  fi
   [ "${#TIMINGS[@]}" -gt 0 ] || return 0
   {
     printf '| Apple phase | Time |\n| --- | --- |\n'
@@ -74,8 +83,7 @@ print(ids[0] if ids else "")
 }
 
 # Building and testing are separate xcodebuild actions so each reports its own time; together they
-# do what `xcodebuild test` does. Builds stay quiet; test runs keep their timestamped steps, because
-# the first one waited 138-197 s before "Testing started" for tests that run in under a second.
+# do what `xcodebuild test` does. Builds stay quiet; test runs print every test case with its time.
 quiet_build() {
   if [ "$1" = build-for-testing ]; then echo -quiet; fi
 }
