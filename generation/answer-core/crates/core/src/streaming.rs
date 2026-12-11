@@ -381,6 +381,10 @@ impl AnswerStream {
     /// Update Host options mid-stream (e.g. reassigned actions or appended sources/entities).
     pub fn set_options(&mut self, options: LpMdxOptions) {
         self.options = options;
+        // A sealed prefix was compiled under the old options. Today only tags read them, and a
+        // sealed prefix holds none — but re-deriving one is cheap next to being wrong, so the
+        // next frame recompiles the whole text and seals afresh.
+        self.prefix = PrefixCache::default();
     }
 
     /// Whether the most recently compiled frame contained any block/inline math or math overflow.

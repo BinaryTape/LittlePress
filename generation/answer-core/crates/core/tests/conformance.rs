@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use littlepress_answer_core::{
-    HostCallbacks, NoopCallbacks, TypesetOutput,
+    CodeToken, HostCallbacks, NoopCallbacks, TypesetOutput,
     compiler::{CompileAnswerRequest, compile_answer_request, compile_markdown_answer},
     download::{TableShape, exported, leading_bom, safe_filename, table_shape, unicode_clash},
     guide::{authoring_guide, authoring_guide_sha256},
@@ -889,6 +889,78 @@ fn fold_stream_messages(
             if let Value::Object(m) = doc {
                 *data = m;
             }
+        }
+    }
+}
+
+/// The open leaf skips its highlight; the frame that closes it must not.
+///
+/// ``NoopCallbacks`` returns no tokens, so the suppression only shows up with a highlighter
+/// that answers. The final frame has to carry the same tokens a one-shot compile does.
+#[test]
+fn a_streamed_code_block_ends_highlighted_and_agrees_with_one_shot() {
+    struct Highlighter;
+    impl HostCallbacks for Highlighter {
+        fn highlight_code(&self, code: &str, language: &str) -> Option<Vec<CodeToken>> {
+            Some(vec![CodeToken {
+                text: format!("{language}:{code}"),
+                kind: "text".to_string(),
+            }])
+        }
+    }
+
+    for (name, format, doc) in [
+        ("markdown-fence-last", "markdown", "First.\n\n```python\nx = 1\ny = 2\n```\n"),
+        ("markdown-list-with-fence", "markdown", "- a\n\n- b\n\n```js\nlet a = 1\n```\n"),
+        ("lpmdx-fence-last", "lp-mdx", "Intro.\n\n```python\nx = 1\ny = 2\n```\n"),
+        (
+            "markdown-open-fence-then-closed",
+            "markdown",
+            "A.\n\n```py\nx = 1\n```\n\nB.\n\n```py\nz = 3\n```\n",
+        ),
+    ] {
+        for step in [1usize, 7, 40] {
+            let mut stream = AnswerStream::new("ans.code", "cat.1")
+                .with_format(format)
+                .with_min_interval(0.0);
+            let mut components = indexmap::IndexMap::new();
+            let mut data = serde_json::Map::new();
+            let chars: Vec<char> = doc.chars().collect();
+            let mut tick = 0.0;
+            for chunk in chars.chunks(step) {
+                let delta: String = chunk.iter().collect();
+                tick += 1.0;
+                let messages = stream.feed(&delta, tick, &Highlighter);
+                fold_stream_messages(&messages, &mut components, &mut data);
+            }
+            fold_stream_messages(&stream.finish(&Highlighter), &mut components, &mut data);
+
+            let expected = compile_partial(
+                doc,
+                format,
+                &LpMdxOptions {
+                    final_frame: true,
+                    ..LpMdxOptions::default()
+                },
+                &Highlighter,
+            );
+            let mut expected_components = indexmap::IndexMap::new();
+            expected_components.insert(
+                "root".to_string(),
+                littlepress_answer_core::streaming::root_component(&expected.top),
+            );
+            for (id, value) in expected.components {
+                expected_components.insert(id, value);
+            }
+            assert_eq!(
+                reachable_components(&components),
+                reachable_components(&expected_components),
+                "{name} (step={step})"
+            );
+            assert!(
+                components.values().any(|c| c.get("tokens").is_some()),
+                "{name} (step={step}): the closed code block lost its tokens"
+            );
         }
     }
 }

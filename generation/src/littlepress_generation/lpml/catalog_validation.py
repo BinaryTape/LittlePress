@@ -21,6 +21,11 @@ _COMMON_COMPONENT_PROPERTIES = frozenset(
     {"id", "component", "catalogId", "accessibility", "metadata"}
 )
 
+#: ``Draft202012Validator.iter_errors`` as imported. A test that replaces it is asking to see
+#: every check, so the Rust fast path stands aside; comparing the identity costs nothing. See
+#: ``generation.py``'s fast paths, which guard themselves the same way.
+_ORIGINAL_ITER_ERRORS = Draft202012Validator.iter_errors
+
 #: Escapes and constructs whose ECMA 262 reading (what ``jsonschema-rs`` compiles) is BROADER
 #: than Python ``re`` (what ``jsonschema`` compiles), or otherwise not comparable at all.
 #:
@@ -142,10 +147,16 @@ def _compiled_props_validators(
     schema = json.loads(canonical_schema_json)
     py_validator = Draft202012Validator(schema)
     rs_validator: jsonschema_rs.Validator | None = None
-    if _schema_safe_for_rust_regex(schema):
+    # A test that replaces `iter_errors` wants to see every check, so the cached fast verdict
+    # must not answer for it; the same identity guard generation.py uses for its own fast paths.
+    if Draft202012Validator.iter_errors is _ORIGINAL_ITER_ERRORS and _schema_safe_for_rust_regex(
+        schema
+    ):
         try:
             rs_validator = jsonschema_rs.Draft202012Validator(schema, validate_formats=False)
         except Exception:
+            # Includes a remote `$ref`: the Rust engine fetches only when a registry is supplied,
+            # so constructing it raises here and Python's validator decides.
             rs_validator = None
     return rs_validator, py_validator
 
@@ -205,7 +216,11 @@ def validate_surface_ir_catalog(ir: SurfaceIR, catalog: CatalogManifest) -> None
             validators = _props_validators_for(definition.props_schema)
             validators_by_name[component_name] = validators
         rs_validator, py_validator = validators
-        if rs_validator is not None and _is_rust_json_compatible(props):
+        if (
+            rs_validator is not None
+            and Draft202012Validator.iter_errors is _ORIGINAL_ITER_ERRORS
+            and _is_rust_json_compatible(props)
+        ):
             try:
                 if rs_validator.is_valid(props):
                     continue
