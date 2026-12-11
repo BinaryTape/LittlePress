@@ -18,7 +18,7 @@ This page is the design. [What ships today](#status) lists which parts are imple
 | Compose and SwiftUI declared fallback for an unregistered `host:` node | Shipped | [`HostComponentFallback.kt`](../../ui-foundation/android/sdk-renderer-compose/src/commonMain/kotlin/ai/littlepress/sdk/compose/a2ui/HostComponentFallback.kt), [`HostComponentFallback.swift`](../../ui-foundation/ios/LittlePressSDK/Sources/LittlePressSwiftUI/HostComponentFallback.swift) |
 | Compose and SwiftUI Host component registration API | Planned, not shipped | See [Rollout](#rollout) |
 
-On a live `/v1/widget-generations` run, the model sees each declaration in its prompt, places a component with `<ui-host>`, and gets a `host:` node in the artifact after the compiler checks it. The Answer and Report pipelines, Compose and SwiftUI do not support Host components yet.
+On a live `/v1/widget-generations` run, the model sees each declaration in its prompt, places a component with `<ui-host>`, and gets a `host:` node in the artifact after the compiler checks it. The Answer and Report pipelines do not support Host components yet. Compose and SwiftUI draw a `host:` node's fallback but have no registration API yet.
 
 ## Declaring a component
 
@@ -171,7 +171,7 @@ const hostComponents: HostComponentRenderers = {
 - The renderer function is called inside one stable internal component, never used as a component type, and the composed registry is rebuilt only when the set of Host names or the base registry changes. An inline `hostComponents` map therefore keeps the Host component's state across parent renders.
 - `hostComponentRegistry()` throws `HostComponentNameError` for a name outside `host:<org>.<name>`. On `A2uiSurface` such a name is skipped and logged with `console.error` instead, so it never takes the surface down; its nodes draw their fallback. A name that collides with an existing registry entry throws `RendererRegistryCollisionError`. A Host can never replace a catalog component.
 - An error boundary wraps each Host renderer. If the renderer throws, its node shows the declared fallback, `onHostComponentError(error, { id, name, componentStack })` is called, and the rest of the surface keeps working. When the node's resolved props change (for example, a bound value arrives while streaming), the boundary tries the renderer again.
-- A `host:` node without a renderer honours its `fallback` with the catalog's own fallback markup: `hide` draws nothing, and `replace_with_text` draws `p.lp-body.a2ui-fallback-text[data-a2ui-fallback="replace_with_text"]`. Without a fallback, the existing "Unsupported component" card is shown. Unregistered names outside `host:` render exactly as before.
+- A `host:` node without a renderer honours its `fallback` with the catalog's own fallback markup: `hide` and `render_degraded` draw nothing, and `replace_with_text` draws `p.lp-body.a2ui-fallback-text[data-a2ui-fallback="replace_with_text"]`. Without a fallback, the existing "Unsupported component" card is shown. Unregistered names outside `host:` render exactly as before.
 - `listUnsupportedComponents(state, hostComponents)` and `createSurfaceStream({ hostComponents })` count registered Host components as known. Without `hostComponents` they still report every Host name.
 
 ## Versioning
@@ -190,7 +190,7 @@ Compose and SwiftUI have no Host component registration API yet. Their tests (`H
 
 - The decoder keeps the node, with its `props`, its action `context` and its `fallback` resolved against the data model. The rest of the surface draws normally.
 - An extension registered under the node's name receives that node and can draw it: Compose `StaticRendererExtension.components`, or SwiftUI `LittlePressWidgetSurface(extensions:)`. The SDK binds no click for the node's `actions`, so the extension dispatches them itself.
-- Without such an extension, both draw the node's fallback the way Web does. `replace_with_text` draws the declared `fallback_text` in the catalog's fallback style (`AtlasFallbackContent`, `AtlasFallbackView`), and `hide` draws nothing. A `host:` node with no such fallback still draws "Unsupported component: <name>". Both report an `unsupported_component` diagnostic.
+- Without such an extension, both draw the node's fallback the way Web does. `replace_with_text` draws the declared `fallback_text` in the catalog's fallback style (`AtlasFallbackContent`, `AtlasFallbackView`), and nothing of the component: the node's `accessibility.label` describes the component, so it is not put on the fallback. `hide` and `render_degraded` draw nothing. A `host:` node with no fallback still draws "Unsupported component: <name>". `unregisteredDraw` (`HostComponentFallback.kt`, `HostComponentFallback.swift`) makes that choice. Both report an `unsupported_component` diagnostic.
 
 Hosts should advertise `host-components-v1` only from Web clients until those platforms ship registration.
 
