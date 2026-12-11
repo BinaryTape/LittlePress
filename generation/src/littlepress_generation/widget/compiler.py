@@ -643,6 +643,101 @@ def _skip_empty_blocks(
     return node.model_copy(update={"children": kept})
 
 
+# A button inside one of these is on screen only with it, or belongs to it: a tab panel,
+# a form, or a list row. It never stands in for, or is replaced by, one outside.
+_ENCLOSING_TAGS = frozenset({"ui-tabs", "ui-form", "ui-list"})
+
+
+def _without_buttons(root: AuthoringNode, removed: set[int]) -> AuthoringNode:
+    """``root`` without the nodes whose ``id`` is in ``removed``, and what they leave behind.
+
+    A row, column, card or grid that held only removed buttons goes with them, as a blank box
+    would. When the last child of a container goes, a ``ui-divider`` it leaves at the end goes
+    too: it separated the footer from what came before, and nothing follows it now. A divider
+    the model wrote at the end of a container stays.
+    """
+
+    def without(node: AuthoringNode) -> AuthoringNode:
+        kept: list[AuthoringNode] = []
+        tail_removed = False
+        for child in node.children:
+            tail_removed = False
+            if id(child) in removed:
+                tail_removed = True
+                continue
+            pruned = without(child)
+            if pruned.tag in REMOVABLE_WHEN_EMPTY and child.children and not pruned.children:
+                tail_removed = True
+                continue
+            kept.append(pruned)
+        if tail_removed:
+            while kept and kept[-1].tag == "ui-divider":
+                kept.pop()
+        return node.model_copy(update={"children": kept})
+
+    return without(root)
+
+
+def _drop_host_action_buttons(
+    root: AuthoringNode,
+    required_actions: Collection[str],
+    notes: list[tuple[str, str]] | None,
+    *,
+    held: Collection[str] = (),
+) -> AuthoringNode:
+    """This tree without the standalone ``ui-button`` for an action a ``ui-host`` already fires.
+
+    The declaration contract says so: listing an action in a component's ``actions`` means
+    the component draws its own control for it, so a separate button for the same action is
+    a second copy of one the reader already sees. Unlike a repeated button, it goes wherever
+    it sits, before or after the ``ui-host``.
+
+    ``held`` names actions whose buttons go even with no ``ui-host`` yet: a streamed partial
+    holds them back until a ``ui-host`` arrives or the stream ends, so a button never shows
+    and then disappears.
+
+    A required action keeps its button: a ``ui-host`` does not count toward
+    ``required_actions`` (a client drawing the Host's fallback shows no button). A
+    ``ui-host`` or a button inside a tab panel, a form or a list row takes no part, for the
+    reason ``_drop_repeated_buttons`` gives.
+    """
+    hosted: dict[str, str] = {}
+    buttons: list[tuple[AuthoringNode, str]] = []
+
+    def collect(node: AuthoringNode, enclosed: bool) -> None:
+        for child in node.children:
+            if not enclosed:
+                if child.tag == "ui-host":
+                    for action in (child.attributes.get("action") or "").split():
+                        hosted.setdefault(action, (child.attributes.get("name") or "").strip())
+                action = (child.attributes.get("action") or "").strip()
+                if child.tag == "ui-button" and action:
+                    buttons.append((child, action))
+            collect(child, enclosed or child.tag in _ENCLOSING_TAGS)
+
+    collect(root, False)
+    required = set(required_actions)
+    held_back = set(held) - required
+    duplicates = [
+        (button, action)
+        for button, action in buttons
+        if action not in required and (action in hosted or action in held_back)
+    ]
+    if not duplicates:
+        return root
+    cleaned = _without_buttons(root, {id(button) for button, _ in duplicates})
+    if notes is not None:
+        for _, action in duplicates:
+            notes.append(
+                (
+                    "host_action_button_removed",
+                    f'Removed <ui-button> for action "{action}": the <ui-host name="{hosted.get(action, "")}"> '
+                    "on this surface already draws it.",
+                )
+            )
+    return cleaned
+
+
 def _drop_repeated_buttons(
     root: AuthoringNode, notes: list[tuple[str, str]] | None
 ) -> AuthoringNode:
@@ -669,7 +764,7 @@ def _drop_repeated_buttons(
             action = (child.attributes.get("action") or "").strip()
             if child.tag == "ui-button" and action:
                 buttons.append((child, action, enclosed))
-            collect(child, enclosed or child.tag in {"ui-tabs", "ui-form", "ui-list"})
+            collect(child, enclosed or child.tag in _ENCLOSING_TAGS)
 
     collect(root, False)
     repeated = {
@@ -684,19 +779,7 @@ def _drop_repeated_buttons(
     if not repeated:
         return root
 
-    def without(node: AuthoringNode) -> AuthoringNode:
-        kept: list[AuthoringNode] = []
-        for child in node.children:
-            if id(child) in repeated:
-                continue
-            pruned = without(child)
-            # A row that held only the removed button would be a blank box.
-            if pruned.tag in REMOVABLE_WHEN_EMPTY and child.children and not pruned.children:
-                continue
-            kept.append(pruned)
-        return node.model_copy(update={"children": kept})
-
-    cleaned = without(root)
+    cleaned = _without_buttons(root, repeated)
     if notes is not None:
         totals: dict[str, int] = {}
         for _, action, _ in buttons:
@@ -1424,7 +1507,12 @@ def compile_widget(
     if materials is not None:
         request = materials.request
     notes: list[tuple[str, str]] = []
-    root = _drop_repeated_buttons(parse_widget_lpml(widget_lpml, limits.authoring()), notes)
+    root = _drop_repeated_buttons(
+        _drop_host_action_buttons(
+            parse_widget_lpml(widget_lpml, limits.authoring()), request.required_actions, notes
+        ),
+        notes,
+    )
     _validate_action_contract(root, request)
     prepared_roots: list[AuthoringNode] = []
     omitted_blocks: list[dict[str, Any]] = []

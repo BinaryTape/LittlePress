@@ -200,8 +200,10 @@ class HostComponentDeclaration(ContractModel):
     #: Authoring guidance for the model: when to place the component and what to bind.
     guidance: str = Field(max_length=1200)
     props_schema: JsonObject
+    #: Actions the component draws its own control for. A card that places the component
+    #: drops a separate button for one of them unless it is in ``actions.required``.
     actions: list[str] = Field(max_length=MAX_HOST_COMPONENT_ACTIONS)
-    #: What a client without this renderer draws instead.
+    #: What a client without this renderer draws instead. It carries no actions.
     fallback_text: str = Field(min_length=1, max_length=200)
 
     @field_validator("props_schema")

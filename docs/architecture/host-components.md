@@ -60,8 +60,8 @@ The fields and their limits come from `HostComponentDeclaration`:
 | `summary` | 1-160 characters. |
 | `guidance` | 0-1200 characters of authoring guidance for the model: when to place the component and what to bind. |
 | `props_schema` | A closed JSON Schema subset; see below. At most 12 top-level props and 4 KiB. Each top-level prop name matches `^[a-z][a-zA-Z0-9_]{0,31}$`, because the model writes props as LPML attributes, and `name`, `action` and `fallback` are reserved. |
-| `actions` | 0-4 unique action names. Each must also be in the request's `actions.allowed`, so it keeps that action's risk, payload schema, and bindings. A Host component never sits in a list row, so an action whose `payload_bindings` read the list item (`source: "item"`) is refused. |
-| `fallback_text` | 1-200 characters, required. A client without the renderer shows it. |
+| `actions` | 0-4 unique action names. Each must also be in the request's `actions.allowed`, so it keeps that action's risk, payload schema, and bindings. A Host component never sits in a list row, so an action whose `payload_bindings` read the list item (`source: "item"`) is refused. Listing an action here means your component draws its own control for it: LittlePress then removes a separate button for that action from a card that places the component, unless the action is in `required_actions`. |
+| `fallback_text` | 1-200 characters, required. A client without the renderer shows it. The fallback text carries no actions: a client that shows it offers a listed action only when that action is in `required_actions`, which keeps its own button. |
 
 A request may declare at most 8 components, at most 16 KiB of declarations in total, and must advertise `host-components-v1` in `render_target.capabilities`. Python enforces every rule, and a malformed `props_schema` (a non-string `type`, a non-string `required` entry, a non-numeric `minimum`, a non-array `enum`, or anything `Draft202012Validator.check_schema` rejects) is a validation error, which the server answers with 422. The TypeScript `validateContract("GenerateRequest", ...)` enforces the JSON Schema (name pattern, sizes) plus the capability, uniqueness, and allowed-action rules. It does not re-check the `props_schema` subset, because the service rejects it.
 
@@ -101,6 +101,11 @@ The model places a declared component with one `<ui-host>` leaf in Widget LPML:
   - a declared `required` prop that is missing raises `missing_prop`.
 - `action` lists the component's declared actions, separated by spaces (`unknown_action` otherwise). Each one compiles to the same event a `<ui-button>` writes: the action's `payload_bindings` become its `context`, and its handler, risk and loading metadata go in `context._littlepress`.
 - An action on a `<ui-host>` does not count toward the request's `required_actions`. A client without the renderer draws only the fallback text, so a required action still needs its own `<ui-button>`.
+- A standalone `<ui-button>` for an action a `<ui-host>` on the surface already fires is removed before compiling, wherever it sits. The Host draws that button inside its component. The run records an `info` note `host_action_button_removed`, and the trace lists it under `removed_buttons`. The removal follows these rules:
+  - A row, column, card or grid left empty goes too, and so does a divider left at its end.
+  - A required action keeps its button.
+  - A `<ui-host>` or button inside `ui-tabs`, `ui-form` or `ui-list` takes no part, as in the repeated-button cleanup.
+  - Streamed partials hold back every non-required standalone button for an action a declared component lists, until the stream ends, because a `<ui-host>` carrying it may still come after a header button. Such a button never appears and then disappears; on a card that ends with no `<ui-host>`, it shows only in the final card.
 - `a11y-label` becomes `accessibility.label`.
 - The compiler writes `fallback` from the declaration. The model never writes it.
 - `<ui-host>` is a leaf, and it cannot sit in a `ui-list` row (`invalid_list_row`).
