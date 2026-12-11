@@ -408,14 +408,21 @@ object StaticSurfaceDecoder {
                     when (at) { is JsonObject -> at[step]; is JsonArray -> step.toIntOrNull()?.let(at::getOrNull); else -> null }
                 } as? JsonObject)?.get("action")
             }
-            val declaredActions = actionKeys.filter { key ->
+            // A Host component (`host:<org>.<name>`) binds each declared action under its own name,
+            // as Web does: only event actions whose event name equals their key.
+            val hostActions: Map<String, JsonElement?> =
+                if (raw.string("component")?.startsWith("host:") != true) emptyMap()
+                else (raw["actions"] as? JsonObject).orEmpty().filter { (key, value) ->
+                    ((value as? JsonObject)?.get("event") as? JsonObject)?.string("name") == key
+                }
+            val declaredActions = hostActions.keys + actionKeys.filter { key ->
                 val action = raw[key] as? JsonObject ?: return@filter false
                 val event = action["event"] as? JsonObject
                 val function = action["functionCall"] as? JsonObject
                 val actionName = event?.string("name") ?: function?.string("call")
                 !actionName.isNullOrBlank()
             }.toSet()
-            val actions = if (!preserveInteractions) emptyMap() else (actionKeys.associateWith { raw[it] } + spanActions).mapNotNull { (key, value) ->
+            val actions = if (!preserveInteractions) emptyMap() else (actionKeys.associateWith { raw[it] } + spanActions + hostActions).mapNotNull { (key, value) ->
                 val action = value as? JsonObject ?: return@mapNotNull null
                 val event = action["event"] as? JsonObject
                 val function = action["functionCall"] as? JsonObject
