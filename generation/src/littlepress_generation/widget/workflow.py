@@ -856,7 +856,11 @@ def compile_widget_surface(
     projection_plan = a2ui.pop("_projection_plan", {})
     surface_artifact = SurfaceArtifact.model_validate(a2ui.pop("_surface_artifact"))
     compile_ms = _elapsed_ms(started)
-    validation_report = validate_a2ui(a2ui, budget=limits.budget() if limits else None)
+    validation_report = validate_a2ui(
+        a2ui,
+        budget=limits.budget() if limits else None,
+        host_components=compile_request.request.host_components,
+    )
     qa_report = qa_report_for_a2ui(a2ui)
     publish_policy = evaluate_publish_policy(validation_report, qa_report)
     _stamp_governance(
@@ -1096,7 +1100,7 @@ def _author_widget_surface(
     projection_plan = a2ui.pop("_projection_plan", {})
     surface_artifact = SurfaceArtifact.model_validate(a2ui.pop("_surface_artifact"))
     compile_ms = _elapsed_ms(compile_started)
-    validation_report = validate_a2ui(a2ui)
+    validation_report = validate_a2ui(a2ui, host_components=request.host_components)
     qa_report = qa_report_for_a2ui(a2ui)
     publish_policy = evaluate_publish_policy(validation_report, qa_report)
     _stamp_governance(

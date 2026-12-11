@@ -144,6 +144,7 @@ def compile_partial_widget(
         run_id=f"stream.{surface_id}",
         artifact_id=f"artifact.{surface_id}.0",
         source=ArtifactSource(id="littlepress.generation-core", version=workflow_version),
+        host_components=request.host_components or None,
     )
     payload = artifact.model_dump(mode="json")
     return {
