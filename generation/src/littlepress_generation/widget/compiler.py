@@ -682,13 +682,19 @@ def _drop_host_action_buttons(
     root: AuthoringNode,
     required_actions: Collection[str],
     notes: list[tuple[str, str]] | None,
+    *,
+    held: Collection[str] = (),
 ) -> AuthoringNode:
     """This tree without the standalone ``ui-button`` for an action a ``ui-host`` already fires.
 
-    A Host component draws its own button for each action on its ``action`` attribute, and a
-    request declares Host components only from a client that registered their renderers, so
-    a separate button for the same action is a second copy of one the reader already sees.
-    Unlike a repeated button, it goes wherever it sits, before or after the ``ui-host``.
+    The declaration contract says so: listing an action in a component's ``actions`` means
+    the component draws its own control for it, so a separate button for the same action is
+    a second copy of one the reader already sees. Unlike a repeated button, it goes wherever
+    it sits, before or after the ``ui-host``.
+
+    ``held`` names actions whose buttons go even with no ``ui-host`` yet: a streamed partial
+    holds them back until a ``ui-host`` arrives or the stream ends, so a button never shows
+    and then disappears.
 
     A required action keeps its button: a ``ui-host`` does not count toward
     ``required_actions`` (a client drawing the Host's fallback shows no button). A
@@ -711,7 +717,12 @@ def _drop_host_action_buttons(
 
     collect(root, False)
     required = set(required_actions)
-    duplicates = [(button, action) for button, action in buttons if action in hosted and action not in required]
+    held_back = set(held) - required
+    duplicates = [
+        (button, action)
+        for button, action in buttons
+        if action not in required and (action in hosted or action in held_back)
+    ]
     if not duplicates:
         return root
     cleaned = _without_buttons(root, {id(button) for button, _ in duplicates})
@@ -720,7 +731,7 @@ def _drop_host_action_buttons(
             notes.append(
                 (
                     "host_action_button_removed",
-                    f'Removed <ui-button> for action "{action}": the <ui-host name="{hosted[action]}"> '
+                    f'Removed <ui-button> for action "{action}": the <ui-host name="{hosted.get(action, "")}"> '
                     "on this surface already draws it.",
                 )
             )
