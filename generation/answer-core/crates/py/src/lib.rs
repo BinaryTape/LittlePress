@@ -617,6 +617,17 @@ impl PyAnswerStream {
             })
         })
     }
+
+    fn set_options(&self, py: Python<'_>, options_json: &str) -> PyResult<()> {
+        let opts: mdx::LpMdxOptions = serde_json::from_str(options_json).map_err(|err| {
+            core_error_to_py(CoreError::new("invalid_options", "", err.to_string()))
+        })?;
+        py.allow_threads(|| {
+            let mut guard = self.lock_stream()?;
+            guard.stream.set_options(opts);
+            Ok(())
+        })
+    }
 }
 
 #[pyfunction]

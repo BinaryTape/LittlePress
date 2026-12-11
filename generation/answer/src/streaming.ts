@@ -2,6 +2,7 @@
 // Backed by the shared Rust WASM core.
 import {
   compileWithLazyScripts,
+  coreCrash,
   highlightCallback,
   mayHaveScript,
   validatePayloadCallback,
@@ -82,7 +83,11 @@ export async function compilePartial(text: string, options: CompilePartialOption
     );
   }
   const compiled = compiledFromCoreJson(raw);
-  if (format === 'lp-mdx' && text.includes('$')) {
+  if (
+    format === 'lp-mdx'
+    && text.includes('$')
+    && (compiled.mathOverflow.length > 0 || raw.includes('"LPMath_Default"') || raw.includes('"math":'))
+  ) {
     return appendMathTypeset(compiled, options.typesetter);
   }
   return compiled;
@@ -138,6 +143,8 @@ export class AnswerStream {
   private dataPaths: Set<string> = new Set();
   private lastEmit: number | null = null;
   private created = false;
+  private wasmStream: InstanceType<ReturnType<typeof wasmCore>['AnswerStream']> | null = null;
+  private hostFallback = false;
 
   constructor(surfaceId: string, catalogId: string, options: AnswerStreamOptions = {}) {
     this.surfaceId = surfaceId;
@@ -153,6 +160,51 @@ export class AnswerStream {
     this.clock = options.clock ?? (() => performance.now() / 1000);
     this.minInterval = options.minInterval ?? MIN_INTERVAL_SECONDS;
     this.transform = options.transform;
+    if (this.transform) this.hostFallback = true;
+  }
+
+  private ensureWasmStream(): InstanceType<ReturnType<typeof wasmCore>['AnswerStream']> {
+    if (!this.wasmStream) {
+      const optsJson = serializeLpmdxOptions({
+        final: false,
+        actions: this.actions,
+        data: this.data,
+        sources: this.sources,
+        entities: this.entities,
+        exports: this.exports,
+        deferTypeset: true,
+      });
+      const Core = wasmCore();
+      this.wasmStream = new Core.AnswerStream(
+        this.surfaceId,
+        this.catalogId,
+        this.minInterval,
+        this.format,
+        optsJson,
+      );
+    }
+    return this.wasmStream;
+  }
+
+  private handoffFromWasm(): void {
+    if (this.wasmStream) {
+      const snap = JSON.parse(this.wasmStream.sentSnapshotJson()) as {
+        created: boolean;
+        lastEmit: number | null;
+        sent: Record<string, unknown>;
+        dataPaths: string[];
+      };
+      this.created = snap.created;
+      this.lastEmit = snap.lastEmit;
+      this.sent.clear();
+      for (const [k, v] of Object.entries(snap.sent)) {
+        this.sent.set(k, k.startsWith('/') ? canonicalKey(v) : JSON.stringify(v));
+      }
+      this.dataPaths = new Set(snap.dataPaths);
+      this.wasmStream.free();
+      this.wasmStream = null;
+    }
+    this.hostFallback = true;
   }
 
   private create(): Message {
@@ -172,20 +224,60 @@ export class AnswerStream {
 
   async feed(delta: string): Promise<Message[]> {
     this.text += delta;
+    let now: number | null = null;
+    if (!this.hostFallback) {
+      if (this.format === 'lp-mdx' && mayHaveScript(this.text)) {
+        this.handoffFromWasm();
+      } else {
+        const ws = this.ensureWasmStream();
+        now = this.clock();
+        let raw: string | undefined;
+        try {
+          raw = ws.feedUnlessMath(delta, now, highlightCallback, null, validatePayloadCallback);
+        } catch (error) {
+          throw coreCrash(error);
+        }
+        if (raw !== undefined) {
+          this.created = true;
+          return checkMessages(JSON.parse(raw) as Message[]);
+        }
+        this.handoffFromWasm();
+      }
+    }
     const messages: Message[] = this.created ? [] : [this.create()];
-    const now = this.clock();
-    if (this.lastEmit !== null && now - this.lastEmit < this.minInterval) {
+    const tick = now ?? this.clock();
+    if (this.lastEmit !== null && tick - this.lastEmit < this.minInterval) {
       return checkMessages(messages);
     }
     const update = await this.update(false);
     if (update.length) {
-      this.lastEmit = now;
+      this.lastEmit = tick;
       messages.push(...update);
     }
     return checkMessages(messages);
   }
 
   async finish(): Promise<Message[]> {
+    if (!this.hostFallback) {
+      if (this.format === 'lp-mdx' && mayHaveScript(this.text)) {
+        this.handoffFromWasm();
+      } else {
+        const ws = this.ensureWasmStream();
+        let raw: string | undefined;
+        try {
+          raw = ws.finishUnlessMath(highlightCallback, null, validatePayloadCallback);
+        } catch (error) {
+          throw coreCrash(error);
+        }
+        if (raw !== undefined) {
+          this.created = true;
+          ws.free();
+          this.wasmStream = null;
+          return checkMessages(JSON.parse(raw) as Message[]);
+        }
+        this.handoffFromWasm();
+      }
+    }
     const messages: Message[] = this.created ? [] : [this.create()];
     messages.push(...(await this.update(true)));
     messages.push({

@@ -130,6 +130,16 @@ pub fn compile_lpmdx(
     open_tail_fn: &dyn Fn(&str) -> String,
     callbacks: &dyn HostCallbacks,
 ) -> Compiled {
+    compile_lpmdx_with_counts(raw_text, options, open_tail_fn, callbacks, HashMap::new())
+}
+
+pub(crate) fn compile_lpmdx_with_counts(
+    raw_text: &str,
+    options: &LpMdxOptions,
+    open_tail_fn: &dyn Fn(&str) -> String,
+    callbacks: &dyn HostCallbacks,
+    initial_counts: HashMap<String, usize>,
+) -> Compiled {
     let sanitized = raw_text
         .replace(SENTINEL_OPEN, "\u{FFFD}")
         .replace(SENTINEL_CLOSE, "\u{FFFD}");
@@ -229,6 +239,7 @@ pub fn compile_lpmdx(
             &sources_by_id,
             &entities_by_id,
             callbacks,
+            initial_counts.clone(),
         );
         let drawn = alone.drawn;
         for tag in &all_controls {
@@ -276,6 +287,7 @@ pub fn compile_lpmdx(
             &sources_by_id,
             &entities_by_id,
             callbacks,
+            initial_counts.clone(),
         );
         let failed: Vec<usize> = reserving
             .iter()
@@ -325,7 +337,7 @@ pub fn compile_lpmdx(
     }
     final_compiled.scripts = scripts;
 
-    let math_notes = if options.defer_typeset {
+    let math_notes = if options.defer_typeset || !text.contains('$') {
         Vec::new()
     } else {
         typeset_formulas(&mut final_compiled, callbacks)
@@ -379,6 +391,7 @@ fn compile_text(
     sources_by_id: &HashMap<String, AnswerSource>,
     entities_by_id: &HashMap<String, AnswerEntity>,
     callbacks: &dyn HostCallbacks,
+    initial_counts: HashMap<String, usize>,
 ) -> (Compiled, CompilePassMeta) {
     let mut tree = build_tree(text, &scanned.items);
     let open_at_end_starts: HashSet<usize> =
@@ -386,7 +399,7 @@ fn compile_text(
 
     let mut builder = MdxBuilder {
         out: Compiled::default(),
-        counts: HashMap::new(),
+        counts: initial_counts,
         tag_list: Vec::new(),
         text,
         final_frame,
@@ -1046,7 +1059,13 @@ pub fn typeset_formulas(compiled: &mut Compiled, callbacks: &dyn HostCallbacks) 
                 comp_obj.insert("geometry".to_string(), geom);
             }
         } else if kind == RICH_TEXT {
-            if let Some(spans) = comp_obj.get_mut("content").and_then(Value::as_array_mut) {
+            if let Some(spans) = comp_obj.get_mut("content").and_then(Value::as_array_mut)
+                && spans.iter().any(|s| {
+                    s.get("math")
+                        .and_then(Value::as_object)
+                        .is_some_and(|m| m.contains_key("display"))
+                })
+            {
                 let taken = std::mem::take(spans);
                 *spans = typeset_spans(taken, &mut |tex, disp, blk| ctx.decide(tex, disp, blk));
             }
@@ -1058,6 +1077,11 @@ pub fn typeset_formulas(compiled: &mut Compiled, callbacks: &dyn HostCallbacks) 
                             for cell in cells {
                                 if let Some(spans) =
                                     cell.get_mut("content").and_then(Value::as_array_mut)
+                                    && spans.iter().any(|s| {
+                                        s.get("math")
+                                            .and_then(Value::as_object)
+                                            .is_some_and(|m| m.contains_key("display"))
+                                    })
                                 {
                                     let taken = std::mem::take(spans);
                                     *spans = typeset_spans(taken, &mut |tex, disp, blk| {
