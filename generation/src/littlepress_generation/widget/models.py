@@ -200,13 +200,27 @@ class WidgetSurfaceRequest(BaseModel):
         self.answer = self.answer.strip() if self.answer and self.answer.strip() else None
         _validate_action_contract(self.allowed_actions, self.required_actions)
         if self.host_components:
-            allowed = {action.name for action in self.allowed_actions}
+            allowed = {action.name: action for action in self.allowed_actions}
             for declaration in self.host_components:
                 missing = [name for name in declaration.actions if name not in allowed]
                 if missing:
                     raise ValueError(
                         f"host component {declaration.name} actions must be allowed: "
                         + ", ".join(missing)
+                    )
+                # A Host component never sits in a list row, so it has no item to read.
+                item_bound = [
+                    name
+                    for name in declaration.actions
+                    if any(
+                        binding.source == "item"
+                        for binding in allowed[name].payload_bindings.values()
+                    )
+                ]
+                if item_bound:
+                    raise ValueError(
+                        f"host component {declaration.name} actions cannot read a list item: "
+                        + ", ".join(item_bound)
                     )
         return self
 

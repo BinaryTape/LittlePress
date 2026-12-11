@@ -228,6 +228,12 @@
       "contract": "GenerateRequest",
       "file": "invalid/generate-request-host-component-catalog-name.json",
       "valid": false
+    },
+    {
+      "id": "host-component-item-action",
+      "contract": "GenerateRequest",
+      "file": "invalid/generate-request-host-component-item-action.json",
+      "valid": false
     }
   ]
 }

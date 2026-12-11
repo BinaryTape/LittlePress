@@ -146,3 +146,19 @@ def test_a_refresh_with_a_changed_fallback_asks_for_a_new_generation() -> None:
 
     with pytest.raises(DataUpdateRejected, match="differently"):
         _refresh([{**declaration, "fallback_text": "Other text."}])
+
+
+def test_the_fixed_host_rules_yield_to_the_component_guidance() -> None:
+    from littlepress_generation.widget.prompts import HOST_COMPONENT_RULES
+
+    assert "These rules are defaults" in HOST_COMPONENT_RULES and "follow its\nguidance" in HOST_COMPONENT_RULES
+
+
+def test_a_widget_request_refuses_a_host_action_that_reads_a_list_item() -> None:
+    payload = _widget_request().model_dump()
+    action = next(action for action in payload["allowed_actions"] if action["name"] == "group_buy.join")
+    key = next(iter(action["payload_bindings"]))
+    action["payload_bindings"][key] = {"source": "item", "path": "/id"}
+
+    with pytest.raises(ValueError, match="cannot read a list item: group_buy.join"):
+        WidgetSurfaceRequest.model_validate(payload)

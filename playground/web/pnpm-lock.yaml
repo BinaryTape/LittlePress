@@ -409,7 +409,7 @@ packages:
         optional: true
 
   '@littlepress/contracts@file:../../build/packages/littlepress-contracts-1.2.0.tgz':
-    resolution: {integrity: sha512-4al+TUivZFM9gDAoEAYUOmLsEwyf7VXl5TCdp/hgCtyg+B4xTQ0JnfjvY2H8Z0u3Ol2t6L80BMrdudmOb/awrQ==, tarball: file:../../build/packages/littlepress-contracts-1.2.0.tgz}
+    resolution: {integrity: sha512-GCJWeaYnYUQbWWG+kYycONIDTAKe2nporIixON8mwV9hFi5KXYobI6AgU2IN5u+1zqRtBbkydPyCLrKZGiEeSw==, tarball: file:../../build/packages/littlepress-contracts-1.2.0.tgz}
     version: 1.2.0
 
   '@littlepress/web@file:../../build/packages/littlepress-web-1.2.0.tgz':
