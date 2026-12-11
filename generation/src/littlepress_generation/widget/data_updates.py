@@ -308,7 +308,13 @@ def validate_host_props(
     for component in hosts:
         name = component["component"]
         declaration = stored.get(name)
-        if declaration is None or declared.get(name) != declaration:
+        current = declared.get(name)
+        if declaration is None or current is None:
+            raise _regenerate(
+                f"The request does not declare Host component {name!r}, which this surface "
+                "draws; generate it again."
+            )
+        if _drawn(current) != _drawn(declaration):
             raise _regenerate(
                 f"The request declares Host component {name!r} differently from the "
                 "declaration this surface was generated with; generate it again."
@@ -324,6 +330,16 @@ def validate_host_props(
             if isinstance(binding, dict) and isinstance(binding.get("path"), str):
                 runtime = binding["path"].removeprefix("/data") + relative[len(f"/props/{parts[2]}"):]
         raise DataUpdateRejected(message, path=runtime, code="invalid_component_props")
+
+
+def _drawn(declaration: HostComponentDeclaration) -> tuple[Any, ...]:
+    """The parts of a declaration that decide what the card draws; summary and guidance don't."""
+    return (
+        declaration.version,
+        declaration.props_schema,
+        declaration.actions,
+        declaration.fallback_text,
+    )
 
 
 def validate_component_limits(

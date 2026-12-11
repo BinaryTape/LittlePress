@@ -606,7 +606,19 @@ class _AuthoringCompiler:
             )
         for attribute, raw in node.attributes.items():
             token = raw.strip()
-            whole = token.startswith("{$") and token.endswith("}") and token.count("{$") == 1
+            whole = (
+                token.startswith("{$")
+                and token.endswith("}")
+                and token.count("{$") == 1
+                and "}" not in token[:-1]
+            )
+            if "{@" in token:
+                raise self.error(
+                    node,
+                    "invalid_calculation_reference",
+                    f"<ui-host name={name!r}> {attribute} cannot read a {{@name}} calculation; "
+                    "{@name} is allowed only in ui-stat.value, ui-text.value, and ui-caption.value.",
+                )
             if "{$" in token and not whole:
                 raise self.error(
                     node,
@@ -631,19 +643,7 @@ class _AuthoringCompiler:
                 )
             token = raw.strip()
             if token.startswith("{$"):
-                try:
-                    props[attribute] = self.binding(node, attribute, required=True)[0]
-                except AuthoringCompileError as exc:
-                    if exc.code != "missing_binding":
-                        raise
-                    # Keep the pointer as the path: a refresh maps it back to the Host's data.
-                    raise AuthoringCompileError(
-                        exc.code,
-                        exc.path,
-                        f"<ui-host name={name!r}> {attribute}={token} reads {exc.path or '/'!r}, which "
-                        "is not in the data. In a path, a key holding / is written ~1 and ~ is "
-                        "written ~0. If the data has no value for this prop, remove the <ui-host>.",
-                    ) from exc
+                props[attribute] = self.host_binding(node, name, attribute)[0]
             else:
                 props[attribute] = self.host_literal(node, attribute, token, prop_schema)
         missing = [prop for prop in schema.get("required", []) if prop not in props]
@@ -671,12 +671,43 @@ class _AuthoringCompiler:
                         f"<ui-host name={name!r}> does not declare action {action_name!r}; "
                         "its actions are " + (", ".join(declaration.actions) or "none") + ".",
                     )
-                actions[action_name] = self.action(node, action_name, item_rows=None)
+                actions[action_name] = self.action(
+                    node, action_name, item_rows=None, counts_as_rendered=False
+                )
             component["actions"] = actions
-        label = self.value(node, "a11y-label")
-        if label is not None:
-            component["accessibility"] = {"label": label}
+        raw_label = (node.attributes.get("a11y-label") or "").strip()
+        if raw_label.startswith("{$"):
+            binding, resolved = self.host_binding(node, name, "a11y-label")
+            if not isinstance(resolved, (str, int, float)) or isinstance(resolved, bool):
+                raise AuthoringCompileError(
+                    "invalid_prop",
+                    _source_of(binding),
+                    f"<ui-host name={name!r}> a11y-label must read text or a number; "
+                    f"{raw_label} reads {type(resolved).__name__ if resolved is not None else 'null'}.",
+                )
+            component["accessibility"] = {"label": binding}
+        elif raw_label:
+            component["accessibility"] = {"label": raw_label}
         return component
+
+    def host_binding(
+        self, node: AuthoringNode, name: str, attribute: str
+    ) -> tuple[dict[str, str], Any]:
+        """One whole binding on a <ui-host>; a missing path says how to fix or drop the node."""
+        token = node.attributes[attribute].strip()
+        try:
+            return self.binding(node, attribute, required=True)
+        except AuthoringCompileError as exc:
+            if exc.code != "missing_binding":
+                raise
+            # Keep the pointer as the path: a refresh maps it back to the Host's data.
+            raise AuthoringCompileError(
+                exc.code,
+                exc.path,
+                f"<ui-host name={name!r}> {attribute}={token} reads {exc.path or '/'!r}, which "
+                "is not in the data. In a path, a key holding / is written ~1 and ~ is "
+                "written ~0. If the data has no value for it, remove the <ui-host>.",
+            ) from exc
 
     def host_literal(
         self, node: AuthoringNode, attribute: str, token: str, prop_schema: dict[str, Any]
@@ -686,6 +717,14 @@ class _AuthoringCompiler:
             return token
         if kind == "boolean" and token in {"true", "false"}:
             return token == "true"
+        if kind in {"number", "integer"} and isinstance(prop_schema.get("enum"), list):
+            # The Host fixed the choices, so a literal one of them is not a made-up number.
+            number = _parse_number(token)
+            if number is not None and any(
+                number == choice and not isinstance(choice, bool)
+                for choice in prop_schema["enum"]
+            ):
+                return int(number) if kind == "integer" and float(number).is_integer() else number
         if kind in {"number", "integer"}:
             # A business number comes from the Host's data, as it does for a catalog KPI: a
             # number written into the markup would be one the model made up.
@@ -1257,6 +1296,7 @@ class _AuthoringCompiler:
         action_name: str | None,
         *,
         item_rows: list[Any] | None,
+        counts_as_rendered: bool = True,
     ) -> dict[str, Any]:
         name = (action_name or "").strip()
         action = self.actions.get(name)
@@ -1288,7 +1328,8 @@ class _AuthoringCompiler:
                 context[field] = {"path": "/data" + binding.path}
             else:
                 context[field] = {"path": binding.path.lstrip("/")}
-        self.rendered_actions.add(name)
+        if counts_as_rendered:
+            self.rendered_actions.add(name)
         return {"event": {"name": name, "context": context}}
 
     def validate_action_payloads(

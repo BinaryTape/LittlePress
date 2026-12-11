@@ -1132,6 +1132,9 @@ def _compile_components(
     if prepared_roots is not None:
         prepared_roots.append(root)
     for node in _walk(root):
+        if node.tag == "ui-host":
+            # A Host prop named icon holds the Host's own value, not an Atlas icon name.
+            continue
         for name in ("icon", "leading-icon", "trailing-icon") + (
             ("name",) if node.tag == "ui-icon" else ()
         ):
