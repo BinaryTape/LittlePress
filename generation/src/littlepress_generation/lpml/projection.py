@@ -266,7 +266,9 @@ def project_widget_data(
     _input(data)
     calculation_rules = calculation_binding_rules(components)
     projected_components = _clone_json(components)
-    by_id = {component["id"]: component for component in components}
+    # A shallow copy per component keeps the caller's dicts out of the returned plan (which
+    # reads templates through this index) without paying for a second full deep copy.
+    by_id = {component["id"]: dict(component) for component in components}
     entries: list[dict[str, Any]] = []
     slots: dict[str, str] = {}
     action_uses: list[dict[str, Any]] = []

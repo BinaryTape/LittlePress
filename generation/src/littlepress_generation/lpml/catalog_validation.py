@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 import json
+import math
 import re
 from typing import Any
 
@@ -19,42 +20,107 @@ from .catalog_controls import control_errors
 _COMMON_COMPONENT_PROPERTIES = frozenset(
     {"id", "component", "catalogId", "accessibility", "metadata"}
 )
-_NEGATED_SHORTHAND_RE = re.compile(r"\\(?:D|W|S)")
+
+#: Escapes and constructs whose ECMA 262 reading (what ``jsonschema-rs`` compiles) is BROADER
+#: than Python ``re`` (what ``jsonschema`` compiles), or otherwise not comparable at all.
+#:
+#: A match being required can only get harder when ECMA is narrower, so ``\d``/``\w``/``\s`` and
+#: ``$`` are fine in a ``pattern``, and so is the non-capturing group ``(?:…)`` both engines read
+#: the same. These are not: ``\D``/``\W``/``\S`` are ASCII-only in ECMA and so match MORE,
+#: ``\p{…}``/``\P{…}`` and POSIX classes ``[[:alpha:]]`` mean entirely different things to the
+#: two engines, ``\b``/``\B``/``\A``/``\Z``/``\z`` and every other ``(?…)`` (lookaround, inline
+#: flags, atomic groups) and a backreference ``\1``-``\9`` are read differently, and ``\u`` is
+#: not an escape Python ``re`` understands.
+_ECMA_LOOSER = re.compile(r"\\[DWSZzAbBpP1-9u]|\(\?(?!:)|\[\[:")
+
+#: A negated class that excludes a shorthand: ``[^\d]`` removes every Unicode digit in Python
+#: but only ASCII digits in ECMA, so ECMA matches MORE. ``[^abc]``, with no shorthand inside,
+#: reads the same in both engines and is not matched here.
+_NEGATED_CLASS_WITH_SHORTHAND = re.compile(r"\[\^[^\]]*\\[dwsDWS]")
+
+#: Patterns proven, by ``test_proven_equivalent_patterns_agree_in_both_engines``, to give the same
+#: verdict in both engines on an adversarial corpus. One of these is required wherever a NON-match
+#: satisfies the schema — a ``patternProperties`` key, or a ``pattern`` below ``not``/``oneOf`` /
+#: ``if``/``then``/``else`` — because there ECMA being narrower would make the check more
+#: permissive. The catalog's only key pattern (``^[A-Za-z][A-Za-z0-9_]{0,63}$``) is not here:
+#: ECMA's ``$`` does not match before a trailing newline, so ``lp.aegis-block`` takes the Python path.
+_PROVEN_EQUIVALENT_PATTERNS: frozenset[str] = frozenset(
+    {
+        "^/",
+        "^/data/",
+        "^[0-9a-f]{64}$",
+        (
+            "^(?:f(?: [ML] -?\\d+(?:\\.\\d+)? -?\\d+(?:\\.\\d+)?| C(?: -?\\d+(?:\\.\\d+)?){6}| Z)+"
+            "|g [A-Za-z0-9]+-[A-Za-z]+\\.[0-9a-f]{1,6} -?\\d+(?:\\.\\d+)? -?\\d+(?:\\.\\d+)?"
+            "(?: -?\\d+(?:\\.\\d+)?)?)(?:\\|(?:f(?: [ML] -?\\d+(?:\\.\\d+)? -?\\d+(?:\\.\\d+)?"
+            "| C(?: -?\\d+(?:\\.\\d+)?){6}| Z)+|g [A-Za-z0-9]+-[A-Za-z]+\\.[0-9a-f]{1,6} "
+            "-?\\d+(?:\\.\\d+)? -?\\d+(?:\\.\\d+)?(?: -?\\d+(?:\\.\\d+)?)?))*$"
+        ),
+    }
+)
+
+#: A ``pattern`` below one of these keywords can make the instance valid when it does NOT match,
+#: so only a pattern the two engines read identically may decide it there.
+_NEGATED_POSITION_KEYWORDS = frozenset({"not", "oneOf", "if", "then", "else"})
+
+
+def _positive_pattern_is_safe(pattern: str) -> bool:
+    """Whether a required match under ECMA 262 can only be harder than under Python ``re``."""
+    return not _ECMA_LOOSER.search(pattern) and not _NEGATED_CLASS_WITH_SHORTHAND.search(pattern)
 
 
 def _schema_safe_for_rust_regex(schema: Any) -> bool:
-    """Whether every ``pattern`` / ``patternProperties`` regex is safe for ``jsonschema-rs``.
+    """Whether every regular expression in ``schema`` is safe for ``jsonschema-rs`` to decide.
 
-    In ECMA 262 mode (``jsonschema-rs``), ``\\d``/``\\w``/``\\s``/``$`` are strictly narrower
-    than Python's ``re``, so Rust can only be stricter—except for negated classes
-    (``\\D``/``\\W``/``\\S``), which can be broader in ASCII mode. Refuse those from the
-    fast path so Python's validator decides.
+    Python's validator is the authority for anything refused here.
+
+    - A ``pattern`` whose match is *required* may be one ECMA can only read more narrowly than
+      Python (``\\d``/``\\w``/``\\s``/``$``), because that can only reject more.
+    - A ``pattern`` below ``not``/``oneOf``/``if``/``then``/``else``, and every
+      ``patternProperties`` key, is instead where a NON-match satisfies the schema, so it has to
+      be *identical* in both engines (``_PROVEN_EQUIVALENT_PATTERNS``).
+    - A ``propertyNames`` schema needs no extra rule: there a non-match makes the instance
+      invalid, so an ECMA reading that is narrower is stricter.
     """
-    stack = [schema]
+    stack: list[tuple[Any, bool]] = [(schema, False)]
     while stack:
-        node = stack.pop()
+        node, negated = stack.pop()
         if isinstance(node, dict):
             pattern = node.get("pattern")
-            if isinstance(pattern, str) and _NEGATED_SHORTHAND_RE.search(pattern):
-                return False
+            if isinstance(pattern, str):
+                if negated:
+                    if pattern not in _PROVEN_EQUIVALENT_PATTERNS:
+                        return False
+                elif not _positive_pattern_is_safe(pattern):
+                    return False
             pat_props = node.get("patternProperties")
             if isinstance(pat_props, dict):
                 for key in pat_props:
-                    if isinstance(key, str) and _NEGATED_SHORTHAND_RE.search(key):
+                    if isinstance(key, str) and key not in _PROVEN_EQUIVALENT_PATTERNS:
                         return False
-            stack.extend(node.values())
+            for keyword, value in node.items():
+                stack.append((value, negated or keyword in _NEGATED_POSITION_KEYWORDS))
         elif isinstance(node, list):
-            stack.extend(node)
+            for item in node:
+                stack.append((item, negated))
     return True
 
 
 def _is_rust_json_compatible(value: Any) -> bool:
-    """Reject Python tuples and non-string dict keys that ``jsonschema-rs`` treats leniently."""
+    """Reject Python values ``jsonschema-rs`` reads differently from ``jsonschema``.
+
+    A tuple is an array to Rust but not to Python, a non-string key raises only for the Rust
+    keywords that inspect keys, and a non-finite float has no JSON form.
+    """
     stack = [value]
     while stack:
         item = stack.pop()
         t = type(item)
-        if t is str or t is int or t is float or t is bool or item is None:
+        if t is str or t is int or t is bool or item is None:
+            continue
+        if t is float:
+            if not math.isfinite(item):
+                return False
             continue
         if t is dict:
             for k, v in item.items():
