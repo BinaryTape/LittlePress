@@ -136,3 +136,19 @@ def test_nested_templates_stop_at_the_expansion_budget() -> None:
 
     assert caught.value.code == "template_expansion_limit"
     assert caught.value.path == "/components"
+
+
+def test_cached_catalog_validator_rejects_python_tuples_that_rust_accepts() -> None:
+    """Tuples are not JSON arrays in Python jsonschema and must not pass the Rust fast path."""
+    payload = json.loads(
+        (LPML_FIXTURES / "expected/revenue-stat.surface-ir.json").read_text(encoding="utf-8")
+    )
+    ir = SurfaceIR.model_validate(payload)
+    # Bypass Pydantic by mutating a component's children list into a tuple.
+    ir.components[0]["children"] = tuple(ir.components[0]["children"])
+
+    with pytest.raises(CatalogValidationError) as caught:
+        validate_surface_ir_catalog(ir, base_catalog_manifest())
+
+    assert caught.value.code == "invalid_component_props"
+    assert caught.value.path == "/components/0/children"

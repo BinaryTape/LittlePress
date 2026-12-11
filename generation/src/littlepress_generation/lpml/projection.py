@@ -25,6 +25,18 @@ from .calculation import (
 from .pointers import MISSING, read_source, resolve_json_pointer
 from .surface import FoundationCompileError
 
+
+def _clone_json(value: Any) -> Any:
+    """Fast recursive clone for JSON-shaped values (falls back to ``deepcopy`` for other types)."""
+    t = type(value)
+    if t is str or t is int or t is float or t is bool or value is None:
+        return value
+    if t is dict:
+        return {k: _clone_json(v) for k, v in value.items()}
+    if t is list:
+        return [_clone_json(item) for item in value]
+    return deepcopy(value)
+
 PLAN_VERSION = 1
 _CELL_KEYS = frozenset({"value", "previous", "highlight", "tone"})
 
@@ -231,9 +243,9 @@ def _put(row: dict[str, Any], path: str, value: Any) -> None:
             current[int(token)] if isinstance(current, list) else current.setdefault(token, {})
         )
     if isinstance(current, list):
-        current[int(tokens[-1])] = deepcopy(value)
+        current[int(tokens[-1])] = _clone_json(value)
     else:
-        current[tokens[-1]] = deepcopy(value)
+        current[tokens[-1]] = _clone_json(value)
 
 
 def project_widget_data(
@@ -253,8 +265,8 @@ def project_widget_data(
     """
     _input(data)
     calculation_rules = calculation_binding_rules(components)
-    projected_components = deepcopy(components)
-    by_id = {component["id"]: component for component in deepcopy(components)}
+    projected_components = _clone_json(components)
+    by_id = {component["id"]: component for component in components}
     entries: list[dict[str, Any]] = []
     slots: dict[str, str] = {}
     action_uses: list[dict[str, Any]] = []
@@ -274,9 +286,7 @@ def project_widget_data(
     }
     row_aliases: dict[str, str] = {}
     selected_paths = {path for component in components for path in _paths(component, relative=True)}
-    reserved = {
-        path.split("/")[1] for component in components for path in _paths(component, relative=True)
-    }
+    reserved = {path.split("/")[1] for path in selected_paths}
 
     def row_path(path: str) -> str:
         if len(path.split("/")) <= 24 and not any(
@@ -1256,7 +1266,7 @@ def _refresh(data: Any, plan: dict[str, Any]) -> dict[str, Any]:
         entry = entries[name]
         value, _ = _windowed(_read(data, entry["source"]), entry.get("window"))
         if entry["kind"] != "rows":
-            result: Any = deepcopy(value)
+            result: Any = _clone_json(value)
         else:
             result = []
             for row_index, row in enumerate(value):
@@ -1293,7 +1303,7 @@ def _refresh(data: Any, plan: dict[str, Any]) -> dict[str, Any]:
                     elif rule.get("selection") == "comparison_cells":
                         field = _cells(field, entry["source"] + "/" + str(row_index) + path)
                     if not path:
-                        copied = deepcopy(field)
+                        copied = _clone_json(field)
                     else:
                         _put(copied, rule.get("runtime_path", path), field)
                 result.append(copied)

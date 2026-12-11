@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
+import json
+import re
 from typing import Any
 
+import jsonschema_rs
 from jsonschema import Draft202012Validator
 
 from littlepress_contracts.contracts import CatalogManifest, SurfaceIR
@@ -15,6 +19,79 @@ from .catalog_controls import control_errors
 _COMMON_COMPONENT_PROPERTIES = frozenset(
     {"id", "component", "catalogId", "accessibility", "metadata"}
 )
+_NEGATED_SHORTHAND_RE = re.compile(r"\\(?:D|W|S)")
+
+
+def _schema_safe_for_rust_regex(schema: Any) -> bool:
+    """Whether every ``pattern`` / ``patternProperties`` regex is safe for ``jsonschema-rs``.
+
+    In ECMA 262 mode (``jsonschema-rs``), ``\\d``/``\\w``/``\\s``/``$`` are strictly narrower
+    than Python's ``re``, so Rust can only be stricter—except for negated classes
+    (``\\D``/``\\W``/``\\S``), which can be broader in ASCII mode. Refuse those from the
+    fast path so Python's validator decides.
+    """
+    stack = [schema]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, dict):
+            pattern = node.get("pattern")
+            if isinstance(pattern, str) and _NEGATED_SHORTHAND_RE.search(pattern):
+                return False
+            pat_props = node.get("patternProperties")
+            if isinstance(pat_props, dict):
+                for key in pat_props:
+                    if isinstance(key, str) and _NEGATED_SHORTHAND_RE.search(key):
+                        return False
+            stack.extend(node.values())
+        elif isinstance(node, list):
+            stack.extend(node)
+    return True
+
+
+def _is_rust_json_compatible(value: Any) -> bool:
+    """Reject Python tuples and non-string dict keys that ``jsonschema-rs`` treats leniently."""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        t = type(item)
+        if t is str or t is int or t is float or t is bool or item is None:
+            continue
+        if t is dict:
+            for k, v in item.items():
+                if type(k) is not str:
+                    return False
+                stack.append(v)
+            continue
+        if t is list:
+            stack.extend(item)
+            continue
+        return False
+    return True
+
+
+@lru_cache(maxsize=512)
+def _compiled_props_validators(
+    canonical_schema_json: str,
+) -> tuple[jsonschema_rs.Validator | None, Draft202012Validator]:
+    schema = json.loads(canonical_schema_json)
+    py_validator = Draft202012Validator(schema)
+    rs_validator: jsonschema_rs.Validator | None = None
+    if _schema_safe_for_rust_regex(schema):
+        try:
+            rs_validator = jsonschema_rs.Draft202012Validator(schema, validate_formats=False)
+        except Exception:
+            rs_validator = None
+    return rs_validator, py_validator
+
+
+def _props_validators_for(
+    schema: dict[str, Any],
+) -> tuple[jsonschema_rs.Validator | None, Draft202012Validator]:
+    try:
+        key = json.dumps(schema, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError):
+        return None, Draft202012Validator(schema)
+    return _compiled_props_validators(key)
 
 
 class CatalogValidationError(ValueError):
@@ -42,10 +119,11 @@ def validate_surface_ir_catalog(ir: SurfaceIR, catalog: CatalogManifest) -> None
     if calculation is not None:
         raise CatalogValidationError(calculation.code, calculation.path, calculation.message)
     definitions = {component.name: component for component in catalog.components}
+    validators_by_name: dict[str, tuple[jsonschema_rs.Validator | None, Draft202012Validator]] = {}
     for index, component in enumerate(ir.components):
         component_name = component.get("component")
         definition = definitions.get(component_name) if isinstance(component_name, str) else None
-        if definition is None:
+        if not isinstance(component_name, str) or definition is None:
             raise CatalogValidationError(
                 "unknown_component",
                 f"/components/{index}/component",
@@ -56,8 +134,19 @@ def validate_surface_ir_catalog(ir: SurfaceIR, catalog: CatalogManifest) -> None
             for key, value in component.items()
             if key not in _COMMON_COMPONENT_PROPERTIES
         }
+        validators = validators_by_name.get(component_name)
+        if validators is None:
+            validators = _props_validators_for(definition.props_schema)
+            validators_by_name[component_name] = validators
+        rs_validator, py_validator = validators
+        if rs_validator is not None and _is_rust_json_compatible(props):
+            try:
+                if rs_validator.is_valid(props):
+                    continue
+            except Exception:
+                pass
         errors = sorted(
-            Draft202012Validator(definition.props_schema).iter_errors(props),
+            py_validator.iter_errors(props),
             key=lambda error: list(error.absolute_path),
         )
         if errors:
