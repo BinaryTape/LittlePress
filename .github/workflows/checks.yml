@@ -403,16 +403,25 @@ jobs:
         if: needs.changes.outputs.full == 'true' || needs.changes.outputs.apple == 'true'
         run: ./scripts/ci/setup-native-answer-tools.sh apple
 
+      # Keys both caches below to the Xcode toolchain. `swiftc --version` names the Swift and clang
+      # builds: a .swiftmodule only loads in the compiler that wrote it, and the answer FFI has objects
+      # from Xcode's clang (the `psm` crate's assembly) and an XCFramework from its xcodebuild.
+      - name: Identify the Swift toolchain
+        id: swift
+        if: needs.changes.outputs.full == 'true' || needs.changes.outputs.apple == 'true'
+        run: printf 'id=%s\n' "$( (xcrun swiftc --version 2>&1; xcrun --sdk macosx --show-sdk-version) | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
       # Release builds of the answer FFI for three Apple targets took 2.5-4 minutes and change only with
-      # the answer core. The cache key hashes every input of that build. It is built in a step of its
-      # own and saved right away, so a run that later fails or hits the time limit still keeps it.
+      # the answer core or Xcode. The cache key hashes every input of that build and the toolchain. It
+      # is built in a step of its own and saved right away, so a run that later fails or hits the time
+      # limit still keeps it.
       - name: Restore the answer FFI XCFramework
         id: answer-ffi
         if: needs.changes.outputs.full == 'true' || needs.changes.outputs.apple == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: generation/answer-core/swift/build/LittlePressAnswerFFI.xcframework
-          key: answer-ffi-xcframework-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('generation/answer-core/crates/**', 'generation/answer-core/Cargo.toml', 'generation/answer-core/Cargo.lock', 'generation/answer-core/rust-toolchain.toml', 'generation/answer-core/scripts/build-ios.sh') }}
+          key: answer-ffi-xcframework-${{ runner.os }}-${{ runner.arch }}-${{ steps.swift.outputs.id }}-${{ hashFiles('generation/answer-core/crates/**', 'generation/answer-core/Cargo.toml', 'generation/answer-core/Cargo.lock', 'generation/answer-core/rust-toolchain.toml', 'generation/answer-core/scripts/build-ios.sh') }}
 
       - name: Build the answer FFI XCFramework
         if: (steps.answer-ffi.conclusion == 'success') && steps.answer-ffi.outputs.cache-hit != 'true'
@@ -426,13 +435,8 @@ jobs:
           key: ${{ steps.answer-ffi.outputs.cache-primary-key }}
 
       # The optimized Mac Catalyst build of the SwiftUI preview SDK took 200-600 s. A .swiftmodule only
-      # loads in the compiler that wrote it, so the key includes the compiler and macOS SDK versions
-      # besides every source of the build. Built and saved before the checks, like the answer FFI.
-      - name: Identify the Swift toolchain
-        id: swift
-        if: needs.changes.outputs.full == 'true' || needs.changes.outputs.apple == 'true'
-        run: printf 'id=%s\n' "$( (xcrun swiftc --version 2>&1; xcrun --sdk macosx --show-sdk-version) | shasum -a 256 | cut -c1-16)" >> "$GITHUB_OUTPUT"
-
+      # loads in the compiler that wrote it, so the key includes the toolchain id from above besides
+      # every source of the build. Built and saved before the checks, like the answer FFI.
       - name: Restore the SwiftUI preview SDK
         id: preview-sdk
         if: needs.changes.outputs.full == 'true' || needs.changes.outputs.apple == 'true'
