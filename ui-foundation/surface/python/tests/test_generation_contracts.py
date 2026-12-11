@@ -589,3 +589,54 @@ def test_answer_compile_request_sources_and_entities_shared_fixture() -> None:
         for i in range(65)
     ]
     assert validate_contract("AnswerCompileRequest", {**base, "entities": too_many_entities})
+
+
+def test_simple_meta_schema_fast_path_agrees_with_draft_2020_12_and_cache_respects_mutation() -> (
+    None
+):
+    """The simple-schema fast path never accepts an invalid schema, and mutations are not stale."""
+    from littlepress_contracts.contracts import generation
+
+    meta = generation._meta_schema_validator()
+    candidates: list[Any] = [
+        {"type": "object", "properties": {}, "additionalProperties": False},
+        {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "minLength": 1, "maxLength": 80},
+                "count": {"type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 1},
+                "tags": {"type": "array", "items": {"type": "string"}, "uniqueItems": True},
+                "kind": {"type": ["string", "null"], "enum": ["a", "b", None]},
+            },
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+        # Invalid schemas that must NEVER pass `_is_simple_valid_meta_schema`.
+        {"type": "bogus"},
+        {"type": ["string", "string"]},
+        {"type": []},
+        {"type": "string", "minLength": -1},
+        {"type": "string", "minLength": True},
+        {"type": "number", "multipleOf": 0},
+        {"type": "number", "multipleOf": -2},
+        {"type": "number", "minimum": float("nan")},
+        {"type": "object", "required": ["a", "a"]},
+        {"type": "object", "required": ("a",)},
+        {"type": "object", "properties": {1: {"type": "string"}}},
+        {"type": "object", "additionalProperties": "no"},
+        {"type": "array", "uniqueItems": 1},
+    ]
+
+    for schema in candidates:
+        if generation._is_simple_valid_meta_schema(schema):
+            assert meta.is_valid(schema), f"fast path accepted invalid schema: {schema!r}"
+
+    # Mutating a previously validated dict in place must not reuse the cached OK verdict.
+    mutable: dict[str, Any] = {
+        "type": "object",
+        "properties": {"id": {"type": "string"}},
+        "additionalProperties": False,
+    }
+    assert generation._payload_schema_problem(mutable) is None
+    mutable["properties"]["id"]["minLength"] = -5
+    assert generation._payload_schema_problem(mutable) is not None
