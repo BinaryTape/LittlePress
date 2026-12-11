@@ -16,8 +16,10 @@ to build and install an offline bundle.
 - On a live run, the model sees each declaration in its prompt and may place one
   with `<ui-host>`. The artifact then carries a `host:` node that the compiler
   checked against the declaration.
-- An offline run (`?engine=offline`) uses no model and places none, and a
-  question-only request's prompt does not offer them.
+- An offline run (`?engine=offline`) uses no model and places none. A
+  question-only request places none either: when the model writes the material
+  first, the widget is built without `host_components`, because that material is
+  not the Host's data.
 
 See [Host Components](../docs/architecture/host-components.md#status).
 
