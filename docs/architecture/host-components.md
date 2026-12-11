@@ -12,12 +12,12 @@ This page is the design. [What ships today](#status) lists which parts are imple
 | Shared fixtures | Shipped | [`generate-request-host-component.json`](../../ui-foundation/surface/contracts/fixtures/valid/generate-request-host-component.json), [`generate-request-host-component-catalog-name.json`](../../ui-foundation/surface/contracts/fixtures/invalid/generate-request-host-component-catalog-name.json) |
 | Deterministic node validation in the compiler and the Widget pipeline's A2UI gate | Shipped | [`host_components.py`](../../generation/src/littlepress_generation/lpml/host_components.py), [`catalog_validation.py`](../../generation/src/littlepress_generation/lpml/catalog_validation.py), `compile_surface_ir(host_components=...)` |
 | Web renderer registration and fallback | Shipped | [`hostComponents.ts`](../../ui-foundation/surface/typescript/packages/renderer-web/src/core/hostComponents.ts), `A2uiSurface` `hostComponents` and `onHostComponentError` props |
-| `server` partner routes | Accepted and validated, not used | The routes accept and validate `render_target.host_components` and [`openapi.json`](../../server/contracts/openapi.json) lists it, and the Widget pipeline validates declared nodes, but no prompt or LPML tag lets the model place one |
+| `server` Widget route (`/v1/widget-generations`) | Shipped for live runs | The route validates `render_target.host_components` ([`openapi.json`](../../server/contracts/openapi.json)) and passes it to generation. An offline run uses no model and places none. A question-only request places none either: when the model writes the material first (`material_fallback`), the widget is built from a request without `host_components`, because that material is not the Host's data ([`knowledge.py`](../../generation/src/littlepress_generation/widget/knowledge.py)). |
 | Widget LPML `<ui-host>` tag | Shipped | [`parser.py`](../../generation/src/littlepress_generation/lpml/parser.py), [`authoring.py`](../../generation/src/littlepress_generation/lpml/authoring.py); see [Authoring a Host node](#authoring-a-host-node) |
 | Widget prompt section | Shipped | [`widget/prompts.py`](../../generation/src/littlepress_generation/widget/prompts.py); see [Prompt guidance](#prompt-guidance) |
 | Compose and SwiftUI registration and fallback | Planned, not shipped | See [Rollout](#rollout) |
 
-The server accepts declarations today but ignores them for generation: a request with `host_components` and `host-components-v1` returns 200 with the same surface it would return without them, and the model never places a Host component. The Widget pipeline carries the declarations from `render_target.host_components` through compilation and validation, and accepts a declared `host:` node, but the model has no way to write one yet. [Next steps](#next-steps) lists the remaining work.
+On a live `/v1/widget-generations` run, the model sees each declaration in its prompt, places a component with `<ui-host>`, and gets a `host:` node in the artifact after the compiler checks it. The Answer and Report pipelines, Compose and SwiftUI do not support Host components yet.
 
 ## Declaring a component
 
@@ -185,10 +185,15 @@ const hostComponents: HostComponentRenderers = {
 2. **Planned, Compose:** a `hostComponents: Map<String, @Composable (HostComponentProps) -> Unit>` parameter on the surface composable, the same name rule, and fallback text for unregistered names.
 3. **Planned, SwiftUI:** a `hostComponents: [String: (HostComponentProps) -> AnyView]` parameter with the same rules.
 
-Compose and SwiftUI Host component rendering is not shipped. Neither renderer registers Host renderers or draws the `replace_with_text` fallback for a `host:` node: SwiftUI shows its "Unsupported component" placeholder, and Compose uses its own handling for unknown components. Hosts should advertise `host-components-v1` only from Web clients until those platforms ship registration.
+Compose and SwiftUI have no Host component API yet. Their tests (`HostComponentNodeTest.kt` and `HostComponentNodeTests.swift`, both on the shared [`host-component.json`](../../ui-foundation/surface/contracts/fixtures/renderer/host-component.json)) pin what they do with a `host:` node today:
+
+- The decoder keeps the node, with its `props`, its action `context` and its `fallback` resolved against the data model. The rest of the surface draws normally.
+- An extension registered under the node's name receives that node and can draw it: Compose `StaticRendererExtension.components`, or SwiftUI `LittlePressWidgetSurface(extensions:)`. The SDK binds no click for the node's `actions`, so the extension dispatches them itself.
+- Without such an extension, both draw "Unsupported component: <name>", not the declared `fallback_text`.
+
+Hosts should advertise `host-components-v1` only from Web clients until those platforms ship registration.
 
 ## Next steps
 
-- `server`: pass the accepted `render_target.host_components` to generation once that wiring exists, so the routes stop ignoring them.
 - `integrations`: expose the declaration in the Python and TypeScript SDK request builders.
 - Compose and SwiftUI registration as described in [Rollout](#rollout).

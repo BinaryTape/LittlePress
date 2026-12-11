@@ -158,3 +158,30 @@ test("listUnsupportedComponents counts registered Host components as supported",
   assert.deepEqual(listUnsupportedComponents(state), ["host:acme.sku-group-buy"]);
   assert.deepEqual(listUnsupportedComponents(state, { "host:acme.sku-group-buy": () => null }), []);
 });
+
+test("the shared host-component fixture: unsupported until registered, props resolved for the renderer", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const fixture = JSON.parse(
+    await readFile(new URL("../../../../contracts/fixtures/renderer/host-component.json", import.meta.url), "utf8"),
+  );
+  const state = readA2uiSurfaceStateFromMessages(fixture.artifact.messages);
+  const name = fixture.host_component;
+  assert.ok(listUnsupportedComponents(state).includes(name));
+  assert.ok(!listUnsupportedComponents(state, { [name]: () => null }).includes(name));
+  const node = fixture.artifact.messages[0].createSurface.components.find((c) => c.id === fixture.host_node_id);
+  assert.equal(node.fallback.text, fixture.fallback_text);
+  const context = {
+    ...contextWith(() => {}, state.components, state.dataModel),
+    state,
+  };
+
+  // Registered: the Host renderer receives the props every platform resolves.
+  const registry = hostComponentRegistry({ [name]: () => null });
+  const renderProps = registry[name](node, context).props.children.props.renderProps;
+  assert.deepEqual(renderProps.props, fixture.resolved_props);
+  assert.deepEqual(Object.keys(renderProps.actions), ["group_buy.join"]);
+
+  // Unregistered: the surface draws the declared fallback text.
+  const element = RenderComponent({ componentId: fixture.host_node_id, context });
+  assert.equal(element.props.children, fixture.fallback_text);
+});
