@@ -175,34 +175,50 @@ export class AnswerStream {
         deferTypeset: true,
       });
       const Core = wasmCore();
-      this.wasmStream = new Core.AnswerStream(
-        this.surfaceId,
-        this.catalogId,
-        this.minInterval,
-        this.format,
-        optsJson,
-      );
+      try {
+        this.wasmStream = new Core.AnswerStream(
+          this.surfaceId,
+          this.catalogId,
+          this.minInterval,
+          this.format,
+          optsJson,
+        );
+      } catch (error) {
+        // An unreadable options payload is the caller's input, not a core panic: surface it
+        // the way every other core call does.
+        throw coreCrash(error);
+      }
     }
     return this.wasmStream;
   }
 
+  /** Release the Rust-side stream now; a stream never finished would otherwise wait for the
+   *  runtime's finalizer (which some runtimes do not run). `feed`/`finish` are the normal path. */
+  dispose(): void {
+    const stream = this.wasmStream;
+    this.wasmStream = null;
+    stream?.free();
+  }
+
   private handoffFromWasm(): void {
     if (this.wasmStream) {
-      const snap = JSON.parse(this.wasmStream.sentSnapshotJson()) as {
-        created: boolean;
-        lastEmit: number | null;
-        sent: Record<string, unknown>;
-        dataPaths: string[];
-      };
-      this.created = snap.created;
-      this.lastEmit = snap.lastEmit;
-      this.sent.clear();
-      for (const [k, v] of Object.entries(snap.sent)) {
-        this.sent.set(k, k.startsWith('/') ? canonicalKey(v) : JSON.stringify(v));
+      try {
+        const snap = JSON.parse(this.wasmStream.sentSnapshotJson()) as {
+          created: boolean;
+          lastEmit: number | null;
+          sent: Record<string, unknown>;
+          dataPaths: string[];
+        };
+        this.created = snap.created;
+        this.lastEmit = snap.lastEmit;
+        this.sent.clear();
+        for (const [k, v] of Object.entries(snap.sent)) {
+          this.sent.set(k, k.startsWith('/') ? canonicalKey(v) : JSON.stringify(v));
+        }
+        this.dataPaths = new Set(snap.dataPaths);
+      } finally {
+        this.dispose();
       }
-      this.dataPaths = new Set(snap.dataPaths);
-      this.wasmStream.free();
-      this.wasmStream = null;
     }
     this.hostFallback = true;
   }
@@ -235,6 +251,7 @@ export class AnswerStream {
         try {
           raw = ws.feedUnlessMath(delta, now, highlightCallback, null, validatePayloadCallback);
         } catch (error) {
+          this.dispose();
           throw coreCrash(error);
         }
         if (raw !== undefined) {
@@ -267,12 +284,12 @@ export class AnswerStream {
         try {
           raw = ws.finishUnlessMath(highlightCallback, null, validatePayloadCallback);
         } catch (error) {
+          this.dispose();
           throw coreCrash(error);
         }
         if (raw !== undefined) {
           this.created = true;
-          ws.free();
-          this.wasmStream = null;
+          this.dispose();
           return checkMessages(JSON.parse(raw) as Message[]);
         }
         this.handoffFromWasm();

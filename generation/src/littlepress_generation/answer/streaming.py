@@ -50,6 +50,9 @@ def _make_typeset_callback(typesetter: MathTypesetter | None) -> Callable[[str, 
 ROOT_ID = "root"
 ANSWER_STATE_PATH = "/runtimeState/answerState"
 MIN_INTERVAL_SECONDS = 0.05
+#: The options payload with nothing set, so an untouched Host never pays for serializing it.
+#: ``defer_typeset=False`` matches ``serialize_stream_options``, which typesets in the core.
+_EMPTY_STREAM_OPTIONS = serialize_lpmdx_options(final=False, defer_typeset=False)
 
 
 def root_component(children: list[str]) -> dict[str, Any]:
@@ -180,22 +183,19 @@ class AnswerStream:
         self.last_emit: float | None = None
         self.created = False
         self._rust_stream: Any | None = None
-        self._rust_options_sig: tuple[Any, ...] | None = None
+        self._rust_options_json: str | None = None
         self._typeset_cb: Callable[[str, bool], str] | None = None
 
-    def _options_signature(self) -> tuple[Any, ...]:
-        return (
-            id(self.actions),
-            len(self.actions) if self.actions is not None else -1,
-            id(self.data),
-            len(self.data) if self.data is not None else -1,
-            id(self.exports),
-            len(self.exports) if self.exports is not None else -1,
-            id(self._sources),
-            len(self._sources) if self._sources is not None else -1,
-            id(self._entities),
-            len(self._entities) if self._entities is not None else -1,
-        )
+    def _options_json(self) -> str:
+        """The Host options as the core reads them; compared to spot mid-stream changes.
+
+        A fingerprint of `id()`/`len()` would miss an edit that keeps both, such as
+        ``stream.sources[0].title = "x"`` or ``stream.data["k"] = v``. Serializing is a few
+        microseconds when anything is set, and skipped when nothing is.
+        """
+        if not (self.actions or self.data or self.exports or self._sources or self._entities):
+            return _EMPTY_STREAM_OPTIONS
+        return self._serialize_stream_options()
 
     def _serialize_stream_options(self) -> str:
         return serialize_lpmdx_options(
@@ -209,9 +209,8 @@ class AnswerStream:
         )
 
     def _ensure_rust_stream(self) -> Any:
-        sig = self._options_signature()
+        opts_json = self._options_json()
         if self._rust_stream is None:
-            opts_json = self._serialize_stream_options()
             self._rust_stream = rust_core.AnswerStream(
                 self.surface_id,
                 self.catalog_id,
@@ -219,10 +218,10 @@ class AnswerStream:
                 self.format,
                 opts_json,
             )
-            self._rust_options_sig = sig
-        elif sig != self._rust_options_sig:
-            self._rust_stream.set_options(self._serialize_stream_options())
-            self._rust_options_sig = sig
+            self._rust_options_json = opts_json
+        elif opts_json != self._rust_options_json:
+            self._rust_stream.set_options(opts_json)
+            self._rust_options_json = opts_json
         return self._rust_stream
 
     def _rust_callbacks(

@@ -947,6 +947,36 @@ fn incremental_answer_stream_matches_one_shot_on_every_frame_and_edge_case() {
             "Paragraph 1.\n\nParagraph 2.\n\nParagraph 3.\n\n<card><text>Inside card</text></card>\n",
             true,
         ),
+        (
+            "lpmdx-block-math-spans-blank-lines",
+            "lp-mdx",
+            "P1.\n\n$$\na\n\nb\n\nc\n\n$$\n",
+            false,
+        ),
+        (
+            "lpmdx-block-math-then-markdown",
+            "lp-mdx",
+            "Intro.\n\n$$\nx = 1\n$$\n\nAfter.\n\nMore text.\n\nStill more.\n",
+            false,
+        ),
+        (
+            "lpmdx-double-dollar-inline",
+            "lp-mdx",
+            "First.\n\nSecond.\n\nCosts $$5 per unit.\n\nThird.\n",
+            true,
+        ),
+        (
+            "markdown-block-math-spans-blank-lines",
+            "markdown",
+            "$$\na\n\nb\n\nc\n\n$$\n\n- a\n\n- b\n\n# Heading\n",
+            false,
+        ),
+        (
+            "markdown-list-then-block-math-then-list",
+            "markdown",
+            "- a\n\n- b\n\n$$\na\n\nb\n\nc\n\n$$\n\n- a\n\n- b\n",
+            false,
+        ),
     ];
 
     for (name, format, doc, expect_prefix_commit) in docs {

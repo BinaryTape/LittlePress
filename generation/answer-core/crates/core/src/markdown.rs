@@ -248,8 +248,15 @@ fn find_safe_prefix_split(
         if normalized[..curr_start] != raw_tail[..curr_start] {
             continue;
         }
+        // Block math (``$$``) spans blank lines until its closer in BOTH formats, so a blank
+        // line inside an unclosed formula looks exactly like a block boundary to the paragraph
+        // parser. Never seal past a ``$$``: the tail would then be parsed apart from the formula
+        // that owns it.
+        let prefix = &raw_tail[..curr_start];
+        if prefix.contains("$$") {
+            continue;
+        }
         if lpmdx {
-            let prefix = &raw_tail[..curr_start];
             let scanned = crate::mdx::scan::scan(prefix, true);
             if !scanned.esm.is_empty()
                 || scanned.partial.is_some()
