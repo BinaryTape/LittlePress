@@ -8,7 +8,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
+
+from littlepress_atlas import IconMatchRequest, match_icons
 
 from littlepress_contracts.contracts import (
     HOST_COMPONENT_PROP_NAME_PATTERN,
@@ -23,13 +25,22 @@ from littlepress_generation.lpml import (
     WidgetLpmlFrontend,
     widget_lpml_spec,
 )
+from littlepress_generation.config import InferenceSettings
+from littlepress_generation.harness.models import UsageRecord
 from littlepress_generation.lpml.projection import refresh_widget_data
 from littlepress_generation.lpml.surface import compile_surface_ir
 from littlepress_generation.surface.validation import validate_a2ui
 from littlepress_generation.lpml.parser import WIDGET_LPML_FORMAT
 from littlepress_generation.widget.compiler import compile_widget
 from littlepress_generation.widget.foundation_adapter import widget_request_from_generate_request
+from littlepress_generation.providers.model_client import ProviderRunResult, ProviderTextResult
+from littlepress_generation.widget.prompts import (
+    HOST_COMPONENT_RULES,
+    widget_developer_prompt,
+    widget_user_prompt,
+)
 from littlepress_generation.widget.streaming import compile_partial_widget
+from littlepress_generation.widget.workflow import create_widget_surface
 from littlepress_generation.widget.models import WidgetSurfaceRequest
 
 
@@ -374,3 +385,79 @@ def test_a_data_refresh_updates_the_host_props() -> None:
     price = node["props"]["price"]["path"].removeprefix("/data/")
     joined = node["props"]["joined"]["path"].removeprefix("/data/")
     assert (refreshed[price], refreshed[joined]) == (99.0, 4)
+
+
+# The prompt: rules in the developer prompt, declarations in their own user prompt section.
+
+def _icon_match(request: WidgetSurfaceRequest) -> Any:
+    return match_icons(
+        IconMatchRequest(
+            user_message=request.question,
+            intent=request.question,
+            tool_name="sku.lookup",
+            tool_result=request.data,
+            action_names=tuple(action.name for action in request.allowed_actions),
+        )
+    )
+
+
+def test_without_declarations_the_prompts_say_nothing_about_host_components() -> None:
+    request = _widget_request().model_copy(update={"host_components": []})
+
+    assert HOST_COMPONENT_RULES not in widget_developer_prompt(request)
+    assert "Host components" not in widget_user_prompt(request, _icon_match(request))
+
+
+def test_the_prompts_carry_the_rules_and_each_declaration_as_written() -> None:
+    request = _widget_request()
+    guidance = 'Use for "group buys" <only>.\nNever & nowhere for auctions: {$/x} stays text.'
+    declaration = request.host_components[0].model_copy(update={"guidance": guidance})
+    request = request.model_copy(update={"host_components": [declaration]})
+
+    developer = widget_developer_prompt(request)
+    user = widget_user_prompt(request, _icon_match(request))
+    section = user.split("\n\n## Host components\n\n", 1)[1]
+
+    assert HOST_COMPONENT_RULES in developer
+    assert f"### {NAME}\nSummary: {declaration.summary}\nGuidance:\n{guidance}\nProps:\n" in section
+    assert '- title (required): {"type":"string","maxLength":80}' in section
+    assert section.endswith("Actions: group_buy.join")
+
+
+class _ScriptedClient:
+    def __init__(self, *responses: str) -> None:
+        self.responses = list(responses)
+        self.prompts: list[tuple[str, str]] = []
+
+    def generate_text(self, developer_prompt: str, user_prompt: str) -> ProviderTextResult:
+        self.prompts.append((developer_prompt, user_prompt))
+        raw = self.responses.pop(0)
+        return ProviderTextResult(
+            text=raw,
+            run=ProviderRunResult(
+                usage=UsageRecord(provider="stub", model="test", input_tokens=1, output_tokens=1),
+                raw_text=raw,
+            ),
+        )
+
+
+def test_the_workflow_repairs_an_undeclared_host_name_and_places_the_host_node() -> None:
+    request = _widget_request()
+    wrong = _lpml('<ui-host name="host:acme.group-buy" title="{$/sku/title}"/>')
+    right = _lpml(HOST.format(attributes=GOOD))
+    client = _ScriptedClient(wrong, right)
+
+    result = create_widget_surface(
+        request,
+        InferenceSettings(api_key=SecretStr("test"), base_url="https://example.invalid/v1", model="test"),
+        client=client,
+    )
+
+    assert len(client.prompts) == 2
+    repair = client.prompts[1][1]
+    assert "\n\n## Host components\n\n" in repair and f"### {NAME}" in repair
+    assert "<ui-host name='host:acme.group-buy'> is not a Host component this request declares" in repair
+    assert result.validation_report.status == "pass"
+    node = _host_node(result.a2ui)
+    assert node["fallback"]["text"] == FALLBACK
+    assert node["actions"]["group_buy.join"]["event"]["context"]["_littlepress"]["handler"] == "host"
