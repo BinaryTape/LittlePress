@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -136,3 +137,136 @@ def test_nested_templates_stop_at_the_expansion_budget() -> None:
 
     assert caught.value.code == "template_expansion_limit"
     assert caught.value.path == "/components"
+
+
+def test_cached_catalog_validator_rejects_python_tuples_that_rust_accepts() -> None:
+    """Tuples are not JSON arrays in Python jsonschema and must not pass the Rust fast path."""
+    payload = json.loads(
+        (LPML_FIXTURES / "expected/revenue-stat.surface-ir.json").read_text(encoding="utf-8")
+    )
+    ir = SurfaceIR.model_validate(payload)
+    # Bypass Pydantic by mutating a component's children list into a tuple.
+    ir.components[0]["children"] = tuple(ir.components[0]["children"])
+
+    with pytest.raises(CatalogValidationError) as caught:
+        validate_surface_ir_catalog(ir, base_catalog_manifest())
+
+    assert caught.value.code == "invalid_component_props"
+    assert caught.value.path == "/components/0/children"
+
+
+#: Each case is a props schema and a props object that ``jsonschema`` refuses while
+#: ``jsonschema-rs`` accepts it, so the Rust fast path must refuse the schema instead of the value.
+_ENGINE_DIVERGENCES: list[tuple[str, dict[str, Any], dict[str, Any]]] = [
+    (
+        "dollar does not match before a trailing newline as a patternProperties key",
+        {"type": "object", "patternProperties": {"^x$": {"type": "string"}}},
+        {"x\n": 1},
+    ),
+    (
+        "ascii digit class as a patternProperties key",
+        {"type": "object", "patternProperties": {"^\\d+$": {"type": "string"}}},
+        {"\u0663": 1},
+    ),
+    (
+        "negated class excluding a shorthand",
+        {"type": "object", "properties": {"k": {"type": "string", "pattern": "^[^\\d]$"}}},
+        {"k": "\u0663"},
+    ),
+    (
+        "pattern under not",
+        {"type": "object", "properties": {"k": {"not": {"pattern": "^abc$"}}}},
+        {"k": "abc\n"},
+    ),
+]
+
+
+def test_the_rust_fast_path_refuses_schemas_the_two_engines_can_read_differently() -> None:
+    """Every regex whose ECMA 262 reading can be looser falls back to Python's validator.
+
+    ``jsonschema-rs`` compiles ECMA 262, so ``$`` does not match before a trailing newline and
+    ``\\d``/``[^\\d]`` cover only ASCII digits. In a ``patternProperties`` key or a
+    ``propertyNames`` a NON-match satisfies the schema, so those would make the Rust check more
+    permissive than ``jsonschema`` — a silent accept at the model-output trust boundary.
+    """
+    from littlepress_generation.lpml import catalog_validation
+
+    for name, schema, props in _ENGINE_DIVERGENCES:
+        assert not catalog_validation._schema_safe_for_rust_regex(schema), name
+        rs, py_validator = catalog_validation._props_validators_for(schema)
+        assert rs is None, name
+        assert not py_validator.is_valid(props), name
+
+
+def test_a_required_pattern_may_be_at_least_as_strict_in_ecma() -> None:
+    """A ``pattern`` whose match is required keeps the fast path when ECMA can only be stricter."""
+    from littlepress_generation.lpml import catalog_validation
+
+    for safe in (
+        {"properties": {"k": {"pattern": "^[0-9a-f]{64}$"}}},
+        {"properties": {"k": {"pattern": "^/data/"}}},
+        {"properties": {"k": {"pattern": "^[A-Za-z0-9._-]{1,32}$"}}},
+        {"properties": {"k": {"pattern": "^(?:f |M -?\\d+(?:\\.\\d+)?)$"}}},
+    ):
+        assert catalog_validation._schema_safe_for_rust_regex(safe), safe
+
+
+def test_a_property_names_pattern_keeps_the_fast_path() -> None:
+    """A ``propertyNames`` non-match makes the instance invalid, so ECMA being narrower is safe."""
+    from littlepress_generation.lpml import catalog_validation
+
+    schema = {"type": "object", "propertyNames": {"type": "string", "pattern": "^[a-z]+$"}}
+    assert catalog_validation._schema_safe_for_rust_regex(schema)
+    rs, py_validator = catalog_validation._props_validators_for(schema)
+    assert rs is not None
+    assert rs.is_valid({"A": 1}) == py_validator.is_valid({"A": 1}) is False
+
+
+def test_the_catalog_keeps_the_rust_fast_path_for_almost_every_component() -> None:
+    """The pin is reviewed: only patterns whose two readings differ give up the fast path."""
+    from littlepress_generation.lpml import catalog_validation
+
+    catalog = base_catalog_manifest()
+    fallback = sorted(
+        component.name
+        for component in catalog.components
+        if not catalog_validation._schema_safe_for_rust_regex(component.props_schema)
+    )
+    # The one ``patternProperties`` key in the catalog relies on ECMA's narrower ``$``, so the
+    # component that owns it must not be trusted to the Rust engine until it is proven.
+    assert fallback == ["lp.aegis-block"]
+
+
+def test_proven_equivalent_patterns_agree_in_both_engines() -> None:
+    """The allowlist is a claim about two engines; hold it to an adversarial corpus here."""
+    import jsonschema
+    import jsonschema_rs
+
+    from littlepress_generation.lpml import catalog_validation
+
+    corpus = [
+        "", "a", "A", "abc", "ABC_9", "/data/x", "/data/", "#/data/x", "/x",
+        "abc\n", "a\n", "x\n", "\n", "\r", "abc\r", "abc\r\n", "\u0663", "\u0663a",
+        "abc\u0663", "\u212a", "\ufeffabc", "0" * 63, "0" * 64, "a" * 160, "a" * 2000,
+        "_", "9abc", "-abc", ".", "a.b", "a b", "a|b", "f M 1 2", "\x00", "\x1c",
+        "f M -1.5 2", "g abc-def.0 1 2 -3", "f M 1 2|g a-b.1 1 2",
+    ]
+    assert catalog_validation._PROVEN_EQUIVALENT_PATTERNS
+    for pattern in catalog_validation._PROVEN_EQUIVALENT_PATTERNS:
+        wrapper = {"type": "string", "pattern": pattern}
+        python_validator = jsonschema.Draft202012Validator(wrapper)
+        rust_validator = jsonschema_rs.Draft202012Validator(wrapper, validate_formats=False)
+        for value in corpus:
+            assert rust_validator.is_valid(value) == python_validator.is_valid(value), (
+                pattern,
+                value,
+            )
+
+
+def test_a_non_finite_float_never_reaches_the_rust_engine() -> None:
+    """NaN has no JSON form; Rust would read it as something else."""
+    from littlepress_generation.lpml import catalog_validation
+
+    assert not catalog_validation._is_rust_json_compatible({"v": float("nan")})
+    assert not catalog_validation._is_rust_json_compatible({"v": [float("inf")]})
+    assert catalog_validation._is_rust_json_compatible({"v": 1.5})

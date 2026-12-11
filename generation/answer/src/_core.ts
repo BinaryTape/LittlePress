@@ -45,7 +45,7 @@ function guardModule(mod: typeof wasm): typeof wasm {
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(mod)) {
     const value = (mod as unknown as Record<string, unknown>)[key];
-    if (typeof value !== 'function' || key === 'initSync' || key === 'default') {
+    if (typeof value !== 'function' || key === 'initSync' || key === 'default' || key === 'AnswerStream') {
       out[key] = value;
       continue;
     }
@@ -130,9 +130,21 @@ export function stringifySanitizedJson(value: unknown): string {
   return JSON.stringify(hasNonFinite(value) ? sanitizeJson(value) : value);
 }
 
+const HIGHLIGHT_CACHE_MAX = 256;
+const highlightCache = new Map<string, string | null>();
+
 export function highlightCallback(code: string, language: string): string | null {
+  const key = `${language}\0${code}`;
+  const cached = highlightCache.get(key);
+  if (cached !== undefined) return cached;
   const tokens = codeTokens(code, language);
-  return tokens ? JSON.stringify(tokens) : null;
+  const encoded = tokens ? JSON.stringify(tokens) : null;
+  if (highlightCache.size >= HIGHLIGHT_CACHE_MAX) {
+    const oldest = highlightCache.keys().next().value;
+    if (oldest !== undefined) highlightCache.delete(oldest);
+  }
+  highlightCache.set(key, encoded);
+  return encoded;
 }
 
 const AJV_RULES: [RegExp, string][] = [

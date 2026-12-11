@@ -142,6 +142,207 @@ pub fn compile_markdown(text: &str, callbacks: &dyn HostCallbacks) -> Compiled {
     compiled
 }
 
+/// Whether `compiled` contains any block math, inline math span, or math overflow marker.
+pub(crate) fn compiled_has_math(compiled: &Compiled) -> bool {
+    if !compiled.math_overflow.is_empty() {
+        return true;
+    }
+    for comp in compiled.components.values() {
+        let Some(kind) = comp.get("component").and_then(Value::as_str) else {
+            continue;
+        };
+        if kind == MATH {
+            return true;
+        }
+        if kind == RICH_TEXT
+            && let Some(spans) = comp.get("content").and_then(Value::as_array)
+            && spans.iter().any(|s| s.get("math").is_some())
+        {
+            return true;
+        }
+        if kind == TABLE {
+            for section in ["header", "rows"] {
+                if let Some(rows) = comp.get(section).and_then(Value::as_array) {
+                    for row in rows {
+                        if let Some(cells) = row.as_array() {
+                            for cell in cells {
+                                if let Some(spans) = cell.get("content").and_then(Value::as_array)
+                                    && spans.iter().any(|s| s.get("math").is_some())
+                                {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    false
+}
+
+/// Newly sealed prefix blocks and the remaining live tail produced by one incremental Markdown step.
+pub(crate) struct IncrementalMarkdownStep {
+    /// `(split_byte_in_raw_tail, newly_committed_compiled, counts_after_commit)` if one or more
+    /// leading top-level blocks became permanently sealed and can be advanced into the prefix cache.
+    pub committed: Option<(usize, Compiled, HashMap<String, usize>)>,
+    /// The remaining live tail blocks (starting at `split_byte`, or `0` if nothing was committed).
+    pub tail: Compiled,
+}
+
+fn is_continuable_across_blank_line(node: &Node) -> bool {
+    node.is::<BulletList>() || node.is::<OrderedList>() || node.is::<CodeBlock>()
+}
+
+/// Find the latest safe split `(curr_start, child_index)` in `root.children` where:
+/// - `1 <= child_index < root.children.len()` (leaving at least the last top-level block live),
+/// - `children[child_index - 1]` cannot continue across a blank line (not a list or indented code),
+/// - there is an explicit blank line (`\n[ \t]*\n`) strictly between `prev_end` and `curr_start`,
+/// - `normalized[..curr_start] == raw_tail[..curr_start]` (so `open_tail` did not touch the prefix),
+/// - when `lpmdx` is true, `raw_tail[..curr_start]` contains no LP-MDX tags or ESM syntax.
+fn find_safe_prefix_split(
+    children: &[Node],
+    normalized: &str,
+    raw_tail: &str,
+    lpmdx: bool,
+) -> Option<(usize, usize)> {
+    // Leave at least the last 2 top-level blocks in the live tail so an empty opening
+    // fence, incomplete table row, or unclosed tag on the final block never empties the tail.
+    if children.len() < 3 {
+        return None;
+    }
+    for k in (1..children.len() - 1).rev() {
+        let prev = &children[k - 1];
+        if is_continuable_across_blank_line(prev) {
+            continue;
+        }
+        let (Some(prev_pos), Some(curr_pos)) = (prev.srcmap, children[k].srcmap) else {
+            continue;
+        };
+        let (prev_start, prev_end) = prev_pos.get_byte_offsets();
+        let (curr_start, _) = curr_pos.get_byte_offsets();
+        if prev_start >= prev_end
+            || curr_start < 2
+            || curr_start >= normalized.len()
+            || curr_start > raw_tail.len()
+            || !normalized.is_char_boundary(curr_start)
+            || !raw_tail.is_char_boundary(curr_start)
+        {
+            continue;
+        }
+        if normalized.as_bytes()[curr_start - 1] != b'\n' {
+            continue;
+        }
+        let prev_line_start = normalized[..curr_start - 1]
+            .rfind('\n')
+            .map_or(0, |idx| idx + 1);
+        if prev_end > prev_line_start {
+            continue;
+        }
+        if !normalized[prev_line_start..curr_start - 1]
+            .bytes()
+            .all(|b| b == b' ' || b == b'\t')
+        {
+            continue;
+        }
+        if normalized[..curr_start] != raw_tail[..curr_start] {
+            continue;
+        }
+        // Block math (``$$``) spans blank lines until its closer in BOTH formats, so a blank
+        // line inside an unclosed formula looks exactly like a block boundary to the paragraph
+        // parser. Never seal past a ``$$``: the tail would then be parsed apart from the formula
+        // that owns it.
+        let prefix = &raw_tail[..curr_start];
+        if prefix.contains("$$") {
+            continue;
+        }
+        if lpmdx {
+            let scanned = crate::mdx::scan::scan(prefix, true);
+            if !scanned.esm.is_empty()
+                || scanned.partial.is_some()
+                || scanned.raw_unclosed.is_some()
+                || scanned
+                    .items
+                    .iter()
+                    .any(|item| matches!(item, crate::mdx::scan::ScanItem::Tag(_)))
+            {
+                continue;
+            }
+        }
+        return Some((curr_start, k));
+    }
+    None
+}
+
+/// Compile a pure-Markdown streaming tail starting from `initial_counts`, optionally sealing
+/// finished leading blocks into `committed` so subsequent frames never re-parse them.
+pub(crate) fn compile_markdown_incremental_tail(
+    raw_tail: &str,
+    prepared_tail: &str,
+    lpmdx: bool,
+    final_frame: bool,
+    initial_counts: &HashMap<String, usize>,
+    callbacks: &dyn HostCallbacks,
+) -> IncrementalMarkdownStep {
+    let normalized = normalized_source(prepared_tail);
+    let parser = if lpmdx { mdx_parser() } else { md_parser() };
+    let root = ParsedTree::parse(parser, &normalized);
+
+    let split = if !final_frame {
+        find_safe_prefix_split(&root.children, &normalized, raw_tail, lpmdx)
+    } else {
+        None
+    };
+
+    if let Some((split_byte, k)) = split {
+        let mut counts = initial_counts.clone();
+        let mut committed = Compiled::default();
+        let mut journal = NoopIdJournal;
+        {
+            let mut builder =
+                MarkdownBuilder::new(&mut committed, &mut counts, &mut journal, &[], lpmdx, callbacks)
+                    .with_source(&normalized);
+            builder.blocks(&root.children[..k], None);
+        }
+        // In LP-MDX mode, never seal past math formulas because formula ordinals and the
+        // geometry byte budget are counted globally across the answer.
+        if !(lpmdx && compiled_has_math(&committed)) {
+            let committed_counts = counts.clone();
+            let mut tail = Compiled::default();
+            {
+                let mut builder = MarkdownBuilder::new(
+                    &mut tail,
+                    &mut counts,
+                    &mut journal,
+                    &[],
+                    lpmdx,
+                    callbacks,
+                )
+                .with_source(&normalized);
+                builder.blocks_with_tail_streaming(&root.children[k..], None, !final_frame);
+            }
+            return IncrementalMarkdownStep {
+                committed: Some((split_byte, committed, committed_counts)),
+                tail,
+            };
+        }
+    }
+
+    let mut counts = initial_counts.clone();
+    let mut tail = Compiled::default();
+    let mut journal = NoopIdJournal;
+    {
+        let mut builder =
+            MarkdownBuilder::new(&mut tail, &mut counts, &mut journal, &[], lpmdx, callbacks)
+                .with_source(&normalized);
+        builder.blocks_with_tail_streaming(&root.children, None, !final_frame);
+    }
+    IncrementalMarkdownStep {
+        committed: None,
+        tail,
+    }
+}
+
 /// Compile Markdown inside LP-MDX (disables indented code, enables inline math spans & sentinels).
 pub fn compile_mdx_markdown(
     text: &str,
@@ -237,6 +438,9 @@ pub struct MarkdownBuilder<'a> {
     callbacks: &'a dyn HostCallbacks,
     /// The exact (normalized) text the nodes were parsed from, for `srcmap` lookups.
     source: Option<&'a str>,
+    /// Skip calling `highlight_code` on the final top-level code block chunk when streaming,
+    /// because `mark_streaming` immediately strips `tokens` from it.
+    skip_last_code_highlight: bool,
 }
 
 impl<'a> MarkdownBuilder<'a> {
@@ -256,7 +460,27 @@ impl<'a> MarkdownBuilder<'a> {
             math,
             callbacks,
             source: None,
+            skip_last_code_highlight: false,
         }
+    }
+
+    pub fn blocks_with_tail_streaming(
+        &mut self,
+        nodes: &[Node],
+        parent: Option<&str>,
+        streaming_tail: bool,
+    ) {
+        if !streaming_tail || parent.is_some() || nodes.is_empty() {
+            self.blocks(nodes, parent);
+            return;
+        }
+        let split = nodes.len() - 1;
+        if split > 0 {
+            self.blocks(&nodes[..split], None);
+        }
+        self.skip_last_code_highlight = true;
+        self.blocks(&nodes[split..], None);
+        self.skip_last_code_highlight = false;
     }
 
     pub fn with_source(mut self, source: &'a str) -> Self {
@@ -480,8 +704,9 @@ impl<'a> MarkdownBuilder<'a> {
             chunks.push(current);
         }
 
-        let mut ids = Vec::with_capacity(chunks.len());
-        for chunk in chunks {
+        let chunk_count = chunks.len();
+        let mut ids = Vec::with_capacity(chunk_count);
+        for (chunk_idx, chunk) in chunks.into_iter().enumerate() {
             let block_id = self.next_id(parent, "c");
             let mut obj = Map::new();
             obj.insert("id".to_string(), json!(block_id));
@@ -489,7 +714,11 @@ impl<'a> MarkdownBuilder<'a> {
             obj.insert("code".to_string(), json!(chunk));
             if let Some(lang) = language {
                 obj.insert("language".to_string(), json!(lang));
-                if let Some(tokens) = self.callbacks.highlight_code(&chunk, lang)
+                let suppress = self.skip_last_code_highlight
+                    && parent.is_none()
+                    && chunk_idx + 1 == chunk_count;
+                if !suppress
+                    && let Some(tokens) = self.callbacks.highlight_code(&chunk, lang)
                     && !tokens.is_empty()
                 {
                     obj.insert("tokens".to_string(), json!(tokens));

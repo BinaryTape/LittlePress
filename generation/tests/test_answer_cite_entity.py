@@ -211,6 +211,31 @@ def test_stream_picks_up_sources_appended_between_frames() -> None:
                for span in component.get("content", []))
 
 
+def test_stream_picks_up_a_source_edited_between_frames() -> None:
+    """A replacement that keeps the list's identity and length still reaches the core.
+
+    The stream fingerprints its options to decide whether to hand them to the core again. A
+    fingerprint of ``id()`` and ``len()`` would miss this edit and keep answering with the
+    source it was built with.
+    """
+    stream = AnswerStream(
+        "ans", LITTLEPRESS_CATALOG_ID, format="lp-mdx", sources=_sources()[:1], min_interval=0
+    )
+    stream.feed("News ")
+    assert stream.sources is not None
+    edited = _sources()[0].model_copy(update={"title": "Restated Q4 Earnings"})
+    stream.sources[0] = edited
+    frames = stream.feed('<cite source="s1"/>.')
+    written = [
+        entry
+        for frame in frames
+        for message in [frame.get("updateDataModel", {})]
+        if message.get("path") == "/answer/sources"
+        for entry in message.get("value") or []
+    ]
+    assert [entry.get("title") for entry in written] == ["Restated Q4 Earnings"], written
+
+
 def test_streaming_mid_stream_truncation_and_replay_equivalence() -> None:
     full = 'Revenue rose 14% <cite source="s1"/> at <entity id="e1">Acme</entity> <cite source="s2,s1"/>.'
 

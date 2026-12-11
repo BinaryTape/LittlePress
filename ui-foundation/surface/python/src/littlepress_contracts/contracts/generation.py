@@ -8,6 +8,8 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass as stdlib_dataclass
+from functools import lru_cache
+import math
 from typing import Annotated, Any, ClassVar, Final, Literal, TypeAlias
 from urllib.parse import unquote
 
@@ -538,8 +540,146 @@ def _validate_json_schema(schema: JsonObject, *, label: str) -> None:
         raise ValueError(f"{label} is not valid JSON Schema: {exc}") from exc
 
 
+_SIMPLE_JSON_TYPES = frozenset(
+    {"null", "boolean", "object", "array", "number", "string", "integer"}
+)
+_NON_NEGATIVE_INT_KEYWORDS = frozenset(
+    {"minLength", "maxLength", "minItems", "maxItems", "minProperties", "maxProperties"}
+)
+_NUMERIC_BOUND_KEYWORDS = frozenset(
+    {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"}
+)
+_MAX_CACHED_SCHEMA_JSON_CHARS = 32_768
+
+
+@lru_cache(maxsize=1)
+def _meta_schema_validator() -> Draft202012Validator:
+    return Draft202012Validator(
+        Draft202012Validator.META_SCHEMA, format_checker=Draft202012Validator.FORMAT_CHECKER
+    )
+
+
+def _is_strict_json_value(value: Any, *, max_nodes: int | None = None) -> bool:
+    """Whether ``value`` is a pure JSON tree (exact dict/list/primitives, finite numbers)."""
+    limit = _MAX_SCHEMA_NODES if max_nodes is None else max_nodes
+    stack = [value]
+    seen = 0
+    while stack:
+        seen += 1
+        if seen > limit:
+            return False
+        item = stack.pop()
+        t = type(item)
+        if t is str or t is int or t is bool or item is None:
+            continue
+        if t is float:
+            if not math.isfinite(item):
+                return False
+            continue
+        if t is dict:
+            for k, v in item.items():
+                if type(k) is not str:
+                    return False
+                stack.append(v)
+            continue
+        if t is list:
+            stack.extend(item)
+            continue
+        return False
+    return True
+
+
+def _schema_cache_key(schema: Any) -> str | None:
+    if type(schema) is not dict or not _is_strict_json_value(schema):
+        return None
+    try:
+        encoded = json.dumps(schema, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError):
+        return None
+    if len(encoded) > _MAX_CACHED_SCHEMA_JSON_CHARS:
+        return None
+    return encoded
+
+
+def _is_simple_valid_meta_schema(schema: Any, depth: int = 0) -> bool:
+    """Fast check for common JSON Schema 2020-12 trees guaranteed to pass META_SCHEMA.
+
+    Returns ``True`` only when every keyword and value is strictly valid under Draft 2020-12's
+    meta-schema (including format checks). Anything outside this subset returns ``False`` so
+    ``_meta_schema_validator()`` checks the schema in full.
+    """
+    if depth > _MAX_SCHEMA_DEPTH:
+        return False
+    if type(schema) is bool:
+        return True
+    if type(schema) is not dict:
+        return False
+    for key, value in schema.items():
+        if key == "type":
+            if type(value) is str:
+                if value not in _SIMPLE_JSON_TYPES:
+                    return False
+            elif type(value) is list:
+                if (
+                    not value
+                    or not all(type(x) is str and x in _SIMPLE_JSON_TYPES for x in value)
+                    or len(set(value)) != len(value)
+                ):
+                    return False
+            else:
+                return False
+        elif key == "title" or key == "description":
+            if type(value) is not str:
+                return False
+        elif key == "default" or key == "const":
+            if not _is_strict_json_value(value):
+                return False
+        elif key == "enum":
+            if type(value) is not list or not _is_strict_json_value(value):
+                return False
+        elif key == "additionalProperties" or key == "items":
+            if not _is_simple_valid_meta_schema(value, depth + 1):
+                return False
+        elif key == "properties":
+            if type(value) is not dict:
+                return False
+            for prop_name, sub in value.items():
+                if type(prop_name) is not str or not _is_simple_valid_meta_schema(sub, depth + 1):
+                    return False
+        elif key == "required":
+            if (
+                type(value) is not list
+                or not all(type(x) is str for x in value)
+                or len(set(value)) != len(value)
+            ):
+                return False
+        elif key in _NON_NEGATIVE_INT_KEYWORDS:
+            if type(value) is not int or value < 0:
+                return False
+        elif key in _NUMERIC_BOUND_KEYWORDS:
+            if type(value) not in (int, float) or not math.isfinite(value):
+                return False
+        elif key == "multipleOf":
+            if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+                return False
+        elif key == "uniqueItems":
+            if type(value) is not bool:
+                return False
+        elif key == "$schema":
+            if type(value) is not str or value not in _JSON_SCHEMA_2020_12:
+                return False
+        else:
+            return False
+    return True
+
+
 def _invalid_payload_schema_problem(schema: JsonObject) -> str | None:
     """Return a safe meta-schema failure without repeating Host-provided values."""
+    if (
+        Draft202012Validator.iter_errors is _ORIG_VALIDATOR_ITER_ERRORS
+        and _is_simple_valid_meta_schema(schema)
+    ):
+        return None
     locations = _payload_schema_locations(schema)
     # A root meta-check covers its keyword children, but not a reference target inside
     # an extension or annotation. Check each disconnected schema tree once.
@@ -549,9 +689,7 @@ def _invalid_payload_schema_problem(schema: JsonObject) -> str | None:
         for _, _, child_path in _children_at(current, path, unevaluated=True)
     }
     errors: list[tuple[str, str]] = []
-    meta_validator = Draft202012Validator(
-        Draft202012Validator.META_SCHEMA, format_checker=Draft202012Validator.FORMAT_CHECKER
-    )
+    meta_validator = _meta_schema_validator()
     for current, path in locations:
         if path in children or not isinstance(current, (dict, bool)):
             continue
@@ -722,11 +860,7 @@ def _payload_schema_preflight_problem(schema: JsonObject) -> str | None:
     return None
 
 
-def _payload_schema_problem(schema: JsonObject) -> str | None:
-    """Why a valid payload schema cannot be evaluated on its own, or None.
-
-    Never raises: anything unexpected is reported as a schema that could not be checked.
-    """
+def _compute_payload_schema_problem(schema: JsonObject) -> str | None:
     try:
         problem = _payload_schema_preflight_problem(schema)
         if problem is not None:
@@ -737,6 +871,26 @@ def _payload_schema_problem(schema: JsonObject) -> str | None:
         return _find_payload_schema_problem(schema)
     except Exception:
         return "could not be checked"
+
+
+@lru_cache(maxsize=1024)
+def _cached_payload_schema_problem(canonical_json: str) -> str | None:
+    return _compute_payload_schema_problem(json.loads(canonical_json))
+
+
+def _payload_schema_problem(schema: JsonObject) -> str | None:
+    """Why a valid payload schema cannot be evaluated on its own, or None.
+
+    Never raises: anything unexpected is reported as a schema that could not be checked.
+    """
+    if (
+        _find_payload_schema_problem is _ORIG_FIND_PAYLOAD_SCHEMA_PROBLEM
+        and Draft202012Validator.iter_errors is _ORIG_VALIDATOR_ITER_ERRORS
+    ):
+        key = _schema_cache_key(schema)
+        if key is not None:
+            return _cached_payload_schema_problem(key)
+    return _compute_payload_schema_problem(schema)
 
 
 def _is_local_reference(reference: Any) -> bool:
@@ -831,6 +985,10 @@ def _find_payload_schema_problem(schema: JsonObject) -> str | None:
     return None
 
 
+_ORIG_FIND_PAYLOAD_SCHEMA_PROBLEM = _find_payload_schema_problem
+_ORIG_VALIDATOR_ITER_ERRORS = Draft202012Validator.iter_errors
+
+
 def _longest_path(successors: dict[int, list[int]]) -> int:
     """The most edges on one path of an acyclic graph (an iterative depth-first search)."""
     longest: dict[int, int] = {}
@@ -890,6 +1048,11 @@ class UnusablePayloadSchema(ValueError):
         self.reason = reason
 
 
+@lru_cache(maxsize=512)
+def _cached_compiled_payload_validator(canonical_json: str) -> Draft202012Validator:
+    return Draft202012Validator(json.loads(canonical_json), registry=Registry())
+
+
 def _payload_validator(schema: JsonObject) -> Draft202012Validator:
     """A validator for a registered payload schema that never fetches a reference.
 
@@ -898,6 +1061,9 @@ def _payload_validator(schema: JsonObject) -> Draft202012Validator:
     problem = _payload_schema_problem(schema)
     if problem is not None:
         raise UnusablePayloadSchema("schema", f"payload_schema {problem}")
+    key = _schema_cache_key(schema)
+    if key is not None:
+        return _cached_compiled_payload_validator(key)
     return Draft202012Validator(schema, registry=Registry())
 
 
@@ -924,8 +1090,11 @@ def validate_payload_instance(
 ) -> PayloadValidationIssue | None:
     """Validate one action payload without network access or value-bearing messages."""
     try:
+        validator = _payload_validator(schema)
+        if validator.is_valid(value):
+            return None
         errors = sorted(
-            _payload_validator(schema).iter_errors(value),
+            validator.iter_errors(value),
             key=lambda error: list(error.absolute_path),
         )
     except (UnusablePayloadSchema, Unresolvable) as exc:
@@ -952,8 +1121,11 @@ def validate_payload_instance(
 
 def _validate_instance(schema: JsonObject, value: Any, *, label: str) -> None:
     try:
+        validator = _payload_validator(schema)
+        if validator.is_valid(value):
+            return
         errors = sorted(
-            _payload_validator(schema).iter_errors(value), key=lambda error: list(error.path)
+            validator.iter_errors(value), key=lambda error: list(error.path)
         )
     except (UnusablePayloadSchema, Unresolvable) as exc:
         raise ValueError(
