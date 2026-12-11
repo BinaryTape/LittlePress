@@ -234,3 +234,43 @@ def test_a_card_without_the_button_refreshes() -> None:
     )
 
     assert 4 in update.messages[0]["updateDataModel"]["value"].values()
+
+
+def _streamed_buttons(lpml: str) -> list[list[str]]:
+    request = _widget_request()
+    frontend = WidgetLpmlFrontend()
+    return [
+        _buttons(compile_partial_widget(request, frontend.parse(snapshot), "test", None))
+        for snapshot in iter_snapshots(list(lpml))
+    ]
+
+
+def test_a_header_button_streamed_before_the_host_never_shows() -> None:
+    lpml = (
+        '<ui-surface><ui-column><ui-row justify="between" align="start" wrap="true">'
+        f'<ui-title value="{{$/sku/title}}"/>{BUTTON}</ui-row><ui-text value="Ends Friday."/>'
+        f"{PLACED}</ui-column></ui-surface>"
+    )
+
+    assert all(buttons == [] for buttons in _streamed_buttons(lpml))
+    assert _buttons(_compile(lpml)) == []
+
+
+def test_without_a_host_the_held_button_shows_only_in_the_final_card() -> None:
+    lpml = _surface(f'<ui-text value="Ends Friday."/>{BUTTON}')
+
+    assert all(buttons == [] for buttons in _streamed_buttons(lpml))
+    assert _buttons(_compile(lpml)) == [ACTION]
+
+
+def test_a_required_action_streams_its_button() -> None:
+    request = _widget_request().model_copy(update={"required_actions": [ACTION]})
+    lpml = _surface(f"{BUTTON}{PLACED}")
+    frontend = WidgetLpmlFrontend()
+
+    shown = [
+        _buttons(compile_partial_widget(request, frontend.parse(snapshot), "test", None))
+        for snapshot in iter_snapshots(list(lpml))
+    ]
+
+    assert [ACTION] in shown
