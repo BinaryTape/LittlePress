@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from copy import deepcopy
 from functools import lru_cache
+import hashlib
+import json
 import re
 from typing import Any, NamedTuple
 
@@ -58,6 +60,26 @@ _CREATE_SURFACE_KEYS = frozenset(
 _UPDATE_DATA_MODEL_KEYS = frozenset({"surfaceId", "path", "value"})
 _ACCESSIBILITY_KEYS = frozenset({"label", "description", "live", "hidden"})
 _ACCESSIBILITY_LIVE = frozenset({"off", "polite", "assertive"})
+#: SHA-256 of the whole pinned A2UI suite (canonical JSON, filenames sorted). The direct
+#: structural check below is sound only for the exact bytes it was written against: it assumes,
+#: for example, that ``surfaceId``/``id``/``component``/``path`` carry no ``pattern`` or length, that
+#: ``live`` is exactly these three values, and that the ``Extensions`` key pattern is the one
+#: ``_EXTENSION_KEY_RE`` approximates. Any edit to the pin turns the fast path off until this
+#: constant and a reading of ``_fast_envelope_is_valid`` move together —
+#: ``test_the_fast_envelope_check_is_pinned_to_the_schema_bytes`` fails until they do.
+_PINNED_SUITE_SHA256 = "bf8cb177114114baea6a074ac4f66e46a3456796b0399dbe534ddb49625dbe4f"
+
+
+def _suite_sha256() -> str:
+    """A stable digest of the pinned suite, so a schema edit cannot silently widen the fast path."""
+    schemas = load_a2ui_schemas()
+    payload = json.dumps(
+        {name: schemas[name] for name in sorted(schemas)},
+        sort_keys=True,
+        ensure_ascii=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
 
 
 def _fast_metadata(meta: Any) -> bool:
@@ -190,8 +212,28 @@ def _fast_envelope_is_valid(messages: list[Any]) -> bool:
 
 
 @lru_cache(maxsize=1)
+def _pinned_suite_matches() -> bool:
+    """Whether the loaded suite is byte-for-byte the one the fast path was written for."""
+    return _suite_sha256() == _PINNED_SUITE_SHA256
+
+
 def _envelope_fast_path_safe() -> bool:
-    """Whether the pinned A2UI schemas still match ``_fast_envelope_is_valid``'s assumptions."""
+    """Whether the pinned A2UI schemas still match ``_fast_envelope_is_valid``'s assumptions.
+
+    The digest pins the exact bytes; the structural checks below catch a rewrite of the same
+    meaning and document which definitions the fast path depends on. Either failing sends every
+    message to the full validator, which is slower but complete.
+    """
+    try:
+        return _envelope_fast_path_safe_unchecked()
+    except Exception:
+        # A pinned suite shaped so unexpectedly that reading it raised is never a fast path.
+        return False
+
+
+def _envelope_fast_path_safe_unchecked() -> bool:
+    if not _pinned_suite_matches():
+        return False
     if not _component_unevaluated_is_vacuous():
         return False
     schemas = load_a2ui_schemas()
