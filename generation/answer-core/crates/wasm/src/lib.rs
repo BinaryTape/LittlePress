@@ -549,6 +549,14 @@ impl WasmAnswerStream {
         })
     }
 
+    #[wasm_bindgen(js_name = "setOptionsJson")]
+    pub fn set_options_json(&mut self, options_json: &str) -> Result<(), JsValue> {
+        let opts: mdx::LpMdxOptions = serde_json::from_str(options_json)
+            .map_err(|err| JsValue::from_str(&format!("invalid options: {err}")))?;
+        self.inner.set_options(opts);
+        Ok(())
+    }
+
     #[wasm_bindgen(js_name = "sentSnapshotJson")]
     pub fn sent_snapshot_json(&self) -> Result<String, JsValue> {
         serde_json::to_string(&self.inner.sent_snapshot())

@@ -177,6 +177,22 @@ test('a stream deletes a data value no component reads any more', async () => {
   assert.deepEqual(state.data.answer, { images: { b1: 'https://example.com/chart.png' } });
 });
 
+test('a stream picks up a Host source edited in place between frames', async () => {
+  const stream = new AnswerStream('ans', CATALOG, {
+    minInterval: 0,
+    format: 'lp-mdx',
+    sources: [{ id: 's1', title: 'Q4 Earnings Report', url: 'https://e.example/q4', site: 'Acme IR' }],
+  });
+  await stream.feed('News ');
+  // Same array, same length: only the entry changed, which a fingerprint would not notice.
+  stream.sources[0] = { id: 's1', title: 'Restated Q4 Earnings', url: 'https://e.example/q4', site: 'Acme IR' };
+  const frames = await stream.feed('<cite source="s1"/>.');
+  const written = frames
+    .filter((m) => m.updateDataModel?.path === '/answer/sources')
+    .flatMap((m) => m.updateDataModel.value);
+  assert.deepEqual(written.map((entry) => entry.title), ['Restated Q4 Earnings']);
+});
+
 test('a transform replaces the components that are sent', async () => {
   const stream = new AnswerStream('ans', CATALOG, {
     minInterval: 0, transform: (components) => components.map((c) => (c.id === 'b1' ? { ...c, role: 'heading' } : c)),

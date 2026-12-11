@@ -144,6 +144,8 @@ export class AnswerStream {
   private lastEmit: number | null = null;
   private created = false;
   private wasmStream: InstanceType<ReturnType<typeof wasmCore>['AnswerStream']> | null = null;
+  /** The options JSON the core last saw. `null` once nothing is set, because then it cannot change. */
+  private coreOptionsJson: string | null = null;
   private hostFallback = false;
 
   constructor(surfaceId: string, catalogId: string, options: AnswerStreamOptions = {}) {
@@ -161,6 +163,37 @@ export class AnswerStream {
     this.minInterval = options.minInterval ?? MIN_INTERVAL_SECONDS;
     this.transform = options.transform;
     if (this.transform) this.hostFallback = true;
+  }
+
+  private optionsJson(): string | null {
+    if (
+      !this.actions && !this.data && !this.exports && !this.sources && !this.entities
+    ) {
+      // Nothing a Host could change in place, so the core's copy stays right.
+      return null;
+    }
+    return serializeLpmdxOptions({
+      final: false,
+      actions: this.actions,
+      data: this.data,
+      sources: this.sources,
+      entities: this.entities,
+      exports: this.exports,
+      deferTypeset: true,
+    });
+  }
+
+  /** Hand the core the options again when a Host changed them in place. */
+  private syncOptions(ws: InstanceType<ReturnType<typeof wasmCore>['AnswerStream']>): void {
+    const json = this.optionsJson();
+    if (json === null || json === this.coreOptionsJson) return;
+    try {
+      ws.setOptionsJson(json);
+    } catch (error) {
+      this.dispose();
+      throw coreCrash(error);
+    }
+    this.coreOptionsJson = json;
   }
 
   private ensureWasmStream(): InstanceType<ReturnType<typeof wasmCore>['AnswerStream']> {
@@ -188,6 +221,7 @@ export class AnswerStream {
         // the way every other core call does.
         throw coreCrash(error);
       }
+      this.coreOptionsJson = this.optionsJson();
     }
     return this.wasmStream;
   }
@@ -246,6 +280,7 @@ export class AnswerStream {
         this.handoffFromWasm();
       } else {
         const ws = this.ensureWasmStream();
+        this.syncOptions(ws);
         now = this.clock();
         let raw: string | undefined;
         try {
@@ -280,6 +315,7 @@ export class AnswerStream {
         this.handoffFromWasm();
       } else {
         const ws = this.ensureWasmStream();
+        this.syncOptions(ws);
         let raw: string | undefined;
         try {
           raw = ws.finishUnlessMath(highlightCallback, null, validatePayloadCallback);
