@@ -135,7 +135,10 @@ def read_bare_pointer(
     tag: str, attribute: str, value: str, data: Any, *, strict_tools: bool = False
 ) -> str:
     """``$/path`` as ``{$/path}``: always where only a binding fits, else when the path exists."""
-    if attribute not in BINDING_ATTRIBUTES.get(tag, ()):
+    # Every <ui-host> attribute but its name and action is a prop or its label, so it reads a
+    # bare pointer as a binding when the path exists, as catalog text attributes do.
+    host_prop = tag == "ui-host" and attribute not in {"name", "action"}
+    if not host_prop and attribute not in BINDING_ATTRIBUTES.get(tag, ()):
         return value
     match = _BARE_POINTER.fullmatch(value.strip(XML_SPACE))
     if match is None:

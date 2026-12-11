@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 import json
 import re
 from math import isfinite
@@ -13,6 +13,7 @@ from littlepress_contracts.contracts import (
     AuthoringNode,
     HostAction,
     HostActions,
+    HostComponentDeclaration,
     UnusablePayloadSchema,
     has_text,
     validate_payload_instance,
@@ -116,6 +117,7 @@ def compile_widget_components(
     nodes_before: int = 0,
     capabilities: Collection[str] = (),
     action_data: Any = MISSING,
+    host_components: Iterable[HostComponentDeclaration] | None = None,
 ) -> list[dict[str, Any]]:
     """Lower a parsed Widget tree with checked bindings and Host actions.
 
@@ -144,6 +146,9 @@ def compile_widget_components(
     calculations = compile_calculations(root, data, capabilities)
     compiler = _AuthoringCompiler(data, actions, icon_names, calculations)
     compiler.capabilities = frozenset(capabilities)
+    compiler.host_components = {
+        declaration.name: declaration for declaration in host_components or ()
+    }
     if action_data is not MISSING:
         compiler.action_data = action_data
     compiler.counter = nodes_before
@@ -190,6 +195,7 @@ class _AuthoringCompiler:
         # Whether the row being compiled is tappable as a whole (ui-list action=...).
         self.row_tappable = False
         self.capabilities: frozenset[str] = frozenset()
+        self.host_components: dict[str, HostComponentDeclaration] = {}
 
     def compile(self, root: AuthoringNode) -> list[dict[str, Any]]:
         visible_children = [child for child in root.children if child.tag != "ui-compute"]
@@ -577,7 +583,163 @@ class _AuthoringCompiler:
                 # name, so "View, Hanami Machiya Inn" tells the rows apart.
                 button["accessibility"] = {"description": dict(self.row_name)}
             return button
+        if tag == "ui-host":
+            return self.host_component(node, component_id)
         raise self.error(node, "unsupported_tag", f"Unsupported Widget LPML tag <{tag}>.")
+
+    def host_component(self, node: AuthoringNode, component_id: str) -> dict[str, Any]:
+        """One declared Host component: its props, actions and accessibility label.
+
+        Every attribute other than ``name``, ``action`` and ``a11y-label`` is a top-level prop.
+        A literal is read as the prop's declared type; an array or object prop must be bound
+        whole. ``compile_surface_ir`` then checks the props against the declared schema.
+        """
+        name = (node.attributes.get("name") or "").strip()
+        declaration = self.host_components.get(name)
+        if declaration is None:
+            declared = ", ".join(sorted(self.host_components)) or "none"
+            raise self.error(
+                node,
+                "unknown_component",
+                f"<ui-host name={name!r}> is not a Host component this request declares "
+                f"(declared: {declared}).",
+            )
+        for attribute, raw in node.attributes.items():
+            token = raw.strip()
+            whole = (
+                token.startswith("{$")
+                and token.endswith("}")
+                and token.count("{$") == 1
+                and "}" not in token[:-1]
+            )
+            if "{@" in token:
+                raise self.error(
+                    node,
+                    "invalid_calculation_reference",
+                    f"<ui-host name={name!r}> {attribute} cannot read a {{@name}} calculation; "
+                    "{@name} is allowed only in ui-stat.value, ui-text.value, and ui-caption.value.",
+                )
+            if "{$" in token and not whole:
+                raise self.error(
+                    node,
+                    "mixed_binding",
+                    f"<ui-host name={name!r}> {attribute} mixes text with a binding; write plain "
+                    f"text or one whole {{$/path}} binding. Got {raw!r}.",
+                )
+        schema = declaration.props_schema
+        properties: dict[str, Any] = schema.get("properties", {})
+        props: dict[str, Any] = {}
+        for attribute, raw in node.attributes.items():
+            if attribute in {"name", "action", "a11y-label"}:
+                continue
+            prop_schema = properties.get(attribute)
+            if prop_schema is None:
+                raise self.error(
+                    node,
+                    "unknown_attribute",
+                    f"<ui-host name={name!r}> has no prop {attribute!r}; its props are "
+                    + ", ".join(sorted(properties))
+                    + ".",
+                )
+            token = raw.strip()
+            if token.startswith("{$"):
+                props[attribute] = self.host_binding(node, name, attribute)[0]
+            else:
+                props[attribute] = self.host_literal(node, attribute, token, prop_schema)
+        missing = [prop for prop in schema.get("required", []) if prop not in props]
+        if missing:
+            raise self.error(
+                node,
+                "missing_prop",
+                f"<ui-host name={name!r}> requires " + ", ".join(missing) + ". Bind each one "
+                "from the data, or remove the <ui-host> if the data has no value for it.",
+            )
+        component: dict[str, Any] = {
+            "id": component_id,
+            "component": name,
+            "props": props,
+            "fallback": {"strategy": "replace_with_text", "text": declaration.fallback_text},
+        }
+        action_names = (node.attributes.get("action") or "").split()
+        if action_names:
+            actions: dict[str, Any] = {}
+            for action_name in action_names:
+                if action_name not in declaration.actions:
+                    raise self.error(
+                        node,
+                        "unknown_action",
+                        f"<ui-host name={name!r}> does not declare action {action_name!r}; "
+                        "its actions are " + (", ".join(declaration.actions) or "none") + ".",
+                    )
+                actions[action_name] = self.action(
+                    node, action_name, item_rows=None, counts_as_rendered=False
+                )
+            component["actions"] = actions
+        raw_label = (node.attributes.get("a11y-label") or "").strip()
+        if raw_label.startswith("{$"):
+            binding, resolved = self.host_binding(node, name, "a11y-label")
+            if not isinstance(resolved, (str, int, float)) or isinstance(resolved, bool):
+                raise AuthoringCompileError(
+                    "invalid_prop",
+                    _source_of(binding),
+                    f"<ui-host name={name!r}> a11y-label must read text or a number; "
+                    f"{raw_label} reads {type(resolved).__name__ if resolved is not None else 'null'}.",
+                )
+            component["accessibility"] = {"label": binding}
+        elif raw_label:
+            component["accessibility"] = {"label": raw_label}
+        return component
+
+    def host_binding(
+        self, node: AuthoringNode, name: str, attribute: str
+    ) -> tuple[dict[str, str], Any]:
+        """One whole binding on a <ui-host>; a missing path says how to fix or drop the node."""
+        token = node.attributes[attribute].strip()
+        try:
+            return self.binding(node, attribute, required=True)
+        except AuthoringCompileError as exc:
+            if exc.code != "missing_binding":
+                raise
+            # Keep the pointer as the path: a refresh maps it back to the Host's data.
+            raise AuthoringCompileError(
+                exc.code,
+                exc.path,
+                f"<ui-host name={name!r}> {attribute}={token} reads {exc.path or '/'!r}, which "
+                "is not in the data. In a path, a key holding / is written ~1 and ~ is "
+                "written ~0. If the data has no value for it, remove the <ui-host>.",
+            ) from exc
+
+    def host_literal(
+        self, node: AuthoringNode, attribute: str, token: str, prop_schema: dict[str, Any]
+    ) -> Any:
+        kind = prop_schema.get("type")
+        if kind == "string":
+            return token
+        if kind == "boolean" and token in {"true", "false"}:
+            return token == "true"
+        if kind in {"number", "integer"} and isinstance(prop_schema.get("enum"), list):
+            # The Host fixed the choices, so a literal one of them is not a made-up number.
+            number = _parse_number(token)
+            if number is not None and any(
+                number == choice and not isinstance(choice, bool)
+                for choice in prop_schema["enum"]
+            ):
+                return int(number) if kind == "integer" and float(number).is_integer() else number
+        if kind in {"number", "integer"}:
+            # A business number comes from the Host's data, as it does for a catalog KPI: a
+            # number written into the markup would be one the model made up.
+            raise self.error(
+                node,
+                "unbound_numeric_value",
+                f"<ui-host> {attribute} is a number, so it must bind to the data with one "
+                f"{{$/path}}; got {token!r}. If the data holds no such number, remove the <ui-host>.",
+            )
+        expected = "true or false" if kind == "boolean" else "a {$/path} binding to the data"
+        raise self.error(
+            node,
+            "invalid_prop_value",
+            f"<ui-host> {attribute} must be {expected}; got {token!r}.",
+        )
 
     def input_component(self, node: AuthoringNode, component_id: str) -> dict[str, Any]:
         field_id = node.attributes.get("field-id", "").strip()
@@ -1134,6 +1296,7 @@ class _AuthoringCompiler:
         action_name: str | None,
         *,
         item_rows: list[Any] | None,
+        counts_as_rendered: bool = True,
     ) -> dict[str, Any]:
         name = (action_name or "").strip()
         action = self.actions.get(name)
@@ -1165,7 +1328,8 @@ class _AuthoringCompiler:
                 context[field] = {"path": "/data" + binding.path}
             else:
                 context[field] = {"path": binding.path.lstrip("/")}
-        self.rendered_actions.add(name)
+        if counts_as_rendered:
+            self.rendered_actions.add(name)
         return {"event": {"name": name, "context": context}}
 
     def validate_action_payloads(

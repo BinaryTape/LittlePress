@@ -13,7 +13,8 @@ This page is the design. [What ships today](#status) lists which parts are imple
 | Deterministic node validation in the compiler and the Widget pipeline's A2UI gate | Shipped | [`host_components.py`](../../generation/src/littlepress_generation/lpml/host_components.py), [`catalog_validation.py`](../../generation/src/littlepress_generation/lpml/catalog_validation.py), `compile_surface_ir(host_components=...)` |
 | Web renderer registration and fallback | Shipped | [`hostComponents.ts`](../../ui-foundation/surface/typescript/packages/renderer-web/src/core/hostComponents.ts), `A2uiSurface` `hostComponents` and `onHostComponentError` props |
 | `server` partner routes | Accepted and validated, not used | The routes accept and validate `render_target.host_components` and [`openapi.json`](../../server/contracts/openapi.json) lists it, and the Widget pipeline validates declared nodes, but no prompt or LPML tag lets the model place one |
-| Prompt section, LPML authoring tag, and Widget/Answer route wiring | Planned | See [Next steps](#next-steps) |
+| Widget LPML `<ui-host>` tag | Shipped | [`parser.py`](../../generation/src/littlepress_generation/lpml/parser.py), [`authoring.py`](../../generation/src/littlepress_generation/lpml/authoring.py); see [Authoring a Host node](#authoring-a-host-node) |
+| Prompt section | Planned | See [Next steps](#next-steps) |
 | Compose and SwiftUI registration and fallback | Planned, not shipped | See [Rollout](#rollout) |
 
 The server accepts declarations today but ignores them for generation: a request with `host_components` and `host-components-v1` returns 200 with the same surface it would return without them, and the model never places a Host component. The Widget pipeline carries the declarations from `render_target.host_components` through compilation and validation, and accepts a declared `host:` node, but the model has no way to write one yet. [Next steps](#next-steps) lists the remaining work.
@@ -70,6 +71,30 @@ A request may declare at most 8 components, at most 16 KiB of declarations in to
 ## Prompt guidance
 
 Planned. No code yet builds a prompt section from the declarations; see [Next steps](#next-steps).
+
+## Authoring a Host node
+
+The model places a declared component with one `<ui-host>` leaf in Widget LPML:
+
+```xml
+<ui-host name="host:acme.sku-group-buy" title="{$/sku/title}" price="{$/sku/price}"
+         joined="{$/sku/joined}" target="{$/sku/target}" action="group_buy.join" a11y-label="Group buy"/>
+```
+
+- `name` must be one of the request's `host_components`. Otherwise the compiler raises `unknown_component` and lists the declared names.
+- Every other attribute except `action` and `a11y-label` is a top-level prop, and must be one of the declared `props_schema.properties` (`unknown_attribute`). The parser accepts any attribute name that matches the prop name pattern; `widget_lpml_spec()["openAttributes"]` exports that pattern.
+- A prop is either one whole `{$/path}` binding to the request data, or a literal:
+  - a `string` literal is kept as written and a `boolean` literal is `true` or `false`;
+  - a `number` or `integer` prop must be bound (`unbound_numeric_value`), as a catalog KPI must, so the model cannot invent a business number;
+  - an `array` or `object` prop must be bound (`invalid_prop_value`);
+  - an attribute that holds `{$` must be one whole binding, so text mixed with a binding is refused (`mixed_binding`) rather than kept as a literal;
+  - a declared `required` prop that is missing raises `missing_prop`.
+- `action` lists the component's declared actions, separated by spaces (`unknown_action` otherwise). Each one compiles to the same event a `<ui-button>` writes: the action's `payload_bindings` become its `context`, and its handler, risk and loading metadata go in `context._littlepress`.
+- An action on a `<ui-host>` does not count toward the request's `required_actions`. A client without the renderer draws only the fallback text, so a required action still needs its own `<ui-button>`.
+- `a11y-label` becomes `accessibility.label`.
+- The compiler writes `fallback` from the declaration. The model never writes it.
+- `<ui-host>` is a leaf, and it cannot sit in a `ui-list` row (`invalid_list_row`).
+- Widget data projection copies each Host read whole, so a bound array or object reaches the node unchanged under its projected `/data/v<N>` path, and a data refresh updates it like any other read.
 
 ## Compilation and validation
 
@@ -155,7 +180,7 @@ Compose and SwiftUI Host component rendering is not shipped. Neither renderer re
 
 ## Next steps
 
-- `generation`: add an LPML authoring form for Host nodes (for example `<ui-host name="host:acme.sku-group-buy" title="{$/sku/title}" .../>`), compile it to the node shape above with the declared `fallback_text`, and add a prompt section that gives the model each declaration, its guidance as written, in its own marked section.
+- `generation`: add a prompt section that gives the model each declaration, its guidance as written, in its own marked section.
 - `server`: pass the accepted `render_target.host_components` to generation once that wiring exists, so the routes stop ignoring them.
 - `integrations`: expose the declaration in the Python and TypeScript SDK request builders.
 - Compose and SwiftUI registration as described in [Rollout](#rollout).

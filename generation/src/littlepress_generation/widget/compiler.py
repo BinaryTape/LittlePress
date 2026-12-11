@@ -52,7 +52,9 @@ from littlepress_generation.surface.versions import CATALOG_VERSION, STYLE_PACK_
 from littlepress_generation.surface.text_utils import iso_now, slugify
 
 from .answer_tables import inline_answer_tables, prepare_answer_tables
-from .models import WidgetSurfaceRequest
+from littlepress_generation.lpml.host_components import is_host_component
+
+from .models import WidgetActionCapability, WidgetSurfaceRequest
 
 
 ICON_NAMES = frozenset(catalog_icon_names())
@@ -1130,6 +1132,9 @@ def _compile_components(
     if prepared_roots is not None:
         prepared_roots.append(root)
     for node in _walk(root):
+        if node.tag == "ui-host":
+            # A Host prop named icon holds the Host's own value, not an Atlas icon name.
+            continue
         for name in ("icon", "leading-icon", "trailing-icon") + (
             ("name",) if node.tag == "ui-icon" else ()
         ):
@@ -1176,6 +1181,7 @@ def _compile_components(
         nodes_before=nodes_before,
         capabilities=request.render_capabilities,
         action_data=action_data,
+        host_components=request.host_components,
     )
     max_components = limits.max_nodes
     if max_components is not None and len(components) > max_components:
@@ -1192,6 +1198,12 @@ def _compile_components(
             if window is not None and chart_windows is not None:
                 chart_windows[component["id"]] = window
         name = component["component"]
+        if is_host_component(name):
+            # A Host node keeps its declared fallback; its events carry the same action
+            # metadata a catalog button's do.
+            for action in component.get("actions", {}).values():
+                _attach_action_metadata(action["event"], capabilities, request)
+            continue
         if name == "lp.icon":
             component.pop("accessibility", None)
         if name == "lp.stat" and not isinstance(component["value"], dict):
@@ -1212,18 +1224,25 @@ def _compile_components(
         component["component"] = _BASE_COMPONENT_NAMES.get(name, name)
         action_key = "submitAction" if "submitAction" in component else "tapAction"
         if action_key in component:
-            event = component[action_key]["event"]
-            action = capabilities[event["name"]]
-            metadata: dict[str, Any] = {
-                "handler": action.handler,
-                "risk": action.risk,
-                "loadingBehavior": action.loading_behavior,
-                "invokesModel": action.invokes_model,
-            }
-            if request.benchmark_id:
-                metadata["benchmarkId"] = request.benchmark_id
-            event["context"]["_littlepress"] = metadata
+            _attach_action_metadata(component[action_key]["event"], capabilities, request)
     return components
+
+
+def _attach_action_metadata(
+    event: dict[str, Any],
+    capabilities: dict[str, WidgetActionCapability],
+    request: WidgetSurfaceRequest,
+) -> None:
+    action = capabilities[event["name"]]
+    metadata: dict[str, Any] = {
+        "handler": action.handler,
+        "risk": action.risk,
+        "loadingBehavior": action.loading_behavior,
+        "invokesModel": action.invokes_model,
+    }
+    if request.benchmark_id:
+        metadata["benchmarkId"] = request.benchmark_id
+    event["context"]["_littlepress"] = metadata
 
 
 def _style_pack(style_ref: str) -> str:
@@ -1442,6 +1461,12 @@ def compile_widget(
             "root": prepared_roots[0].model_dump(mode="json"),
             "allowed_icon_names": sorted(candidate_set) if candidate_set is not None else None,
         }
+        if request.host_components:
+            # A refresh checks Host props against the declarations this card was compiled
+            # with, not whatever the refreshing request declares.
+            projection_plan["validation"]["host_components"] = [
+                declaration.model_dump(mode="json") for declaration in request.host_components
+            ]
         if materials is not None and materials.key is not None:
             projection_plan["validation"]["answer_tables_key"] = materials.key
             projection_plan["validation"]["answer_tables_inline"] = True
