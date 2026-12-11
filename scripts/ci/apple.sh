@@ -59,14 +59,15 @@ print(ids[0] if ids else "")
     xcodebuild test -scheme LittlePress-Package -destination "id=$SIMULATOR_ID" -quiet
   )
   "$REPO_ROOT/ui-foundation/ios/scripts/verify-ios-demo.sh"
-  # Run the demo app's non-UI StudioReportClient unit & shared-fixture conformance tests on the
-  # same Simulator that just ran LittlePress-Package.
+  # Run the demo app's non-UI StudioReportClient unit & shared-fixture conformance tests, and the
+  # Host component tests that mount a Widget, on the same Simulator that just ran LittlePress-Package.
   xcodebuild test \
     -project "$REPO_ROOT/ui-foundation/ios/DemoApp/LittlePressDemo.xcodeproj" \
     -scheme LittlePressDemo \
     -destination "id=$SIMULATOR_ID" \
     -only-testing:LittlePressDemoTests/StudioReportClientTests \
     -only-testing:LittlePressDemoTests/StudioReportStreamConformanceTests \
+    -only-testing:LittlePressDemoTests/HostComponentRegistrationTests \
     -quiet
   # The demo's UI tests need a Simulator and only xcodebuild can run them. They are NOT part of
   # this job: on the self-hosted runner the XCTest host connection never completes, and every

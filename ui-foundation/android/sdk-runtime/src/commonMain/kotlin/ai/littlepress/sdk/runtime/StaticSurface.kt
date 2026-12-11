@@ -366,8 +366,20 @@ object StaticSurfaceDecoder {
                 value is JsonArray -> { chargeValue(id); JsonArray(value.mapIndexed { index, child -> resolveProp(child, "$path/$index") }) }
                 else -> resolve(value, item, id)
             }
-            val props = JsonObject(raw.filterKeys { it != "children" && it !in actionKeys }
-                .mapValues { resolveProp(it.value, it.key) }.toMutableMap().apply {
+            val isHost = raw.string("component")?.startsWith("host:") == true
+            // A Host node's props resolve one by one, as Web resolves them: a prop named `path` or
+            // `call` is a prop, not a binding or a function, and one whose binding has no value is
+            // left out. Its `actions` are bound below, not resolved as a value.
+            fun hostProps(value: JsonElement): JsonElement {
+                val entries = value as? JsonObject ?: return resolve(value, item, id)
+                chargeValue(id)
+                return JsonObject(entries.filterValues { entry ->
+                    val path = (entry as? JsonObject)?.takeIf { it.keys == setOf("path") }?.string("path")
+                    path == null || pointer(path, item)?.let { A2uiPointer.read(state.dataModel, it) } != null
+                }.mapValues { resolve(it.value, item, id) })
+            }
+            val props = JsonObject(raw.filterKeys { it != "children" && it !in actionKeys && !(isHost && it == "actions") }
+                .mapValues { if (isHost && it.key == "props") hostProps(it.value) else resolveProp(it.value, it.key) }.toMutableMap().apply {
                     if (raw.string("component") == "LPListRow_ChapterTimeline") {
                         // Web reads this pointer from the current model for its playback indicator.
                         val at = raw.string("progressPath")?.let { A2uiPointer.read(state.dataModel, it) }
@@ -408,21 +420,22 @@ object StaticSurfaceDecoder {
                     when (at) { is JsonObject -> at[step]; is JsonArray -> step.toIntOrNull()?.let(at::getOrNull); else -> null }
                 } as? JsonObject)?.get("action")
             }
-            // A Host component (`host:<org>.<name>`) binds each declared action under its own name,
-            // as Web does: only event actions whose event name equals their key.
+            // A Host component (`host:<org>.<name>`) binds only its `actions`, each under its own
+            // name, as Web does: event actions whose event name equals their (non-empty) key. A
+            // top-level action key or an inline span on a Host node binds nothing.
             val hostActions: Map<String, JsonElement?> =
-                if (raw.string("component")?.startsWith("host:") != true) emptyMap()
+                if (!isHost) emptyMap()
                 else (raw["actions"] as? JsonObject).orEmpty().filter { (key, value) ->
-                    ((value as? JsonObject)?.get("event") as? JsonObject)?.string("name") == key
+                    key.isNotEmpty() && ((value as? JsonObject)?.get("event") as? JsonObject)?.string("name") == key
                 }
-            val declaredActions = hostActions.keys + actionKeys.filter { key ->
+            val declaredActions = if (isHost) hostActions.keys else actionKeys.filter { key ->
                 val action = raw[key] as? JsonObject ?: return@filter false
                 val event = action["event"] as? JsonObject
                 val function = action["functionCall"] as? JsonObject
                 val actionName = event?.string("name") ?: function?.string("call")
                 !actionName.isNullOrBlank()
             }.toSet()
-            val actions = if (!preserveInteractions) emptyMap() else (actionKeys.associateWith { raw[it] } + spanActions + hostActions).mapNotNull { (key, value) ->
+            val actions = if (!preserveInteractions) emptyMap() else (if (isHost) hostActions else actionKeys.associateWith { raw[it] } + spanActions).mapNotNull { (key, value) ->
                 val action = value as? JsonObject ?: return@mapNotNull null
                 val event = action["event"] as? JsonObject
                 val function = action["functionCall"] as? JsonObject

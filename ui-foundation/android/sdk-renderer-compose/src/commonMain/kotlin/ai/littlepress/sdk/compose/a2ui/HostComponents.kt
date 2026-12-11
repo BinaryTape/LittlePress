@@ -1,7 +1,9 @@
 package ai.littlepress.sdk.compose.a2ui
 
+import ai.littlepress.sdk.export.WidgetActionKind
 import ai.littlepress.sdk.runtime.StaticNode
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -10,11 +12,41 @@ import kotlinx.serialization.json.JsonPrimitive
 val hostComponentNamePattern: Regex = Regex("^host:[a-z][a-z0-9-]{0,31}\\.[a-z][a-z0-9-]{0,47}$")
 
 /**
- * What a Host renderer receives for one `host:<org>.<name>` node, mirroring Web
- * `HostComponentRenderProps`. The generation service has already validated [props] against the
- * Host's declared schema and the action names against its declaration.
+ * One action a Host component can fire, with the state to draw its control in, mirroring Web's
+ * `ActionClickHandler` (`disabled`, `pending`). Call [invoke] on the main thread.
  */
-class HostComponentProps internal constructor(
+@Stable
+class HostComponentAction(
+    /** The declared action name. */
+    val name: String,
+    /** False while the surface streams or after a failure that blocks the action: draw the control disabled. */
+    val enabled: Boolean,
+    /** True while the action runs. */
+    val pending: Boolean,
+    private val perform: () -> Unit,
+) {
+    /** Sends the action through the surface's normal channel; does nothing while not [enabled]. */
+    operator fun invoke() {
+        if (enabled) perform()
+    }
+
+    override fun equals(other: Any?): Boolean =
+        other is HostComponentAction && name == other.name && enabled == other.enabled && pending == other.pending
+
+    override fun hashCode(): Int = (name.hashCode() * 31 + enabled.hashCode()) * 31 + pending.hashCode()
+}
+
+/**
+ * What a Host renderer receives for one `host:<org>.<name>` node, mirroring Web
+ * `HostComponentRenderProps`. A Host can build one itself for previews and tests.
+ *
+ * [props] were checked against the declared schema when the card was generated, but values that
+ * change later (a data refresh, a streamed update, an input or a calculation) reach the renderer
+ * unchecked, and a prop whose binding has no value is left out. Read them defensively: a missing
+ * key or a value of another type must not throw, because Compose has no error boundary.
+ */
+@Stable
+class HostComponentProps(
     /** The component id inside the surface. */
     val id: String,
     /** The declared `host:<org>.<name>` name. */
@@ -22,29 +54,40 @@ class HostComponentProps internal constructor(
     /** Props with data bindings resolved against the surface data model (or the current row). */
     val props: JsonObject,
     /**
-     * One handler per action the node binds, keyed by the declared action name. A handler sends
-     * the action through the surface's normal action channel, with its resolved context as the
-     * payload. Absent while the surface is read-only or cannot run that action.
+     * One entry per action the node binds, keyed by the declared action name. Absent while the
+     * surface is read-only or cannot run that action.
      */
-    val actions: Map<String, () -> Unit>,
+    val actions: Map<String, HostComponentAction>,
     /** True while the surface is still streaming: draw, but do not act yet. */
     val streaming: Boolean,
-    /** The node's resolved `accessibility.label`, for the Host to put on its root element. */
+    /** The node's resolved `accessibility.label`. The SDK does not apply it; put it on the root. */
     val accessibilityLabel: String?,
-)
+) {
+    override fun equals(other: Any?): Boolean =
+        other is HostComponentProps && id == other.id && name == other.name && props == other.props &&
+            actions == other.actions && streaming == other.streaming && accessibilityLabel == other.accessibilityLabel
 
-/** Draws one Host component; [modifier] carries the node's semantics and must be applied to the root. */
+    override fun hashCode(): Int = listOf(id, name, props, actions, streaming, accessibilityLabel).hashCode()
+}
+
+/** Draws one Host component; [modifier] carries the surface's layout and must be applied to the root. */
 typealias HostComponentRenderer = @Composable (props: HostComponentProps, modifier: Modifier) -> Unit
 
 /**
  * Turns the Host's `name -> renderer` map into an extension for `LittlePressWidgetSurface(extensions = …)`.
- * Every name must match [hostComponentNamePattern], so a Host can never replace a catalog component.
- * A node whose name is not registered draws its declared fallback.
+ * A Host can never replace a catalog component: a name outside [hostComponentNamePattern] is
+ * skipped and passed to [onSkippedName] (by default printed), and its nodes draw their declared
+ * fallback, as on Web's `A2uiSurface`.
  */
-fun hostComponents(renderers: Map<String, HostComponentRenderer>): StaticRendererExtension {
-    val invalid = renderers.keys.filterNot(hostComponentNamePattern::matches).sorted()
-    require(invalid.isEmpty()) { "Host component names must match host:<org>.<name>: ${invalid.joinToString()}" }
-    val components = renderers.mapValues { (name, render) -> HostComponentAdapter(name, render) }
+fun hostComponents(
+    renderers: Map<String, HostComponentRenderer>,
+    onSkippedName: (String) -> Unit = { name ->
+        println("LittlePress: skipped Host component $name; names must match host:<org>.<name>")
+    },
+): StaticRendererExtension {
+    val (valid, invalid) = renderers.entries.partition { hostComponentNamePattern.matches(it.key) }
+    invalid.map { it.key }.sorted().forEach(onSkippedName)
+    val components = valid.associate { (name, render) -> name to HostComponentAdapter(name, render) }
     return object : StaticRendererExtension {
         override val components: Map<String, StaticComponentRenderer> = components
     }
@@ -61,10 +104,19 @@ private class HostComponentAdapter(
 }
 
 internal fun hostComponentProps(node: StaticNode, name: String, context: StaticRenderContext): HostComponentProps {
-    val declared = (node.props["actions"] as? JsonObject)?.keys.orEmpty()
-    val actions = declared
-        .filter { it in node.actions && context.interactive && context.actionAvailable(node, it) }
-        .associateWith { key -> { context.dispatchAction(node, key) } }
+    val actions = node.actions
+        .filter { (key, binding) ->
+            binding.kind == WidgetActionKind.Event && binding.name == key &&
+                context.interactive && context.actionAvailable(node, key)
+        }
+        .mapValues { (key, _) ->
+            HostComponentAction(
+                name = key,
+                enabled = !context.answerStreaming && !context.actionBlocked(node, key),
+                pending = context.actionRunning(node, key),
+                perform = { context.dispatchAction(node, key) },
+            )
+        }
     val label = ((node.props["accessibility"] as? JsonObject)?.get("label") as? JsonPrimitive)
         ?.takeIf { it.isString }?.content
     return HostComponentProps(

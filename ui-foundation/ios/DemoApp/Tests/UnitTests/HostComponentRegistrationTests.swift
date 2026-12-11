@@ -46,7 +46,7 @@ import UIKit
     func testARegisteredComponentDrawsInTheSurfaceAndItsHandlerSendsTheAction() async throws {
         var drawn: [HostComponentProps] = []
         let handler = RecordingHandler()
-        let extensions = try hostComponents(["host:acme.sku-group-buy": { host in
+        let extensions = hostComponents(["host:acme.sku-group-buy": { host in
             drawn.append(host)
             return AnyView(Text("\(host.props["title"] as? String ?? ""): joined").accessibilityLabel(host.accessibilityLabel ?? ""))
         }])
@@ -65,8 +65,43 @@ import UIKit
         XCTAssertEqual(handler.sent.first?.payload["sku_id"] as? String, "SKU-1")
     }
 
-    func testANameOutsideTheHostNamespaceIsRefused() {
-        XCTAssertThrowsError(try hostComponents(["LPText_Default": { _ in AnyView(EmptyView()) }]))
+    func testANameOutsideTheHostNamespaceIsSkipped() {
+        var skipped: [String] = []
+
+        XCTAssertTrue(hostComponents(["LPText_Default": { _ in AnyView(EmptyView()) }], onSkippedName: { skipped.append($0) }).isEmpty)
+        XCTAssertEqual(skipped, ["LPText_Default"])
+    }
+
+    private final class Model: ObservableObject {
+        @Published var suffix = "first"
+    }
+
+    private struct Parent: View {
+        @ObservedObject var model: Model
+        let bundle: String
+        let seen: (String) -> Void
+        var body: some View {
+            // The renderer captures a copy of the parent's state, as an inline closure usually does.
+            let suffix = model.suffix
+            LittlePressWidgetSurface(bundleJson: bundle, extensions: [hostComponents(["host:acme.sku-group-buy": { _ in
+                seen(suffix)
+                return AnyView(Text(suffix))
+            }])])
+        }
+    }
+
+    func testARendererThatCapturesParentStateStaysCurrent() async throws {
+        let model = Model()
+        var seen: [String] = []
+        let (window, _) = mount(Parent(model: model, bundle: bundle, seen: { seen.append($0) }))
+        defer { window.isHidden = true }
+        for _ in 0..<50 where seen.isEmpty { try await Task.sleep(for: .milliseconds(40)) }
+        XCTAssertEqual(seen.last, "first")
+
+        model.suffix = "second"
+        for _ in 0..<50 where seen.last != "second" { try await Task.sleep(for: .milliseconds(40)) }
+
+        XCTAssertEqual(seen.last, "second")
     }
 }
 #endif
