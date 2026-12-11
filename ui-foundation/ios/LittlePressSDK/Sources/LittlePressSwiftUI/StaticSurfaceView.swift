@@ -487,7 +487,10 @@ func admittedAegisBlockIds(_ root: StaticNode) -> Set<String> {
     let context: StaticRenderContext
     @ObservedObject var session: WidgetActionSession
     var body: some View {
-        if !node.actions.isEmpty || node.id == context.actionRoot?.id || ["lp.form", "lp.card", "LPForm_Default", "LPCard_Default"].contains(node.component) {
+        // A Host node no renderer is registered for draws only its fallback, which dispatches
+        // nothing, so it gets no feedback wrapper (and a hidden fallback leaves no gap).
+        let unregisteredHost = node.component.hasPrefix("host:") && context.extensions[node.component] == nil
+        if !unregisteredHost && (!node.actions.isEmpty || node.id == context.actionRoot?.id || ["lp.form", "lp.card", "LPForm_Default", "LPCard_Default"].contains(node.component)) {
             VStack(alignment: .leading, spacing: 8) {
                 ComponentView(node: node, context: context, rowTapState: rowTapState)
                 ForEach(session.records.values.filter { $0.scope == node.id || $0.scope == node.actionIdentity }.sorted { $0.id < $1.id }) { record in
