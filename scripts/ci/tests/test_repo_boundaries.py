@@ -171,6 +171,17 @@ def test_old_wrapper_working_directory_is_rejected(boundaries: ModuleType) -> No
     assert boundaries.collect_failures()
 
 
+def test_a_ci_script_may_be_execed(boundaries: ModuleType) -> None:
+    workflow = boundaries.REPO_ROOT / ".github/workflows/checks.yml"
+    workflow.write_text(
+        "run: ./scripts/ci/core.sh\nrun: ./scripts/ci/android.sh\nrun: exec ./scripts/ci/apple.sh\n",
+        encoding="utf-8",
+    )
+    assert boundaries.collect_failures() == []
+    workflow.write_text("run: ./scripts/ci/core.sh\nrun: ./scripts/ci/android.sh\n", encoding="utf-8")
+    assert any("run: ./scripts/ci/apple.sh" in failure for failure in boundaries.collect_failures())
+
+
 def test_shared_directory_cannot_return(boundaries: ModuleType) -> None:
     boundaries.LEGACY_SHARED_ROOT.mkdir(parents=True)
     assert any("shared/ must not return" in failure for failure in boundaries.collect_failures())
