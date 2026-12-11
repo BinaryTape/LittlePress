@@ -464,7 +464,9 @@ jobs:
         env:
           ANSWER_FFI_PREBUILT: ${{ steps.answer-ffi.conclusion == 'success' }}
           PREVIEW_SDK_PREBUILT: ${{ steps.preview-sdk.conclusion == 'success' }}
-        run: ./scripts/ci/apple.sh
+        # exec: on a cancellation or timeout the runner signals only the step's shell, and then kills
+        # the process tree. As that shell, apple.sh gets the SIGTERM and prints its phase table.
+        run: exec ./scripts/ci/apple.sh
 
   # The image a customer installs on their own machine: build it from the Dockerfile and check
   # that it starts and generates. Docker and jq come with GitHub's Ubuntu image, and nothing here
