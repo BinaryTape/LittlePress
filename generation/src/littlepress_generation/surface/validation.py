@@ -29,7 +29,10 @@ from littlepress_generation.a2ui.schema import (
 from littlepress_generation.json_pointer import MISSING, resolve_pointer
 from littlepress_generation.surface.models import ValidationIssue, ValidationReport
 from littlepress_generation.lpml import AuthoringLimits
-from littlepress_generation.lpml.host_components import declared_host_components
+from littlepress_generation.lpml.host_components import (
+    declared_host_components,
+    host_component_problem,
+)
 
 # A2UI has no place for presentation budgets: `presentation.constraints` had no
 # home in the v1.0 envelope, so the governance layer keeps them here instead of
@@ -304,7 +307,7 @@ def validate_a2ui(
         return _validate_catalog_a2ui(bundle, budget=budget)
     stand_in, host_nodes = _with_host_stand_ins(bundle, declared)
     report = _validate_catalog_a2ui(stand_in, budget=budget)
-    host_errors = _host_node_issues(host_nodes, _data_model_of(bundle))
+    host_errors = _host_node_issues(host_nodes, declared, _data_model_of(bundle))
     if not host_errors:
         return report
     return report.model_copy(
@@ -340,14 +343,16 @@ def _with_host_stand_ins(
             replaced.append(component)
             continue
         host_nodes.append((index, component))
-        replaced.append(
-            {
-                "id": component.get("id"),
-                "component": _HOST_STAND_IN_COMPONENT,
-                "role": "body",
-                "text": declaration.fallback_text,
-            }
-        )
+        stand_in = {
+            "id": component.get("id"),
+            "component": _HOST_STAND_IN_COMPONENT,
+            "role": "body",
+            "text": declaration.fallback_text,
+        }
+        # The catalog checks the Host node's accessibility object as it checks any component's.
+        if "accessibility" in component:
+            stand_in["accessibility"] = component["accessibility"]
+        replaced.append(stand_in)
     if not host_nodes:
         return bundle, []
     first = {**messages[0], "createSurface": {**create, "components": replaced}}
@@ -364,10 +369,28 @@ def _data_model_of(bundle: dict[str, Any]) -> Any:
 
 
 def _host_node_issues(
-    host_nodes: list[tuple[int, dict[str, Any]]], data_model: Any
+    host_nodes: list[tuple[int, dict[str, Any]]],
+    declared: Mapping[str, HostComponentDeclaration],
+    data_model: Any,
 ) -> list[ValidationIssue]:
+    """The checks ``compile_surface_ir`` runs on a Host node, run again on the bundle itself."""
     issues: list[ValidationIssue] = []
     for index, component in host_nodes:
+        problem = host_component_problem(
+            component,
+            declared[component["component"]],
+            data_model if isinstance(data_model, dict) else {},
+        )
+        if problem is not None:
+            issues.append(
+                ValidationIssue(
+                    level="error",
+                    code="invalid_component_props",
+                    message=problem[1],
+                    path=_components_path(index) + problem[0],
+                )
+            )
+            continue
         checked: list[tuple[str, Any]] = []
         if "accessibility" in component:
             checked.append(("/accessibility", component["accessibility"]))
@@ -407,7 +430,8 @@ def _binding_paths(value: Any) -> list[str]:
     if not isinstance(value, dict):
         return []
     found: list[str] = []
-    if isinstance(value.get("path"), str) and set(value) == {"path"}:
+    # The Web renderer's rule (`messages.ts`): any object with a string `path` and no `call`.
+    if isinstance(value.get("path"), str) and "call" not in value:
         found.append(value["path"])
     for key, item in value.items():
         if key != "path":

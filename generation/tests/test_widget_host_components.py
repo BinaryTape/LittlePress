@@ -117,7 +117,9 @@ def test_an_undeclared_host_name_is_refused_even_with_declarations() -> None:
 def test_a_host_node_may_not_call_an_unknown_function_in_its_accessibility() -> None:
     node = _node(accessibility={"label": {"call": "rm_rf", "args": {}}})
 
-    assert _codes(_bundle(node)) == ["host_component_function_error"]
+    codes = _codes(_bundle(node))
+
+    assert "host_component_function_error" in codes and "catalog_schema_error" in codes
 
 
 @pytest.mark.parametrize("path", ["/data/sku/missing", "sku/id"])
@@ -157,3 +159,28 @@ def test_compile_surface_ir_checks_host_nodes_without_a_catalog() -> None:
         )
 
     assert (caught.value.code, caught.value.path) == ("unknown_component", "/components/2/component")
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"props": {**_node()["props"], "price": -999}},
+        {"props": {**_node()["props"], "forged": True}},
+        {"fallback": {"strategy": "replace_with_text", "text": "INJECTED BY MODEL"}},
+        {"actions": {"admin.delete_all": {"event": {"name": "admin.delete_all"}}}},
+        {"style": {"color": "red"}},
+    ],
+)
+def test_the_final_gate_checks_the_host_node_itself(changes: dict[str, Any]) -> None:
+    assert _codes(_bundle(_node(**changes))) == ["invalid_component_props"]
+
+
+def test_the_final_gate_checks_the_host_accessibility_shape() -> None:
+    assert _codes(_bundle(_node(accessibility={"label": 12345, "bad_key": True})))
+
+
+def test_a_context_binding_with_other_keys_is_still_a_binding() -> None:
+    node = _node()
+    node["actions"]["group_buy.join"]["event"]["context"]["sku_id"] = {"path": "/data/sku/missing", "x": 1}
+
+    assert "host_component_binding_error" in _codes(_bundle(node))
