@@ -1325,17 +1325,10 @@
             "minLength": 1,
             "title": "Summary",
             "type": "string"
-          },
-          "version": {
-            "maximum": 9999.0,
-            "minimum": 1.0,
-            "title": "Version",
-            "type": "integer"
           }
         },
         "required": [
           "name",
-          "version",
           "summary",
           "guidance",
           "props_schema",

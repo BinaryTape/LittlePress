@@ -1301,12 +1301,6 @@ export const foundationContractSchema = {
           "title": "Name",
           "type": "string"
         },
-        "version": {
-          "maximum": 9999,
-          "minimum": 1,
-          "title": "Version",
-          "type": "integer"
-        },
         "summary": {
           "maxLength": 160,
           "minLength": 1,
@@ -1339,7 +1333,6 @@ export const foundationContractSchema = {
       },
       "required": [
         "name",
-        "version",
         "summary",
         "guidance",
         "props_schema",

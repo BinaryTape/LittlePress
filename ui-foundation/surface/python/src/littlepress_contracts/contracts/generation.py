@@ -83,16 +83,13 @@ _PROTOCOL_DESCRIPTOR_ADAPTER = TypeAdapter(ProtocolDescriptor)
 #: A Host component name: ``host:<org>.<name>``. The ``host:`` prefix keeps it apart from every
 #: catalog component (``lp.*``, ``LP*_Default``), so a declaration can never shadow one.
 HOST_COMPONENT_NAME_PATTERN = r"^host:[a-z][a-z0-9-]{0,31}\.[a-z][a-z0-9-]{0,47}$"
-#: The capability a client advertises in ``render_target.capabilities`` when it renders
-#: declared Host components and their fallbacks.
-HOST_COMPONENTS_CAPABILITY: Final = "host-components-v1"
 MAX_HOST_COMPONENTS: Final = 8
 MAX_HOST_COMPONENT_ACTIONS: Final = 4
 MAX_HOST_COMPONENT_PROPS: Final = 12
 #: A top-level prop is written as an LPML attribute, so its name must be a plain XML name.
 HOST_COMPONENT_PROP_NAME_PATTERN: Final = r"^[a-z][a-zA-Z0-9_]{0,31}$"
-#: LPML ``<ui-host>`` attributes that are not props.
-HOST_COMPONENT_RESERVED_PROP_NAMES: Final = frozenset({"name", "action"})
+#: LPML ``<ui-host>`` attributes that are not props. ``xmlns`` is an XML namespace declaration.
+HOST_COMPONENT_RESERVED_PROP_NAMES: Final = frozenset({"name", "action", "xmlns"})
 MAX_HOST_COMPONENT_SCHEMA_BYTES: Final = 4 * 1024
 MAX_HOST_COMPONENTS_BYTES: Final = 16 * 1024
 _HOST_PROP_TYPES: Final = frozenset({"string", "number", "integer", "boolean", "array", "object"})
@@ -195,7 +192,6 @@ class HostComponentDeclaration(ContractModel):
     """
 
     name: str = Field(pattern=HOST_COMPONENT_NAME_PATTERN)
-    version: int = Field(ge=1, le=9999)
     summary: str = Field(min_length=1, max_length=160)
     #: Authoring guidance for the model: when to place the component and what to bind.
     guidance: str = Field(max_length=1200)
@@ -203,6 +199,16 @@ class HostComponentDeclaration(ContractModel):
     actions: list[str] = Field(max_length=MAX_HOST_COMPONENT_ACTIONS)
     #: What a client without this renderer draws instead.
     fallback_text: str = Field(min_length=1, max_length=200)
+
+    @field_validator("summary")
+    @classmethod
+    def visible_summary(cls, value: str) -> str:
+        return _validate_display_text(value, "host component summary", 160)
+
+    @field_validator("fallback_text")
+    @classmethod
+    def visible_fallback_text(cls, value: str) -> str:
+        return _validate_display_text(value, "host component fallback_text", 200)
 
     @field_validator("props_schema")
     @classmethod
@@ -252,8 +258,8 @@ class RenderTarget(ContractModel):
     protocol_version: Literal["1.0"]
     catalog: CatalogReference
     capabilities: list[str] = Field(max_length=32)
-    #: Host-rendered components the model may use. Needs ``host-components-v1`` in
-    #: ``capabilities``; omitted, the surface uses catalog components only.
+    #: Host-rendered components the model may use. Omitted, the surface uses catalog
+    #: components only.
     host_components: list[HostComponentDeclaration] | None = Field(
         default=None, max_length=MAX_HOST_COMPONENTS
     )
@@ -278,10 +284,6 @@ class RenderTarget(ContractModel):
     def valid_host_components(self) -> "RenderTarget":
         if not self.host_components:
             return self
-        if HOST_COMPONENTS_CAPABILITY not in self.capabilities:
-            raise ValueError(
-                f"host_components need the {HOST_COMPONENTS_CAPABILITY} render target capability"
-            )
         names = [component.name for component in self.host_components]
         if len(names) != len(set(names)):
             raise ValueError("host component names must be unique")

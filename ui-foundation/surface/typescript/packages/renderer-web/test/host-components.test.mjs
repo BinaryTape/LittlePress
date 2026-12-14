@@ -112,6 +112,33 @@ test("a Host renderer that throws shows the fallback, tells onError, and retries
   instance.componentDidUpdate(previous);
   assert.equal(instance.state.failed, false);
   assert.equal(instance.render(), next.props.children);
+
+  // Streaming ends with the same props: a failed boundary retries.
+  const streamingModel = { ...dataModel, runtimeState: { answerState: "streaming" } };
+  const streamingBoundary = rendered(registry, contextWith(() => {}, { offer: node }, streamingModel)).boundary;
+  const streamingInstance = new Boundary(streamingBoundary.props);
+  streamingInstance.setState = (update) => { streamingInstance.state = { ...streamingInstance.state, ...update }; };
+  streamingInstance.state = { failed: true };
+  assert.equal(streamingBoundary.props.streaming, true);
+  const finishedBoundary = rendered(registry, contextWith(() => {})).boundary;
+  assert.equal(finishedBoundary.props.streaming, false);
+  const prevStreaming = streamingInstance.props;
+  streamingInstance.props = finishedBoundary.props;
+  streamingInstance.componentDidUpdate(prevStreaming);
+  assert.equal(streamingInstance.state.failed, false);
+
+  // Swapping in a fixed renderer with the same props also retries.
+  streamingInstance.state = { failed: true };
+  const fixedRegistry = withHostComponents({}, { "host:acme.sku-group-buy": () => "fixed" }, (error, info) => {
+    errors.push({ error, info });
+  });
+  const fixedBoundary = rendered(fixedRegistry).boundary;
+  const prevFixed = streamingInstance.props;
+  streamingInstance.props = fixedBoundary.props;
+  streamingInstance.componentDidUpdate(prevFixed);
+  assert.equal(streamingInstance.state.failed, false);
+  fixedBoundary.props.onError?.(new Error("after-swap"), { id: "offer", name: "host:acme.sku-group-buy" });
+  assert.equal(errors.length, 2);
 });
 
 test("an unregistered host: node reuses the catalog replace_with_text fallback markup", () => {
@@ -156,5 +183,6 @@ test("listUnsupportedComponents counts registered Host components as supported",
   }]);
 
   assert.deepEqual(listUnsupportedComponents(state), ["host:acme.sku-group-buy"]);
+  assert.deepEqual(listUnsupportedComponents(state, { "host:acme.sku-group-buy": undefined }), ["host:acme.sku-group-buy"]);
   assert.deepEqual(listUnsupportedComponents(state, { "host:acme.sku-group-buy": () => null }), []);
 });

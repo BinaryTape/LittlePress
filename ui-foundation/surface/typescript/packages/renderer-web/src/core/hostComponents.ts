@@ -43,7 +43,7 @@ export type HostComponentRenderProps = {
 };
 
 export type HostComponentRenderer = (props: HostComponentRenderProps) => ReactNode;
-export type HostComponentRenderers = Readonly<Record<string, HostComponentRenderer>>;
+export type HostComponentRenderers = Readonly<Record<string, HostComponentRenderer | undefined>>;
 
 export type HostComponentErrorInfo = {
   /** The component id inside the surface. */
@@ -101,6 +101,10 @@ type BoundaryProps = {
   fallback: ReactNode;
   /** Changes when the resolved props change; a failed boundary then tries the renderer again. */
   resetKey: string;
+  /** Retries when streaming finishes, even if the resolved props did not change. */
+  streaming: boolean;
+  /** Retries when the Host passes a new renderer function. */
+  renderer: HostComponentRenderer;
   info: Omit<HostComponentErrorInfo, "componentStack">;
   onError?: HostComponentErrorHandler;
   children?: ReactNode;
@@ -108,7 +112,8 @@ type BoundaryProps = {
 
 /**
  * A Host renderer that throws falls back to the declared text instead of blanking the surface.
- * While streaming, a bound prop may not have arrived yet, so new props get a fresh attempt.
+ * While streaming, a bound prop may not have arrived yet, so new props, streaming completion, or
+ * a replacement renderer get a fresh attempt.
  */
 class HostComponentBoundary extends Component<BoundaryProps, { failed: boolean }> {
   override state = { failed: false };
@@ -122,7 +127,14 @@ class HostComponentBoundary extends Component<BoundaryProps, { failed: boolean }
   }
 
   override componentDidUpdate(previous: BoundaryProps): void {
-    if (this.state.failed && previous.resetKey !== this.props.resetKey) this.setState({ failed: false });
+    if (
+      this.state.failed &&
+      (previous.resetKey !== this.props.resetKey ||
+        previous.streaming !== this.props.streaming ||
+        previous.renderer !== this.props.renderer)
+    ) {
+      this.setState({ failed: false });
+    }
   }
 
   override render(): ReactNode {
@@ -172,6 +184,8 @@ function hostRenderer(
       {
         fallback,
         resetKey: propsKey(renderProps.props),
+        streaming: renderProps.streaming,
+        renderer: render,
         info: { id: component.id, name },
         onError: onError?.(),
       },
@@ -188,17 +202,29 @@ export function hostComponentRegistry(
   renderers: HostComponentRenderers,
   onError?: HostComponentErrorHandler,
 ): RendererRegistry {
-  const invalid = Object.keys(renderers).filter((name) => !hostComponentNamePattern.test(name)).sort();
+  const defined = Object.entries(renderers).filter(
+    (entry): entry is [string, HostComponentRenderer] => typeof entry[1] === "function",
+  );
+  const invalid = defined
+    .map(([name]) => name)
+    .filter((name) => !hostComponentNamePattern.test(name))
+    .sort();
   if (invalid.length) throw new HostComponentNameError(invalid);
   return Object.freeze(Object.fromEntries(
-    Object.keys(renderers).map((name) => [name, hostRenderer(name, (key) => renderers[key], () => onError)]),
+    defined.map(([name]) => [name, hostRenderer(name, (key) => renderers[key], () => onError)]),
   ));
 }
 
 /** The base registry plus the Host's components; a collision throws. */
-export function withHostComponents(registry: RendererRegistry, renderers?: HostComponentRenderers): RendererRegistry {
-  if (!renderers || Object.keys(renderers).length === 0) return registry;
-  return composeRendererRegistries(registry, hostComponentRegistry(renderers));
+export function withHostComponents(
+  registry: RendererRegistry,
+  renderers?: HostComponentRenderers,
+  onError?: HostComponentErrorHandler,
+): RendererRegistry {
+  if (!renderers) return registry;
+  const hostRegistry = hostComponentRegistry(renderers, onError);
+  if (Object.keys(hostRegistry).length === 0) return registry;
+  return composeRendererRegistries(registry, hostRegistry);
 }
 
 /**
@@ -215,7 +241,13 @@ export function useHostComponentRegistry(
 ): RendererRegistry {
   const latest = useRef({ renderers, onError });
   latest.current = { renderers, onError };
-  const names = renderers ? Object.keys(renderers).sort().join("\n") : "";
+  const names = renderers
+    ? Object.entries(renderers)
+        .filter(([, renderer]) => typeof renderer === "function")
+        .map(([name]) => name)
+        .sort()
+        .join("\n")
+    : "";
   return useMemo(() => {
     if (!names) return registry;
     const all = names.split("\n");

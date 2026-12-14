@@ -100,7 +100,9 @@ export function readA2uiSurfaceStateFromMessages(
 
 /** The public component set plus the Host's registered `host:<org>.<name>` components. */
 function knownComponentsWith(hostComponents?: HostComponentRenderers): ReadonlySet<string> {
-  const names = Object.keys(hostComponents ?? {}).filter((name) => hostComponentNamePattern.test(name));
+  const names = Object.entries(hostComponents ?? {})
+    .filter(([name, renderer]) => typeof renderer === "function" && hostComponentNamePattern.test(name))
+    .map(([name]) => name);
   return names.length ? new Set([...rendererKnownComponents, ...names]) : rendererKnownComponents;
 }
 

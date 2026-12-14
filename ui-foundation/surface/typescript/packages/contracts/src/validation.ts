@@ -337,13 +337,16 @@ function semanticIssues(name: ContractName, payload: unknown): ContractIssue[] {
     const names = request.actions.allowed.map((action) => action.name);
     if (new Set(names).size !== names.length) return [{ path: "/actions/allowed", message: "action names must be unique" }];
     const hostComponents = request.render_target.host_components ?? [];
-    if (hostComponents.length && !request.render_target.capabilities.includes("host-components-v1")) {
-      return [{ path: "/render_target/host_components", message: "host_components need the host-components-v1 capability" }];
-    }
     if (new Set(hostComponents.map((component) => component.name)).size !== hostComponents.length) {
       return [{ path: "/render_target/host_components", message: "host component names must be unique" }];
     }
     for (const [index, component] of hostComponents.entries()) {
+      if (validDisplayText(component.summary, 160) === null) {
+        return [{ path: `/render_target/host_components/${index}/summary`, message: "host component summary must contain visible text" }];
+      }
+      if (validDisplayText(component.fallback_text, 200) === null) {
+        return [{ path: `/render_target/host_components/${index}/fallback_text`, message: "host component fallback_text must contain visible text" }];
+      }
       const undeclaredAction = component.actions.find((action) => !names.includes(action));
       if (undeclaredAction) return [{ path: `/render_target/host_components/${index}/actions`, message: `${undeclaredAction} is not allowed` }];
     }

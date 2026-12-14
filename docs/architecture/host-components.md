@@ -8,7 +8,7 @@ This page is the design. [What ships today](#status) lists which parts are imple
 
 | Part | State | Where |
 | --- | --- | --- |
-| Declaration contract (`render_target.host_components`, `host-components-v1`), including `props_schema` checks that refuse malformed schemas | Shipped | [`generation.py`](../../ui-foundation/surface/python/src/littlepress_contracts/contracts/generation.py), [`contracts.ts`](../../ui-foundation/surface/typescript/packages/contracts/src/contracts.ts), [`validation.ts`](../../ui-foundation/surface/typescript/packages/contracts/src/validation.ts) |
+| Declaration contract (`render_target.host_components`), including `props_schema` checks that refuse malformed schemas | Shipped | [`generation.py`](../../ui-foundation/surface/python/src/littlepress_contracts/contracts/generation.py), [`contracts.ts`](../../ui-foundation/surface/typescript/packages/contracts/src/contracts.ts), [`validation.ts`](../../ui-foundation/surface/typescript/packages/contracts/src/validation.ts) |
 | Shared fixtures | Shipped | [`generate-request-host-component.json`](../../ui-foundation/surface/contracts/fixtures/valid/generate-request-host-component.json), [`generate-request-host-component-catalog-name.json`](../../ui-foundation/surface/contracts/fixtures/invalid/generate-request-host-component-catalog-name.json) |
 | Deterministic node validation in the compiler | Shipped | [`host_components.py`](../../generation/src/littlepress_generation/lpml/host_components.py), [`catalog_validation.py`](../../generation/src/littlepress_generation/lpml/catalog_validation.py), `compile_surface_ir(host_components=...)` |
 | Web renderer registration and fallback | Shipped | [`hostComponents.ts`](../../ui-foundation/surface/typescript/packages/renderer-web/src/core/hostComponents.ts), `A2uiSurface` `hostComponents` and `onHostComponentError` props |
@@ -16,7 +16,7 @@ This page is the design. [What ships today](#status) lists which parts are imple
 | Prompt section, LPML authoring tag, and Widget/Answer route wiring | Planned | See [Next steps](#next-steps) |
 | Compose and SwiftUI registration and fallback | Planned, not shipped | See [Rollout](#rollout) |
 
-The server accepts declarations today but ignores them for generation: a request with `host_components` and `host-components-v1` returns 200 with the same surface it would return without them, and the model never places a Host component. `compile_surface_ir(..., catalog=..., host_components=...)` accepts a valid Host node, but the Widget pipeline's catalog message check (`validate_catalog_messages`) still rejects every `host:` node, so no generated surface can carry one yet. [Next steps](#next-steps) lists the remaining work.
+The server accepts declarations today but ignores them for generation: a request with `host_components` returns 200 with the same surface it would return without them, and the model never places a Host component. `compile_surface_ir(..., catalog=..., host_components=...)` accepts a valid Host node, but the Widget pipeline's catalog message check (`validate_catalog_messages`) still rejects every `host:` node, so no generated surface can carry one yet. [Next steps](#next-steps) lists the remaining work.
 
 ## Declaring a component
 
@@ -27,10 +27,9 @@ The declaration travels on the request, as part of what the client says it can r
   "protocol": "a2ui",
   "protocol_version": "1.0",
   "catalog": {"id": "https://littlepress.ai/catalogs/base", "version": "0.1"},
-  "capabilities": ["host-components-v1"],
+  "capabilities": [],
   "host_components": [{
     "name": "host:acme.sku-group-buy",
-    "version": 1,
     "summary": "One SKU's group-buy offer with progress toward the group size.",
     "guidance": "Use for a single SKU group-buy offer. Bind title, price, joined and target from the SKU record.",
     "props_schema": {
@@ -54,14 +53,13 @@ The fields and their limits come from `HostComponentDeclaration`:
 | Field | Rule |
 | --- | --- |
 | `name` | `^host:[a-z][a-z0-9-]{0,31}\.[a-z][a-z0-9-]{0,47}$`. The `host:` prefix keeps it apart from catalog names (`lp.*`, `LP*_Default`), so it can never shadow one. Unique within the request. |
-| `version` | Integer 1-9999. It is the Host's schema version for this name. |
-| `summary` | 1-160 characters. |
+| `summary` | 1-160 characters with visible text. |
 | `guidance` | 0-1200 characters of authoring guidance for the model: when to place the component and what to bind. |
-| `props_schema` | A closed JSON Schema subset; see below. At most 12 top-level props and 4 KiB. Each top-level prop name matches `^[a-z][a-zA-Z0-9_]{0,31}$`, because the model writes props as LPML attributes, and `name` and `action` are reserved. |
+| `props_schema` | A closed JSON Schema subset; see below. At most 12 top-level props and 4 KiB. Each top-level prop name matches `^[a-z][a-zA-Z0-9_]{0,31}$`, because the model writes props as LPML attributes, and `name`, `action`, and `xmlns` are reserved. |
 | `actions` | 0-4 unique action names. Each must also be in the request's `actions.allowed`, so it keeps that action's risk, payload schema, and bindings. |
-| `fallback_text` | 1-200 characters, required. A client without the renderer shows it. |
+| `fallback_text` | 1-200 characters with visible text, required. A client without the renderer shows it. |
 
-A request may declare at most 8 components, at most 16 KiB of declarations in total, and must advertise `host-components-v1` in `render_target.capabilities`. Python enforces every rule, and a malformed `props_schema` (a non-string `type`, a non-string `required` entry, a non-numeric `minimum`, a non-array `enum`, or anything `Draft202012Validator.check_schema` rejects) is a validation error, which the server answers with 422. The TypeScript `validateContract("GenerateRequest", ...)` enforces the JSON Schema (name pattern, sizes) plus the capability, uniqueness, and allowed-action rules. It does not re-check the `props_schema` subset, because the service rejects it.
+A request may declare at most 8 components and at most 16 KiB of declarations in total. Python enforces every rule, and a malformed `props_schema` (a non-string `type`, a non-string `required` entry, a non-numeric `minimum`, a non-array `enum`, or anything `Draft202012Validator.check_schema` rejects) is a validation error, which the server answers with 422. The TypeScript `validateContract("GenerateRequest", ...)` enforces the JSON Schema (name pattern, sizes) plus visible-text, uniqueness, and allowed-action rules. It does not re-check the `props_schema` subset, because the service rejects it.
 
 ### The props schema subset
 
@@ -126,15 +124,15 @@ const hostComponents: HostComponentRenderers = {
 - `actions` holds one click handler per bound action. Each handler dispatches through the surface's normal action channel (`actionHandler`, pending and blocked state, payload context). The map only includes event actions whose event name equals their key.
 - The renderer function is called inside one stable internal component, never used as a component type, and the composed registry is rebuilt only when the set of Host names or the base registry changes. An inline `hostComponents` map therefore keeps the Host component's state across parent renders.
 - `hostComponentRegistry()` throws `HostComponentNameError` for a name outside `host:<org>.<name>`. On `A2uiSurface` such a name is skipped and logged with `console.error` instead, so it never takes the surface down; its nodes draw their fallback. A name that collides with an existing registry entry throws `RendererRegistryCollisionError`. A Host can never replace a catalog component.
-- An error boundary wraps each Host renderer. If the renderer throws, its node shows the declared fallback, `onHostComponentError(error, { id, name, componentStack })` is called, and the rest of the surface keeps working. When the node's resolved props change (for example, a bound value arrives while streaming), the boundary tries the renderer again.
+- An error boundary wraps each Host renderer. If the renderer throws, its node shows the declared fallback, `onHostComponentError(error, { id, name, componentStack })` is called, and the rest of the surface keeps working. When the node's resolved props change, streaming ends, or the Host supplies a new renderer function, the boundary tries the renderer again.
 - A `host:` node without a renderer honours its `fallback` with the catalog's own fallback markup: `hide` draws nothing, and `replace_with_text` draws `p.lp-body.a2ui-fallback-text[data-a2ui-fallback="replace_with_text"]`. Without a fallback, the existing "Unsupported component" card is shown. Unregistered names outside `host:` render exactly as before.
 - `listUnsupportedComponents(state, hostComponents)` and `createSurfaceStream({ hostComponents })` count registered Host components as known. Without `hostComponents` they still report every Host name.
 
 ## Versioning
 
 - The declaration is part of contract `1.0`. It is an optional request field, so existing requests and clients are unchanged. `render_target` serializes without `host_components` when none is declared.
-- `host-components-v1` names the node shape above. A future incompatible shape gets a new capability, and the service keeps compiling the old one for clients that only advertise `v1`.
-- The declaration `version` belongs to the Host. When a Host changes a component's props incompatibly, it bumps `version` (or picks a new name) and keeps its renderer able to draw stored artifacts of the older version. LittlePress does not store declarations; artifacts carry the props they were compiled with.
+- Declaring `render_target.host_components` opts into the node shape above without a separate capability flag. A future incompatible node shape can introduce a new capability while the service keeps compiling this shape for existing clients.
+- An incompatible prop change takes a new component name (for example `host:acme.sku-group-buy-v2`). A client that has not registered the new name draws `fallback_text`, and stored artifacts with the old name keep rendering through the old renderer. Run records store the request, including its declarations, while artifacts carry only the compiled node props.
 
 ## Rollout
 
@@ -142,7 +140,7 @@ const hostComponents: HostComponentRenderers = {
 2. **Planned, Compose:** a `hostComponents: Map<String, @Composable (HostComponentProps) -> Unit>` parameter on the surface composable, the same name rule, and fallback text for unregistered names.
 3. **Planned, SwiftUI:** a `hostComponents: [String: (HostComponentProps) -> AnyView]` parameter with the same rules.
 
-Compose and SwiftUI Host component rendering is not shipped. Neither renderer registers Host renderers or draws the `replace_with_text` fallback for a `host:` node: SwiftUI shows its "Unsupported component" placeholder, and Compose uses its own handling for unknown components. Hosts should advertise `host-components-v1` only from Web clients until those platforms ship registration.
+Compose and SwiftUI Host component rendering is not shipped. Neither renderer registers Host renderers or draws the `replace_with_text` fallback for a `host:` node: SwiftUI shows its "Unsupported component" placeholder, and Compose uses its own handling for unknown components. Hosts should declare `host_components` only from Web clients until those platforms ship registration.
 
 ## Next steps
 

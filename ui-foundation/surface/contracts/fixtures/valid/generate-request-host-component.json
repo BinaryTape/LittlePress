@@ -46,13 +46,10 @@
       "id": "https://littlepress.ai/catalogs/base",
       "version": "0.1"
     },
-    "capabilities": [
-      "host-components-v1"
-    ],
+    "capabilities": [],
     "host_components": [
       {
         "name": "host:acme.sku-group-buy",
-        "version": 1,
         "summary": "One SKU's group-buy offer with progress toward the group size.",
         "guidance": "Use for a single SKU group-buy offer. Bind title, price, joined and target from the SKU record.",
         "props_schema": {

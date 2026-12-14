@@ -18,11 +18,9 @@ from test_live_model_wiring import TOKEN, _settings, _widget_body
 def _with_host_component(props_schema: dict[str, Any]) -> dict[str, Any]:
     body = _widget_body()
     target = body["render_target"]
-    target["capabilities"] = [*target["capabilities"], "host-components-v1"]
     target["host_components"] = [
         {
             "name": "host:acme.sku-card",
-            "version": 1,
             "summary": "A product card the Host draws.",
             "guidance": "",
             "props_schema": props_schema,

@@ -18,7 +18,6 @@ export type ProtocolDescriptor = {
 /** A Host-rendered component the model may place on the surface (`host:<org>.<name>`). */
 export type HostComponentDeclaration = {
   name: string;
-  version: number;
   summary: string;
   guidance: string;
   /** Closed JSON Schema subset: no `$ref`, `pattern`, `format`, or combinators. */
@@ -28,14 +27,11 @@ export type HostComponentDeclaration = {
   fallback_text: string;
 };
 
-export const hostComponentsCapability = "host-components-v1";
-
 export type RenderTarget = {
   protocol: "a2ui";
   protocol_version: "1.0";
   catalog: CatalogReference;
   capabilities: string[];
-  /** Requires `host-components-v1` in `capabilities`. */
   host_components?: HostComponentDeclaration[];
 };
 

@@ -618,7 +618,7 @@ def test_host_component_declaration_round_trips() -> None:
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        (lambda r: r["render_target"].update(capabilities=[]), "host-components-v1"),
+        (lambda r: r["render_target"]["host_components"][0].update(version=1), "Extra inputs"),
         (lambda r: r["render_target"]["host_components"][0].update(name="lp.text"), "pattern"),
         (
             lambda r: r["render_target"]["host_components"].append(
@@ -645,7 +645,9 @@ def test_host_component_declaration_round_trips() -> None:
             ].update({"$ref": "#"}),
             "unsupported keywords",
         ),
+        (lambda r: r["render_target"]["host_components"][0].update(summary="   "), "visible text"),
         (lambda r: r["render_target"]["host_components"][0].update(fallback_text=""), "fallback_text"),
+        (lambda r: r["render_target"]["host_components"][0].update(fallback_text="   "), "visible text"),
         (lambda r: r["render_target"]["host_components"][0].update(guidance="x" * 1201), "guidance"),
         (
             lambda r: r["render_target"]["host_components"][0]["props_schema"]["properties"].update(
@@ -662,6 +664,12 @@ def test_host_component_declaration_round_trips() -> None:
         (
             lambda r: r["render_target"]["host_components"][0]["props_schema"]["properties"].update(
                 {"action": {"type": "string"}}
+            ),
+            "is reserved",
+        ),
+        (
+            lambda r: r["render_target"]["host_components"][0]["props_schema"]["properties"].update(
+                {"xmlns": {"type": "string"}}
             ),
             "is reserved",
         ),

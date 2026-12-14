@@ -10,12 +10,12 @@ to build and install an offline bundle.
 ## Host component declarations
 
 The partner routes (`/v1/widget-generations` and the other routes that take a
-`GenerateRequest`) accept `render_target.host_components` with the
-`host-components-v1` capability, and `server/contracts/openapi.json` lists the
-field. The server validates the declarations and answers 422 (`retryable: false`)
-for a malformed one, but does not use them yet: no prompt or compile step reads
-them, so the model never places a Host component and the response is the surface
-the same request would get without declarations. See
+`GenerateRequest`) accept `render_target.host_components`, and
+`server/contracts/openapi.json` lists the field. The server validates the
+declarations and answers 422 (`retryable: false`) for a malformed one, but does
+not use them yet: no prompt or compile step reads them, so the model never
+places a Host component and the response is the surface the same request would
+get without declarations. See
 [Host Components](../docs/architecture/host-components.md#status).
 
 ## Run locally
