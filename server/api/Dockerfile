@@ -116,30 +116,45 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 FROM node:24-slim AS aegis-check
 
 ENV CI=true \
-    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    NPM_CONFIG_STORE_DIR=/root/.local/share/pnpm/store
 
 WORKDIR /build
+RUN corepack enable
+
+# Copy only workspace manifests and lockfiles first so dependency installs survive source edits.
+COPY ui-foundation/surface/typescript/package.json ui-foundation/surface/typescript/pnpm-lock.yaml ui-foundation/surface/typescript/pnpm-workspace.yaml ui-foundation/surface/typescript/
+COPY ui-foundation/surface/typescript/packages/contracts/package.json ui-foundation/surface/typescript/packages/contracts/
+COPY ui-foundation/surface/typescript/packages/renderer-web/package.json ui-foundation/surface/typescript/packages/renderer-web/
+COPY ui-foundation/aegis/runtime/package.json ui-foundation/aegis/runtime/
+COPY generation/aegis-check/package.json generation/aegis-check/pnpm-lock.yaml generation/aegis-check/pnpm-workspace.yaml generation/aegis-check/
+
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    cd /build/ui-foundation/surface/typescript \
+ && corepack pnpm install --frozen-lockfile \
+      --filter @littlepress/contracts... --filter @littlepress/aegis... \
+ && cd /build/generation/aegis-check \
+ && corepack pnpm install --frozen-lockfile --prod=false
+
 COPY ui-foundation/surface/LICENSE ui-foundation/surface/NOTICE ui-foundation/surface/
 COPY ui-foundation/surface/licenses ui-foundation/surface/licenses
 COPY ui-foundation/surface/contracts ui-foundation/surface/contracts
 # The catalog validator generator reads the pinned A2UI schemas the Python contracts ship.
 COPY ui-foundation/surface/python/src/littlepress_contracts/contracts/a2ui ui-foundation/surface/python/src/littlepress_contracts/contracts/a2ui
-COPY ui-foundation/surface/typescript ui-foundation/surface/typescript
+COPY ui-foundation/surface/typescript/packages/contracts ui-foundation/surface/typescript/packages/contracts
 COPY ui-foundation/aegis ui-foundation/aegis
 COPY generation/aegis-check generation/aegis-check
 
-RUN corepack enable \
- && cd ui-foundation/surface/typescript \
- && corepack pnpm install --frozen-lockfile \
-      --filter @littlepress/contracts... --filter @littlepress/aegis... \
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    cd /build/ui-foundation/surface/typescript \
  && corepack pnpm --filter @littlepress/contracts run build \
  && corepack pnpm --filter @littlepress/aegis run build \
- && cd /build/generation/aegis-check && corepack pnpm install --frozen-lockfile --prod=false \
+ && cd /build/generation/aegis-check \
  && corepack pnpm run build \
  && node scripts/ui-check.mjs /build/ui-foundation/aegis/runtime/examples/ui/budget.jsx --out /tmp/budget.js >/dev/null \
- && rm -rf node_modules && corepack pnpm install --frozen-lockfile --prod \
+ && rm -rf node_modules && corepack pnpm install --frozen-lockfile --prod --offline \
  && cd /build/ui-foundation/surface/typescript && rm -rf node_modules packages/*/node_modules /build/ui-foundation/aegis/runtime/node_modules \
- && corepack pnpm install --frozen-lockfile --prod \
+ && corepack pnpm install --frozen-lockfile --prod --offline \
       --filter @littlepress/contracts... --filter @littlepress/aegis... \
  && cd /build/generation/aegis-check && node scripts/ui-check.mjs /build/ui-foundation/aegis/runtime/examples/ui/budget.jsx --out /tmp/budget.js >/dev/null
 
@@ -152,11 +167,13 @@ RUN corepack enable \
 FROM node:24-slim AS math-typeset
 
 ENV CI=true \
-    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    NPM_CONFIG_STORE_DIR=/root/.local/share/pnpm/store
 
 WORKDIR /build/generation/typeset
 COPY generation/typeset/package.json generation/typeset/pnpm-lock.yaml generation/typeset/pnpm-workspace.yaml ./
-RUN corepack enable && corepack pnpm install --frozen-lockfile --prod
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    corepack enable && corepack pnpm install --frozen-lockfile --prod
 COPY generation/typeset/src src
 COPY generation/typeset/licenses fonts
 COPY generation/typeset/scripts/worker.mjs generation/typeset/scripts/fetch-cjk-font.mjs scripts/
