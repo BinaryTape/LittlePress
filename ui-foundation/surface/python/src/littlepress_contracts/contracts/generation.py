@@ -20,12 +20,13 @@ from pydantic import (
     Field,
     SerializerFunctionWrapHandler,
     TypeAdapter,
+    ValidationError,
     field_validator,
     model_serializer,
     model_validator,
 )
 from pydantic.dataclasses import dataclass
-from pydantic_core import PydanticCustomError
+from pydantic_core import InitErrorDetails, PydanticCustomError
 from referencing import Registry
 from referencing.exceptions import Unresolvable
 
@@ -438,13 +439,23 @@ class GenerateRequest(ContractModel):
     @model_validator(mode="after")
     def host_component_actions_allowed(self) -> "GenerateRequest":
         allowed = {action.name: action for action in self.actions.allowed}
-        for component in self.render_target.host_components or []:
+        errors: list[InitErrorDetails] = []
+        for index, component in enumerate(self.render_target.host_components or []):
+            loc = ("render_target", "host_components", index, "actions")
             undeclared = sorted(set(component.actions) - set(allowed))
             if undeclared:
-                raise ValueError(
-                    f"host component {component.name} actions must be allowed: "
-                    + ", ".join(undeclared)
+                errors.append(
+                    InitErrorDetails(
+                        type=PydanticCustomError(
+                            "value_error",
+                            f"host component {component.name} actions must be allowed: "
+                            + ", ".join(undeclared),
+                        ),
+                        loc=loc,
+                        input=component.actions,
+                    )
                 )
+                continue
             # A Host component never sits in a list row, so it has no item to read.
             item_bound = sorted(
                 name
@@ -455,10 +466,19 @@ class GenerateRequest(ContractModel):
                 )
             )
             if item_bound:
-                raise ValueError(
-                    f"host component {component.name} actions cannot read a list item: "
-                    + ", ".join(item_bound)
+                errors.append(
+                    InitErrorDetails(
+                        type=PydanticCustomError(
+                            "value_error",
+                            f"host component {component.name} actions cannot read a list item: "
+                            + ", ".join(item_bound),
+                        ),
+                        loc=loc,
+                        input=component.actions,
+                    )
                 )
+        if errors:
+            raise ValidationError.from_exception_data(self.__class__.__name__, errors)
         return self
 
     def question_only(self) -> bool:

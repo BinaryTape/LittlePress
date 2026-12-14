@@ -695,6 +695,32 @@ def test_host_component_declarations_are_bounded_and_closed(change: Any, message
         GenerateRequest.model_validate(request)
 
 
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda r: r["actions"].update(allowed=[]), "actions must be allowed"),
+        (
+            lambda r: r["actions"]["allowed"][0]["payload_bindings"].update(
+                sku_id={"source": "item", "path": "/id"}
+            ),
+            "cannot read a list item",
+        ),
+    ],
+)
+def test_host_component_action_errors_report_the_actions_field_path(
+    change: Any, message: str
+) -> None:
+    request = _host_component_request()
+    change(request)
+
+    with pytest.raises(ValidationError) as caught:
+        GenerateRequest.model_validate(request)
+
+    errors = caught.value.errors()
+    assert errors[0]["loc"] == ("render_target", "host_components", 0, "actions")
+    assert message in errors[0]["msg"]
+
+
 def _title_schema(request: dict[str, Any]) -> dict[str, Any]:
     schema: dict[str, Any] = request["render_target"]["host_components"][0]["props_schema"]
     return schema
