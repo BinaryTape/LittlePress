@@ -19,7 +19,7 @@ if lsof -nP -iTCP:"$LITTLEPRESS_SWIFTUI_PREVIEW_PORT" -sTCP:LISTEN >/dev/null 2>
   echo "Port $LITTLEPRESS_SWIFTUI_PREVIEW_PORT is in use; preserve the existing service." >&2
   exit 1
 fi
-[ "$build" = 0 ] || "$ROOT/playground/swiftui-preview/scripts/check-swiftui-preview.sh"
+[ "$build" = 0 ] || "$ROOT/playground/swiftui-preview/scripts/build-swiftui-preview.sh"
 preview_pid=$("$ROOT/playground/swiftui-preview/build/launch-hidden" "$ROOT/playground/swiftui-preview/build/LittlePressSwiftUIPreview.app")
 cleanup() {
   kill "$preview_pid" 2>/dev/null || true

@@ -12,6 +12,7 @@
 #   ./scripts/dev.sh --preview     compatibility name for a preview instance
 #   ./scripts/dev.sh --list        inspect this repository without starting services
 #   ./scripts/dev.sh --no-native   skip the two native preview workers
+#   ./scripts/dev.sh --no-website  skip the marketing website dev server
 #   ./scripts/dev.sh --client-manifest /path/to/client-manifest.json \
 #     --artifact-repo /path/to/clean/source-checkout
 #                                       install one already-built client artifact batch
@@ -23,6 +24,7 @@ tools_python=$(uv python find "$(cat "$REPO_ROOT/.python-version")")
 
 original_args=("$@")
 native=1
+website=1
 client_manifest=""
 artifact_repo=""
 while [[ $# -gt 0 ]]; do
@@ -30,8 +32,9 @@ while [[ $# -gt 0 ]]; do
     --preview) shift ;;
     --portless) shift ;;
     --list) exec "$tools_python" "$SCRIPT_DIR/dev/dev-services.py" run --list ;;
-    --help|-h) printf 'Usage: %s [--preview] [--portless] [--no-native] [--list] [--client-manifest PATH --artifact-repo PATH]\n' "$0"; exit 0 ;;
+    --help|-h) printf 'Usage: %s [--preview] [--portless] [--no-native] [--no-website] [--list] [--client-manifest PATH --artifact-repo PATH]\n' "$0"; exit 0 ;;
     --no-native) native=0; shift ;;
+    --no-website) website=0; shift ;;
     --client-manifest)
       [[ $# -ge 2 && -n "$2" ]] || { printf '%s requires a path.\n' "$1" >&2; exit 2; }
       client_manifest="$2"
@@ -42,7 +45,7 @@ while [[ $# -gt 0 ]]; do
       artifact_repo="$2"
       shift 2
       ;;
-    *) printf 'Usage: %s [--preview] [--portless] [--no-native] [--list] [--client-manifest PATH --artifact-repo PATH]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--preview] [--portless] [--no-native] [--no-website] [--list] [--client-manifest PATH --artifact-repo PATH]\n' "$0" >&2; exit 2 ;;
   esac
 done
 if [[ -n "$client_manifest" && -z "$artifact_repo" ]] || [[ -z "$client_manifest" && -n "$artifact_repo" ]]; then
@@ -67,19 +70,30 @@ if [[ -z "$client_manifest" ]]; then
     provenance_path="$artifact_runtime/$provenance_file"
     [[ ! -e "$provenance_path" ]] || rm "$provenance_path"
   done
-  # Normal development still consumes packages, so prepare both packages from this source tree
-  # before the frozen Playground install.
-  "$SCRIPT_DIR/release/pack-renderer-web.sh" >/dev/null
-  corepack pnpm --dir "$REPO_ROOT/ui-foundation/surface/typescript" \
-    --filter @littlepress/contracts build
-  corepack pnpm --dir "$REPO_ROOT/ui-foundation/surface/typescript" \
-    --filter @littlepress/contracts pack \
-    --pack-destination "$REPO_ROOT/build/packages" >/dev/null
-  "$tools_python" "$SCRIPT_DIR/release/normalize-npm-archive.py" \
-    "$REPO_ROOT/build/packages/littlepress-contracts-1.2.0.tgz"
-  "$SCRIPT_DIR/release/pack-aegis-runtime.sh" >/dev/null
+  # Normal development still consumes packages, so prepare the local tarballs when stale
+  # before verifying and syncing the frozen Playground install.
+  stamp_tool="$SCRIPT_DIR/ci/check-build-stamp.py"
+  "$SCRIPT_DIR/release/pack-renderer-web.sh" --if-stale >/dev/null
+  "$SCRIPT_DIR/release/pack-contracts-web.sh" --if-stale >/dev/null
+  "$SCRIPT_DIR/release/pack-aegis-runtime.sh" --if-stale >/dev/null
   "$tools_python" "$SCRIPT_DIR/ci/verify-playground-install.py"
-  CI=true corepack pnpm --dir "$REPO_ROOT/playground/web" install --frozen-lockfile --force
+  playground_install_stamp="$REPO_ROOT/playground/web/node_modules/.littlepress-install.stamp"
+  playground_install_args=(
+    --input "$REPO_ROOT/playground/web/package.json"
+    --input "$REPO_ROOT/playground/web/pnpm-lock.yaml"
+    --input "$REPO_ROOT/playground/web/pnpm-workspace.yaml"
+    --input "$REPO_ROOT/build/packages/littlepress-web-1.2.0.tgz"
+    --input "$REPO_ROOT/build/packages/littlepress-contracts-1.2.0.tgz"
+    --input "$REPO_ROOT/build/packages/littlepress-aegis-1.2.0.tgz"
+    --output "$REPO_ROOT/playground/web/node_modules/.modules.yaml"
+    --output "$REPO_ROOT/playground/web/node_modules/@littlepress/web/package.json"
+    --output "$REPO_ROOT/playground/web/node_modules/@littlepress/contracts/package.json"
+    --output "$REPO_ROOT/playground/web/node_modules/@littlepress/aegis/package.json"
+  )
+  if ! "$tools_python" "$stamp_tool" check --stamp "$playground_install_stamp" "${playground_install_args[@]}"; then
+    CI=true corepack pnpm --dir "$REPO_ROOT/playground/web" install --frozen-lockfile --force
+    "$tools_python" "$stamp_tool" write --stamp "$playground_install_stamp" "${playground_install_args[@]}"
+  fi
   # Aegis Live checks every generated program with this checker; rebuilt only when its sources changed.
   "$REPO_ROOT/generation/aegis-check/scripts/build.sh"
 else
@@ -179,11 +193,31 @@ fi
 # Keep dependency and artifact preparation separate from the running services.
 serve_args=(--artifact-python "$artifact_python")
 [ "$native" = 1 ] || serve_args+=(--no-native)
-if corepack pnpm --dir "$REPO_ROOT/website" install --frozen-lockfile &&
-  (cd "$REPO_ROOT/website" && node scripts/stage-real-presets.mjs); then
-  :
-else
-  printf 'Website preparation failed; its entry will be unavailable.\n' >&2
+if [ "$website" = 0 ]; then
   serve_args+=(--no-website)
+else
+  stamp_tool="$SCRIPT_DIR/ci/check-build-stamp.py"
+  website_install_stamp="$REPO_ROOT/website/node_modules/.littlepress-install.stamp"
+  website_install_args=(
+    --input "$REPO_ROOT/website/package.json"
+    --input "$REPO_ROOT/website/pnpm-lock.yaml"
+    --input "$REPO_ROOT/build/packages/littlepress-web-1.2.0.tgz"
+    --output "$REPO_ROOT/website/node_modules/.modules.yaml"
+    --output "$REPO_ROOT/website/node_modules/@littlepress/web/package.json"
+  )
+  website_ok=1
+  if ! "$tools_python" "$stamp_tool" check --stamp "$website_install_stamp" "${website_install_args[@]}"; then
+    if CI=true corepack pnpm --dir "$REPO_ROOT/website" install --frozen-lockfile; then
+      "$tools_python" "$stamp_tool" write --stamp "$website_install_stamp" "${website_install_args[@]}"
+    else
+      website_ok=0
+    fi
+  fi
+  if [ "$website_ok" = 1 ] && (cd "$REPO_ROOT/website" && node scripts/stage-real-presets.mjs); then
+    :
+  else
+    printf 'Website preparation failed; its entry will be unavailable.\n' >&2
+    serve_args+=(--no-website)
+  fi
 fi
 exec "$tools_python" "$SCRIPT_DIR/dev/dev-services.py" serve "${serve_args[@]}"
