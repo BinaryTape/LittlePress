@@ -18,9 +18,20 @@ fi
   cd "$REPO_ROOT/generation/answer-core"
   cargo --version
   if [ "$1" = android ]; then
-    tools="$RUNNER_TEMP/littlepress-native-tools"
-    cargo install --locked --version 4.1.2 --root "$tools" cargo-ndk
-    printf '%s\n' "$tools/bin" >> "$GITHUB_PATH"
+    CARGO_NDK_VERSION=4.1.2
+    if command -v cargo-ndk >/dev/null 2>&1 \
+      && [ "$(cargo-ndk --version 2>/dev/null || true)" = "cargo-ndk $CARGO_NDK_VERSION" ]; then
+      echo "Reusing cached cargo-ndk $CARGO_NDK_VERSION."
+    else
+      tools="${CARGO_NDK_ROOT:-$HOME/.littlepress-native-tools}"
+      if [ -x "$tools/bin/cargo-ndk" ] \
+        && [ "$("$tools/bin/cargo-ndk" --version 2>/dev/null || true)" = "cargo-ndk $CARGO_NDK_VERSION" ]; then
+        echo "Reusing cached cargo-ndk $CARGO_NDK_VERSION from $tools/bin."
+      else
+        cargo install --locked --version "$CARGO_NDK_VERSION" --root "$tools" cargo-ndk
+      fi
+      printf '%s\n' "$tools/bin" >> "$GITHUB_PATH"
+    fi
   fi
 )
 

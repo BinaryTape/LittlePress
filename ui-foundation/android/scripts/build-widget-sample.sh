@@ -20,9 +20,12 @@ for module in sdk-export sdk-runtime sdk-renderer-compose; do
     foundation_tasks+=(":$module:publish${target}PublicationToPreviewRepository")
   done
 done
-"$ANDROID_ROOT/gradlew" -p "$ANDROID_ROOT" "${foundation_tasks[@]}" --no-daemon
 
 if [ "$#" -eq 0 ]; then
   set -- :demo-app:assembleDebug
 fi
-exec "$ANDROID_ROOT/gradlew" -p "$ANDROID_ROOT" "$@" --no-daemon
+daemon_args=()
+if [ "${CI:-}" = "true" ]; then
+  daemon_args=(--no-daemon)
+fi
+exec "$ANDROID_ROOT/gradlew" -p "$ANDROID_ROOT" "${foundation_tasks[@]}" "$@" "${daemon_args[@]}"
