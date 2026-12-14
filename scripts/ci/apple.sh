@@ -82,6 +82,15 @@ print(ids[0] if ids else "")
 '
 }
 
+SIMULATOR_ID=""
+pick_simulator_id() {
+  SIMULATOR_ID="$(pick_simulator)"
+  if [ -z "$SIMULATOR_ID" ]; then
+    echo "No available iPhone simulator for the LittlePress package tests." >&2
+    exit 1
+  fi
+}
+
 # Building and testing are separate xcodebuild actions so each reports its own time; together they
 # do what `xcodebuild test` does. Builds stay quiet; test runs print every test case with its time.
 quiet_build() {
@@ -101,29 +110,30 @@ DEMO_TESTS=(
   -only-testing:LittlePressDemoTests/HostComponentRegistrationTests
 )
 demo_tests() {
+  local action="$1"
   # shellcheck disable=SC2046 # an absent -quiet must expand to no argument at all
-  xcodebuild "$1" \
+  xcodebuild "$action" \
     -project "$REPO_ROOT/ui-foundation/ios/DemoApp/LittlePressDemo.xcodeproj" \
     -scheme LittlePressDemo \
+    -configuration Debug \
     -destination "id=$SIMULATOR_ID" \
     "${DEMO_TESTS[@]}" \
-    $(quiet_build "$1")
+    $(quiet_build "$action")
 }
 
 if wants "$RUN_APPLE"; then
   # The SwiftUI renderer (default registry, diagnostics and built-in name protection) is
   # UIKit-only, so `swift test` on macOS skips it. The same package tests also run on an iOS simulator.
-  SIMULATOR_ID="$(pick_simulator)"
-  if [ -z "$SIMULATOR_ID" ]; then
-    echo "No available iPhone simulator for the LittlePress package tests." >&2
-    exit 1
-  fi
   timed "SwiftUI preview check" "$REPO_ROOT/playground/swiftui-preview/scripts/check-swiftui-preview.sh"
   timed "swift test (macOS)" swift test --package-path "$REPO_ROOT"
+  timed "Pick iOS simulator" pick_simulator_id
   timed "Boot iOS simulator" xcrun simctl bootstatus "$SIMULATOR_ID" -b
   timed "LittlePress-Package build-for-testing (simulator)" package_tests build-for-testing
   timed "LittlePress-Package tests (simulator)" package_tests test-without-building
-  timed "iOS demo build (includes the answer FFI)" "$REPO_ROOT/ui-foundation/ios/scripts/verify-ios-demo.sh"
+  # Prepare the answer checker bundle, regenerate LittlePressDemo.xcodeproj and check its local
+  # package references, then let Demo build-for-testing compile both the app and test targets once
+  # instead of running a separate `xcodebuild build` first.
+  timed "Prepare iOS demo (answer checker & project)" "$REPO_ROOT/ui-foundation/ios/scripts/verify-ios-demo.sh" --prepare-only
   timed "swift test (answer-core)" swift test --package-path "$REPO_ROOT/generation/answer-core/swift"
   # Run the demo's local Live, remote Report, and Host component tests on the same simulator as LittlePress-Package.
   timed "Demo build-for-testing (simulator)" demo_tests build-for-testing

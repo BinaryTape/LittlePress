@@ -16,10 +16,11 @@ SCRIPT = Path(__file__).resolve().parents[3] / "scripts/ci/apple.sh"
 PHASES = [
     "SwiftUI preview check",
     "swift test (macOS)",
+    "Pick iOS simulator",
     "Boot iOS simulator",
     "LittlePress-Package build-for-testing (simulator)",
     "LittlePress-Package tests (simulator)",
-    "iOS demo build (includes the answer FFI)",
+    "Prepare iOS demo (answer checker & project)",
     "swift test (answer-core)",
     "Demo build-for-testing (simulator)",
     "Demo tests (simulator)",
@@ -93,8 +94,9 @@ def test_a_failed_phase_is_listed_as_unfinished(tmp_path: Path) -> None:
     result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=60, check=False)
 
     assert result.returncode == 3
-    assert table(result.stdout) == [*PHASES[:4], f"{PHASES[4]} (unfinished)", "Total"]
-    assert f"| {PHASES[4]} (unfinished) |" in (tmp_path / "summary.md").read_text(encoding="utf-8")
+    failed = PHASES.index("LittlePress-Package tests (simulator)")
+    assert table(result.stdout) == [*PHASES[:failed], f"{PHASES[failed]} (unfinished)", "Total"]
+    assert f"| {PHASES[failed]} (unfinished) |" in (tmp_path / "summary.md").read_text(encoding="utf-8")
     assert_groups_closed(result.stdout)
 
 
@@ -121,5 +123,6 @@ def test_a_phase_cut_off_by_a_cancellation_is_listed_as_unfinished(
     assert process.stdout is not None
     output = process.stdout.read()
 
-    assert table(output) == [*PHASES[:6], f"{PHASES[6]} (unfinished)", "Total"]
+    cancelled = PHASES.index("swift test (answer-core)")
+    assert table(output) == [*PHASES[:cancelled], f"{PHASES[cancelled]} (unfinished)", "Total"]
     assert_groups_closed(output)
