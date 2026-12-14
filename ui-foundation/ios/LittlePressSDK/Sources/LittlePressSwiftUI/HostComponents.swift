@@ -74,21 +74,31 @@ public let hostComponentNamePattern = #"^host:[a-z][a-z0-9-]{0,31}\.[a-z][a-z0-9
 @available(iOS 18.0, *)
 public typealias HostComponentRenderer = @MainActor (HostComponentProps) -> AnyView
 
-/// Turns the Host's `name -> renderer` map into an extension for `LittlePressWidgetSurface(extensions:)`.
-/// A Host can never replace a catalog component: a name outside `hostComponentNamePattern` is
-/// skipped and passed to `onSkippedName` (by default printed), and its nodes draw their declared
-/// fallback, as on Web's `A2uiSurface`.
-@available(iOS 18.0, *)
-public func hostComponents(
-    _ renderers: [String: HostComponentRenderer],
-    onSkippedName: (String) -> Void = { name in
+@MainActor private var loggedSkippedHostComponentNames: Set<String> = []
+
+@MainActor private func logSkippedHostComponentNameOnce(_ name: String) {
+    if loggedSkippedHostComponentNames.insert(name).inserted {
         print("LittlePress: skipped Host component \(name); names must match host:<org>.<name>")
     }
+}
+
+/// Turns the Host's `name -> renderer` map into an extension for `LittlePressWidgetSurface(extensions:)`.
+/// A Host can never replace a catalog component: a name outside `hostComponentNamePattern` is
+/// skipped and passed to `onSkippedName` (by default printed once per skipped name), and its nodes
+/// draw their declared fallback, as on Web's `A2uiSurface`.
+@available(iOS 18.0, *)
+@MainActor public func hostComponents(
+    _ renderers: [String: HostComponentRenderer],
+    onSkippedName: ((String) -> Void)? = nil
 ) -> [String: StaticComponentBuilder] {
     var builders: [String: StaticComponentBuilder] = [:]
     for name in renderers.keys.sorted() {
         guard name.range(of: hostComponentNamePattern, options: .regularExpression) != nil, let render = renderers[name] else {
-            onSkippedName(name)
+            if let onSkippedName {
+                onSkippedName(name)
+            } else {
+                logSkippedHostComponentNameOnce(name)
+            }
             continue
         }
         builders[name] = { node, context in render(hostComponentProps(node, name: name, context: context)) }
@@ -108,13 +118,16 @@ public func hostComponents(
             perform: { context.dispatchAction(node, actionKey: key) }
         )
     }
+    let label = staticDisplayText((node.props["accessibility"] as? [String: Any])?["label"]).flatMap {
+        $0.isEmpty ? nil : $0
+    }
     return HostComponentProps(
         id: node.sourceId,
         name: name,
         props: node.props["props"] as? [String: Any] ?? [:],
         actions: actions,
         streaming: context.answerStreaming,
-        accessibilityLabel: (node.props["accessibility"] as? [String: Any])?["label"] as? String
+        accessibilityLabel: label
     )
 }
 #endif

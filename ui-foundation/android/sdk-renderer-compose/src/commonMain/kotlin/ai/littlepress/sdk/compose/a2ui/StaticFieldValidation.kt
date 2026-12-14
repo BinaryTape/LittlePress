@@ -259,10 +259,37 @@ internal fun staticJsNumber(value: JsonElement): Double {
     return digits.fold(0.0) { total, digit -> total * radix + (digit.digitToIntOrNull(radix) ?: return Double.NaN) }
 }
 
-/** JavaScript's `String(number)` for the bounds a message names: whole numbers without `.0`. */
-internal fun staticJsNumberText(value: Double): String = when {
-    value.isNaN() -> "NaN"
-    value.isInfinite() -> if (value > 0) "Infinity" else "-Infinity"
-    kotlin.math.floor(value) == value && kotlin.math.abs(value) < 1e21 -> value.toLong().toString()
-    else -> value.toString()
+/** ECMAScript `Number::toString` formatting, matching Web and Swift's `staticNumberText`. */
+internal fun staticJsNumberText(value: Double): String {
+    if (value.isNaN()) return "NaN"
+    if (value.isInfinite()) return if (value < 0.0) "-Infinity" else "Infinity"
+    if (value == 0.0) return "0"
+    val printed = kotlin.math.abs(value).toString()
+    val expIndex = printed.indexOfFirst { it == 'e' || it == 'E' }
+    val mantissa = if (expIndex >= 0) printed.substring(0, expIndex) else printed
+    val exponent = if (expIndex >= 0) printed.substring(expIndex + 1).toInt() else 0
+    val dotIndex = mantissa.indexOf('.')
+    val intPart = if (dotIndex >= 0) mantissa.substring(0, dotIndex) else mantissa
+    val fracPart = if (dotIndex >= 0) mantissa.substring(dotIndex + 1) else ""
+    var digits = intPart + fracPart
+    var point = intPart.length + exponent
+    while (digits.startsWith('0')) {
+        digits = digits.substring(1)
+        point -= 1
+    }
+    while (digits.endsWith('0')) {
+        digits = digits.dropLast(1)
+    }
+    val count = digits.length
+    val text = when {
+        count <= point && point <= 21 -> digits + "0".repeat(point - count)
+        point in 1..21 -> digits.substring(0, point) + "." + digits.substring(point)
+        point in -5..0 -> "0." + "0".repeat(-point) + digits
+        else -> {
+            val power = point - 1
+            val lead = if (count == 1) digits else "${digits[0]}.${digits.substring(1)}"
+            "${lead}e${if (power < 0) "-" else "+"}${kotlin.math.abs(power)}"
+        }
+    }
+    return if (value < 0.0) "-$text" else text
 }

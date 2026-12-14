@@ -213,5 +213,15 @@ final class HostComponentNodeTests: XCTestCase {
         XCTAssertFalse(join.pending)
         XCTAssertTrue(sent.isEmpty)
     }
+
+    @available(iOS 18.0, *)
+    @MainActor func testNumericAccessibilityLabelStringifiesAsOnWeb() throws {
+        let host = try changedHost { component in
+            component["accessibility"] = ["label": 129.0]
+        }
+        let context = StaticRenderContext(extensions: [:], images: [:], rendererHints: [:], surfaceId: "s")
+
+        XCTAssertEqual(hostComponentProps(host, name: host.component, context: context).accessibilityLabel, "129")
+    }
     #endif
 }

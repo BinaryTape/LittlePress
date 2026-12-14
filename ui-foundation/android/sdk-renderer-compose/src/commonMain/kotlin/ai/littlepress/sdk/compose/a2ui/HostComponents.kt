@@ -4,9 +4,14 @@ import ai.littlepress.sdk.export.WidgetActionKind
 import ai.littlepress.sdk.runtime.StaticNode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
 
 /** The name a Host component must have: `host:<org>.<name>`, the same rule as Web and the contract. */
 val hostComponentNamePattern: Regex = Regex("^host:[a-z][a-z0-9-]{0,31}\\.[a-z][a-z0-9-]{0,47}$")
@@ -73,17 +78,23 @@ class HostComponentProps(
 /** Draws one Host component; [modifier] carries the surface's layout and must be applied to the root. */
 typealias HostComponentRenderer = @Composable (props: HostComponentProps, modifier: Modifier) -> Unit
 
+private val loggedSkippedHostComponentNames = mutableSetOf<String>()
+
+private fun logSkippedHostComponentNameOnce(name: String) {
+    if (loggedSkippedHostComponentNames.add(name)) {
+        println("LittlePress: skipped Host component $name; names must match host:<org>.<name>")
+    }
+}
+
 /**
  * Turns the Host's `name -> renderer` map into an extension for `LittlePressWidgetSurface(extensions = …)`.
  * A Host can never replace a catalog component: a name outside [hostComponentNamePattern] is
- * skipped and passed to [onSkippedName] (by default printed), and its nodes draw their declared
- * fallback, as on Web's `A2uiSurface`.
+ * skipped and passed to [onSkippedName] (by default printed once per skipped name), and its nodes
+ * draw their declared fallback, as on Web's `A2uiSurface`.
  */
 fun hostComponents(
     renderers: Map<String, HostComponentRenderer>,
-    onSkippedName: (String) -> Unit = { name ->
-        println("LittlePress: skipped Host component $name; names must match host:<org>.<name>")
-    },
+    onSkippedName: (String) -> Unit = ::logSkippedHostComponentNameOnce,
 ): StaticRendererExtension {
     val (valid, invalid) = renderers.entries.partition { hostComponentNamePattern.matches(it.key) }
     invalid.map { it.key }.sorted().forEach(onSkippedName)
@@ -93,17 +104,44 @@ fun hostComponents(
     }
 }
 
+private class LatestHostDispatch(var node: StaticNode, var context: StaticRenderContext)
+
 private class HostComponentAdapter(
     private val name: String,
     private val render: HostComponentRenderer,
 ) : StaticComponentRenderer {
     @Composable
     override fun Render(node: StaticNode, modifier: Modifier, context: StaticRenderContext) {
-        render(hostComponentProps(node, name, context), modifier)
+        val latest = remember { LatestHostDispatch(node, context) }
+        latest.node = node
+        latest.context = context
+        render(
+            hostComponentProps(
+                node = node,
+                name = name,
+                context = context,
+                dispatch = { key -> latest.context.dispatchAction(latest.node, key) },
+            ),
+            modifier,
+        )
     }
 }
 
-internal fun hostComponentProps(node: StaticNode, name: String, context: StaticRenderContext): HostComponentProps {
+private fun accessibilityLabelText(element: JsonElement?): String? {
+    val primitive = element as? JsonPrimitive ?: return null
+    if (primitive is JsonNull) return null
+    if (primitive.isString) return primitive.content.takeIf { it.isNotEmpty() }
+    primitive.booleanOrNull?.let { return it.toString() }
+    val number = primitive.doubleOrNull?.takeIf { it.isFinite() } ?: return null
+    return staticJsNumberText(number)
+}
+
+internal fun hostComponentProps(
+    node: StaticNode,
+    name: String,
+    context: StaticRenderContext,
+    dispatch: (String) -> Unit = { key -> context.dispatchAction(node, key) },
+): HostComponentProps {
     val actions = node.actions
         .filter { (key, binding) ->
             binding.kind == WidgetActionKind.Event && binding.name == key &&
@@ -114,11 +152,10 @@ internal fun hostComponentProps(node: StaticNode, name: String, context: StaticR
                 name = key,
                 enabled = !context.answerStreaming && !context.actionBlocked(node, key),
                 pending = context.actionRunning(node, key),
-                perform = { context.dispatchAction(node, key) },
+                perform = { dispatch(key) },
             )
         }
-    val label = ((node.props["accessibility"] as? JsonObject)?.get("label") as? JsonPrimitive)
-        ?.takeIf { it.isString }?.content
+    val label = accessibilityLabelText((node.props["accessibility"] as? JsonObject)?.get("label"))
     return HostComponentProps(
         id = node.sourceId,
         name = name,

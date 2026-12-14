@@ -1,17 +1,29 @@
 package ai.littlepress.sdk.compose.a2ui
 
+import ai.littlepress.sdk.export.WidgetAction
 import ai.littlepress.sdk.runtime.StaticNode
 import ai.littlepress.sdk.runtime.WidgetSurfaceDecoder
+import androidx.compose.runtime.AbstractApplier
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Composition
+import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
-import ai.littlepress.sdk.export.WidgetAction
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -226,5 +238,93 @@ class HostComponentNodeTest {
         assertEquals(hostComponentProps(host, host.component, context), hostComponentProps(host, host.component, context))
         val built = HostComponentProps("offer", "host:acme.card", JsonObject(emptyMap()), emptyMap(), streaming = false, accessibilityLabel = null)
         assertEquals("offer", built.id)
+    }
+
+    @Test
+    fun numericAccessibilityLabelStringifiesAsOnWeb() {
+        val cases = listOf(
+            129.0 to "129",
+            82.4 to "82.4",
+            -0.0 to "0",
+            1e-6 to "0.000001",
+            1e-7 to "1e-7",
+            1e20 to "100000000000000000000",
+            1e21 to "1e+21",
+        )
+        for ((number, expected) in cases) {
+            val node = host { component ->
+                component.with("accessibility", JsonObject(mapOf("label" to JsonPrimitive(number))))
+            }
+            val props = hostComponentProps(node, node.component, StaticRenderContext(surfaceId = "s"))
+            assertEquals(expected, props.accessibilityLabel)
+        }
+    }
+
+    @Stable
+    private class RenderRecorder {
+        var count: Int = 0
+        var action: HostComponentAction? = null
+    }
+
+    @Composable
+    private fun SkippableHostCard(props: HostComponentProps, recorder: RenderRecorder) {
+        recorder.count += 1
+        recorder.action = props.actions.getValue("group_buy.join")
+    }
+
+    @Test
+    fun aSkippedHostRendererStillSendsTheLatestActionPayload() = runBlocking {
+        val first = interactiveHost()
+        val second = flatten(
+            WidgetSurfaceDecoder.decode(
+                fixture.getValue("artifact").toString().replace("\"SKU-1\"", "\"SKU-2\"")
+            ).surface.root
+        ).single { it.component.startsWith("host:") }
+
+        val sent = mutableListOf<WidgetAction>()
+        val context = StaticRenderContext(surfaceId = "s", onAction = { sent += it }, interactive = true)
+        val recorder = RenderRecorder()
+        val extension = hostComponents(
+            mapOf(first.component to { props, _ -> SkippableHostCard(props, recorder) })
+        )
+        val adapter = extension.components.getValue(first.component)
+        val currentNode = mutableStateOf(first)
+        val frameClock = object : MonotonicFrameClock {
+            override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R {
+                yield()
+                return onFrame(0L)
+            }
+        }
+        val recomposer = Recomposer(coroutineContext + frameClock)
+        val applier = object : AbstractApplier<Unit>(Unit) {
+            override fun insertTopDown(index: Int, instance: Unit) = Unit
+            override fun insertBottomUp(index: Int, instance: Unit) = Unit
+            override fun remove(index: Int, count: Int) = Unit
+            override fun move(from: Int, to: Int, count: Int) = Unit
+            override fun onClear() = Unit
+        }
+        val composition = Composition(applier, recomposer)
+        val job = launch(frameClock) { recomposer.runRecomposeAndApplyChanges() }
+        try {
+            yield()
+            composition.setContent {
+                adapter.Render(currentNode.value, Modifier, context)
+            }
+            assertEquals(1, recorder.count)
+
+            // Only the action payload changed ("SKU-1" -> "SKU-2"); props stay equal so Compose skips.
+            currentNode.value = second
+            Snapshot.sendApplyNotifications()
+            yield()
+            yield()
+
+            assertEquals(1, recorder.count, "Host renderer should skip when only the action payload changed")
+            requireNotNull(recorder.action)()
+            assertEquals(listOf("SKU-2"), sent.map { it.payload.getValue("sku_id").jsonPrimitive.content })
+        } finally {
+            composition.dispose()
+            recomposer.cancel()
+            job.cancel()
+        }
     }
 }
