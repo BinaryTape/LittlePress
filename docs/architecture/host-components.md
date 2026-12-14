@@ -98,7 +98,7 @@ The model places a declared component with one `<ui-host>` leaf in Widget LPML:
   - an attribute that holds `{$` must be one whole binding, so text mixed with a binding is refused (`mixed_binding`) rather than kept as a literal;
   - a declared `required` prop that is missing raises `missing_prop`.
 - `action` lists the component's declared actions, separated by spaces (`unknown_action` otherwise). Each one compiles to the same event a `<ui-button>` writes: the action's `payload_bindings` become its `context`, and its handler, risk and loading metadata go in `context._littlepress`.
-- An action on a `<ui-host>` does not count toward the request's `required_actions`. A client without the renderer draws only the fallback text, so a required action still needs its own `<ui-button>`.
+- An action on a `<ui-host>` does not count toward the request's `actions.required`. A client without the renderer draws only the fallback text, so a required action still needs its own `<ui-button>`.
 - A standalone `<ui-button>` for an action a `<ui-host>` on the surface already fires is removed before compiling, wherever it sits. The Host draws that button inside its component. The run records an `info` note `host_action_button_removed`, and the trace lists it under `removed_buttons`. The removal follows these rules:
   - A row, column, card or grid left empty goes too, and so does a divider left at its end.
   - A required action keeps its button.

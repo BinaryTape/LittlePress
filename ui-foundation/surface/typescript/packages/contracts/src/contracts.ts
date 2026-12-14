@@ -22,8 +22,12 @@ export type HostComponentDeclaration = {
   guidance: string;
   /** Closed JSON Schema subset: no `$ref`, `pattern`, `format`, or combinators. */
   props_schema: Record<string, unknown>;
-  /** Names from `actions.allowed` this component may trigger. */
+  /**
+   * Actions the component draws its own control for. A card that places the component
+   * drops a separate button for one of them unless it is in `actions.required`.
+   */
   actions: string[];
+  /** What a client without this renderer draws instead. It carries no actions. */
   fallback_text: string;
 };
 
