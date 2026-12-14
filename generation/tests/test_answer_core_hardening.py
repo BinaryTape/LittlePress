@@ -9,6 +9,7 @@ import json
 import pytest
 
 from littlepress_contracts.contracts import AnswerAction
+from littlepress_generation.answer import download
 from littlepress_generation.answer._core import clean_text
 from littlepress_generation.answer.checks import AnswerCompileError
 from littlepress_generation.answer.compiler import compile_answer
@@ -99,3 +100,26 @@ def test_paired_emoji_is_unchanged(fmt: str) -> None:
     assert "hi \U0001f600!" in dumped
     assert "�" not in dumped
     assert clean_text("hi \U0001f600!") == "hi \U0001f600!"
+
+
+def test_lone_surrogate_in_lpmdx_data_and_download_helpers_is_cleaned() -> None:
+    plain = compile_answer(
+        "Total: {data.x}",
+        surface_id="s",
+        catalog_id=CATALOG,
+        format="lp-mdx",
+        data={"x": f"a{LONE_HIGH}b"},
+    )
+    assert plain["diagnostics"] == []
+    bundle = compile_answer(
+        '<file-list data="/data/files"/>',
+        surface_id="s",
+        catalog_id=CATALOG,
+        format="lp-mdx",
+        data={"files": [{"id": "f-1", "name": f"a{LONE_HIGH}b.txt"}]},
+    )
+    dumped = json.dumps(bundle, ensure_ascii=False)
+    assert "a\ufffdb.txt" in dumped
+    dumped.encode("utf-8")
+    assert download.unicode_clash([{f"c{LONE_HIGH}": 1}], [f"c{LONE_HIGH}"]) is None
+    assert download.leading_bom([{f"c{LONE_HIGH}": "ok"}], [f"c{LONE_HIGH}"]) is False

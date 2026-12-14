@@ -123,11 +123,11 @@ def serialize_lpmdx_options(
         "defer_typeset": defer_typeset,
     }
     try:
-        return json.dumps(payload, allow_nan=False)
+        return clean_text(json.dumps(payload, allow_nan=False, ensure_ascii=False))
     except ValueError:
         # NaN / Infinity: replace with the sanitized marker form and retry.
         payload["data"] = sanitize_json(raw_data)
-        return json.dumps(payload, allow_nan=False)
+        return clean_text(json.dumps(payload, allow_nan=False, ensure_ascii=False))
     except TypeError as exc:
         # `sanitize_json` does not coerce Decimal, datetime, set, ...; report it as a
         # compile error instead of leaking a bare TypeError to callers.

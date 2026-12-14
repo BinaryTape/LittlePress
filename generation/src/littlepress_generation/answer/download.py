@@ -17,12 +17,12 @@ Shape = Literal["objects", "rows"]
 
 
 def safe_filename(name: str, format: str) -> str:
-    return cast(str, rust_core.safe_filename(clean_text(name), format))
+    return cast(str, rust_core.safe_filename(clean_text(name), clean_text(format)))
 
 
 def table_shape(value: Any) -> Shape | None:
     try:
-        encoded = json.dumps(sanitize_json(value), allow_nan=False)
+        encoded = clean_text(json.dumps(sanitize_json(value), allow_nan=False, ensure_ascii=False))
     except TypeError:
         return None
     result = rust_core.table_shape(encoded)
@@ -32,17 +32,17 @@ def table_shape(value: Any) -> Shape | None:
 
 
 def unicode_clash(rows: Iterable[Mapping[str, Any]], columns: Sequence[str]) -> str | None:
-    encoded = json.dumps(sanitize_json(list(rows)), allow_nan=False)
-    return cast(str | None, rust_core.unicode_clash(encoded, list(columns)))
+    encoded = clean_text(json.dumps(sanitize_json(list(rows)), allow_nan=False, ensure_ascii=False))
+    return cast(str | None, rust_core.unicode_clash(encoded, [clean_text(col) for col in columns]))
 
 
 def leading_bom(rows: Sequence[Any], columns: Sequence[str]) -> bool:
-    encoded = json.dumps(sanitize_json(list(rows)), allow_nan=False)
-    return cast(bool, rust_core.leading_bom(encoded, list(columns)))
+    encoded = clean_text(json.dumps(sanitize_json(list(rows)), allow_nan=False, ensure_ascii=False))
+    return cast(bool, rust_core.leading_bom(encoded, [clean_text(col) for col in columns]))
 
 
 def exported(path: str, exports: Sequence[str]) -> bool:
-    return cast(bool, rust_core.exported(path, list(exports)))
+    return cast(bool, rust_core.exported(clean_text(path), [clean_text(e) for e in exports]))
 
 
 __all__ = [

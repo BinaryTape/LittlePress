@@ -958,8 +958,8 @@ def test_every_schema_pattern_is_safe_for_both_engines() -> None:
         for uri in registry:
             collect(registry.contents(uri), uri)
     assert len(patterns) > 20
-    # The vendored ``Extensions`` key uses ``\\p{XID_Start}``; ``_registry`` swaps it for an ASCII-free
-    # Unicode-aware ASCII-class approximation before either engine sees it, which is why ``forbidden`` never meets it.
+    # The vendored ``Extensions`` key uses ``\\p{XID_Start}``; ``_registry`` swaps it for
+    # ``^(?:[^\\W\\d]|_)\\w*$``, which both engines read the same way, so ``forbidden`` never meets it.
     extensions = a2ui_schema._littlepress_registry().contents("https://a2ui.org/specification/v1_0/common_types.json")
     assert list(extensions["$defs"]["Extensions"]["patternProperties"]) == [r"^(?:[^\W\d]|_)\w*$"]
     unsafe = {where: pattern for where, pattern in patterns.items() if forbidden.search(pattern)}
@@ -1025,6 +1025,8 @@ def _schema_position_violations(registry: Any) -> list[str]:
         kinds = (left.get("type"), right.get("type"))
         if all(isinstance(kind, str) for kind in kinds) and kinds[0] != kinds[1]:
             return not {"number", "integer"} <= set(kinds)
+        if kinds != ("object", "object"):
+            return False
         for tag in ("component", "call"):
             tags = [
                 branch.get("properties", {}).get(tag, {}).get("const") if tag in branch.get("required", []) else None
@@ -1033,8 +1035,10 @@ def _schema_position_violations(registry: Any) -> list[str]:
             if None not in tags and tags[0] != tags[1]:
                 return True
         for closed, other in ((left, right), (right, left)):
-            if closed.get("additionalProperties") is False and not set(other.get("required", [])) <= set(
-                closed.get("properties", {})
+            if (
+                closed.get("additionalProperties") is False
+                and "patternProperties" not in closed
+                and not set(other.get("required", [])) <= set(closed.get("properties", {}))
             ):
                 return True
         for barred, other in ((left, right), (right, left)):
@@ -1089,6 +1093,38 @@ def test_no_schema_shape_lets_the_fast_path_accept_what_the_full_pass_refuses() 
     probes = (
         ({"not": {"pattern": "^a$"}}, "a\n"),
         ({"oneOf": [{"pattern": "^a$"}, {"pattern": "^a"}]}, "a\n"),
+        (
+            {
+                "oneOf": [
+                    {"required": ["component"], "properties": {"component": {"const": "A"}}},
+                    {"required": ["component"], "properties": {"component": {"const": "B"}}, "pattern": "^a$"},
+                ]
+            },
+            "a\n",
+        ),
+        (
+            {
+                "oneOf": [
+                    {"additionalProperties": False, "properties": {"x": {}}},
+                    {"required": ["y"], "pattern": "^a$"},
+                ]
+            },
+            "a\n",
+        ),
+        (
+            {
+                "oneOf": [
+                    {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {"x": {}},
+                        "patternProperties": {"^y$": {}},
+                    },
+                    {"type": "object", "required": ["y\n"]},
+                ]
+            },
+            {"y\n": 1},
+        ),
         ({"if": {"pattern": "^a$"}, "then": False}, "a\n"),
         ({"patternProperties": {"^a$": {"type": "integer"}}}, {"a\n": "x"}),
         ({"multipleOf": 0.1}, 0.3),

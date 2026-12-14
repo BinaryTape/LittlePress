@@ -2,7 +2,6 @@ package ai.littlepress.demo.live
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -218,9 +217,9 @@ class DeepSeekVoiceTest {
         val speech = object : PhoneSpeech {
             override suspend fun transcribe(wav: ByteArray, chinese: Boolean): String {
                 if (heard.incrementAndGet() == 1) {
-                    // What the phone does on a timeout: a LiveError, not a CancellationException.
-                    try { withTimeout(50) { delay(1000) } } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
-                        throw LiveError(0, "Speech recognition timed out.")
+                    return timeoutAsLiveError(50, chinese) {
+                        delay(1000)
+                        "late"
                     }
                 }
                 return "画一个单摆"
