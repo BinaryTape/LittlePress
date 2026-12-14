@@ -10,6 +10,8 @@ import signal
 import subprocess
 import time
 
+import pytest
+
 SCRIPT = Path(__file__).resolve().parents[3] / "scripts/ci/apple.sh"
 PHASES = [
     "SwiftUI preview check",
@@ -96,7 +98,11 @@ def test_a_failed_phase_is_listed_as_unfinished(tmp_path: Path) -> None:
     assert_groups_closed(result.stdout)
 
 
-def test_a_phase_cut_off_by_a_cancellation_is_listed_as_unfinished(tmp_path: Path) -> None:
+# On a cancellation the GitHub runner sends SIGINT, then SIGTERM 7.5 s later, then kills the tree.
+@pytest.mark.parametrize("signals", [[signal.SIGTERM], [signal.SIGINT, signal.SIGTERM]])
+def test_a_phase_cut_off_by_a_cancellation_is_listed_as_unfinished(
+    tmp_path: Path, signals: list[signal.Signals]
+) -> None:
     command, env = prepare(tmp_path, FAKE_HANG="answer-core/swift")
     process = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, text=True, start_new_session=True)
     try:
@@ -104,7 +110,9 @@ def test_a_phase_cut_off_by_a_cancellation_is_listed_as_unfinished(tmp_path: Pat
         while not (tmp_path / "hanging").exists():
             assert time.monotonic() < deadline, "the answer-core phase never started"
             time.sleep(0.05)
-        process.send_signal(signal.SIGTERM)
+        for sent in signals:
+            process.send_signal(sent)
+            time.sleep(0.5)
         process.wait(timeout=30)
     finally:
         # The hanging fake tool outlives the script and holds its output open.
