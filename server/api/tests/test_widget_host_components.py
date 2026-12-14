@@ -237,7 +237,11 @@ def test_the_answer_route_refuses_a_widget_carrying_a_host_node(
 def test_the_streaming_route_carries_the_host_node_to_the_completed_artifact(
     chat: list[FakeChatCompletions],
 ) -> None:
-    fake = _start(chat, _model_writes(PLACED))
+    placed_with_tail = PLACED.replace(
+        "</ui-surface>",
+        '<ui-text value="Two spots left."/><ui-text value="Ships tomorrow."/></ui-surface>',
+    )
+    fake = _start(chat, _model_writes(placed_with_tail))
 
     with TestClient(main.create_app(_settings(), inference=fake.inference())) as api:
         response = api.post(
@@ -256,10 +260,11 @@ def test_the_streaming_route_carries_the_host_node_to_the_completed_artifact(
     final = events[-1]
     assert final["event"] == "completed", final
     assert [c["component"] for c in _components(final)].count(NAME) == 1
-    streamed = [
-        [c["component"] for c in _components(event)].count(NAME)
-        for event in events
-        if event.get("artifact") and event is not final
-    ]
+    partial_events = [event for event in events if event.get("artifact") and event is not final]
+    streamed = [[c["component"] for c in _components(event)].count(NAME) for event in partial_events]
+    assert any(
+        event.get("stage") == "streaming" and count == 1
+        for event, count in zip(partial_events, streamed)
+    ), partial_events
     # Once the Host node shows in a partial card, no later one drops it.
     assert all(later >= earlier for earlier, later in zip(streamed, streamed[1:]))
