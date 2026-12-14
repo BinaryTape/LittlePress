@@ -28,11 +28,18 @@ are handled, the third is a limit on the inputs:
 
 - ``format`` is an annotation in both: the Python validators have no format checker, and
   the Rust ones are built with ``validate_formats=False``.
-- Regular expressions: ``jsonschema-rs`` reads patterns as ECMA 262, where ``\\d``, ``\\w``
-  and ``$`` are narrower than Python's (``$`` does not match before a trailing newline,
-  ``\\d`` is ASCII). Every pattern in the pinned schemas and the generated catalog is built
-  from ASCII classes, so the Rust verdict can only be the stricter one, and
-  ``test_every_schema_pattern_is_safe_for_both_engines`` refuses any pattern that is not.
+- Regular expressions and ``multipleOf``: ``jsonschema-rs`` reads patterns as ECMA 262,
+  where ``\\d``, ``\\w`` and ``$`` are narrower than Python's (``$`` does not match before a
+  trailing newline, ``\\d`` is ASCII). Every pattern in the pinned schemas and the generated
+  catalog is built from ASCII classes, so a pattern can only match less often in Rust. That makes
+  Rust the stricter engine only where a match helps the value: ``not``, ``if``, a ``oneOf`` whose
+  branches can overlap, ``contains`` with ``maxContains``, and ``patternProperties`` without
+  ``additionalProperties: false`` turn a missed match into acceptance (``{"not": {"pattern":
+  "^a$"}}`` accepts ``"a\\n"`` in Rust and refuses it in Python). ``multipleOf`` rounds
+  differently in the two engines (``0.3`` against ``0.1``). The pinned schemas use none of
+  these shapes (their ``oneOf`` unions are exclusive by type, tag or required keys), and ``test_every_schema_pattern_is_safe_for_both_engines`` and
+  ``test_no_schema_shape_lets_the_fast_path_accept_what_the_full_pass_refuses`` refuse a schema
+  change that introduces one.
 - Python values outside JSON. A ``Decimal`` or ``bytes`` raises in Rust, and
   ``_fast_is_valid`` treats that as "not clean". A dict with a non-string key raises only
   when Rust inspects the keys (``additionalProperties``, ``propertyNames``); against a

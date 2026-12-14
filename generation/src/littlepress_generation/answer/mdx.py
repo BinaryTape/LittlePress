@@ -14,6 +14,7 @@ from littlepress_contracts.contracts import AnswerAction, AnswerEntity, AnswerSo
 
 from ._core import (
     MAX_DIAGNOSTICS,
+    clean_text,
     highlight_callback,
     make_script_callback,
     may_have_script,
@@ -252,6 +253,7 @@ def compile_lpmdx(
     typesetter: MathTypesetter | None = None,
     exports: Sequence[str] = (),
 ) -> Compiled:
+    text = clean_text(text)
     script_cb = None
     if may_have_script(text):
         session = CheckSession(scripts)

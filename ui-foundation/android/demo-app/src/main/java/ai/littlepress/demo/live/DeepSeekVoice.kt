@@ -8,7 +8,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -130,9 +132,8 @@ class DeepSeekVoice internal constructor(
                 // Listens, or first answers the notices that came while connecting, with this
                 // call's ticket.
                 settle()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
             } catch (error: Throwable) {
+                if (error is CancellationException && !currentCoroutineContext().isActive) throw error
                 fail(error.message ?: error.javaClass.simpleName, mine)
             }
         }
@@ -277,9 +278,8 @@ class DeepSeekVoice internal constructor(
             if (run) {
                 try {
                     step()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
                 } catch (error: Throwable) {
+                    if (error is CancellationException && !currentCoroutineContext().isActive) throw error
                     // A refused call (ticket gone, past its time) ends it; anything else is logged
                     // and the desk listens again.
                     // After a hang-up the error belongs to a call that is over: nothing to report.

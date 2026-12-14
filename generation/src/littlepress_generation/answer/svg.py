@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import cast
 
-from ._core import parse_core_error, rust_core
+from ._core import clean_text, parse_core_error, rust_core
 
 SVG_NS = "http://www.w3.org/2000/svg"
 XLINK_NS = "http://www.w3.org/1999/xlink"
@@ -28,14 +28,14 @@ class SvgError(ValueError):
 
 def svg_program(markup: str) -> tuple[str, str]:
     try:
-        return cast(tuple[str, str], rust_core.svg_program(markup))
+        return cast(tuple[str, str], rust_core.svg_program(clean_text(markup)))
     except ValueError as exc:
         err = parse_core_error(exc)
         raise SvgError(err["code"] or "script_invalid", err["message"]) from None
 
 
 def svg_fallback(markup: str) -> str:
-    return cast(str, rust_core.svg_fallback(markup))
+    return cast(str, rust_core.svg_fallback(clean_text(markup)))
 
 
 __all__ = ["DEFAULT_FALLBACK", "MAX_DEPTH", "MAX_NODES", "MAX_USE_DEPTH", "SvgError", "svg_fallback", "svg_program"]

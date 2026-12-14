@@ -24,9 +24,14 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends gcc libc6-dev \
  && rm -rf /var/lib/apt/lists/*
 
+# RUSTUP_TOOLCHAIN makes rustup use the image's toolchain as is. Without it, rustup reads
+# generation/answer-core/rust-toolchain.toml, whose wasm32 target and clippy component this
+# minimal image lacks, and downloads them on every uncached build (or fails offline). The
+# check before the answer-core build keeps this tag and that file's channel in step.
 ENV PATH="/usr/local/cargo/bin:$PATH" \
     CARGO_HOME=/usr/local/cargo \
     RUSTUP_HOME=/usr/local/rustup \
+    RUSTUP_TOOLCHAIN=1.97.1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never
@@ -91,6 +96,8 @@ WORKDIR /build/server/api
 # The answer-core wheel is a Rust build (maturin). Its crate downloads and compiled objects live
 # in BuildKit cache mounts, so a change to Python source alone does not recompile the core from
 # scratch; the registry mount is locked because two builds on one daemon would race on it.
+RUN grep -qx "channel = \"$RUSTUP_TOOLCHAIN\"" /build/generation/answer-core/rust-toolchain.toml \
+ || { echo "server/api/Dockerfile pins Rust $RUSTUP_TOOLCHAIN but generation/answer-core/rust-toolchain.toml does not; update both." >&2; exit 1; }
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/cargo-target \

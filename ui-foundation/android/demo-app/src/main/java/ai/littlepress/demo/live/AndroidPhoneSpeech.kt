@@ -16,7 +16,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -25,6 +25,16 @@ import java.util.UUID
 import kotlin.concurrent.thread
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+
+internal suspend fun <T : Any> timeoutAsLiveError(
+    timeoutMs: Long,
+    chinese: Boolean,
+    block: suspend () -> T,
+): T =
+    // withTimeout would throw a CancellationException, which ends the worker if rethrown;
+    // converting a timeout into a LiveError lets the call recover like any failed step.
+    withTimeoutOrNull(timeoutMs) { block() }
+        ?: throw LiveError(0, if (chinese) "语音识别超时。" else "Speech recognition timed out.")
 
 /**
  * [PhoneSpeech] with Android's own services: [SpeechRecognizer] fed the recorded utterance
@@ -43,7 +53,9 @@ class AndroidPhoneSpeech(context: Context) : PhoneSpeech {
             throw LiveError(403, if (chinese) "手机语音识别需要 Android 13 或更高版本，请换成 DeepSeek 语音。" else "Phone speech recognition needs Android 13 or later; choose DeepSeek voice instead.")
         }
         val audio = readWav(wav) ?: return ""
-        return withTimeout(30_000) { withContext(Dispatchers.Main) { recognize(audio, chinese) } }
+        return timeoutAsLiveError(30_000, chinese) {
+            withContext(Dispatchers.Main) { recognize(audio, chinese) }
+        }
     }
 
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.TIRAMISU)
