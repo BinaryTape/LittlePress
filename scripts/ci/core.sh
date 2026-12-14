@@ -98,6 +98,11 @@ print_phase_summary() {
 }
 trap print_phase_summary EXIT
 
+if command -v rustup >/dev/null 2>&1; then
+  TOOLCHAIN_BIN="$(dirname "$(cd "$REPO_ROOT/generation/answer-core" && rustup which cargo)")"
+  export PATH="$TOOLCHAIN_BIN:$PATH"
+fi
+
 PYTHON_BIN=$(uv python find "$(cat "$REPO_ROOT/.python-version")")
 
 start_phase "doctor, boundaries, and doc paths"
@@ -109,7 +114,36 @@ end_phase
 
 if wants "$RUN_SCRIPTS"; then
   start_phase "scripts/ci/tests"
-  PYTHONDONTWRITEBYTECODE=1 uv run --directory "$REPO_ROOT/server/api" pytest \
+  # Sync server/api once with a fresh answer-core wheel so downstream venvs in this same
+  # core.sh run (generation, cloud) reuse it from uv's cache instead of compiling PyO3 twice.
+  SERVER_CORE_STAMP="$REPO_ROOT/server/api/.venv/.littlepress-answer-core.stamp"
+  RUSTC_VERSION="$(cd "$REPO_ROOT/generation/answer-core" && rustc --version)"
+  SERVER_EXT="$(find "$REPO_ROOT/server/api/.venv" -path '*/site-packages/littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
+  if [ -n "$SERVER_EXT" ] && "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-build-stamp.py" check --stamp "$SERVER_CORE_STAMP" \
+    --input "$REPO_ROOT/generation/answer-core/crates" \
+    --input "$REPO_ROOT/generation/answer-core/Cargo.toml" \
+    --input "$REPO_ROOT/generation/answer-core/Cargo.lock" \
+    --input "$REPO_ROOT/generation/answer-core/pyproject.toml" \
+    --input "$REPO_ROOT/generation/answer-core/rust-toolchain.toml" \
+    --extra-key "$RUSTC_VERSION" \
+    --output "$SERVER_EXT"; then
+    uv sync --directory "$REPO_ROOT/server/api" --frozen
+  else
+    uv sync --directory "$REPO_ROOT/server/api" --frozen --reinstall-package littlepress-answer-core
+    SERVER_EXT="$(find "$REPO_ROOT/server/api/.venv" -path '*/site-packages/littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
+    if [ -n "$SERVER_EXT" ]; then
+      "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-build-stamp.py" write --stamp "$SERVER_CORE_STAMP" \
+        --input "$REPO_ROOT/generation/answer-core/crates" \
+        --input "$REPO_ROOT/generation/answer-core/Cargo.toml" \
+        --input "$REPO_ROOT/generation/answer-core/Cargo.lock" \
+        --input "$REPO_ROOT/generation/answer-core/pyproject.toml" \
+        --input "$REPO_ROOT/generation/answer-core/rust-toolchain.toml" \
+        --extra-key "$RUSTC_VERSION" \
+        --output "$SERVER_EXT" || true
+    fi
+    export LITTLEPRESS_ANSWER_CORE_REINSTALLED=1
+  fi
+  PYTHONDONTWRITEBYTECODE=1 uv run --directory "$REPO_ROOT/server/api" --no-sync pytest \
     -o "cache_dir=$REPO_ROOT/tmp/pytest-cache/repo-boundaries" \
     ../../scripts/ci/tests
   end_phase
