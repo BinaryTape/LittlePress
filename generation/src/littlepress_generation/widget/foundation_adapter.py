@@ -10,7 +10,6 @@ from uuid import uuid4
 
 from littlepress_contracts.catalog import LOCAL_CALCULATION_CAPABILITY
 from littlepress_contracts.contracts import (
-    HOST_COMPONENTS_CAPABILITY,
     CONTRACT_VERSION,
     ArtifactSource,
     AuthoringFormat,
@@ -46,7 +45,6 @@ SUPPORTED_RENDER_TARGET_CAPABILITIES = frozenset(
         LOCAL_CALCULATION_CAPABILITY,
         LIST_ROW_THUMBNAIL_CAPABILITY,
         LIST_ROW_TAP_CAPABILITY,
-        HOST_COMPONENTS_CAPABILITY,
     }
 )
 

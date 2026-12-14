@@ -7,7 +7,6 @@ from jsonschema import Draft202012Validator
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
 from littlepress_contracts.contracts import (
-    HOST_COMPONENTS_CAPABILITY,
     HostComponentDeclaration,
     SurfaceArtifact,
 )
@@ -201,10 +200,6 @@ class WidgetSurfaceRequest(BaseModel):
         self.answer = self.answer.strip() if self.answer and self.answer.strip() else None
         _validate_action_contract(self.allowed_actions, self.required_actions)
         if self.host_components:
-            if HOST_COMPONENTS_CAPABILITY not in self.render_capabilities:
-                raise ValueError(
-                    f"host_components need the {HOST_COMPONENTS_CAPABILITY} render capability"
-                )
             allowed = {action.name for action in self.allowed_actions}
             for declaration in self.host_components:
                 missing = [name for name in declaration.actions if name not in allowed]

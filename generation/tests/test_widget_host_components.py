@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
 
 from littlepress_contracts.contracts import ArtifactSource, GenerateRequest, SurfaceIR
 from littlepress_generation.lpml import FoundationCompileError
@@ -83,19 +82,10 @@ def _codes(bundle: dict[str, Any], *, declared: bool = True) -> list[str]:
     return [issue.code for issue in report.errors]
 
 
-def test_the_adapter_keeps_the_declarations_and_their_capability() -> None:
+def test_the_adapter_keeps_the_declarations() -> None:
     request = _widget_request()
 
     assert [declaration.name for declaration in request.host_components] == [NAME]
-    assert "host-components-v1" in request.render_capabilities
-
-
-def test_a_widget_request_refuses_declarations_without_the_capability() -> None:
-    payload = _widget_request().model_dump()
-    payload["render_capabilities"] = []
-
-    with pytest.raises(ValidationError, match="host-components-v1"):
-        WidgetSurfaceRequest.model_validate(payload)
 
 
 def test_declarations_change_nothing_for_a_widget_without_host_nodes() -> None:
