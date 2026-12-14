@@ -335,7 +335,6 @@ def validate_host_props(
 def _drawn(declaration: HostComponentDeclaration) -> tuple[Any, ...]:
     """The parts of a declaration that decide what the card draws; summary and guidance don't."""
     return (
-        declaration.version,
         declaration.props_schema,
         declaration.actions,
         declaration.fallback_text,

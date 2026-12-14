@@ -48,7 +48,6 @@ def _request(
 def _declaration(name: str, properties: dict[str, Any], **extra: Any) -> dict[str, Any]:
     return {
         "name": name,
-        "version": 1,
         "summary": f"{name} summary",
         "guidance": "",
         "props_schema": {

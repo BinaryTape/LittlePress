@@ -166,7 +166,7 @@ const hostComponents: HostComponentRenderers = {
 
 - The declaration is part of contract `1.0`. It is an optional request field, so existing requests and clients are unchanged. `render_target` serializes without `host_components` when none is declared.
 - Declaring `render_target.host_components` opts into the node shape above without a separate capability flag. A future incompatible node shape can introduce a new capability while the service keeps compiling this shape for existing clients.
-- An incompatible prop change takes a new component name (for example `host:acme.sku-group-buy-v2`). A client that has not registered the new name draws `fallback_text`, and stored artifacts with the old name keep rendering through the old renderer. Run records store the request, including its declarations, while artifacts carry only the compiled node props.
+- An incompatible prop change takes a new component name (for example `host:acme.sku-group-buy-v2`). A client that has not registered the new name draws `fallback_text`, and stored artifacts with the old name keep rendering through the old renderer. Run records and refresh plans store the declarations, while artifacts carry only the compiled node props.
 
 ## Rollout
 
