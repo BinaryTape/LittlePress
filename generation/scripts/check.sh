@@ -36,9 +36,37 @@ elif [[ "${CI:-}" == "true" ]]; then
 else
   echo "[generation] Skipping cargo deny: install it with \`cargo install --locked cargo-deny\`."
 fi
-"$MODULE_ROOT/answer-core/scripts/build-wasm.sh"
+"$MODULE_ROOT/answer-core/scripts/build-wasm.sh" --if-stale
 
-uv sync --frozen --reinstall-package littlepress-answer-core
+REPO_ROOT="$(cd "$MODULE_ROOT/.." && pwd)"
+TOOLS_PYTHON="$(uv python find "$(cat "$REPO_ROOT/.python-version")")"
+STAMP_TOOL="$REPO_ROOT/scripts/ci/check-build-stamp.py"
+PY_CORE_STAMP="$MODULE_ROOT/.venv/.littlepress-answer-core.stamp"
+RUSTC_VERSION="$(cd "$MODULE_ROOT/answer-core" && rustc --version)"
+EXT_PATH="$(find "$MODULE_ROOT/.venv" -path '*/site-packages/littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
+if [ -n "$EXT_PATH" ] && "$TOOLS_PYTHON" "$STAMP_TOOL" check --stamp "$PY_CORE_STAMP" \
+  --input "$MODULE_ROOT/answer-core/crates" \
+  --input "$MODULE_ROOT/answer-core/Cargo.toml" \
+  --input "$MODULE_ROOT/answer-core/Cargo.lock" \
+  --input "$MODULE_ROOT/answer-core/pyproject.toml" \
+  --input "$MODULE_ROOT/answer-core/rust-toolchain.toml" \
+  --extra-key "$RUSTC_VERSION" \
+  --output "$EXT_PATH"; then
+  uv sync --frozen
+else
+  uv sync --frozen --reinstall-package littlepress-answer-core
+  EXT_PATH="$(find "$MODULE_ROOT/.venv" -path '*/site-packages/littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
+  if [ -n "$EXT_PATH" ]; then
+    "$TOOLS_PYTHON" "$STAMP_TOOL" write --stamp "$PY_CORE_STAMP" \
+      --input "$MODULE_ROOT/answer-core/crates" \
+      --input "$MODULE_ROOT/answer-core/Cargo.toml" \
+      --input "$MODULE_ROOT/answer-core/Cargo.lock" \
+      --input "$MODULE_ROOT/answer-core/pyproject.toml" \
+      --input "$MODULE_ROOT/answer-core/rust-toolchain.toml" \
+      --extra-key "$RUSTC_VERSION" \
+      --output "$EXT_PATH"
+  fi
+fi
 # The formula typesetter (generation/typeset) runs in-process in the answer compiler.
 CI=true corepack pnpm --dir "$MODULE_ROOT/typeset" install --frozen-lockfile
 corepack pnpm --dir "$MODULE_ROOT/typeset" test

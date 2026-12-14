@@ -6,13 +6,20 @@ DIST_DIR="$(mktemp -d)"
 trap 'rm -rf "$DIST_DIR"' EXIT
 
 # The in-process LP-MDX compiler (generation-core) and its typesetter assets must be built first.
-CI=true corepack pnpm --dir "$MODULE_ROOT/../ui-foundation/surface/typescript" install --frozen-lockfile
-corepack pnpm --dir "$MODULE_ROOT/../ui-foundation/surface/typescript" --filter @littlepress/contracts --filter @littlepress/aegis --filter @littlepress/web build
-for dir in generation/aegis-check generation/typeset generation/answer; do
-  corepack pnpm --dir "$MODULE_ROOT/../$dir" install --frozen-lockfile
+# When scripts/ci/core.sh has already built Foundation's TypeScript packages in this run, reuse them.
+FOUNDATION_TS="$MODULE_ROOT/../ui-foundation/surface/typescript"
+if [ "${LITTLEPRESS_REUSE_BUILT:-0}" != "1" ] \
+  || [ ! -d "$FOUNDATION_TS/packages/contracts/dist" ] \
+  || [ ! -d "$FOUNDATION_TS/packages/renderer-web/dist" ] \
+  || [ ! -d "$MODULE_ROOT/../ui-foundation/aegis/runtime/dist" ]; then
+  CI=true corepack pnpm --dir "$FOUNDATION_TS" install --frozen-lockfile
+  corepack pnpm --dir "$FOUNDATION_TS" --filter @littlepress/contracts --filter @littlepress/aegis --filter @littlepress/web build
+fi
+"$MODULE_ROOT/../generation/aegis-check/scripts/build.sh"
+for dir in generation/typeset generation/answer; do
+  CI=true corepack pnpm --dir "$MODULE_ROOT/../$dir" install --frozen-lockfile
 done
-corepack pnpm --dir "$MODULE_ROOT/../generation/aegis-check" run build
-corepack pnpm --dir "$MODULE_ROOT/../generation/answer" run build:wasm
+"$MODULE_ROOT/../generation/answer-core/scripts/build-wasm.sh" --if-stale
 corepack pnpm --dir "$MODULE_ROOT/../generation/answer" run build
 
 CI=true corepack pnpm --dir "$MODULE_ROOT/typescript" install --frozen-lockfile
