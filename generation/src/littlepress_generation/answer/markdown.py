@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import json
 from typing import Any, cast
 
-from ._core import clean_text, highlight_callback, rust_core
+from ._core import clean_text, dump_core_json, highlight_callback, rust_core
 
 RICH_TEXT = "LPRichText_Default"
 LIST = "LPList_Default"
@@ -80,7 +80,7 @@ def link_target(href: str) -> str | None:
 
 
 def plain_text(component: dict[str, Any]) -> str:
-    return cast(str, rust_core.plain_text(json.dumps(component)))
+    return cast(str, rust_core.plain_text(dump_core_json(component)))
 
 
 __all__ = [

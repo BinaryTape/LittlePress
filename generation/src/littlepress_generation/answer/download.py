@@ -6,10 +6,9 @@ Backed by the shared Rust compiler core (`_littlepress_answer_core`).
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-import json
 from typing import Any, Literal, cast
 
-from ._core import clean_text, rust_core, sanitize_json
+from ._core import clean_text, dump_core_json, rust_core
 
 DEFAULT_FILENAME = "download"
 MAX_FILENAME_BASE = 80
@@ -22,7 +21,7 @@ def safe_filename(name: str, format: str) -> str:
 
 def table_shape(value: Any) -> Shape | None:
     try:
-        encoded = clean_text(json.dumps(sanitize_json(value), allow_nan=False, ensure_ascii=False))
+        encoded = dump_core_json(value)
     except TypeError:
         return None
     result = rust_core.table_shape(encoded)
@@ -32,12 +31,12 @@ def table_shape(value: Any) -> Shape | None:
 
 
 def unicode_clash(rows: Iterable[Mapping[str, Any]], columns: Sequence[str]) -> str | None:
-    encoded = clean_text(json.dumps(sanitize_json(list(rows)), allow_nan=False, ensure_ascii=False))
+    encoded = dump_core_json(list(rows))
     return cast(str | None, rust_core.unicode_clash(encoded, [clean_text(col) for col in columns]))
 
 
 def leading_bom(rows: Sequence[Any], columns: Sequence[str]) -> bool:
-    encoded = clean_text(json.dumps(sanitize_json(list(rows)), allow_nan=False, ensure_ascii=False))
+    encoded = dump_core_json(list(rows))
     return cast(bool, rust_core.leading_bom(encoded, [clean_text(col) for col in columns]))
 
 

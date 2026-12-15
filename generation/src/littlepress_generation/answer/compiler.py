@@ -12,7 +12,7 @@ from typing import Any
 
 from littlepress_contracts.contracts import AnswerAction, AnswerEntity, AnswerSource
 
-from ._core import parse_core_error, rust_core, sanitize_json
+from ._core import clean_text, dump_core_json, parse_core_error, rust_core
 from .checks import AnswerCompileError, check_messages
 from .scripts import ScriptChecker
 from .streaming import compile_partial, root_component
@@ -78,9 +78,9 @@ def append_widget(
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     try:
         raw = rust_core.append_widget(
-            json.dumps(sanitize_json(components), allow_nan=False),
-            json.dumps(sanitize_json(data_model), allow_nan=False),
-            json.dumps(sanitize_json(widget_messages), allow_nan=False),
+            dump_core_json(components),
+            dump_core_json(data_model),
+            dump_core_json(widget_messages),
         )
     except ValueError as exc:
         err = parse_core_error(exc)
@@ -91,7 +91,7 @@ def append_widget(
 
 def fold_messages(messages: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     try:
-        raw = rust_core.fold_messages(json.dumps(sanitize_json(messages), allow_nan=False))
+        raw = rust_core.fold_messages(dump_core_json(messages))
     except ValueError as exc:
         err = parse_core_error(exc)
         raise AnswerCompileError(err["message"]) from None
@@ -102,9 +102,9 @@ def fold_messages(messages: list[dict[str, Any]]) -> tuple[list[dict[str, Any]],
 def _set_pointer(document: Any, pointer: str, value: Any) -> Any:
     try:
         raw = rust_core.set_pointer(
-            json.dumps(sanitize_json(document), allow_nan=False),
-            pointer,
-            json.dumps(sanitize_json(value), allow_nan=False),
+            dump_core_json(document),
+            clean_text(pointer),
+            dump_core_json(value),
         )
     except ValueError as exc:
         err = parse_core_error(exc)

@@ -9,10 +9,10 @@ import json
 import pytest
 
 from littlepress_contracts.contracts import AnswerAction
-from littlepress_generation.answer import download
+from littlepress_generation.answer import download, markdown
 from littlepress_generation.answer._core import clean_text
 from littlepress_generation.answer.checks import AnswerCompileError
-from littlepress_generation.answer.compiler import compile_answer
+from littlepress_generation.answer.compiler import _set_pointer, compile_answer, fold_messages
 from littlepress_generation.answer.scripts import ScriptCheck, ScriptChecker
 from littlepress_generation.answer.streaming import AnswerStream, compile_partial
 
@@ -123,3 +123,44 @@ def test_lone_surrogate_in_lpmdx_data_and_download_helpers_is_cleaned() -> None:
     dumped.encode("utf-8")
     assert download.unicode_clash([{f"c{LONE_HIGH}": 1}], [f"c{LONE_HIGH}"]) is None
     assert download.leading_bom([{f"c{LONE_HIGH}": "ok"}], [f"c{LONE_HIGH}"]) is False
+
+
+def test_lone_surrogate_in_widget_messages_and_remaining_core_bridges_is_cleaned() -> None:
+    widget_messages = [
+        {
+            "version": "v1.0",
+            "createSurface": {
+                "surfaceId": "w",
+                "catalogId": CATALOG,
+                "components": [
+                    {
+                        "id": "root",
+                        "component": "LPText_Default",
+                        "role": "body",
+                        "text": f"hello {LONE_HIGH} world",
+                    },
+                ],
+                "dataModel": {"data": {"note": f"n{LONE_LOW}m"}},
+            },
+        }
+    ]
+    bundle = compile_answer(
+        "Intro",
+        surface_id="s",
+        catalog_id=CATALOG,
+        format="markdown",
+        widget_messages=widget_messages,
+    )
+    dumped = json.dumps(bundle, ensure_ascii=False)
+    assert "hello \ufffd world" in dumped
+    assert "n\ufffdm" in dumped
+    dumped.encode("utf-8")
+
+    components, data = fold_messages(widget_messages)
+    assert any(c.get("text") == "hello \ufffd world" for c in components)
+    assert data["data"]["note"] == "n\ufffdm"
+
+    updated = _set_pointer({"k": f"old{LONE_HIGH}"}, f"/p{LONE_LOW}", f"v{LONE_HIGH}")
+    assert updated == {"k": "old\ufffd", "p\ufffd": "v\ufffd"}
+
+    assert markdown.plain_text({"content": [{"text": f"plain {LONE_HIGH} text"}]}) == "plain \ufffd text"
