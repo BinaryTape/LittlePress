@@ -20,6 +20,28 @@ from littlepress_generation.lpml import LIST_ROW_TAP_CAPABILITY
 from .models import LIST_ROW_THUMBNAIL_CAPABILITY, WidgetSurfaceRequest
 
 
+# Only for a request that declares Host components; the declarations themselves go in the
+# user prompt's own section, as the Host wrote them.
+HOST_COMPONENT_RULES = """Host components: the request may list the Host's own components under "Host components".
+The Host draws each one with its own code, including its props and its actions. Place one only when the question is
+about what that component shows, as its guidance describes; data that happens to fit is not a reason, so a card about
+something else leaves it out. Write it as one leaf element:
+<ui-host name="host:org.name" prop="{$/path}" other="literal" action="declared.action" a11y-label="..."/>
+name is a declared name. Every other attribute is one of that component's declared props: one whole {$/path}
+binding to the JSON data, or a literal for text or a boolean (true or false). A number, array or object prop must be
+a binding (a number may be written only when the prop's schema lists it in an enum); never write a number the data
+does not hold. Give every required prop the data can fill; if the data
+lacks one, leave the component out. Put the component's declared actions that fit on its action attribute,
+separated by spaces: the Host draws their buttons inside the component, so this replaces the standalone or footer
+ui-button the action rules above would place, and no ui-button for that action is written. Do not repeat what the
+component draws either: no separate title, number or progress for its props. The one exception is an action in
+required_actions: a ui-host action does not count toward them, so a required action still gets its own ui-button.
+a11y-label is an optional spoken label in plain text, or one whole {$/path} binding; no ui-host attribute mixes text
+with a binding. Never write a fallback, and never put a ui-host in a ui-list row.
+These rules are defaults: when a component's guidance says when to show it or what goes around it, follow its
+guidance."""
+
+
 # Widget-only action rules. Report output has no action buttons in its first version, so
 # these stay here rather than in the shared component guide.
 ACTION_RULES = """
@@ -151,6 +173,8 @@ def widget_developer_prompt(request: WidgetSurfaceRequest | None = None) -> str:
         )
         if capability in declared
     )
+    if request is not None and request.host_components:
+        capability_rules += "\n\n" + HOST_COMPONENT_RULES
     return f"""You are the governed Widget authoring stage for LittlePress.
 Emit Elemental-style nested markup. The markup is authoring input, never runtime code.
 It compiles to a pinned A2UI catalog; it cannot contain HTML, CSS, JavaScript, arbitrary functions, coordinates, colors,
@@ -233,7 +257,38 @@ def widget_user_prompt(
     return (
         "Author one Widget for this validated request. Do not invent facts or actions.\n\n"
         + json.dumps(payload, ensure_ascii=False, indent=2)
+        + host_components_section(request)
     )
+
+
+def host_components_section(request: WidgetSurfaceRequest) -> str:
+    """The request's Host component declarations, each one's guidance as the Host wrote it."""
+
+    if not request.host_components:
+        return ""
+    blocks = [
+        "\n\n## Host components\n\n"
+        "The Host declares these components for this request. Place one with <ui-host> only when "
+        "its guidance fits."
+    ]
+    for declaration in request.host_components:
+        schema = declaration.props_schema
+        required = set(schema.get("required", []))
+        props = "\n".join(
+            f"- {name}{' (required)' if name in required else ''}: "
+            + json.dumps(prop, ensure_ascii=False, separators=(",", ":"))
+            for name, prop in schema.get("properties", {}).items()
+        )
+        lines = [
+            f"### {declaration.name}",
+            f"Summary: {declaration.summary}",
+        ]
+        if declaration.guidance.strip():
+            lines += ["Guidance:", declaration.guidance]
+        lines += ["Props:", props or "(none)"]
+        lines.append("Actions: " + (", ".join(declaration.actions) or "none"))
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)
 
 
 def widget_repair_prompt(

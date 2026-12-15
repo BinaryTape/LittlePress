@@ -60,7 +60,7 @@ print(ids[0] if ids else "")
   )
   "$REPO_ROOT/ui-foundation/ios/scripts/verify-ios-demo.sh"
   swift test --package-path "$REPO_ROOT/generation/answer-core/swift"
-  # Run the demo's local Live and remote Report tests on the same simulator as LittlePress-Package.
+  # Run the demo's local Live, remote Report, and Host component tests on the same simulator as LittlePress-Package.
   xcodebuild test \
     -project "$REPO_ROOT/ui-foundation/ios/DemoApp/LittlePressDemo.xcodeproj" \
     -scheme LittlePressDemo \
@@ -68,6 +68,7 @@ print(ids[0] if ids else "")
     -only-testing:LittlePressDemoTests/LocalLiveBackendTests \
     -only-testing:LittlePressDemoTests/StudioReportClientTests \
     -only-testing:LittlePressDemoTests/StudioReportStreamConformanceTests \
+    -only-testing:LittlePressDemoTests/HostComponentRegistrationTests \
     -quiet
   # The demo's UI tests need a Simulator and only xcodebuild can run them. They are NOT part of
   # this job: on the self-hosted runner the XCTest host connection never completes, and every

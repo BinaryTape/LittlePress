@@ -23,6 +23,13 @@ export type {
   SaveFileResult,
   SurfaceImageLoader,
 } from "../core/context.ts";
+export type {
+  HostComponentErrorHandler,
+  HostComponentErrorInfo,
+  HostComponentRenderer,
+  HostComponentRenderers,
+  HostComponentRenderProps,
+} from "../core/hostComponents.ts";
 export type { A2uiLocateOptions, A2uiSurfaceHandle } from "../report/locate.ts";
 
 export type { ActionOutcome, ActionInvocation, A2uiActionHandler } from "../controls/actionDispatch.ts";

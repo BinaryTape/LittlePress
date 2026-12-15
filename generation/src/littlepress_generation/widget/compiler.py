@@ -52,7 +52,9 @@ from littlepress_generation.surface.versions import CATALOG_VERSION, STYLE_PACK_
 from littlepress_generation.surface.text_utils import iso_now, slugify
 
 from .answer_tables import inline_answer_tables, prepare_answer_tables
-from .models import WidgetSurfaceRequest
+from littlepress_generation.lpml.host_components import is_host_component
+
+from .models import WidgetActionCapability, WidgetSurfaceRequest
 
 
 ICON_NAMES = frozenset(catalog_icon_names())
@@ -641,6 +643,101 @@ def _skip_empty_blocks(
     return node.model_copy(update={"children": kept})
 
 
+# A button inside one of these is on screen only with it, or belongs to it: a tab panel,
+# a form, or a list row. It never stands in for, or is replaced by, one outside.
+_ENCLOSING_TAGS = frozenset({"ui-tabs", "ui-form", "ui-list"})
+
+
+def _without_buttons(root: AuthoringNode, removed: set[int]) -> AuthoringNode:
+    """``root`` without the nodes whose ``id`` is in ``removed``, and what they leave behind.
+
+    A row, column, card or grid that held only removed buttons goes with them, as a blank box
+    would. When the last child of a container goes, a ``ui-divider`` it leaves at the end goes
+    too: it separated the footer from what came before, and nothing follows it now. A divider
+    the model wrote at the end of a container stays.
+    """
+
+    def without(node: AuthoringNode) -> AuthoringNode:
+        kept: list[AuthoringNode] = []
+        tail_removed = False
+        for child in node.children:
+            tail_removed = False
+            if id(child) in removed:
+                tail_removed = True
+                continue
+            pruned = without(child)
+            if pruned.tag in REMOVABLE_WHEN_EMPTY and child.children and not pruned.children:
+                tail_removed = True
+                continue
+            kept.append(pruned)
+        if tail_removed:
+            while kept and kept[-1].tag == "ui-divider":
+                kept.pop()
+        return node.model_copy(update={"children": kept})
+
+    return without(root)
+
+
+def _drop_host_action_buttons(
+    root: AuthoringNode,
+    required_actions: Collection[str],
+    notes: list[tuple[str, str]] | None,
+    *,
+    held: Collection[str] = (),
+) -> AuthoringNode:
+    """This tree without the standalone ``ui-button`` for an action a ``ui-host`` already fires.
+
+    The declaration contract says so: listing an action in a component's ``actions`` means
+    the component draws its own control for it, so a separate button for the same action is
+    a second copy of one the reader already sees. Unlike a repeated button, it goes wherever
+    it sits, before or after the ``ui-host``.
+
+    ``held`` names actions whose buttons go even with no ``ui-host`` yet: a streamed partial
+    holds them back until a ``ui-host`` arrives or the stream ends, so a button never shows
+    and then disappears.
+
+    A required action keeps its button: a ``ui-host`` does not count toward
+    ``required_actions`` (a client drawing the Host's fallback shows no button). A
+    ``ui-host`` or a button inside a tab panel, a form or a list row takes no part, for the
+    reason ``_drop_repeated_buttons`` gives.
+    """
+    hosted: dict[str, str] = {}
+    buttons: list[tuple[AuthoringNode, str]] = []
+
+    def collect(node: AuthoringNode, enclosed: bool) -> None:
+        for child in node.children:
+            if not enclosed:
+                if child.tag == "ui-host":
+                    for action in (child.attributes.get("action") or "").split():
+                        hosted.setdefault(action, (child.attributes.get("name") or "").strip())
+                action = (child.attributes.get("action") or "").strip()
+                if child.tag == "ui-button" and action:
+                    buttons.append((child, action))
+            collect(child, enclosed or child.tag in _ENCLOSING_TAGS)
+
+    collect(root, False)
+    required = set(required_actions)
+    held_back = set(held) - required
+    duplicates = [
+        (button, action)
+        for button, action in buttons
+        if action not in required and (action in hosted or action in held_back)
+    ]
+    if not duplicates:
+        return root
+    cleaned = _without_buttons(root, {id(button) for button, _ in duplicates})
+    if notes is not None:
+        for _, action in duplicates:
+            notes.append(
+                (
+                    "host_action_button_removed",
+                    f'Removed <ui-button> for action "{action}": the <ui-host name="{hosted.get(action, "")}"> '
+                    "on this surface already draws it.",
+                )
+            )
+    return cleaned
+
+
 def _drop_repeated_buttons(
     root: AuthoringNode, notes: list[tuple[str, str]] | None
 ) -> AuthoringNode:
@@ -667,7 +764,7 @@ def _drop_repeated_buttons(
             action = (child.attributes.get("action") or "").strip()
             if child.tag == "ui-button" and action:
                 buttons.append((child, action, enclosed))
-            collect(child, enclosed or child.tag in {"ui-tabs", "ui-form", "ui-list"})
+            collect(child, enclosed or child.tag in _ENCLOSING_TAGS)
 
     collect(root, False)
     repeated = {
@@ -682,19 +779,7 @@ def _drop_repeated_buttons(
     if not repeated:
         return root
 
-    def without(node: AuthoringNode) -> AuthoringNode:
-        kept: list[AuthoringNode] = []
-        for child in node.children:
-            if id(child) in repeated:
-                continue
-            pruned = without(child)
-            # A row that held only the removed button would be a blank box.
-            if pruned.tag in REMOVABLE_WHEN_EMPTY and child.children and not pruned.children:
-                continue
-            kept.append(pruned)
-        return node.model_copy(update={"children": kept})
-
-    cleaned = without(root)
+    cleaned = _without_buttons(root, repeated)
     if notes is not None:
         totals: dict[str, int] = {}
         for _, action, _ in buttons:
@@ -1130,6 +1215,9 @@ def _compile_components(
     if prepared_roots is not None:
         prepared_roots.append(root)
     for node in _walk(root):
+        if node.tag == "ui-host":
+            # A Host prop named icon holds the Host's own value, not an Atlas icon name.
+            continue
         for name in ("icon", "leading-icon", "trailing-icon") + (
             ("name",) if node.tag == "ui-icon" else ()
         ):
@@ -1176,6 +1264,7 @@ def _compile_components(
         nodes_before=nodes_before,
         capabilities=request.render_capabilities,
         action_data=action_data,
+        host_components=request.host_components,
     )
     max_components = limits.max_nodes
     if max_components is not None and len(components) > max_components:
@@ -1192,6 +1281,12 @@ def _compile_components(
             if window is not None and chart_windows is not None:
                 chart_windows[component["id"]] = window
         name = component["component"]
+        if is_host_component(name):
+            # A Host node keeps its declared fallback; its events carry the same action
+            # metadata a catalog button's do.
+            for action in component.get("actions", {}).values():
+                _attach_action_metadata(action["event"], capabilities, request)
+            continue
         if name == "lp.icon":
             component.pop("accessibility", None)
         if name == "lp.stat" and not isinstance(component["value"], dict):
@@ -1212,18 +1307,25 @@ def _compile_components(
         component["component"] = _BASE_COMPONENT_NAMES.get(name, name)
         action_key = "submitAction" if "submitAction" in component else "tapAction"
         if action_key in component:
-            event = component[action_key]["event"]
-            action = capabilities[event["name"]]
-            metadata: dict[str, Any] = {
-                "handler": action.handler,
-                "risk": action.risk,
-                "loadingBehavior": action.loading_behavior,
-                "invokesModel": action.invokes_model,
-            }
-            if request.benchmark_id:
-                metadata["benchmarkId"] = request.benchmark_id
-            event["context"]["_littlepress"] = metadata
+            _attach_action_metadata(component[action_key]["event"], capabilities, request)
     return components
+
+
+def _attach_action_metadata(
+    event: dict[str, Any],
+    capabilities: dict[str, WidgetActionCapability],
+    request: WidgetSurfaceRequest,
+) -> None:
+    action = capabilities[event["name"]]
+    metadata: dict[str, Any] = {
+        "handler": action.handler,
+        "risk": action.risk,
+        "loadingBehavior": action.loading_behavior,
+        "invokesModel": action.invokes_model,
+    }
+    if request.benchmark_id:
+        metadata["benchmarkId"] = request.benchmark_id
+    event["context"]["_littlepress"] = metadata
 
 
 def _style_pack(style_ref: str) -> str:
@@ -1405,7 +1507,12 @@ def compile_widget(
     if materials is not None:
         request = materials.request
     notes: list[tuple[str, str]] = []
-    root = _drop_repeated_buttons(parse_widget_lpml(widget_lpml, limits.authoring()), notes)
+    root = _drop_repeated_buttons(
+        _drop_host_action_buttons(
+            parse_widget_lpml(widget_lpml, limits.authoring()), request.required_actions, notes
+        ),
+        notes,
+    )
     _validate_action_contract(root, request)
     prepared_roots: list[AuthoringNode] = []
     omitted_blocks: list[dict[str, Any]] = []
@@ -1442,6 +1549,12 @@ def compile_widget(
             "root": prepared_roots[0].model_dump(mode="json"),
             "allowed_icon_names": sorted(candidate_set) if candidate_set is not None else None,
         }
+        if request.host_components:
+            # A refresh checks Host props against the declarations this card was compiled
+            # with, not whatever the refreshing request declares.
+            projection_plan["validation"]["host_components"] = [
+                declaration.model_dump(mode="json") for declaration in request.host_components
+            ]
         if materials is not None and materials.key is not None:
             projection_plan["validation"]["answer_tables_key"] = materials.key
             projection_plan["validation"]["answer_tables_inline"] = True
@@ -1480,6 +1593,7 @@ def compile_widget(
         run_id=f"compile.{surface_id}",
         artifact_id=f"artifact.{surface_id}.0",
         source=ArtifactSource(id="littlepress.generation-core", version=workflow_version),
+        host_components=request.host_components or None,
     )
     artifact_payload = artifact.model_dump(mode="json")
     authoring: dict[str, Any] = {

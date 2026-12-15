@@ -7,6 +7,22 @@ actions. Use the [API reference](../playground/web/content/docs/en/reference/api
 for client behavior and [self-hosted setup](../playground/web/content/docs/en/self-hosted-setup.mdx)
 to build and install an offline bundle.
 
+## Host component declarations
+
+`/v1/widget-generations` accepts `render_target.host_components`, and
+`server/contracts/openapi.json` lists the field.
+
+- A malformed declaration gets 422 (`retryable: false`).
+- On a live run, the model sees each declaration in its prompt and may place one
+  with `<ui-host>`. The artifact then carries a `host:` node that the compiler
+  checked against the declaration.
+- An offline run (`?engine=offline`) uses no model and places none. A
+  question-only request places none either: when the model writes the material
+  first, the widget is built without `host_components`, because that material is
+  not the Host's data.
+
+See [Host Components](../docs/architecture/host-components.md#status).
+
 ## Run locally
 
 From the repository root:

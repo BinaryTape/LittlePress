@@ -222,7 +222,10 @@ class StaticRenderContext(
     fun RenderNode(node: StaticNode, modifier: Modifier = Modifier) {
         if ((node.props["visible"] as? JsonPrimitive)?.booleanOrNull == false || hidesOptionalHostButton(node)) return
         val session = actionSession
-        if (session != null && (node.actions.isNotEmpty() || node.id == actionRoot?.id || canonicalStaticName(node.component) in setOf("lp.form", "lp.card"))) {
+        // A Host node no renderer is registered for draws only its fallback, which dispatches
+        // nothing, so it gets no feedback wrapper (and a hidden fallback leaves no gap).
+        val unregisteredHost = node.component.startsWith("host:") && node.component !in extensions
+        if (session != null && !unregisteredHost && (node.actions.isNotEmpty() || node.id == actionRoot?.id || canonicalStaticName(node.component) in setOf("lp.form", "lp.card"))) {
             val records = session.records.values.filter { it.feedbackScope == node.id && (!it.pending || it.showProgress) }
             // R7: a running tappable row already dims and spins. Its "Working…" line is kept for screen
             // readers only, laid over the row and not drawn, so the rows below do not move; results show as usual.

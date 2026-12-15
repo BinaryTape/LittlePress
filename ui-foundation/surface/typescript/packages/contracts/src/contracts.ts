@@ -15,11 +15,28 @@ export type ProtocolDescriptor = {
   media_type: "application/a2ui+json";
 };
 
+/** A Host-rendered component the model may place on the surface (`host:<org>.<name>`). */
+export type HostComponentDeclaration = {
+  name: string;
+  summary: string;
+  guidance: string;
+  /** Closed JSON Schema subset: no `$ref`, `pattern`, `format`, or combinators. */
+  props_schema: Record<string, unknown>;
+  /**
+   * Actions the component draws its own control for. A card that places the component
+   * drops a separate button for one of them unless it is in `actions.required`.
+   */
+  actions: string[];
+  /** What a client without this renderer draws instead. It carries no actions. */
+  fallback_text: string;
+};
+
 export type RenderTarget = {
   protocol: "a2ui";
   protocol_version: "1.0";
   catalog: CatalogReference;
   capabilities: string[];
+  host_components?: HostComponentDeclaration[];
 };
 
 export type RootChrome = {

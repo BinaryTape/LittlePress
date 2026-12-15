@@ -42,6 +42,7 @@ DOWNLOAD_EXPORT = FOUNDATION_ROOT / "contracts/fixtures/renderer/download-export
 INTERACTIVE_QUOTE = FOUNDATION_ROOT / "contracts/fixtures/renderer/interactive-quote.json"
 FORM_PROGRESS = FOUNDATION_ROOT / "contracts/fixtures/renderer/form-progress.json"
 HOST_VALUES = FOUNDATION_ROOT / "contracts/fixtures/renderer/host-values.json"
+HOST_COMPONENT = FOUNDATION_ROOT / "contracts/fixtures/renderer/host-component.json"
 ATLAS_COMMERCE_DIVERGING = (
     FOUNDATION_ROOT / "contracts/fixtures/renderer/atlas-commerce-diverging.json"
 )
@@ -325,6 +326,14 @@ COPIES = (
     (
         HOST_VALUES,
         REPO_ROOT / "ui-foundation/ios/LittlePressSDK/Tests/LittlePressSDKTests/Fixtures/host-values.json",
+    ),
+    (
+        HOST_COMPONENT,
+        REPO_ROOT / "ui-foundation/android/sdk-renderer-compose/src/jvmTest/resources/host-component.json",
+    ),
+    (
+        HOST_COMPONENT,
+        REPO_ROOT / "ui-foundation/ios/LittlePressSDK/Tests/LittlePressSDKTests/Fixtures/host-component.json",
     ),
 )
 

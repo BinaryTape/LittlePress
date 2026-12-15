@@ -250,7 +250,9 @@ func mergeStaticExtensions(_ extensions: [[String: StaticComponentBuilder]]) thr
         let dark = darkTheme(widget)
         StaticSurfaceView(
             surface: widget.surface,
-            extensions: merged,
+            // Merged on every update, so renderers that capture the parent's state stay current;
+            // `load()` keeps the first merge's collision error, which refuses the surface.
+            extensions: (try? mergeStaticExtensions(extensions)) ?? merged,
             images: images,
             isDarkTheme: dark,
             surfaceId: widget.surfaceId,

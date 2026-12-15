@@ -336,6 +336,25 @@ function semanticIssues(name: ContractName, payload: unknown): ContractIssue[] {
     }
     const names = request.actions.allowed.map((action) => action.name);
     if (new Set(names).size !== names.length) return [{ path: "/actions/allowed", message: "action names must be unique" }];
+    const hostComponents = request.render_target.host_components ?? [];
+    if (new Set(hostComponents.map((component) => component.name)).size !== hostComponents.length) {
+      return [{ path: "/render_target/host_components", message: "host component names must be unique" }];
+    }
+    for (const [index, component] of hostComponents.entries()) {
+      if (validDisplayText(component.summary, 160) === null) {
+        return [{ path: `/render_target/host_components/${index}/summary`, message: "host component summary must contain visible text" }];
+      }
+      if (validDisplayText(component.fallback_text, 200) === null) {
+        return [{ path: `/render_target/host_components/${index}/fallback_text`, message: "host component fallback_text must contain visible text" }];
+      }
+      const undeclaredAction = component.actions.find((action) => !names.includes(action));
+      if (undeclaredAction) return [{ path: `/render_target/host_components/${index}/actions`, message: `${undeclaredAction} is not allowed` }];
+      // A Host component never sits in a list row, so it has no item to read.
+      const itemBound = component.actions.find((name) => Object.values(
+        request.actions.allowed.find((action) => action.name === name)?.payload_bindings ?? {},
+      ).some((binding) => binding.source === "item"));
+      if (itemBound) return [{ path: `/render_target/host_components/${index}/actions`, message: `${itemBound} reads a list item, which a Host component cannot` }];
+    }
     if (new Set(request.actions.required).size !== request.actions.required.length) {
       return [{ path: "/actions/required", message: "required action names must be unique" }];
     }

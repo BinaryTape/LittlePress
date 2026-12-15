@@ -172,6 +172,9 @@ def read_widget_knowledge(text: str, question: GenerateRequest) -> tuple[Generat
     if "model" not in question.model_fields_set:
         payload.pop("model", None)
     payload.update({"answer": answer, "data": data})
+    # A Host component draws the Host's own figures. Material the model wrote is not the Host's
+    # data, so a widget built from it places none.
+    payload["render_target"].pop("host_components", None)
     try:
         # The partner request type: the material rule holds again for what the widget is built from.
         request = GenerateRequest.model_validate(payload)

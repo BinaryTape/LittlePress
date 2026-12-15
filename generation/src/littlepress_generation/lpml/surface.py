@@ -11,12 +11,17 @@ from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
     ArtifactSource,
     CatalogManifest,
+    HostComponentDeclaration,
     SurfaceArtifact,
     SurfaceIR,
     pinned_protocol_descriptor,
 )
 from littlepress_contracts.contracts.a2ui import A2UI_PROTOCOL_VERSION
-from .catalog_validation import CatalogValidationError, validate_surface_ir_catalog
+from .catalog_validation import (
+    CatalogValidationError,
+    validate_surface_ir_catalog,
+    validate_surface_ir_host_components,
+)
 
 
 class FoundationCompileError(ValueError):
@@ -35,6 +40,7 @@ def compile_surface_ir(
     source: ArtifactSource,
     revision: int = 0,
     catalog: CatalogManifest | None = None,
+    host_components: list[HostComponentDeclaration] | None = None,
 ) -> SurfaceArtifact:
     try:
         validated_ir = ir if isinstance(ir, SurfaceIR) else SurfaceIR.model_validate(ir)
@@ -42,11 +48,13 @@ def compile_surface_ir(
         path, error_message = _first_validation_issue(exc)
         raise FoundationCompileError("invalid_surface_ir", path, error_message) from exc
 
-    if catalog is not None:
-        try:
-            validate_surface_ir_catalog(validated_ir, catalog)
-        except CatalogValidationError as exc:
-            raise FoundationCompileError("invalid_catalog_component", "", str(exc)) from exc
+    try:
+        if catalog is not None:
+            validate_surface_ir_catalog(validated_ir, catalog, host_components)
+        elif host_components:
+            validate_surface_ir_host_components(validated_ir, host_components)
+    except CatalogValidationError as exc:
+        raise FoundationCompileError(exc.code, exc.path, str(exc)) from exc
 
     envelope_message: dict[str, Any] = {
         "version": A2UI_PROTOCOL_VERSION,
