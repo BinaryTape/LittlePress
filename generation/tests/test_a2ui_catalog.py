@@ -1042,8 +1042,20 @@ def _schema_position_violations(registry: Any) -> list[str]:
             ):
                 return True
         for barred, other in ((left, right), (right, left)):
-            negated = barred.get("not", {})
-            barred_keys = {key for rule in negated.get("anyOf", [negated]) for key in rule.get("required", [])}
+            negated = barred.get("not")
+            if not isinstance(negated, dict):
+                continue
+            rules = (
+                negated["anyOf"]
+                if set(negated) == {"anyOf"} and isinstance(negated["anyOf"], list)
+                else [negated]
+            )
+            barred_keys = {
+                key
+                for rule in rules
+                if isinstance(rule, dict) and set(rule) == {"required"}
+                for key in rule["required"]
+            }
             if barred_keys & set(other.get("required", [])):
                 return True
         return False
@@ -1124,6 +1136,15 @@ def test_no_schema_shape_lets_the_fast_path_accept_what_the_full_pass_refuses() 
                 ]
             },
             {"y\n": 1},
+        ),
+        (
+            {
+                "oneOf": [
+                    {"type": "object", "not": {"required": ["k"], "properties": {"k": {"const": 1}}}},
+                    {"type": "object", "required": ["k"], "properties": {"k": {"pattern": "^a$"}}},
+                ]
+            },
+            {"k": "a\n"},
         ),
         ({"if": {"pattern": "^a$"}, "then": False}, "a\n"),
         ({"patternProperties": {"^a$": {"type": "integer"}}}, {"a\n": "x"}),

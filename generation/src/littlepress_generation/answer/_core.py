@@ -61,6 +61,16 @@ def sanitize_json(value: Any) -> Any:
     return value
 
 
+def dump_core_json(value: Any, *, sanitize: bool = True) -> str:
+    """Serialize `value` as valid UTF-8 JSON for the Rust core (no lone surrogates, no NaN/Inf)."""
+    encoded = json.dumps(
+        sanitize_json(value) if sanitize else value,
+        allow_nan=False,
+        ensure_ascii=False,
+    )
+    return clean_text(encoded)
+
+
 def dump_models(items: Sequence[Any] | None) -> list[Any]:
     if not items:
         return []
@@ -72,7 +82,7 @@ def dump_models(items: Sequence[Any] | None) -> list[Any]:
 
 def highlight_callback(code: str, language: str) -> str | None:
     tokens = code_tokens(code, language)
-    return json.dumps(tokens) if tokens else None
+    return dump_core_json(tokens, sanitize=False) if tokens else None
 
 
 def validate_payload_callback(schema_json: str, payload_json: str) -> str | None:
@@ -88,16 +98,19 @@ def validate_payload_callback(schema_json: str, payload_json: str) -> str | None
 def make_script_callback(session: CheckSession) -> Callable[[str], str]:
     def check(program: str) -> str:
         result = session.check(program)
-        return json.dumps({
-            "status": result.status,
-            "compiled_base64": (
-                base64.b64encode(result.compiled).decode("ascii")
-                if result.compiled is not None
-                else None
-            ),
-            "runtime": result.runtime,
-            "code": result.code,
-        })
+        return dump_core_json(
+            {
+                "status": result.status,
+                "compiled_base64": (
+                    base64.b64encode(result.compiled).decode("ascii")
+                    if result.compiled is not None
+                    else None
+                ),
+                "runtime": result.runtime,
+                "code": result.code,
+            },
+            sanitize=False,
+        )
 
     return check
 
@@ -123,11 +136,11 @@ def serialize_lpmdx_options(
         "defer_typeset": defer_typeset,
     }
     try:
-        return clean_text(json.dumps(payload, allow_nan=False, ensure_ascii=False))
+        return dump_core_json(payload, sanitize=False)
     except ValueError:
         # NaN / Infinity: replace with the sanitized marker form and retry.
         payload["data"] = sanitize_json(raw_data)
-        return clean_text(json.dumps(payload, allow_nan=False, ensure_ascii=False))
+        return dump_core_json(payload, sanitize=False)
     except TypeError as exc:
         # `sanitize_json` does not coerce Decimal, datetime, set, ...; report it as a
         # compile error instead of leaking a bare TypeError to callers.
@@ -150,6 +163,8 @@ def parse_core_error(exc: ValueError) -> dict[str, str]:
 
 __all__ = [
     "MAX_DIAGNOSTICS",
+    "clean_text",
+    "dump_core_json",
     "dump_models",
     "highlight_callback",
     "make_script_callback",
