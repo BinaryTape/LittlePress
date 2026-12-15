@@ -5,9 +5,9 @@ name: Checks
 # `changes` decides what needs to run (via dorny/paths-filter + .github/ci-paths.yml) and
 # whether this is a "full" run. `core`, `android`, `apple` and `image` each run one of
 # scripts/ci/{core,android,apple,image}.sh, gated by that decision. `ci-ok` is the only required
-# status check: it runs with `if: always()` and fails on any real failure or cancellation, so a
-# job that was correctly skipped (reports "Skipped", which branch protection treats as passing)
-# never blocks a merge, but a job that failed or was cancelled always does.
+# status check: it runs with `if: always()` and passes only when every job this run needed
+# succeeded. A job that was correctly skipped never blocks a merge; a job that failed, was
+# cancelled or never got a runner always does.
 #
 # Normal jobs use repo-variable runners: `changes`/`core`/`android`/`image`/`ci-ok` read
 # `vars.LINUX_RUNS_ON` and `apple` reads `vars.MAC_RUNS_ON` -- see scripts/README.md
@@ -546,8 +546,57 @@ jobs:
     runs-on: ${{ fromJSON(vars.LINUX_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 2
     steps:
-      - name: Fail if anything failed or was cancelled (skipped is fine)
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
-      - name: Report
-        run: echo "all required work passed or was not needed"
+      # Not just "nothing failed": when GitHub has no runner for a job, the job shows as cancelled
+      # but `needs.*.result` contains neither 'failure' nor 'cancelled', and this check went green
+      # without it. So a job that was needed must have succeeded. Each NEED_ value repeats that
+      # job's own `if`; scripts/ci/tests/test_ci_paths.py keeps the two the same.
+      - name: Every needed job succeeded (skipped is fine only when not needed)
+        env:
+          NEED_CHANGES: ${{ inputs.release_check || github.event_name != 'workflow_dispatch' || !inputs.onprem_offline }}
+          NEED_CORE: >-
+            ${{
+            needs.changes.outputs.full == 'true' ||
+            needs.changes.outputs.scripts == 'true' ||
+            needs.changes.outputs.foundation == 'true' ||
+            needs.changes.outputs.atlas == 'true' ||
+            needs.changes.outputs.generation == 'true' ||
+            needs.changes.outputs.harness == 'true' ||
+            needs.changes.outputs.cloud == 'true' ||
+            needs.changes.outputs.website == 'true' ||
+            needs.changes.outputs.playground == 'true' ||
+            needs.changes.outputs.android == 'true' ||
+            needs.changes.outputs.apple == 'true'
+            }}
+          NEED_ANDROID: >-
+            ${{
+            needs.changes.outputs.full == 'true' ||
+            needs.changes.outputs.android == 'true' ||
+            needs.changes.outputs.compose_preview_image == 'true'
+            }}
+          NEED_APPLE: >-
+            ${{
+            needs.changes.outputs.full == 'true' ||
+            needs.changes.outputs.apple == 'true' ||
+            needs.changes.outputs.kn_ios == 'true'
+            }}
+          NEED_IMAGE: ${{ needs.changes.outputs.full == 'true' || needs.changes.outputs.image == 'true' }}
+          NEED_ONPREM_OFFLINE_BUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.onprem_offline }}
+          NEED_ONPREM_OFFLINE_ACCEPTANCE: ${{ github.event_name == 'workflow_dispatch' && inputs.onprem_offline }}
+          RESULT_CHANGES: ${{ needs.changes.result }}
+          RESULT_CORE: ${{ needs.core.result }}
+          RESULT_ANDROID: ${{ needs.android.result }}
+          RESULT_APPLE: ${{ needs.apple.result }}
+          RESULT_IMAGE: ${{ needs.image.result }}
+          RESULT_ONPREM_OFFLINE_BUILD: ${{ needs.onprem-offline-build.result }}
+          RESULT_ONPREM_OFFLINE_ACCEPTANCE: ${{ needs.onprem-offline-acceptance.result }}
+        run: |
+          bad=0
+          for job in CHANGES CORE ANDROID APPLE IMAGE ONPREM_OFFLINE_BUILD ONPREM_OFFLINE_ACCEPTANCE; do
+            need="NEED_$job" result="RESULT_$job"
+            echo "$job: needed=${!need:-false} result=${!result:-none}"
+            if [ "${!result}" = "success" ]; then continue; fi
+            if [ "${!need}" != "true" ] && [ "${!result}" = "skipped" ]; then continue; fi
+            echo "::error::$job did not pass (needed=${!need:-false}, result=${!result:-none})"
+            bad=1
+          done
+          exit "$bad"

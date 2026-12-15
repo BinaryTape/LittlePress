@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 
+import pytest
 import yaml  # type: ignore[import-untyped]
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -102,3 +103,45 @@ def test_demo_sample_check_runs_when_any_of_its_sources_change() -> None:
     for flag, path_filter in sources.items():
         assert f'wants "${flag}"' in condition, flag
         assert path_filter in paths, path_filter
+
+
+def _ci_ok_step() -> dict:
+    jobs = yaml.safe_load(WORKFLOW_FILE.read_text(encoding="utf-8"))["jobs"]
+    (step,) = jobs["ci-ok"]["steps"]
+    return step
+
+
+def test_ci_ok_knows_when_each_job_is_needed() -> None:
+    jobs = yaml.safe_load(WORKFLOW_FILE.read_text(encoding="utf-8"))["jobs"]
+    step = _ci_ok_step()
+    assert set(jobs["ci-ok"]["needs"]) == set(jobs) - {"ci-ok"}
+    for job in jobs["ci-ok"]["needs"]:
+        name = job.upper().replace("-", "_")
+        needed = step["env"][f"NEED_{name}"].removeprefix("${{").removesuffix("}}")
+        assert needed.split() == jobs[job]["if"].split(), f"ci-ok and {job} disagree on when {job} runs"
+        assert step["env"][f"RESULT_{name}"] == f"${{{{ needs.{job}.result }}}}"
+        assert name in step["run"].split("; do")[0].split(), job
+
+
+@pytest.mark.parametrize(
+    ("needed", "result", "passes"),
+    [
+        ("true", "success", True),
+        ("false", "skipped", True),
+        # No runner was ever assigned: whatever GitHub reports, it is not a success.
+        ("true", "skipped", False),
+        ("true", "", False),
+        ("true", "cancelled", False),
+        ("true", "failure", False),
+        ("false", "failure", False),
+        ("false", "cancelled", False),
+    ],
+)
+def test_ci_ok_passes_only_when_needed_jobs_succeeded(needed: str, result: str, passes: bool) -> None:
+    step = _ci_ok_step()
+    env = {key: "true" if key.startswith("NEED_") else "success" for key in step["env"]}
+    env |= {"NEED_APPLE": needed, "RESULT_APPLE": result}
+    completed = subprocess.run(
+        ["bash", "-e", "-c", step["run"]], env={**os.environ, **env}, capture_output=True, text=True, timeout=10
+    )
+    assert (completed.returncode == 0) is passes, completed.stdout + completed.stderr

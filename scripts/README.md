@@ -227,7 +227,7 @@ For isolated offline verification on Linux amd64 (also runnable via the manual `
 
 ### CI Path Filtering
 
-`.github/workflows/checks.yml` runs a `changes` job using `.github/ci-paths.yml` (`dorny/paths-filter` with `some-with-excludes`), followed by parallel `core`, `android`, `apple`, and `image` jobs, summarized by `ci-ok`. Weekly Monday 03:00 UTC runs and manual `workflow_dispatch` runs execute the full matrix.
+`.github/workflows/checks.yml` runs a `changes` job using `.github/ci-paths.yml` (`dorny/paths-filter` with `some-with-excludes`), followed by parallel `core`, `android`, `apple`, and `image` jobs, summarized by `ci-ok`. `ci-ok` passes only when every job the run needed succeeded, so a job that never got a runner blocks the merge; rerun it. Weekly Monday 03:00 UTC runs and manual `workflow_dispatch` runs execute the full matrix.
 
 - Ordinary `.md` / `.mdx` edits run `core` boundary checks, `scripts/ci/check-doc-paths.py`, and root script tests (`scripts/ci/tests`).
 - Mobile-only changes (`ui-foundation/android/**` or `ui-foundation/ios/**`) run fast fixture and preview-catalog freshness checks in `core` without cascading through backend and web suites.
