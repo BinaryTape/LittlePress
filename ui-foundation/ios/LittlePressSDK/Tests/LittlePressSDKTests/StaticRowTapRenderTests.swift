@@ -50,19 +50,17 @@ import UIKit
         settle(1) // The interactive entrance animation.
         waitUntilDrawn()
     }
-    /// On a busy machine SwiftUI may not have put the hotel rows in the accessibility tree yet, so
-    /// wait for the last text of the fixture and for every element to stop moving (at most 10 s;
-    /// after that the test's own assertions say what is missing).
+    /// Waits for the last text of the fixture and for every element to stop moving: SwiftUI may put
+    /// the lower rows in the accessibility tree later than the upper ones.
     private func waitUntilDrawn() {
         func drawn() -> [String] { elements().map { "\($0.accessibilityLabel ?? "-") \($0.accessibilityFrame)" } }
-        let deadline = Date().addingTimeInterval(10)
         var before = drawn()
-        while Date() < deadline {
+        runMainLoop {
             settle(0.1)
             let now = drawn()
-            let hotels = now.filter { $0.contains("Free cancellation") }.count
-            if now == before, hotels == 2, now.contains(where: { $0.hasPrefix("A card outside any list") }) { return }
-            before = now
+            defer { before = now }
+            return now == before && now.filter { $0.contains("Free cancellation") }.count == 2
+                && now.contains { $0.hasPrefix("A card outside any list") }
         }
     }
     func close() { host.finishAll(); window.isHidden = true }
@@ -72,6 +70,12 @@ import UIKit
         RunLoop.main.run(until: Date().addingTimeInterval(seconds))
         controller.view.layoutIfNeeded()
     }
+    /// Settles, then keeps waiting until `condition` holds.
+    func settle(until condition: () -> Bool) {
+        settle()
+        runMainLoop { controller.view.layoutIfNeeded(); return condition() }
+    }
+    func shows(_ label: String) -> Bool { elements().contains { $0.accessibilityLabel == label } }
     /// What VoiceOver reaches, in order.
     func elements() -> [NSObject] { TestAccessibility.elements(controller.view) }
     func element(_ label: String, file: StaticString = #filePath, line: UInt = #line) throws -> NSObject {
@@ -194,7 +198,7 @@ private struct Pixels: Equatable {
         func hotelFrame() throws -> CGRect { try XCTUnwrap(harness.elements().first { $0.accessibilityLabel == "Hanami Machiya Inn" }).accessibilityFrame }
         let hotelBefore = try hotelFrame()
         XCTAssertTrue(try harness.element(secondFlight).accessibilityActivate())
-        harness.settle()
+        harness.settle { !harness.host.invocations.isEmpty && harness.elements().contains { $0.accessibilityValue == "Working…" } }
         let invocation = try XCTUnwrap(harness.host.invocations.first)
         XCTAssertEqual(harness.host.invocations.count, 1)
         XCTAssertEqual(invocation.action.componentId, "flight_row")
@@ -233,7 +237,7 @@ private struct Pixels: Equatable {
         XCTAssertEqual(Pixels(running, other), Pixels(idle, other))
 
         harness.host.finishAll()
-        harness.settle()
+        harness.settle { harness.shows("Done.") }
         XCTAssertFalse(harness.session.running(#"flight_row@{"id":"f-2"}"#, action))
         XCTAssertTrue(harness.elements().contains { $0.accessibilityLabel == "Done." }, "the outcome is drawn as before")
         XCTAssertEqual(try harness.element(secondFlight).accessibilityValue ?? "", "")
@@ -248,7 +252,7 @@ private struct Pixels: Equatable {
         let frame = try harness.element(firstHotel).accessibilityFrame
         let nextFrame = try harness.element("Casa Limone, Free cancellation").accessibilityFrame
         XCTAssertTrue(try harness.element(firstHotel).accessibilityActivate())
-        harness.settle()
+        harness.settle { harness.shows("Sold out.") }
         XCTAssertEqual(harness.host.invocations.count, 1)
         let action = harness.host.invocations[0].action
         XCTAssertEqual(action.payload as? [String: String], ["id": "h-1"])

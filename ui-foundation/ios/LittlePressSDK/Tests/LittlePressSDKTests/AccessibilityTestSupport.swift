@@ -1,6 +1,15 @@
 #if canImport(UIKit)
 import UIKit
 
+/// Runs the main loop until `condition` holds, for at most `timeout` seconds. A CI Mac can take many
+/// times longer than usual to draw a view or run a task, so a test waits for what it is about to
+/// check instead of a fixed time. On a timeout it just returns: the test's own assertion then says
+/// what is missing.
+@MainActor func runMainLoop(timeout: TimeInterval = 10, until condition: () -> Bool) {
+    let deadline = Date().addingTimeInterval(timeout)
+    while !condition(), Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+}
+
 /// Reads what VoiceOver reaches in a hosted SwiftUI view, on the iOS Simulator.
 enum TestAccessibility {
     /// SwiftUI builds its accessibility tree only while an assistive technology is on.
