@@ -78,9 +78,9 @@ corepack pnpm --dir "$MODULE_ROOT/typeset" test
 CI=true corepack pnpm --dir "$MODULE_ROOT/answer" install --frozen-lockfile
 corepack pnpm --dir "$MODULE_ROOT/answer" typecheck
 corepack pnpm --dir "$MODULE_ROOT/answer" test
-uv run pytest
-uv run ruff check src tests
-uv run mypy src tests
+uv run --no-sync python "$REPO_ROOT/scripts/ci/run-pytest-parallel.py"
+uv run --no-sync ruff check src tests
+uv run --no-sync mypy src tests
 uv build --out-dir "$DIST_DIR"
 
 # The Aegis checker (generation/aegis-check, owned by this module) has Node tests that are its only executable coverage;

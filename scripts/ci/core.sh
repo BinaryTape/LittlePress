@@ -5,7 +5,9 @@
 # Each module section below can be skipped with an env var the GitHub Actions "changes" job
 # sets from dorny/paths-filter (see .github/ci-paths.yml and .github/workflows/checks.yml).
 # Every flag defaults to "true", so running this script directly -- locally, or from
-# scripts/ci/check.sh -- always runs everything, in the same order as before this file existed.
+# scripts/ci/check.sh -- always runs everything, in the same logical dependency order.
+# Independent phases run in parallel waves to saturate multi-core CI runners without sharing
+# mutable output directories.
 set -euo pipefail
 
 # Xcode 26's `strip` can leave the answer-core extension's LINKEDIT string pool misaligned, which
@@ -36,6 +38,7 @@ wants() {
   [ "$RUN_FULL" = "true" ] || [ "$1" = "true" ]
 }
 
+WAVE_DIR="$(mktemp -d)"
 PHASE_NAMES=()
 PHASE_SECONDS=()
 ACTIVE_PHASE=""
@@ -62,7 +65,72 @@ end_phase() {
   fi
 }
 
+WAVE_PIDS=()
+WAVE_NAMES=()
+WAVE_LOGS=()
+WAVE_TIMES=()
+
+reset_wave() {
+  WAVE_PIDS=()
+  WAVE_NAMES=()
+  WAVE_LOGS=()
+  WAVE_TIMES=()
+}
+
+# launch_wave_phase <label> <fn_name> -- runs a shell function in the background, recording its
+# log and elapsed wall-clock seconds into WAVE_DIR for deterministic reporting at wave end.
+launch_wave_phase() {
+  local label="$1"
+  local fn="$2"
+  local idx="${#WAVE_PIDS[@]}"
+  local log_file="$WAVE_DIR/phase-${idx}.log"
+  local time_file="$WAVE_DIR/phase-${idx}.sec"
+  WAVE_NAMES+=("$label")
+  WAVE_LOGS+=("$log_file")
+  WAVE_TIMES+=("$time_file")
+  (
+    local started=$SECONDS
+    local rc=0
+    "$fn" >"$log_file" 2>&1 || rc=$?
+    printf '%s\n' "$((SECONDS - started))" >"$time_file"
+    exit "$rc"
+  ) &
+  WAVE_PIDS+=("$!")
+}
+
+finish_wave() {
+  local failed_rc=0
+  local i rc elapsed
+  for i in "${!WAVE_PIDS[@]}"; do
+    rc=0
+    wait "${WAVE_PIDS[$i]}" || rc=$?
+    elapsed=0
+    if [ -f "${WAVE_TIMES[$i]}" ]; then
+      elapsed="$(cat "${WAVE_TIMES[$i]}")"
+    fi
+    if [ "$rc" -ne 0 ]; then
+      PHASE_NAMES+=("${WAVE_NAMES[$i]} (failed)")
+      [ "$failed_rc" -ne 0 ] || failed_rc=$rc
+    else
+      PHASE_NAMES+=("${WAVE_NAMES[$i]}")
+    fi
+    PHASE_SECONDS+=("$elapsed")
+    if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+      echo "::group::[core] ${WAVE_NAMES[$i]} (${elapsed}s)"
+    else
+      echo "[core] ${WAVE_NAMES[$i]} (${elapsed}s)"
+    fi
+    cat "${WAVE_LOGS[$i]}"
+    if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+      echo "::endgroup::"
+    fi
+  done
+  reset_wave
+  [ "$failed_rc" -eq 0 ] || exit "$failed_rc"
+}
+
 print_phase_summary() {
+  rm -rf "$WAVE_DIR"
   if [ -n "$ACTIVE_PHASE" ]; then
     PHASE_NAMES+=("$ACTIVE_PHASE (unfinished)")
     PHASE_SECONDS+=("$((SECONDS - ACTIVE_PHASE_START))")
@@ -81,7 +149,7 @@ print_phase_summary() {
   for i in "${!PHASE_NAMES[@]}"; do
     printf '  %-42s %4ds\n' "${PHASE_NAMES[$i]}" "${PHASE_SECONDS[$i]}"
   done
-  printf '  %-42s %4ds\n' "Total of core.sh" "$total"
+  printf '  %-42s %4ds\n' "Total of core.sh (wall clock)" "$total"
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     {
       echo "### Core phase timings"
@@ -91,7 +159,7 @@ print_phase_summary() {
       for i in "${!PHASE_NAMES[@]}"; do
         printf '| %s | %ds |\n' "${PHASE_NAMES[$i]}" "${PHASE_SECONDS[$i]}"
       done
-      printf '| **Total of `core.sh`** | **%ds** |\n' "$total"
+      printf '| **Total of `core.sh` (wall clock)** | **%ds** |\n' "$total"
       echo ""
     } >> "$GITHUB_STEP_SUMMARY"
   fi
@@ -112,46 +180,44 @@ start_phase "doctor, boundaries, and doc paths"
 "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-doc-paths.py"
 end_phase
 
-if wants "$RUN_SCRIPTS"; then
-  start_phase "scripts/ci/tests"
+# Wave 1: independent root tests, dependency-age checks, preset freshness, and Foundation.
+phase_scripts_tests() {
   # Sync server/api once with a fresh answer-core wheel so downstream venvs in this same
   # core.sh run (generation, cloud) reuse it from uv's cache instead of compiling PyO3 twice.
-  SERVER_CORE_STAMP="$REPO_ROOT/server/api/.venv/.littlepress-answer-core.stamp"
-  RUSTC_VERSION="$(cd "$REPO_ROOT/generation/answer-core" && rustc --version)"
-  SERVER_EXT="$(find "$REPO_ROOT/server/api/.venv" -path '*/site-packages/littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
-  if [ -n "$SERVER_EXT" ] && "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-build-stamp.py" check --stamp "$SERVER_CORE_STAMP" \
+  local server_core_stamp="$REPO_ROOT/server/api/.venv/.littlepress-answer-core.stamp"
+  local rustc_version server_ext
+  rustc_version="$(cd "$REPO_ROOT/generation/answer-core" && rustc --version)"
+  server_ext="$(find "$REPO_ROOT/server/api/.venv" -path '*/site-packages/littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
+  if [ -n "$server_ext" ] && "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-build-stamp.py" check --stamp "$server_core_stamp" \
     --input "$REPO_ROOT/generation/answer-core/crates" \
     --input "$REPO_ROOT/generation/answer-core/Cargo.toml" \
     --input "$REPO_ROOT/generation/answer-core/Cargo.lock" \
     --input "$REPO_ROOT/generation/answer-core/pyproject.toml" \
     --input "$REPO_ROOT/generation/answer-core/rust-toolchain.toml" \
-    --extra-key "$RUSTC_VERSION" \
-    --output "$SERVER_EXT"; then
+    --extra-key "$rustc_version" \
+    --output "$server_ext"; then
     uv sync --directory "$REPO_ROOT/server/api" --frozen
   else
     uv sync --directory "$REPO_ROOT/server/api" --frozen --reinstall-package littlepress-answer-core
-    SERVER_EXT="$(find "$REPO_ROOT/server/api/.venv" -path '*/site-packages/littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
-    if [ -n "$SERVER_EXT" ]; then
-      "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-build-stamp.py" write --stamp "$SERVER_CORE_STAMP" \
+    server_ext="$(find "$REPO_ROOT/server/api/.venv" -path '*/site-packages/littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
+    if [ -n "$server_ext" ]; then
+      "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-build-stamp.py" write --stamp "$server_core_stamp" \
         --input "$REPO_ROOT/generation/answer-core/crates" \
         --input "$REPO_ROOT/generation/answer-core/Cargo.toml" \
         --input "$REPO_ROOT/generation/answer-core/Cargo.lock" \
         --input "$REPO_ROOT/generation/answer-core/pyproject.toml" \
         --input "$REPO_ROOT/generation/answer-core/rust-toolchain.toml" \
-        --extra-key "$RUSTC_VERSION" \
-        --output "$SERVER_EXT" || true
+        --extra-key "$rustc_version" \
+        --output "$server_ext" || true
     fi
-    export LITTLEPRESS_ANSWER_CORE_REINSTALLED=1
   fi
-  PYTHONDONTWRITEBYTECODE=1 uv run --directory "$REPO_ROOT/server/api" --no-sync pytest \
-    -o "cache_dir=$REPO_ROOT/tmp/pytest-cache/repo-boundaries" \
-    ../../scripts/ci/tests
-  end_phase
-fi
+  PYTHONDONTWRITEBYTECODE=1 uv run --directory "$REPO_ROOT/server/api" --no-sync \
+    python "$SCRIPT_DIR/ci/run-pytest-parallel.py" -- ../../scripts/ci/tests
+}
 
-if wants "$RUN_DEPS"; then
-  start_phase "dependency age checks"
-  age_pids=()
+phase_dependency_age() {
+  local age_pids=()
+  local age_script pid age_failed=0
   for age_script in \
     check-web-package-age.py \
     check-python-package-age.py \
@@ -159,21 +225,18 @@ if wants "$RUN_DEPS"; then
     "$PYTHON_BIN" "$SCRIPT_DIR/ci/$age_script" &
     age_pids+=("$!")
   done
-  age_failed=0
   for pid in "${age_pids[@]}"; do
     if ! wait "$pid"; then
       age_failed=1
     fi
   done
   [ "$age_failed" -eq 0 ]
-  end_phase
-fi
+}
 
-if wants "$RUN_FOUNDATION" || wants "$RUN_ATLAS" || wants "$RUN_PLAYGROUND" || wants "$RUN_ANDROID" || wants "$RUN_APPLE"; then
+phase_preset_freshness() {
   # Widget preset + preview-catalog + mobile fixture freshness: pure Python/Node, so it runs once
   # here on Linux instead of on the expensive native "android"/"apple" runners, and mobile-only
   # changes verify these directly without cascading through all backend/web suites.
-  start_phase "preset + preview-catalog freshness"
   uv run --directory "$REPO_ROOT/playground/service" python scripts/export_widget_presets.py \
     --output "$REPO_ROOT/ui-foundation/android/demo-app/src/main/assets/presets" --check
   uv run --directory "$REPO_ROOT/playground/service" python scripts/export_widget_presets.py \
@@ -186,79 +249,70 @@ if wants "$RUN_FOUNDATION" || wants "$RUN_ATLAS" || wants "$RUN_PLAYGROUND" || w
   if ! wants "$RUN_FOUNDATION" && { wants "$RUN_ANDROID" || wants "$RUN_APPLE"; }; then
     uv run --directory "$REPO_ROOT/ui-foundation/surface/python" --frozen python ../scripts/sync-mobile-test-fixtures.py --check
   fi
-  end_phase
-fi
+}
 
-# Foundation's TypeScript dist is a link dependency of atlas/generation/harness/playground.
-# When foundation itself did not change, build its TS packages only if a downstream consumer runs.
-if wants "$RUN_FOUNDATION"; then
-  start_phase "ui-foundation/surface"
+phase_foundation_full() {
   "$REPO_ROOT/ui-foundation/surface/scripts/check.sh"
-  export LITTLEPRESS_REUSE_BUILT=1
-  end_phase
-elif wants "$RUN_ATLAS" || wants "$RUN_GENERATION" || wants "$RUN_HARNESS" || wants "$RUN_CLOUD" || wants "$RUN_PLAYGROUND"; then
-  start_phase "ui-foundation TS build (foundation unchanged)"
+}
+
+phase_foundation_ts_only() {
   (cd "$REPO_ROOT/ui-foundation/surface/typescript" && CI=true corepack pnpm install --frozen-lockfile && corepack pnpm build)
-  export LITTLEPRESS_REUSE_BUILT=1
-  end_phase
-elif wants "$RUN_ANDROID" || wants "$RUN_APPLE"; then
-  start_phase "ui-foundation aegis TS build"
+}
+
+phase_foundation_aegis_ts() {
   # The recorded LP-MDX program needs only the installed checker and these linked packages.
   (cd "$REPO_ROOT/ui-foundation/surface/typescript" && CI=true corepack pnpm install --frozen-lockfile &&
     corepack pnpm --filter '@littlepress/aegis...' build)
-  end_phase
+}
+
+reset_wave
+if wants "$RUN_SCRIPTS"; then
+  launch_wave_phase "scripts/ci/tests" phase_scripts_tests
+fi
+if wants "$RUN_DEPS"; then
+  launch_wave_phase "dependency age checks" phase_dependency_age
+fi
+if wants "$RUN_FOUNDATION" || wants "$RUN_ATLAS" || wants "$RUN_PLAYGROUND" || wants "$RUN_ANDROID" || wants "$RUN_APPLE"; then
+  launch_wave_phase "preset + preview-catalog freshness" phase_preset_freshness
+fi
+FOUNDATION_BUILT_ALL=0
+if wants "$RUN_FOUNDATION"; then
+  launch_wave_phase "ui-foundation/surface" phase_foundation_full
+  FOUNDATION_BUILT_ALL=1
+elif wants "$RUN_ATLAS" || wants "$RUN_GENERATION" || wants "$RUN_HARNESS" || wants "$RUN_CLOUD" || wants "$RUN_PLAYGROUND"; then
+  launch_wave_phase "ui-foundation TS build (foundation unchanged)" phase_foundation_ts_only
+  FOUNDATION_BUILT_ALL=1
+elif wants "$RUN_ANDROID" || wants "$RUN_APPLE"; then
+  launch_wave_phase "ui-foundation aegis TS build" phase_foundation_aegis_ts
+fi
+finish_wave
+
+if [ "$FOUNDATION_BUILT_ALL" = "1" ]; then
+  export LITTLEPRESS_REUSE_BUILT=1
+fi
+if wants "$RUN_SCRIPTS"; then
+  export LITTLEPRESS_ANSWER_CORE_REINSTALLED=1
 fi
 
-# The demo apps' Answer recordings and Report documents. The recordings are the Playground's
-# samples run through the answer compiler (generation, on Foundation and Atlas) and the Python
-# SDK's AnswerStream (integrations), so a change to any of those, to the Playground's
-# samples and presets, or to an app that packages them checks the files again.
-if wants "$RUN_FOUNDATION" || wants "$RUN_ATLAS" || wants "$RUN_GENERATION" || wants "$RUN_HARNESS" \
-  || wants "$RUN_PLAYGROUND" || wants "$RUN_ANDROID" || wants "$RUN_APPLE"; then
-  start_phase "demo app sample freshness"
-  "$REPO_ROOT/generation/aegis-check/scripts/build.sh"
-  uv run --directory "$REPO_ROOT/generation" --frozen --with-editable ../integrations/python \
-    python ../playground/scripts/export-demo-samples.py --check
-  end_phase
-fi
-
-if wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
-  start_phase "atlas"
+# Wave 2: Atlas and Generation are independent once Foundation's dist is ready.
+phase_atlas() {
   "$REPO_ROOT/atlas/scripts/check.sh"
-  end_phase
-fi
+}
 
-if wants "$RUN_GENERATION" || wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
-  start_phase "generation"
+phase_generation() {
   "$REPO_ROOT/generation/scripts/check.sh"
-  end_phase
-fi
+}
 
-# Same condition as the m3 integration below: that flow runs integrations/typescript/dist,
-# which only this check builds. The slow 2x PyPI wheel resolution matrix runs when harness/deps
-# changed (or on full runs); upstream cascades still run full harness TS + Python checks.
-if wants "$RUN_HARNESS" || wants "$RUN_CLOUD" || wants "$RUN_GENERATION" || wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
-  start_phase "integrations"
-  if wants "$RUN_HARNESS" || wants "$RUN_DEPS"; then
-    HARNESS_WHEEL_MATRIX=true "$REPO_ROOT/integrations/scripts/check.sh"
-  else
-    HARNESS_WHEEL_MATRIX=false "$REPO_ROOT/integrations/scripts/check.sh"
-  fi
-  end_phase
+reset_wave
+if wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
+  launch_wave_phase "atlas" phase_atlas
 fi
-
-# Full Cloud checks (API checks plus the on-prem installer tests) run when server or
-# dependency manifests change, or on full runs. Upstream-only cascades run the API checks only.
-if wants "$RUN_CLOUD" || wants "$RUN_GENERATION" || wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
-  start_phase "cloud"
-  if wants "$RUN_CLOUD" || wants "$RUN_DEPS"; then
-    CI_CLOUD_FULL=true "$SCRIPT_DIR/ci/cloud.sh"
-  else
-    CI_CLOUD_FULL=false "$SCRIPT_DIR/ci/cloud.sh"
-  fi
-  end_phase
+if wants "$RUN_GENERATION" || wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
+  launch_wave_phase "generation" phase_generation
 fi
+finish_wave
 
+# Pack website/playground tarballs cleanly before Wave 3 so concurrent consumers only read dist/.
 # The public website is its own workspace. Its only code dependency is the complete Foundation
 # Web renderer tarball, and its check builds that exact tarball before the frozen install.
 if wants "$RUN_WEBSITE"; then
@@ -268,11 +322,67 @@ if wants "$RUN_WEBSITE"; then
 fi
 
 if wants "$RUN_PLAYGROUND" || wants "$RUN_GENERATION" || wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
-  start_phase "playground"
-  "$REPO_ROOT/playground/scripts/check.sh"
-  end_phase
+  "$REPO_ROOT/scripts/release/pack-renderer-web.sh" --if-stale >/dev/null
+  "$REPO_ROOT/scripts/release/pack-contracts-web.sh" --if-stale >/dev/null
+  "$REPO_ROOT/scripts/release/pack-aegis-runtime.sh" --if-stale >/dev/null
 fi
 
+if wants "$RUN_FOUNDATION" || wants "$RUN_ATLAS" || wants "$RUN_GENERATION" || wants "$RUN_HARNESS" \
+  || wants "$RUN_CLOUD" || wants "$RUN_PLAYGROUND" || wants "$RUN_ANDROID" || wants "$RUN_APPLE"; then
+  "$REPO_ROOT/generation/aegis-check/scripts/build.sh"
+fi
+
+# Wave 3: demo sample freshness, integrations, cloud, and playground operate on disjoint modules.
+phase_integrations() {
+  if wants "$RUN_HARNESS" || wants "$RUN_DEPS"; then
+    HARNESS_WHEEL_MATRIX=true "$REPO_ROOT/integrations/scripts/check.sh"
+  else
+    HARNESS_WHEEL_MATRIX=false "$REPO_ROOT/integrations/scripts/check.sh"
+  fi
+}
+
+phase_cloud() {
+  if wants "$RUN_CLOUD" || wants "$RUN_DEPS"; then
+    CI_CLOUD_FULL=true "$SCRIPT_DIR/ci/cloud.sh"
+  else
+    CI_CLOUD_FULL=false "$SCRIPT_DIR/ci/cloud.sh"
+  fi
+}
+
+phase_playground() {
+  "$REPO_ROOT/playground/scripts/check.sh"
+}
+
+reset_wave
+# The demo apps' Answer recordings and Report documents. The recordings are the Playground's
+# samples run through the answer compiler (generation, on Foundation and Atlas) and the Python
+# SDK's AnswerStream (integrations), so a change to any of those, to the Playground's
+# samples and presets, or to an app that packages them checks the files again.
+if wants "$RUN_FOUNDATION" || wants "$RUN_ATLAS" || wants "$RUN_GENERATION" || wants "$RUN_HARNESS" \
+  || wants "$RUN_PLAYGROUND" || wants "$RUN_ANDROID" || wants "$RUN_APPLE"; then
+  phase_demo_samples() {
+    uv run --directory "$REPO_ROOT/generation" --frozen --with-editable ../integrations/python \
+      python ../playground/scripts/export-demo-samples.py --check
+  }
+  launch_wave_phase "demo app sample freshness" phase_demo_samples
+fi
+# Same condition as the m3 integration below: that flow runs integrations/typescript/dist,
+# which only this check builds. The slow 2x PyPI wheel resolution matrix runs when harness/deps
+# changed (or on full runs); upstream cascades still run full harness TS + Python checks.
+if wants "$RUN_HARNESS" || wants "$RUN_CLOUD" || wants "$RUN_GENERATION" || wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
+  launch_wave_phase "integrations" phase_integrations
+fi
+# Full Cloud checks (API checks plus the on-prem installer tests) run when server or
+# dependency manifests change, or on full runs. Upstream-only cascades run the API checks only.
+if wants "$RUN_CLOUD" || wants "$RUN_GENERATION" || wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
+  launch_wave_phase "cloud" phase_cloud
+fi
+if wants "$RUN_PLAYGROUND" || wants "$RUN_GENERATION" || wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
+  launch_wave_phase "playground" phase_playground
+fi
+finish_wave
+
+# Wave 4: end-to-end M3 integration and packaging isolation checks.
 if wants "$RUN_HARNESS" || wants "$RUN_CLOUD" || wants "$RUN_GENERATION" || wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
   start_phase "m3 integration"
   "$SCRIPT_DIR/ci/check-m3-integration.sh"

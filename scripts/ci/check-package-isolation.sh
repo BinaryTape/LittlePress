@@ -14,30 +14,30 @@ WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 mkdir -p "$WORK_DIR/python/foundation" "$WORK_DIR/python/atlas" \
-  "$WORK_DIR/python/generation" "$WORK_DIR/python/answer-core" "$WORK_DIR/python/integrations"
+  "$WORK_DIR/python/generation" "$WORK_DIR/python/answer-core" "$WORK_DIR/python/integrations" \
+  "$WORK_DIR/logs"
 
-(
-  cd "$REPO_ROOT/ui-foundation/surface/python"
-  uv build --out-dir "$WORK_DIR/python/foundation"
-)
-(
-  cd "$REPO_ROOT/atlas/retrieval"
-  uv build --out-dir "$WORK_DIR/python/atlas"
-)
-(
-  cd "$REPO_ROOT/generation"
-  uv build --out-dir "$WORK_DIR/python/generation"
-)
+# Build all 5 Python distributions concurrently into separate output directories.
+BUILD_PIDS=()
+(cd "$REPO_ROOT/ui-foundation/surface/python" && uv build --out-dir "$WORK_DIR/python/foundation") >"$WORK_DIR/logs/build-foundation.log" 2>&1 &
+BUILD_PIDS+=("$!")
+(cd "$REPO_ROOT/atlas/retrieval" && uv build --out-dir "$WORK_DIR/python/atlas") >"$WORK_DIR/logs/build-atlas.log" 2>&1 &
+BUILD_PIDS+=("$!")
+(cd "$REPO_ROOT/generation" && uv build --out-dir "$WORK_DIR/python/generation") >"$WORK_DIR/logs/build-generation.log" 2>&1 &
+BUILD_PIDS+=("$!")
 # The generation wheel depends on the Rust answer core, which lives in its own maturin
 # project and is not on any index, so build its platform wheel beside the others.
-(
-  cd "$REPO_ROOT/generation/answer-core"
-  uv build --wheel --out-dir "$WORK_DIR/python/answer-core"
-)
-(
-  cd "$REPO_ROOT/integrations/python"
-  uv build --out-dir "$WORK_DIR/python/integrations"
-)
+(cd "$REPO_ROOT/generation/answer-core" && uv build --wheel --out-dir "$WORK_DIR/python/answer-core") >"$WORK_DIR/logs/build-answer-core.log" 2>&1 &
+BUILD_PIDS+=("$!")
+(cd "$REPO_ROOT/integrations/python" && uv build --out-dir "$WORK_DIR/python/integrations") >"$WORK_DIR/logs/build-integrations.log" 2>&1 &
+BUILD_PIDS+=("$!")
+
+for pid in "${BUILD_PIDS[@]}"; do
+  if ! wait "$pid"; then
+    cat "$WORK_DIR"/logs/build-*.log >&2
+    exit 1
+  fi
+done
 
 FOUNDATION_WHEEL=$(find "$WORK_DIR/python/foundation" -name '*.whl' -print -quit)
 FOUNDATION_SDIST=$(find "$WORK_DIR/python/foundation" -name '*.tar.gz' -print -quit)
@@ -56,48 +56,64 @@ done
 uv run --isolated --no-project python "$SCRIPT_DIR/check-contract-wheel-boundary.py" \
   "$FOUNDATION_WHEEL" "$INTEGRATIONS_WHEEL"
 
-(
-  cd "$WORK_DIR"
-  uv run --isolated --no-project --with "$FOUNDATION_WHEEL" python -c \
-    'import importlib.util; from importlib.metadata import distribution; from littlepress_contracts.catalog import base_catalog_manifest, catalog_schema, catalog_icon_names, style_pack_choices; assert len(base_catalog_manifest().components) == 43; assert len(catalog_schema()["components"]) == 72; assert len(catalog_icon_names()) == 1778; assert style_pack_choices(); assert importlib.util.find_spec("littlepress_contracts.compiler") is None; assert importlib.util.find_spec("littlepress_contracts.authoring") is None; assert importlib.util.find_spec("littlepress_contracts.generator") is None; assert all(entry.name != "littlepress-lite" for entry in distribution("littlepress-contracts").entry_points)'
-  uv run --isolated --no-project --python 3.11 --with "$FOUNDATION_SDIST" python -c \
-    'import importlib.util; from importlib.metadata import distribution; from littlepress_contracts.catalog import base_catalog_manifest, catalog_schema, catalog_icon_names, style_pack_choices; assert len(base_catalog_manifest().components) == 43; assert len(catalog_schema()["components"]) == 72; assert len(catalog_icon_names()) == 1778; assert style_pack_choices(); assert importlib.util.find_spec("littlepress_contracts.compiler") is None; assert importlib.util.find_spec("littlepress_contracts.authoring") is None; assert importlib.util.find_spec("littlepress_contracts.generator") is None; assert all(entry.name != "littlepress-lite" for entry in distribution("littlepress-contracts").entry_points)'
-  env -u LITTLEPRESS_ICON_MODEL_PATH uv run --isolated --no-project \
-    --with "$FOUNDATION_WHEEL" --with "$ATLAS_WHEEL" python -c \
-    'from littlepress_atlas import atlas_export, prewarm_icon_subsystem; assert prewarm_icon_subsystem().vector_status == "unavailable"; assert atlas_export()["components"]'
-  uv run --isolated --no-project --with "$FOUNDATION_WHEEL" --with "$ATLAS_WHEEL" \
-    --with "$ANSWER_CORE_WHEEL" --with "$GENERATION_WHEEL" python -c \
-    'from littlepress_generation import CommercialSurfaceGenerator, ReportGenerator, DiagnosticCheckpoint, installed_catalogs; assert installed_catalogs()'
-  for python_version in 3.11 3.13; do
-    uv run --isolated --no-project --python "$python_version" \
-      --with "$FOUNDATION_WHEEL" --with "$INTEGRATIONS_WHEEL" python -c \
-      'import importlib.util; from littlepress_integrations import CatalogTarget, CloudGenerator, CloudReportClient; assert CatalogTarget and CloudGenerator and CloudReportClient; assert importlib.util.find_spec("littlepress_integrations.mode") is None; assert importlib.util.find_spec("littlepress_generation") is None; assert importlib.util.find_spec("littlepress_atlas") is None; assert importlib.util.find_spec("littlepress_api") is None'
-  done
-  uv run --isolated --no-project --python 3.13 \
-    --with "$FOUNDATION_WHEEL" --with "$INTEGRATIONS_WHEEL[langchain]" python -c \
-    'from littlepress_integrations.langchain import widget_node, report_node; assert widget_node and report_node'
-  uv run --isolated --no-project --python 3.13 \
-    --with "$FOUNDATION_WHEEL" --with "$INTEGRATIONS_WHEEL[adk]" python -c \
-    'import importlib.util; from littlepress_integrations.adk import answer_callback, stream_answer; assert answer_callback and stream_answer; assert importlib.util.find_spec("langchain_core") is None'
-  uv run --isolated --no-project --python 3.11 --with "$FOUNDATION_WHEEL" \
-    --with "$INTEGRATIONS_SDIST" python -c \
-    'import importlib.util; import littlepress_integrations; assert littlepress_integrations.__all__; assert importlib.util.find_spec("littlepress_integrations.mode") is None'
-)
+# Run the isolated Python wheel/sdist import checks concurrently (each uses its own ephemeral venv).
+PY_CHECK_PIDS=()
+PY_CHECK_LOGS=()
+run_py_check() {
+  local name="$1"
+  shift
+  local log_file="$WORK_DIR/logs/py-$name.log"
+  PY_CHECK_LOGS+=("$log_file")
+  (cd "$WORK_DIR" && "$@") >"$log_file" 2>&1 &
+  PY_CHECK_PIDS+=("$!")
+}
+
+run_py_check foundation-whl uv run --isolated --no-project --with "$FOUNDATION_WHEEL" python -c \
+  'import importlib.util; from importlib.metadata import distribution; from littlepress_contracts.catalog import base_catalog_manifest, catalog_schema, catalog_icon_names, style_pack_choices; assert len(base_catalog_manifest().components) == 43; assert len(catalog_schema()["components"]) == 72; assert len(catalog_icon_names()) == 1778; assert style_pack_choices(); assert importlib.util.find_spec("littlepress_contracts.compiler") is None; assert importlib.util.find_spec("littlepress_contracts.authoring") is None; assert importlib.util.find_spec("littlepress_contracts.generator") is None; assert all(entry.name != "littlepress-lite" for entry in distribution("littlepress-contracts").entry_points)'
+run_py_check foundation-sdist uv run --isolated --no-project --python 3.11 --with "$FOUNDATION_SDIST" python -c \
+  'import importlib.util; from importlib.metadata import distribution; from littlepress_contracts.catalog import base_catalog_manifest, catalog_schema, catalog_icon_names, style_pack_choices; assert len(base_catalog_manifest().components) == 43; assert len(catalog_schema()["components"]) == 72; assert len(catalog_icon_names()) == 1778; assert style_pack_choices(); assert importlib.util.find_spec("littlepress_contracts.compiler") is None; assert importlib.util.find_spec("littlepress_contracts.authoring") is None; assert importlib.util.find_spec("littlepress_contracts.generator") is None; assert all(entry.name != "littlepress-lite" for entry in distribution("littlepress-contracts").entry_points)'
+run_py_check atlas env -u LITTLEPRESS_ICON_MODEL_PATH uv run --isolated --no-project \
+  --with "$FOUNDATION_WHEEL" --with "$ATLAS_WHEEL" python -c \
+  'from littlepress_atlas import atlas_export, prewarm_icon_subsystem; assert prewarm_icon_subsystem().vector_status == "unavailable"; assert atlas_export()["components"]'
+run_py_check generation uv run --isolated --no-project --with "$FOUNDATION_WHEEL" --with "$ATLAS_WHEEL" \
+  --with "$ANSWER_CORE_WHEEL" --with "$GENERATION_WHEEL" python -c \
+  'from littlepress_generation import CommercialSurfaceGenerator, ReportGenerator, DiagnosticCheckpoint, installed_catalogs; assert installed_catalogs()'
+for python_version in 3.11 3.13; do
+  run_py_check "integrations-$python_version" uv run --isolated --no-project --python "$python_version" \
+    --with "$FOUNDATION_WHEEL" --with "$INTEGRATIONS_WHEEL" python -c \
+    'import importlib.util; from littlepress_integrations import CatalogTarget, CloudGenerator, CloudReportClient; assert CatalogTarget and CloudGenerator and CloudReportClient; assert importlib.util.find_spec("littlepress_integrations.mode") is None; assert importlib.util.find_spec("littlepress_generation") is None; assert importlib.util.find_spec("littlepress_atlas") is None; assert importlib.util.find_spec("littlepress_api") is None'
+done
+run_py_check integrations-langchain uv run --isolated --no-project --python 3.13 \
+  --with "$FOUNDATION_WHEEL" --with "${INTEGRATIONS_WHEEL}[langchain]" python -c \
+  'from littlepress_integrations.langchain import widget_node, report_node; assert widget_node and report_node'
+run_py_check integrations-adk uv run --isolated --no-project --python 3.13 \
+  --with "$FOUNDATION_WHEEL" --with "${INTEGRATIONS_WHEEL}[adk]" python -c \
+  'import importlib.util; from littlepress_integrations.adk import answer_callback, stream_answer; assert answer_callback and stream_answer; assert importlib.util.find_spec("langchain_core") is None'
+run_py_check integrations-sdist uv run --isolated --no-project --python 3.11 --with "$FOUNDATION_WHEEL" \
+  --with "$INTEGRATIONS_SDIST" python -c \
+  'import importlib.util; import littlepress_integrations; assert littlepress_integrations.__all__; assert importlib.util.find_spec("littlepress_integrations.mode") is None'
 
 FOUNDATION_PACKS="$WORK_DIR/typescript/foundation"
 HARNESS_PACKS="$WORK_DIR/typescript/integrations"
 INSTALL_DIR="$WORK_DIR/typescript/install"
 mkdir -p "$FOUNDATION_PACKS" "$HARNESS_PACKS" "$INSTALL_DIR"
 
+FOUNDATION_TS="$REPO_ROOT/ui-foundation/surface/typescript"
+if [ "${LITTLEPRESS_REUSE_BUILT:-0}" != "1" ] \
+  || [ ! -d "$FOUNDATION_TS/packages/contracts/dist" ] \
+  || [ ! -d "$FOUNDATION_TS/packages/renderer-web/dist" ]; then
+  (cd "$FOUNDATION_TS" && corepack pnpm build)
+fi
 (
-  cd "$REPO_ROOT/ui-foundation/surface/typescript"
-  corepack pnpm build
+  cd "$FOUNDATION_TS"
   corepack pnpm --filter @littlepress/contracts pack --pack-destination "$FOUNDATION_PACKS" >/dev/null
   corepack pnpm --filter @littlepress/web pack --pack-destination "$FOUNDATION_PACKS" >/dev/null
 )
 (
   cd "$REPO_ROOT/integrations/typescript"
-  corepack pnpm run build
+  if [ "${LITTLEPRESS_REUSE_BUILT:-0}" != "1" ] || [ ! -d dist ]; then
+    corepack pnpm run build
+  fi
   corepack pnpm pack --pack-destination "$HARNESS_PACKS" >/dev/null
 )
 
@@ -120,8 +136,13 @@ for package_file in "$CONTRACTS_PACK" "$TYPESCRIPT_SDK_PACK"; do
   fi
 done
 
+# Run the isolated TypeScript SDK, React 18/19 renderer, and package-host checks in parallel.
+TS_CHECK_PIDS=()
+TS_CHECK_LOGS=()
+
 # A TypeScript backend receives only its contracts and SDK tarballs. Installing extra
 # packages here would hide a missing SDK dependency.
+TS_CHECK_LOGS+=("$WORK_DIR/logs/ts-sdk.log")
 (
   mkdir -p "$INSTALL_DIR/typescript-sdk"
   cd "$INSTALL_DIR/typescript-sdk"
@@ -238,11 +259,13 @@ await assert.rejects(cancelling, (error) => error === reason);
 assert.equal(cancelled, true);
 NODE
   test ! -e node_modules/@littlepress/web
-)
+) >"$WORK_DIR/logs/ts-sdk.log" 2>&1 &
+TS_CHECK_PIDS+=("$!")
 
 # A Web Host receives only the renderer tarball and React. Test both supported React majors and
 # every public renderer entry point without installing contracts or SDK packages.
 for react_version in 18.3.1 19.3.0; do
+  TS_CHECK_LOGS+=("$WORK_DIR/logs/react-$react_version.log")
   (
     mkdir -p "$INSTALL_DIR/react-$react_version"
     cd "$INSTALL_DIR/react-$react_version"
@@ -256,10 +279,32 @@ for react_version in 18.3.1 19.3.0; do
     test -f node_modules/@littlepress/web/LICENSE
     test -f node_modules/@littlepress/web/NOTICE
     test -f node_modules/@littlepress/web/licenses/LUCIDE-LICENSE.txt
-  )
+  ) >"$WORK_DIR/logs/react-$react_version.log" 2>&1 &
+  TS_CHECK_PIDS+=("$!")
 done
 
+TS_CHECK_LOGS+=("$WORK_DIR/logs/package-host.log")
 "$REPO_ROOT/ui-foundation/surface/typescript/packages/renderer-web/test/package-host/run.sh" \
-  "$FOUNDATION_PACKS/littlepress-web-1.2.0.tgz"
+  "$FOUNDATION_PACKS/littlepress-web-1.2.0.tgz" >"$WORK_DIR/logs/package-host.log" 2>&1 &
+TS_CHECK_PIDS+=("$!")
+
+CHECK_RC=0
+for idx in "${!PY_CHECK_PIDS[@]}"; do
+  rc=0
+  wait "${PY_CHECK_PIDS[$idx]}" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    cat "${PY_CHECK_LOGS[$idx]}" >&2
+    [ "$CHECK_RC" -ne 0 ] || CHECK_RC=$rc
+  fi
+done
+for idx in "${!TS_CHECK_PIDS[@]}"; do
+  rc=0
+  wait "${TS_CHECK_PIDS[$idx]}" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    cat "${TS_CHECK_LOGS[$idx]}" >&2
+    [ "$CHECK_RC" -ne 0 ] || CHECK_RC=$rc
+  fi
+done
+[ "$CHECK_RC" -eq 0 ] || exit "$CHECK_RC"
 
 echo "Package isolation: Python wheel/sdist and TypeScript tarball checks passed."

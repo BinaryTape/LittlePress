@@ -188,6 +188,13 @@ jobs:
           restore-keys: |
             rust-answer-core-${{ runner.os }}-
 
+      - name: Restore answer-core WASM package cache
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: generation/answer/wasm
+          key: rust-answer-wasm-${{ runner.os }}-${{ hashFiles('generation/answer-core/crates/**', 'generation/answer-core/Cargo.toml', 'generation/answer-core/Cargo.lock', 'generation/answer-core/rust-toolchain.toml', 'generation/answer-core/LICENSE.markdown-it', 'generation/answer-core/scripts/build-wasm.sh') }}
+
       - name: Ensure Rust and WASM toolchain
         run: |
           if ! command -v rustup >/dev/null 2>&1; then

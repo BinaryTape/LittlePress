@@ -119,6 +119,7 @@ def test_checks_workflow_configures_uv_mypy_pnpm_playwright_android_and_image_ca
     core_names = {step.get("name") for step in core_steps}
     assert "Restore pnpm store cache" in core_names
     assert "Restore Playwright browser cache" in core_names
+    assert "Restore answer-core WASM package cache" in core_names
 
     android_steps = workflow["jobs"]["android"]["steps"]
     android_uv = next(step for step in android_steps if step.get("name") == "Install uv")
@@ -132,3 +133,35 @@ def test_checks_workflow_configures_uv_mypy_pnpm_playwright_android_and_image_ca
     image_names = {step.get("name") for step in image_steps}
     assert "Restore Cloud API image Docker cache" in image_names
     assert "Save Cloud API image Docker cache (main only)" in image_names
+
+
+def test_run_pytest_parallel_shards_and_propagates_failures(tmp_path: Path) -> None:
+    runner = REPO_ROOT / "scripts/ci/run-pytest-parallel.py"
+    suite = tmp_path / "suite"
+    suite.mkdir()
+    (suite / "test_sample.py").write_text(
+        "import pytest\n"
+        "@pytest.mark.parametrize('n', [1, 2, 3, 4])\n"
+        "def test_ok(n):\n"
+        "    assert n > 0\n",
+        encoding="utf-8",
+    )
+    ok = subprocess.run(
+        [sys.executable, str(runner), "--workers", "2", "--", str(suite)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert ok.returncode == 0, ok.stdout + ok.stderr
+    assert "4 tests passed across 2 workers" in ok.stdout
+
+    (suite / "test_fail.py").write_text("def test_boom():\n    assert False\n", encoding="utf-8")
+    bad = subprocess.run(
+        [sys.executable, str(runner), "--workers", "2", "--", str(suite)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert bad.returncode == 1
+    assert "test_boom" in bad.stderr
+
