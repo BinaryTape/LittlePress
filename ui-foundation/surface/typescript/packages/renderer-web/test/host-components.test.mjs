@@ -127,17 +127,18 @@ test("a Host renderer that throws shows the fallback, tells onError, and retries
   streamingInstance.componentDidUpdate(prevStreaming);
   assert.equal(streamingInstance.state.failed, false);
 
-  // Swapping in a fixed renderer with the same props also retries.
+  // A fresh inline renderer map on a parent re-render must NOT reset a failed boundary,
+  // or a throwing renderer paired with onHostComponentError setState would loop forever.
   streamingInstance.state = { failed: true };
-  const fixedRegistry = withHostComponents({}, { "host:acme.sku-group-buy": () => "fixed" }, (error, info) => {
+  const inlineRegistry = withHostComponents({}, { "host:acme.sku-group-buy": () => "inline-copy" }, (error, info) => {
     errors.push({ error, info });
   });
-  const fixedBoundary = rendered(fixedRegistry).boundary;
-  const prevFixed = streamingInstance.props;
-  streamingInstance.props = fixedBoundary.props;
-  streamingInstance.componentDidUpdate(prevFixed);
-  assert.equal(streamingInstance.state.failed, false);
-  fixedBoundary.props.onError?.(new Error("after-swap"), { id: "offer", name: "host:acme.sku-group-buy" });
+  const inlineBoundary = rendered(inlineRegistry).boundary;
+  const prevInline = streamingInstance.props;
+  streamingInstance.props = inlineBoundary.props;
+  streamingInstance.componentDidUpdate(prevInline);
+  assert.equal(streamingInstance.state.failed, true);
+  inlineBoundary.props.onError?.(new Error("forwarded"), { id: "offer", name: "host:acme.sku-group-buy" });
   assert.equal(errors.length, 2);
 });
 

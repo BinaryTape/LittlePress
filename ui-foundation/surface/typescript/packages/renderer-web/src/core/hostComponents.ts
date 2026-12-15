@@ -103,8 +103,6 @@ type BoundaryProps = {
   resetKey: string;
   /** Retries when streaming finishes, even if the resolved props did not change. */
   streaming: boolean;
-  /** Retries when the Host passes a new renderer function. */
-  renderer: HostComponentRenderer;
   info: Omit<HostComponentErrorInfo, "componentStack">;
   onError?: HostComponentErrorHandler;
   children?: ReactNode;
@@ -112,8 +110,8 @@ type BoundaryProps = {
 
 /**
  * A Host renderer that throws falls back to the declared text instead of blanking the surface.
- * While streaming, a bound prop may not have arrived yet, so new props, streaming completion, or
- * a replacement renderer get a fresh attempt.
+ * While streaming, a bound prop may not have arrived yet, so new props or streaming completion
+ * get a fresh attempt.
  */
 class HostComponentBoundary extends Component<BoundaryProps, { failed: boolean }> {
   override state = { failed: false };
@@ -129,9 +127,7 @@ class HostComponentBoundary extends Component<BoundaryProps, { failed: boolean }
   override componentDidUpdate(previous: BoundaryProps): void {
     if (
       this.state.failed &&
-      (previous.resetKey !== this.props.resetKey ||
-        previous.streaming !== this.props.streaming ||
-        previous.renderer !== this.props.renderer)
+      (previous.resetKey !== this.props.resetKey || previous.streaming !== this.props.streaming)
     ) {
       this.setState({ failed: false });
     }
@@ -185,7 +181,6 @@ function hostRenderer(
         fallback,
         resetKey: propsKey(renderProps.props),
         streaming: renderProps.streaming,
-        renderer: render,
         info: { id: component.id, name },
         onError: onError?.(),
       },
