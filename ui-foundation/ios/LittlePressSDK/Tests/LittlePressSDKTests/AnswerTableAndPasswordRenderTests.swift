@@ -50,6 +50,7 @@ import UIKit
         let url = try XCTUnwrap(Bundle.module.url(forResource: "answer-blocks.json", withExtension: nil, subdirectory: "Fixtures"))
         let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         try host(try XCTUnwrap(fixture["messages"] as? [[String: Any]])) { controller in
+            runMainLoop { TestAccessibility.elements(controller.view).contains { $0.accessibilityLabel == "¥3,280" } }
             let elements = TestAccessibility.elements(controller.view)
             let labels = elements.map { $0.accessibilityLabel ?? "" }
             func run(from first: String, count: Int) throws -> [NSObject] {
@@ -87,12 +88,15 @@ import UIKit
             }
             // The field is a secure text field: UIKit reads it as dots, never the text.
             XCTAssertEqual(controller.view.allTextFields().map(\.isSecureTextEntry), [true])
+            @MainActor func shows(_ label: String) -> Bool { everything().contains { $0.accessibilityLabel == label } }
+            runMainLoop { shows("Show password") }
             var elements = everything()
             XCTAssertFalse(spoken(elements).contains(secret), spoken(elements))
             let toggle = try XCTUnwrap(elements.first { $0.accessibilityLabel == "Show password" })
             XCTAssertTrue(toggle.accessibilityTraits.contains(.button))
             XCTAssertTrue(toggle.accessibilityActivate())
             settle(controller)
+            runMainLoop { shows("Hide password") }
             elements = everything()
             XCTAssertNotNil(elements.first { $0.accessibilityLabel == "Hide password" })
             XCTAssertNil(elements.first { $0.accessibilityLabel == "Show password" })

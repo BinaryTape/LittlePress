@@ -88,7 +88,8 @@ import LittlePressContracts
                                            surfaceId: widget.surfaceId, interactive: true, actionSession: session,
                                            actionHandler: host)
         complete.dispatchAction(button)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        runMainLoop { !host.calls.isEmpty }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2)) // A second call would arrive by now.
         let action = try XCTUnwrap(host.calls.first)
         XCTAssertEqual(host.calls.count, 1)
         XCTAssertEqual(action.name, event["name"] as? String)
