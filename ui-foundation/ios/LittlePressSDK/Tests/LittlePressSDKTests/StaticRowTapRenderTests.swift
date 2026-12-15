@@ -48,6 +48,22 @@ import UIKit
         window.isHidden = false
         controller.view.frame = window.bounds
         settle(1) // The interactive entrance animation.
+        waitUntilDrawn()
+    }
+    /// On a busy machine SwiftUI may not have put the hotel rows in the accessibility tree yet, so
+    /// wait for the last text of the fixture and for every element to stop moving (at most 10 s;
+    /// after that the test's own assertions say what is missing).
+    private func waitUntilDrawn() {
+        func drawn() -> [String] { elements().map { "\($0.accessibilityLabel ?? "-") \($0.accessibilityFrame)" } }
+        let deadline = Date().addingTimeInterval(10)
+        var before = drawn()
+        while Date() < deadline {
+            settle(0.1)
+            let now = drawn()
+            let hotels = now.filter { $0.contains("Free cancellation") }.count
+            if now == before, hotels == 2, now.contains(where: { $0.hasPrefix("A card outside any list") }) { return }
+            before = now
+        }
     }
     func close() { host.finishAll(); window.isHidden = true }
 
