@@ -343,7 +343,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.littlepress-native-tools/bin/cargo-ndk
-          key: cargo-ndk-4.1.2-${{ runner.os }}-${{ runner.arch }}
+          key: cargo-ndk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ci/setup-native-answer-tools.sh') }}
 
       - name: Restore Android answer JNI cache
         id: android-jni-cache
@@ -351,7 +351,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: generation/answer-core/android/local-answers/build/jniLibs
-          key: android-answer-jni-ndk28.2.13676358-${{ runner.os }}-${{ hashFiles('generation/answer-core/crates/**', 'generation/answer-core/Cargo.toml', 'generation/answer-core/Cargo.lock', 'generation/answer-core/rust-toolchain.toml', 'generation/answer-core/scripts/build-android.sh') }}
+          key: android-answer-jni-${{ runner.os }}-${{ hashFiles('generation/answer-core/crates/**', 'generation/answer-core/Cargo.toml', 'generation/answer-core/Cargo.lock', 'generation/answer-core/rust-toolchain.toml', 'generation/answer-core/scripts/build-android.sh', 'scripts/ci/setup-native-answer-tools.sh') }}
 
       - name: Set up Android answer compiler tools
         if: >-
@@ -372,7 +372,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: generation/answer-core/android/local-answers/build/jniLibs
-          key: android-answer-jni-ndk28.2.13676358-${{ runner.os }}-${{ hashFiles('generation/answer-core/crates/**', 'generation/answer-core/Cargo.toml', 'generation/answer-core/Cargo.lock', 'generation/answer-core/rust-toolchain.toml', 'generation/answer-core/scripts/build-android.sh') }}
+          key: android-answer-jni-${{ runner.os }}-${{ hashFiles('generation/answer-core/crates/**', 'generation/answer-core/Cargo.toml', 'generation/answer-core/Cargo.lock', 'generation/answer-core/rust-toolchain.toml', 'generation/answer-core/scripts/build-android.sh', 'scripts/ci/setup-native-answer-tools.sh') }}
 
       - name: Run Android checks
         env:

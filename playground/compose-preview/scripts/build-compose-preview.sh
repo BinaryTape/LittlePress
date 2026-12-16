@@ -23,6 +23,8 @@ source "$ROOT/ui-foundation/android/scripts/require-sdk.sh"
 JAVA_KEY="$(java -version 2>&1 | head -n 1 || true)"
 STAMP_ARGS=(
   --input "$ROOT/VERSION"
+  --input "$ROOT/LICENSE"
+  --input "$ROOT/NOTICE"
   --input "$ROOT/ui-foundation/android/settings.gradle.kts"
   --input "$ROOT/ui-foundation/android/build.gradle.kts"
   --input "$ROOT/ui-foundation/android/gradle.properties"
@@ -36,6 +38,8 @@ STAMP_ARGS=(
   --input "$ROOT/playground/compose-preview/settings.gradle.kts"
   --input "$ROOT/playground/compose-preview/build.gradle.kts"
   --input "$ROOT/playground/compose-preview/gradle.properties"
+  --input "$ROOT/playground/compose-preview/gradle.lockfile"
+  --input "$ROOT/playground/compose-preview/gradle"
   --input "$ROOT/playground/compose-preview/src"
   --input "$ROOT/playground/compose-preview/scripts/build-compose-preview.sh"
   --extra-key "$JAVA_KEY"
@@ -47,6 +51,8 @@ if [ "$FORCE" = 0 ] && "$TOOLS_PYTHON" "$STAMP_TOOL" check --stamp "$STAMP_FILE"
   printf '[compose-preview] build is up to date.\n'
   exit 0
 fi
+
+INPUT_DIGEST="$("$TOOLS_PYTHON" "$STAMP_TOOL" hash-inputs "${STAMP_ARGS[@]}")"
 
 GRADLE_DAEMON_FLAG=()
 if [ "${CI:-}" = "true" ]; then
@@ -65,4 +71,4 @@ fi
   -PfoundationRepository="$FOUNDATION_REPOSITORY" \
   installDist ${GRADLE_DAEMON_FLAG[@]+"${GRADLE_DAEMON_FLAG[@]}"}
 
-"$TOOLS_PYTHON" "$STAMP_TOOL" write --stamp "$STAMP_FILE" "${STAMP_ARGS[@]}"
+"$TOOLS_PYTHON" "$STAMP_TOOL" write --stamp "$STAMP_FILE" --input-digest "$INPUT_DIGEST" "${STAMP_ARGS[@]}"

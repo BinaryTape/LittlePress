@@ -55,6 +55,11 @@ if [ "$IF_STALE" = 1 ] && [ -f "$STAMP_TOOL" ] && "$TOOLS_PYTHON" "$STAMP_TOOL" 
   exit 0
 fi
 
+WASM_DIGEST=""
+if [ -f "$STAMP_TOOL" ]; then
+  WASM_DIGEST="$("$TOOLS_PYTHON" "$STAMP_TOOL" hash-inputs "${STAMP_ARGS[@]}" || true)"
+fi
+
 cd "$CORE_ROOT"
 cargo build --target wasm32-unknown-unknown --profile wasm -p littlepress-answer-wasm
 
@@ -67,7 +72,7 @@ wasm-bindgen \
 # Remove unused wasm-bindgen package.json / .gitignore so pnpm & tsc stay clean.
 cp "$CORE_ROOT/LICENSE.markdown-it" "$OUT_DIR/LICENSE.markdown-it"
 rm -f "$OUT_DIR/.gitignore" "$OUT_DIR/package.json"
-if [ -f "$STAMP_TOOL" ]; then
-  "$TOOLS_PYTHON" "$STAMP_TOOL" write --stamp "$STAMP_FILE" "${STAMP_ARGS[@]}" || true
+if [ -f "$STAMP_TOOL" ] && [ -n "$WASM_DIGEST" ]; then
+  "$TOOLS_PYTHON" "$STAMP_TOOL" write --stamp "$STAMP_FILE" --input-digest "$WASM_DIGEST" "${STAMP_ARGS[@]}" || true
 fi
 printf '[answer-core] Built WASM package into %s\n' "$OUT_DIR"

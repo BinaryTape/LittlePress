@@ -188,28 +188,29 @@ phase_scripts_tests() {
   # Sync server/api once with a fresh answer-core wheel so downstream venvs in this same
   # core.sh run (generation, cloud) reuse it from uv's cache instead of compiling PyO3 twice.
   local server_core_stamp="$REPO_ROOT/server/api/.venv/.littlepress-answer-core.stamp"
-  local rustc_version server_ext
+  local rustc_version server_ext core_digest
+  local core_input_args=(
+    --input "$REPO_ROOT/generation/answer-core/crates"
+    --input "$REPO_ROOT/generation/answer-core/Cargo.toml"
+    --input "$REPO_ROOT/generation/answer-core/Cargo.lock"
+    --input "$REPO_ROOT/generation/answer-core/pyproject.toml"
+    --input "$REPO_ROOT/generation/answer-core/rust-toolchain.toml"
+  )
   rustc_version="$(cd "$REPO_ROOT/generation/answer-core" && rustc --version)"
   server_ext="$(find "$REPO_ROOT/server/api/.venv" -path '*/site-packages/_littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
   if [ -n "$server_ext" ] && "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-build-stamp.py" check --stamp "$server_core_stamp" \
-    --input "$REPO_ROOT/generation/answer-core/crates" \
-    --input "$REPO_ROOT/generation/answer-core/Cargo.toml" \
-    --input "$REPO_ROOT/generation/answer-core/Cargo.lock" \
-    --input "$REPO_ROOT/generation/answer-core/pyproject.toml" \
-    --input "$REPO_ROOT/generation/answer-core/rust-toolchain.toml" \
+    "${core_input_args[@]}" \
     --extra-key "$rustc_version" \
     --output "$server_ext"; then
     uv sync --directory "$REPO_ROOT/server/api" --frozen
   else
+    core_digest="$("$PYTHON_BIN" "$SCRIPT_DIR/ci/check-build-stamp.py" hash-inputs "${core_input_args[@]}" --extra-key "$rustc_version")"
     uv sync --directory "$REPO_ROOT/server/api" --frozen --reinstall-package littlepress-answer-core
     server_ext="$(find "$REPO_ROOT/server/api/.venv" -path '*/site-packages/_littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
     if [ -n "$server_ext" ]; then
       "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-build-stamp.py" write --stamp "$server_core_stamp" \
-        --input "$REPO_ROOT/generation/answer-core/crates" \
-        --input "$REPO_ROOT/generation/answer-core/Cargo.toml" \
-        --input "$REPO_ROOT/generation/answer-core/Cargo.lock" \
-        --input "$REPO_ROOT/generation/answer-core/pyproject.toml" \
-        --input "$REPO_ROOT/generation/answer-core/rust-toolchain.toml" \
+        --input-digest "$core_digest" \
+        "${core_input_args[@]}" \
         --extra-key "$rustc_version" \
         --output "$server_ext" || true
     fi
@@ -293,8 +294,11 @@ finish_wave
 if [ "$FOUNDATION_BUILT_ALL" = "1" ]; then
   export LITTLEPRESS_REUSE_BUILT=1
 fi
+# Wave 1 verified or rebuilt the answer-core wheel in uv's cache (keyed by answer-core's
+# pyproject.toml cache-keys), so generation can run `uv sync --frozen` without forcing a second
+# PyO3 compilation.
 if wants "$RUN_SCRIPTS"; then
-  export LITTLEPRESS_ANSWER_CORE_REINSTALLED=1
+  export LITTLEPRESS_ANSWER_CORE_SYNCED=1
 fi
 
 # Wave 2: Atlas and Generation are independent once Foundation's dist is ready.

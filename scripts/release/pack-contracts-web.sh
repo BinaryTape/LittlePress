@@ -16,6 +16,7 @@ STAMP_TOOL="$REPO_ROOT/scripts/ci/check-build-stamp.py"
 FOUNDATION_TS="$REPO_ROOT/ui-foundation/surface/typescript"
 PACKAGE_OUTPUT="$REPO_ROOT/build/packages"
 VERSION="$(node -p 'require(process.argv[1]).version' "$FOUNDATION_TS/packages/contracts/package.json")"
+NODE_KEY="node=$(node -v)"
 PACKAGE_NAME="littlepress-contracts-$VERSION.tgz"
 OUTPUT_ARCHIVE="$PACKAGE_OUTPUT/$PACKAGE_NAME"
 STAMP_FILE="$PACKAGE_OUTPUT/.littlepress-contracts.stamp"
@@ -34,6 +35,7 @@ CONTRACTS_INPUTS=(
   --input "$REPO_ROOT/ui-foundation/surface/NOTICE"
   --input "$REPO_ROOT/ui-foundation/surface/licenses"
   --input "$REPO_ROOT/ui-foundation/surface/python/src/littlepress_contracts/contracts/a2ui"
+  --extra-key "$NODE_KEY"
 )
 
 STAMP_ARGS=(
@@ -50,18 +52,26 @@ if [ "$IF_STALE" = 1 ] && [ -f "$STAMP_TOOL" ] && "$TOOLS_PYTHON" "$STAMP_TOOL" 
 fi
 
 mkdir -p "$PACKAGE_OUTPUT"
+PACK_DIGEST=""
+if [ -f "$STAMP_TOOL" ]; then
+  PACK_DIGEST="$("$TOOLS_PYTHON" "$STAMP_TOOL" hash-inputs "${STAMP_ARGS[@]}" || true)"
+fi
 if ! [ "$IF_STALE" = 1 ] || [ ! -f "$STAMP_TOOL" ] || ! "$TOOLS_PYTHON" "$STAMP_TOOL" check --stamp "$CONTRACTS_DIST_STAMP" \
   "${CONTRACTS_INPUTS[@]}" --output "$FOUNDATION_TS/packages/contracts/dist"; then
-  corepack pnpm --dir "$FOUNDATION_TS" --filter @littlepress/contracts build
+  CONTRACTS_DIGEST=""
   if [ -f "$STAMP_TOOL" ]; then
+    CONTRACTS_DIGEST="$("$TOOLS_PYTHON" "$STAMP_TOOL" hash-inputs "${CONTRACTS_INPUTS[@]}" || true)"
+  fi
+  corepack pnpm --dir "$FOUNDATION_TS" --filter @littlepress/contracts build
+  if [ -f "$STAMP_TOOL" ] && [ -n "$CONTRACTS_DIGEST" ]; then
     "$TOOLS_PYTHON" "$STAMP_TOOL" write --stamp "$CONTRACTS_DIST_STAMP" \
-      "${CONTRACTS_INPUTS[@]}" --output "$FOUNDATION_TS/packages/contracts/dist" || true
+      --input-digest "$CONTRACTS_DIGEST" "${CONTRACTS_INPUTS[@]}" --output "$FOUNDATION_TS/packages/contracts/dist" || true
   fi
 fi
 corepack pnpm --dir "$FOUNDATION_TS" --filter @littlepress/contracts pack \
   --pack-destination "$PACKAGE_OUTPUT" >/dev/null
 "$TOOLS_PYTHON" "$SCRIPT_DIR/normalize-npm-archive.py" "$OUTPUT_ARCHIVE"
-if [ -f "$STAMP_TOOL" ]; then
-  "$TOOLS_PYTHON" "$STAMP_TOOL" write --stamp "$STAMP_FILE" "${STAMP_ARGS[@]}" || true
+if [ -f "$STAMP_TOOL" ] && [ -n "$PACK_DIGEST" ]; then
+  "$TOOLS_PYTHON" "$STAMP_TOOL" write --stamp "$STAMP_FILE" --input-digest "$PACK_DIGEST" "${STAMP_ARGS[@]}" || true
 fi
 printf '%s\n' "$OUTPUT_ARCHIVE"

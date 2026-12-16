@@ -14,6 +14,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,7 @@ OPTIONS_WITH_VALUE = frozenset(
         "-o",
         "-c",
         "-W",
+        "-p",
         "--rootdir",
         "--confcutdir",
         "--ignore",
@@ -36,8 +38,24 @@ OPTIONS_WITH_VALUE = frozenset(
         "--tb",
         "-r",
         "--import-mode",
+        "--cov",
+        "--junitxml",
+        "--basetemp",
     }
 )
+
+_SUMMARY_COUNT_RE = re.compile(
+    r"\b(\d+)\s+(passed|skipped|xfailed|xpassed|failed|errors?|warnings?|deselected)\b"
+)
+_OUTCOME_KEYS = ("passed", "skipped", "xfailed", "xpassed", "failed", "error")
+
+
+def _parse_summary_counts(summary_line: str) -> dict[str, int]:
+    counts: dict[str, int] = defaultdict(int)
+    for raw_count, label in _SUMMARY_COUNT_RE.findall(summary_line):
+        key = label.rstrip("s") if label in ("errors", "warnings") else label
+        counts[key] += int(raw_count)
+    return counts
 
 
 def _parse_node_ids(stdout: str) -> list[str]:
@@ -125,12 +143,15 @@ def main(argv: list[str] | None = None) -> int:
     pytest_prefix = args.pytest_cmd if args.pytest_cmd else [sys.executable, "-m", "pytest"]
     workers = max(1, args.workers)
 
-    if workers == 1:
-        return subprocess.run([*pytest_prefix, *pytest_args], check=False).returncode
-
     cwd = Path.cwd().resolve()
     with tempfile.TemporaryDirectory(prefix="lp-pytest-parallel-") as tmp:
         cache_root = Path(tmp)
+        if workers == 1:
+            return subprocess.run(
+                [*pytest_prefix, "-o", f"cache_dir={cache_root / 'single'}", *pytest_args],
+                check=False,
+            ).returncode
+
         collect = subprocess.run(
             [
                 *pytest_prefix,
@@ -172,7 +193,10 @@ def main(argv: list[str] | None = None) -> int:
         search_roots = [cwd, *positional_roots, *cwd.parents]
         node_ids = [_resolve_node_path(nid, search_roots) for nid in _parse_node_ids(collect.stdout)]
         if len(node_ids) < 2:
-            return subprocess.run([*pytest_prefix, *pytest_args], check=False).returncode
+            return subprocess.run(
+                [*pytest_prefix, "-o", f"cache_dir={cache_root / 'single'}", *pytest_args],
+                check=False,
+            ).returncode
 
         if len(node_ids) <= 600:
             shards = _split_round_robin(node_ids, workers)
@@ -196,10 +220,39 @@ def main(argv: list[str] | None = None) -> int:
             return failed[0][1]
 
         summaries = []
+        totals: dict[str, int] = defaultdict(int)
         for idx, _code, output, duration in results:
             last_line = next((line.strip() for line in reversed(output.splitlines()) if line.strip()), "ok")
+            for key, count in _parse_summary_counts(last_line).items():
+                totals[key] += count
             summaries.append(f"shard {idx} ({duration:.1f}s): {last_line}")
-        print(f"[pytest-parallel] {len(node_ids)} tests passed across {len(shards)} workers in {elapsed:.2f}s")
+
+        executed = sum(totals[key] for key in _OUTCOME_KEYS)
+        if executed != len(node_ids):
+            sys.stderr.write(
+                f"[pytest-parallel] count mismatch: executed {executed} outcomes vs "
+                f"{len(node_ids)} collected tests\n"
+            )
+            for idx, _code, output, duration in results:
+                sys.stderr.write(f"\n--- pytest shard {idx} output ({duration:.1f}s) ---\n")
+                sys.stderr.write(output)
+            return 1
+
+        breakdown_parts = [f"{totals['passed']} passed"]
+        for key, label in (
+            ("skipped", "skipped"),
+            ("xfailed", "xfailed"),
+            ("xpassed", "xpassed"),
+            ("warning", "warnings"),
+        ):
+            if totals[key]:
+                noun = "warning" if key == "warning" and totals[key] == 1 else label
+                breakdown_parts.append(f"{totals[key]} {noun}")
+        breakdown = ", ".join(breakdown_parts)
+        print(
+            f"[pytest-parallel] {breakdown} ({len(node_ids)} collected) "
+            f"across {len(shards)} workers in {elapsed:.2f}s"
+        )
         for line in summaries:
             print(f"  {line}")
         return 0

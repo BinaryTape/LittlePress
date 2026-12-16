@@ -49,6 +49,7 @@ def _hash_paths(
     exclude_dirs: frozenset[str],
     extra_keys: list[str] | None = None,
     require_exists: bool = False,
+    require_non_empty: bool = False,
 ) -> str | None:
     hasher = hashlib.sha256()
     for key in extra_keys or []:
@@ -67,7 +68,7 @@ def _hash_paths(
             hasher.update(f"M{index}:missing\n".encode("ascii"))
             continue
         files = _iter_files(path, exclude_dirs)
-        if require_exists and not files:
+        if require_non_empty and not files:
             return None
         for rel, file_path in files:
             rel_bytes = rel.encode("utf-8")
@@ -90,18 +91,50 @@ def _hash_paths(
     return hasher.hexdigest()
 
 
+def compute_inputs_digest(
+    *,
+    inputs: list[Path],
+    exclude_dirs: frozenset[str],
+    extra_keys: list[str],
+    allow_missing_inputs: bool = False,
+) -> str | None:
+    return _hash_paths(
+        inputs,
+        exclude_dirs=exclude_dirs,
+        extra_keys=extra_keys,
+        require_exists=not allow_missing_inputs,
+        require_non_empty=False,
+    )
+
+
 def compute_stamp(
     *,
     inputs: list[Path],
     outputs: list[Path],
     exclude_dirs: frozenset[str],
     extra_keys: list[str],
+    allow_missing_inputs: bool = False,
+    input_digest: str | None = None,
 ) -> dict[str, str] | None:
-    outputs_hash = _hash_paths(outputs, exclude_dirs=exclude_dirs, require_exists=True)
+    outputs_hash = _hash_paths(
+        outputs,
+        exclude_dirs=exclude_dirs,
+        require_exists=True,
+        require_non_empty=True,
+    )
     if outputs_hash is None:
         return None
-    inputs_hash = _hash_paths(inputs, exclude_dirs=exclude_dirs, extra_keys=extra_keys, require_exists=False)
-    assert inputs_hash is not None
+    if input_digest is not None:
+        inputs_hash: str | None = input_digest
+    else:
+        inputs_hash = compute_inputs_digest(
+            inputs=inputs,
+            exclude_dirs=exclude_dirs,
+            extra_keys=extra_keys,
+            allow_missing_inputs=allow_missing_inputs,
+        )
+    if inputs_hash is None:
+        return None
     return {"schema": "1", "inputs_sha256": inputs_hash, "outputs_sha256": outputs_hash}
 
 
@@ -112,6 +145,7 @@ def check_stamp(
     outputs: list[Path],
     exclude_dirs: frozenset[str],
     extra_keys: list[str],
+    allow_missing_inputs: bool = False,
 ) -> bool:
     if not stamp_path.is_file():
         return False
@@ -126,6 +160,7 @@ def check_stamp(
         outputs=outputs,
         exclude_dirs=exclude_dirs,
         extra_keys=extra_keys,
+        allow_missing_inputs=allow_missing_inputs,
     )
     if current is None:
         return False
@@ -143,12 +178,16 @@ def write_stamp(
     outputs: list[Path],
     exclude_dirs: frozenset[str],
     extra_keys: list[str],
+    allow_missing_inputs: bool = False,
+    input_digest: str | None = None,
 ) -> bool:
     current = compute_stamp(
         inputs=inputs,
         outputs=outputs,
         exclude_dirs=exclude_dirs,
         extra_keys=extra_keys,
+        allow_missing_inputs=allow_missing_inputs,
+        input_digest=input_digest,
     )
     if current is None:
         return False
@@ -161,15 +200,37 @@ def write_stamp(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["check", "write"])
-    parser.add_argument("--stamp", type=Path, required=True)
+    parser.add_argument("action", choices=["check", "write", "hash-inputs"])
+    parser.add_argument("--stamp", type=Path, default=None)
     parser.add_argument("--input", dest="inputs", action="append", type=Path, required=True)
-    parser.add_argument("--output", dest="outputs", action="append", type=Path, required=True)
+    parser.add_argument("--output", dest="outputs", action="append", type=Path, default=None)
     parser.add_argument("--exclude-dir", dest="exclude_dirs", action="append", default=[])
     parser.add_argument("--extra-key", dest="extra_keys", action="append", default=[])
+    parser.add_argument("--allow-missing-input", action="store_true", default=False)
+    parser.add_argument(
+        "--input-digest",
+        default=None,
+        help="Pre-build inputs SHA-256 captured via `hash-inputs` before running the build.",
+    )
     args = parser.parse_args(argv)
 
     exclude_dirs = DEFAULT_EXCLUDE_DIRS | frozenset(args.exclude_dirs)
+    if args.action == "hash-inputs":
+        digest = compute_inputs_digest(
+            inputs=args.inputs,
+            exclude_dirs=exclude_dirs,
+            extra_keys=args.extra_keys,
+            allow_missing_inputs=args.allow_missing_input,
+        )
+        if digest is None:
+            print("check-build-stamp: missing input while hashing inputs", file=sys.stderr)
+            return 1
+        print(digest)
+        return 0
+
+    if args.stamp is None or not args.outputs:
+        parser.error("--stamp and at least one --output are required for check/write")
+
     if args.action == "check":
         return 0 if check_stamp(
             stamp_path=args.stamp,
@@ -177,6 +238,7 @@ def main(argv: list[str] | None = None) -> int:
             outputs=args.outputs,
             exclude_dirs=exclude_dirs,
             extra_keys=args.extra_keys,
+            allow_missing_inputs=args.allow_missing_input,
         ) else 1
     if not write_stamp(
         stamp_path=args.stamp,
@@ -184,8 +246,10 @@ def main(argv: list[str] | None = None) -> int:
         outputs=args.outputs,
         exclude_dirs=exclude_dirs,
         extra_keys=args.extra_keys,
+        allow_missing_inputs=args.allow_missing_input,
+        input_digest=args.input_digest,
     ):
-        print("check-build-stamp: missing output while writing stamp", file=sys.stderr)
+        print("check-build-stamp: missing input or output while writing stamp", file=sys.stderr)
         return 1
     return 0
 

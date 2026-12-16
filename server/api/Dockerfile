@@ -152,9 +152,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
  && cd /build/generation/aegis-check \
  && corepack pnpm run build \
  && node scripts/ui-check.mjs /build/ui-foundation/aegis/runtime/examples/ui/budget.jsx --out /tmp/budget.js >/dev/null \
- && rm -rf node_modules && corepack pnpm install --frozen-lockfile --prod --offline \
+ && rm -rf node_modules && corepack pnpm install --frozen-lockfile --prod --prefer-offline \
  && cd /build/ui-foundation/surface/typescript && rm -rf node_modules packages/*/node_modules /build/ui-foundation/aegis/runtime/node_modules \
- && corepack pnpm install --frozen-lockfile --prod --offline \
+ && corepack pnpm install --frozen-lockfile --prod --prefer-offline \
       --filter @littlepress/contracts... --filter @littlepress/aegis... \
  && cd /build/generation/aegis-check && node scripts/ui-check.mjs /build/ui-foundation/aegis/runtime/examples/ui/budget.jsx --out /tmp/budget.js >/dev/null
 

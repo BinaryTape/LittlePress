@@ -17,15 +17,26 @@ WORKFLOW_FILE = REPO_ROOT / ".github/workflows/checks.yml"
 BUILD_ANDROID_SCRIPT = REPO_ROOT / "generation/answer-core/scripts/build-android.sh"
 
 
-def _run_stamp(action: str, stamp: Path, inputs: list[Path], outputs: list[Path], extra_keys: list[str] | None = None) -> int:
-    cmd = [sys.executable, str(STAMP_TOOL), action, "--stamp", str(stamp)]
+def _run_stamp(
+    action: str,
+    stamp: Path | None,
+    inputs: list[Path],
+    outputs: list[Path],
+    extra_keys: list[str] | None = None,
+    extra_args: list[str] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    cmd = [sys.executable, str(STAMP_TOOL), action]
+    if stamp is not None:
+        cmd.extend(["--stamp", str(stamp)])
     for path in inputs:
         cmd.extend(["--input", str(path)])
     for path in outputs:
         cmd.extend(["--output", str(path)])
     for key in extra_keys or []:
         cmd.extend(["--extra-key", key])
-    return subprocess.run(cmd, capture_output=True, text=True, check=False).returncode
+    for arg in extra_args or []:
+        cmd.append(arg)
+    return subprocess.run(cmd, capture_output=True, text=True, check=False)
 
 
 def test_build_stamp_detects_input_output_and_toolchain_changes(tmp_path: Path) -> None:
@@ -38,33 +49,81 @@ def test_build_stamp_detects_input_output_and_toolchain_changes(tmp_path: Path) 
     out.write_bytes(b"artifact-v1")
     stamp = tmp_path / "build.stamp"
 
-    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]) == 1
-    assert _run_stamp("write", stamp, [src], [out], ["tool-1"]) == 0
-    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]) == 0
+    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]).returncode == 1
+    assert _run_stamp("write", stamp, [src], [out], ["tool-1"]).returncode == 0
+    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]).returncode == 0
 
     # Excluded directories do not invalidate the stamp.
     (src / "node_modules" / "ignored.js").write_text("2", encoding="utf-8")
-    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]) == 0
+    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]).returncode == 0
 
     # Extra key (compiler/toolchain version) change invalidates the stamp.
-    assert _run_stamp("check", stamp, [src], [out], ["tool-2"]) == 1
+    assert _run_stamp("check", stamp, [src], [out], ["tool-2"]).returncode == 1
 
     # Editing an input file invalidates the stamp.
     (src / "a.txt").write_text("v2\n", encoding="utf-8")
-    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]) == 1
-    assert _run_stamp("write", stamp, [src], [out], ["tool-1"]) == 0
-    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]) == 0
+    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]).returncode == 1
+    assert _run_stamp("write", stamp, [src], [out], ["tool-1"]).returncode == 0
+    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]).returncode == 0
 
-    # Adding a new input file invalidates the stamp.
-    (src / "b.txt").write_text("new\n", encoding="utf-8")
-    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]) == 1
-    assert _run_stamp("write", stamp, [src], [out], ["tool-1"]) == 0
+    # Adding and deleting an input file both invalidate the stamp.
+    extra_input = src / "b.txt"
+    extra_input.write_text("new\n", encoding="utf-8")
+    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]).returncode == 1
+    assert _run_stamp("write", stamp, [src], [out], ["tool-1"]).returncode == 0
+    extra_input.unlink()
+    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]).returncode == 1
+    assert _run_stamp("write", stamp, [src], [out], ["tool-1"]).returncode == 0
+
+    # Corrupting the stamp file invalidates check cleanly.
+    stamp.write_text("{not-json", encoding="utf-8")
+    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]).returncode == 1
+    stamp.write_text("[]\n", encoding="utf-8")
+    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]).returncode == 1
+    assert _run_stamp("write", stamp, [src], [out], ["tool-1"]).returncode == 0
 
     # Corrupting or deleting an output file invalidates the stamp.
     out.write_bytes(b"tampered")
-    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]) == 1
+    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]).returncode == 1
     out.unlink()
-    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]) == 1
+    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]).returncode == 1
+
+
+def test_build_stamp_missing_input_and_prebuild_digest_prevent_stale_reuse(tmp_path: Path) -> None:
+    src = tmp_path / "src"
+    src.mkdir()
+    input_file = src / "a.txt"
+    input_file.write_text("v1\n", encoding="utf-8")
+    missing = tmp_path / "does-not-exist.txt"
+    out = tmp_path / "out.tgz"
+    out.write_bytes(b"artifact-v1")
+    stamp = tmp_path / "build.stamp"
+
+    # Missing explicit inputs fail loudly unless --allow-missing-input is opted into.
+    assert _run_stamp("hash-inputs", None, [input_file, missing], []).returncode == 1
+    assert _run_stamp("write", stamp, [input_file, missing], [out]).returncode == 1
+    assert _run_stamp("check", stamp, [input_file, missing], [out]).returncode == 1
+    assert _run_stamp(
+        "write", stamp, [input_file, missing], [out], extra_args=["--allow-missing-input"]
+    ).returncode == 0
+    assert _run_stamp(
+        "check", stamp, [input_file, missing], [out], extra_args=["--allow-missing-input"]
+    ).returncode == 0
+
+    # Pre-build hash-inputs + --input-digest prevents a mid-build edit from being stamped fresh.
+    pre_hash = _run_stamp("hash-inputs", None, [src], [out], ["tool-1"])
+    assert pre_hash.returncode == 0, pre_hash.stderr
+    digest = pre_hash.stdout.strip()
+    assert len(digest) == 64
+
+    # Simulate editing source while the build runs; write records the pre-build digest.
+    input_file.write_text("edited-mid-build\n", encoding="utf-8")
+    write_res = _run_stamp(
+        "write", stamp, [src], [out], ["tool-1"], extra_args=["--input-digest", digest]
+    )
+    assert write_res.returncode == 0, write_res.stderr
+    # Next check sees the edited file != pre-build digest and forces a rebuild.
+    assert _run_stamp("check", stamp, [src], [out], ["tool-1"]).returncode == 1
 
 
 def test_build_android_reuses_prebuilt_jnilibs_only_when_complete(tmp_path: Path) -> None:
@@ -125,14 +184,18 @@ def test_checks_workflow_configures_high_value_caches_without_quota_bloat() -> N
     android_steps = workflow["jobs"]["android"]["steps"]
     android_uv = next(step for step in android_steps if step.get("name") == "Install uv")
     assert android_uv["with"]["cache-dependency-glob"] == "**/uv.lock"
-    android_names = {step.get("name") for step in android_steps}
-    assert "Restore Android cargo-ndk tool cache" in android_names
-    assert "Restore Android answer JNI cache" in android_names
-    assert "Save Android answer JNI cache" in android_names
-
-    apple_steps = workflow["jobs"]["apple"]["steps"]
-    apple_names = {step.get("name") for step in apple_steps}
-    assert "Restore Apple Rust target and XcodeGen cache" not in apple_names
+    cargo_ndk_cache = next(
+        step for step in android_steps if step.get("name") == "Restore Android cargo-ndk tool cache"
+    )
+    assert "scripts/ci/setup-native-answer-tools.sh" in cargo_ndk_cache["with"]["key"]
+    jni_restore = next(
+        step for step in android_steps if step.get("name") == "Restore Android answer JNI cache"
+    )
+    jni_save = next(
+        step for step in android_steps if step.get("name") == "Save Android answer JNI cache"
+    )
+    assert jni_restore["with"]["key"] == jni_save["with"]["key"]
+    assert "scripts/ci/setup-native-answer-tools.sh" in jni_restore["with"]["key"]
 
     image_steps = workflow["jobs"]["image"]["steps"]
     image_names = {step.get("name") for step in image_steps}
@@ -172,8 +235,9 @@ def test_core_wave_phase_fails_when_mid_phase_command_fails(tmp_path: Path) -> N
         "finish_wave\n",
         encoding="utf-8",
     )
+    bash_bin = "/bin/bash" if sys.platform == "darwin" and Path("/bin/bash").exists() else "bash"
     result = subprocess.run(
-        ["bash", str(harness)],
+        [bash_bin, str(harness)],
         capture_output=True,
         text=True,
         check=False,
@@ -205,8 +269,9 @@ def test_empty_wave_and_gradle_daemon_arrays_work_under_bash_nounset(tmp_path: P
         'printf "%s\\n" ok ${daemon_args[@]+"${daemon_args[@]}"}\n',
         encoding="utf-8",
     )
+    bash_bin = "/bin/bash" if sys.platform == "darwin" and Path("/bin/bash").exists() else "bash"
     result = subprocess.run(
-        ["bash", str(harness)],
+        [bash_bin, str(harness)],
         capture_output=True,
         text=True,
         check=False,
@@ -239,25 +304,65 @@ def test_pack_aegis_runtime_keeps_reproducibility_check_on_rebuild() -> None:
     assert 'if [ "$IF_STALE" = 1 ]; then\n  "$TOOLS_PYTHON" "$SCRIPT_DIR/normalize-npm-archive.py"' not in text
 
 
-def test_run_pytest_parallel_shards_and_propagates_failures(tmp_path: Path) -> None:
+def test_dockerfile_prod_reinstall_prefers_offline_without_requiring_cache_mount() -> None:
+    dockerfile = (REPO_ROOT / "server/api/Dockerfile").read_text(encoding="utf-8")
+    assert "--prod --offline" not in dockerfile
+    assert dockerfile.count("--prod --prefer-offline") == 2
+
+
+def test_pack_renderer_web_gates_install_skip_on_if_stale_and_tracks_workspace_members() -> None:
+    text = (REPO_ROOT / "scripts/release/pack-renderer-web.sh").read_text(encoding="utf-8")
+    assert '[ "$IF_STALE" != 1 ] || [ ! -f "$STAMP_TOOL" ]' in text
+    assert 'packages/contracts/package.json' in text
+    assert 'packages/renderer-web/package.json' in text
+    assert 'ui-foundation/aegis/runtime/package.json' in text
+    assert 'NODE_KEY="node=$(node -v)"' in text
+
+
+def test_run_pytest_parallel_shards_aggregates_counts_and_propagates_failures(tmp_path: Path) -> None:
     runner = REPO_ROOT / "scripts/ci/run-pytest-parallel.py"
     suite = tmp_path / "suite"
     suite.mkdir()
     (suite / "test_sample.py").write_text(
+        "import warnings\n"
         "import pytest\n"
         "@pytest.mark.parametrize('n', [1, 2, 3, 4])\n"
         "def test_ok(n):\n"
-        "    assert n > 0\n",
+        "    assert n > 0\n"
+        "def test_skip_me():\n"
+        "    pytest.skip('expected skip')\n"
+        "def test_warn_me():\n"
+        "    warnings.warn('sample warning', UserWarning)\n",
         encoding="utf-8",
     )
+    basetemp = tmp_path / "pytest-basetemp"
     ok = subprocess.run(
-        [sys.executable, str(runner), "--workers", "2", "--", str(suite)],
+        [
+            sys.executable,
+            str(runner),
+            "--workers",
+            "2",
+            "--",
+            "-p",
+            "no:cacheprovider",
+            "--basetemp",
+            str(basetemp),
+            str(suite),
+        ],
         capture_output=True,
         text=True,
         check=False,
     )
     assert ok.returncode == 0, ok.stdout + ok.stderr
-    assert "4 tests passed across 2 workers" in ok.stdout
+    assert "5 passed, 1 skipped, 1 warning (6 collected) across 2 workers" in ok.stdout
+
+    single = subprocess.run(
+        [sys.executable, str(runner), "--workers", "1", "--", str(suite)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert single.returncode == 0, single.stdout + single.stderr
 
     (suite / "test_fail.py").write_text("def test_boom():\n    assert False\n", encoding="utf-8")
     bad = subprocess.run(

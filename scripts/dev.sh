@@ -77,6 +77,7 @@ if [[ -z "$client_manifest" ]]; then
   "$SCRIPT_DIR/release/pack-contracts-web.sh" --if-stale >/dev/null
   "$SCRIPT_DIR/release/pack-aegis-runtime.sh" --if-stale >/dev/null
   "$tools_python" "$SCRIPT_DIR/ci/verify-playground-install.py"
+  node_key="node=$(node -v)"
   playground_install_stamp="$REPO_ROOT/playground/web/node_modules/.littlepress-install.stamp"
   playground_install_args=(
     --input "$REPO_ROOT/playground/web/package.json"
@@ -85,14 +86,16 @@ if [[ -z "$client_manifest" ]]; then
     --input "$REPO_ROOT/build/packages/littlepress-web-1.2.0.tgz"
     --input "$REPO_ROOT/build/packages/littlepress-contracts-1.2.0.tgz"
     --input "$REPO_ROOT/build/packages/littlepress-aegis-1.2.0.tgz"
+    --extra-key "$node_key"
     --output "$REPO_ROOT/playground/web/node_modules/.modules.yaml"
     --output "$REPO_ROOT/playground/web/node_modules/@littlepress/web/package.json"
     --output "$REPO_ROOT/playground/web/node_modules/@littlepress/contracts/package.json"
     --output "$REPO_ROOT/playground/web/node_modules/@littlepress/aegis/package.json"
   )
   if ! "$tools_python" "$stamp_tool" check --stamp "$playground_install_stamp" "${playground_install_args[@]}"; then
+    playground_install_digest="$("$tools_python" "$stamp_tool" hash-inputs "${playground_install_args[@]}")"
     CI=true corepack pnpm --dir "$REPO_ROOT/playground/web" install --frozen-lockfile --force
-    "$tools_python" "$stamp_tool" write --stamp "$playground_install_stamp" "${playground_install_args[@]}"
+    "$tools_python" "$stamp_tool" write --stamp "$playground_install_stamp" --input-digest "$playground_install_digest" "${playground_install_args[@]}"
   fi
   # Aegis Live checks every generated program with this checker; rebuilt only when its sources changed.
   "$REPO_ROOT/generation/aegis-check/scripts/build.sh"
@@ -197,18 +200,21 @@ if [ "$website" = 0 ]; then
   serve_args+=(--no-website)
 else
   stamp_tool="$SCRIPT_DIR/ci/check-build-stamp.py"
+  node_key="node=$(node -v)"
   website_install_stamp="$REPO_ROOT/website/node_modules/.littlepress-install.stamp"
   website_install_args=(
     --input "$REPO_ROOT/website/package.json"
     --input "$REPO_ROOT/website/pnpm-lock.yaml"
     --input "$REPO_ROOT/build/packages/littlepress-web-1.2.0.tgz"
+    --extra-key "$node_key"
     --output "$REPO_ROOT/website/node_modules/.modules.yaml"
     --output "$REPO_ROOT/website/node_modules/@littlepress/web/package.json"
   )
   website_ok=1
   if ! "$tools_python" "$stamp_tool" check --stamp "$website_install_stamp" "${website_install_args[@]}"; then
+    website_install_digest="$("$tools_python" "$stamp_tool" hash-inputs "${website_install_args[@]}")"
     if CI=true corepack pnpm --dir "$REPO_ROOT/website" install --frozen-lockfile; then
-      "$tools_python" "$stamp_tool" write --stamp "$website_install_stamp" "${website_install_args[@]}"
+      "$tools_python" "$stamp_tool" write --stamp "$website_install_stamp" --input-digest "$website_install_digest" "${website_install_args[@]}"
     else
       website_ok=0
     fi

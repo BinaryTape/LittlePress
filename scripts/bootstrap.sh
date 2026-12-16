@@ -40,9 +40,13 @@ for age_script in \
   "$PYTHON_BIN" "$SCRIPT_DIR/ci/$age_script" &
   age_pids="$age_pids $!"
 done
+age_failed=0
 for pid in $age_pids; do
-  wait "$pid"
+  if ! wait "$pid"; then
+    age_failed=1
+  fi
 done
+[ "$age_failed" -eq 0 ]
 
 # `uv sync` builds the Rust answer core with maturin. On macOS, Xcode 26's `strip` can leave the
 # extension's LINKEDIT string pool misaligned, so dyld refuses to load it; the linker leaves DWARF
