@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -102,7 +103,7 @@ def test_build_android_reuses_prebuilt_jnilibs_only_when_complete(tmp_path: Path
     assert missing.returncode != 0
 
 
-def test_checks_workflow_configures_uv_mypy_pnpm_playwright_android_and_image_caches() -> None:
+def test_checks_workflow_configures_high_value_caches_without_quota_bloat() -> None:
     workflow = yaml.safe_load(WORKFLOW_FILE.read_text(encoding="utf-8"))
 
     core_steps = workflow["jobs"]["core"]["steps"]
@@ -117,9 +118,9 @@ def test_checks_workflow_configures_uv_mypy_pnpm_playwright_android_and_image_ca
     assert "mypy-example-${{ runner.os }}-" in example_mypy_restore["with"]["restore-keys"]
 
     core_names = {step.get("name") for step in core_steps}
-    assert "Restore pnpm store cache" in core_names
-    assert "Restore Playwright browser cache" in core_names
     assert "Restore answer-core WASM package cache" in core_names
+    assert "Restore pnpm store cache" not in core_names
+    assert "Restore Playwright browser cache" not in core_names
 
     android_steps = workflow["jobs"]["android"]["steps"]
     android_uv = next(step for step in android_steps if step.get("name") == "Install uv")
@@ -129,10 +130,113 @@ def test_checks_workflow_configures_uv_mypy_pnpm_playwright_android_and_image_ca
     assert "Restore Android answer JNI cache" in android_names
     assert "Save Android answer JNI cache" in android_names
 
+    apple_steps = workflow["jobs"]["apple"]["steps"]
+    apple_names = {step.get("name") for step in apple_steps}
+    assert "Restore Apple Rust target and XcodeGen cache" not in apple_names
+
     image_steps = workflow["jobs"]["image"]["steps"]
     image_names = {step.get("name") for step in image_steps}
-    assert "Restore Cloud API image Docker cache" in image_names
-    assert "Save Cloud API image Docker cache (main only)" in image_names
+    assert "Restore Cloud API image Docker cache" not in image_names
+    assert "Save Cloud API image Docker cache (main only)" not in image_names
+
+
+def test_core_wave_phase_fails_when_mid_phase_command_fails(tmp_path: Path) -> None:
+    core_script = (REPO_ROOT / "scripts/ci/core.sh").read_text(encoding="utf-8")
+    # Extract the wave runner functions verbatim so the test exercises the real implementation.
+    start = core_script.index("WAVE_PIDS=()")
+    end = core_script.index("print_phase_summary()")
+    wave_functions = core_script[start:end]
+
+    marker = tmp_path / "should-not-exist"
+    harness = tmp_path / "run_wave.sh"
+    harness.write_text(
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        f'WAVE_DIR="{tmp_path / "wave"}"\n'
+        'mkdir -p "$WAVE_DIR"\n'
+        "PHASE_NAMES=()\n"
+        "PHASE_SECONDS=()\n"
+        f"{wave_functions}\n"
+        "phase_mid_fail() {\n"
+        "  echo before-failure\n"
+        "  false\n"
+        f'  touch "{marker}"\n'
+        "  if false; then :; fi\n"
+        "}\n"
+        "phase_ok() {\n"
+        "  echo sibling-ok\n"
+        "}\n"
+        "reset_wave\n"
+        'launch_wave_phase "mid fail" phase_mid_fail\n'
+        'launch_wave_phase "sibling ok" phase_ok\n'
+        "finish_wave\n",
+        encoding="utf-8",
+    )
+    result = subprocess.run(
+        ["bash", str(harness)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert not marker.exists(), "command after a failing mid-phase command must not execute"
+    assert "before-failure" in result.stdout
+    assert "sibling-ok" in result.stdout
+
+
+def test_empty_wave_and_gradle_daemon_arrays_work_under_bash_nounset(tmp_path: Path) -> None:
+    core_script = (REPO_ROOT / "scripts/ci/core.sh").read_text(encoding="utf-8")
+    start = core_script.index("WAVE_PIDS=()")
+    end = core_script.index("print_phase_summary()")
+    wave_functions = core_script[start:end]
+
+    harness = tmp_path / "nounset_check.sh"
+    harness.write_text(
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        f'WAVE_DIR="{tmp_path / "wave"}"\n'
+        'mkdir -p "$WAVE_DIR"\n'
+        "PHASE_NAMES=()\n"
+        "PHASE_SECONDS=()\n"
+        f"{wave_functions}\n"
+        "reset_wave\n"
+        "finish_wave\n"
+        "daemon_args=()\n"
+        'printf "%s\\n" ok ${daemon_args[@]+"${daemon_args[@]}"}\n',
+        encoding="utf-8",
+    )
+    result = subprocess.run(
+        ["bash", str(harness)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    for rel_path in (
+        "ui-foundation/android/scripts/build-widget-sample.sh",
+        "playground/compose-preview/scripts/check-compose-preview.sh",
+        "playground/compose-preview/scripts/build-compose-preview.sh",
+    ):
+        text = (REPO_ROOT / rel_path).read_text(encoding="utf-8")
+        assert re.search(r'(?<!\+)"\$\{daemon_args\[@\]\}"', text) is None, rel_path
+        assert re.search(r'(?<!\+)"\$\{GRADLE_DAEMON_FLAG\[@\]\}"', text) is None, rel_path
+
+
+def test_answer_core_stamp_matches_installed_extension_name() -> None:
+    pyproject = (REPO_ROOT / "generation/answer-core/pyproject.toml").read_text(encoding="utf-8")
+    assert 'module-name = "_littlepress_answer_core"' in pyproject
+    for rel_path in ("scripts/ci/core.sh", "generation/scripts/check.sh"):
+        text = (REPO_ROOT / rel_path).read_text(encoding="utf-8")
+        assert "site-packages/_littlepress_answer_core*" in text, rel_path
+        assert "site-packages/littlepress_answer_core*" not in text, rel_path
+
+
+def test_pack_aegis_runtime_keeps_reproducibility_check_on_rebuild() -> None:
+    text = (REPO_ROOT / "scripts/release/pack-aegis-runtime.sh").read_text(encoding="utf-8")
+    assert 'pack --pack-destination "$PACK_WORK/second"' in text
+    assert 'cmp "$PACK_WORK/first/$PACKAGE_NAME" "$PACK_WORK/second/$PACKAGE_NAME"' in text
+    assert 'if [ "$IF_STALE" = 1 ]; then\n  "$TOOLS_PYTHON" "$SCRIPT_DIR/normalize-npm-archive.py"' not in text
 
 
 def test_run_pytest_parallel_shards_and_propagates_failures(tmp_path: Path) -> None:

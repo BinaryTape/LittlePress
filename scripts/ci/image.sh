@@ -48,21 +48,7 @@ fi
 if [ "$#" -eq 0 ]; then
   echo "[image] docker build -f server/api/Dockerfile"
   build_started=$SECONDS
-  if [ -n "${CI_DOCKER_CACHE_DIR:-}" ]; then
-    cache_dir="$CI_DOCKER_CACHE_DIR/api"
-    cache_new="$CI_DOCKER_CACHE_DIR/api-new"
-    rm -rf "$cache_new"
-    mkdir -p "$CI_DOCKER_CACHE_DIR"
-    cache_args=(--cache-to "type=local,dest=$cache_new,mode=max")
-    if [ -d "$cache_dir" ]; then
-      cache_args+=(--cache-from "type=local,src=$cache_dir")
-    fi
-    docker buildx build --load "${cache_args[@]}" \
-      -f "$REPO_ROOT/server/api/Dockerfile" -t "$IMAGE" "$REPO_ROOT"
-    rm -rf "$cache_dir" && mv "$cache_new" "$cache_dir"
-  else
-    docker build -f "$REPO_ROOT/server/api/Dockerfile" -t "$IMAGE" "$REPO_ROOT"
-  fi
+  docker build -f "$REPO_ROOT/server/api/Dockerfile" -t "$IMAGE" "$REPO_ROOT"
   echo "[image] built in $((SECONDS - build_started))s, $(docker image inspect --format '{{.Size}}' "$IMAGE" | awk '{printf "%d MB", $1 / 1000000}')"
 else
   echo "[image] checking the supplied image $IMAGE without rebuilding"

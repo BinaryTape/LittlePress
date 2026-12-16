@@ -93,15 +93,11 @@ if [ -f "$STAMP_TOOL" ]; then
 fi
 
 corepack pnpm --dir "$FOUNDATION_TS" --filter @littlepress/web pack --pack-destination "$PACK_WORK/first" >/dev/null
-if [ "$IF_STALE" = 1 ]; then
-  "$TOOLS_PYTHON" "$SCRIPT_DIR/normalize-npm-archive.py" "$PACK_WORK/first/$PACKAGE_NAME"
-else
-  corepack pnpm --dir "$FOUNDATION_TS" --filter @littlepress/web pack --pack-destination "$PACK_WORK/second" >/dev/null
-  "$TOOLS_PYTHON" "$SCRIPT_DIR/normalize-npm-archive.py" \
-    "$PACK_WORK/first/$PACKAGE_NAME" \
-    "$PACK_WORK/second/$PACKAGE_NAME"
-  cmp "$PACK_WORK/first/$PACKAGE_NAME" "$PACK_WORK/second/$PACKAGE_NAME"
-fi
+corepack pnpm --dir "$FOUNDATION_TS" --filter @littlepress/web pack --pack-destination "$PACK_WORK/second" >/dev/null
+"$TOOLS_PYTHON" "$SCRIPT_DIR/normalize-npm-archive.py" \
+  "$PACK_WORK/first/$PACKAGE_NAME" \
+  "$PACK_WORK/second/$PACKAGE_NAME"
+cmp "$PACK_WORK/first/$PACKAGE_NAME" "$PACK_WORK/second/$PACKAGE_NAME"
 cp "$PACK_WORK/first/$PACKAGE_NAME" "$OUTPUT_ARCHIVE"
 if [ -f "$STAMP_TOOL" ]; then
   "$TOOLS_PYTHON" "$STAMP_TOOL" write --stamp "$STAMP_FILE" "${STAMP_ARGS[@]}" || true

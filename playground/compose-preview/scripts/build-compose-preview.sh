@@ -17,6 +17,9 @@ FOUNDATION_REPOSITORY="$ROOT/ui-foundation/android/build/preview-maven"
 INSTALL_DIR="$ROOT/playground/compose-preview/build/install/compose-preview"
 STAMP_FILE="$ROOT/playground/compose-preview/build/.littlepress-compose-preview.stamp"
 
+# shellcheck source=../../../ui-foundation/android/scripts/require-sdk.sh
+source "$ROOT/ui-foundation/android/scripts/require-sdk.sh"
+
 JAVA_KEY="$(java -version 2>&1 | head -n 1 || true)"
 STAMP_ARGS=(
   --input "$ROOT/VERSION"
@@ -45,9 +48,6 @@ if [ "$FORCE" = 0 ] && "$TOOLS_PYTHON" "$STAMP_TOOL" check --stamp "$STAMP_FILE"
   exit 0
 fi
 
-# shellcheck source=../../../ui-foundation/android/scripts/require-sdk.sh
-source "$ROOT/ui-foundation/android/scripts/require-sdk.sh"
-
 GRADLE_DAEMON_FLAG=()
 if [ "${CI:-}" = "true" ]; then
   GRADLE_DAEMON_FLAG=(--no-daemon)
@@ -60,9 +60,9 @@ fi
   :sdk-runtime:publishKotlinMultiplatformPublicationToPreviewRepository \
   :sdk-renderer-compose:publishJvmPublicationToPreviewRepository \
   :sdk-renderer-compose:publishKotlinMultiplatformPublicationToPreviewRepository \
-  "${GRADLE_DAEMON_FLAG[@]}"
+  ${GRADLE_DAEMON_FLAG[@]+"${GRADLE_DAEMON_FLAG[@]}"}
 "$ROOT/playground/compose-preview/gradlew" -p "$ROOT/playground/compose-preview" \
   -PfoundationRepository="$FOUNDATION_REPOSITORY" \
-  installDist "${GRADLE_DAEMON_FLAG[@]}"
+  installDist ${GRADLE_DAEMON_FLAG[@]+"${GRADLE_DAEMON_FLAG[@]}"}
 
 "$TOOLS_PYTHON" "$STAMP_TOOL" write --stamp "$STAMP_FILE" "${STAMP_ARGS[@]}"

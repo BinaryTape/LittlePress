@@ -11,7 +11,11 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 WORK_DIR="$(mktemp -d)"
-trap 'rm -rf "$WORK_DIR"' EXIT
+cleanup() {
+  wait 2>/dev/null || true
+  rm -rf "$WORK_DIR"
+}
+trap cleanup EXIT
 
 mkdir -p "$WORK_DIR/python/foundation" "$WORK_DIR/python/atlas" \
   "$WORK_DIR/python/generation" "$WORK_DIR/python/answer-core" "$WORK_DIR/python/integrations" \
@@ -32,12 +36,18 @@ BUILD_PIDS+=("$!")
 (cd "$REPO_ROOT/integrations/python" && uv build --out-dir "$WORK_DIR/python/integrations") >"$WORK_DIR/logs/build-integrations.log" 2>&1 &
 BUILD_PIDS+=("$!")
 
+BUILD_RC=0
 for pid in "${BUILD_PIDS[@]}"; do
-  if ! wait "$pid"; then
-    cat "$WORK_DIR"/logs/build-*.log >&2
-    exit 1
+  rc=0
+  wait "$pid" || rc=$?
+  if [ "$rc" -ne 0 ] && [ "$BUILD_RC" -eq 0 ]; then
+    BUILD_RC=$rc
   fi
 done
+if [ "$BUILD_RC" -ne 0 ]; then
+  cat "$WORK_DIR"/logs/build-*.log >&2
+  exit "$BUILD_RC"
+fi
 
 FOUNDATION_WHEEL=$(find "$WORK_DIR/python/foundation" -name '*.whl' -print -quit)
 FOUNDATION_SDIST=$(find "$WORK_DIR/python/foundation" -name '*.tar.gz' -print -quit)

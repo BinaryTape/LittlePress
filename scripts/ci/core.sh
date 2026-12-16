@@ -89,9 +89,11 @@ launch_wave_phase() {
   WAVE_LOGS+=("$log_file")
   WAVE_TIMES+=("$time_file")
   (
-    local started=$SECONDS
-    local rc=0
-    "$fn" >"$log_file" 2>&1 || rc=$?
+    started=$SECONDS
+    set +e
+    (set -e; "$fn") >"$log_file" 2>&1
+    rc=$?
+    set -e
     printf '%s\n' "$((SECONDS - started))" >"$time_file"
     exit "$rc"
   ) &
@@ -99,6 +101,7 @@ launch_wave_phase() {
 }
 
 finish_wave() {
+  [ "${#WAVE_PIDS[@]}" -gt 0 ] || return 0
   local failed_rc=0
   local i rc elapsed
   for i in "${!WAVE_PIDS[@]}"; do
@@ -187,7 +190,7 @@ phase_scripts_tests() {
   local server_core_stamp="$REPO_ROOT/server/api/.venv/.littlepress-answer-core.stamp"
   local rustc_version server_ext
   rustc_version="$(cd "$REPO_ROOT/generation/answer-core" && rustc --version)"
-  server_ext="$(find "$REPO_ROOT/server/api/.venv" -path '*/site-packages/littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
+  server_ext="$(find "$REPO_ROOT/server/api/.venv" -path '*/site-packages/_littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
   if [ -n "$server_ext" ] && "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-build-stamp.py" check --stamp "$server_core_stamp" \
     --input "$REPO_ROOT/generation/answer-core/crates" \
     --input "$REPO_ROOT/generation/answer-core/Cargo.toml" \
@@ -199,7 +202,7 @@ phase_scripts_tests() {
     uv sync --directory "$REPO_ROOT/server/api" --frozen
   else
     uv sync --directory "$REPO_ROOT/server/api" --frozen --reinstall-package littlepress-answer-core
-    server_ext="$(find "$REPO_ROOT/server/api/.venv" -path '*/site-packages/littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
+    server_ext="$(find "$REPO_ROOT/server/api/.venv" -path '*/site-packages/_littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
     if [ -n "$server_ext" ]; then
       "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-build-stamp.py" write --stamp "$server_core_stamp" \
         --input "$REPO_ROOT/generation/answer-core/crates" \

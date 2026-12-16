@@ -43,7 +43,7 @@ TOOLS_PYTHON="$(uv python find "$(cat "$REPO_ROOT/.python-version")")"
 STAMP_TOOL="$REPO_ROOT/scripts/ci/check-build-stamp.py"
 PY_CORE_STAMP="$MODULE_ROOT/.venv/.littlepress-answer-core.stamp"
 RUSTC_VERSION="$(cd "$MODULE_ROOT/answer-core" && rustc --version)"
-EXT_PATH="$(find "$MODULE_ROOT/.venv" -path '*/site-packages/littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
+EXT_PATH="$(find "$MODULE_ROOT/.venv" -path '*/site-packages/_littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
 if [ "${LITTLEPRESS_ANSWER_CORE_REINSTALLED:-0}" = "1" ]; then
   uv sync --frozen
 elif [ -n "$EXT_PATH" ] && "$TOOLS_PYTHON" "$STAMP_TOOL" check --stamp "$PY_CORE_STAMP" \
@@ -57,7 +57,7 @@ elif [ -n "$EXT_PATH" ] && "$TOOLS_PYTHON" "$STAMP_TOOL" check --stamp "$PY_CORE
   uv sync --frozen
 else
   uv sync --frozen --reinstall-package littlepress-answer-core
-  EXT_PATH="$(find "$MODULE_ROOT/.venv" -path '*/site-packages/littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
+  EXT_PATH="$(find "$MODULE_ROOT/.venv" -path '*/site-packages/_littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
   if [ -n "$EXT_PATH" ]; then
     "$TOOLS_PYTHON" "$STAMP_TOOL" write --stamp "$PY_CORE_STAMP" \
       --input "$MODULE_ROOT/answer-core/crates" \

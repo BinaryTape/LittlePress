@@ -4,7 +4,11 @@ set -euo pipefail
 MODULE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_ROOT="$(cd "$MODULE_ROOT/.." && pwd)"
 DIST_DIR="$(mktemp -d)"
-trap 'rm -rf "$DIST_DIR"' EXIT
+cleanup() {
+  wait 2>/dev/null || true
+  rm -rf "$DIST_DIR"
+}
+trap cleanup EXIT
 
 # The in-process LP-MDX compiler (generation-core) and its typesetter assets must be built first.
 # When scripts/ci/core.sh has already built Foundation's TypeScript packages in this run, reuse them.
@@ -82,8 +86,16 @@ FOUNDATION_BUILD_PID=$!
 "$MODULE_ROOT/scripts/check-example-published.sh" >"$PUB_LOG" 2>&1 &
 PUB_PID=$!
 
-wait "$SDK_BUILD_PID"
-wait "$FOUNDATION_BUILD_PID"
+SDK_BUILD_RC=0
+FOUNDATION_BUILD_RC=0
+wait "$SDK_BUILD_PID" || SDK_BUILD_RC=$?
+wait "$FOUNDATION_BUILD_PID" || FOUNDATION_BUILD_RC=$?
+if [ "$SDK_BUILD_RC" -ne 0 ] || [ "$FOUNDATION_BUILD_RC" -ne 0 ]; then
+  wait "$PUB_PID" || true
+  cat "$PUB_LOG"
+  [ "$SDK_BUILD_RC" -eq 0 ] || exit "$SDK_BUILD_RC"
+  exit "$FOUNDATION_BUILD_RC"
+fi
 FOUNDATION_WHEEL="$(find "$DIST_DIR/foundation" -maxdepth 1 -name '*.whl' -print -quit)"
 SDK_WHEEL="$(find "$DIST_DIR" -maxdepth 1 -name '*.whl' -print -quit)"
 test -n "$FOUNDATION_WHEEL" && test -n "$SDK_WHEEL"
@@ -153,22 +165,30 @@ done
 PUB_RC=0
 wait "$PUB_PID" || PUB_RC=$?
 cat "$PUB_LOG"
-[ "$PUB_RC" -eq 0 ] || exit "$PUB_RC"
 
-# Exercise the customer BFF with installed wheels while the matrix finishes.
-uv export --directory "$MODULE_ROOT/python" --frozen --no-dev --no-emit-project \
-  --no-emit-package littlepress-contracts --no-hashes \
-  --output-file "$DIST_DIR/sdk-runtime-constraints.txt" >/dev/null
-# The example locks the published packages; install this checkout's wheels in their place.
-uv sync --directory "$EXAMPLE_ROOT" --frozen \
-  --no-install-package littlepress-contracts --no-install-package littlepress-integrations
-uv pip install --python "$EXAMPLE_ROOT/.venv/bin/python" \
-  --constraint "$DIST_DIR/sdk-runtime-constraints.txt" "$FOUNDATION_WHEEL" "$SDK_WHEEL"
-uv pip check --python "$EXAMPLE_ROOT/.venv/bin/python"
-uv run --directory "$EXAMPLE_ROOT" --no-sync ruff format --check app.py store.py tests
-uv run --directory "$EXAMPLE_ROOT" --no-sync ruff check app.py store.py tests
-uv run --directory "$EXAMPLE_ROOT" --no-sync mypy app.py store.py tests
-uv run --directory "$EXAMPLE_ROOT" --no-sync pytest
+EXAMPLE_RC=0
+if [ "$PUB_RC" -eq 0 ]; then
+  # Exercise the customer BFF with installed wheels while the matrix finishes.
+  set +e
+  (
+    set -euo pipefail
+    uv export --directory "$MODULE_ROOT/python" --frozen --no-dev --no-emit-project \
+      --no-emit-package littlepress-contracts --no-hashes \
+      --output-file "$DIST_DIR/sdk-runtime-constraints.txt" >/dev/null
+    # The example locks the published packages; install this checkout's wheels in their place.
+    uv sync --directory "$EXAMPLE_ROOT" --frozen \
+      --no-install-package littlepress-contracts --no-install-package littlepress-integrations
+    uv pip install --python "$EXAMPLE_ROOT/.venv/bin/python" \
+      --constraint "$DIST_DIR/sdk-runtime-constraints.txt" "$FOUNDATION_WHEEL" "$SDK_WHEEL"
+    uv pip check --python "$EXAMPLE_ROOT/.venv/bin/python"
+    uv run --directory "$EXAMPLE_ROOT" --no-sync ruff format --check app.py store.py tests
+    uv run --directory "$EXAMPLE_ROOT" --no-sync ruff check app.py store.py tests
+    uv run --directory "$EXAMPLE_ROOT" --no-sync mypy app.py store.py tests
+    uv run --directory "$EXAMPLE_ROOT" --no-sync pytest
+  )
+  EXAMPLE_RC=$?
+  set -e
+fi
 
 MATRIX_RC=0
 for idx in "${!MATRIX_PIDS[@]}"; do
@@ -179,4 +199,6 @@ for idx in "${!MATRIX_PIDS[@]}"; do
     MATRIX_RC=$rc
   fi
 done
+[ "$PUB_RC" -eq 0 ] || exit "$PUB_RC"
+[ "$EXAMPLE_RC" -eq 0 ] || exit "$EXAMPLE_RC"
 [ "$MATRIX_RC" -eq 0 ] || exit "$MATRIX_RC"

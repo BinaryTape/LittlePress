@@ -21,4 +21,4 @@ if [ "${CI:-}" = "true" ]; then
 fi
 "$ROOT/playground/compose-preview/gradlew" -p "$ROOT/playground/compose-preview" \
   -PfoundationRepository="$FOUNDATION_REPOSITORY" \
-  test installDist "${daemon_args[@]}"
+  test installDist ${daemon_args[@]+"${daemon_args[@]}"}

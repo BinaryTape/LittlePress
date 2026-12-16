@@ -28,4 +28,4 @@ daemon_args=()
 if [ "${CI:-}" = "true" ]; then
   daemon_args=(--no-daemon)
 fi
-exec "$ANDROID_ROOT/gradlew" -p "$ANDROID_ROOT" "${foundation_tasks[@]}" "$@" "${daemon_args[@]}"
+exec "$ANDROID_ROOT/gradlew" -p "$ANDROID_ROOT" "${foundation_tasks[@]}" "$@" ${daemon_args[@]+"${daemon_args[@]}"}

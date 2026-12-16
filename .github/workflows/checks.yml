@@ -147,24 +147,6 @@ jobs:
           enable-cache: auto
           cache-dependency-glob: "**/uv.lock"
 
-      - name: Restore pnpm store cache
-        if: runner.environment == 'github-hosted'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.local/share/pnpm/store
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            pnpm-store-${{ runner.os }}-
-
-      - name: Restore Playwright browser cache
-        if: runner.environment == 'github-hosted'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('integrations/typescript/pnpm-lock.yaml') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-
       # setup-uv only sets UV_PYTHON; it does not install Python. A GitHub-hosted runner has no
       # Python 3.13 for the `uv python find` in scripts/ci/*.sh, so install the .python-version
       # one here. On a self-hosted Mac that already has it, this does nothing.
@@ -485,31 +467,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      - name: Restore Cloud API image Docker cache
-        if: runner.environment == 'github-hosted'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: /tmp/.buildx-cache-api-image
-          key: api-image-buildx-${{ runner.os }}-${{ hashFiles('server/api/Dockerfile', 'server/api/uv.lock', 'generation/answer-core/Cargo.lock', 'generation/aegis-check/pnpm-lock.yaml', 'generation/typeset/pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: |
-            api-image-buildx-${{ runner.os }}-${{ hashFiles('server/api/Dockerfile', 'server/api/uv.lock', 'generation/answer-core/Cargo.lock', 'generation/aegis-check/pnpm-lock.yaml', 'generation/typeset/pnpm-lock.yaml') }}-
-            api-image-buildx-${{ runner.os }}-
-
-      - name: Set up Docker Buildx cache builder
-        if: runner.environment == 'github-hosted'
-        run: |
-          docker buildx create --name lp-api-image-cache --driver docker-container --use
-          echo "CI_DOCKER_CACHE_DIR=/tmp/.buildx-cache-api-image" >> "$GITHUB_ENV"
-
       - name: Build the image and smoke-test it
         run: ./scripts/ci/image.sh
-
-      - name: Save Cloud API image Docker cache (main only)
-        if: runner.environment == 'github-hosted' && github.ref == 'refs/heads/main' && success()
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: /tmp/.buildx-cache-api-image
-          key: api-image-buildx-${{ runner.os }}-${{ hashFiles('server/api/Dockerfile', 'server/api/uv.lock', 'generation/answer-core/Cargo.lock', 'generation/aegis-check/pnpm-lock.yaml', 'generation/typeset/pnpm-lock.yaml') }}-${{ github.sha }}
 
   onprem-offline-build:
     name: Build offline on-prem package (Linux x64)
