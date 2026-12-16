@@ -353,7 +353,8 @@ jobs:
     # The repo variable MAC_RUNS_ON picks a self-hosted Mac (a JSON array of runner labels, e.g.
     # '["self-hosted","macOS","ARM64"]'); unset keeps the GitHub-hosted image below.
     runs-on: ${{ fromJSON(vars.MAC_RUNS_ON || '"macos-latest"') }}
-    timeout-minutes: 25
+    # Slow GitHub Macs take up to 25 minutes for the same passing run.
+    timeout-minutes: 35
     env:
       CI_FULL: ${{ needs.changes.outputs.full }}
       CI_KN_IOS: ${{ needs.changes.outputs.kn_ios }}
