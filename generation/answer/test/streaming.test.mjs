@@ -177,6 +177,22 @@ test('a stream deletes a data value no component reads any more', async () => {
   assert.deepEqual(state.data.answer, { images: { b1: 'https://example.com/chart.png' } });
 });
 
+test('a stream picks up a Host source edited in place between frames', async () => {
+  const stream = new AnswerStream('ans', CATALOG, {
+    minInterval: 0,
+    format: 'lp-mdx',
+    sources: [{ id: 's1', title: 'Q4 Earnings Report', url: 'https://e.example/q4', site: 'Acme IR' }],
+  });
+  await stream.feed('News ');
+  // Same array, same length: only the entry changed, which a fingerprint would not notice.
+  stream.sources[0] = { id: 's1', title: 'Restated Q4 Earnings', url: 'https://e.example/q4', site: 'Acme IR' };
+  const frames = await stream.feed('<cite source="s1"/>.');
+  const written = frames
+    .filter((m) => m.updateDataModel?.path === '/answer/sources')
+    .flatMap((m) => m.updateDataModel.value);
+  assert.deepEqual(written.map((entry) => entry.title), ['Restated Q4 Earnings']);
+});
+
 test('a transform replaces the components that are sent', async () => {
   const stream = new AnswerStream('ans', CATALOG, {
     minInterval: 0, transform: (components) => components.map((c) => (c.id === 'b1' ? { ...c, role: 'heading' } : c)),
@@ -184,4 +200,69 @@ test('a transform replaces the components that are sent', async () => {
   const state = {};
   apply(state, await stream.feed('Hello'));
   assert.equal(state.b1.role, 'heading');
+});
+
+test('an emoji split across two deltas repairs itself on the second delta', async () => {
+  const stream = new AnswerStream('ans', CATALOG, { minInterval: 0 });
+  const state = {};
+  apply(state, await stream.feed('hi \ud83d'));
+  apply(state, await stream.feed('\ude00 there'));
+  apply(state, await stream.finish());
+  assert.deepEqual(state.b1.content, [{ text: 'hi \u{1F600} there' }]);
+
+  const chained = new AnswerStream('ans2', CATALOG, { minInterval: 0 });
+  const state2 = {};
+  apply(state2, await chained.feed('a \ud83d'));
+  apply(state2, await chained.feed(''));
+  apply(state2, await chained.feed('\ude00\ud83d'));
+  apply(state2, await chained.feed('\ude01'));
+  apply(state2, await chained.finish());
+  assert.deepEqual(state2.b1.content, [{ text: 'a \u{1F600}\u{1F601}' }]);
+});
+
+test('TypeScript stream keeps prior answer and surface after finish() or mid-stream error', async () => {
+  // Second finish() and feed() after finish() must not emit a duplicate createSurface or drop text.
+  const s1 = new AnswerStream('ans.post', CATALOG, { minInterval: 0 });
+  const first = await s1.feed('Hello');
+  const fin1 = await s1.finish();
+  const fin2 = await s1.finish();
+  assert.equal(fin2.some((m) => 'createSurface' in m), false);
+  const after = await s1.feed(' world');
+  assert.equal(after.some((m) => 'createSurface' in m), false);
+  const state1 = {};
+  apply(state1, [...first, ...fin1, ...fin2, ...after, ...(await s1.finish())]);
+  assert.deepEqual(state1.b1.content, [{ text: 'Hello world' }]);
+
+  // Mid-stream error (e.g. bad options edit) must not recreate the surface or lose prior text.
+  const s2 = new AnswerStream('ans.err', CATALOG, {
+    minInterval: 0,
+    format: 'lp-mdx',
+    sources: [{ id: 's1', title: 'Good', url: 'https://e.example/1', site: 'Acme' }],
+  });
+  const ok1 = await s2.feed('First part.');
+  assert.equal(ok1.some((m) => 'createSurface' in m), true);
+  // Force syncOptions -> setOptionsJson to throw by supplying a broken source shape.
+  s2.sources = [{ id: 123 }];
+  await assert.rejects(() => s2.feed(' Second part.'));
+  s2.sources = [{ id: 's1', title: 'Good', url: 'https://e.example/1', site: 'Acme' }];
+  const recovered = await s2.feed(' Third part.');
+  assert.equal(recovered.some((m) => 'createSurface' in m), false);
+  const state2 = {};
+  apply(state2, [...ok1, ...recovered, ...(await s2.finish())]);
+  assert.deepEqual(state2.b1.content, [{ text: 'First part. Second part. Third part.' }]);
+});
+
+test('LP-MDX stream never seals inside an unclosed fence and preserves disqualification across options edits', async () => {
+  for (const [first, second] of [
+    ['- item 1\n  ```\n\nPara 2\n\nPara 3\n\nPara 4', '\n\n<badge>boom</badge>'],
+    ['Para 1\n    ```\n\nPara 2\n\nPara 3', '\n\n<badge>boom</badge>'],
+  ]) {
+    const stream = new AnswerStream('ans.fence', CATALOG, { minInterval: 0, format: 'lp-mdx', ...fakes });
+    const state = {};
+    fold(await stream.feed(first), state);
+    fold(await stream.feed(second), state);
+    fold(await stream.finish(), state);
+    const one = (await compileAnswer(first + second, { surfaceId: 'ans.fence', catalogId: CATALOG, format: 'lp-mdx', ...fakes })).messages[0].createSurface;
+    assert.deepEqual(subtree(state.components, 'root'), Object.fromEntries(one.components.map((c) => [c.id, c])));
+  }
 });

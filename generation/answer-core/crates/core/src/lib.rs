@@ -109,6 +109,14 @@ pub trait HostCallbacks {
     fn validate_payload(&self, schema: &Value, payload: &Value) -> Result<(), String> {
         mdx::interactive::validate_payload_default(schema, payload)
     }
+
+    /// Whether a host callback raised an error during the current call.
+    ///
+    /// Stateful callers (`AnswerStream`) check this before recording emitted components or
+    /// advancing sealed prefixes, so a failed frame never marks unsent components as sent.
+    fn has_error(&self) -> bool {
+        false
+    }
 }
 
 /// No-op host callbacks used when callers do not supply external hooks.

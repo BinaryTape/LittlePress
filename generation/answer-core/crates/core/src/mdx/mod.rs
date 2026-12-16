@@ -130,6 +130,16 @@ pub fn compile_lpmdx(
     open_tail_fn: &dyn Fn(&str) -> String,
     callbacks: &dyn HostCallbacks,
 ) -> Compiled {
+    compile_lpmdx_with_counts(raw_text, options, open_tail_fn, callbacks, HashMap::new())
+}
+
+pub(crate) fn compile_lpmdx_with_counts(
+    raw_text: &str,
+    options: &LpMdxOptions,
+    open_tail_fn: &dyn Fn(&str) -> String,
+    callbacks: &dyn HostCallbacks,
+    initial_counts: HashMap<String, usize>,
+) -> Compiled {
     let sanitized = raw_text
         .replace(SENTINEL_OPEN, "\u{FFFD}")
         .replace(SENTINEL_CLOSE, "\u{FFFD}");
@@ -229,6 +239,7 @@ pub fn compile_lpmdx(
             &sources_by_id,
             &entities_by_id,
             callbacks,
+            initial_counts.clone(),
         );
         let drawn = alone.drawn;
         for tag in &all_controls {
@@ -276,6 +287,7 @@ pub fn compile_lpmdx(
             &sources_by_id,
             &entities_by_id,
             callbacks,
+            initial_counts.clone(),
         );
         let failed: Vec<usize> = reserving
             .iter()
@@ -379,6 +391,7 @@ fn compile_text(
     sources_by_id: &HashMap<String, AnswerSource>,
     entities_by_id: &HashMap<String, AnswerEntity>,
     callbacks: &dyn HostCallbacks,
+    initial_counts: HashMap<String, usize>,
 ) -> (Compiled, CompilePassMeta) {
     let mut tree = build_tree(text, &scanned.items);
     let open_at_end_starts: HashSet<usize> =
@@ -386,7 +399,7 @@ fn compile_text(
 
     let mut builder = MdxBuilder {
         out: Compiled::default(),
-        counts: HashMap::new(),
+        counts: initial_counts,
         tag_list: Vec::new(),
         text,
         final_frame,

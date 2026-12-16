@@ -108,6 +108,13 @@ fn string_result(result: &Bound<'_, PyAny>) -> Option<String> {
 }
 
 impl HostCallbacks for PyHostCallbacks {
+    fn has_error(&self) -> bool {
+        self.error
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .is_some()
+    }
+
     fn typeset_formula(&self, tex: &str, display: bool) -> Option<TypesetOutput> {
         let cb = self.typeset_callback.as_ref()?;
         let json_str = self
@@ -615,6 +622,33 @@ impl PyAnswerStream {
             serde_json::to_string(&map).map_err(|err| {
                 PyValueError::new_err(format!("failed to serialize scripts: {err}"))
             })
+        })
+    }
+
+    fn set_options(&self, py: Python<'_>, options_json: &str) -> PyResult<()> {
+        let opts: mdx::LpMdxOptions = serde_json::from_str(options_json).map_err(|err| {
+            core_error_to_py(CoreError::new("invalid_options", "", err.to_string()))
+        })?;
+        py.allow_threads(|| {
+            let mut guard = self.lock_stream()?;
+            guard.stream.set_options(opts);
+            Ok(())
+        })
+    }
+
+    fn pop_trailing_replacement(&self, py: Python<'_>) -> PyResult<()> {
+        py.allow_threads(|| {
+            let mut guard = self.lock_stream()?;
+            guard.stream.pop_trailing_replacement();
+            Ok(())
+        })
+    }
+
+    fn append_text_only(&self, py: Python<'_>, delta: &str) -> PyResult<()> {
+        py.allow_threads(|| {
+            let mut guard = self.lock_stream()?;
+            guard.stream.append_text_only(delta);
+            Ok(())
         })
     }
 }
