@@ -838,7 +838,9 @@ def _schema_cache_key(schema: Any) -> str | None:
     if type(schema) is not dict or not _is_strict_json_value(schema):
         return None
     try:
-        encoded = json.dumps(schema, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        # Preserve original key order so cached Draft202012Validator instances report multiple
+        # simultaneous rule failures in the exact same order as an uncached validator.
+        encoded = json.dumps(schema, separators=(",", ":"), allow_nan=False)
     except (TypeError, ValueError):
         return None
     if len(encoded) > _MAX_CACHED_SCHEMA_JSON_CHARS:

@@ -178,6 +178,54 @@ _ENGINE_DIVERGENCES: list[tuple[str, dict[str, Any], dict[str, Any]]] = [
         {"type": "object", "properties": {"k": {"not": {"pattern": "^abc$"}}}},
         {"k": "abc\n"},
     ),
+    (
+        "not $ref to $defs entry with pattern",
+        {
+            "type": "object",
+            "$defs": {"bad": {"pattern": "^bad$"}},
+            "properties": {"k": {"not": {"$ref": "#/$defs/bad"}}},
+        },
+        {"k": "bad\n"},
+    ),
+    (
+        "oneOf $ref to $defs entry with unicode digit pattern",
+        {
+            "type": "object",
+            "$defs": {"digits": {"type": "string", "pattern": "^\\d+$"}},
+            "properties": {"k": {"oneOf": [{"$ref": "#/$defs/digits"}, {"type": "string"}]}},
+        },
+        {"k": "\u0663"},
+    ),
+    (
+        "contains with maxContains and pattern",
+        {
+            "type": "object",
+            "properties": {
+                "k": {"type": "array", "contains": {"pattern": "^x$"}, "maxContains": 1}
+            },
+        },
+        {"k": ["x", "x\n"]},
+    ),
+    (
+        "multipleOf 0.1 floating-point remainder",
+        {"type": "object", "properties": {"k": {"type": "number", "multipleOf": 0.1}}},
+        {"k": 0.3},
+    ),
+    (
+        "multipleOf 0.01 floating-point remainder",
+        {"type": "object", "properties": {"k": {"type": "number", "multipleOf": 0.01}}},
+        {"k": 1.15},
+    ),
+    (
+        "negated class with escaped closing bracket before shorthand",
+        {"type": "object", "properties": {"k": {"type": "string", "pattern": "^[^\\]\\d]+$"}}},
+        {"k": "\u0661"},
+    ),
+    (
+        "negated class with leading closing bracket before shorthand",
+        {"type": "object", "properties": {"k": {"type": "string", "pattern": "^[^]\\d]+$"}}},
+        {"k": "\u0661"},
+    ),
 ]
 
 
@@ -270,3 +318,25 @@ def test_a_non_finite_float_never_reaches_the_rust_engine() -> None:
     assert not catalog_validation._is_rust_json_compatible({"v": float("nan")})
     assert not catalog_validation._is_rust_json_compatible({"v": [float("inf")]})
     assert catalog_validation._is_rust_json_compatible({"v": 1.5})
+
+
+def test_cached_props_validator_preserves_schema_key_order_for_first_error() -> None:
+    """Cached validators must preserve original schema key order when multiple rules fail."""
+    from littlepress_generation.lpml import catalog_validation
+
+    required_first = {
+        "type": "object",
+        "properties": {"b": {"type": "string"}},
+        "required": ["b"],
+        "additionalProperties": False,
+    }
+    additional_first = {
+        "type": "object",
+        "properties": {"b": {"type": "string"}},
+        "additionalProperties": False,
+        "required": ["b"],
+    }
+    _, v1 = catalog_validation._props_validators_for(required_first)
+    _, v2 = catalog_validation._props_validators_for(additional_first)
+    assert next(v1.iter_errors({"q": 1})).validator == "required"
+    assert next(v2.iter_errors({"q": 1})).validator == "additionalProperties"

@@ -847,3 +847,26 @@ def test_simple_meta_schema_fast_path_agrees_with_draft_2020_12_and_cache_respec
     assert generation._payload_schema_problem(mutable) is None
     mutable["properties"]["id"]["minLength"] = -5
     assert generation._payload_schema_problem(mutable) is not None
+
+
+def test_cached_payload_validator_preserves_schema_key_error_order() -> None:
+    """Caching must not sort schema keys and change which simultaneous rule failure is first."""
+    from littlepress_contracts.contracts.generation import validate_payload_instance
+
+    required_first = {
+        "type": "object",
+        "properties": {"b": {"type": "string"}},
+        "required": ["b"],
+        "additionalProperties": False,
+    }
+    additional_first = {
+        "type": "object",
+        "properties": {"b": {"type": "string"}},
+        "additionalProperties": False,
+        "required": ["b"],
+    }
+
+    issue_req = validate_payload_instance(required_first, {"q": 1})
+    issue_add = validate_payload_instance(additional_first, {"q": 1})
+    assert issue_req is not None and issue_req.rule == "required"
+    assert issue_add is not None and issue_add.rule == "additionalProperties"
