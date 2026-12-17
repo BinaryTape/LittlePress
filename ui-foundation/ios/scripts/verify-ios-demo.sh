@@ -6,6 +6,16 @@ DEMO_DIR="${ROOT_DIR}/ui-foundation/ios/DemoApp"
 PROJECT_FILE="${DEMO_DIR}/LittlePressDemo.xcodeproj"
 PBXPROJ_FILE="${PROJECT_FILE}/project.pbxproj"
 
+PREPARE_ONLY=false
+case "${1:-}" in
+  "") ;;
+  --prepare-only) PREPARE_ONLY=true ;;
+  *)
+    echo "Usage: $0 [--prepare-only]" >&2
+    exit 2
+    ;;
+esac
+
 if ! command -v xcodebuild >/dev/null 2>&1; then
   echo "xcodebuild is required to verify the iOS demo app." >&2
   exit 1
@@ -52,6 +62,10 @@ fi
 if grep -q 'XCRemoteSwiftPackageReference\|repositoryURL =' "${PBXPROJ_FILE}"; then
   echo "Generated iOS demo project must not contain remote Swift package references." >&2
   exit 1
+fi
+
+if [[ "${PREPARE_ONLY}" = true ]]; then
+  exit 0
 fi
 
 # One simulator architecture is enough to prove the demo builds; ARCHS/ONLY_ACTIVE_ARCH keep

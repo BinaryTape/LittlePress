@@ -325,7 +325,7 @@ pub fn compile_lpmdx(
     }
     final_compiled.scripts = scripts;
 
-    let math_notes = if options.defer_typeset {
+    let math_notes = if options.defer_typeset || !text.contains('$') {
         Vec::new()
     } else {
         typeset_formulas(&mut final_compiled, callbacks)
@@ -1046,7 +1046,13 @@ pub fn typeset_formulas(compiled: &mut Compiled, callbacks: &dyn HostCallbacks) 
                 comp_obj.insert("geometry".to_string(), geom);
             }
         } else if kind == RICH_TEXT {
-            if let Some(spans) = comp_obj.get_mut("content").and_then(Value::as_array_mut) {
+            if let Some(spans) = comp_obj.get_mut("content").and_then(Value::as_array_mut)
+                && spans.iter().any(|s| {
+                    s.get("math")
+                        .and_then(Value::as_object)
+                        .is_some_and(|m| m.contains_key("display"))
+                })
+            {
                 let taken = std::mem::take(spans);
                 *spans = typeset_spans(taken, &mut |tex, disp, blk| ctx.decide(tex, disp, blk));
             }
@@ -1058,6 +1064,11 @@ pub fn typeset_formulas(compiled: &mut Compiled, callbacks: &dyn HostCallbacks) 
                             for cell in cells {
                                 if let Some(spans) =
                                     cell.get_mut("content").and_then(Value::as_array_mut)
+                                    && spans.iter().any(|s| {
+                                        s.get("math")
+                                            .and_then(Value::as_object)
+                                            .is_some_and(|m| m.contains_key("display"))
+                                    })
                                 {
                                     let taken = std::mem::take(spans);
                                     *spans = typeset_spans(taken, &mut |tex, disp, blk| {

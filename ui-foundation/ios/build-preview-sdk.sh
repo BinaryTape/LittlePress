@@ -6,6 +6,14 @@ SDK_OUTPUT="$IOS_ROOT/build/preview-sdk"
 SDK_SOURCES="$IOS_ROOT/LittlePressSDK/Sources"
 SDK_PATH="$(xcrun --sdk macosx --show-sdk-path)"
 SDK_TARGET="arm64-apple-ios18.0-macabi"
+# The Apple CI job builds this SDK in a step of its own, or restores it from a cache keyed on the SDK
+# sources, this script, VERSION, the Swift compiler and the macOS SDK, then sets
+# PREVIEW_SDK_PREBUILT=true so later calls reuse it. The optimized build took 200-600 s there.
+if [ "${PREVIEW_SDK_PREBUILT:-}" = true ] \
+  && (cd "$SDK_OUTPUT" 2>/dev/null && shasum -a 256 -c SHA256SUMS >/dev/null 2>&1); then
+  echo "Reusing the prebuilt $SDK_OUTPUT"
+  exit 0
+fi
 mkdir -p "$SDK_OUTPUT/module-cache"
 compile_module() {
   local module="$1"

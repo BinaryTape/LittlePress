@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 from collections.abc import Callable, Mapping, Sequence
+from functools import lru_cache
 import json
 import math
 import re
@@ -80,6 +81,7 @@ def dump_models(items: Sequence[Any] | None) -> list[Any]:
     ]
 
 
+@lru_cache(maxsize=256)
 def highlight_callback(code: str, language: str) -> str | None:
     tokens = code_tokens(code, language)
     return dump_core_json(tokens, sanitize=False) if tokens else None

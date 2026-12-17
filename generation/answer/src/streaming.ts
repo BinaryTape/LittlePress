@@ -82,7 +82,11 @@ export async function compilePartial(text: string, options: CompilePartialOption
     );
   }
   const compiled = compiledFromCoreJson(raw);
-  if (format === 'lp-mdx' && text.includes('$')) {
+  if (
+    format === 'lp-mdx'
+    && text.includes('$')
+    && (compiled.mathOverflow.length > 0 || raw.includes('"LPMath_Default"') || raw.includes('"math":'))
+  ) {
     return appendMathTypeset(compiled, options.typesetter);
   }
   return compiled;

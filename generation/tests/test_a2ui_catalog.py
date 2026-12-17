@@ -1050,13 +1050,14 @@ def _schema_position_violations(registry: Any) -> list[str]:
                 if set(negated) == {"anyOf"} and isinstance(negated["anyOf"], list)
                 else [negated]
             )
-            barred_keys = {
-                key
+            other_required = set(other.get("required", []))
+            if any(
+                isinstance(rule, dict)
+                and set(rule) == {"required"}
+                and isinstance(rule["required"], list)
+                and set(rule["required"]) <= other_required
                 for rule in rules
-                if isinstance(rule, dict) and set(rule) == {"required"}
-                for key in rule["required"]
-            }
-            if barred_keys & set(other.get("required", [])):
+            ):
                 return True
         return False
 
@@ -1104,6 +1105,19 @@ def test_no_schema_shape_lets_the_fast_path_accept_what_the_full_pass_refuses() 
     """The ASCII-pattern guard only covers patterns in positive position; this covers the rest."""
     probes = (
         ({"not": {"pattern": "^a$"}}, "a\n"),
+        (
+            {
+                "oneOf": [
+                    {"type": "object", "not": {"required": ["a", "b"]}},
+                    {
+                        "type": "object",
+                        "required": ["a"],
+                        "properties": {"a": {"pattern": "^x$"}},
+                    },
+                ]
+            },
+            {"a": "x\n"},
+        ),
         ({"oneOf": [{"pattern": "^a$"}, {"pattern": "^a"}]}, "a\n"),
         (
             {

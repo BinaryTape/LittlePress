@@ -736,12 +736,17 @@ def collect_failures() -> list[str]:
         # scripts/ci/check.sh is scripts/ci/{core,android,apple}.sh run back to back (see
         # that file); CI runs those three scripts as separate, path-filtered jobs instead of
         # the monolithic script, but must still run every one of them, not an inline copy.
+        # A step may exec its script, so that the script gets the runner's cancellation signals.
         required_ci_scripts = (
             "run: ./scripts/ci/core.sh",
             "run: ./scripts/ci/android.sh",
             "run: ./scripts/ci/apple.sh",
         )
-        missing_ci_scripts = [script for script in required_ci_scripts if script not in workflow]
+        missing_ci_scripts = [
+            script
+            for script in required_ci_scripts
+            if script not in workflow and script.replace("run: ", "run: exec ") not in workflow
+        ]
         if missing_ci_scripts:
             failures.append(
                 ".github/workflows/checks.yml must run "
