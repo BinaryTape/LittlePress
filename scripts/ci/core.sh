@@ -206,6 +206,7 @@ phase_scripts_tests() {
   else
     core_digest="$("$PYTHON_BIN" "$SCRIPT_DIR/ci/check-build-stamp.py" hash-inputs "${core_input_args[@]}" --extra-key "$rustc_version")"
     uv sync --directory "$REPO_ROOT/server/api" --frozen --reinstall-package littlepress-answer-core
+    touch "$WAVE_DIR/answer-core-rebuilt"
     server_ext="$(find "$REPO_ROOT/server/api/.venv" -path '*/site-packages/_littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
     if [ -n "$server_ext" ]; then
       "$PYTHON_BIN" "$SCRIPT_DIR/ci/check-build-stamp.py" write --stamp "$server_core_stamp" \
@@ -292,13 +293,12 @@ fi
 finish_wave
 
 if [ "$FOUNDATION_BUILT_ALL" = "1" ]; then
-  export LITTLEPRESS_REUSE_BUILT=1
+  export LITTLEPRESS_REUSE_FOUNDATION_TS=1
 fi
-# Wave 1 verified or rebuilt the answer-core wheel in uv's cache (keyed by answer-core's
-# pyproject.toml cache-keys), so generation can run `uv sync --frozen` without forcing a second
-# PyO3 compilation.
-if wants "$RUN_SCRIPTS"; then
-  export LITTLEPRESS_ANSWER_CORE_SYNCED=1
+# Only when Wave 1 actually rebuilt the answer-core wheel with the current rustc can a fresh
+# generation/.venv install it from uv's cache without forcing a second PyO3 compilation.
+if [ -f "$WAVE_DIR/answer-core-rebuilt" ]; then
+  export LITTLEPRESS_ANSWER_CORE_REBUILT=1
 fi
 
 # Wave 2: Atlas and Generation are independent once Foundation's dist is ready.
@@ -314,10 +314,16 @@ reset_wave
 if wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
   launch_wave_phase "atlas" phase_atlas
 fi
+GENERATION_RAN=0
 if wants "$RUN_GENERATION" || wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
   launch_wave_phase "generation" phase_generation
+  GENERATION_RAN=1
 fi
 finish_wave
+
+if [ "$GENERATION_RAN" = "1" ]; then
+  export LITTLEPRESS_REUSE_GENERATION_ANSWER=1
+fi
 
 # Pack website/playground tarballs cleanly before Wave 3 so concurrent consumers only read dist/.
 # The public website is its own workspace. Its only code dependency is the complete Foundation
@@ -376,8 +382,10 @@ fi
 # Same condition as the m3 integration below: that flow runs integrations/typescript/dist,
 # which only this check builds. The slow 2x PyPI wheel resolution matrix runs when harness/deps
 # changed (or on full runs); upstream cascades still run full harness TS + Python checks.
+INTEGRATIONS_RAN=0
 if wants "$RUN_HARNESS" || wants "$RUN_CLOUD" || wants "$RUN_GENERATION" || wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then
   launch_wave_phase "integrations" phase_integrations
+  INTEGRATIONS_RAN=1
 fi
 # Full Cloud checks (API checks plus the on-prem installer tests) run when server or
 # dependency manifests change, or on full runs. Upstream-only cascades run the API checks only.
@@ -388,6 +396,10 @@ if wants "$RUN_PLAYGROUND" || wants "$RUN_GENERATION" || wants "$RUN_ATLAS" || w
   launch_wave_phase "playground" phase_playground
 fi
 finish_wave
+
+if [ "$INTEGRATIONS_RAN" = "1" ]; then
+  export LITTLEPRESS_REUSE_INTEGRATIONS_TS=1
+fi
 
 # Wave 4: end-to-end M3 integration and packaging isolation checks.
 if wants "$RUN_HARNESS" || wants "$RUN_CLOUD" || wants "$RUN_GENERATION" || wants "$RUN_ATLAS" || wants "$RUN_FOUNDATION"; then

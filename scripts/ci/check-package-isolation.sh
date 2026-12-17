@@ -109,7 +109,7 @@ INSTALL_DIR="$WORK_DIR/typescript/install"
 mkdir -p "$FOUNDATION_PACKS" "$HARNESS_PACKS" "$INSTALL_DIR"
 
 FOUNDATION_TS="$REPO_ROOT/ui-foundation/surface/typescript"
-if [ "${LITTLEPRESS_REUSE_BUILT:-0}" != "1" ] \
+if [ "${LITTLEPRESS_REUSE_FOUNDATION_TS:-0}" != "1" ] \
   || [ ! -d "$FOUNDATION_TS/packages/contracts/dist" ] \
   || [ ! -d "$FOUNDATION_TS/packages/renderer-web/dist" ]; then
   (cd "$FOUNDATION_TS" && corepack pnpm build)
@@ -121,7 +121,7 @@ fi
 )
 (
   cd "$REPO_ROOT/integrations/typescript"
-  if [ "${LITTLEPRESS_REUSE_BUILT:-0}" != "1" ] || [ ! -d dist ]; then
+  if [ "${LITTLEPRESS_REUSE_INTEGRATIONS_TS:-0}" != "1" ] || [ ! -d dist ]; then
     corepack pnpm run build
   fi
   corepack pnpm pack --pack-destination "$HARNESS_PACKS" >/dev/null

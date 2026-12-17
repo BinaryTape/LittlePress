@@ -64,7 +64,7 @@ STAMP_ARGS=(
   --input "$FOUNDATION_TS/packages/renderer-web/README.md"
   --input "$FOUNDATION_TS/packages/renderer-web/LICENSE"
   --input "$FOUNDATION_TS/packages/renderer-web/NOTICE"
-  --input "$FOUNDATION_TS/packages/renderer-web/licenses/LUCIDE-LICENSE.txt"
+  --input "$FOUNDATION_TS/packages/renderer-web/licenses"
   --input "$FOUNDATION_TS/packages/renderer-web/src"
   --input "$FOUNDATION_TS/packages/renderer-web/scripts"
   --input "$REPO_ROOT/ui-foundation/surface/contracts"

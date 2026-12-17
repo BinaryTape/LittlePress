@@ -34,6 +34,8 @@ STAMP_ARGS=(
   --input "$ROOT/ui-foundation/android/sdk-runtime/build.gradle.kts"
   --input "$ROOT/ui-foundation/android/sdk-runtime/src"
   --input "$ROOT/ui-foundation/android/sdk-renderer-compose/build.gradle.kts"
+  --input "$ROOT/ui-foundation/android/sdk-renderer-compose/NOTICE"
+  --input "$ROOT/ui-foundation/android/sdk-renderer-compose/LUCIDE-LICENSE.txt"
   --input "$ROOT/ui-foundation/android/sdk-renderer-compose/src"
   --input "$ROOT/playground/compose-preview/settings.gradle.kts"
   --input "$ROOT/playground/compose-preview/build.gradle.kts"

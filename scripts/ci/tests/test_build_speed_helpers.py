@@ -374,3 +374,62 @@ def test_run_pytest_parallel_shards_aggregates_counts_and_propagates_failures(tm
     assert bad.returncode == 1
     assert "test_boom" in bad.stderr
 
+
+def test_run_pytest_parallel_handles_force_color_env(tmp_path: Path) -> None:
+    runner = REPO_ROOT / "scripts/ci/run-pytest-parallel.py"
+    suite = tmp_path / "suite"
+    suite.mkdir()
+    (suite / "test_color.py").write_text(
+        "import pytest\n"
+        "@pytest.mark.parametrize('n', [1, 2, 3])\n"
+        "def test_ok(n):\n"
+        "    assert n > 0\n",
+        encoding="utf-8",
+    )
+    for force_color in ("1", "0"):
+        res = subprocess.run(
+            [sys.executable, str(runner), "--workers", "2", "--", str(suite)],
+            env={**os.environ, "FORCE_COLOR": force_color},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res.returncode == 0, res.stdout + res.stderr
+        assert "3 passed (3 collected) across 2 workers" in res.stdout
+
+
+def test_dev_and_build_stamps_cover_lockfiles_and_per_artifact_reuse_vars() -> None:
+    dev_sh = (REPO_ROOT / "scripts/dev.sh").read_text(encoding="utf-8")
+    assert 'playground/web/node_modules/.pnpm/lock.yaml' in dev_sh
+    assert 'website/node_modules/.pnpm/lock.yaml' in dev_sh
+    assert 'playground/web/packages/playground-contracts/package.json' in dev_sh
+    assert 'website/pnpm-workspace.yaml' in dev_sh
+
+    core_sh = (REPO_ROOT / "scripts/ci/core.sh").read_text(encoding="utf-8")
+    integrations_sh = (REPO_ROOT / "integrations/scripts/check.sh").read_text(encoding="utf-8")
+    isolation_sh = (REPO_ROOT / "scripts/ci/check-package-isolation.sh").read_text(encoding="utf-8")
+    for text in (core_sh, integrations_sh, isolation_sh):
+        assert "LITTLEPRESS_REUSE_BUILT" not in text
+    assert "LITTLEPRESS_REUSE_FOUNDATION_TS=1" in core_sh
+    assert "LITTLEPRESS_REUSE_GENERATION_ANSWER=1" in core_sh
+    assert "LITTLEPRESS_REUSE_INTEGRATIONS_TS=1" in core_sh
+    assert "LITTLEPRESS_ANSWER_CORE_REBUILT=1" in core_sh
+
+    gen_sh = (REPO_ROOT / "generation/scripts/check.sh").read_text(encoding="utf-8")
+    assert "LITTLEPRESS_ANSWER_CORE_SYNCED" not in gen_sh
+    assert 'elif [ -z "$EXT_PATH" ] && [ "${LITTLEPRESS_ANSWER_CORE_REBUILT:-0}" = "1" ]; then' in gen_sh
+
+    compose_sh = (REPO_ROOT / "playground/compose-preview/scripts/build-compose-preview.sh").read_text(
+        encoding="utf-8"
+    )
+    assert "sdk-renderer-compose/NOTICE" in compose_sh
+    assert "sdk-renderer-compose/LUCIDE-LICENSE.txt" in compose_sh
+
+    wasm_sh = (REPO_ROOT / "generation/answer-core/scripts/build-wasm.sh").read_text(encoding="utf-8")
+    assert 'littlepress_answer_wasm.d.ts' in wasm_sh
+    assert 'littlepress_answer_wasm_bg.wasm.d.ts' in wasm_sh
+
+    pack_web_sh = (REPO_ROOT / "scripts/release/pack-renderer-web.sh").read_text(encoding="utf-8")
+    assert 'packages/renderer-web/licenses"' in pack_web_sh
+    assert 'packages/renderer-web/licenses/LUCIDE-LICENSE.txt' not in pack_web_sh
+

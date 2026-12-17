@@ -47,6 +47,8 @@ STAMP_ARGS=(
   --extra-key "$RUSTC_VERSION|wasm-bindgen $WB_VERSION"
   --output "$OUT_WASM"
   --output "$OUT_JS"
+  --output "$OUT_DIR/littlepress_answer_wasm.d.ts"
+  --output "$OUT_DIR/littlepress_answer_wasm_bg.wasm.d.ts"
   --output "$OUT_DIR/LICENSE.markdown-it"
 )
 

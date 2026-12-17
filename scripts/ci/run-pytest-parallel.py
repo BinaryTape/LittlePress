@@ -111,7 +111,7 @@ def _run_shard(
     shard_cache = cache_root / f"shard-{index}"
     started = time.monotonic()
     result = subprocess.run(
-        [*pytest_prefix, "-o", f"cache_dir={shard_cache}", *extra_args, *targets],
+        [*pytest_prefix, "--color=no", "-o", f"cache_dir={shard_cache}", *extra_args, *targets],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -158,6 +158,7 @@ def main(argv: list[str] | None = None) -> int:
                 "--collect-only",
                 "-q",
                 "--no-header",
+                "--color=no",
                 "-o",
                 f"cache_dir={cache_root / 'collect'}",
                 *pytest_args,

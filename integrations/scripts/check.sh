@@ -13,7 +13,7 @@ trap cleanup EXIT
 # The in-process LP-MDX compiler (generation-core) and its typesetter assets must be built first.
 # When scripts/ci/core.sh has already built Foundation's TypeScript packages in this run, reuse them.
 FOUNDATION_TS="$REPO_ROOT/ui-foundation/surface/typescript"
-if [ "${LITTLEPRESS_REUSE_BUILT:-0}" != "1" ] \
+if [ "${LITTLEPRESS_REUSE_FOUNDATION_TS:-0}" != "1" ] \
   || [ ! -d "$FOUNDATION_TS/packages/contracts/dist" ] \
   || [ ! -d "$FOUNDATION_TS/packages/renderer-web/dist" ] \
   || [ ! -d "$REPO_ROOT/ui-foundation/aegis/runtime/dist" ]; then
@@ -21,7 +21,7 @@ if [ "${LITTLEPRESS_REUSE_BUILT:-0}" != "1" ] \
   corepack pnpm --dir "$FOUNDATION_TS" --filter @littlepress/contracts --filter @littlepress/aegis --filter @littlepress/web build
 fi
 "$REPO_ROOT/generation/aegis-check/scripts/build.sh"
-if [ "${LITTLEPRESS_REUSE_BUILT:-0}" != "1" ] \
+if [ "${LITTLEPRESS_REUSE_GENERATION_ANSWER:-0}" != "1" ] \
   || [ ! -d "$REPO_ROOT/generation/typeset/node_modules" ] \
   || [ ! -d "$REPO_ROOT/generation/answer/dist" ]; then
   for dir in generation/typeset generation/answer; do

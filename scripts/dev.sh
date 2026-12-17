@@ -83,11 +83,13 @@ if [[ -z "$client_manifest" ]]; then
     --input "$REPO_ROOT/playground/web/package.json"
     --input "$REPO_ROOT/playground/web/pnpm-lock.yaml"
     --input "$REPO_ROOT/playground/web/pnpm-workspace.yaml"
+    --input "$REPO_ROOT/playground/web/packages/playground-contracts/package.json"
     --input "$REPO_ROOT/build/packages/littlepress-web-1.2.0.tgz"
     --input "$REPO_ROOT/build/packages/littlepress-contracts-1.2.0.tgz"
     --input "$REPO_ROOT/build/packages/littlepress-aegis-1.2.0.tgz"
     --extra-key "$node_key"
     --output "$REPO_ROOT/playground/web/node_modules/.modules.yaml"
+    --output "$REPO_ROOT/playground/web/node_modules/.pnpm/lock.yaml"
     --output "$REPO_ROOT/playground/web/node_modules/@littlepress/web/package.json"
     --output "$REPO_ROOT/playground/web/node_modules/@littlepress/contracts/package.json"
     --output "$REPO_ROOT/playground/web/node_modules/@littlepress/aegis/package.json"
@@ -168,7 +170,7 @@ else
   # lock is unchanged. The forced frozen install can then only install the locked batch.
   "$tools_python" "$SCRIPT_DIR/ci/verify-playground-install.py"
   CI=true corepack pnpm --dir "$REPO_ROOT/playground/web" install --frozen-lockfile --force
-  rm -rf "$REPO_ROOT/playground/web/node_modules/.vite"
+  rm -rf "$REPO_ROOT/playground/web/node_modules/.vite" "$REPO_ROOT/playground/web/node_modules/.littlepress-install.stamp"
 
   uv export --directory "$REPO_ROOT/playground/service" --frozen \
     --format requirements-txt --no-hashes > "$artifact_runtime/requirements.raw.txt"
@@ -205,9 +207,11 @@ else
   website_install_args=(
     --input "$REPO_ROOT/website/package.json"
     --input "$REPO_ROOT/website/pnpm-lock.yaml"
+    --input "$REPO_ROOT/website/pnpm-workspace.yaml"
     --input "$REPO_ROOT/build/packages/littlepress-web-1.2.0.tgz"
     --extra-key "$node_key"
     --output "$REPO_ROOT/website/node_modules/.modules.yaml"
+    --output "$REPO_ROOT/website/node_modules/.pnpm/lock.yaml"
     --output "$REPO_ROOT/website/node_modules/@littlepress/web/package.json"
   )
   website_ok=1

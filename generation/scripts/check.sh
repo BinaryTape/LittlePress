@@ -51,13 +51,24 @@ CORE_INPUT_ARGS=(
   --input "$MODULE_ROOT/answer-core/rust-toolchain.toml"
 )
 EXT_PATH="$(find "$MODULE_ROOT/.venv" -path '*/site-packages/_littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
-if [ "${LITTLEPRESS_ANSWER_CORE_SYNCED:-0}" = "1" ]; then
-  uv sync --frozen
-elif [ -n "$EXT_PATH" ] && "$TOOLS_PYTHON" "$STAMP_TOOL" check --stamp "$PY_CORE_STAMP" \
+if [ -n "$EXT_PATH" ] && "$TOOLS_PYTHON" "$STAMP_TOOL" check --stamp "$PY_CORE_STAMP" \
   "${CORE_INPUT_ARGS[@]}" \
   --extra-key "$RUSTC_VERSION" \
   --output "$EXT_PATH"; then
   uv sync --frozen
+elif [ -z "$EXT_PATH" ] && [ "${LITTLEPRESS_ANSWER_CORE_REBUILT:-0}" = "1" ]; then
+  # Wave 1 in core.sh just rebuilt answer-core with the current rustc into uv's cache, and this
+  # venv has no prior extension installed, so a plain sync reuses that exact build.
+  CORE_DIGEST="$("$TOOLS_PYTHON" "$STAMP_TOOL" hash-inputs "${CORE_INPUT_ARGS[@]}" --extra-key "$RUSTC_VERSION")"
+  uv sync --frozen
+  EXT_PATH="$(find "$MODULE_ROOT/.venv" -path '*/site-packages/_littlepress_answer_core*' -type f \( -name '*.so' -o -name '*.pyd' \) -print -quit 2>/dev/null || true)"
+  if [ -n "$EXT_PATH" ]; then
+    "$TOOLS_PYTHON" "$STAMP_TOOL" write --stamp "$PY_CORE_STAMP" \
+      --input-digest "$CORE_DIGEST" \
+      "${CORE_INPUT_ARGS[@]}" \
+      --extra-key "$RUSTC_VERSION" \
+      --output "$EXT_PATH"
+  fi
 else
   CORE_DIGEST="$("$TOOLS_PYTHON" "$STAMP_TOOL" hash-inputs "${CORE_INPUT_ARGS[@]}" --extra-key "$RUSTC_VERSION")"
   uv sync --frozen --reinstall-package littlepress-answer-core
