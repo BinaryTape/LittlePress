@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -132,6 +133,8 @@ class LocalLiveBackendTest {
         } catch (error: LiveError) {
             assertTrue(error.message!!.contains("Still building"))
         }
+        // The first build has to be waiting on the slow model: one that gets there later would take the next answer.
+        withTimeout(5000) { while (model.prompts.isEmpty()) delay(5) }
         val second = backend.startSession(null, false, false, "en", null).id
         assertFalse(first == second)
         // The last conversation's screen is cancelled: this one may start its own at once.
