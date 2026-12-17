@@ -1199,6 +1199,26 @@ pub fn mdx_parser() -> &'static MarkdownIt {
     MDX.get_or_init(|| build_parser(true))
 }
 
+fn build_block_only_parser(lpmdx: bool) -> MarkdownIt {
+    let mut p = build_parser(lpmdx);
+    p.remove_rule::<InlineParserRule>();
+    p.remove_rule::<WrapTightInlineRoots>();
+    p.remove_rule::<PyStripInlineRoots>();
+    p
+}
+
+/// Block-only Markdown parser for finding top-level block `srcmap` ranges without inline parsing.
+pub fn md_block_parser() -> &'static MarkdownIt {
+    static MD_BLOCK: OnceLock<MarkdownIt> = OnceLock::new();
+    MD_BLOCK.get_or_init(|| build_block_only_parser(false))
+}
+
+/// Block-only LP-MDX parser for finding top-level block `srcmap` ranges without inline parsing.
+pub fn mdx_block_parser() -> &'static MarkdownIt {
+    static MDX_BLOCK: OnceLock<MarkdownIt> = OnceLock::new();
+    MDX_BLOCK.get_or_init(|| build_block_only_parser(true))
+}
+
 /// Inline-only LP-MDX parser matching `_MDX.parseInline(source)`.
 pub fn parse_inline_mdx(source: &str) -> ParsedTree {
     static MDX_INLINE: OnceLock<MarkdownIt> = OnceLock::new();
@@ -1248,9 +1268,17 @@ pub fn softbreaks_to_hardbreaks(node: &mut Node) {
 /// markdown-it counts lines after its `normalize` rule, so a lone `\r` starts a line here
 /// even though the caller splits its own text on `\n` only.
 pub fn top_level_ranges(text: &str, lpmdx: bool) -> Vec<(usize, usize)> {
-    let parser = if lpmdx { mdx_parser() } else { md_parser() };
-    let normalized = crate::mdx::normalize_source(text);
-    let text = normalized.as_str();
+    let parser = if lpmdx {
+        mdx_block_parser()
+    } else {
+        md_block_parser()
+    };
+    let normalized = if text.contains(['\r', '\0']) {
+        std::borrow::Cow::Owned(crate::mdx::normalize_source(text))
+    } else {
+        std::borrow::Cow::Borrowed(text)
+    };
+    let text = normalized.as_ref();
     let root = ParsedTree::parse(parser, text);
     // Precompute byte offsets of each 0-indexed line start.
     let mut line_starts: Vec<usize> = vec![0];

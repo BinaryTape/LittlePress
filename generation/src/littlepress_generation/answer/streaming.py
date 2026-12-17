@@ -95,7 +95,11 @@ def compile_partial(
         err = parse_core_error(exc)
         raise AnswerCompileError(err["message"]) from None
     compiled = compiled_from_core_json(raw)
-    if format == "lp-mdx" and "$" in text:
+    if (
+        format == "lp-mdx"
+        and "$" in text
+        and (compiled.math_overflow or '"LPMath_Default"' in raw or '"math":' in raw)
+    ):
         return append_math_typeset(compiled, typesetter)
     return compiled
 
