@@ -1,9 +1,11 @@
 package ai.littlepress.demo.live
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -132,9 +134,12 @@ class LocalLiveBackendTest {
         } catch (error: LiveError) {
             assertTrue(error.message!!.contains("Still building"))
         }
+        // The first build has to be at the slow model: one that gets there later would take the next answer.
+        withTimeout(5000) { while (model.prompts.isEmpty()) delay(5) }
         val second = backend.startSession(null, false, false, "en", null).id
         assertFalse(first == second)
         // The last conversation's screen is cancelled: this one may start its own at once.
+        withTimeout(5000) { model.cancelled.await() }
         model.slow = null
         model.texts += answer
         val events = async(Dispatchers.IO) { withTimeout(5000) { backend.events(second).take(4).toList() } }
@@ -266,15 +271,24 @@ class LocalLiveBackendTest {
         val texts: MutableList<String> = mutableListOf(),
         @Volatile var slow: CompletableDeferred<String>? = null,
     ) : LocalModel {
+        /** Completed when a build waiting on [slow] is cancelled. */
+        val cancelled = CompletableDeferred<Unit>()
         val prompts: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
         val messages = mutableListOf<JsonArray>()
         val tools = mutableListOf<JsonArray?>()
 
         override suspend fun text(system: String, prompt: String): String {
             assertEquals("GUIDE\n\nRULES", system)
+            // Read before the prompt is recorded: a test that saw the prompt may clear `slow` at once.
+            val gate = slow
             prompts += prompt
-            slow?.let { return it.await() }
-            return synchronized(texts) { texts.removeAt(0) }
+            if (gate == null) return synchronized(texts) { texts.removeAt(0) }
+            try {
+                return gate.await()
+            } catch (error: CancellationException) {
+                cancelled.complete(Unit)
+                throw error
+            }
         }
 
         override suspend fun complete(messages: JsonArray, tools: JsonArray?): JsonObject {
