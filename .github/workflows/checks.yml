@@ -145,6 +145,7 @@ jobs:
           # "auto" uploads the uv cache only on GitHub-hosted runners; a self-hosted Mac keeps it in
           # ~/.cache/uv already, and uploading it there cost ~2 minutes per job.
           enable-cache: auto
+          cache-dependency-glob: "**/uv.lock"
 
       # setup-uv only sets UV_PYTHON; it does not install Python. A GitHub-hosted runner has no
       # Python 3.13 for the `uv python find` in scripts/ci/*.sh, so install the .python-version
@@ -168,6 +169,13 @@ jobs:
           key: rust-answer-core-${{ runner.os }}-${{ hashFiles('generation/answer-core/Cargo.lock', 'generation/answer-core/rust-toolchain.toml') }}
           restore-keys: |
             rust-answer-core-${{ runner.os }}-
+
+      - name: Restore answer-core WASM package cache
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: generation/answer/wasm
+          key: rust-answer-wasm-${{ runner.os }}-${{ hashFiles('generation/answer-core/crates/**', 'generation/answer-core/Cargo.toml', 'generation/answer-core/Cargo.lock', 'generation/answer-core/rust-toolchain.toml', 'generation/answer-core/LICENSE.markdown-it', 'generation/answer-core/scripts/build-wasm.sh') }}
 
       - name: Ensure Rust and WASM toolchain
         run: |
@@ -212,6 +220,7 @@ jobs:
           key: mypy-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}-${{ github.sha }}
           restore-keys: |
             mypy-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}-
+            mypy-${{ runner.os }}-
 
       # The example keeps its own cache entry. actions/cache derives the cache version from the
       # path list, so a seventh path in the step above stops every cache main has already saved
@@ -223,6 +232,7 @@ jobs:
           key: mypy-example-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}-${{ github.sha }}
           restore-keys: |
             mypy-example-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}-
+            mypy-example-${{ runner.os }}-
 
       - name: Run core checks
         run: ./scripts/ci/core.sh
@@ -279,6 +289,7 @@ jobs:
           # "auto" uploads the uv cache only on GitHub-hosted runners; a self-hosted Mac keeps it in
           # ~/.cache/uv already, and uploading it there cost ~2 minutes per job.
           enable-cache: auto
+          cache-dependency-glob: "**/uv.lock"
 
       # setup-uv only sets UV_PYTHON; it does not install Python. A GitHub-hosted runner has no
       # Python 3.13 for the `uv python find` in scripts/ci/*.sh, so install the .python-version
@@ -325,11 +336,47 @@ jobs:
           docker buildx create --name lp-compose-cache --driver docker-container --use
           echo "CI_DOCKER_CACHE_DIR=/tmp/.buildx-cache-compose" >> "$GITHUB_ENV"
 
-      - name: Set up Android answer compiler tools
+      - name: Restore Android cargo-ndk tool cache
+        if: >-
+          runner.environment == 'github-hosted' &&
+          (needs.changes.outputs.full == 'true' || needs.changes.outputs.android == 'true')
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.littlepress-native-tools/bin/cargo-ndk
+          key: cargo-ndk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ci/setup-native-answer-tools.sh') }}
+
+      - name: Restore Android answer JNI cache
+        id: android-jni-cache
         if: needs.changes.outputs.full == 'true' || needs.changes.outputs.android == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: generation/answer-core/android/local-answers/build/jniLibs
+          key: android-answer-jni-${{ runner.os }}-${{ hashFiles('generation/answer-core/crates/**', 'generation/answer-core/Cargo.toml', 'generation/answer-core/Cargo.lock', 'generation/answer-core/rust-toolchain.toml', 'generation/answer-core/scripts/build-android.sh', 'scripts/ci/setup-native-answer-tools.sh') }}
+
+      - name: Set up Android answer compiler tools
+        if: >-
+          (needs.changes.outputs.full == 'true' || needs.changes.outputs.android == 'true') &&
+          steps.android-jni-cache.outputs.cache-hit != 'true'
         run: ./scripts/ci/setup-native-answer-tools.sh android
 
+      - name: Build Android answer JNI (cache miss)
+        if: >-
+          (needs.changes.outputs.full == 'true' || needs.changes.outputs.android == 'true') &&
+          steps.android-jni-cache.outputs.cache-hit != 'true'
+        run: ./generation/answer-core/scripts/build-android.sh --jni-only
+
+      - name: Save Android answer JNI cache
+        if: >-
+          (needs.changes.outputs.full == 'true' || needs.changes.outputs.android == 'true') &&
+          steps.android-jni-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: generation/answer-core/android/local-answers/build/jniLibs
+          key: android-answer-jni-${{ runner.os }}-${{ hashFiles('generation/answer-core/crates/**', 'generation/answer-core/Cargo.toml', 'generation/answer-core/Cargo.lock', 'generation/answer-core/rust-toolchain.toml', 'generation/answer-core/scripts/build-android.sh', 'scripts/ci/setup-native-answer-tools.sh') }}
+
       - name: Run Android checks
+        env:
+          ANSWER_ANDROID_PREBUILT: ${{ (needs.changes.outputs.full == 'true' || needs.changes.outputs.android == 'true') && 'true' || 'false' }}
         run: ./scripts/ci/android.sh
 
       - name: Save Compose preview Docker cache (main only)

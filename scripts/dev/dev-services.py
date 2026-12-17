@@ -698,7 +698,9 @@ def child_exec(session: Path, role: str, command: list[str], prepare: str | None
                 Unavailable,
                 state="building" if prepare else "starting",
             )
-            threading.Thread(target=placeholder.serve_forever, daemon=True).start()
+            threading.Thread(
+                target=placeholder.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True
+            ).start()
             if prepare:
                 process = subprocess.Popen([prepare], start_new_session=True)
                 record.update(phase="building", worker_pid=process.pid)
@@ -752,7 +754,7 @@ def child_exec(session: Path, role: str, command: list[str], prepare: str | None
             if placeholder is None:
                 placeholder = reserve_unavailable(port)
             write_json(session / f"{role}.json", {**record, "error": True})
-        placeholder.serve_forever()
+        placeholder.serve_forever(poll_interval=0.05)
     finally:
         if placeholder:
             placeholder.server_close()
@@ -971,7 +973,7 @@ def serve(session: Path, artifact_python: str, native: bool, website: bool) -> i
                 command,
                 ROOT,
                 required_service=False,
-                prepare=str(ROOT / f"playground/{role}-preview/scripts/check-{role}-preview.sh"),
+                prepare=str(ROOT / f"playground/{role}-preview/scripts/build-{role}-preview.sh"),
             )
             env[f"LITTLEPRESS_{role.upper()}_PREVIEW_PORT"] = str(port)
         python = (

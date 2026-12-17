@@ -24,8 +24,8 @@ infra:
 scripts:
   - "VERSION"
   - "scripts/**/!(*.md|*.mdx)"
-  - "playground/compose-preview/scripts/{build-compose-preset-previews,build-compose-preview-image,check-compose-preview-image,check-compose-preview,dev-compose-preview}.sh"
-  - "playground/swiftui-preview/scripts/{check-swiftui-preview,dev-swiftui-preview}.sh"
+  - "playground/compose-preview/scripts/{build-compose-preset-previews,build-compose-preview,build-compose-preview-image,check-compose-preview-image,check-compose-preview,dev-compose-preview}.sh"
+  - "playground/swiftui-preview/scripts/{build-swiftui-preview,check-swiftui-preview,dev-swiftui-preview}.sh"
   - "playground/scripts/export-demo-samples.py"
   - "ui-foundation/ios/scripts/{install-xcodegen,verify-ios-demo}.sh"
   - "docs/architecture/module-boundaries.toml"

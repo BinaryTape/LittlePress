@@ -338,7 +338,10 @@ test("documented DSH build and integration check scripts build @littlepress/aegi
   for (const rel of ["integrations/scripts/build-dsh-plugin.sh", "integrations/scripts/check.sh"]) {
     const text = await readFile(join(repoRoot, rel), "utf8");
     const aegisRuntimeBuild = text.indexOf("--filter @littlepress/aegis");
-    const aegisCheckBuild = text.indexOf('generation/aegis-check" run build');
+    const aegisCheckBuild = [
+      text.indexOf('generation/aegis-check" run build'),
+      text.indexOf("generation/aegis-check/scripts/build.sh"),
+    ].find((index) => index >= 0) ?? -1;
     assert.ok(aegisRuntimeBuild >= 0, `${rel} must build @littlepress/aegis`);
     assert.ok(aegisCheckBuild > aegisRuntimeBuild, `${rel} must build @littlepress/aegis before generation/aegis-check`);
   }
