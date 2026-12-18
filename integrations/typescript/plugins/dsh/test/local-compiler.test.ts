@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { authoringGuide, authoringGuideSha256, type Typesetter } from "@littlepress/generation-answer";
+import { authoringGuide, authoringGuideSha256, defaultTypesetter, type Typesetter } from "@littlepress/generation-answer";
 import type { AnswerCompileRequest, JsonObject, SurfaceArtifact, SurfaceUpdate } from "@littlepress/contracts";
 import { AnswerStream, CloudAnswerCompiler, CloudHttpError, CloudProtocolError } from "@littlepress/integrations";
 import { LocalAnswerCompiler } from "../src/local-compiler.js";
@@ -102,9 +102,11 @@ const LONG_ANSWER = [
   "Final paragraph with an emoji 🎒 split across chunks.",
 ].join("\n");
 
-async function streamWith(compiler: Pick<CloudAnswerCompiler, "compile">, text: string) {
+type StreamExtras = Pick<ConstructorParameters<typeof AnswerStream>[0], "actions" | "data" | "exports">;
+
+async function streamWith(compiler: Pick<CloudAnswerCompiler, "compile">, text: string, extras: StreamExtras = {}) {
   const view = app();
-  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", format: "lp-mdx", minIntervalMs: 0, schedule: (run) => run() });
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", format: "lp-mdx", minIntervalMs: 0, schedule: (run) => run(), ...extras });
   stream.onSnapshot(view.snapshot);
   stream.onUpdate(view.update);
   // Seven UTF-16 units at a time, so the emoji's surrogate pair splits across two appends.
@@ -139,4 +141,37 @@ test("LocalAnswerCompiler hands an LP-MDX answer with a script block back to who
   assert.ok(Array.isArray(await session.feed("Intro paragraph.\n\n")));
   assert.equal(await session.feed("<script-block>"), null);
   assert.equal(await session.feed("More."), null, "a session that gave up stays closed");
+});
+
+test("LocalAnswerCompiler streams data, actions, a chart, a download and real math to the same surface as whole compiles", async () => {
+  const local = new LocalAnswerCompiler({ typesetter: defaultTypesetter(), scripts: noScripts });
+  const calls: AnswerCompileRequest[] = [];
+  const incremental = {
+    compile: (request: AnswerCompileRequest) => { calls.push(request); return local.compile(request); },
+    open: local.open.bind(local),
+  };
+  const wholeOnly = { compile: (request: AnswerCompileRequest) => local.compile(request) };
+  const extras: StreamExtras = {
+    actions: [{
+      name: "confirm_order", risk: "medium", loading_behavior: "component", invokes_model: false,
+      payload_schema: { type: "object", additionalProperties: false, required: ["id"], properties: { id: { type: "string" } } },
+    }] as StreamExtras["actions"],
+    data: { prices: [{ month: "Jan", fare: 300, hotel: 120 }, { month: "Feb", fare: 280, hotel: 110 }] },
+    exports: ["/data/prices"],
+  };
+  const text = [
+    "Fares are rising: the ratio is $\\frac{280}{300} \\approx 0.93$ and $x^2 + y^2 = r^2$ holds.", "",
+    "<chart data=\"/data/prices\" xAxis=\"month\" title=\"Fares\"/>", "",
+    "<download data=\"/data/prices\" columns=\"month\" label=\"Save the fares\"/>", "",
+    "<button action=\"confirm_order\" payload='{\"id\": \"A\"}'>Book plan A</button>", "",
+    "Display math:", "", "$$\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}$$", "", "Done.",
+  ].join("\n");
+  const fed = await streamWith(incremental, text, extras);
+  const whole = await streamWith(wholeOnly, text, extras);
+  assert.equal(calls.length, 2, "only the first snapshot and the finished answer are whole compiles");
+  assert.deepEqual(fed.view.state(), whole.view.state());
+  const kinds = new Set(Object.values(fed.view.state().components).map((component) => String(component.component)));
+  for (const kind of ["InsightChart_BarChart", "LPDownload_Default", "LPButton_Default", "LPMath_Default"]) assert.ok(kinds.has(kind), `renders ${kind}`);
+  assert.ok(JSON.stringify(fed.view.state().data).includes("glyphs"), "math was typeset into the data model");
+  assert.equal(fed.final.diagnostics, undefined, `no fallback notes: ${JSON.stringify(fed.final.diagnostics)}`);
 });
