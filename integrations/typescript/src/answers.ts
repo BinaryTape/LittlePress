@@ -297,32 +297,45 @@ class SurfaceFold {
   apply(surfaceId: string, frames: readonly JsonObject[]): JsonObject[] | null {
     // Check the whole batch before folding any of it, so a refused batch leaves the fold as it was.
     for (const frame of frames) {
+      // One message per frame, so the surface checked below is the only one it writes.
+      if (!isRecord(frame) || ["createSurface", "updateComponents", "updateDataModel"].filter((key) => key in frame).length !== 1) return null;
       const create = frame.createSurface as unknown as Create | undefined;
       const target = (create ?? frame.updateComponents ?? frame.updateDataModel) as { surfaceId?: string } | undefined;
-      if (!target || target.surfaceId !== surfaceId) return null;
+      if (!isRecord(target) || target.surfaceId !== surfaceId) return null;
       if (create && JSON.stringify(surfaceSettings(create)) !== this.#settings) return null;
-      const path = (frame.updateDataModel as { path?: string } | undefined)?.path;
-      // Only a whole snapshot may replace or clear the root of the data model.
-      if (frame.updateDataModel && (!path || path === "/")) return null;
+      const components = create ? create.components : (frame.updateComponents as { components?: unknown } | undefined)?.components;
+      if ((create || frame.updateComponents) && !(Array.isArray(components) && components.every((c) => isRecord(c) && typeof c.id === "string"))) return null;
+      const path = (frame.updateDataModel as { path?: unknown } | undefined)?.path;
+      // A pointer below the root: only a whole snapshot may replace or clear the root of the data model.
+      if (frame.updateDataModel && !(typeof path === "string" && path.startsWith("/") && path !== "/")) return null;
     }
     const changed = new Map<string, JsonObject>();
     const writes: { path: string; value: unknown }[] = [];
-    for (const frame of frames) {
-      const create = frame.createSurface as unknown as Create | undefined;
-      const components = (frame.updateComponents as { surfaceId?: string; components?: JsonObject[] } | undefined);
-      const write = frame.updateDataModel as { surfaceId?: string; path?: string; value?: unknown } | undefined;
-      if (create) {
+    const replaced = new Map<string, JsonObject | undefined>();
+    const dataModel = this.#dataModel;
+    try {
+      for (const frame of frames) {
+        const create = frame.createSurface as unknown as Create | undefined;
+        const components = frame.updateComponents as { components: JsonObject[] } | undefined;
+        const write = frame.updateDataModel as { path: string; value?: unknown } | undefined;
         // The session starts its own surface; only its components are news here.
-        for (const component of create.components ?? []) this.#component(component, changed);
-      } else if (components) {
-        for (const component of components.components ?? []) this.#component(component, changed);
-      } else if (write) {
-        const path = write.path ?? "";
-        const value = write.value ?? null;
-        if (value === null ? readPointer(this.#dataModel, path) === undefined : same(readPointer(this.#dataModel, path), value)) continue;
-        this.#dataModel = writePointer(this.#dataModel, path, value);
-        writes.push({ path, value });
+        for (const component of create?.components ?? components?.components ?? []) this.#component(component, changed, replaced);
+        if (write) {
+          const value = write.value ?? null;
+          const current = readPointer(this.#dataModel, write.path);
+          if (value === null ? current === undefined : same(current, value)) continue;
+          this.#dataModel = writePointer(this.#dataModel, write.path, value);
+          writes.push({ path: write.path, value });
+        }
       }
+    } catch {
+      // Whatever the batch folded before it failed goes back, so the fold stays what the app holds.
+      for (const [id, previous] of replaced) {
+        if (previous === undefined) this.#components.delete(id);
+        else this.#components.set(id, previous);
+      }
+      this.#dataModel = dataModel;
+      return null;
     }
     const messages: JsonObject[] = [];
     if (changed.size) {
@@ -334,9 +347,11 @@ class SurfaceFold {
     return messages;
   }
 
-  #component(component: JsonObject, changed: Map<string, JsonObject>): void {
-    const id = String(component.id);
-    if (same(this.#components.get(id), component)) return;
+  #component(component: JsonObject, changed: Map<string, JsonObject>, replaced: Map<string, JsonObject | undefined>): void {
+    const id = component.id as string;
+    const previous = this.#components.get(id);
+    if (same(previous, component)) return;
+    if (!replaced.has(id)) replaced.set(id, previous);
     this.#components.set(id, component);
     changed.set(id, component);
   }
@@ -606,7 +621,6 @@ export class AnswerStream {
    * `attachAnswer` so its actions carry its new revision.
    */
   refreshWidget(widget: SurfaceArtifact): SurfaceUpdate | null {
-    this.#settle();
     const current = this.#lastSent;
     const state = current ? (createOf(current).dataModel as { runtimeState?: { answerState?: unknown } } | undefined) : undefined;
     if (this.#disposed || !current || state?.runtimeState?.answerState !== "done" || this.#finishing) {
