@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { authoringGuide, authoringGuideSha256, type Typesetter } from "@littlepress/generation-answer";
-import type { AnswerCompileRequest } from "@littlepress/contracts";
-import { CloudAnswerCompiler, CloudHttpError, CloudProtocolError } from "@littlepress/integrations";
+import type { AnswerCompileRequest, JsonObject, SurfaceArtifact, SurfaceUpdate } from "@littlepress/contracts";
+import { AnswerStream, CloudAnswerCompiler, CloudHttpError, CloudProtocolError } from "@littlepress/integrations";
 import { LocalAnswerCompiler } from "../src/local-compiler.js";
 
 const noMath = { typeset: async () => ({ status: "unavailable" as const, code: "test" }) } as unknown as Typesetter;
@@ -63,4 +63,80 @@ test("LocalAnswerCompiler reports other compiler failures as CloudProtocolError"
   const compiler = new LocalAnswerCompiler({ typesetter: brokenMath, scripts: noScripts });
   await assert.rejects(compiler.compile(request({ answer: "Area $x^2$." })), (error: unknown) =>
     error instanceof CloudProtocolError && /Local answer compile failed: engine crashed/.test(error.message));
+});
+
+/** What an app holds after applying the snapshots and updates: components by id and the data model. */
+function app() {
+  const components = new Map<string, JsonObject>();
+  let data: Record<string, unknown> = {};
+  const write = (path: string, value: unknown) => {
+    const tokens = path.slice(1).split("/").map((token) => token.replace(/~1/gu, "/").replace(/~0/gu, "~"));
+    let cursor = data as Record<string, unknown>;
+    for (const token of tokens.slice(0, -1)) cursor = (cursor[token] ??= {}) as Record<string, unknown>;
+    if (value === null) delete cursor[tokens.at(-1)!];
+    else cursor[tokens.at(-1)!] = value;
+  };
+  return {
+    snapshot(artifact: SurfaceArtifact) {
+      const create = artifact.messages[0].createSurface as { components: JsonObject[]; dataModel?: Record<string, unknown> };
+      components.clear();
+      for (const component of create.components) components.set(String(component.id), component);
+      data = structuredClone(create.dataModel ?? {});
+    },
+    update(update: SurfaceUpdate) {
+      for (const message of update.messages) {
+        const changed = message.updateComponents as { components: JsonObject[] } | undefined;
+        const written = message.updateDataModel as { path: string; value: unknown } | undefined;
+        for (const component of changed?.components ?? []) components.set(String(component.id), component);
+        if (written) write(written.path, written.value);
+      }
+    },
+    state: () => ({ components: Object.fromEntries([...components].sort(([a], [b]) => a.localeCompare(b))), data }),
+  };
+}
+
+const LONG_ANSWER = [
+  "# Trip plan", "", "Here is a **plan** with `code`, a [link](https://example.com) and a list:", "",
+  "- Day one: museum", "- Day two: *hike*", "  - pack water", "", "| Day | Cost |", "| --- | ---: |", "| 1 | 20 |", "| 2 | 35 |", "",
+  "```ts", "const total = 20 + 35;", "```", "", "> A quote to close.", "", "<Callout tone=\"info\">Bring a jacket.</Callout>", "",
+  "Final paragraph with an emoji 🎒 split across chunks.",
+].join("\n");
+
+async function streamWith(compiler: Pick<CloudAnswerCompiler, "compile">, text: string) {
+  const view = app();
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", format: "lp-mdx", minIntervalMs: 0, schedule: (run) => run() });
+  stream.onSnapshot(view.snapshot);
+  stream.onUpdate(view.update);
+  // Seven UTF-16 units at a time, so the emoji's surrogate pair splits across two appends.
+  for (let at = 0; at < text.length; at += 7) {
+    stream.append(text.slice(at, at + 7));
+    for (let round = 0; round < 4; round += 1) await new Promise((resolve) => setImmediate(resolve));
+  }
+  const final = await stream.finish();
+  return { view, final };
+}
+
+test("LocalAnswerCompiler streams an answer incrementally to the same surface as whole compiles", async () => {
+  const local = new LocalAnswerCompiler({ typesetter: noMath, scripts: noScripts });
+  const calls: AnswerCompileRequest[] = [];
+  const incremental = {
+    compile: (request: AnswerCompileRequest) => { calls.push(request); return local.compile(request); },
+    open: local.open.bind(local),
+  };
+  const wholeOnly = { compile: (request: AnswerCompileRequest) => local.compile(request) };
+  const fed = await streamWith(incremental, LONG_ANSWER);
+  const whole = await streamWith(wholeOnly, LONG_ANSWER);
+  assert.equal(calls.length, 2, "only the first snapshot and the finished answer are whole compiles");
+  assert.equal(calls[1].done, true);
+  assert.deepEqual(fed.view.state(), whole.view.state());
+  const finalCreate = fed.final.messages[0].createSurface as { components: JsonObject[] };
+  assert.equal(Object.keys(fed.view.state().components).length, finalCreate.components.length);
+});
+
+test("LocalAnswerCompiler hands an LP-MDX answer with a script block back to whole compiles", async () => {
+  const local = new LocalAnswerCompiler({ typesetter: noMath, scripts: noScripts });
+  const session = local.open({ surface_id: "ans_1", locale: "en", format: "lp-mdx" });
+  assert.ok(Array.isArray(await session.feed("Intro paragraph.\n\n")));
+  assert.equal(await session.feed("<script-block>"), null);
+  assert.equal(await session.feed("More."), null, "a session that gave up stays closed");
 });

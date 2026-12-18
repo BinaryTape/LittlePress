@@ -7,6 +7,7 @@ export {
   ANSWER_AUTHORING, ANSWER_SOURCE, LPMDX_AUTHORING, AnswerRequestRejected, compileAnswerArtifact,
   type CompileAnswerArtifactOptions,
 } from './artifact.js';
+export { mayHaveScript } from './_core.js';
 export { AnswerCompileError } from './checks.js';
 export { authoringGuide, authoringGuideSha256 } from './guide.js';
 export {

@@ -259,6 +259,108 @@ function writePointer(root: unknown, pointer: string, value: unknown): unknown {
   return result;
 }
 
+/** The value at `pointer` in `root`, or `undefined` when there is none. */
+function readPointer(root: unknown, pointer: string): unknown {
+  const path = pointer === "/" ? "" : pointer;
+  if (path === "") return root;
+  if (!path.startsWith("/")) return undefined;
+  let cursor = root;
+  for (const token of path.slice(1).split("/").map(unescape)) cursor = readToken(cursor, token);
+  return cursor;
+}
+
+/**
+ * The surface an `AnswerSession` has drawn so far, kept as the app holds it: components by id
+ * and the data model. Folding a message costs what it carries, so a growing answer never pays
+ * for the whole surface until something needs it as one artifact.
+ */
+class SurfaceFold {
+  readonly #envelope: SurfaceArtifact;
+  readonly #settings: string;
+  readonly #components: Map<string, JsonObject>;
+  #dataModel: unknown;
+  revision: number;
+
+  constructor(artifact: SurfaceArtifact) {
+    const create = createOf(artifact);
+    this.#envelope = artifact;
+    this.#settings = JSON.stringify(surfaceSettings(create));
+    this.#components = new Map(create.components.map((component) => [String(component.id), component]));
+    this.#dataModel = create.dataModel ?? {};
+    this.revision = artifact.revision;
+  }
+
+  /**
+   * The messages of `frames` that change the surface, folded in; `null` when one cannot be
+   * folded (another surface or catalog, or a message other than these three).
+   */
+  apply(surfaceId: string, frames: readonly JsonObject[]): JsonObject[] | null {
+    // Check the whole batch before folding any of it, so a refused batch leaves the fold as it was.
+    for (const frame of frames) {
+      const create = frame.createSurface as unknown as Create | undefined;
+      const target = (create ?? frame.updateComponents ?? frame.updateDataModel) as { surfaceId?: string } | undefined;
+      if (!target || target.surfaceId !== surfaceId) return null;
+      if (create && JSON.stringify(surfaceSettings(create)) !== this.#settings) return null;
+      const path = (frame.updateDataModel as { path?: string } | undefined)?.path;
+      // Only a whole snapshot may replace or clear the root of the data model.
+      if (frame.updateDataModel && (!path || path === "/")) return null;
+    }
+    const changed = new Map<string, JsonObject>();
+    const writes: { path: string; value: unknown }[] = [];
+    for (const frame of frames) {
+      const create = frame.createSurface as unknown as Create | undefined;
+      const components = (frame.updateComponents as { surfaceId?: string; components?: JsonObject[] } | undefined);
+      const write = frame.updateDataModel as { surfaceId?: string; path?: string; value?: unknown } | undefined;
+      if (create) {
+        // The session starts its own surface; only its components are news here.
+        for (const component of create.components ?? []) this.#component(component, changed);
+      } else if (components) {
+        for (const component of components.components ?? []) this.#component(component, changed);
+      } else if (write) {
+        const path = write.path ?? "";
+        const value = write.value ?? null;
+        if (value === null ? readPointer(this.#dataModel, path) === undefined : same(readPointer(this.#dataModel, path), value)) continue;
+        this.#dataModel = writePointer(this.#dataModel, path, value);
+        writes.push({ path, value });
+      }
+    }
+    const messages: JsonObject[] = [];
+    if (changed.size) {
+      messages.push({ version: "v1.0", updateComponents: { surfaceId, components: [...changed.values()] } } as unknown as JsonObject);
+    }
+    for (const write of writes) {
+      messages.push({ version: "v1.0", updateDataModel: { surfaceId, path: write.path, value: write.value } } as unknown as JsonObject);
+    }
+    return messages;
+  }
+
+  #component(component: JsonObject, changed: Map<string, JsonObject>): void {
+    const id = String(component.id);
+    if (same(this.#components.get(id), component)) return;
+    this.#components.set(id, component);
+    changed.set(id, component);
+  }
+
+  /**
+   * The surface as one artifact at `revision`, the envelope of the last compiled artifact
+   * around it. Its `diagnostics` described that compile, not this text, so they are left out.
+   */
+  artifact(requestId: string): SurfaceArtifact {
+    const create = createOf(this.#envelope);
+    const artifact: SurfaceArtifact = {
+      ...this.#envelope,
+      request_id: requestId,
+      revision: this.revision,
+      messages: [{
+        ...this.#envelope.messages[0],
+        createSurface: { ...create, components: [...this.#components.values()], dataModel: this.#dataModel },
+      } as unknown as JsonObject],
+    };
+    delete artifact.diagnostics;
+    return artifact;
+  }
+}
+
 /** A Widget's `/data` after all of its messages, as the compiler folds them into the answer. */
 function widgetData(widget: SurfaceArtifact): unknown {
   let model: unknown = {};
@@ -373,8 +475,37 @@ function defaultRequestId(surfaceId: string, revision: number): string {
   return `${surfaceId.slice(0, MAX_ID_LENGTH - suffix.length)}${suffix}`;
 }
 
+/** The settings of one answer that stay the same while it streams: everything but its text. */
+export type AnswerSessionRequest = Pick<AnswerCompileRequest, "surface_id" | "locale" | "format" | "actions" | "data" | "exports" | "sources" | "entities">;
+
+/** One answer compiled as it grows, by a compiler that keeps what it compiled so far. */
+export interface AnswerSession {
+  /**
+   * Compile `delta`, the text after everything fed so far. Resolves with the A2UI messages
+   * (`createSurface`, `updateComponents`, `updateDataModel`) that bring the surface up to date,
+   * or `null` once this answer can no longer be compiled this way (the stream then compiles
+   * the whole text instead, as it does with `compile()` alone).
+   */
+  feed(delta: string): Promise<JsonObject[] | null>;
+  /** Release what the session keeps; it is not fed again. */
+  close(): void;
+}
+
+/**
+ * A compiler that can also compile an answer as it grows: each `feed()` costs the new text,
+ * not the whole answer. `AnswerStream` uses it while the answer streams; the first snapshot and
+ * the finished answer still come from `compile()`.
+ */
+export interface IncrementalAnswerCompiler {
+  open(request: AnswerSessionRequest): AnswerSession;
+}
+
 export type AnswerStreamOptions = {
-  compiler: Pick<CloudAnswerCompiler, "compile">;
+  /**
+   * Compiles the text so far. A compiler that also has `open()` (`IncrementalAnswerCompiler`)
+   * is fed only the new text between the first snapshot and `finish()`.
+   */
+  compiler: Pick<CloudAnswerCompiler, "compile"> & Partial<IncrementalAnswerCompiler>;
   surfaceId: string;
   locale: string;
   /** This turn's Widget artifact; joined to the answer only when it is done. */
@@ -434,6 +565,12 @@ export class AnswerStream {
   #widgetData: unknown = undefined;
   /** Asset keys of the script-block programs handed out so far, in snapshots. */
   readonly #handedScripts = new Set<string>();
+  /** `undefined` until the first snapshot; `null` once the stream compiles whole text only. */
+  #session: AnswerSession | null | undefined = undefined;
+  /** How much of `#text` the session has been fed. */
+  #fed = 0;
+  /** The surface the session has drawn on top of the last artifact handed out. */
+  #fold: SurfaceFold | null = null;
 
   constructor(options: AnswerStreamOptions) {
     this.#options = options;
@@ -469,6 +606,7 @@ export class AnswerStream {
    * `attachAnswer` so its actions carry its new revision.
    */
   refreshWidget(widget: SurfaceArtifact): SurfaceUpdate | null {
+    this.#settle();
     const current = this.#lastSent;
     const state = current ? (createOf(current).dataModel as { runtimeState?: { answerState?: unknown } } | undefined) : undefined;
     if (this.#disposed || !current || state?.runtimeState?.answerState !== "done" || this.#finishing) {
@@ -503,13 +641,16 @@ export class AnswerStream {
 
   /** The app asked for a snapshot: hand out the newest artifact whole. */
   resync(): void {
-    if (this.#disposed || !this.#latest) return;
-    this.#snapshot(this.#latest);
+    if (this.#disposed) return;
+    this.#settle();
+    const latest = this.#latest ?? this.#lastSent;
+    if (latest) this.#snapshot(latest);
   }
 
   /** Stop: no more requests and no more callbacks. */
   cancel(): void {
     this.#disposed = true;
+    this.#closeSession();
     this.#finishing?.reject(new Error("The answer stream was cancelled."));
     this.#finishing = null;
   }
@@ -553,6 +694,25 @@ export class AnswerStream {
     if (this.#disposed) return;
     this.#lastStarted = this.#now();
     const done = this.#done;
+    let session: AnswerSession | null = null;
+    if (!done) {
+      try {
+        session = this.#openSession();
+      } catch {
+        // A compiler that cannot open a session still compiles whole text.
+        this.#session = null;
+      }
+    }
+    if (session && await this.#feedSession(session)) {
+      if (this.#disposed) return;
+      this.#inFlight = false;
+      if (this.#done && this.#finishing) this.#request(true);
+      else if (this.#pending) this.#request();
+      return;
+    }
+    if (this.#disposed) return;
+    // The finished answer, and any answer the session gave up on, comes from one whole compile.
+    if (done) this.#closeSession();
     const revision = ++this.#revision;
     const request: AnswerCompileRequest = {
       contract_version: CONTRACT_VERSION,
@@ -605,6 +765,91 @@ export class AnswerStream {
     else if (this.#pending) this.#request();
   }
 
+  /**
+   * Feed the session the text it has not seen and hand the app what changed. `false` when the
+   * session gave up or failed, and the caller compiles the whole text instead.
+   */
+  async #feedSession(session: AnswerSession): Promise<boolean> {
+    const delta = this.#text.slice(this.#fed);
+    this.#fed = this.#text.length;
+    let frames: JsonObject[] | null;
+    try {
+      frames = await session.feed(delta);
+    } catch {
+      // A session that failed may have dropped what it compiled: whole compiles from here on.
+      frames = null;
+    }
+    this.#lastTook = this.#now() - this.#lastStarted;
+    if (this.#disposed) return true;
+    const fold = this.#fold!;
+    let messages: JsonObject[] | null = null;
+    try {
+      messages = frames === null ? null : fold.apply(this.#options.surfaceId, frames);
+    } catch {
+      // Frames that cannot be read are a session that gave up.
+    }
+    if (messages === null) {
+      this.#closeSession();
+      return false;
+    }
+    if (!messages.length) return true;
+    const update: SurfaceUpdate = {
+      contract_version: CONTRACT_VERSION,
+      surface_id: this.#options.surfaceId,
+      base_revision: fold.revision,
+      revision: ++this.#revision,
+      messages,
+    };
+    fold.revision = update.revision;
+    // The newest surface is the fold now; `#settle()` turns it into an artifact when one is needed.
+    this.#latest = null;
+    try {
+      for (const listener of this.#updateListeners) listener(update);
+    } catch {
+      // As with a whole compile: a failing listener skips this update, never the next text.
+    }
+    return true;
+  }
+
+  #openSession(): AnswerSession | null {
+    if (this.#session !== undefined) return this.#session;
+    const open = this.#options.compiler.open;
+    // The first snapshot comes from `compile()`, so the session starts from a whole artifact.
+    if (!this.#lastSent) return null;
+    if (typeof open !== "function") {
+      this.#session = null;
+      return null;
+    }
+    this.#session = open.call(this.#options.compiler, {
+      surface_id: this.#options.surfaceId,
+      locale: this.#options.locale,
+      ...(this.#options.format && this.#options.format !== "markdown" ? { format: this.#options.format } : {}),
+      ...(this.#options.actions ? { actions: this.#options.actions } : {}),
+      ...(this.#options.data ? { data: this.#options.data } : {}),
+      ...(this.#options.exports ? { exports: [...this.#options.exports] } : {}),
+      ...(this.#options.sources ? { sources: this.#options.sources } : {}),
+      ...(this.#options.entities ? { entities: this.#options.entities } : {}),
+    });
+    this.#fed = 0;
+    this.#fold = new SurfaceFold(this.#lastSent);
+    return this.#session;
+  }
+
+  #closeSession(): void {
+    this.#settle();
+    this.#session?.close();
+    this.#session = null;
+  }
+
+  /** The session's surface becomes the last artifact handed out, for diffs and snapshots. */
+  #settle(): void {
+    const fold = this.#fold;
+    if (!fold || !this.#lastSent || fold.revision <= this.#lastSent.revision) return;
+    const requestId = this.#options.createRequestId?.(fold.revision) ?? defaultRequestId(this.#options.surfaceId, fold.revision);
+    this.#lastSent = fold.artifact(requestId);
+    if (!this.#latest || this.#lastSent.revision > this.#latest.revision) this.#latest = this.#lastSent;
+  }
+
   #snapshot(artifact: SurfaceArtifact): void {
     this.#lastSent = artifact;
     for (const script of artifact.scripts ?? []) this.#handedScripts.add(script.asset_key);
@@ -612,6 +857,7 @@ export class AnswerStream {
   }
 
   #handOut(artifact: SurfaceArtifact): void {
+    this.#settle();
     if (!this.#lastSent) {
       this.#snapshot(artifact);
       return;
