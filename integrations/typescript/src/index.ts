@@ -5,7 +5,10 @@ export {
   answerHostSection,
   answerSystemPrompt,
   type AnswerPromptOptions,
+  type AnswerSession,
+  type AnswerSessionRequest,
   type AnswerStreamOptions,
+  type IncrementalAnswerCompiler,
 } from "./answers.js";
 export * from "./cloud.js";
 export * from "./dsh.js";
