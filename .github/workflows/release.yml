@@ -110,7 +110,7 @@ jobs:
       - name: Prepare toolchains
         run: |
           corepack enable
-          corepack prepare pnpm@11.22.0 --activate
+          corepack prepare pnpm@12.29.0 --activate
           uv python install
           if ! command -v rustup >/dev/null 2>&1; then
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal

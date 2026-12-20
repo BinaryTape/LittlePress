@@ -44,7 +44,7 @@ RUN uv sync --frozen --no-dev --no-editable \
 
 FROM node:24-trixie-slim AS node-builder
 
-RUN corepack enable && corepack prepare pnpm@11.22.0 --activate
+RUN corepack enable && corepack prepare pnpm@12.29.0 --activate
 
 WORKDIR /build
 
