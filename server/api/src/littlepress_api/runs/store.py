@@ -675,16 +675,14 @@ class GenerationStore:
                 assert artifact is not None
                 next_count = expected + 1
                 # Refresh the complete createSurface payload for reconnection. Never
-                # mutate nested objects shared with historical GenerationEvent artifacts.
-                messages = json.loads(json.dumps(artifact.messages))
-                for message in messages:
-                    create = message.get("createSurface")
-                    if isinstance(create, dict):
-                        model = create.setdefault("dataModel", {})
-                        model["data"] = update.messages[0]["updateDataModel"]["value"]
+                # mutate nested objects shared with historical GenerationEvent artifacts:
+                # copy only the dicts on the path to dataModel.data and share the rest.
+                messages = _with_surface_data(
+                    artifact.messages, update.messages[0]["updateDataModel"]["value"]
+                )
                 refreshed = SurfaceArtifact.model_validate(
                     {
-                        **artifact.model_dump(mode="json"),
+                        **artifact.model_dump(mode="json", exclude={"messages"}),
                         "revision": update.revision,
                         "messages": messages,
                     }
@@ -703,6 +701,22 @@ class GenerationStore:
                 record.data_updates = next_count
                 record.artifact = refreshed
             return next_count
+
+
+def _with_surface_data(messages: list[dict[str, Any]], data: Any) -> list[dict[str, Any]]:
+    """``messages`` with each createSurface ``dataModel.data`` set to ``data``.
+
+    Copies only the dicts on the path to ``dataModel.data`` and shares everything else, so the
+    input messages and every nested object they hold stay unchanged.
+    """
+    refreshed: list[dict[str, Any]] = []
+    for message in messages:
+        create = message.get("createSurface")
+        if isinstance(create, dict):
+            model = {**create.get("dataModel", {}), "data": data}
+            message = {**message, "createSurface": {**create, "dataModel": model}}
+        refreshed.append(message)
+    return refreshed
 
 
 def _request_hash(request: RunRequest, *, partial_ui: bool = False, engine: str = "live") -> str:
