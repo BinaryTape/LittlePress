@@ -2,7 +2,7 @@
 
 **Status: proposal.** Nothing in this document is implemented. Sections titled "Current behavior" describe the code on `main`; every other section describes planned work.
 
-**Owners:** `generation` (projection, compiler, projector core), `server` (manifest endpoint), `integrations` (SDK wrappers), `ui-foundation` (request contract, catalog empty state, renderers).
+**Owners:** `generation` (projection, compiler, projector core), `server` (manifest endpoint), `integrations` (SDK wrappers), `ui-foundation` (request contract, renderer empty paths).
 
 ## 1. Problem
 
@@ -61,7 +61,9 @@ Client checks are structural only: valid JSON Pointer, no array gaps, and depth 
 
 The only exception is a component carrying a Host-required action. The removed declaration is stored in the plan's `validation.omitted_blocks`. When refresh data gives that source rows, the update is rejected with `regenerate_required` (see [`data-updates.mdx`](../../playground/web/content/docs/en/widget/data-updates.mdx), section 4).
 
-No list, table, or chart entry in the Atlas catalog has an empty-state property today.
+When a bound list or chart has no items, the Web renderer draws `EmptyComponent` from `baseComponents.tsx` in [`renderer-web`](../../ui-foundation/surface/typescript/packages/renderer-web/src/core). This is a developer placeholder: "No bound content" plus the component name. It is what the [`data-updates.mdx`](../../playground/web/content/docs/en/widget/data-updates.mdx) error table calls the component's "empty fallback" for a list refreshed to `[]`, and end users see it too.
+
+Components already accept an optional `fallback` (`hide`, `replace_with_text` with `text`, or `render_degraded`), read by `readFallback`. Web honors it through `withFallback` for content components, but the list path in `cards.tsx` and the chart paths return `EmptyComponent` directly. On Compose and SwiftUI, `replace_with_text` is handled only for Host components and a few Atlas components.
 
 ### 2.5 Aegis programs
 
@@ -192,16 +194,18 @@ A new optional field is added to the Widget generate request contract (`Generate
 
 ### 5.3 Empty state
 
-- Add an optional `emptyText` string to `LPList_Default`, `LPTable_Default`, and the `InsightChart_*` variants. A renderer shows it in place of the rows when the bound array has no items, and hides it as soon as a row arrives.
-- For a block over a live source, the compiler requires authored `empty-text`. If it is missing, the compiler fills a short default for the request `locale`. The prompt asks the model to write it only for live sources.
-- Web is implemented first, then Compose and SwiftUI, following the [accessibility skill](../../.agents/skills/littlepress-accessibility/SKILL.md). The empty text is announced as status text, so it is not silent to screen readers.
+- No new catalog property. The empty paths of lists, tables, and charts honor the component's existing `fallback` on all three renderers, the way Web content components already do through `withFallback`. With `replace_with_text`, the text replaces the rows while the array is empty and disappears as soon as a row arrives.
+- For a block over a live source, the compiler sets `fallback: { "strategy": "replace_with_text", "text": … }`. The text is authored by the model (the prompt asks for it only for live sources), or the compiler fills a short default for the request `locale`.
+- This also fixes today's case: a list that had rows and is refreshed to `[]` can show user-facing text instead of the developer placeholder.
+- Web is implemented first, then Compose and SwiftUI, following the [accessibility skill](../../.agents/skills/littlepress-accessibility/SKILL.md). The fallback text is announced as status text, so it is not silent to screen readers.
+- **Rejected alternative:** a new `emptyText` property on `LPList_Default`, `LPTable_Default`, and the `InsightChart_*` variants. It would duplicate `fallback` and change the catalog contract on every platform.
 - **Rejected alternative:** wrapping the block in `LPAsyncState_Default` and switching on row count. That needs a new derived binding and a second component for the same state.
 
 ## 6. Rollout
 
 1. **`generation` + `server`:** manifest derivation, `GET .../bindings`, `base_revision` on `data-updates`, the Rust projector core, conformance fixtures, and the Python wrapper. A Web Playground flow pushes through `createSurfaceStream()`.
 2. **`integrations`:** the TypeScript wrapper, `AnswerSession` integration, and the `HostBridge` revision handling.
-3. **`ui-foundation` + `generation`:** `live_sources` in the contract, compiler and plan changes, and `emptyText` in the catalog and renderers (Web, then Compose, then SwiftUI).
+3. **`ui-foundation` + `generation`:** `live_sources` in the contract, compiler and plan changes, and `fallback` handling in the list, table, and chart empty paths (Web, then Compose, then SwiftUI).
 4. **Docs:** update [`data-updates.mdx`](../../playground/web/content/docs/en/widget/data-updates.mdx), the API registry in [overview.md](overview.md), and [module-boundaries.toml](module-boundaries.toml).
 
 The docs step also fixes an existing mismatch. The `data-updates.mdx` response example shows `"path": "/"` with raw business data, while `compile_data_update` emits `"path": "/data"` with projected values.
@@ -211,7 +215,7 @@ The docs step also fixes an existing mismatch. The `data-updates.mdx` response e
 - **Conformance:** server refresh and projector produce identical messages and refusals for every fixture.
 - **`generation` tests:** live sources survive pruning; undeclared empty arrays are still pruned; `invalid_live_source`; plan rules come from `row_example`.
 - **`server` tests:** manifest auth and status codes; `base_revision` conflict handling; `local: false` refusals.
-- **Renderer tests:** `emptyText` appears and disappears on all three platforms, with Playground screenshots of the empty and filled states.
+- **Renderer tests:** `replace_with_text` fallback appears on empty lists, tables, and charts and disappears when rows arrive, on all three platforms, with Playground screenshots of the empty and filled states.
 - **Measurement, before any per-row optimization:** on Web, push 10 Hz updates to a Widget with six stats and a 20-row table for 60 s. Record main-thread time per update and dropped frames, then repeat on Compose and SwiftUI.
 
 ## 8. Open questions
