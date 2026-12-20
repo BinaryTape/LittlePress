@@ -67,7 +67,7 @@ A successful response (`200 OK`) returns `DataUpdateResponse`:
   "protocol": {
     "version": "v1.0",
     "schema": "agent_to_renderer",
-    "schema_commit": "2c8d2fb0",
+    "schema_commit": "05437cb7283a5f6e09eec4c4cd627d3f88072e48",
     "media_type": "application/a2ui+json"
   },
   "catalog": {
@@ -79,15 +79,13 @@ A successful response (`200 OK`) returns `DataUpdateResponse`:
       "version": "v1.0",
       "updateDataModel": {
         "surfaceId": "widget.surface.e152e9dbb5",
-        "path": "/",
+        "path": "/data",
         "value": {
-          "case": {
-            "id": "esc_2041",
-            "customer": "Northwind",
-            "priority": "P1",
-            "waiting_minutes": 24,
-            "summary": "Checkout returns 502 for all EU cards."
-          }
+          "v0": "Northwind",
+          "v1": 24,
+          "v2": "P1",
+          "v3": "Checkout returns 502 for all EU cards.",
+          "v4": "esc_2041"
         }
       }
     }
@@ -99,6 +97,7 @@ A successful response (`200 OK`) returns `DataUpdateResponse`:
 }
 ```
 
+- `value` is the card's projected runtime data, not your raw `data`. It replaces everything under `/data` and holds only the values the card reads, in slots the compiler names (`v0`, `v1`, …) when it generates the card. In this example the card reads `customer`, `waiting_minutes`, `priority`, `summary`, and `id` (bound to the `escalate_case` payload). Slot names belong to this card's frozen projection plan and can differ between generations, so apply the message as returned instead of reading slots by name.
 - Each successful update atomically increments the stored `revision` by `1` and updates the persisted `SurfaceArtifact` snapshot on the server. Subsequent `GET /v1/widget-generations/{run_id}` calls return the latest refreshed `artifact`.
 - Calling `data-updates` while the run is still `accepted` or `running` returns `409` (`details[].code: "run_not_finished"`); calling it on a failed, cancelled, or missing run returns `404`.
 
