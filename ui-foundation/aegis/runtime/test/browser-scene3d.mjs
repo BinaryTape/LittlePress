@@ -89,6 +89,14 @@ const programs = {
       React.createElement(Points3D, { count: 60, layout: 'box', extent: [8, 3, 4], pointSize: 2, colors: ['#ff5a4d', '#59d98c', '#5aa8ff', '#ffd24d'], motion: 'spin', speed: 1.5 }),
       React.createElement(Box, { position: [0, 3, 40], color: step % 2 ? '#aa3344' : '#3344aa' })));
 }`),
+  // Six names on one spot, each a little nearer the camera than the one before, and one name alone.
+  'labels.js': mount(`function App() {
+  const names = ['North', 'South', 'East', 'West', 'Up', 'Down'];
+  return React.createElement(Scene3D, { height: 240, orbit: false, camera: { position: [0, 0, 10], target: [0, 0, 0] } },
+    React.createElement(Box, {}),
+    names.map((text, index) => React.createElement(Label3D, { key: text, text, size: 16, position: [index * 0.05, 0, index * 0.5] })),
+    React.createElement(Label3D, { text: 'Alone', size: 16, position: [3, -1.5, 0] }));
+}`),
   // Flat ground seen from 10 units away, which says where it was clicked.
   'ground.js': mount(`function App() {
   const [point, setPoint] = useState(null);
@@ -464,6 +472,28 @@ try {
     assert.ok(moved > 0, 'the same scene moves without the setting');
     assert.deepEqual([...still.errors, ...moving.errors], []);
     return { held, moved };
+  });
+
+  await check('names that would cover each other move apart or fade, the nearest first', async () => {
+    const { frame, errors } = await open(withWebgl, 'intact', 'labels.js');
+    await until(() => sceneState(frame), value => value.canvases === 1);
+    await turns(frame);
+    const read = () => frame.evaluate(() => [...document.querySelectorAll('.lp-scene-label')].map(node => {
+      const box = node.getBoundingClientRect();
+      return { text: node.textContent, shown: node.style.display !== 'none' && node.style.opacity !== '0', left: box.left, top: box.top, right: box.right, bottom: box.bottom };
+    }));
+    const labels = await until(read, list => list.length === 7 && list.some(label => label.shown));
+    const shown = labels.filter(label => label.shown);
+    for (const [index, one] of shown.entries()) for (const two of shown.slice(index + 1)) {
+      assert.ok(one.right <= two.left || two.right <= one.left || one.bottom <= two.top || two.bottom <= one.top, `${one.text} and ${two.text} do not overlap`);
+    }
+    // The nearest name keeps its point; the next two move above and below it; the rest fade but stay in the page.
+    assert.deepEqual(shown.map(label => label.text).sort(), ['Alone', 'Down', 'Up', 'West']);
+    const at = text => shown.find(label => label.text === text);
+    assert.ok(at('Up').bottom <= at('Down').top && at('West').top >= at('Down').bottom, 'Up is above Down and West below it');
+    assert.equal(labels.length, 7);
+    assert.deepEqual(errors, []);
+    return { labels };
   });
 
   await check('a click on a mesh tells the program where in the scene it landed', async () => {

@@ -479,7 +479,14 @@ function mount(element, options = {}) {
     schedule();
   }
   const labelNodes = new Map(), projected = new Vector3();
+  // 2.3.0: names never cover each other. The nearer name keeps its point; another one moves just
+  // above or below its point, or fades out until the view or the names change. A name that was
+  // showing goes first and keeps its place, so two names moving together do not flicker. A faded
+  // name stays in the page for assistive technology.
+  const labelBoxes = new WeakMap(), labelPlaces = new WeakMap(), LABEL_GAP = 2;
   function drawLabels() {
+    // Writes first, then one read of the sizes that changed, then the positions: one layout per frame.
+    const shown = [];
     for (const [node, parent] of labels) {
       let label = labelNodes.get(node);
       if (!label) { label = document.createElement('span'); label.className = 'lp-scene-label'; overlay.append(label); labelNodes.set(node, label); }
@@ -491,11 +498,35 @@ function mount(element, options = {}) {
       projected.applyMatrix4(parent.matrixWorld).project(camera);
       const visible = projected.z > -1 && projected.z < 1 && !node.hasAttribute('hidden');
       label.style.display = visible ? '' : 'none';
-      if (!visible) continue;
-      label.style.transform = `translate(-50%, -50%) translate(${((projected.x + 1) / 2) * width}px, ${((1 - projected.y) / 2) * height}px)`;
+      if (!visible) { labelPlaces.delete(label); continue; }
       label.style.color = node.getAttribute('color') ?? '';
       label.style.background = node.getAttribute('background') ?? '';
-      label.style.fontSize = `${clamp(number(node.getAttribute('size'), 13), 8, 40)}px`;
+      const size = clamp(number(node.getAttribute('size'), 13), 8, 40);
+      label.style.fontSize = `${size}px`;
+      shown.push({ label, text, size, x: ((projected.x + 1) / 2) * width, y: ((1 - projected.y) / 2) * height, depth: projected.z });
+    }
+    for (const item of shown) {
+      const box = labelBoxes.get(item.label);
+      item.box = box && box.text === item.text && box.size === item.size ? box : { text: item.text, size: item.size, width: item.label.offsetWidth, height: item.label.offsetHeight };
+      labelBoxes.set(item.label, item.box);
+    }
+    const before = item => labelPlaces.get(item.label);
+    shown.sort((a, b) => (before(a) === undefined) - (before(b) === undefined) || a.depth - b.depth);
+    const taken = [];
+    for (const item of shown) {
+      const { width: w, height: h } = item.box, step = h + LABEL_GAP;
+      let offset = null;
+      for (const candidate of [0, -step, step]) {
+        const left = item.x - w / 2, top = item.y + candidate - h / 2;
+        if (taken.some(other => left < other.right + LABEL_GAP && left + w + LABEL_GAP > other.left && top < other.bottom && top + h > other.top)) continue;
+        taken.push({ left, top, right: left + w, bottom: top + h });
+        offset = candidate;
+        break;
+      }
+      if (offset === null) labelPlaces.delete(item.label);
+      else labelPlaces.set(item.label, offset);
+      item.label.style.opacity = offset === null ? '0' : '';
+      item.label.style.transform = `translate(-50%, -50%) translate(${item.x}px, ${item.y + (offset ?? 0)}px)`;
     }
   }
   function render(now) {
