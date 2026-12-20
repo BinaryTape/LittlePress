@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import AsyncGenerator, AsyncIterator
 import json
 from pathlib import Path
+import shutil
 from typing import Any, cast
 
 from fastapi import Request
@@ -133,6 +134,15 @@ class FakeWidgets:
     ) -> None:
         self.catalogs = catalogs
         self.generated = 0
+        self.updates: list[Any] = []
+
+    async def update_data(
+        self, request: GenerateRequest, run_id: str, data: Any
+    ) -> SurfaceArtifact:
+        self.updates.append(data)
+        refreshed = artifact(request.request_id, run_id)
+        refreshed.revision = len(self.updates)
+        return refreshed
 
     async def list_catalogs(self) -> tuple[CatalogTarget, ...]:
         return self.catalogs
@@ -252,6 +262,7 @@ def config(tmp_path: Path) -> ExampleConfig:
     examples = tmp_path / "examples"
     examples.mkdir()
     (examples / "widget.json").write_text(json.dumps(widget_request()), encoding="utf-8")
+    shutil.copy2(SAMPLES_DIR / "monitor.json", examples / "monitor.json")
     (examples / "report.json").write_text(
         json.dumps(
             {
@@ -713,6 +724,9 @@ def test_samples_are_the_default_templates_and_match_the_installed_contracts() -
     assert settings.examples_dir == SAMPLES_DIR
     widget = GenerateRequest.model_validate_json((SAMPLES_DIR / "widget.json").read_text())
     assert [action.name for action in widget.actions.allowed] == ["ticket.escalate"]
+    monitor = GenerateRequest.model_validate_json((SAMPLES_DIR / "monitor.json").read_text())
+    assert monitor.actions.allowed == []
+    assert settings.live_interval_seconds == 2.0
     ReportGenerationRequest.model_validate_json((SAMPLES_DIR / "report.json").read_text())
 
     custom = ExampleConfig.from_environment(
@@ -723,3 +737,127 @@ def test_samples_are_the_default_templates_and_match_the_installed_contracts() -
         }
     )
     assert custom.examples_dir == Path("/srv/templates")
+
+
+def frames(text: str) -> list[dict[str, Any]]:
+    return [json.loads(frame.removeprefix("data: ")) for frame in text.strip().split("\n\n")]
+
+
+def live_config(tmp_path: Path, updates: int = 3) -> ExampleConfig:
+    settings = config(tmp_path)
+    return ExampleConfig(
+        api_base_url=settings.api_base_url,
+        api_token=settings.api_token,
+        examples_dir=settings.examples_dir,
+        saved_dir=settings.saved_dir,
+        live_interval_seconds=0,
+        live_max_updates=updates,
+    )
+
+
+def saved_id_of(response: httpx.Response) -> str:
+    return str(next(frame["saved_id"] for frame in frames(response.text) if "saved_id" in frame))
+
+
+def test_live_updates_refresh_the_monitor_in_revision_order_without_generating(
+    tmp_path: Path,
+) -> None:
+    widgets = FakeWidgets()
+    settings = live_config(tmp_path)
+    app = create_app(settings, widgets=widgets, reports=FakeReports())  # type: ignore[arg-type]
+
+    with TestClient(app) as client:
+        saved_id = saved_id_of(client.post("/api/monitor-runs", json=TARGET.model_dump()))
+        response = client.get(f"/api/saved/{saved_id}/live")
+
+    assert response.status_code == 200
+    received = frames(response.text)
+    assert [frame["event"] for frame in received] == ["live", "data", "data", "data", "ended"]
+    assert [frame["revision"] for frame in received if frame["event"] == "data"] == [1, 2, 3]
+    assert widgets.generated == 1
+    sample = json.loads((SAMPLES_DIR / "monitor.json").read_text(encoding="utf-8"))["data"]
+    for data in widgets.updates:
+        # The Host keeps the generated shape: same keys and the same metric rows.
+        assert data.keys() == sample.keys()
+        assert data["device_id"] == "line-2"
+        assert [row["label"] for row in data["metrics"]] == [
+            row["label"] for row in sample["metrics"]
+        ]
+    # The saved record keeps the generated snapshot.
+    assert JsonResultStore(settings.saved_dir).get(saved_id).result["revision"] == 0
+
+
+def test_live_updates_need_a_saved_widget_with_a_live_source(tmp_path: Path) -> None:
+    app = create_app(live_config(tmp_path), widgets=FakeWidgets(), reports=FakeReports())  # type: ignore[arg-type]
+
+    with TestClient(app) as client:
+        ticket = saved_id_of(client.post("/api/widget-runs", json=TARGET.model_dump()))
+        report = saved_id_of(
+            client.post(
+                "/api/report-runs", json={"renderer": TARGET.model_dump(), "scenario": "success"}
+            )
+        )
+        assert client.get(f"/api/saved/{ticket}/live").status_code == 409
+        assert client.get(f"/api/saved/{report}/live").status_code == 409
+        assert client.get("/api/saved/saved_missing/live").status_code == 404
+
+
+@pytest.mark.parametrize("failure", ["regenerate", "transport", "catalog"])
+def test_a_refused_or_unreadable_update_ends_the_stream_with_a_failed_frame(
+    tmp_path: Path, failure: str
+) -> None:
+    class RefusingWidgets(FakeWidgets):
+        async def update_data(
+            self, request: GenerateRequest, run_id: str, data: Any
+        ) -> SurfaceArtifact:
+            refreshed = await super().update_data(request, run_id, data)
+            if len(self.updates) < 2:
+                return refreshed
+            if failure == "regenerate":
+                raise CloudHttpError(
+                    422,
+                    "secret-token refused",
+                    error=GenerationError(
+                        code="validation",
+                        message="secret-token: generate a new Widget.",
+                        retryable=False,
+                        details=[
+                            GenerationErrorDetail(
+                                path="/items", code="regenerate_required", message="Regenerate."
+                            )
+                        ],
+                    ),
+                )
+            if failure == "transport":
+                raise httpx.ReadError("upstream connection closed")
+            refreshed.catalog.version = "9.9.9"
+            return refreshed
+
+    widgets = RefusingWidgets()
+    app = create_app(live_config(tmp_path), widgets=widgets, reports=FakeReports())  # type: ignore[arg-type]
+
+    with TestClient(app) as client:
+        saved_id = saved_id_of(client.post("/api/monitor-runs", json=TARGET.model_dump()))
+        response = client.get(f"/api/saved/{saved_id}/live")
+        # The stream released the run, so the browser can start a new one.
+        assert client.get(f"/api/saved/{saved_id}/live").status_code == 200
+
+    received = frames(response.text)
+    assert [frame["event"] for frame in received] == ["live", "data", "failed"]
+    assert "secret-token" not in response.text
+    if failure == "regenerate":
+        assert received[-1]["error"]["details"][0]["code"] == "regenerate_required"
+    else:
+        assert received[-1]["error"]["code"] == "upstream_gateway"
+
+
+@pytest.mark.parametrize("value", ["0.1", "soon", "nan", "-2"])
+def test_live_interval_must_be_a_sensible_number_of_seconds(value: str) -> None:
+    with pytest.raises(ValueError, match="LITTLEPRESS_LIVE_INTERVAL_SECONDS"):
+        ExampleConfig.from_environment(
+            {
+                "LITTLEPRESS_API_BASE_URL": "http://127.0.0.1:8080",
+                "LITTLEPRESS_API_TOKEN": "t",
+                "LITTLEPRESS_LIVE_INTERVAL_SECONDS": value,
+            }
+        )

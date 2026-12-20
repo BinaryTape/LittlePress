@@ -2,7 +2,7 @@
 
 A React app and a Python backend-for-frontend (BFF) that generate LittlePress Widgets and Reports. The browser declares the protocol and catalog of its installed Web renderer, the BFF checks that exact target against the service with the server credential, and then streams Widget or Report events back to the browser. The credential never enters browser code.
 
-The example supports Widget and Report success, the Report API's real `missing_material` failure, cancellation before or after the first event, saved-result reopening after a process restart, and a simulated `ticket.escalate` action. A successful terminal result is written atomically under `LITTLEPRESS_SAVED_DIR`. Failed or cancelled runs do not replace an earlier result.
+The example supports Widget and Report success, the Report API's real `missing_material` failure, cancellation before or after the first event, saved-result reopening after a process restart, a simulated `ticket.escalate` action, and a live monitor whose data the Host refreshes without calling a model. A successful terminal result is written atomically under `LITTLEPRESS_SAVED_DIR`. Failed or cancelled runs do not replace an earlier result.
 
 ## Prerequisites
 
@@ -53,7 +53,8 @@ Optional BFF settings:
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `LITTLEPRESS_GENERATION_ENGINE` | `offline` | `offline` builds results without calling a model. `live` uses the models configured on the service. |
-| `LITTLEPRESS_EXAMPLES_DIR` | `samples/` | Directory with the `widget.json` and `report.json` request templates. |
+| `LITTLEPRESS_EXAMPLES_DIR` | `samples/` | Directory with the `widget.json`, `monitor.json` and `report.json` request templates. |
+| `LITTLEPRESS_LIVE_INTERVAL_SECONDS` | `2` | Seconds between live data updates, at least `0.5`. Each update is one write to the service. |
 | `LITTLEPRESS_SAVED_DIR` | `./saved-results` | Where completed results and action receipts are written. |
 
 ## What you should see
@@ -61,6 +62,7 @@ Optional BFF settings:
 Open the URL printed by Vite. The header reports "Renderer and service catalog match." once the BFF has checked the installed renderer against the service; a mismatch is reported there instead, and every generation request is refused.
 
 - **Generate Widget** streams a "Cannot sign in" ticket card with an **Escalate** button. Clicking it shows "The demo escalation was recorded."
+- **Generate live monitor** streams a card for a simulated filling line, then refreshes it every two seconds: four readings, a status chip that turns to **Warning** above 80 °C, and the latest events. **Stop live updates** ends the stream, and **Start live updates** on the saved card starts a new one.
 - **Generate Report** streams a short report with a records table for the two sample channels.
 - **Show formal failure** sends a Report request without material and displays the service's `missing_material` refusal.
 - **Cancel current stream** aborts only the open browser-to-BFF response; the BFF closes the SDK iterator, which asks the service to cancel the remote run.
@@ -103,6 +105,26 @@ fixed retention duration. Production actions such as payments need an
 application-owned durable idempotency store, including after this window ends.
 
 The SDK allows up to one second for a cancellation request after a disconnect. Cancellation is cooperative: a lost response or an unavailable service can leave the remote run's final status unknown. The example does not promise that cancellation avoids billing. If a compatibility check, transport read, or save fails after streaming has begun, the BFF sends a `failed` frame with stage `bff`; it does not claim that the generation service itself failed. Before streaming begins, upstream 401/403 and other 4xx responses except the formal 422 refusal become HTTP 502, since the browser does not own the service credential. The saved-results list skips unreadable records and logs their filenames so valid results stay available.
+
+## Live data updates
+
+`telemetry.py` stands in for your own data source, such as a PLC gateway, a historian or an MQTT feed. `SimulatedLine.next_data()` takes one reading and returns the card's data in the shape of `samples/monitor.json`. Replace `open_live_source()` with a lookup into your system.
+
+`GET /api/saved/{saved_id}/live` streams Server-Sent Events for a saved Widget whose request `data` has a `device_id` that `open_live_source()` knows. Every `LITTLEPRESS_LIVE_INTERVAL_SECONDS`, the BFF:
+
+1. reads the next values and calls `CloudGenerator.update_data()`. The service projects them through the plan it froze when the card was generated, increments the revision and returns the full artifact. No model is called;
+2. checks the artifact against the renderer target, as it does before saving;
+3. sends it to the browser, which applies it only when its `revision` is higher than the one shown.
+
+The stream sends `live` first (with `interval_seconds`), then one `data` frame per update (`revision` and `artifact`), and `ended` after 150 updates. A refused or unreadable update ends it with `failed`, which carries the service's error. When `details[].code` is `regenerate_required`, the card cannot take the new data in place and the browser asks for a new live monitor. Closing the tab or choosing **Stop live updates** cancels the stream.
+
+Limits:
+
+- A card has one live stream at a time; a second request returns HTTP 409. Every update increments the service revision, so two writers would interleave revisions that neither browser sees in full.
+- The saved record keeps the generated snapshot. Updates are not written back, so a reopened monitor shows its first readings until live updates start again.
+- Updates replace values only. Keep the shape the card was generated from: the same keys, the same value types, and an `id` on every row. A list may become empty later, but a list that was empty at generation has no block in the card, and filling it needs a new generation.
+- Units are in the metric labels and values have fixed decimals. The Web renderer draws metric values longer than five characters smaller, so values whose width changed would jump between sizes.
+- Each update is a round trip through the service, which suits readings every second or slower. Like the rest of this local demo, the route has no user authentication.
 
 ## Optional LangChain node
 

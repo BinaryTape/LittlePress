@@ -7,6 +7,7 @@ from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, 
 from contextlib import suppress
 from dataclasses import dataclass
 import json
+import math
 import os
 from pathlib import Path
 from typing import Any, cast
@@ -43,13 +44,16 @@ from littlepress_integrations import (
 )
 
 from store import JsonResultStore, SavedKind, SavedRecord
+from telemetry import LiveSource, open_live_source
 
 
 RunEvent = GenerationEvent | ReportGenerationEvent
 
 
-# Request templates for the two runs; set LITTLEPRESS_EXAMPLES_DIR to use your own.
+# Request templates for the runs; set LITTLEPRESS_EXAMPLES_DIR to use your own.
 SAMPLES_DIR = Path(__file__).resolve().parent / "samples"
+# Each data update is one service write; a shorter interval only adds load.
+MIN_LIVE_INTERVAL_SECONDS = 0.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +63,9 @@ class ExampleConfig:
     examples_dir: Path
     saved_dir: Path
     engine: str = "offline"
+    live_interval_seconds: float = 2.0
+    # One live stream ends after this many updates; the browser can start another.
+    live_max_updates: int = 150
 
     @classmethod
     def from_environment(cls, values: Mapping[str, str] | None = None) -> ExampleConfig:
@@ -78,12 +85,23 @@ class ExampleConfig:
         if engine not in {"live", "offline"}:
             raise ValueError("LITTLEPRESS_GENERATION_ENGINE must be 'live' or 'offline'.")
         saved = environment.get("LITTLEPRESS_SAVED_DIR", "./saved-results")
+        interval_text = environment.get("LITTLEPRESS_LIVE_INTERVAL_SECONDS", "2").strip()
+        try:
+            interval = float(interval_text)
+        except ValueError:
+            interval = -1.0
+        if not math.isfinite(interval) or interval < MIN_LIVE_INTERVAL_SECONDS:
+            raise ValueError(
+                "LITTLEPRESS_LIVE_INTERVAL_SECONDS must be a number of seconds, at least "
+                f"{MIN_LIVE_INTERVAL_SECONDS}."
+            )
         return cls(
             api_base_url=base_url,
             api_token=cast(str, required["LITTLEPRESS_API_TOKEN"]).strip(),
             examples_dir=Path(environment.get("LITTLEPRESS_EXAMPLES_DIR") or SAMPLES_DIR),
             saved_dir=Path(saved),
             engine=engine,
+            live_interval_seconds=interval,
         )
 
 
@@ -213,22 +231,35 @@ async def _close_stream(stream: AsyncGenerator[RunEvent, None]) -> None:
         await stream.aclose()
 
 
-def _cloud_error(error: CloudHttpError, token: str) -> JSONResponse:
-    status = 502 if 400 <= error.status < 500 and error.status != 422 else error.status
+def _upstream_error(error: CloudHttpError, token: str) -> dict[str, Any]:
     if error.error is not None:
         body = error.error.model_dump(mode="json", exclude_none=True)
         body["message"] = str(body.get("message", "")).replace(token, "[REDACTED]")
-        return JSONResponse(status_code=status, content={"error": body})
-    return JSONResponse(
-        status_code=status,
-        content={
-            "error": {
-                "code": "upstream_http",
-                "message": f"The generation service returned HTTP {error.status}.",
-                "retryable": error.status == 429 or error.status >= 500,
-                "details": [],
-            }
-        },
+        return body
+    return {
+        "code": "upstream_http",
+        "message": f"The generation service returned HTTP {error.status}.",
+        "retryable": error.status == 429 or error.status >= 500,
+        "details": [],
+    }
+
+
+def _cloud_error(error: CloudHttpError, token: str) -> JSONResponse:
+    status = 502 if 400 <= error.status < 500 and error.status != 422 else error.status
+    return JSONResponse(status_code=status, content={"error": _upstream_error(error, token)})
+
+
+def _frame(payload: dict[str, Any]) -> str:
+    return f"data: {json.dumps(payload, ensure_ascii=False, separators=(',', ':'))}\n\n"
+
+
+def _live_target(request: GenerateRequest) -> RendererDeclaration:
+    target = request.render_target
+    return RendererDeclaration(
+        id=target.catalog.id,
+        version=target.catalog.version,
+        protocol=target.protocol,
+        protocol_version=target.protocol_version,
     )
 
 
@@ -347,6 +378,7 @@ def create_app(
     widgets: CloudGenerator | None = None,
     reports: CloudReportClient | None = None,
     result_store: JsonResultStore | None = None,
+    live_sources: Callable[[str], LiveSource | None] = open_live_source,
 ) -> FastAPI:
     settings = config or ExampleConfig.from_environment()
     engine = cast(Engine, settings.engine)
@@ -406,11 +438,12 @@ def create_app(
         await _require_target(widget_client, target)
         return {"renderer": target.model_dump(mode="json"), "matched": True}
 
-    @app.post("/api/widget-runs")
-    async def widget_run(target: RendererDeclaration, request: Request) -> Response:
+    async def widget_run_from(
+        sample: str, target: RendererDeclaration, request: Request
+    ) -> Response:
         await _require_target(widget_client, target)
-        raw = _read_json(settings.examples_dir / "widget.json")
-        raw["request_id"] = _new_request_id("widget")
+        raw = _read_json(settings.examples_dir / f"{sample}.json")
+        raw["request_id"] = _new_request_id(sample)
         raw["render_target"] = {
             "protocol": target.protocol,
             "protocol_version": target.protocol_version,
@@ -432,6 +465,14 @@ def create_app(
             store=saved,
             token=settings.api_token,
         )
+
+    @app.post("/api/widget-runs")
+    async def widget_run(target: RendererDeclaration, request: Request) -> Response:
+        return await widget_run_from("widget", target, request)
+
+    @app.post("/api/monitor-runs")
+    async def monitor_run(target: RendererDeclaration, request: Request) -> Response:
+        return await widget_run_from("monitor", target, request)
 
     @app.post("/api/report-runs")
     async def report_run(input: ReportRunInput, request: Request) -> Response:
@@ -466,6 +507,79 @@ def create_app(
             return saved.get(saved_id).to_json()
         except KeyError as exc:
             raise HTTPException(status_code=404, detail="Saved result was not found.") from exc
+
+    # Runs with an open live stream. Each update increments the service revision, so a second
+    # writer for the same card would interleave revisions the first browser never sees.
+    live_runs: set[str] = set()
+
+    @app.get("/api/saved/{saved_id}/live")
+    async def live_updates(saved_id: str) -> Response:
+        """Refresh a saved Widget from the Host's own data and stream each new revision.
+
+        The saved record keeps the generated snapshot; updates are not written back.
+        """
+        try:
+            record = saved.get(saved_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Saved result was not found.") from exc
+        request = (
+            GenerateRequest.model_validate(record.request) if record.kind == "widget" else None
+        )
+        base = request.data if request is not None and isinstance(request.data, dict) else None
+        device_id = base.get("device_id") if base is not None else None
+        source = live_sources(device_id) if isinstance(device_id, str) else None
+        if request is None or base is None or source is None:
+            raise HTTPException(status_code=409, detail="This result has no live data source.")
+        if record.run_id in live_runs:
+            raise HTTPException(status_code=409, detail="This Widget already has a live stream.")
+        target = _live_target(request)
+
+        async def body() -> AsyncIterator[str]:
+            # Checked again here: another request may have started a stream since the check above.
+            if record.run_id in live_runs:
+                yield _frame({"event": "failed", "error": {
+                    "code": "already_live", "message": "This Widget already has a live stream.",
+                    "retryable": False, "details": [],
+                }})
+                return
+            live_runs.add(record.run_id)
+            try:
+                yield _frame({"event": "live", "interval_seconds": settings.live_interval_seconds})
+                for _ in range(settings.live_max_updates):
+                    await asyncio.sleep(settings.live_interval_seconds)
+                    try:
+                        artifact = await widget_client.update_data(
+                            request, record.run_id, source.next_data(base)
+                        )
+                        _checked_artifact(artifact, target)
+                    except CloudHttpError as exc:
+                        # A `regenerate_required` detail means this card cannot take the new
+                        # data in place; the browser keeps the last revision it applied.
+                        error = _upstream_error(exc, settings.api_token)
+                        yield _frame({"event": "failed", "error": error})
+                        return
+                    except (CloudProtocolError, httpx.TransportError, ValueError):
+                        yield _frame({"event": "failed", "error": {
+                            "code": "upstream_gateway",
+                            "message": "The BFF could not read the refreshed Widget.",
+                            "retryable": True,
+                            "details": [],
+                        }})
+                        return
+                    yield _frame({
+                        "event": "data",
+                        "revision": artifact.revision,
+                        "artifact": artifact.model_dump(mode="json"),
+                    })
+                yield _frame({"event": "ended", "updates": settings.live_max_updates})
+            finally:
+                live_runs.discard(record.run_id)
+
+        return StreamingResponse(
+            body(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+        )
 
     @app.post("/api/saved/{saved_id}/actions")
     async def run_action(saved_id: str, input: ActionInput) -> Any:
