@@ -231,7 +231,11 @@ function App() {
 
 - A spectacular scene has a `sky` with a bright `horizon`, `bloom` near 1, one big `Points3D` or `Flock3D` as its subject, `Ocean3D` or `mirror` for depth, and `pulse` plus a `camera` change with `transition` on every user action.
 - Light the scene for its story: `sun` only for a sunset or daylight (it puts a bright disc in the sky at `sunDirection`); space and night scenes use `sun: 0` with `stars`.
-- Frame the subject: put the camera about 2 to 3 times the subject's size away from it, so it fills most of the view. Keep a moving `Flock3D` in view with `camera.follow`.
+- Frame the subject: aim `camera.target` at its centre and put the camera about 1.3 times its largest size away (at the default `fov` of 50), so it fills most of the view without being cut off; look at a layout on the ground from 30 to 45 degrees above it. Keep a moving `Flock3D` in view with `camera.follow`.
+- Build a 3D view with `Scene3D` and its shapes, not with your own projection on a `Canvas`: the scene gives light, depth, orbit and zoom.
+- Things that travel among other things keep to the free space: describe the free space as a grid or a graph of lanes, find a route through it (a breadth-first search is enough), and move along the route one leg at a time. A new `position` with `transition` moves in a straight line, so every leg must be clear; never put two travellers in the same place.
+- Name things with `Label3D` (`size` 13 or more) only where a name helps, and put each one just above its own object. Names never cover each other: where they would, the nearest stays at its point, the next move just above or below it, and the rest fade until the view changes, so label the few that matter.
+- A 3D view beside panels: give the view most of the width and a `height` of at least 360, and put details and numbers beside it or under it.
 - Use a built-in layout for spheres, cubes, galaxies, seas and cities: it costs nothing to send. Compute `positions` only for a custom shape, with a few thousand points.
 - Morph, do not swap: keep one `Points3D` (same place in the tree, same `key`) and change its `layout`, `values`, `positions` or `colors`. A new element appears without the animation.
 - Solid bars for `layout="bars"`: a bar fills 62% of its cell, so put a `Box` with `size={[cellX * 0.6, h, cellZ * 0.6]}` at the cell centre, where `cellX = extent[0] / cols`, `cellZ = extent[2] / rows` and `h = value / largest * extent[1]`. Give the boxes `transition` so they grow with the windows.

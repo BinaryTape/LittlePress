@@ -1,6 +1,6 @@
 import type { UiTrialEnvironment } from "@littlepress/aegis/trial";
 
-export type UiCheckPhase = "source" | "parse" | "policy" | "run";
+export type UiCheckPhase = "source" | "parse" | "policy" | "run" | "scene";
 
 export interface UiDiagnostic {
   /** An error makes the result `invalid`; a warning is something the runtime left out. */
