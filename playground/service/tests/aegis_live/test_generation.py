@@ -809,3 +809,62 @@ def test_the_thinking_chosen_for_a_session_is_sent_as_reasoning_effort(monkeypat
     asyncio.run(generator._call(model, "p", "s", 100, None, "none"))
     asyncio.run(generator._call(model, "p", "s", 100))
     assert [body["reasoning_effort"] for body in bodies] == ["none", "high"]  # the endpoint's own setting without a choice
+
+
+SCENE_WARNING = {"severity": "warning", "phase": "scene", "code": "SCENE_PASS_THROUGH", "message": "Moving shapes pass through still shapes."}
+
+
+def test_scene_problems_reads_only_scene_warnings(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from littlepress_playground.aegis_live import generation
+
+    check = {"diagnostics": [SCENE_WARNING, {"severity": "warning", "phase": "run", "code": "UNSUPPORTED", "message": "Unsupported tag: x."}, "noise"]}
+    assert generation.scene_problems(check) == ["Moving shapes pass through still shapes."]
+    monkeypatch.setattr(generation, "SCENE_FEEDBACK", False)
+    assert generation.scene_problems(check) == []
+
+
+def _polish(monkeypatch, rewrite: str) -> tuple[Any, list[str], list[dict[str, Any]]]:  # type: ignore[no-untyped-def]
+    """Generate once: a working draft with a 3D scene the checker warns about, then `rewrite` as the polish."""
+    import asyncio
+
+    from littlepress_playground.aegis_live import generation
+    from littlepress_playground.aegis_live.config import Settings
+    from littlepress_playground.aegis_live.profiles import DEFAULT_ID, load_profiles
+
+    settings = Settings(primary=None, fallback=None, openai_api_key=None, gemini_api_key=None,
+                        openai_realtime_model="m", gemini_live_model="m", voice_name_openai="v", voice_name_gemini="v")
+    generator = generation.Generator(settings, guide="g")
+    spec = {"title": "Yard", "usage": ["Watch"], "inputs": {"speed": {"type": "number", "value": 1, "min": 0, "max": 3, "description": "Speed"}}}
+    draft_source = "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Box /></Scene3D>; }"
+    answers = [draft_source, rewrite]
+    prompts: list[str] = []
+
+    async def write(prompt: str, *args: object, **kwargs: object) -> Any:
+        prompts.append(prompt)
+        return generation.Draft(spec=dict(spec), source=answers.pop(0), model="m", model_ms=1, output_tokens=1)
+
+    async def check(source: str, inputs: object) -> dict[str, Any]:
+        warned = "<Scene3D" in source and "clear" not in source
+        return {"status": "ok", "compiled": f"compiled:{source}", "diagnostics": [SCENE_WARNING] if warned else []}
+
+    monkeypatch.setattr(generator, "_write", write)
+    monkeypatch.setattr(generator, "_check", check)
+    timing = generation.Timing()
+    artifact, _spec, _inputs = asyncio.run(generator._generate(load_profiles()[DEFAULT_ID], "job", "a yard", "", timing))
+    return artifact, prompts, timing.steps
+
+
+def test_scene_warnings_reach_the_polish_rewrite(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    mended = "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Box name=\"clear\" /></Scene3D>; }"
+    artifact, prompts, steps = _polish(monkeypatch, mended)
+    assert len(prompts) == 2 and "Moving shapes pass through still shapes." in prompts[1]
+    assert "change nothing else" in prompts[1]
+    assert artifact.source == mended
+
+
+def test_a_polish_that_drops_the_3d_scene_is_discarded(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    flat = "function App() { const { speed } = useHostState(); return <div>clear</div>; }"
+    artifact, prompts, steps = _polish(monkeypatch, flat)
+    assert len(prompts) == 2
+    assert "<Scene3D" in artifact.source  # the draft is kept
+    assert any(step["step"] == "polish_dropped" for step in steps)

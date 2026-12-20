@@ -419,6 +419,20 @@ def shows_code(check: dict[str, Any]) -> bool:
     return any(tag in _CODE_TAGS for tag in unsupported_tags(check))
 
 
+# The checker's 3D scene warnings (framing, things passing through each other, labels) go into
+# the same one rewrite as the screen rules. `AEGIS_LIVE_SCENE_FEEDBACK=0` leaves them out, to
+# measure what they change.
+SCENE_FEEDBACK = os.environ.get("AEGIS_LIVE_SCENE_FEEDBACK", "1") != "0"
+
+
+def scene_problems(check: dict[str, Any]) -> list[str]:
+    """What the checker found wrong in the program's 3D scene, as sentences for a repair."""
+    if not SCENE_FEEDBACK:
+        return []
+    return [str(item.get("message"))[:600] for item in check.get("diagnostics") or []
+            if isinstance(item, dict) and item.get("phase") == "scene" and item.get("message")]
+
+
 def unsupported_problems(check: dict[str, Any]) -> list[str]:
     tags = unsupported_tags(check)
     code = [f"<{tag}>" for tag in tags if tag in _CODE_TAGS]
@@ -623,12 +637,12 @@ class Generator:
             check = await self._check(draft.source, inputs)
             timing.mark("recheck", status=check["status"])
         if check["status"] == "ok":
-            lint = lint_source(draft.source, inputs, profile.checks) + unsupported_problems(check)
+            lint = lint_source(draft.source, inputs, profile.checks) + unsupported_problems(check) + scene_problems(check)
             timing.mark("lint", problems=len(lint))
             # One rewrite for rules; a second only when the program would show code as text.
             if lint and (shows_code(check) or not any(step["step"] == "repair" for step in timing.steps)):
                 listed = "\n".join(f"- {item}" for item in lint)
-                fix = f"{prompt}\n\nYour program works, but breaks these rules for this screen:\n{listed}\n\nYour last answer:\n```json\n{json.dumps(draft.spec, ensure_ascii=False)}\n```\n```jsx\n{draft.source}\n```\n\nFix them and answer again with both blocks."
+                fix = f"{prompt}\n\nYour program works, but breaks these rules for this screen:\n{listed}\n\nYour last answer:\n```json\n{json.dumps(draft.spec, ensure_ascii=False)}\n```\n```jsx\n{draft.source}\n```\n\nFix them, change nothing else the program shows or does, and answer again with both blocks."
                 await step("polish")
                 fixed = await self._write(fix, profile, limit, effort=effort)
                 timing.mark("repair", reason="lint", model=fixed.model, model_ms=fixed.model_ms, output_tokens=fixed.output_tokens, reasoning_tokens=fixed.reasoning_tokens)
@@ -636,9 +650,14 @@ class Generator:
                 await step("check")
                 fixed_check = await self._check(fixed.source, fixed_inputs)
                 timing.mark("recheck", status=fixed_check["status"])
-                if fixed_check["status"] == "ok":  # keep the working first program if the fix breaks
+                # Keep the working first program if the fix breaks it, or if the fix drops its 3D scene
+                # (a rewrite can lose the scene the warnings were about instead of mending it).
+                dropped_scene = "<Scene3D" in draft.source and "<Scene3D" not in fixed.source
+                if dropped_scene:
+                    timing.mark("polish_dropped", what="Scene3D")
+                if fixed_check["status"] == "ok" and not dropped_scene:
                     draft, inputs, check = fixed, fixed_inputs, fixed_check
-                    timing.mark("lint_again", problems=len(lint_source(draft.source, inputs, profile.checks) + unsupported_problems(check)))
+                    timing.mark("lint_again", problems=len(lint_source(draft.source, inputs, profile.checks) + unsupported_problems(check) + scene_problems(check)))
         if base is not None and "changes" not in draft.spec and changes is not None:
             draft.spec["changes"] = changes  # a repair rewrote the program but not what changed
         if check["status"] == "ok" and shows_code(check):
