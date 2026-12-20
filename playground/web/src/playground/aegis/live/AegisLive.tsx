@@ -1,4 +1,4 @@
-import { Mic, Square } from "lucide-react";
+import { Maximize2, Mic, Minimize2, Square } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -126,6 +126,9 @@ export function AegisLive() {
   // so at once (the agent may first think or look something up for a few seconds).
   const [handedOff, setHandedOff] = useState(false);
   const [hasProgram, setHasProgram] = useState(false);
+  // A wide screen gives the program most of the row, for scenes and dashboards; the
+  // conversation stays beside it so a change can still be asked for.
+  const [wide, setWide] = useState(false);
   // Every interface written or changed in this conversation, and the one on the stage.
   const [builds, setBuilds] = useState<Record<string, Build>>({});
   const [onStage, setOnStage] = useState<{ title: string; version: number } | null>(null);
@@ -940,7 +943,7 @@ export function AegisLive() {
       ref={setShell}
       className={cn("grid min-h-0 w-full flex-1", options.open && !options.narrow ? "grid-cols-[minmax(0,1fr)_344px]" : "grid-cols-[minmax(0,1fr)]")}
     >
-      <div className="grid min-h-0 grid-cols-2 narrow:grid-cols-1 narrow:grid-rows-[minmax(320px,1fr)_auto]">
+      <div className={cn("grid min-h-0 narrow:grid-cols-1 narrow:grid-rows-[minmax(320px,1fr)_auto]", wide && hasProgram ? "grid-cols-[minmax(0,22rem)_minmax(0,1fr)]" : "grid-cols-2")}>
         <section className="flex min-h-0 min-w-0 flex-col border-r border-border narrow:border-r-0 narrow:border-b" aria-label={t("Conversation", "对话")}>
           <div ref={log} className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-3" role="log" aria-label={t("What was said", "对话记录")} tabIndex={0}>
             {problem ? <p className="rounded-lg border border-error-border bg-error-surface px-3 py-2 text-sm text-error" role="alert">{problem}</p> : null}
@@ -1079,6 +1082,12 @@ export function AegisLive() {
             <div className="mb-2 flex items-center gap-2">
               <h2 className="min-w-0 truncate text-sm font-medium">{onStage.title}</h2>
               <span className="flex-none rounded-full border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground tabular-nums">v{onStage.version}</span>
+              {options.narrow ? null : (
+                <Button variant="ghost" size="sm" className="ml-auto h-8 flex-none gap-1.5 px-2.5 text-xs" aria-pressed={wide} onClick={() => setWide((value) => !value)}>
+                  {wide ? <Minimize2 className="size-3.5" aria-hidden="true" /> : <Maximize2 className="size-3.5" aria-hidden="true" />}
+                  {wide ? t("Side by side", "并排显示") : t("Wide screen", "加宽界面")}
+                </Button>
+              )}
             </div>
           ) : null}
           <div ref={stage} className={cn("overflow-hidden rounded-xl bg-background", hasProgram && "border border-border")} />
