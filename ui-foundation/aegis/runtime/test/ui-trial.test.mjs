@@ -333,6 +333,34 @@ function framesOf(scene, ids) {
   out.push({ ...now });
   return out;
 }
+/** Where one node was shown in every frame, as `[x, z, turn]`, its turn about y from `rotation`. */
+function footprints(scene, id) {
+  const node = scene.first[0].nodes.find(item => item.id === id), out = [];
+  let [x, , z] = xyz(node.attributes.position), turn = node.attributes.rotation ? xyz(node.attributes.rotation)[1] : 0, frame = null;
+  for (const change of scene.changes) {
+    if (change.id !== id || (change.name !== 'position' && change.name !== 'rotation')) continue;
+    if (frame !== null && change.frame !== frame) out.push([x, z, turn]);
+    frame = change.frame;
+    if (change.name === 'position') [x, , z] = xyz(change.value); else turn = change.value == null ? 0 : xyz(change.value)[1];
+  }
+  out.push([x, z, turn]);
+  return out;
+}
+/** Whether two rectangles on the ground, each `[x, z, width, depth, turn]` (turned as three.js turns about y), overlap. */
+function overlaps(a, b) {
+  const corners = ([x, z, w, d, turn]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, k]) => {
+    const u = i * w / 2, v = k * d / 2;
+    return [x + Math.cos(turn) * u + Math.sin(turn) * v, z - Math.sin(turn) * u + Math.cos(turn) * v];
+  });
+  const ca = corners(a), cb = corners(b);
+  for (const turn of [a[4], b[4]]) {
+    for (const [ux, uz] of [[Math.cos(turn), -Math.sin(turn)], [Math.sin(turn), Math.cos(turn)]]) {
+      const pa = ca.map(([x, z]) => x * ux + z * uz), pb = cb.map(([x, z]) => x * ux + z * uz);
+      if (Math.max(...pa) <= Math.min(...pb) + 1e-6 || Math.max(...pb) <= Math.min(...pa) + 1e-6) return false;
+    }
+  }
+  return true;
+}
 const inShelf = ([x, , z], margin) => Math.abs(x) < 0.5 + margin && Math.abs(z) < 2 + margin;
 const shelfProgram = (scene, move) => `function App() {
   const [x, setX] = useState(-4);
@@ -352,6 +380,8 @@ test('a shape moved straight through a still one is shown going around it, its l
   const spots = sent(result.scene, mover.id).map(xyz);
   // Its middle keeps more than half its width (0.3) from the shelf, so its sides do not touch it.
   for (const spot of spots) assert.ok(!inShelf(spot, 0.3), `${spot} touches the shelf`);
+  // Turned the way it goes, no corner of it touches the shelf either.
+  for (const [x, z, turn] of footprints(result.scene, mover.id)) assert.ok(!overlaps([x, z, 0.6, 0.6, turn], [0, 0, 1, 4, 0]), `at ${x} ${z} turned ${turn} it touches the shelf`);
   assert.ok(spots.some(([, , z]) => Math.abs(z) > 2), 'it went around the shelf');
   assert.deepEqual(spots.at(-1), [4, 0.2, 0]);
   for (const frame of framesOf(result.scene, [mover.id, label.id])) {
@@ -395,9 +425,10 @@ test('a place inside a still shape is waited for beside it', async () => {
   assert.ok(Math.hypot(x - 0.1, z) < 1.5, `waits at ${x} ${z}`);
 });
 
-test('a flat ring around a moving group does not make it big enough to drive through a parked twin', async () => {
+test('a flat ring around a moving group does not make it big enough to drive through a parked twin, nor do its corners touch it', async () => {
   // The ring (radius 0.75, laid flat) makes the group's box about 1.6 by 1.6; the parked box is the
-  // body's size, so it must not be taken for a load the group may drive over.
+  // body's size, so it must not be taken for a load the group may drive over. Going around it, the
+  // group turns the way it goes, and no corner of its body may touch the parked box.
   const result = await run(`function App() {
     const [x, setX] = useState(-4);
     useFrame(delta => setX(value => Math.min(4, value + delta * 2)));
@@ -412,8 +443,8 @@ test('a flat ring around a moving group does not make it big enough to drive thr
   assert.equal(result.status, 'ok', JSON.stringify(result.failure));
   const spots = sent(result.scene, meshes(result, 'lp-group3d')[0].id).map(xyz);
   assert.ok(spots.length > 20, `${spots.length}`);
-  // Its middle keeps more than half the body's width (0.425) from the parked box, so its sides do not enter it.
-  for (const [x, , z] of spots) assert.ok(Math.abs(x) > 0.425 + 0.425 || Math.abs(z) > 0.575 + 0.425, `the group at ${x} ${z} is in the parked box`);
+  const group = meshes(result, 'lp-group3d')[0].id;
+  for (const [x, z, turn] of footprints(result.scene, group)) assert.ok(!overlaps([x, z, 0.85, 1.15, turn], [0, 0, 0.85, 1.15, 0]), `the group at ${x} ${z} turned ${turn} touches the parked box`);
   assert.ok(spots.some(([, , z]) => Math.abs(z) > 1), 'it went around the parked box');
   assert.deepEqual(spots.at(-1), [4, 0, 0]);
 });

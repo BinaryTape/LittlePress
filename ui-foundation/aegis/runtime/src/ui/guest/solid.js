@@ -1,8 +1,9 @@
 // Moving shapes keep out of still ones in every Scene3D (2.3.0). A program moves a thing by changing
 // its `position`, each frame or once with a `transition`. When that would carry a solid shape into a
 // still solid shape at its height, the display is sent a way around instead (route.js), faster than
-// the program moves it, until it is back where the program put it; a place inside a still shape is
-// waited for beside it. What moves with the shape (a label, a load) goes with it. A thin flat part
+// the program moves it, until it is back where the program put it. It keeps farther from still shapes
+// than its farthest corner, so it touches none however it turns; a place inside a still shape, or one
+// it has no room to reach, is waited for as near as it gets. What moves with the shape (a label, a load) goes with it. A thin flat part
 // of a mover (a ring on the floor, a plate on top) goes with it too but does not make it bigger.
 // Only what the display is sent changes: the program reads back its own values. `<Scene3D collide={false}>` turns
 // it off.
@@ -20,6 +21,8 @@ const MAX_CELLS = 6000; // grid cells those searches may cover together; the fir
 const SIDE = 96; // grid cells along the longer side of a search, at most; cells are as large as the clearance
 const REPLAN_MS = 250; // a mover plans again at most this often while its place moves
 const NEAR = 1e-4;
+const TOUCH = 0.005; // a still shape whose bottom is this far below a mover's top touches it
+const ROOM = 0.03; // what a mover keeps beyond its farthest corner from a still shape
 const LOW = -1e6; // the height given to the search, so that every rectangle is in the way
 const IDENTITY = { r: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0] };
 const NAMES = ['position', 'rotation', 'transition'];
@@ -187,33 +190,26 @@ const blocks = (shape, radius, ax, az, bx, bz) => near(shape, ax, az, bx, bz, ra
 const clearOf = (obstacles, radius, [ax, az], [bx, bz]) => !obstacles.some(shape => blocks(shape, radius, ax, az, bx, bz));
 
 /**
- * A way from `from` to `to` around the obstacles: searched among those near the straight way, in a
- * wider area while the way found crosses others, and cut short before any it still crosses. A place
- * the mover cannot stand on (too near a still shape) ends beside that shape; a free place it cannot
- * reach is tried again with less room, for a mover drawn a little wide for the aisle it was meant to use.
+ * A way from `from` to `to` keeping `gap` from the obstacles: searched among those near the straight
+ * way, in a wider area while the way found comes nearer than `keep` to others, and cut short before
+ * it would. A place the mover cannot stand on (too near a still shape) ends beside that shape, and a
+ * place it cannot reach ends as near as it gets: it is never given less room.
  */
-function plan(from, to, obstacles, radius, budget) {
-  const held = obstacles.some(shape => inside(rectangle(shape.rect, radius), to[0], to[1]));
-  let first = null;
-  for (const gap of held ? [radius] : [radius, 0.8 * radius]) {
-    let margin = Math.max(2, 0.5 * Math.hypot(to[0] - from[0], to[1] - from[1])), route = null;
-    for (let round = 0; round < 3; round++) {
-      const around = obstacles.filter(shape => near(shape, from[0], from[1], to[0], to[1], gap + margin));
-      budget.cells -= cellsFor(around, from, to, gap);
-      route = search([from[0], LOW, from[1]], [to[0], LOW, to[1]], around.map(shape => shape.rect), gap, 1, SIDE);
-      if (cut(route, obstacles, gap) === route) break;
-      margin *= 3;
-    }
-    route = cut(route, obstacles, gap);
-    if (route.reached) return route;
-    first ??= route;
+function plan(from, to, obstacles, gap, keep, budget) {
+  let margin = Math.max(2, 0.5 * Math.hypot(to[0] - from[0], to[1] - from[1])), route = null;
+  for (let round = 0; round < 3; round++) {
+    const around = obstacles.filter(shape => near(shape, from[0], from[1], to[0], to[1], gap + margin));
+    budget.cells -= cellsFor(around, from, to, gap);
+    route = search([from[0], LOW, from[1]], [to[0], LOW, to[1]], around.map(shape => shape.rect), gap, 1, SIDE);
+    if (cut(route, obstacles, keep) === route) break;
+    margin *= 3;
   }
-  return first;
+  return cut(route, obstacles, keep);
 }
 
-/** The route up to where it would first run into an obstacle (half the clearance kept), or the route itself. */
-function cut(route, obstacles, gap) {
-  const points = route.points, grow = gap / 2;
+/** The route up to where it would first come nearer than `keep` to an obstacle, or the route itself. */
+function cut(route, obstacles, keep) {
+  const points = route.points, grow = keep;
   for (let index = 1; index < points.length; index++) {
     const [ax, , az] = points[index - 1], [bx, , bz] = points[index];
     // A leg that starts too near a shape walks out of it; that shape is not in its way.
@@ -266,15 +262,16 @@ function steer(mover, still, now, dt, budget) {
   if (transition <= 0 && step > Math.max(3, 6 * Math.max(width, depth))) { Object.assign(s, { offset: [0, 0], turn: 0, route: null, away: false }); return s; }
   // Where the display shows it now: where the program had it, moved by the offset sent then.
   let shown = [before[0] + s.offset[0], before[1] + s.offset[1]];
-  // In its way: a still shape at its height (not the floor it stands on, not a roof above it), that
-  // it is not already inside, and not a smaller, lower load it may be there to pick up.
+  // In its way: a still shape at its height (not the floor it stands on, a little sunk in it or not,
+  // nor a roof it passes under without touching), that it is not already inside, and not a smaller,
+  // lower load it may be there to pick up.
   const tolerance = Math.min(0.05, 0.2 * (hi[1] - lo[1]));
-  const obstacles = still.filter(shape => shape.hi[1] > lo[1] + tolerance && shape.lo[1] < hi[1] - tolerance
+  const obstacles = still.filter(shape => shape.hi[1] > lo[1] + tolerance && shape.lo[1] < hi[1] - TOUCH
     && !(shape.hi[1] <= hi[1] && shape.area < 0.5 * area) && !inside(shape.edge, shown[0], shown[1]));
-  // It keeps a little more than half its narrower side from them, measured from the program's place
-  // to its farthest edge, so a load on one side counts and its corners seldom touch.
-  const half = Math.min(Math.max(goal[0] - lo[0], hi[0] - goal[0]), Math.max(goal[1] - lo[2], hi[2] - goal[1]));
-  const radius = Math.max(0.02, 1.15 * half);
+  // It keeps its middle farther from them than its farthest corner, measured from the program's
+  // place (so a load on one side counts), so no side or corner touches them however it is turned.
+  const reach = Math.max(0.01, Math.hypot(Math.max(goal[0] - lo[0], hi[0] - goal[0]), Math.max(goal[1] - lo[2], hi[2] - goal[1])));
+  const radius = reach + ROOM;
   if (!s.away) {
     if (step <= NEAR || clearOf(obstacles, radius, before, goal)) { turnToward(s, 0, dt); return s; }
     s.away = true; s.route = null;
@@ -296,7 +293,7 @@ function steer(mover, still, now, dt, budget) {
       if (budget.plans <= 0 || budget.cells <= 0) { s.busy = true; break; }
       budget.plans--;
       s.planned = now;
-      s.route = { path: plan(shown, goal, obstacles, radius, budget), goal, walked: 0 };
+      s.route = { path: plan(shown, goal, obstacles, radius, reach, budget), goal, walked: 0 };
     }
     const route = s.route, use = Math.min(left, Math.max(0, route.path.length - route.walked));
     route.walked += use; left -= use;
