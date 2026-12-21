@@ -1,0 +1,379 @@
+// Moving shapes keep out of still ones in every Scene3D (2.3.0). A program moves a thing by changing
+// its `position`, each frame or once with a `transition`. When that would carry a solid shape into a
+// still solid shape at its height, the display is sent a way around instead (route.js), faster than
+// the program moves it, until it is back where the program put it; a place inside a still shape is
+// waited for beside it. What moves with the shape (a label, a load) goes with it. Only what the
+// display is sent changes: the program reads back its own values. `<Scene3D collide={false}>` turns
+// it off.
+import { frameCallbacks } from './clock.js';
+import { nodes } from './dom.js';
+import { search, routeAt, rectangle, inside, crosses } from './route.js';
+
+const HOLD_MS = 1000; // a node whose position changed this recently is moving
+const FLAT = new Set(['plane', 'grid', 'circle', 'ring']);
+const MAX_INSTANCES = 2048;
+const MAX_PLANS = 2; // route searches per flush; a mover that gets none waits a frame
+const MAX_CELLS = 6000; // grid cells those searches may cover together; the first always runs
+const SIDE = 96; // grid cells along the longer side of a search, at most; cells are as large as the clearance
+const REPLAN_MS = 250; // a mover plans again at most this often while its place moves
+const NEAR = 1e-4;
+const LOW = -1e6; // the height given to the search, so that every rectangle is in the way
+const IDENTITY = { r: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0] };
+const NAMES = ['position', 'rotation', 'transition'];
+
+const scenes = new Set();
+const tracks = new WeakMap(); // node -> what the program set, its world, its shapes, its steering, what was sent
+const managed = new Set(); // nodes sent other values than the program's
+let lastNow = null, movedAt = -Infinity, versions = 0;
+const keepFrames = () => {};
+
+const numbers = value => (value == null ? [] : String(value).split(/[\s,]+/).filter(Boolean).map(part => (Number.isFinite(Number(part)) ? Number(part) : 0)));
+function vec(value, fallback) { const n = numbers(value); return n.length >= 3 ? n.slice(0, 3) : n.length === 1 ? [n[0], n[0], n[0]] : fallback; }
+const text = values => values.map(value => Math.round(value * 1e4) / 1e4).join(' ');
+const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
+const active = track => !!track?.steer && (track.steer.away || track.steer.turn !== 0);
+
+/** T · R(Euler XYZ, as three.js) · S: a row-major linear part and a translation. */
+function localMatrix(attributes) {
+  const p = vec(attributes.get('position'), [0, 0, 0]), [x, y, z] = vec(attributes.get('rotation'), [0, 0, 0]), s = vec(attributes.get('scale'), [1, 1, 1]);
+  const a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z);
+  const r = [c * e, -c * f, d, a * f + b * e * d, a * e - b * f * d, -b * c, b * f - a * e * d, b * e + a * f * d, a * c];
+  return { r: r.map((value, index) => value * s[index % 3]), t: p };
+}
+const apply = (m, p) => [0, 1, 2].map(i => m.r[i * 3] * p[0] + m.r[i * 3 + 1] * p[1] + m.r[i * 3 + 2] * p[2] + m.t[i]);
+function multiply(parent, child) {
+  const r = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r.push(parent.r[i * 3] * child.r[j] + parent.r[i * 3 + 1] * child.r[3 + j] + parent.r[i * 3 + 2] * child.r[6 + j]);
+  return { r, t: apply(parent, child.t) };
+}
+/** The change of a node's own position that moves it by `(dx, 0, dz)` in the world. */
+function toLocal(m, dx, dz) {
+  const [a, b, c, d, e, f, g, h, i] = m.r;
+  const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+  if (Math.abs(det) < 1e-12) return [dx, 0, dz];
+  return [((e * i - f * h) * dx + (b * f - c * e) * dz) / det, ((f * g - d * i) * dx + (c * d - a * f) * dz) / det, ((d * h - e * g) * dx + (a * e - b * d) * dz) / det];
+}
+
+/** Full local extents of a geometry as the scene module builds it. */
+function geometrySize(geometry, args) {
+  const a = index => args[index];
+  switch (geometry) {
+    case 'box': { const w = a(0) ?? 1; return [w, a(1) ?? w, a(2) ?? w]; }
+    case 'cylinder': { const top = a(0) ?? 0.5, width = 2 * Math.max(top, a(1) ?? top); return [width, a(2) ?? 1, width]; }
+    case 'cone': { const width = 2 * (a(0) ?? 0.5); return [width, a(1) ?? 1, width]; }
+    case 'torus': { const r = a(0) ?? 0.5, t = a(1) ?? 0.15; return [2 * (r + t), 2 * (r + t), 2 * t]; }
+    default: { const w = 2 * (a(0) ?? 0.5); return [w, w, w]; }
+  }
+}
+
+/** A shape's world box and its rectangle on the ground, turned with it when it stands upright. */
+function footprint(world, center, size) {
+  const half = size.map(value => Math.abs(value) / 2), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let corner = 0; corner < 8; corner++) {
+    const q = apply(world, [center[0] + (corner & 1 ? half[0] : -half[0]), center[1] + (corner & 2 ? half[1] : -half[1]), center[2] + (corner & 4 ? half[2] : -half[2])]);
+    for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], q[i]); hi[i] = Math.max(hi[i], q[i]); }
+  }
+  const middle = apply(world, center), r = world.r, up = Math.hypot(r[1], r[4], r[7]);
+  const rect = up > 0 && Math.abs(r[4]) / up > 0.999
+    ? { position: middle, size: [Math.abs(size[0]) * Math.hypot(r[0], r[3], r[6]), 1, Math.abs(size[2]) * Math.hypot(r[2], r[5], r[8])], rotation: Math.atan2(-r[6], r[0]) }
+    : { position: middle, size: [hi[0] - lo[0], 1, hi[2] - lo[2]], rotation: 0 };
+  return { lo, hi, rect, edge: rectangle(rect, 0), area: (hi[0] - lo[0]) * (hi[2] - lo[2]) };
+}
+
+/** The solid shapes a mesh draws: opaque, not flat, with some height. */
+function shapesOf(node, world) {
+  const a = node._attributes, geometry = String(a.get('geometry') ?? 'box'), wireframe = a.get('wireframe');
+  if (FLAT.has(geometry) || Number(a.get('opacity') ?? 1) < 0.5 || wireframe === true || wireframe === 'true') return [];
+  const size = geometrySize(geometry, numbers(a.get('args')));
+  let list;
+  if (node.localName === 'lp-mesh') list = [footprint(world, [0, 0, 0], size)];
+  else {
+    const n = numbers(a.get('instances'));
+    list = [];
+    for (let i = 0; i + 3 <= n.length && list.length < MAX_INSTANCES; i += 9) list.push(footprint(world, [n[i], n[i + 1], n[i + 2]], size.map((value, k) => value * (n[i + 3 + k] ?? 1))));
+  }
+  return list.filter(shape => shape.hi[1] - shape.lo[1] > 0.005 && shape.area > 0);
+}
+
+/**
+ * Every node of a scene in the world. A node is moving when its position changed lately or the
+ * display still shows it elsewhere; what is under a moving node moves with it.
+ */
+function survey(scene, now) {
+  const still = [], owners = new Map();
+  const visit = (parent, parentWorld, parentVersion, owner) => {
+    for (let node = parent._first; node; node = node._next) {
+      if (node.nodeType !== 1) continue;
+      const a = node._attributes, hidden = a.get('hidden');
+      if (hidden === true || hidden === 'true') continue;
+      const position = a.get('position');
+      let track = tracks.get(node);
+      if (!track) tracks.set(node, track = { program: position, movedAt: -Infinity });
+      else if (position !== track.program) { track.program = position; track.movedAt = now; }
+      const key = `${position}|${a.get('rotation')}|${a.get('scale')}`;
+      if (track.key !== key || track.parentVersion !== parentVersion) {
+        Object.assign(track, { key, parentVersion, parent: parentWorld, world: multiply(parentWorld, localMatrix(a)), version: ++versions });
+      }
+      const mine = owner ?? (now - track.movedAt < HOLD_MS || active(track) || active(tracks.get(track.host)) ? node : null);
+      if (mine === node) {
+        const at = track.world.t;
+        track.step = track.lastAt ? [at[0] - track.lastAt[0], at[2] - track.lastAt[2]] : [0, 0];
+        owners.set(node, { node, track, box: null, at: [at[0], at[2]] });
+      }
+      track.lastAt = track.world.t;
+      if (node.localName === 'lp-mesh' || node.localName === 'lp-instanced-mesh') {
+        const shapeKey = `${track.version}|${a.get('geometry')}|${a.get('args')}|${a.get('opacity')}|${a.get('wireframe')}`, instances = a.get('instances');
+        if (track.shapeKey !== shapeKey || track.instances !== instances) Object.assign(track, { shapeKey, instances, shapes: shapesOf(node, track.world) });
+        if (!mine) for (const shape of track.shapes) still.push(shape);
+        else {
+          const entry = owners.get(mine);
+          for (const shape of track.shapes) {
+            if (!entry.box) entry.box = { lo: [...shape.lo], hi: [...shape.hi] };
+            else for (let i = 0; i < 3; i++) { entry.box.lo[i] = Math.min(entry.box.lo[i], shape.lo[i]); entry.box.hi[i] = Math.max(entry.box.hi[i], shape.hi[i]); }
+          }
+        }
+      }
+      visit(node, track.world, track.version, mine);
+    }
+  };
+  visit(scene, IDENTITY, 0, null);
+  return { still, movers: group([...owners.values()]) };
+}
+
+/**
+ * Moving nodes as movers, largest first. A node that moves as a larger one does (the same step this
+ * frame, beside or on it), such as its label or its load, rides it and is shown where it is shown.
+ */
+function group(owners) {
+  const area = entry => (entry.box ? (entry.box.hi[0] - entry.box.lo[0]) * (entry.box.hi[2] - entry.box.lo[2]) : 0);
+  const movers = [];
+  for (const entry of owners.sort((a, b) => area(b) - area(a))) {
+    const step = entry.track.step, moving = Math.hypot(...step) > NEAR;
+    const host = movers.find(mover => {
+      const { lo, hi } = mover.base, reach = Math.max(0.5, 0.5 * Math.max(hi[0] - lo[0], hi[2] - lo[2]));
+      const beside = entry.at[0] >= lo[0] - reach && entry.at[0] <= hi[0] + reach && entry.at[1] >= lo[2] - reach && entry.at[1] <= hi[2] + reach;
+      const same = Math.hypot(step[0] - mover.step[0], step[1] - mover.step[1]) <= 1e-3 + 0.02 * Math.hypot(...mover.step);
+      return beside && same && (moving || entry.track.host === mover.node);
+    });
+    if (host) {
+      entry.track.host = host.node;
+      host.riders.push(entry);
+      if (entry.box) for (let i = 0; i < 3; i++) { host.box.lo[i] = Math.min(host.box.lo[i], entry.box.lo[i]); host.box.hi[i] = Math.max(host.box.hi[i], entry.box.hi[i]); }
+    } else {
+      entry.track.host = undefined;
+      if (entry.box) movers.push({ node: entry.node, track: entry.track, step, base: entry.box, box: { lo: [...entry.box.lo], hi: [...entry.box.hi] }, riders: [] });
+    }
+  }
+  return movers;
+}
+
+const near = (shape, ax, az, bx, bz, margin) => shape.hi[0] >= Math.min(ax, bx) - margin && shape.lo[0] <= Math.max(ax, bx) + margin && shape.hi[2] >= Math.min(az, bz) - margin && shape.lo[2] <= Math.max(az, bz) + margin;
+const blocks = (shape, radius, ax, az, bx, bz) => near(shape, ax, az, bx, bz, radius + 0.01) && crosses(rectangle(shape.rect, radius), ax, az, bx, bz);
+const clearOf = (obstacles, radius, [ax, az], [bx, bz]) => !obstacles.some(shape => blocks(shape, radius, ax, az, bx, bz));
+
+/**
+ * A way from `from` to `to` around the obstacles: searched among those near the straight way, in a
+ * wider area while the way found crosses others, and cut short before any it still crosses. A place
+ * the mover cannot stand on (too near a still shape) ends beside that shape; a free place it cannot
+ * reach is tried again with half the room, for a mover drawn wider than the aisle it was meant to use.
+ */
+function plan(from, to, obstacles, radius, budget) {
+  const held = obstacles.some(shape => inside(rectangle(shape.rect, radius), to[0], to[1]));
+  let first = null;
+  for (const gap of held ? [radius] : [radius, radius / 2]) {
+    let margin = Math.max(2, 0.5 * Math.hypot(to[0] - from[0], to[1] - from[1])), route = null;
+    for (let round = 0; round < 3; round++) {
+      const around = obstacles.filter(shape => near(shape, from[0], from[1], to[0], to[1], gap + margin));
+      budget.cells -= cellsFor(around, from, to, gap);
+      route = search([from[0], LOW, from[1]], [to[0], LOW, to[1]], around.map(shape => shape.rect), gap, 1, SIDE);
+      if (cut(route, obstacles, gap) === route) break;
+      margin *= 3;
+    }
+    route = cut(route, obstacles, gap);
+    if (route.reached) return route;
+    first ??= route;
+  }
+  return first;
+}
+
+/** The route up to where it would first run into an obstacle (half the clearance kept), or the route itself. */
+function cut(route, obstacles, gap) {
+  const points = route.points, grow = gap / 2;
+  for (let index = 1; index < points.length; index++) {
+    const [ax, , az] = points[index - 1], [bx, , bz] = points[index];
+    // A leg that starts too near a shape walks out of it; that shape is not in its way.
+    const hit = obstacles.filter(shape => blocks(shape, grow, ax, az, bx, bz) && !inside(rectangle(shape.rect, grow), ax, az));
+    if (!hit.length) continue;
+    let low = 0, high = 1;
+    for (let step = 0; step < 12; step++) {
+      const middle = (low + high) / 2;
+      if (hit.some(shape => blocks(shape, grow, ax, az, ax + (bx - ax) * middle, az + (bz - az) * middle))) high = middle; else low = middle;
+    }
+    const kept = points.slice(0, index).concat([[ax + (bx - ax) * low, points[index][1], az + (bz - az) * low]]);
+    let length = 0;
+    for (let k = 1; k < kept.length; k++) length += Math.hypot(kept[k][0] - kept[k - 1][0], kept[k][2] - kept[k - 1][2]);
+    return { points: kept, length, reached: false, cut: true };
+  }
+  return route;
+}
+
+/** About how many grid cells a search lays over these shapes and ends. */
+function cellsFor(shapes, from, to, gap) {
+  let minX = Math.min(from[0], to[0]), maxX = Math.max(from[0], to[0]), minZ = Math.min(from[1], to[1]), maxZ = Math.max(from[1], to[1]);
+  for (const shape of shapes) { minX = Math.min(minX, shape.lo[0] - gap); maxX = Math.max(maxX, shape.hi[0] + gap); minZ = Math.min(minZ, shape.lo[2] - gap); maxZ = Math.max(maxZ, shape.hi[2] + gap); }
+  const cell = Math.max(gap, Math.max(maxX - minX, maxZ - minZ) / (SIDE - 4), 1e-3);
+  return ((maxX - minX) / cell + 5) * ((maxZ - minZ) / cell + 5);
+}
+
+function turnToward(s, target, dt) {
+  const change = wrap(target - s.turn), most = 2 * Math.PI * dt;
+  s.turn = Math.abs(change) <= most ? target : wrap(s.turn + Math.sign(change) * most);
+  if (Math.abs(s.turn) < NEAR) s.turn = 0;
+  if (s.turn !== target) s.busy = true;
+}
+
+/** Moves one mover's shown middle toward the program's, around what is in its way. */
+function steer(mover, still, now, dt, budget) {
+  const s = mover.track.steer ??= { offset: [0, 0], turn: 0, goal: null, speed: 0, angle: null, route: null, away: false, busy: false, planned: -Infinity };
+  const { lo, hi } = mover.box, width = hi[0] - lo[0], depth = hi[2] - lo[2], area = width * depth;
+  const goal = [(mover.base.lo[0] + mover.base.hi[0]) / 2, (mover.base.lo[2] + mover.base.hi[2]) / 2];
+  // The first move a node makes starts where it was at the last look.
+  const before = s.goal ?? [goal[0] - mover.step[0], goal[1] - mover.step[1]], step = Math.hypot(goal[0] - before[0], goal[1] - before[1]);
+  s.goal = goal;
+  s.busy = false;
+  const transition = Number(mover.node._attributes.get('transition')) || 0;
+  if (step > NEAR) {
+    s.angle = Math.atan2(goal[0] - before[0], goal[1] - before[1]);
+    const speed = transition > 0 ? step / transition : dt > 0 ? step / dt : 0;
+    if (speed > 0) s.speed = transition > 0 || !s.speed ? speed : s.speed * 0.8 + speed * 0.2;
+  }
+  // A jump (a reset, a new layout) is not a journey.
+  if (transition <= 0 && step > Math.max(3, 6 * Math.max(width, depth))) { Object.assign(s, { offset: [0, 0], turn: 0, route: null, away: false }); return s; }
+  let shown = [goal[0] + s.offset[0], goal[1] + s.offset[1]];
+  // In its way: a still shape at its height (not the floor it stands on, not a roof above it), that
+  // it is not already inside, and not a smaller, lower load it may be there to pick up.
+  const tolerance = Math.min(0.05, 0.2 * (hi[1] - lo[1]));
+  const obstacles = still.filter(shape => shape.hi[1] > lo[1] + tolerance && shape.lo[1] < hi[1] - tolerance
+    && !(shape.hi[1] <= hi[1] && shape.area < 0.5 * area) && !inside(shape.edge, shown[0], shown[1]));
+  // It keeps half its narrower side from them, as when it drives along an aisle.
+  const radius = Math.max(0.02, Math.min(width, depth) / 2 * 0.95);
+  if (!s.away) {
+    if (step <= NEAR || clearOf(obstacles, radius, before, goal)) { turnToward(s, 0, dt); return s; }
+    s.away = true; s.route = null; shown = before;
+  }
+  const previous = shown;
+  let left = Math.max(1.5 * s.speed, 0.5) * dt;
+  for (let leg = 0; leg < 4 && left > NEAR; leg++) {
+    // A way is planned again when its place has moved by a quarter of what is left of it.
+    // A way cut short is tried again after a second.
+    const stale = s.route && now - s.planned >= REPLAN_MS
+      && (Math.hypot(s.route.goal[0] - goal[0], s.route.goal[1] - goal[1]) > Math.max(0.5, width, depth, 0.25 * (s.route.path.length - s.route.walked))
+        || (s.route.path.cut && now - s.planned >= 4 * REPLAN_MS));
+    if (!s.route || stale) {
+      if (!stale && clearOf(obstacles, radius, shown, goal)) {
+        const distance = Math.hypot(goal[0] - shown[0], goal[1] - shown[1]), share = Math.min(1, left / Math.max(distance, NEAR));
+        shown = [shown[0] + (goal[0] - shown[0]) * share, shown[1] + (goal[1] - shown[1]) * share];
+        break;
+      }
+      if (budget.plans <= 0 || budget.cells <= 0) { s.busy = true; break; }
+      budget.plans--;
+      s.planned = now;
+      s.route = { path: plan(shown, goal, obstacles, radius, budget), goal, walked: 0 };
+    }
+    const route = s.route, use = Math.min(left, Math.max(0, route.path.length - route.walked));
+    route.walked += use; left -= use;
+    const at = routeAt(route.path, route.walked);
+    shown = [at.position[0], at.position[2]];
+    if (route.walked < route.path.length - NEAR) break;
+    // At the end of a way that could not reach the program's place: wait beside it until it moves.
+    if (!route.path.reached) break;
+    s.route = null;
+  }
+  s.offset = [shown[0] - goal[0], shown[1] - goal[1]];
+  const moved = [shown[0] - previous[0], shown[1] - previous[1]];
+  if (Math.hypot(...moved) > NEAR) s.busy = true;
+  let target = s.turn;
+  if (!s.route && Math.hypot(...s.offset) < 1e-3) { s.offset = [0, 0]; s.away = false; target = 0; }
+  else if (Math.hypot(...moved) > NEAR && s.angle !== null) target = wrap(Math.atan2(moved[0], moved[1]) - s.angle);
+  // It turns the way it goes, a full turn a second at most.
+  turnToward(s, target, dt);
+  return s;
+}
+
+/** What the display is sent for a node moved by `(dx, dz)` and turned by `turn`: other names keep the program's value. */
+function shownValues(track, node, dx, dz, turn) {
+  const a = node._attributes, out = {};
+  if (Math.hypot(dx, dz) >= NEAR) {
+    const [lx, ly, lz] = toLocal(track.parent ?? IDENTITY, dx, dz), p = vec(a.get('position'), [0, 0, 0]);
+    out.position = text([p[0] + lx, p[1] + ly, p[2] + lz]);
+    out.transition = 0;
+  }
+  if (turn !== 0) { const r = vec(a.get('rotation'), [0, 0, 0]); out.rotation = text([r[0], r[1] + turn, r[2]]); }
+  return out;
+}
+
+/**
+ * Rewrites one flush's operations so that moving shapes go around still ones. Called just before
+ * the operations leave the realm; `now` is the realm clock in milliseconds.
+ */
+export function keepApart(ops, now) {
+  for (const op of ops) {
+    if (op[0] === 'c') {
+      const node = nodes.get(op[1]);
+      if (node && op[2] === 'lp-scene3d') scenes.add(node);
+      // A node announced again (put back after a removal) shows the program's values once more.
+      const track = node && tracks.get(node);
+      if (track) track.sent = undefined;
+    } else if (op[0] === 'a' && op[2] === 'position') movedAt = now;
+  }
+  const dt = lastNow === null ? 0 : Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
+  lastNow = now;
+  if (!managed.size && (!scenes.size || now - movedAt >= HOLD_MS)) { frameCallbacks.delete(keepFrames); return; }
+  const budget = { plans: MAX_PLANS, cells: MAX_CELLS }, wanted = new Map();
+  let busy = false;
+  for (const scene of scenes) {
+    if (scene._gone || !scene.isConnected) { scenes.delete(scene); continue; }
+    if (scene._attributes.get('collide') === 'off') continue;
+    const { still, movers } = survey(scene, now);
+    // The mover that planned longest ago plans first.
+    const order = movers.slice().sort((a, b) => (a.track.steer?.planned ?? -Infinity) - (b.track.steer?.planned ?? -Infinity));
+    for (const mover of order) {
+      const s = steer(mover, still, now, dt, budget);
+      busy ||= s.busy;
+      if (!s.away && s.turn === 0) continue;
+      const [gx, gz] = s.goal, cos = Math.cos(s.turn), sin = Math.sin(s.turn);
+      wanted.set(mover.node, shownValues(mover.track, mover.node, s.offset[0], s.offset[1], s.turn));
+      for (const rider of mover.riders) {
+        // A load turns with the mover about its middle; a label only goes where it goes.
+        const turns = rider.box !== null, rx = rider.at[0] - gx, rz = rider.at[1] - gz;
+        const dx = turns ? gx + s.offset[0] + cos * rx + sin * rz - rider.at[0] : s.offset[0];
+        const dz = turns ? gz + s.offset[1] - sin * rx + cos * rz - rider.at[1] : s.offset[1];
+        wanted.set(rider.node, shownValues(rider.track, rider.node, dx, dz, turns ? s.turn : 0));
+      }
+    }
+  }
+  for (const node of managed) if (!wanted.has(node)) wanted.set(node, null);
+  const drop = new Set(), send = [];
+  for (const [node, values] of wanted) {
+    const track = tracks.get(node);
+    if (node._gone) { managed.delete(node); track.sent = undefined; continue; }
+    const sent = track.sent ?? {};
+    for (const name of NAMES) {
+      const value = values?.[name];
+      if (value !== undefined) {
+        drop.add(`${node._id}|${name}`);
+        if (value !== sent[name]) send.push(['a', node._id, name, value]);
+      } else if (sent[name] !== undefined) send.push(['a', node._id, name, node._attributes.get(name) ?? null]);
+    }
+    track.sent = values && Object.keys(values).length ? values : undefined;
+    if (track.sent) managed.add(node); else managed.delete(node);
+  }
+  // The program's own changes to what is shown elsewhere are held back; it still reads them back.
+  if (drop.size) {
+    let kept = 0;
+    for (const op of ops) if (!(op[0] === 'a' && drop.has(`${op[1]}|${op[2]}`))) ops[kept++] = op;
+    ops.length = kept;
+  }
+  for (const op of send) ops.push(op);
+  if (busy) frameCallbacks.add(keepFrames); else frameCallbacks.delete(keepFrames);
+}

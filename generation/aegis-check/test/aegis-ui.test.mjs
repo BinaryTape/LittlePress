@@ -470,7 +470,7 @@ test('an InstancedMesh3D is charged its shape once per instance against the vert
   assert.equal(boxes.status, 'ok', JSON.stringify(boxes.diagnostics));
 });
 
-test('InstancedMesh3D, procedural scene reflections, edges, emissiveIntensity and planRoute pin to 2.3.0', async () => {
+test('InstancedMesh3D, procedural scene reflections, edges, emissiveIntensity, planRoute and moving shapes pin to 2.3.0', async () => {
   const instanced = await checkUiProgram({
     source: `function App() {
       const bars = [[0, 0.5, 0, 0.5, 1, 0.5, 0.1, 0.8, 1], [1, 1, 0, 0.5, 2, 0.5, 1.4, 0.6, 0.2]];
@@ -500,11 +500,39 @@ test('InstancedMesh3D, procedural scene reflections, edges, emissiveIntensity an
     source: `function App() {
       const route = planRoute([-3, 0, 0], [3, 0, 0], { around: [{ position: [0, 1, 0], size: [1, 2, 4] }] });
       const at = routeAt(route, 2);
-      return <Scene3D height={240}><Box position={[0, 1, 0]} args={[1, 2, 4]} /><Box position={at.position} args={[0.3, 0.3, 0.3]} /></Scene3D>;
+      return <Scene3D height={240}><Box position={[0, 1, 0]} size={[1, 2, 4]} /><Box position={at.position} size={[0.3, 0.3, 0.3]} /></Scene3D>;
     }`,
   });
   assert.equal(routes.status, 'ok', JSON.stringify(routes.diagnostics));
   assert.deepEqual(routes.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
+
+  // A shape moved straight through a still one: 2.3.0 steers it round, with no warning left to give.
+  const moving = await checkUiProgram({
+    source: `function App() {
+      const [x, setX] = useState(-4);
+      useFrame(delta => setX(value => Math.min(4, value + delta * 2)));
+      return <Scene3D height={240}><Box position={[0, 1, 0]} size={[1, 2, 4]} /><Box position={[x, 0.2, 0]} size={[0.6, 0.4, 0.6]} /></Scene3D>;
+    }`,
+  });
+  assert.equal(moving.status, 'ok', JSON.stringify(moving.diagnostics));
+  assert.deepEqual(moving.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
+  assert.ok(!moving.diagnostics.some(item => item.code === 'SCENE_PASS_THROUGH'), JSON.stringify(moving.diagnostics));
+
+  const through = await checkUiProgram({
+    source: `function App() {
+      const [x, setX] = useState(-4);
+      useFrame(delta => setX(value => Math.min(4, value + delta * 2)));
+      return <Scene3D height={240} collide={false}><Box position={[0, 1, 0]} size={[1, 2, 4]} /><Box position={[x, 0.2, 0]} size={[0.6, 0.4, 0.6]} /></Scene3D>;
+    }`,
+  });
+  assert.deepEqual(through.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
+  assert.match(through.diagnostics.find(item => item.code === 'SCENE_PASS_THROUGH')?.message ?? '', /Leave `collide` on/);
+});
+
+test('a scene whose shapes stay still keeps the 2.2.0 target', async () => {
+  const still = await checkUiProgram({ source: 'function App() { return <Scene3D height={240} shadows><Box position={[0, 1, 0]} /></Scene3D>; }' });
+  assert.equal(still.status, 'ok', JSON.stringify(still.diagnostics));
+  assert.deepEqual(still.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.2.0' });
 });
 
 test('an environment prop outside Scene3D does not pin a program to 2.3.0', async () => {

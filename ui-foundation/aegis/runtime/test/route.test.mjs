@@ -130,3 +130,11 @@ test('a large floor of boxes plans quickly and the same way every time', () => {
   assert.ok(ms < 500, `${ms.toFixed(1)} ms`);
   assert.deepEqual(planRoute([-14, 0, -20], [5.1, 0, -1.5], { around: boxes, clearance: 0.45 }), route);
 });
+
+test('a small clearance over a large area plans on cells larger than the clearance', () => {
+  // The grid then grows each box by a whole cell instead of the clearance.
+  const boxes = [{ position: [0, 1, 0], size: [1, 2, 30] }];
+  const route = planRoute([-40, 0, 0], [40, 0, 0], { around: boxes, clearance: 0.02 });
+  assert.equal(route.reached, true);
+  assert.ok(nearest(route, boxes) >= 0.02 * 0.8, `${nearest(route, boxes)}`);
+});

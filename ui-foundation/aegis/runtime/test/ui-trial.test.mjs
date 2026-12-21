@@ -290,8 +290,8 @@ test('a program moves around still boxes with planRoute and routeAt', async () =
     useFrame(delta => setWalked(value => value + delta * 30));
     const at = routeAt(route, walked);
     return <Scene3D>
-      {shelves.map((shelf, index) => <Box key={index} position={shelf.position} args={shelf.size} />)}
-      <Box position={at.position} rotation={[0, at.heading, 0]} args={[0.3, 0.4, 0.3]} color="#f97316" />
+      {shelves.map((shelf, index) => <Box key={index} position={shelf.position} size={shelf.size} />)}
+      <Box position={at.position} rotation={[0, at.heading, 0]} size={[0.3, 0.4, 0.3]} color="#f97316" />
     </Scene3D>;
   }`, { sceneTrace: true, frames: 40, interact: false });
   assert.equal(result.status, 'ok', JSON.stringify(result.failure));
@@ -312,6 +312,99 @@ test('planRoute plans across a floor of 300 boxes well inside the trial time', a
   }`, { frames: 1, interact: false });
   assert.equal(result.status, 'ok', JSON.stringify(result.failure));
   assert.equal(result.stats.tags['lp-mesh'], 4);
+});
+
+/** The positions (and other values) the display was sent for one node, in order, starting from the first snapshot. */
+function sent(scene, id, name = 'position') {
+  const first = scene.first[0].nodes.find(node => node.id === id)?.attributes[name];
+  return [first, ...scene.changes.filter(change => change.id === id && change.name === name).map(change => change.value)].filter(value => value !== undefined);
+}
+const xyz = value => String(value).split(' ').map(Number);
+/** The last position each node was sent in every frame. */
+function framesOf(scene, ids) {
+  const now = Object.fromEntries(ids.map(id => [id, xyz(scene.first[0].nodes.find(node => node.id === id).attributes.position)]));
+  const out = [];
+  let frame = null;
+  for (const change of scene.changes) {
+    if (frame !== null && change.frame !== frame) out.push({ ...now });
+    frame = change.frame;
+    if (ids.includes(change.id) && change.name === 'position') now[change.id] = xyz(change.value);
+  }
+  out.push({ ...now });
+  return out;
+}
+const inShelf = ([x, , z], margin) => Math.abs(x) < 0.5 + margin && Math.abs(z) < 2 + margin;
+const shelfProgram = (scene, move) => `function App() {
+  const [x, setX] = useState(-4);
+  ${move ?? 'useFrame(delta => setX(value => Math.min(4, value + delta * 2)));'}
+  return ${scene}
+    <Box position={[0, 1, 0]} size={[1, 2, 4]} />
+    <Box position={[x, 0.2, 0]} size={[0.6, 0.4, 0.6]} color="#f97316" />
+    <Label3D text="R1" position={[x, 0.8, 0]} />
+  </Scene3D>;
+}`;
+const meshes = (result, tag = 'lp-mesh') => result.scene.first[0].nodes.filter(node => node.tag === tag);
+
+test('a shape moved straight through a still one is shown going around it, its label with it', async () => {
+  const result = await run(shelfProgram('<Scene3D>'), { sceneTrace: true, frames: 160, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const [, mover] = meshes(result), label = meshes(result, 'lp-label3d')[0];
+  const spots = sent(result.scene, mover.id).map(xyz);
+  for (const spot of spots) assert.ok(!inShelf(spot, 0.2), `${spot} is in or by the shelf`);
+  assert.ok(spots.some(([, , z]) => Math.abs(z) > 2), 'it went around the shelf');
+  assert.deepEqual(spots.at(-1), [4, 0.2, 0]);
+  for (const frame of framesOf(result.scene, [mover.id, label.id])) {
+    const [mx, , mz] = frame[mover.id], [lx, , lz] = frame[label.id];
+    assert.ok(Math.abs(mx - lx) < 1e-3 && Math.abs(mz - lz) < 1e-3, `label at ${lx} ${lz}, mover at ${mx} ${mz}`);
+  }
+});
+
+test('collide={false} lets a moving shape pass through still ones', async () => {
+  const result = await run(shelfProgram('<Scene3D collide={false}>'), { sceneTrace: true, frames: 100, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.ok(sent(result.scene, meshes(result)[1].id).map(xyz).some(spot => inShelf(spot, 0)));
+  assert.deepEqual(result.stats.sceneAttributes, { 'lp-scene3d collide': 1 });
+});
+
+test('a move made with a transition is shown going around a still shape and ends with the transition back', async () => {
+  const result = await run(shelfProgram('<Scene3D>', 'useEffect(() => { setTimeout(() => setX(4), 100); }, []);').replace('color="#f97316"', 'transition={2} color="#f97316"'),
+    { sceneTrace: true, frames: 120, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const mover = meshes(result)[1], spots = sent(result.scene, mover.id).map(xyz);
+  assert.ok(spots.length > 10, `${spots.length}`);
+  for (const spot of spots) assert.ok(!inShelf(spot, 0.2), `${spot} is in or by the shelf`);
+  assert.deepEqual(spots.at(-1), [4, 0.2, 0]);
+  assert.equal(Number(sent(result.scene, mover.id, 'transition').at(-1)), 2);
+});
+
+test('a place inside a still shape is waited for beside it', async () => {
+  const result = await run(shelfProgram('<Scene3D>', 'useFrame(delta => setX(value => Math.min(0.1, value + delta * 2)));'), { sceneTrace: true, frames: 100, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const spots = sent(result.scene, meshes(result)[1].id).map(xyz);
+  for (const spot of spots) assert.ok(!inShelf(spot, 0.2), `${spot} is in or by the shelf`);
+  const [x, , z] = spots.at(-1);
+  assert.ok(Math.hypot(x - 0.1, z) < 1.5, `waits at ${x} ${z}`);
+});
+
+test('six movers driven straight through rows of 300 still boxes take the checker trace inside the trial time', async () => {
+  // Each row is a wall to the movers (the gaps are narrower than they are), so each one goes round it.
+  const result = await run(`function App() {
+    const [t, setT] = useState(0);
+    useFrame(delta => setT(value => value + delta));
+    const floor = useMemo(() => {
+      const boxes = [];
+      for (let row = 0; row < 20; row++) for (let bay = 0; bay < 15; bay++) boxes.push([bay * 2.4 - 18, 1, row * 3 - 30]);
+      return boxes.map((position, index) => <Box key={index} position={position} size={[2, 2, 1.2]} />);
+    }, []);
+    return <Scene3D>
+      {floor}
+      {[0, 1, 2, 3, 4, 5].map(index => <Box key={'m' + index} position={[index * 4 - 10, 0.2, -32 + t * 3]} size={[0.6, 0.4, 0.6]} />)}
+    </Scene3D>;
+  }`, { sceneTrace: true, frames: 240, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const movers = meshes(result).slice(300);
+  assert.equal(movers.length, 6);
+  for (const mover of movers) assert.ok(sent(result.scene, mover.id).length > 20);
 });
 
 const sceneProgram = `

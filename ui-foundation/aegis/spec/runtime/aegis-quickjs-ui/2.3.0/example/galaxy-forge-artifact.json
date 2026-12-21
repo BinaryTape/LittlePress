@@ -6,7 +6,7 @@
   "runtime": {
     "id": "aegis-quickjs-ui",
     "version": "2.3.0",
-    "manifest_sha256": "a026708377745883133563eccb7459314e1c9a4040f94049b3493d7ef8da40ca"
+    "manifest_sha256": "cb0c267083903d24920cdf6afd3a82276d239f6669d83427a00412df9b6722e1"
   },
   "source": {
     "asset_key": "galaxy-forge.js",

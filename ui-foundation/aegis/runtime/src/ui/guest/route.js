@@ -14,7 +14,7 @@ const vector = value => (Array.isArray(value) ? [finite(value[0]), finite(value[
  * One box of `around` as a rectangle on the ground grown by `grow`: `{ position, size, rotation }`
  * as a `Box` takes them (`size` a number or `[w, h, d]`, `rotation` radians about y or `[x, y, z]`).
  */
-function rectangle(box, grow) {
+export function rectangle(box, grow) {
   const [x, , z] = vector(box?.position);
   const size = typeof box?.size === 'number' ? [box.size, box.size, box.size] : Array.isArray(box?.size) ? box.size : [1, 1, 1];
   const turn = Array.isArray(box?.rotation) ? finite(box.rotation[1]) : finite(box?.rotation);
@@ -33,9 +33,9 @@ function top(box) {
 }
 /** A point in the rectangle's own frame (three.js turns +x toward -z for a positive y rotation). */
 const local = (r, px, pz) => { const dx = px - r.x, dz = pz - r.z; return [r.cos * dx - r.sin * dz, r.sin * dx + r.cos * dz]; };
-const inside = (r, px, pz) => { const [lx, lz] = local(r, px, pz); return Math.abs(lx) < r.hx - EPSILON && Math.abs(lz) < r.hz - EPSILON; };
+export const inside = (r, px, pz) => { const [lx, lz] = local(r, px, pz); return Math.abs(lx) < r.hx - EPSILON && Math.abs(lz) < r.hz - EPSILON; };
 /** Whether the segment from (ax, az) to (bx, bz) enters the rectangle; touching its edge does not. */
-function crosses(r, ax, az, bx, bz) {
+export function crosses(r, ax, az, bx, bz) {
   if (Math.max(ax, bx) <= r.x - r.ex || Math.min(ax, bx) >= r.x + r.ex || Math.max(az, bz) <= r.z - r.ez || Math.min(az, bz) >= r.z + r.ez) return false;
   const [px, pz] = local(r, ax, az), [qx, qz] = local(r, bx, bz);
   let low = 0, high = 1;
@@ -62,32 +62,34 @@ function pushOut(r, px, pz, sx, sz) {
 }
 
 /** A binary heap of `[score, cell]` pairs, lowest score first. */
+/** A binary min-heap of grid cells by score, in two flat arrays (no allocation per entry). */
 function heap() {
-  const items = [];
+  const scores = [], cells = [];
+  const swap = (a, b) => { const score = scores[a], cell = cells[a]; scores[a] = scores[b]; cells[a] = cells[b]; scores[b] = score; cells[b] = cell; };
   return {
-    get size() { return items.length; },
+    get size() { return cells.length; },
     push(score, cell) {
-      items.push([score, cell]);
-      for (let at = items.length - 1; at > 0;) {
+      scores.push(score); cells.push(cell);
+      for (let at = cells.length - 1; at > 0;) {
         const up = (at - 1) >> 1;
-        if (items[up][0] <= items[at][0]) break;
-        [items[up], items[at]] = [items[at], items[up]]; at = up;
+        if (scores[up] <= scores[at]) break;
+        swap(up, at); at = up;
       }
     },
     pop() {
-      const top = items[0], last = items.pop();
-      if (items.length) {
-        items[0] = last;
-        for (let at = 0; ;) {
+      const top = cells[0], lastScore = scores.pop(), lastCell = cells.pop();
+      if (cells.length) {
+        scores[0] = lastScore; cells[0] = lastCell;
+        for (let at = 0, size = cells.length; ;) {
           const left = at * 2 + 1, right = left + 1;
           let low = at;
-          if (left < items.length && items[left][0] < items[low][0]) low = left;
-          if (right < items.length && items[right][0] < items[low][0]) low = right;
+          if (left < size && scores[left] < scores[low]) low = left;
+          if (right < size && scores[right] < scores[low]) low = right;
           if (low === at) break;
-          [items[low], items[at]] = [items[at], items[low]]; at = low;
+          swap(low, at); at = low;
         }
       }
-      return top[1];
+      return top;
     },
   };
 }
@@ -100,10 +102,18 @@ function heap() {
  * beside that box; when no way reaches `to`, it ends at the nearest point it can reach.
  */
 export function planRoute(from, to, { around = [], clearance = 0.3 } = {}) {
+  return search(from, to, around, clearance, 2, MAX_SIDE);
+}
+
+/**
+ * planRoute on a grid whose cells are no smaller than `clearance / fine` and number at most `side`
+ * along its longer side. The scene's own steering (solid.js) uses coarser cells than planRoute.
+ */
+export function search(from, to, around, clearance, fine, side) {
   const start = vector(from), goal = vector(to), gap = Math.max(0, finite(clearance, 0.3));
   // A box whose top is no higher than the start and the goal is ground to cross, such as a floor.
   const ground = Math.min(start[1], goal[1]) + EPSILON;
-  const rects = (Array.isArray(around) ? around : []).filter(box => top(box) > ground).map(box => rectangle(box, gap));
+  const boxes = (Array.isArray(around) ? around : []).filter(box => top(box) > ground), rects = boxes.map(box => rectangle(box, gap));
   let [gx, gz] = [goal[0], goal[2]];
   // A goal inside a box moves to that box's edge; a few pushes settle it between touching boxes.
   for (let round = 0; round < 4; round++) {
@@ -135,7 +145,7 @@ export function planRoute(from, to, { around = [], clearance = 0.3 } = {}) {
   let minX = Math.min(start[0], gx, goal[0]), maxX = Math.max(start[0], gx, goal[0]);
   let minZ = Math.min(start[2], gz, goal[2]), maxZ = Math.max(start[2], gz, goal[2]);
   for (const r of rects) { minX = Math.min(minX, r.x - r.ex); maxX = Math.max(maxX, r.x + r.ex); minZ = Math.min(minZ, r.z - r.ez); maxZ = Math.max(maxZ, r.z + r.ez); }
-  const cell = Math.max(gap / 2, Math.max(maxX - minX, maxZ - minZ) / (MAX_SIDE - 4), 1e-3);
+  const cell = Math.max(gap / fine, Math.max(maxX - minX, maxZ - minZ) / (side - 4), 1e-3);
   minX -= cell * 2; minZ -= cell * 2; maxX += cell * 2; maxZ += cell * 2;
   const nx = Math.ceil((maxX - minX) / cell) + 1, nz = Math.ceil((maxZ - minZ) / cell) + 1;
   const grid = cell > gap ? boxes.map(box => rectangle(box, cell)) : rects;
@@ -170,7 +180,7 @@ export function planRoute(from, to, { around = [], clearance = 0.3 } = {}) {
   const cost = new Float64Array(nx * nz).fill(Infinity), parent = new Int32Array(nx * nz).fill(-1);
   const done = new Uint8Array(nx * nz);
   const [lx, lz] = last >= 0 ? centre(last) : [gx, gz];
-  const guess = index => { const [cx, cz] = centre(index), dx = Math.abs(cx - lx), dz = Math.abs(cz - lz); return Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz); };
+  const guess = index => { const dx = Math.abs(minX + (index % nx) * cell - lx), dz = Math.abs(minZ + Math.floor(index / nx) * cell - lz); return Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz); };
   const open = heap();
   cost[first] = 0; open.push(guess(first), first);
   let closest = first, closestDistance = Infinity;
@@ -178,10 +188,9 @@ export function planRoute(from, to, { around = [], clearance = 0.3 } = {}) {
     const current = open.pop();
     if (done[current]) continue;
     done[current] = 1;
-    const [cx, cz] = centre(current), distance = Math.hypot(cx - gx, cz - gz);
+    const ix = current % nx, iz = Math.floor(current / nx), distance = Math.hypot(minX + ix * cell - gx, minZ + iz * cell - gz);
     if (distance < closestDistance - EPSILON) { closest = current; closestDistance = distance; }
     if (current === last) break;
-    const ix = current % nx, iz = Math.floor(current / nx);
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dz) continue;
       const jx = ix + dx, jz = iz + dz;

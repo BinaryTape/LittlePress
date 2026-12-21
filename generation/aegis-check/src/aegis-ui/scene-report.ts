@@ -390,6 +390,18 @@ function placeLabels(evaluator: Evaluator, camera: Camera, widthPx: number, heig
 const withNodes = (scenes: SceneTraceScene[]): number[] => scenes.flatMap((scene, index) => (scene.nodes.length ? [index] : []));
 
 /** Turns a recorded scene trace into at most one warning per concern, plus numbers for evaluation. */
+const SHAPE_TAGS = new Set(["lp-mesh", "lp-instanced-mesh", "lp-group3d"]);
+/** Whether a shape or group changes position during the trace: 2.3.0 keeps such movers out of still shapes. */
+export function movesShapes(trace: SceneTrace): boolean {
+  const shapes = new Set<number>();
+  for (const scene of trace.first) for (const node of scene.nodes) if (SHAPE_TAGS.has(node.tag)) shapes.add(node.id);
+  for (const change of trace.changes) {
+    if ("added" in change) { if (SHAPE_TAGS.has(change.added.tag)) shapes.add(change.id); }
+    else if ("name" in change && change.name === "position" && shapes.has(change.id)) return true;
+  }
+  return false;
+}
+
 export function sceneReport(trace: SceneTrace, options: SceneReportOptions = {}): { diagnostics: UiDiagnostic[]; metrics: SceneMetrics } {
   const metrics: SceneMetrics = { scenes: 0, fill: null, cutOff: null, passThroughs: 0, labels: 0, labelOverlaps: 0, smallLabels: 0 };
   const diagnostics: UiDiagnostic[] = [];
@@ -425,7 +437,7 @@ export function sceneReport(trace: SceneTrace, options: SceneReportOptions = {})
   if (moves.count) {
     const more = moves.count > moves.examples.length ? ` (${moves.count} pairs in total)` : "";
     // The advice goes before the examples, so the length cap cuts examples, not advice.
-    diagnostics.push(warning("SCENE_PASS_THROUGH", `Moving shapes pass through still shapes${more}. Keep them in the free space: plan each move once with \`planRoute(from, to, { around: [{ position, size }, ...] })\` around the still boxes, and each frame place the mover at \`routeAt(route, distance).position\`. Seen: ${moves.examples.join("; ")}.`));
+    diagnostics.push(warning("SCENE_PASS_THROUGH", `Moving shapes pass through still shapes${more}. Leave \`collide\` on, so the scene steers movers around still shapes, and move them along the ground; for your own way, plan it with \`planRoute(from, to, { around: [{ position, size }, ...] })\` and place the mover at \`routeAt(route, distance).position\`. Seen: ${moves.examples.join("; ")}.`));
   }
 
   // Labels, at the last frame.
