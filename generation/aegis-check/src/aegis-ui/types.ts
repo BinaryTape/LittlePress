@@ -68,5 +68,5 @@ export const AEGIS_UI_TARGET = Object.freeze({ runtimeId: "aegis-quickjs-ui", ru
 export const AEGIS_UI_IMAGE_TARGET = Object.freeze({ runtimeId: "aegis-quickjs-ui", runtimeVersion: "2.1.0" } as const);
 /** Programs that use the cinematic 3D scene (points, ocean, flock, shafts, sky, bloom, transitions) need 2.2.0, which also keeps the 2.1.0 image contract. */
 export const AEGIS_UI_CINEMATIC_TARGET = Object.freeze({ runtimeId: "aegis-quickjs-ui", runtimeVersion: "2.2.0" } as const);
-/** Programs with instanced meshes or procedural scene reflections need 2.3.0, which keeps the 2.2.0 scene. */
+/** Programs with instanced meshes, procedural scene reflections or edge lines need 2.3.0, which keeps the 2.2.0 scene. */
 export const AEGIS_UI_SCENE_TARGET = Object.freeze({ runtimeId: "aegis-quickjs-ui", runtimeVersion: "2.3.0" } as const);

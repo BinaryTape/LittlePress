@@ -36,6 +36,9 @@ fs.writeFileSync(altered, bytes);
 fs.rmSync(path.join(site, 'missing/runtime/scene3d.js'));
 
 const mount = body => `${body}\n;globalThis.__lpMount(typeof App === "undefined" ? undefined : App);\n`;
+const edgesScene = (edges, shape) => mount(`function App() {
+  return React.createElement(Scene3D, { height: 240, orbit: false, background: '#000000', edges: ${edges}, camera: { position: [2.5, 2, 4], target: [0, 0.3, 0] } }, ${shape});
+}`);
 const programs = {
   'orbits.js': fs.readFileSync(path.join(root, 'assets/aegis-quickjs-ui/2.3.0/example/orbits.js'), 'utf8'),
   // Points at the origin under a sky with bloom: the case where an undefined GLSL operation
@@ -97,6 +100,12 @@ const programs = {
     names.map((text, index) => React.createElement(Label3D, { key: text, text, size: 16, position: [index * 0.05, 0, index * 0.5] })),
     React.createElement(Label3D, { text: 'Alone', size: 16, position: [3, -1.5, 0] }));
 }`),
+  // Black shapes on black, so only the lines `edges` draws can show: a box, two instanced
+  // boxes, the same without edges, and a sphere, whose faces meet too gently for a line.
+  'edges-box.js': edgesScene(0.8, `React.createElement(Box, { color: '#000000', material: 'basic' })`),
+  'edges-instanced.js': edgesScene(0.8, `React.createElement(InstancedMesh3D, { material: 'basic', instances: [[-1, 0, 0, 1, 1, 1, 0, 0, 0], [1, 0.5, 0, 1, 2, 1, 0, 0, 0]] })`),
+  'edges-off.js': edgesScene(0, `React.createElement(Box, { color: '#000000', material: 'basic' })`),
+  'edges-sphere.js': edgesScene(0.8, `React.createElement(Sphere, { radius: 1.2, color: '#000000', material: 'basic' })`),
   // Flat ground seen from 10 units away, which says where it was clicked.
   'ground.js': mount(`function App() {
   const [point, setPoint] = useState(null);
@@ -546,6 +555,24 @@ try {
     return { mean, attributes };
   });
 
+  await check('edges draw lines along the hard edges of shapes and instanced copies, none on a sphere or when off', async () => {
+    const pictures = {};
+    for (const name of ['edges-box', 'edges-instanced', 'edges-off', 'edges-sphere']) {
+      const { page, frame, errors } = await open(withWebgl, 'intact', `${name}.js`);
+      await until(() => sceneState(frame), value => value.canvases === 1);
+      await turns(frame);
+      pictures[name] = { page, picture: await screenshot(frame) };
+      assert.deepEqual(errors, [], `${name} draws without errors`);
+      if (name !== 'edges-off') await shot(page, name);
+    }
+    const lit = {};
+    for (const name of ['edges-box', 'edges-instanced', 'edges-sphere']) lit[name] = await differing(pictures[name].page, pictures[name].picture, pictures['edges-off'].picture);
+    assert.ok(lit['edges-box'] > 300, `a box shows its edges (${lit['edges-box']} pixels)`);
+    assert.ok(lit['edges-instanced'] > 300, `instanced copies show their edges (${lit['edges-instanced']} pixels)`);
+    assert.ok(lit['edges-sphere'] < 30, `a sphere shows no edge lines (${lit['edges-sphere']} pixels)`);
+    return lit;
+  });
+
   await check('an instanced scene with procedural reflections draws without errors', async () => {
     const { page, frame, errors, logged } = await open(withWebgl, 'intact', 'instanced.js');
     await until(() => sceneState(frame), value => value.canvases === 1);
@@ -568,7 +595,7 @@ try {
   server.close();
 }
 
-result.valid = result.checks.length === 16 && result.checks.every(entry => entry.pass);
+result.valid = result.checks.length === 17 && result.checks.every(entry => entry.pass);
 fs.writeFileSync(path.join(out, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
 for (const entry of result.checks) console.log(`${entry.pass ? 'pass' : 'FAIL'}  ${entry.name}${entry.pass ? '' : `\n${entry.error}`}`);
 console.log(`${result.checks.filter(entry => entry.pass).length}/${result.checks.length} checks passed; evidence in ${out}`);
