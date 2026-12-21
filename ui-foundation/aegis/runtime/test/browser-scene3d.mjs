@@ -568,7 +568,7 @@ try {
   server.close();
 }
 
-result.valid = result.checks.length === 15 && result.checks.every(entry => entry.pass);
+result.valid = result.checks.length === 16 && result.checks.every(entry => entry.pass);
 fs.writeFileSync(path.join(out, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
 for (const entry of result.checks) console.log(`${entry.pass ? 'pass' : 'FAIL'}  ${entry.name}${entry.pass ? '' : `\n${entry.error}`}`);
 console.log(`${result.checks.filter(entry => entry.pass).length}/${result.checks.length} checks passed; evidence in ${out}`);
