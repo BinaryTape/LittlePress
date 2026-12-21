@@ -192,17 +192,35 @@ function App() {
 - Animate by changing props from state, as above. For a surface `z = f(x, y)`, compute `values` with `useMemo` so it is rebuilt only when its inputs change.
 - There are no textures, models or custom shaders. For shadows, give the scene `shadows` (see Drawn 3D).
 - For machines, buildings, shelves, roads and other things built from boxes and cylinders, give the scene `edges` about 0.5: every part shows its outline, so parts of one colour stay apart, on a dark `background` above all. Leave it off for soft shapes, particles and skies.
-- Things that drive or walk among still boxes (carts between shelves, people between desks) never pass through them. Plan each trip once with `planRoute(from, to, { around, clearance })`: `around` lists the still boxes as `{ position, size, rotation }` (`size` is `[width, height, depth]`, `rotation` the y angle or `[x, y, z]`), and `clearance` (default 0.3) is how far the mover's middle keeps from them, about half its width plus a little. A box no higher than `from` and `to` is floor and does not block. The result is `{ points, length, reached }`: a path along the ground around the boxes, its height going evenly from `from` to `to`. A goal inside a box (a shelf to pick from) ends beside that box, and a goal walled in ends as near as the path gets; both give `reached: false`. Each frame, `routeAt(route, distance)` gives `{ position, heading, done }`. Plan in `useMemo` or when a trip starts, not every frame:
+- Whenever a program sends something that moves to a new target among still boxes (a robot to a shelf slot, a car to a parking bay, a person to a desk), plan its route at that moment with `planRoute`, and each frame put it where `routeAt` says. Never step it straight toward the target: that drives it through the boxes. `planRoute(from, to, { around, clearance })` takes the still boxes as `{ position, size, rotation }` (`size` is `[width, height, depth]`, `rotation` the y angle or `[x, y, z]`) and `clearance` (default 0.3), how far the mover's middle keeps from them: about half its width plus a little. A box no higher than `from` and `to` is floor and does not block. It returns `{ points, length, reached }`, a path along the ground with its height going evenly from `from` to `to`; a target inside a box (a slot on a shelf) ends beside that box, and one walled in ends as near as it gets, both with `reached: false`. `routeAt(route, distance)` returns `{ position, heading, done }`. Plan once per target, not every frame:
 
 ```jsx
-const shelves = [{ position: [-1.5, 1, 0], size: [1, 2, 6] }, { position: [1.5, 1, 0], size: [1, 2, 6] }];
-// <Cart key={trip} from={…} to={…} />: a new key starts a new trip.
-function Cart({ from, to }) {
-  const route = useMemo(() => planRoute(from, to, { around: shelves, clearance: 0.5 }), []);
-  const [distance, setDistance] = useState(0);
-  useFrame(delta => setDistance(value => value + delta * 1.5));
-  const { position, heading } = routeAt(route, distance);
-  return <Box position={position} rotation={[0, heading, 0]} size={[0.6, 0.5, 0.9]} color="#f97316" />;
+const shelves = [-3, 0, 3].map(x => ({ position: [x, 1, 0], size: [1, 2, 6] }));
+function App() {
+  const robots = useRef([{ id: "R1", position: [-5, 0.2, -4], heading: 0, route: null, walked: 0 }]);
+  const [, redraw] = useState(0);
+  useFrame(delta => {
+    for (const robot of robots.current) {
+      if (!robot.route) {
+        // A new target: a slot on a shelf. The route ends beside the shelf.
+        const shelf = shelves[Math.floor(Math.random() * shelves.length)];
+        robot.route = planRoute(robot.position, [shelf.position[0], 0.2, Math.random() * 5 - 2.5], { around: shelves, clearance: 0.4 });
+        robot.walked = 0;
+      }
+      robot.walked += delta * 1.5;
+      const at = routeAt(robot.route, robot.walked);
+      robot.position = at.position;
+      robot.heading = at.heading;
+      if (at.done) robot.route = null;
+    }
+    redraw(frame => frame + 1);
+  });
+  return (
+    <Scene3D height={320} edges={0.5}>
+      {shelves.map((shelf, index) => <Box key={index} position={shelf.position} size={shelf.size} color="#64748b" />)}
+      {robots.current.map(robot => <Box key={robot.id} position={robot.position} rotation={[0, robot.heading, 0]} size={[0.5, 0.4, 0.7]} color="#f97316" />)}
+    </Scene3D>
+  );
 }
 ```
 
