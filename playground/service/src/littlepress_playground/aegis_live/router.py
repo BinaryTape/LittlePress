@@ -587,7 +587,7 @@ def create_aegis_live_router(
         found = current.artifacts.get(job_id)
         if found is None:
             raise HTTPException(status_code=404, detail="unknown job")
-        return JSONResponse({"program": found.program, "sha256": found.sha256, "host_meta": found.host_meta})
+        return JSONResponse({"program": found.program, "sha256": found.sha256, "host_meta": found.host_meta, "runtime": found.runtime})
 
     return app
 

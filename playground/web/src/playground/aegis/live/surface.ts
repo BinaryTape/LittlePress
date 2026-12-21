@@ -10,7 +10,9 @@ export interface HostMeta {
   actions?: Record<string, 'none' | 'confirm'>;
   state?: { revision: number; inputs: Record<string, unknown> };
 }
-export interface ArtifactFile { program: string; sha256: string; host_meta: HostMeta | null }
+export interface RuntimePin { id: string; version: string; manifest_sha256: string }
+/** `runtime` is the runtime the checker ran the program on; without one the page's default runs it. */
+export interface ArtifactFile { program: string; sha256: string; host_meta: HostMeta | null; runtime?: RuntimePin | null }
 export type SurfaceEvent = { kind: 'report' | 'output' | 'action'; name: string; data: unknown };
 export type SurfaceStatus = { status: string; code?: string };
 
@@ -40,6 +42,11 @@ export function createSurface(
     runtimeBase?: string;
     /** The manifest digest the page was built with; the runtime is refused if it differs. */
     manifestSha256?: string;
+    /**
+     * Other runtime versions the page serves, under `<runtimeBase><version>/`, with the manifest
+     * digest it was built with for each. A program checked on one of them runs on it.
+     */
+    versions?: Record<string, string>;
     /** How the page's own requests are sent. A signed-in site needs `same-origin`. */
     credentials?: RequestCredentials;
     onEvent(jobId: string, event: SurfaceEvent): void;
@@ -47,34 +54,45 @@ export function createSurface(
   },
 ): Surface {
   let current: { jobId: string; handle: { dispose(): void }; setInput(name: string, value: unknown): boolean } | null = null;
-  let runtimePin: Promise<{ id: string; version: string; manifest_sha256: string }> | null = null;
   let turn = 0;
   const runtimeBase = options.runtimeBase ?? 'runtime/';
   const credentials = options.credentials ?? 'omit';
 
   // The runtime files are copied next to the page at build time. They never change while the
   // page is open, so each is fetched once and every later program reuses the bytes; the SDK
-  // still checks them against the manifest on every mount.
+  // still checks them against the manifest on every mount. `''` is the default runtime.
   const runtimeFiles = new Map<string, Promise<Uint8Array>>();
-  const runtimeFile = (key: string) => {
-    let file = runtimeFiles.get(key);
+  const runtimeFile = (folder: string, key: string) => {
+    let file = runtimeFiles.get(`${folder}${key}`);
     if (!file) {
-      file = fetchBytes(`${runtimeBase}${key}`, credentials);
-      runtimeFiles.set(key, file);
-      file.catch(() => runtimeFiles.delete(key));
+      file = fetchBytes(`${runtimeBase}${folder}${key}`, credentials);
+      runtimeFiles.set(`${folder}${key}`, file);
+      file.catch(() => runtimeFiles.delete(`${folder}${key}`));
     }
     return file;
   };
-  const runtime = () => (runtimePin ??= (async () => {
-    const manifest = await runtimeFile('manifest.json');
-    const parsed = JSON.parse(new TextDecoder().decode(manifest));
-    // Start fetching the rest now, before the first program asks for them.
-    for (const asset of Object.values(parsed.assets ?? {}) as { asset_key?: string }[]) if (asset.asset_key) void runtimeFile(asset.asset_key);
-    const digest = await hex(manifest);
-    if (options.manifestSha256 && options.manifestSha256 !== digest) throw new Error('The runtime files do not match this page.');
-    return { id: parsed.runtime_id as string, version: parsed.runtime_version as string, manifest_sha256: digest };
-  })());
-  void runtime().catch(() => { runtimePin = null; });
+  const pins = new Map<string, Promise<RuntimePin & { folder: string }>>();
+  const runtime = (version?: string) => {
+    // A version the page has no folder for is the default one, or else refused below.
+    const folder = version && options.versions?.[version] ? `${version}/` : '';
+    let pin = pins.get(folder);
+    if (!pin) {
+      pin = (async () => {
+        const manifest = await runtimeFile(folder, 'manifest.json');
+        const parsed = JSON.parse(new TextDecoder().decode(manifest));
+        // Start fetching the rest now, before the first program asks for them.
+        for (const asset of Object.values(parsed.assets ?? {}) as { asset_key?: string }[]) if (asset.asset_key) void runtimeFile(folder, asset.asset_key);
+        const digest = await hex(manifest);
+        const expected = folder ? options.versions?.[version!] : options.manifestSha256;
+        if (expected && expected !== digest) throw new Error('The runtime files do not match this page.');
+        return { id: parsed.runtime_id as string, version: parsed.runtime_version as string, manifest_sha256: digest, folder };
+      })();
+      pins.set(folder, pin);
+      pin.catch(() => pins.delete(folder));
+    }
+    return pin;
+  };
+  void runtime().catch(() => undefined);
 
   const clear = () => {
     turn++;
@@ -95,7 +113,11 @@ export function createSurface(
       const source = bytesOf(file.program);
       // The digest travels with the program so a swapped body is caught before anything runs.
       if ((await hex(source)) !== file.sha256) throw new Error('The program does not match its digest.');
-      const pin = await runtime();
+      // The program runs on the runtime it was checked on, and only on the very files checked.
+      const { folder, ...pin } = await runtime(file.runtime?.version);
+      if (file.runtime && (file.runtime.id !== pin.id || file.runtime.version !== pin.version || file.runtime.manifest_sha256 !== pin.manifest_sha256)) {
+        throw new Error('The program was checked on other runtime files than this page has.');
+      }
       if (mine !== turn) return;
       current?.handle.dispose();
       current = null;
@@ -132,7 +154,7 @@ export function createSurface(
         policy: { enabled: true, runtimes: [pin], surfaceActions: Object.keys(actions), registeredActions: Object.keys(actions), clientEffects: [], fallbackText: 'The program is unavailable.' },
         readSource: async () => source,
         readRuntimeAsset: async (_runtime, key, { maxBytes }) => {
-          const data = await runtimeFile(key);
+          const data = await runtimeFile(folder, key);
           if (data.length > maxBytes) throw new Error('too_large');
           return data;
         },
