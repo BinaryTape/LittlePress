@@ -500,6 +500,80 @@ test('a long box driven into a wall goes around it without a corner touching it,
   assert.deepEqual(sent(result.scene, mover).map(xyz).at(-1), [5, 0.3, 0.4]);
 });
 
+/** A node's shown position in every frame it changed, from the trace. */
+function places(scene, id) {
+  const node = scene.first[0].nodes.find(item => item.id === id), out = [];
+  let at = xyz(node.attributes.position), frame = null;
+  for (const change of scene.changes) {
+    if (change.id !== id || change.name !== 'position') continue;
+    if (frame !== null && change.frame !== frame) out.push(at);
+    frame = change.frame;
+    at = xyz(change.value);
+  }
+  out.push(at);
+  return out;
+}
+
+test('a mover the program lowers through the top of a tower it is above stops on top and comes down once past it', async () => {
+  // A drone leaves a pad on a tower (top 8, pad top 8.5) on a straight slanting line down to the ground beside it.
+  const program = off => `function App() {
+    const [t, setT] = useState(0);
+    useFrame(delta => setT(v => v + delta));
+    const k = Math.min(1, t / 4);
+    return <Scene3D${off ? ' collide={false}' : ''}>
+      <Box position={[0, 4, 0]} size={[4, 8, 4]} />
+      <Box position={[0, 8.25, 0]} size={[1.4, 0.5, 1.4]} />
+      <Box position={[8 * k, 9 - 8.5 * k, 0]} size={[1, 1, 1]} color="#f43f5e" />
+    </Scene3D>;
+  }`;
+  const lowest = (result, id) => Math.min(...places(result.scene, id).filter(([x]) => x - 0.5 < 2).map(([, y]) => y - 0.5));
+  const off = await run(program(true), steering);
+  assert.ok(lowest(off, meshes(off)[2].id) < 7, 'the program itself takes it into the tower');
+  const result = await run(program(false), steering);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const drone = meshes(result)[2].id, shown = places(result.scene, drone);
+  for (const [x, y] of shown) {
+    if (x - 0.5 < 0.7) assert.ok(y - 0.5 >= 8.5 - 1e-3, `over the pad at x ${x} its bottom is at ${y - 0.5}`);
+    else if (x - 0.5 < 2) assert.ok(y - 0.5 >= 8 - 1e-3, `over the tower at x ${x} its bottom is at ${y - 0.5}`);
+  }
+  assert.deepEqual(shown.at(-1), [8, 0.5, 0]);
+});
+
+test('a mover sent down off a tower with a transition is shown going there over time, on top until past the tower', async () => {
+  const result = await run(`function App() {
+    const [down, setDown] = useState(false);
+    useEffect(() => { const id = setTimeout(() => setDown(true), 500); return () => clearTimeout(id); }, []);
+    return <Scene3D>
+      <Box position={[0, 4, 0]} size={[4, 8, 4]} />
+      <Box position={down ? [8, 0.5, 0] : [0, 8.5, 0]} size={[1, 1, 1]} transition={3} color="#f43f5e" />
+    </Scene3D>;
+  }`, steering);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const drone = meshes(result)[1].id, shown = places(result.scene, drone);
+  for (const [x, y] of shown) if (x - 0.5 < 2) assert.ok(y - 0.5 >= 8 - 1e-3, `over the tower at x ${x} its bottom is at ${y - 0.5}`);
+  const steps = shown.slice(1).map(([x], i) => x - shown[i][0]);
+  assert.ok(steps.length > 10 && Math.max(...steps) < 1, `it moves a little each frame, not at once: ${steps.slice(0, 5)}`);
+  assert.deepEqual(shown.at(-1), [8, 0.5, 0]);
+  assert.equal(Number(sent(result.scene, drone, 'transition').at(-1)), 3);
+});
+
+test('a mover lowered while it stands sunk deeper than a floor in a slab, or beside a shape, keeps the program\'s height', async () => {
+  const result = await run(`function App() {
+    const [t, setT] = useState(0);
+    useFrame(delta => setT(v => v + delta));
+    const k = Math.min(1, t / 4);
+    return <Scene3D>
+      <Box position={[0, -0.5, 0]} size={[20, 1, 20]} />
+      <Box position={[0, 1, 2]} size={[2, 2, 2]} />
+      <Box position={[-4 + 8 * k, 0.2 - 0.2 * k, 0]} size={[1, 1, 1]} color="#f43f5e" />
+    </Scene3D>;
+  }`, steering);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const mover = meshes(result)[2].id;
+  assert.ok(sent(result.scene, mover).map(xyz).every(([x, y]) => Math.abs(y - (0.2 - 0.2 * Math.min(1, (x + 4) / 8))) < 1e-3), 'shown at the program\'s height');
+  assert.deepEqual(places(result.scene, mover).at(-1), [4, 0, 0]);
+});
+
 test('thin parts that stick out, such as arms, count: a figure does not put them through a doorway too narrow for them', async () => {
   // The doorway is 0.8 wide; the body fits, the arms (1.1 across, 0.12 high) do not.
   const result = await run(`function App() {

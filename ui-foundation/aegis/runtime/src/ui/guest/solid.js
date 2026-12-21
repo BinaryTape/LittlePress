@@ -5,7 +5,8 @@
 // its parts, as the program draws it, touch a still shape is steered: one that passes close by is
 // left alone. Going around, it keeps farther from still shapes than its farthest corner, so it touches
 // none however it turns; it goes back to the program's place straight, turned as the program has it,
-// once that way is clear. A place it cannot reach is waited for as near as it gets. What moves with
+// once that way is clear. A place it cannot reach is waited for as near as it gets. Lowered onto a
+// still shape it is above, it stops on top until it is past it (settle). What moves with
 // the shape (a label, a load) goes with it. A still shape smaller and lower than the mover's solid
 // parts by the program's place is a load it may be there to pick up, and is let through. Only what
 // the display is sent changes: the program reads back its own values. `<Scene3D collide={false}>`
@@ -41,7 +42,7 @@ const numbers = value => (value == null ? [] : String(value).split(/[\s,]+/).fil
 function vec(value, fallback) { const n = numbers(value); return n.length >= 3 ? n.slice(0, 3) : n.length === 1 ? [n[0], n[0], n[0]] : fallback; }
 const text = values => values.map(value => Math.round(value * 1e4) / 1e4).join(' ');
 const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
-const active = track => !!track?.steer && (track.steer.away || track.steer.turn !== 0);
+const active = track => !!track?.steer && (track.steer.away || track.steer.turn !== 0 || track.steer.lift > 0);
 
 /** T · R(Euler XYZ, as three.js) · S: a row-major linear part and a translation. */
 function localMatrix(attributes) {
@@ -56,12 +57,14 @@ function multiply(parent, child) {
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r.push(parent.r[i * 3] * child.r[j] + parent.r[i * 3 + 1] * child.r[3 + j] + parent.r[i * 3 + 2] * child.r[6 + j]);
   return { r, t: apply(parent, child.t) };
 }
-/** The change of a node's own position that moves it by `(dx, 0, dz)` in the world. */
-function toLocal(m, dx, dz) {
+/** The change of a node's own position that moves it by `(dx, dy, dz)` in the world. */
+function toLocal(m, dx, dy, dz) {
   const [a, b, c, d, e, f, g, h, i] = m.r;
   const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
-  if (Math.abs(det) < 1e-12) return [dx, 0, dz];
-  return [((e * i - f * h) * dx + (b * f - c * e) * dz) / det, ((f * g - d * i) * dx + (c * d - a * f) * dz) / det, ((d * h - e * g) * dx + (a * e - b * d) * dz) / det];
+  if (Math.abs(det) < 1e-12) return [dx, dy, dz];
+  return [((e * i - f * h) * dx + (c * h - b * i) * dy + (b * f - c * e) * dz) / det,
+    ((f * g - d * i) * dx + (a * i - c * g) * dy + (c * d - a * f) * dz) / det,
+    ((d * h - e * g) * dx + (b * g - a * h) * dy + (a * e - b * d) * dz) / det];
 }
 
 /** Full local extents of a geometry as the scene module builds it. */
@@ -128,6 +131,7 @@ function survey(scene, now) {
       if (mine === node) {
         const at = track.world.t;
         track.step = track.lastAt ? [at[0] - track.lastAt[0], at[2] - track.lastAt[2]] : [0, 0];
+        track.fall = track.lastAt ? at[1] - track.lastAt[1] : 0;
         owners.set(node, { node, track, box: null, bulk: null, parts: [], at: [at[0], at[2]] });
       }
       track.lastAt = track.world.t;
@@ -185,7 +189,7 @@ function group(owners) {
       host.parts.push(...entry.parts);
     } else {
       entry.track.host = undefined;
-      if (entry.box) movers.push({ node: entry.node, track: entry.track, step, base: measure(entry), box: grow(null, entry.box), bulk: grow(null, entry.bulk), parts: [...entry.parts], riders: [] });
+      if (entry.box) movers.push({ node: entry.node, track: entry.track, step, fall: entry.track.fall, base: measure(entry), box: grow(null, entry.box), bulk: grow(null, entry.bulk), parts: [...entry.parts], riders: [] });
     }
   }
   for (const mover of movers) mover.bulk ??= mover.box;
@@ -216,7 +220,7 @@ function sweeps(a, b, fx, fz, dx, dz) {
  * Whether a mover's parts, as the program draws them at its place but moved by `from`, touch a still
  * shape on their way along `along`: a part already touching a shape where it starts is not stopped by it.
  */
-function partsHit(parts, obstacles, floor, [fx, fz], [dx, dz]) {
+function partsHit(parts, obstacles, floor, lift, [fx, fz], [dx, dz]) {
   // First the shapes near the whole mover's way, then each part against those.
   let lowX = Infinity, highX = -Infinity, lowZ = Infinity, highZ = -Infinity;
   for (const part of parts) { lowX = Math.min(lowX, part.lo[0]); highX = Math.max(highX, part.hi[0]); lowZ = Math.min(lowZ, part.lo[2]); highZ = Math.max(highZ, part.hi[2]); }
@@ -227,7 +231,7 @@ function partsHit(parts, obstacles, floor, [fx, fz], [dx, dz]) {
     const minX = part.lo[0] + fx + Math.min(0, dx), maxX = part.hi[0] + fx + Math.max(0, dx), minZ = part.lo[2] + fz + Math.min(0, dz), maxZ = part.hi[2] + fz + Math.max(0, dz);
     for (const shape of nearby) {
       if (shape.hi[0] <= minX || shape.lo[0] >= maxX || shape.hi[2] <= minZ || shape.lo[2] >= maxZ) continue;
-      if (shape.hi[1] <= Math.max(part.lo[1], floor) || shape.lo[1] >= part.hi[1] - TOUCH) continue;
+      if (shape.hi[1] <= Math.max(part.lo[1] + lift, floor) || shape.lo[1] >= part.hi[1] + lift - TOUCH) continue;
       if (sweeps(part.edge, shape.edge, fx, fz, dx, dz) && !sweeps(part.edge, shape.edge, fx, fz, 0, 0)) return true;
     }
   }
@@ -290,22 +294,33 @@ function turnToward(s, target, dt) {
 
 /** Moves one mover's shown middle toward the program's, around what is in its way. */
 function steer(mover, still, now, dt, budget) {
-  const s = mover.track.steer ??= { offset: [0, 0], turn: 0, goal: null, speed: 0, angle: null, route: null, away: false, busy: false, planned: -Infinity, looked: -Infinity, homing: false };
+  const s = glide(mover, still, now, dt, budget);
+  settle(mover, still, s, dt);
+  return s;
+}
+
+/** Steering on the ground: the shown offset and turn of a mover (see the top of this file). */
+function glide(mover, still, now, dt, budget) {
+  const s = mover.track.steer ??= { offset: [0, 0], turn: 0, lift: 0, goal: null, speed: 0, fallSpeed: 0, angle: null, route: null, away: false, busy: false, planned: -Infinity, looked: -Infinity, homing: false, jumped: false };
   const { lo, hi } = mover.box, width = hi[0] - lo[0], depth = hi[2] - lo[2];
   const bulk = mover.bulk, area = (bulk.hi[0] - bulk.lo[0]) * (bulk.hi[2] - bulk.lo[2]);
   const goal = [(mover.base.lo[0] + mover.base.hi[0]) / 2, (mover.base.lo[2] + mover.base.hi[2]) / 2];
   // The first move a node makes starts where it was at the last look.
   const before = s.goal ?? [goal[0] - mover.step[0], goal[1] - mover.step[1]], step = Math.hypot(goal[0] - before[0], goal[1] - before[1]);
-  s.goal = goal;
-  s.busy = false;
-  const transition = Number(mover.node._attributes.get('transition')) || 0;
+  s.goal = goal; s.from = before;
+  s.busy = false; s.jumped = false;
+  const transition = Number(mover.node._attributes.get('transition')) || 0, fall = Math.abs(mover.fall ?? 0);
   if (step > NEAR) {
     s.angle = Math.atan2(goal[0] - before[0], goal[1] - before[1]);
     const speed = transition > 0 ? step / transition : dt > 0 ? step / dt : 0;
     if (speed > 0) s.speed = transition > 0 || !s.speed ? speed : s.speed * 0.8 + speed * 0.2;
   }
+  if (fall > NEAR) {
+    const speed = transition > 0 ? fall / transition : dt > 0 ? fall / dt : 0;
+    if (speed > 0) s.fallSpeed = transition > 0 || !s.fallSpeed ? speed : s.fallSpeed * 0.8 + speed * 0.2;
+  }
   // A jump (a reset, a new layout) is not a journey.
-  if (transition <= 0 && step > Math.max(3, 6 * Math.max(width, depth))) { Object.assign(s, { offset: [0, 0], turn: 0, route: null, away: false, homing: false }); return s; }
+  if (transition <= 0 && Math.hypot(step, fall) > Math.max(3, 6 * Math.max(width, depth))) { Object.assign(s, { offset: [0, 0], turn: 0, lift: 0, route: null, away: false, homing: false, jumped: true }); return s; }
   // Where the display shows it now: where the program had it, moved by the offset sent then.
   let shown = [before[0] + s.offset[0], before[1] + s.offset[1]];
   // Going around, it keeps its middle farther from still shapes than its farthest corner, measured
@@ -315,12 +330,13 @@ function steer(mover, still, now, dt, budget) {
   // In its way: a still shape at its height (not the floor it stands on, a little sunk in it or not,
   // nor a roof it passes under without touching), that it is not already inside, and not a smaller,
   // lower load by the program's place, which it may be there to pick up.
-  const floor = lo[1] + Math.min(0.05, 0.2 * (hi[1] - lo[1]));
-  const obstacles = still.filter(shape => shape.hi[1] > floor && shape.lo[1] < hi[1] - TOUCH && !inside(shape.edge, shown[0], shown[1])
+  // Heights as shown: lifted onto what it was not let sink into (settle).
+  const lift = s.lift, floor = lo[1] + lift + sinking(mover);
+  const obstacles = still.filter(shape => shape.hi[1] > floor && shape.lo[1] < hi[1] + lift - TOUCH && !inside(shape.edge, shown[0], shown[1])
     && !(shape.hi[1] <= hi[1] && shape.area < 0.5 * area && inside(rectangle(shape.rect, radius), goal[0], goal[1])));
   if (!s.away) {
     // The program's own step is left alone unless a part of it, as the program draws it, would touch one.
-    if (step <= NEAR || !partsHit(mover.parts, obstacles, floor, [before[0] - goal[0], before[1] - goal[1]], [goal[0] - before[0], goal[1] - before[1]])) { turnToward(s, 0, dt); return s; }
+    if (step <= NEAR || !partsHit(mover.parts, obstacles, floor, lift, [before[0] - goal[0], before[1] - goal[1]], [goal[0] - before[0], goal[1] - before[1]])) { turnToward(s, 0, dt); return s; }
     s.away = true; s.route = null;
   }
   // Back to the program's place in a straight line, turned as the program has it, once no part
@@ -332,7 +348,7 @@ function steer(mover, still, now, dt, budget) {
   const look = s.homing || now - s.looked >= REPLAN_MS;
   if (look) s.looked = now;
   if (look && (s.turn === 0 || room(shown))
-    && !partsHit(mover.parts, obstacles, floor, home, [-home[0], -home[1]])) {
+    && !partsHit(mover.parts, obstacles, floor, lift, home, [-home[0], -home[1]])) {
     s.route = null; s.homing = true;
     if (s.turn !== 0) { turnToward(s, 0, dt); s.busy = true; return s; }
     const distance = Math.hypot(...home), left = Math.max(1.5 * s.speed, 0.5) * dt, share = Math.min(1, left / Math.max(distance, NEAR));
@@ -380,11 +396,52 @@ function steer(mover, still, now, dt, budget) {
   return s;
 }
 
-/** What the display is sent for a node moved by `(dx, dz)` and turned by `turn`: other names keep the program's value. */
-function shownValues(track, node, dx, dz, turn) {
+/** How far a mover may stand sunk in what it stands on: a little, as in a floor. */
+const sinking = mover => Math.min(0.05, 0.2 * (mover.box.hi[1] - mover.box.lo[1]));
+
+/**
+ * A mover the program lowers onto or into a still shape it is above stops on top of it, shown no
+ * deeper in it than it was, and comes down to the program's height once it is no longer above it,
+ * at 1.5 times its own speed (at least 0.5 per second). A shape it was already sunk in deeper than a
+ * floor (it was beside or inside it) does not hold it up.
+ */
+function settle(mover, still, s, dt) {
+  const fall = mover.fall ?? 0;
+  if (s.jumped || (fall >= -NEAR && s.lift <= 0)) return;
+  // A step the display animates (a `transition`) starts where it was: if that is above a shape the
+  // step lowers it into, the display is driven from there instead, as on a way around.
+  const transition = Number(mover.node._attributes.get('transition')) || 0, takeOver = transition > 0 && !s.away && fall < -NEAR;
+  const sink = sinking(mover), [gx, gz] = s.goal, cos = Math.cos(s.turn), sin = Math.sin(s.turn);
+  const [ox, oz] = takeOver ? [s.from[0] - gx, s.from[1] - gz] : s.offset;
+  let need = 0;
+  for (const part of mover.parts) {
+    // Where the part's bottom was shown last frame, and where it is shown now (offset and turned).
+    const was = part.lo[1] - fall + s.lift;
+    let edge = part.edge;
+    if (s.turn !== 0) {
+      const rx = edge.x - gx, rz = edge.z - gz, c = edge.cos * cos - edge.sin * sin, n = edge.sin * cos + edge.cos * sin;
+      edge = { ...edge, x: gx + cos * rx + sin * rz, z: gz - sin * rx + cos * rz, cos: c, sin: n };
+    }
+    const reach = Math.hypot(edge.hx, edge.hz), x = edge.x + ox, z = edge.z + oz;
+    for (const shape of still) {
+      if (shape.hi[1] - sink > was + EDGE || shape.hi[1] <= part.lo[1] + need) continue;
+      if (shape.hi[0] <= x - reach || shape.lo[0] >= x + reach || shape.hi[2] <= z - reach || shape.lo[2] >= z + reach) continue;
+      if (sweeps(edge, shape.edge, ox, oz, 0, 0)) need = Math.max(need, Math.min(shape.hi[1], was) - part.lo[1]);
+    }
+  }
+  if (takeOver && need > 0) Object.assign(s, { away: true, route: null, homing: false, offset: [ox, oz], busy: true });
+  const before = s.lift;
+  // Coming down it never goes up: a program that raises it takes back as much of the lift.
+  s.lift = need >= s.lift ? need : Math.max(need, Math.min(s.lift - Math.max(1.5 * Math.max(s.speed, s.fallSpeed), 0.5) * dt, s.lift - fall));
+  if (s.lift < 1e-3) s.lift = 0;
+  if (s.lift > 0 && s.lift < before) s.busy = true;
+}
+
+/** What the display is sent for a node moved by `(dx, dy, dz)` and turned by `turn`: other names keep the program's value. */
+function shownValues(track, node, dx, dy, dz, turn) {
   const a = node._attributes, out = {};
-  if (Math.hypot(dx, dz) >= NEAR) {
-    const [lx, ly, lz] = toLocal(track.parent ?? IDENTITY, dx, dz), p = vec(a.get('position'), [0, 0, 0]);
+  if (Math.hypot(dx, dy, dz) >= NEAR) {
+    const [lx, ly, lz] = toLocal(track.parent ?? IDENTITY, dx, dy, dz), p = vec(a.get('position'), [0, 0, 0]);
     out.position = text([p[0] + lx, p[1] + ly, p[2] + lz]);
     out.transition = 0;
   }
@@ -420,15 +477,15 @@ export function keepApart(ops, now) {
     for (const mover of order) {
       const s = steer(mover, still, now, dt, budget);
       busy ||= s.busy;
-      if (!s.away && s.turn === 0) continue;
+      if (!s.away && s.turn === 0 && s.lift === 0) continue;
       const [gx, gz] = s.goal, cos = Math.cos(s.turn), sin = Math.sin(s.turn);
-      wanted.set(mover.node, shownValues(mover.track, mover.node, s.offset[0], s.offset[1], s.turn));
+      wanted.set(mover.node, shownValues(mover.track, mover.node, s.offset[0], s.lift, s.offset[1], s.turn));
       for (const rider of mover.riders) {
         // A load turns with the mover about its middle; a label only goes where it goes.
         const turns = rider.box !== null, rx = rider.at[0] - gx, rz = rider.at[1] - gz;
         const dx = turns ? gx + s.offset[0] + cos * rx + sin * rz - rider.at[0] : s.offset[0];
         const dz = turns ? gz + s.offset[1] - sin * rx + cos * rz - rider.at[1] : s.offset[1];
-        wanted.set(rider.node, shownValues(rider.track, rider.node, dx, dz, turns ? s.turn : 0));
+        wanted.set(rider.node, shownValues(rider.track, rider.node, dx, s.lift, dz, turns ? s.turn : 0));
       }
     }
   }
