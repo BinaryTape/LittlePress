@@ -395,6 +395,29 @@ test('a place inside a still shape is waited for beside it', async () => {
   assert.ok(Math.hypot(x - 0.1, z) < 1.5, `waits at ${x} ${z}`);
 });
 
+test('a flat ring around a moving group does not make it big enough to drive through a parked twin', async () => {
+  // The ring (radius 0.75, laid flat) makes the group's box about 1.6 by 1.6; the parked box is the
+  // body's size, so it must not be taken for a load the group may drive over.
+  const result = await run(`function App() {
+    const [x, setX] = useState(-4);
+    useFrame(delta => setX(value => Math.min(4, value + delta * 2)));
+    return <Scene3D>
+      <Box position={[0, 0.17, 0]} size={[0.85, 0.34, 1.15]} />
+      <Group3D position={[x, 0, 0]}>
+        <Box position={[0, 0.17, 0]} size={[0.85, 0.34, 1.15]} color="#f97316" />
+        <Torus radius={0.75} tube={0.04} position={[0, 0.05, 0]} rotation={[Math.PI / 2, 0, 0]} color="#22d3ee" />
+      </Group3D>
+    </Scene3D>;
+  }`, { sceneTrace: true, frames: 160, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const spots = sent(result.scene, meshes(result, 'lp-group3d')[0].id).map(xyz);
+  assert.ok(spots.length > 20, `${spots.length}`);
+  // Its middle keeps more than half the body's width (0.425) from the parked box, so its sides do not enter it.
+  for (const [x, , z] of spots) assert.ok(Math.abs(x) > 0.425 + 0.425 || Math.abs(z) > 0.575 + 0.425, `the group at ${x} ${z} is in the parked box`);
+  assert.ok(spots.some(([, , z]) => Math.abs(z) > 1), 'it went around the parked box');
+  assert.deepEqual(spots.at(-1), [4, 0, 0]);
+});
+
 test('six movers driven straight through rows of 300 still boxes take the checker trace inside the trial time', async () => {
   // Each row is a wall to the movers (the gaps are narrower than they are), so each one goes round it.
   const result = await run(`function App() {

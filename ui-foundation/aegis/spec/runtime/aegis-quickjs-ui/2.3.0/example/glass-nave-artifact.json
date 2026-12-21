@@ -6,7 +6,7 @@
   "runtime": {
     "id": "aegis-quickjs-ui",
     "version": "2.3.0",
-    "manifest_sha256": "a46a40a740472996a36d718d3bba55e1a794c95172f1f1f2053f44a6d13609e1"
+    "manifest_sha256": "0e19f4a7382fd75483ddace8e4ef49478e2bfadb7b7e072836f2ba135c038109"
   },
   "source": {
     "asset_key": "glass-nave.js",

@@ -2,8 +2,9 @@
 // its `position`, each frame or once with a `transition`. When that would carry a solid shape into a
 // still solid shape at its height, the display is sent a way around instead (route.js), faster than
 // the program moves it, until it is back where the program put it; a place inside a still shape is
-// waited for beside it. What moves with the shape (a label, a load) goes with it. Only what the
-// display is sent changes: the program reads back its own values. `<Scene3D collide={false}>` turns
+// waited for beside it. What moves with the shape (a label, a load) goes with it. A thin flat part
+// of a mover (a ring on the floor, a plate on top) goes with it too but does not make it bigger.
+// Only what the display is sent changes: the program reads back its own values. `<Scene3D collide={false}>` turns
 // it off.
 import { frameCallbacks } from './clock.js';
 import { nodes } from './dom.js';
@@ -11,6 +12,7 @@ import { search, routeAt, rectangle, inside, crosses } from './route.js';
 
 const HOLD_MS = 1000; // a node whose position changed this recently is moving
 const FLAT = new Set(['plane', 'grid', 'circle', 'ring']);
+const THIN = 0.25; // a shape lower than this share of its longer side on the ground is flat; it does not size a mover
 const SEE_THROUGH = 0.3; // a shape fainter than this, or a wireframe, is not in the way (as in the checker's scene report)
 const MAX_INSTANCES = 2048;
 const MAX_PLANS = 2; // route searches per flush; a mover that gets none waits a frame
@@ -78,7 +80,7 @@ function footprint(world, center, size) {
   const rect = up > 0 && Math.abs(r[4]) / up > 0.999
     ? { position: middle, size: [Math.abs(size[0]) * Math.hypot(r[0], r[3], r[6]), 1, Math.abs(size[2]) * Math.hypot(r[2], r[5], r[8])], rotation: Math.atan2(-r[6], r[0]) }
     : { position: middle, size: [hi[0] - lo[0], 1, hi[2] - lo[2]], rotation: 0 };
-  return { lo, hi, rect, edge: rectangle(rect, 0), area: (hi[0] - lo[0]) * (hi[2] - lo[2]) };
+  return { lo, hi, rect, edge: rectangle(rect, 0), area: (hi[0] - lo[0]) * (hi[2] - lo[2]), flat: hi[1] - lo[1] < THIN * Math.max(hi[0] - lo[0], hi[2] - lo[2]) };
 }
 
 /** The solid shapes a mesh draws: opaque, not flat, with some height. */
@@ -119,7 +121,7 @@ function survey(scene, now) {
       if (mine === node) {
         const at = track.world.t;
         track.step = track.lastAt ? [at[0] - track.lastAt[0], at[2] - track.lastAt[2]] : [0, 0];
-        owners.set(node, { node, track, box: null, at: [at[0], at[2]] });
+        owners.set(node, { node, track, box: null, bulk: null, at: [at[0], at[2]] });
       }
       track.lastAt = track.world.t;
       if (node.localName === 'lp-mesh' || node.localName === 'lp-instanced-mesh') {
@@ -129,8 +131,8 @@ function survey(scene, now) {
         else {
           const entry = owners.get(mine);
           for (const shape of track.shapes) {
-            if (!entry.box) entry.box = { lo: [...shape.lo], hi: [...shape.hi] };
-            else for (let i = 0; i < 3; i++) { entry.box.lo[i] = Math.min(entry.box.lo[i], shape.lo[i]); entry.box.hi[i] = Math.max(entry.box.hi[i], shape.hi[i]); }
+            entry.box = grow(entry.box, shape);
+            if (!shape.flat) entry.bulk = grow(entry.bulk, shape);
           }
         }
       }
@@ -141,12 +143,22 @@ function survey(scene, now) {
   return { still, movers: group([...owners.values()]) };
 }
 
+/** `box` grown to hold `part` (a new box when there is none). */
+function grow(box, part) {
+  if (!part) return box;
+  if (!box) return { lo: [...part.lo], hi: [...part.hi] };
+  for (let i = 0; i < 3; i++) { box.lo[i] = Math.min(box.lo[i], part.lo[i]); box.hi[i] = Math.max(box.hi[i], part.hi[i]); }
+  return box;
+}
+
 /**
- * Moving nodes as movers, largest first. A node that moves as a larger one does (the same step this
+ * Moving nodes as movers, largest first. A mover is measured by its bulky parts (`box`), or by all
+ * of them (`all`) when every part is flat. A node that moves as a larger one does (the same step this
  * frame, beside or on it), such as its label or its load, rides it and is shown where it is shown.
  */
 function group(owners) {
-  const area = entry => (entry.box ? (entry.box.hi[0] - entry.box.lo[0]) * (entry.box.hi[2] - entry.box.lo[2]) : 0);
+  const measure = entry => entry.bulk ?? entry.box;
+  const area = entry => { const box = measure(entry); return box ? (box.hi[0] - box.lo[0]) * (box.hi[2] - box.lo[2]) : 0; };
   const movers = [];
   for (const entry of owners.sort((a, b) => area(b) - area(a))) {
     const step = entry.track.step, moving = Math.hypot(...step) > NEAR;
@@ -159,12 +171,14 @@ function group(owners) {
     if (host) {
       entry.track.host = host.node;
       host.riders.push(entry);
-      if (entry.box) for (let i = 0; i < 3; i++) { host.box.lo[i] = Math.min(host.box.lo[i], entry.box.lo[i]); host.box.hi[i] = Math.max(host.box.hi[i], entry.box.hi[i]); }
+      host.all = grow(host.all, entry.box);
+      host.bulk = grow(host.bulk, entry.bulk);
     } else {
       entry.track.host = undefined;
-      if (entry.box) movers.push({ node: entry.node, track: entry.track, step, base: entry.box, box: { lo: [...entry.box.lo], hi: [...entry.box.hi] }, riders: [] });
+      if (entry.box) movers.push({ node: entry.node, track: entry.track, step, base: measure(entry), all: grow(null, entry.box), bulk: grow(null, entry.bulk), riders: [] });
     }
   }
+  for (const mover of movers) mover.box = mover.bulk ?? mover.all;
   return movers;
 }
 
