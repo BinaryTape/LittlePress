@@ -1,19 +1,22 @@
 // Moving shapes keep out of still ones in every Scene3D (2.3.0). A program moves a thing by changing
 // its `position`, each frame or once with a `transition`. When that would carry a solid shape into a
 // still solid shape at its height, the display is sent a way around instead (route.js), faster than
-// the program moves it, until it is back where the program put it. It keeps farther from still shapes
-// than its farthest corner, so it touches none however it turns; a place inside a still shape, or one
-// it has no room to reach, is waited for as near as it gets. What moves with the shape (a label, a load) goes with it. A thin flat part
-// of a mover (a ring on the floor, a plate on top) goes with it too but does not make it bigger.
-// Only what the display is sent changes: the program reads back its own values. `<Scene3D collide={false}>` turns
-// it off.
+// the program moves it, until it is back where the program put it. Only a step that would make one of
+// its parts, as the program draws it, touch a still shape is steered: one that passes close by is
+// left alone. Going around, it keeps farther from still shapes than its farthest corner, so it touches
+// none however it turns; it goes back to the program's place straight, turned as the program has it,
+// once that way is clear. A place it cannot reach is waited for as near as it gets. What moves with
+// the shape (a label, a load) goes with it. A still shape smaller and lower than the mover's solid
+// parts by the program's place is a load it may be there to pick up, and is let through. Only what
+// the display is sent changes: the program reads back its own values. `<Scene3D collide={false}>`
+// turns it off.
 import { frameCallbacks } from './clock.js';
 import { nodes } from './dom.js';
 import { search, routeAt, rectangle, inside, crosses } from './route.js';
 
 const HOLD_MS = 1000; // a node whose position changed this recently is moving
 const FLAT = new Set(['plane', 'grid', 'circle', 'ring']);
-const THIN = 0.25; // a shape lower than this share of its longer side on the ground is flat; it does not size a mover
+const THIN = 0.25; // a part lower than this share of its longer side on the ground (a ring, a plate) is flat: it does not count in a mover's size against a load
 const SEE_THROUGH = 0.3; // a shape fainter than this, or a wireframe, is not in the way (as in the checker's scene report)
 const MAX_INSTANCES = 2048;
 const MAX_PLANS = 2; // route searches per flush; a mover that gets none waits a frame
@@ -22,7 +25,8 @@ const SIDE = 96; // grid cells along the longer side of a search, at most; cells
 const REPLAN_MS = 250; // a mover plans again at most this often while its place moves
 const NEAR = 1e-4;
 const TOUCH = 0.005; // a still shape whose bottom is this far below a mover's top touches it
-const ROOM = 0.03; // what a mover keeps beyond its farthest corner from a still shape
+const ROOM = 0.03; // what a mover keeps beyond its farthest corner from a still shape while going around
+const EDGE = 1e-4; // shapes that meet no deeper than this do not touch
 const LOW = -1e6; // the height given to the search, so that every rectangle is in the way
 const IDENTITY = { r: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0] };
 const NAMES = ['position', 'rotation', 'transition'];
@@ -124,7 +128,7 @@ function survey(scene, now) {
       if (mine === node) {
         const at = track.world.t;
         track.step = track.lastAt ? [at[0] - track.lastAt[0], at[2] - track.lastAt[2]] : [0, 0];
-        owners.set(node, { node, track, box: null, bulk: null, at: [at[0], at[2]] });
+        owners.set(node, { node, track, box: null, bulk: null, parts: [], at: [at[0], at[2]] });
       }
       track.lastAt = track.world.t;
       if (node.localName === 'lp-mesh' || node.localName === 'lp-instanced-mesh') {
@@ -134,6 +138,7 @@ function survey(scene, now) {
         else {
           const entry = owners.get(mine);
           for (const shape of track.shapes) {
+            entry.parts.push(shape);
             entry.box = grow(entry.box, shape);
             if (!shape.flat) entry.bulk = grow(entry.bulk, shape);
           }
@@ -155,9 +160,10 @@ function grow(box, part) {
 }
 
 /**
- * Moving nodes as movers, largest first. A mover is measured by its bulky parts (`box`), or by all
- * of them (`all`) when every part is flat. A node that moves as a larger one does (the same step this
- * frame, beside or on it), such as its label or its load, rides it and is shown where it is shown.
+ * Moving nodes as movers, largest first, each with every part it draws (`parts`, `box`) and its bulky
+ * parts (`bulk`, all of them when every part is flat), which size it against a load. A node that
+ * moves as a larger one does (the same step this frame, beside or on it), such as its label or its
+ * load, rides it and is shown where it is shown.
  */
 function group(owners) {
   const measure = entry => entry.bulk ?? entry.box;
@@ -174,20 +180,59 @@ function group(owners) {
     if (host) {
       entry.track.host = host.node;
       host.riders.push(entry);
-      host.all = grow(host.all, entry.box);
+      host.box = grow(host.box, entry.box);
       host.bulk = grow(host.bulk, entry.bulk);
+      host.parts.push(...entry.parts);
     } else {
       entry.track.host = undefined;
-      if (entry.box) movers.push({ node: entry.node, track: entry.track, step, base: measure(entry), all: grow(null, entry.box), bulk: grow(null, entry.bulk), riders: [] });
+      if (entry.box) movers.push({ node: entry.node, track: entry.track, step, base: measure(entry), box: grow(null, entry.box), bulk: grow(null, entry.bulk), parts: [...entry.parts], riders: [] });
     }
   }
-  for (const mover of movers) mover.box = mover.bulk ?? mover.all;
+  for (const mover of movers) mover.bulk ??= mover.box;
   return movers;
 }
 
 const near = (shape, ax, az, bx, bz, margin) => shape.hi[0] >= Math.min(ax, bx) - margin && shape.lo[0] <= Math.max(ax, bx) + margin && shape.hi[2] >= Math.min(az, bz) - margin && shape.lo[2] <= Math.max(az, bz) + margin;
 const blocks = (shape, radius, ax, az, bx, bz) => near(shape, ax, az, bx, bz, radius + 0.01) && crosses(rectangle(shape.rect, radius), ax, az, bx, bz);
 const clearOf = (obstacles, radius, [ax, az], [bx, bz]) => !obstacles.some(shape => blocks(shape, radius, ax, az, bx, bz));
+
+/** Whether rectangle `a` (route.js), moved by `(fx, fz)` and then along `(dx, dz)`, comes into rectangle `b` (separating axes). */
+function sweeps(a, b, fx, fz, dx, dz) {
+  const length = Math.hypot(dx, dz);
+  for (let axis = 0; axis < 5; axis++) {
+    let ux, uz;
+    if (axis === 0) [ux, uz] = [a.cos, -a.sin]; else if (axis === 1) [ux, uz] = [a.sin, a.cos];
+    else if (axis === 2) [ux, uz] = [b.cos, -b.sin]; else if (axis === 3) [ux, uz] = [b.sin, b.cos];
+    else if (length > 1e-9) [ux, uz] = [-dz / length, dx / length]; else break;
+    // A rectangle's shadow on the axis: its middle, give or take its half sides along it.
+    const ra = a.hx * Math.abs(a.cos * ux - a.sin * uz) + a.hz * Math.abs(a.sin * ux + a.cos * uz);
+    const rb = b.hx * Math.abs(b.cos * ux - b.sin * uz) + b.hz * Math.abs(b.sin * ux + b.cos * uz);
+    const pa = (a.x + fx) * ux + (a.z + fz) * uz, pd = dx * ux + dz * uz, pb = b.x * ux + b.z * uz;
+    if (Math.max(pa, pa + pd) + ra <= pb - rb + EDGE || pb + rb <= Math.min(pa, pa + pd) - ra + EDGE) return false;
+  }
+  return true;
+}
+/**
+ * Whether a mover's parts, as the program draws them at its place but moved by `from`, touch a still
+ * shape on their way along `along`: a part already touching a shape where it starts is not stopped by it.
+ */
+function partsHit(parts, obstacles, floor, [fx, fz], [dx, dz]) {
+  // First the shapes near the whole mover's way, then each part against those.
+  let lowX = Infinity, highX = -Infinity, lowZ = Infinity, highZ = -Infinity;
+  for (const part of parts) { lowX = Math.min(lowX, part.lo[0]); highX = Math.max(highX, part.hi[0]); lowZ = Math.min(lowZ, part.lo[2]); highZ = Math.max(highZ, part.hi[2]); }
+  lowX += fx + Math.min(0, dx); highX += fx + Math.max(0, dx); lowZ += fz + Math.min(0, dz); highZ += fz + Math.max(0, dz);
+  const nearby = obstacles.filter(shape => shape.hi[0] > lowX && shape.lo[0] < highX && shape.hi[2] > lowZ && shape.lo[2] < highZ);
+  if (!nearby.length) return false;
+  for (const part of parts) {
+    const minX = part.lo[0] + fx + Math.min(0, dx), maxX = part.hi[0] + fx + Math.max(0, dx), minZ = part.lo[2] + fz + Math.min(0, dz), maxZ = part.hi[2] + fz + Math.max(0, dz);
+    for (const shape of nearby) {
+      if (shape.hi[0] <= minX || shape.lo[0] >= maxX || shape.hi[2] <= minZ || shape.lo[2] >= maxZ) continue;
+      if (shape.hi[1] <= Math.max(part.lo[1], floor) || shape.lo[1] >= part.hi[1] - TOUCH) continue;
+      if (sweeps(part.edge, shape.edge, fx, fz, dx, dz) && !sweeps(part.edge, shape.edge, fx, fz, 0, 0)) return true;
+    }
+  }
+  return false;
+}
 
 /**
  * A way from `from` to `to` keeping `gap` from the obstacles: searched among those near the straight
@@ -245,8 +290,9 @@ function turnToward(s, target, dt) {
 
 /** Moves one mover's shown middle toward the program's, around what is in its way. */
 function steer(mover, still, now, dt, budget) {
-  const s = mover.track.steer ??= { offset: [0, 0], turn: 0, goal: null, speed: 0, angle: null, route: null, away: false, busy: false, planned: -Infinity };
-  const { lo, hi } = mover.box, width = hi[0] - lo[0], depth = hi[2] - lo[2], area = width * depth;
+  const s = mover.track.steer ??= { offset: [0, 0], turn: 0, goal: null, speed: 0, angle: null, route: null, away: false, busy: false, planned: -Infinity, looked: -Infinity, homing: false };
+  const { lo, hi } = mover.box, width = hi[0] - lo[0], depth = hi[2] - lo[2];
+  const bulk = mover.bulk, area = (bulk.hi[0] - bulk.lo[0]) * (bulk.hi[2] - bulk.lo[2]);
   const goal = [(mover.base.lo[0] + mover.base.hi[0]) / 2, (mover.base.lo[2] + mover.base.hi[2]) / 2];
   // The first move a node makes starts where it was at the last look.
   const before = s.goal ?? [goal[0] - mover.step[0], goal[1] - mover.step[1]], step = Math.hypot(goal[0] - before[0], goal[1] - before[1]);
@@ -259,23 +305,42 @@ function steer(mover, still, now, dt, budget) {
     if (speed > 0) s.speed = transition > 0 || !s.speed ? speed : s.speed * 0.8 + speed * 0.2;
   }
   // A jump (a reset, a new layout) is not a journey.
-  if (transition <= 0 && step > Math.max(3, 6 * Math.max(width, depth))) { Object.assign(s, { offset: [0, 0], turn: 0, route: null, away: false }); return s; }
+  if (transition <= 0 && step > Math.max(3, 6 * Math.max(width, depth))) { Object.assign(s, { offset: [0, 0], turn: 0, route: null, away: false, homing: false }); return s; }
   // Where the display shows it now: where the program had it, moved by the offset sent then.
   let shown = [before[0] + s.offset[0], before[1] + s.offset[1]];
-  // In its way: a still shape at its height (not the floor it stands on, a little sunk in it or not,
-  // nor a roof it passes under without touching), that it is not already inside, and not a smaller,
-  // lower load it may be there to pick up.
-  const tolerance = Math.min(0.05, 0.2 * (hi[1] - lo[1]));
-  const obstacles = still.filter(shape => shape.hi[1] > lo[1] + tolerance && shape.lo[1] < hi[1] - TOUCH
-    && !(shape.hi[1] <= hi[1] && shape.area < 0.5 * area) && !inside(shape.edge, shown[0], shown[1]));
-  // It keeps its middle farther from them than its farthest corner, measured from the program's
-  // place (so a load on one side counts), so no side or corner touches them however it is turned.
+  // Going around, it keeps its middle farther from still shapes than its farthest corner, measured
+  // from the program's place (so a load on one side counts), so no part touches them however it turns.
   const reach = Math.max(0.01, Math.hypot(Math.max(goal[0] - lo[0], hi[0] - goal[0]), Math.max(goal[1] - lo[2], hi[2] - goal[1])));
   const radius = reach + ROOM;
+  // In its way: a still shape at its height (not the floor it stands on, a little sunk in it or not,
+  // nor a roof it passes under without touching), that it is not already inside, and not a smaller,
+  // lower load by the program's place, which it may be there to pick up.
+  const floor = lo[1] + Math.min(0.05, 0.2 * (hi[1] - lo[1]));
+  const obstacles = still.filter(shape => shape.hi[1] > floor && shape.lo[1] < hi[1] - TOUCH && !inside(shape.edge, shown[0], shown[1])
+    && !(shape.hi[1] <= hi[1] && shape.area < 0.5 * area && inside(rectangle(shape.rect, radius), goal[0], goal[1])));
   if (!s.away) {
-    if (step <= NEAR || clearOf(obstacles, radius, before, goal)) { turnToward(s, 0, dt); return s; }
+    // The program's own step is left alone unless a part of it, as the program draws it, would touch one.
+    if (step <= NEAR || !partsHit(mover.parts, obstacles, floor, [before[0] - goal[0], before[1] - goal[1]], [goal[0] - before[0], goal[1] - before[1]])) { turnToward(s, 0, dt); return s; }
     s.away = true; s.route = null;
   }
+  // Back to the program's place in a straight line, turned as the program has it, once no part
+  // would touch anything that way: it first turns where it is, if it has room to.
+  // Room to turn: no still shape nearer its middle than its farthest corner.
+  const room = at => !obstacles.some(shape => near(shape, at[0], at[1], at[0], at[1], reach) && inside(rectangle(shape.rect, reach), at[0], at[1]));
+  // A mover not yet on its way back looks for it at most as often as it plans.
+  const home = [shown[0] - goal[0], shown[1] - goal[1]];
+  const look = s.homing || now - s.looked >= REPLAN_MS;
+  if (look) s.looked = now;
+  if (look && (s.turn === 0 || room(shown))
+    && !partsHit(mover.parts, obstacles, floor, home, [-home[0], -home[1]])) {
+    s.route = null; s.homing = true;
+    if (s.turn !== 0) { turnToward(s, 0, dt); s.busy = true; return s; }
+    const distance = Math.hypot(...home), left = Math.max(1.5 * s.speed, 0.5) * dt, share = Math.min(1, left / Math.max(distance, NEAR));
+    s.offset = [home[0] * (1 - share), home[1] * (1 - share)];
+    if (share >= 1 || Math.hypot(...s.offset) < 1e-3) { s.offset = [0, 0]; s.away = false; s.homing = false; } else s.busy = true;
+    return s;
+  }
+  s.homing = false;
   const previous = shown;
   let left = Math.max(1.5 * s.speed, 0.5) * dt;
   for (let leg = 0; leg < 4 && left > NEAR; leg++) {
@@ -310,8 +375,8 @@ function steer(mover, still, now, dt, budget) {
   let target = s.turn;
   if (!s.route && Math.hypot(...s.offset) < 1e-3) { s.offset = [0, 0]; s.away = false; target = 0; }
   else if (Math.hypot(...moved) > NEAR && s.angle !== null) target = wrap(Math.atan2(moved[0], moved[1]) - s.angle);
-  // It turns the way it goes, a full turn a second at most.
-  turnToward(s, target, dt);
+  // It turns the way it goes, a full turn a second at most, where it has room to.
+  if (target === s.turn || room(shown)) turnToward(s, target, dt);
   return s;
 }
 
