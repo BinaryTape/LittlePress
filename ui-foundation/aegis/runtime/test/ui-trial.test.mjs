@@ -350,7 +350,8 @@ test('a shape moved straight through a still one is shown going around it, its l
   assert.equal(result.status, 'ok', JSON.stringify(result.failure));
   const [, mover] = meshes(result), label = meshes(result, 'lp-label3d')[0];
   const spots = sent(result.scene, mover.id).map(xyz);
-  for (const spot of spots) assert.ok(!inShelf(spot, 0.2), `${spot} is in or by the shelf`);
+  // Its middle keeps more than half its width (0.3) from the shelf, so its sides do not touch it.
+  for (const spot of spots) assert.ok(!inShelf(spot, 0.3), `${spot} touches the shelf`);
   assert.ok(spots.some(([, , z]) => Math.abs(z) > 2), 'it went around the shelf');
   assert.deepEqual(spots.at(-1), [4, 0.2, 0]);
   for (const frame of framesOf(result.scene, [mover.id, label.id])) {
@@ -364,6 +365,14 @@ test('collide={false} lets a moving shape pass through still ones', async () => 
   assert.equal(result.status, 'ok', JSON.stringify(result.failure));
   assert.ok(sent(result.scene, meshes(result)[1].id).map(xyz).some(spot => inShelf(spot, 0)));
   assert.deepEqual(result.stats.sceneAttributes, { 'lp-scene3d collide': 1 });
+});
+
+test('a wireframe or faint still shape is seen through, not gone around', async () => {
+  for (const look of ['wireframe', 'opacity={0.2}']) {
+    const result = await run(shelfProgram('<Scene3D>').replace('size={[1, 2, 4]} />', `size={[1, 2, 4]} ${look} />`), { sceneTrace: true, frames: 100, frameMs: 50, interact: false });
+    assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+    assert.ok(sent(result.scene, meshes(result)[1].id).map(xyz).some(spot => inShelf(spot, 0)), look);
+  }
 });
 
 test('a move made with a transition is shown going around a still shape and ends with the transition back', async () => {

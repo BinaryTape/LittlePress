@@ -527,6 +527,18 @@ test('InstancedMesh3D, procedural scene reflections, edges, emissiveIntensity, p
   });
   assert.deepEqual(through.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
   assert.match(through.diagnostics.find(item => item.code === 'SCENE_PASS_THROUGH')?.message ?? '', /Leave `collide` on/);
+
+  // A wireframe or a faint shape is seen through: the runtime lets movers pass it, and so does the report.
+  for (const look of ['wireframe', 'opacity={0.2}']) {
+    const ghost = await checkUiProgram({
+      source: `function App() {
+        const [x, setX] = useState(-4);
+        useFrame(delta => setX(value => Math.min(4, value + delta * 2)));
+        return <Scene3D height={240} collide={false}><Box position={[0, 1, 0]} size={[1, 2, 4]} ${look} /><Box position={[x, 0.2, 0]} size={[0.6, 0.4, 0.6]} /></Scene3D>;
+      }`,
+    });
+    assert.ok(!ghost.diagnostics.some(item => item.code === 'SCENE_PASS_THROUGH'), `${look}: ${JSON.stringify(ghost.diagnostics)}`);
+  }
 });
 
 test('a scene whose shapes stay still keeps the 2.2.0 target', async () => {

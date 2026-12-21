@@ -11,6 +11,7 @@ import { search, routeAt, rectangle, inside, crosses } from './route.js';
 
 const HOLD_MS = 1000; // a node whose position changed this recently is moving
 const FLAT = new Set(['plane', 'grid', 'circle', 'ring']);
+const SEE_THROUGH = 0.3; // a shape fainter than this, or a wireframe, is not in the way (as in the checker's scene report)
 const MAX_INSTANCES = 2048;
 const MAX_PLANS = 2; // route searches per flush; a mover that gets none waits a frame
 const MAX_CELLS = 6000; // grid cells those searches may cover together; the first always runs
@@ -83,7 +84,7 @@ function footprint(world, center, size) {
 /** The solid shapes a mesh draws: opaque, not flat, with some height. */
 function shapesOf(node, world) {
   const a = node._attributes, geometry = String(a.get('geometry') ?? 'box'), wireframe = a.get('wireframe');
-  if (FLAT.has(geometry) || Number(a.get('opacity') ?? 1) < 0.5 || wireframe === true || wireframe === 'true') return [];
+  if (FLAT.has(geometry) || Number(a.get('opacity') ?? 1) < SEE_THROUGH || (wireframe != null && wireframe !== false && wireframe !== 'false')) return [];
   const size = geometrySize(geometry, numbers(a.get('args')));
   let list;
   if (node.localName === 'lp-mesh') list = [footprint(world, [0, 0, 0], size)];
@@ -175,12 +176,12 @@ const clearOf = (obstacles, radius, [ax, az], [bx, bz]) => !obstacles.some(shape
  * A way from `from` to `to` around the obstacles: searched among those near the straight way, in a
  * wider area while the way found crosses others, and cut short before any it still crosses. A place
  * the mover cannot stand on (too near a still shape) ends beside that shape; a free place it cannot
- * reach is tried again with half the room, for a mover drawn wider than the aisle it was meant to use.
+ * reach is tried again with less room, for a mover drawn a little wide for the aisle it was meant to use.
  */
 function plan(from, to, obstacles, radius, budget) {
   const held = obstacles.some(shape => inside(rectangle(shape.rect, radius), to[0], to[1]));
   let first = null;
-  for (const gap of held ? [radius] : [radius, radius / 2]) {
+  for (const gap of held ? [radius] : [radius, 0.8 * radius]) {
     let margin = Math.max(2, 0.5 * Math.hypot(to[0] - from[0], to[1] - from[1])), route = null;
     for (let round = 0; round < 3; round++) {
       const around = obstacles.filter(shape => near(shape, from[0], from[1], to[0], to[1], gap + margin));
@@ -249,17 +250,20 @@ function steer(mover, still, now, dt, budget) {
   }
   // A jump (a reset, a new layout) is not a journey.
   if (transition <= 0 && step > Math.max(3, 6 * Math.max(width, depth))) { Object.assign(s, { offset: [0, 0], turn: 0, route: null, away: false }); return s; }
-  let shown = [goal[0] + s.offset[0], goal[1] + s.offset[1]];
+  // Where the display shows it now: where the program had it, moved by the offset sent then.
+  let shown = [before[0] + s.offset[0], before[1] + s.offset[1]];
   // In its way: a still shape at its height (not the floor it stands on, not a roof above it), that
   // it is not already inside, and not a smaller, lower load it may be there to pick up.
   const tolerance = Math.min(0.05, 0.2 * (hi[1] - lo[1]));
   const obstacles = still.filter(shape => shape.hi[1] > lo[1] + tolerance && shape.lo[1] < hi[1] - tolerance
     && !(shape.hi[1] <= hi[1] && shape.area < 0.5 * area) && !inside(shape.edge, shown[0], shown[1]));
-  // It keeps half its narrower side from them, as when it drives along an aisle.
-  const radius = Math.max(0.02, Math.min(width, depth) / 2 * 0.95);
+  // It keeps a little more than half its narrower side from them, measured from the program's place
+  // to its farthest edge, so a load on one side counts and its corners seldom touch.
+  const half = Math.min(Math.max(goal[0] - lo[0], hi[0] - goal[0]), Math.max(goal[1] - lo[2], hi[2] - goal[1]));
+  const radius = Math.max(0.02, 1.15 * half);
   if (!s.away) {
     if (step <= NEAR || clearOf(obstacles, radius, before, goal)) { turnToward(s, 0, dt); return s; }
-    s.away = true; s.route = null; shown = before;
+    s.away = true; s.route = null;
   }
   const previous = shown;
   let left = Math.max(1.5 * s.speed, 0.5) * dt;

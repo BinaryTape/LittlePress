@@ -31,7 +31,7 @@ export interface SceneMetrics {
 type Vec = [number, number, number];
 interface Mat { r: number[]; t: Vec }
 interface Box { lo: Vec; hi: Vec }
-interface Item extends Box { key: string; nodeId: number; geometry: string; name: string; color: string; flat: boolean; solid: boolean }
+interface Item extends Box { key: string; nodeId: number; geometry: string; name: string; color: string; flat: boolean; solid: boolean; faint: boolean }
 type State = Map<number, SceneTraceNode>;
 
 const FLAT = new Set(["plane", "grid", "circle", "ring"]);
@@ -174,10 +174,12 @@ class Evaluator {
       if (world && !world.hidden) {
         const geometry = node.attributes.geometry ?? "box", size = geometrySize(geometry, nums(node.attributes.args));
         const half: Vec = [size[0] / 2, size[1] / 2, size[2] / 2];
+        // A wireframe or a shape fainter than 0.3 is seen through; the runtime lets movers pass it too.
+        const wire = node.attributes.wireframe, faint = (wire !== undefined && wire !== "false") || Number(node.attributes.opacity ?? 1) < 0.3;
         const make = (key: string, box: Box): Item => {
           const flat = FLAT.has(geometry), ext = extent(box);
           const solid = !flat && Math.max(ext[0], ext[1], ext[2]) > 0 && ext[1] >= 0.05 * Math.max(ext[0], ext[2]);
-          return { ...box, key, nodeId: node.id, geometry, name: node.attributes.name ?? "", color: node.attributes.color ?? "", flat, solid };
+          return { ...box, key, nodeId: node.id, geometry, name: node.attributes.name ?? "", color: node.attributes.color ?? "", flat, solid, faint };
         };
         if (node.tag === "lp-mesh") items.push(make(String(node.id), transformBox(world.m, [0, 0, 0], half)));
         else {
@@ -303,7 +305,7 @@ function passThroughs(sceneId: number, first: State, changes: SceneTraceChange[]
   }
   if (snapshots.length < 2) return { count: 0, examples: [] };
 
-  // Movers change their box during the replay; obstacles are solid and never change.
+  // Movers change their box during the replay; obstacles are solid, not see-through, and never change.
   const initial = snapshots[0]!.items, keys = new Set<string>();
   for (const s of snapshots) for (const key of s.items.keys()) keys.add(key);
   const movers = new Set<string>(), obstacles: string[] = [];
@@ -312,7 +314,7 @@ function passThroughs(sceneId: number, first: State, changes: SceneTraceChange[]
     const present = boxes.filter((b): b is Item => b !== undefined);
     const moves = present.some(b => !sameBox(b, present[0]!));
     if (moves) movers.add(key);
-    else if (present.length === snapshots.length && present[0]!.solid) obstacles.push(key);
+    else if (present.length === snapshots.length && present[0]!.solid && !present[0]!.faint) obstacles.push(key);
   }
   if (!movers.size || !obstacles.length) return { count: 0, examples: [] };
 
