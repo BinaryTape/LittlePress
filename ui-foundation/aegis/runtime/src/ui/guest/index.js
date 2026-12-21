@@ -9,6 +9,7 @@ import { Path2D, flushCanvases } from './canvas.js';
 import { clock, advance, wants } from './clock.js';
 import * as components from './components.js';
 import * as scene from './scene.js';
+import * as route from './route.js';
 
 const { h, Fragment, render, options } = preact;
 const emit = globalThis.__lpEmit;
@@ -143,7 +144,7 @@ const React = {
 };
 const page = {
   React, ReactDOM: { createRoot, render: vnode => mount(vnode) },
-  h, Fragment, createElement: h, render: vnode => mount(vnode), ...React, ...components, ...scene, useAnimationFrame: components.useFrame,
+  h, Fragment, createElement: h, render: vnode => mount(vnode), ...React, ...components, ...scene, ...route, useAnimationFrame: components.useFrame,
   useHostState, useHostInput, useEnvironment, lp, Path2D, Intl,
   document: fakeDocument, HTMLElement: FakeElement, HTMLCanvasElement: FakeElement, Element: FakeElement,
   setTimeout: clock.setTimeout, setInterval: clock.setInterval, clearTimeout: clock.clearTimeout,

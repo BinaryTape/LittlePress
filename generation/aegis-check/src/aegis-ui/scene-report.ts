@@ -424,7 +424,8 @@ export function sceneReport(trace: SceneTrace, options: SceneReportOptions = {})
   metrics.passThroughs = moves.count;
   if (moves.count) {
     const more = moves.count > moves.examples.length ? ` (${moves.count} pairs in total)` : "";
-    diagnostics.push(warning("SCENE_PASS_THROUGH", `Moving shapes pass through still shapes${more}: ${moves.examples.join("; ")}. Keep moving things in the free space between still things, for example by moving them along waypoints.`));
+    // The advice goes before the examples, so the length cap cuts examples, not advice.
+    diagnostics.push(warning("SCENE_PASS_THROUGH", `Moving shapes pass through still shapes${more}. Keep them in the free space: plan each move once with \`planRoute(from, to, { around: [{ position, size }, ...] })\` around the still boxes, and each frame place the mover at \`routeAt(route, distance).position\`. Seen: ${moves.examples.join("; ")}.`));
   }
 
   // Labels, at the last frame.

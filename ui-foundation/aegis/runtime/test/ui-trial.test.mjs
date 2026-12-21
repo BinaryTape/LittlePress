@@ -282,6 +282,38 @@ test('a trial counts the 2.3.0 scene attributes a program sets', async () => {
   assert.deepEqual(plain.stats.sceneAttributes, {});
 });
 
+test('a program moves around still boxes with planRoute and routeAt', async () => {
+  const result = await run(`function App() {
+    const shelves = [{ position: [0, 1, 0], size: [2, 2, 6] }];
+    const route = useMemo(() => planRoute([-4, 0.2, 0], [4, 0.2, 0], { around: shelves, clearance: 0.4 }), []);
+    const [walked, setWalked] = useState(0);
+    useFrame(delta => setWalked(value => value + delta * 30));
+    const at = routeAt(route, walked);
+    return <Scene3D>
+      {shelves.map((shelf, index) => <Box key={index} position={shelf.position} args={shelf.size} />)}
+      <Box position={at.position} rotation={[0, at.heading, 0]} args={[0.3, 0.4, 0.3]} color="#f97316" />
+    </Scene3D>;
+  }`, { sceneTrace: true, frames: 40, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const mover = result.scene.first[0].nodes.filter(node => node.tag === 'lp-mesh')[1];
+  const spots = result.scene.changes.filter(change => change.id === mover.id && change.name === 'position').map(change => change.value.split(' ').map(Number));
+  assert.ok(spots.length > 10, `${spots.length}`);
+  assert.deepEqual(spots.at(-1), [4, 0.2, 0]);
+  for (const [x, , z] of spots) assert.ok(Math.abs(x) > 1 + 0.3 || Math.abs(z) > 3 + 0.3, `${x} ${z} is in or by the shelf`);
+});
+
+test('planRoute plans across a floor of 300 boxes well inside the trial time', async () => {
+  const result = await run(`function App() {
+    const boxes = [];
+    for (let row = 0; row < 20; row++) for (let bay = 0; bay < 15; bay++) boxes.push({ position: [bay * 2.4 - 18, 1, row * 3 - 30], size: [2, 2, 1.2] });
+    const routes = [[-20, -32, 15, 1.5], [20, 30, -15, -1.5], [-20, 30, 0, -25.5], [20, -32, 7, 16.5]]
+      .map(([x, z, gx, gz]) => planRoute([x, 0, z], [gx, 0, gz], { around: boxes, clearance: 0.45 }));
+    return <Scene3D>{routes.map((route, index) => route.reached && <Box key={index} position={route.points.at(-1)} />)}</Scene3D>;
+  }`, { frames: 1, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.equal(result.stats.tags['lp-mesh'], 4);
+});
+
 const sceneProgram = `
   function App() {
     const [x, setX] = useState(0);

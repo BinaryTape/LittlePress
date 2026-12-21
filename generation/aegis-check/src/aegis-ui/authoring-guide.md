@@ -192,6 +192,19 @@ function App() {
 - Animate by changing props from state, as above. For a surface `z = f(x, y)`, compute `values` with `useMemo` so it is rebuilt only when its inputs change.
 - There are no textures, models or custom shaders. For shadows, give the scene `shadows` (see Drawn 3D).
 - For machines, buildings, shelves, roads and other things built from boxes and cylinders, give the scene `edges` about 0.5: every part shows its outline, so parts of one colour stay apart, on a dark `background` above all. Leave it off for soft shapes, particles and skies.
+- Things that drive or walk among still boxes (carts between shelves, people between desks) never pass through them. Plan each trip once with `planRoute(from, to, { around, clearance })`: `around` lists the still boxes as `{ position, size, rotation }` (`size` is `[width, height, depth]`, `rotation` the y angle or `[x, y, z]`), and `clearance` (default 0.3) is how far the mover's middle keeps from them, about half its width plus a little. A box no higher than `from` and `to` is floor and does not block. The result is `{ points, length, reached }`: a path along the ground around the boxes, its height going evenly from `from` to `to`. A goal inside a box (a shelf to pick from) ends beside that box, and a goal walled in ends as near as the path gets; both give `reached: false`. Each frame, `routeAt(route, distance)` gives `{ position, heading, done }`. Plan in `useMemo` or when a trip starts, not every frame:
+
+```jsx
+const shelves = [{ position: [-1.5, 1, 0], size: [1, 2, 6] }, { position: [1.5, 1, 0], size: [1, 2, 6] }];
+// <Cart key={trip} from={…} to={…} />: a new key starts a new trip.
+function Cart({ from, to }) {
+  const route = useMemo(() => planRoute(from, to, { around: shelves, clearance: 0.5 }), []);
+  const [distance, setDistance] = useState(0);
+  useFrame(delta => setDistance(value => value + delta * 1.5));
+  const { position, heading } = routeAt(route, distance);
+  return <Box position={position} rotation={[0, heading, 0]} size={[0.6, 0.5, 0.9]} color="#f97316" />;
+}
+```
 
 ### Cinematic 3D
 

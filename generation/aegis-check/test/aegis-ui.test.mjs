@@ -263,7 +263,7 @@ test('the authoring guide is generated from the runtime catalog and its examples
   execFileSync(process.execPath, ['scripts/ui-guide.mjs', '--check'], { cwd: root });
   const guide = fs.readFileSync(new URL('src/aegis-ui/authoring-guide.md', root), 'utf8');
   const blocks = [...guide.matchAll(/```jsx\n([\s\S]*?)```/g)].map(match => match[1]);
-  assert.equal(blocks.length, 6);
+  assert.equal(blocks.length, 7);
   for (const block of blocks) {
     const source = /function App\b/.test(block) ? block
       : /function Game\b/.test(block) ? `${block}\nfunction App() { return <Game />; }`
@@ -470,7 +470,7 @@ test('an InstancedMesh3D is charged its shape once per instance against the vert
   assert.equal(boxes.status, 'ok', JSON.stringify(boxes.diagnostics));
 });
 
-test('InstancedMesh3D, procedural scene reflections, and emissiveIntensity pin to 2.3.0', async () => {
+test('InstancedMesh3D, procedural scene reflections, edges, emissiveIntensity and planRoute pin to 2.3.0', async () => {
   const instanced = await checkUiProgram({
     source: `function App() {
       const bars = [[0, 0.5, 0, 0.5, 1, 0.5, 0.1, 0.8, 1], [1, 1, 0, 0.5, 2, 0.5, 1.4, 0.6, 0.2]];
@@ -495,6 +495,16 @@ test('InstancedMesh3D, procedural scene reflections, and emissiveIntensity pin t
   });
   assert.equal(edges.status, 'ok', JSON.stringify(edges.diagnostics));
   assert.deepEqual(edges.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
+
+  const routes = await checkUiProgram({
+    source: `function App() {
+      const route = planRoute([-3, 0, 0], [3, 0, 0], { around: [{ position: [0, 1, 0], size: [1, 2, 4] }] });
+      const at = routeAt(route, 2);
+      return <Scene3D height={240}><Box position={[0, 1, 0]} args={[1, 2, 4]} /><Box position={at.position} args={[0.3, 0.3, 0.3]} /></Scene3D>;
+    }`,
+  });
+  assert.equal(routes.status, 'ok', JSON.stringify(routes.diagnostics));
+  assert.deepEqual(routes.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
 });
 
 test('an environment prop outside Scene3D does not pin a program to 2.3.0', async () => {
