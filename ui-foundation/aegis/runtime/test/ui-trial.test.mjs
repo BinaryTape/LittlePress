@@ -416,6 +416,35 @@ test('a move made with a transition is shown going around a still shape and ends
   assert.equal(Number(sent(result.scene, mover.id, 'transition').at(-1)), 2);
 });
 
+test('a door that slides about its own length into its wall is not steered, and one that goes on past it is', async () => {
+  // The panel overlaps the wall beside its opening a little, as generated doors do.
+  const door = to => `function App() {
+    const [x, setX] = useState(0);
+    useEffect(() => { setTimeout(() => setX(${to}), 100); setTimeout(() => setX(0), 3000); }, []);
+    return <Scene3D>
+      <Box position={[1.7, 1.5, 0]} size={[2, 3, 0.12]} />
+      <Box position={[x, 1.05, -0.09]} size={[1.4, 2.1, 0.07]} color="#f97316" transition={1} />
+      <Box position={[x - 0.5, 1.05, -0.14]} size={[0.06, 0.5, 0.06]} transition={1} />
+    </Scene3D>;
+  }`;
+  const play = async to => {
+    const result = await run(door(to), { sceneTrace: true, frames: 120, frameMs: 50, interact: false });
+    assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+    const panel = result.scene.first[0].nodes.find(node => node.attributes.color === '#f97316');
+    return sent(result.scene, panel.id, 'position').map(value => Number(value.split(' ')[0]));
+  };
+  assert.deepEqual(await play(1.4), [0, 1.4, 0]);
+  assert.notDeepEqual(await play(2), [0, 2, 0]);
+});
+
+test('a mover that starts beside a still shape and moves a little each frame is steered, with a short transition too', async () => {
+  const move = 'useFrame(delta => setX(value => Math.min(4, value + delta * 2)));';
+  const result = await run(shelfProgram('<Scene3D>', move).replace('useState(-4)', 'useState(-1)').replace('color="#f97316"', 'transition={0.12} color="#f97316"'),
+    { sceneTrace: true, frames: 160, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  for (const spot of sent(result.scene, meshes(result)[1].id).map(xyz)) assert.ok(!inShelf(spot, 0.2), `${spot} is in or by the shelf`);
+});
+
 test('a place inside a still shape is waited for beside it', async () => {
   const result = await run(shelfProgram('<Scene3D>', 'useFrame(delta => setX(value => Math.min(0.1, value + delta * 2)));'), { sceneTrace: true, frames: 100, frameMs: 50, interact: false });
   assert.equal(result.status, 'ok', JSON.stringify(result.failure));

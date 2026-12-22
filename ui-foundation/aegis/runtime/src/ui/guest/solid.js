@@ -8,7 +8,9 @@
 // once that way is clear. A place it cannot reach is waited for as near as it gets. Lowered onto a
 // still shape it is above, it stops on top until it is past it (settle). What moves with
 // the shape (a label, a load) goes with it. A still shape smaller and lower than the mover's solid
-// parts by the program's place is a load it may be there to pick up, and is let through. Only what
+// parts by the program's place is a load it may be there to pick up, and is let through. A shape moved
+// by a `transition` in whole strokes, never farther than about its own length from its first place (a
+// door into its wall, a drawer), works in place and is not steered. Only what
 // the display is sent changes: the program reads back its own values. `<Scene3D collide={false}>`
 // turns it off.
 import { frameCallbacks } from './clock.js';
@@ -27,6 +29,8 @@ const SIDE = 96; // grid cells along the longer side of a search, at most; cells
 const REPLAN_MS = 250; // a mover plans again at most this often while its place moves
 const NEAR = 1e-4;
 const TOUCH = 0.005; // a still shape whose bottom is this far below a mover's top touches it
+const IN_PLACE = 1.1; // a part that never goes farther from its first place than this many times its own length that way works in place
+const STROKE = 0.25; // and it goes there in one change of place, at least this share of that length: small steps each frame are a journey
 const ROOM = 0.03; // what a mover keeps beyond its farthest corner from a still shape while going around
 const EDGE = 1e-4; // shapes that meet no deeper than this do not touch
 const LOW = -1e6; // the height given to the search, so that every rectangle is in the way
@@ -313,6 +317,9 @@ function steer(mover, still, now, dt, budget) {
   return s;
 }
 
+/** How long a box `width` by `depth` is along `(dx, dz)`, through its middle. */
+const lengthAlong = (dx, dz, width, depth) => Math.hypot(dx, dz) * Math.min(Math.abs(dx) > 0 ? width / Math.abs(dx) : Infinity, Math.abs(dz) > 0 ? depth / Math.abs(dz) : Infinity) || Infinity;
+
 /** Steering on the ground: the shown offset and turn of a mover (see the top of this file). */
 function glide(mover, still, now, dt, budget) {
   const s = mover.track.steer ??= { offset: [0, 0], turn: 0, lift: 0, goal: null, speed: 0, fallSpeed: 0, angle: null, route: null, away: false, busy: false, planned: -Infinity, looked: -Infinity, homing: false, jumped: false };
@@ -322,6 +329,10 @@ function glide(mover, still, now, dt, budget) {
   // The first move a node makes starts where it was at the last look.
   const before = s.goal ?? [goal[0] - mover.step[0], goal[1] - mover.step[1]], step = Math.hypot(goal[0] - before[0], goal[1] - before[1]);
   s.goal = goal; s.from = before;
+  // A journey leaves the place it started from; a door or a drawer only slides about its own length.
+  const first = s.first ??= before, away = Math.hypot(goal[0] - first[0], goal[1] - first[1]);
+  if (away > IN_PLACE * lengthAlong(goal[0] - first[0], goal[1] - first[1], width, depth)
+    || (step > NEAR && step < STROKE * lengthAlong(goal[0] - before[0], goal[1] - before[1], width, depth))) s.travels = true;
   s.busy = false; s.jumped = false;
   const transition = Number(mover.node._attributes.get('transition')) || 0, fall = Math.abs(mover.fall ?? 0);
   if (step > NEAR) {
@@ -354,6 +365,7 @@ function glide(mover, still, now, dt, budget) {
     && !(shape.hi[1] <= hi[1] && shape.area < 0.5 * area && inside(rectangle(shape.rect, radius), goal[0], goal[1]));
   let obstacles = around.filter(inTheWay);
   if (!s.away) {
+    if (transition > 0 && !s.travels) { turnToward(s, 0, dt); return s; }
     // The program's own step is left alone unless a part of it, as the program draws it, would touch one.
     if (!partsHit(mover.parts, obstacles, floor, lift, [before[0] - goal[0], before[1] - goal[1]], [goal[0] - before[0], goal[1] - before[1]])) { turnToward(s, 0, dt); return s; }
     s.away = true; s.route = null;

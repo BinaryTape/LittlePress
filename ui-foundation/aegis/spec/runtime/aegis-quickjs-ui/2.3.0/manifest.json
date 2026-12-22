@@ -25,8 +25,8 @@
     "worker_script": {
       "asset_key": "worker.js",
       "media_type": "text/javascript",
-      "size_bytes": 1177187,
-      "sha256": "5c210f54f91eea9ec8c7f86c85bde65d8b6fbdde8c3b5c65c8180dcdb8b132ce"
+      "size_bytes": 1177483,
+      "sha256": "804946db67582a6b3a72526444235ed4a5a225e42b5c448671047f61b3636c85"
     }
   },
   "modules": [
