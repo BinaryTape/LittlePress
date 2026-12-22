@@ -39,7 +39,7 @@ Start the BFF with the service URL and token. Replace two values: `<cloud-api-ur
 ```bash
 export LITTLEPRESS_API_BASE_URL=<cloud-api-url>
 export LITTLEPRESS_API_TOKEN=<token>
-uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000
+uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 2
 ```
 
 In a second terminal, start the frontend. Vite proxies `/api` to `http://127.0.0.1:8000`.
@@ -108,7 +108,7 @@ The SDK allows up to one second for a cancellation request after a disconnect. C
 
 ## Live data updates
 
-`telemetry.py` stands in for your own data source, such as a PLC gateway, a historian or an MQTT feed. `SimulatedLine.next_data()` takes one reading and returns the card's data in the shape of `samples/monitor.json`. Replace `open_live_source()` with a lookup into your system.
+`telemetry.py` stands in for your own data source, such as a PLC gateway, a historian or an MQTT feed. `SimulatedLine.next_data()` takes one reading and returns the card's data in the shape of `samples/monitor.json`. Replace `open_live_source()` with a lookup into your system. The BFF calls `next_data()` on a worker thread, so it may block on a network read.
 
 `GET /api/saved/{saved_id}/live` streams Server-Sent Events for a saved Widget whose request `data` has a `device_id` that `open_live_source()` knows. Every `LITTLEPRESS_LIVE_INTERVAL_SECONDS`, the BFF:
 
@@ -116,7 +116,7 @@ The SDK allows up to one second for a cancellation request after a disconnect. C
 2. checks the artifact against the renderer target, as it does before saving;
 3. sends it to the browser, which applies it only when its `revision` is higher than the one shown.
 
-The stream sends `live` first (with `interval_seconds`), then one `data` frame per update (`revision` and `artifact`), and `ended` after 150 updates. A refused or unreadable update ends it with `failed`, which carries the service's error. When `details[].code` is `regenerate_required`, the card cannot take the new data in place and the browser asks for a new live monitor. Closing the tab or choosing **Stop live updates** cancels the stream.
+The stream sends `live` first (with `interval_seconds`), then one `data` frame per update (`revision` and `artifact`), and `ended` after 150 updates. A refused or unreadable update ends it with `failed`, which carries the service's error. An error your source raises ends it with `failed` and the code `live_source`; the exception goes to the BFF log. The browser also stops when no frame arrives for three intervals plus ten seconds. When `details[].code` is `regenerate_required`, the card cannot take the new data in place and the browser asks for a new live monitor. Closing the tab or choosing **Stop live updates** cancels the stream.
 
 Limits:
 

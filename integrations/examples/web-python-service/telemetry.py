@@ -19,7 +19,10 @@ EVENTS_SHOWN = 5
 
 class LiveSource(Protocol):
     def next_data(self, base: dict[str, Any]) -> dict[str, Any]:
-        """Read the next values and return the card's data in the shape it was generated from."""
+        """Read the next values and return the card's data in the shape it was generated from.
+
+        Called on a worker thread, one call at a time per stream, so it may block.
+        """
         ...
 
 

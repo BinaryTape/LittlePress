@@ -7,6 +7,7 @@ from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, 
 from contextlib import suppress
 from dataclasses import dataclass
 import json
+import logging
 import math
 import os
 from pathlib import Path
@@ -45,6 +46,8 @@ from littlepress_integrations import (
 
 from store import JsonResultStore, SavedKind, SavedRecord
 from telemetry import LiveSource, open_live_source
+
+logger = logging.getLogger(__name__)
 
 
 RunEvent = GenerationEvent | ReportGenerationEvent
@@ -537,10 +540,17 @@ def create_app(
         async def body() -> AsyncIterator[str]:
             # Checked again here: another request may have started a stream since the check above.
             if record.run_id in live_runs:
-                yield _frame({"event": "failed", "error": {
-                    "code": "already_live", "message": "This Widget already has a live stream.",
-                    "retryable": False, "details": [],
-                }})
+                yield _frame(
+                    {
+                        "event": "failed",
+                        "error": {
+                            "code": "already_live",
+                            "message": "This Widget already has a live stream.",
+                            "retryable": False,
+                            "details": [],
+                        },
+                    }
+                )
                 return
             live_runs.add(record.run_id)
             try:
@@ -548,9 +558,9 @@ def create_app(
                 for _ in range(settings.live_max_updates):
                     await asyncio.sleep(settings.live_interval_seconds)
                     try:
-                        artifact = await widget_client.update_data(
-                            request, record.run_id, source.next_data(base)
-                        )
+                        # A Host's own source may block on a network read; keep it off the event loop.
+                        data = await asyncio.to_thread(source.next_data, base)
+                        artifact = await widget_client.update_data(request, record.run_id, data)
                         _checked_artifact(artifact, target)
                     except CloudHttpError as exc:
                         # A `regenerate_required` detail means this card cannot take the new
@@ -559,18 +569,41 @@ def create_app(
                         yield _frame({"event": "failed", "error": error})
                         return
                     except (CloudProtocolError, httpx.TransportError, ValueError):
-                        yield _frame({"event": "failed", "error": {
-                            "code": "upstream_gateway",
-                            "message": "The BFF could not read the refreshed Widget.",
-                            "retryable": True,
-                            "details": [],
-                        }})
+                        yield _frame(
+                            {
+                                "event": "failed",
+                                "error": {
+                                    "code": "upstream_gateway",
+                                    "message": "The BFF could not read the refreshed Widget.",
+                                    "retryable": True,
+                                    "details": [],
+                                },
+                            }
+                        )
                         return
-                    yield _frame({
-                        "event": "data",
-                        "revision": artifact.revision,
-                        "artifact": artifact.model_dump(mode="json"),
-                    })
+                    except Exception:
+                        # Anything the Host's source raises. Without a last frame the browser would
+                        # keep showing the card as live; the reason goes to the log, not to it.
+                        logger.exception("Live update failed for run %s", record.run_id)
+                        yield _frame(
+                            {
+                                "event": "failed",
+                                "error": {
+                                    "code": "live_source",
+                                    "message": "The live data source could not be read.",
+                                    "retryable": True,
+                                    "details": [],
+                                },
+                            }
+                        )
+                        return
+                    yield _frame(
+                        {
+                            "event": "data",
+                            "revision": artifact.revision,
+                            "artifact": artifact.model_dump(mode="json"),
+                        }
+                    )
                 yield _frame({"event": "ended", "updates": settings.live_max_updates})
             finally:
                 live_runs.discard(record.run_id)

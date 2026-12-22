@@ -851,6 +851,55 @@ def test_a_refused_or_unreadable_update_ends_the_stream_with_a_failed_frame(
         assert received[-1]["error"]["code"] == "upstream_gateway"
 
 
+def test_an_error_from_the_live_source_ends_the_stream_without_its_text(tmp_path: Path) -> None:
+    class BrokenSource:
+        def next_data(self, base: dict[str, Any]) -> dict[str, Any]:
+            raise OSError("historian at 10.0.0.7 refused the connection")
+
+    app = create_app(
+        live_config(tmp_path),
+        widgets=FakeWidgets(),  # type: ignore[arg-type]
+        reports=FakeReports(),  # type: ignore[arg-type]
+        live_sources=lambda device_id: BrokenSource(),
+    )
+    with TestClient(app) as client:
+        saved_id = saved_id_of(client.post("/api/monitor-runs", json=TARGET.model_dump()))
+        response = client.get(f"/api/saved/{saved_id}/live")
+        # The stream released the run.
+        assert client.get(f"/api/saved/{saved_id}/live").status_code == 200
+
+    received = frames(response.text)
+    assert [frame["event"] for frame in received] == ["live", "failed"]
+    assert received[-1]["error"]["code"] == "live_source"
+    assert "10.0.0.7" not in response.text
+
+
+def test_a_blocking_source_leaves_the_bff_free_and_a_second_stream_is_refused(
+    tmp_path: Path,
+) -> None:
+    seen: list[int] = []
+
+    class AskingSource:
+        """Asks the BFF for a second stream while the first one waits for this reading."""
+
+        def next_data(self, base: dict[str, Any]) -> dict[str, Any]:
+            seen.append(client.get(f"/api/saved/{saved_id}/live").status_code)
+            return base
+
+    app = create_app(
+        live_config(tmp_path, updates=1),
+        widgets=FakeWidgets(),  # type: ignore[arg-type]
+        reports=FakeReports(),  # type: ignore[arg-type]
+        live_sources=lambda device_id: AskingSource(),
+    )
+    with TestClient(app) as client:
+        saved_id = saved_id_of(client.post("/api/monitor-runs", json=TARGET.model_dump()))
+        response = client.get(f"/api/saved/{saved_id}/live")
+
+    assert seen == [409]
+    assert [frame["event"] for frame in frames(response.text)] == ["live", "data", "ended"]
+
+
 @pytest.mark.parametrize("value", ["0.1", "soon", "nan", "-2"])
 def test_live_interval_must_be_a_sensible_number_of_seconds(value: str) -> None:
     with pytest.raises(ValueError, match="LITTLEPRESS_LIVE_INTERVAL_SECONDS"):
