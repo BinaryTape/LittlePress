@@ -41,8 +41,9 @@ async function openLive(page: Page, events: object[] = [], sceneScripts?: boolea
   await page.route("**/api/aegis/live/events*", (route) => route.fulfill({
     status: 200,
     contentType: "text/event-stream",
-    // Events are delivered once: the browser waits an hour before it would connect again.
-    body: `${events.length ? "retry: 3600000\n\n" : ""}: connected\n\n${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}`,
+    // Events are delivered once: the browser waits an hour before it would connect again. Without any it connects
+    // again at once, because the page sends a request only while the stream is open and this one ends with its answer.
+    body: `retry: ${events.length ? 3600000 : 50}\n\n: connected\n\n${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}`,
   }));
   await page.goto("/playground/aegis");
   return turns;
@@ -67,8 +68,7 @@ test("a request says whether screens may draw with three.js, and the choice is k
   };
   const choice = page.getByRole("checkbox", { name: "Draw 3D with three.js" });
   await ask();
-  // The mocked event stream ends at once, and the page waits up to 3 s for a new one before it sends the request.
-  await expect.poll(() => turns.map((turn) => turn.scene_scripts), { timeout: 15_000 }).toEqual([false]);
+  await expect.poll(() => turns.map((turn) => turn.scene_scripts)).toEqual([false]);
 
   await page.getByRole("button", { name: "Options" }).click();
   await expect(choice).not.toBeChecked();
@@ -78,7 +78,7 @@ test("a request says whether screens may draw with three.js, and the choice is k
 
   turns = await openLive(page);  // the next visit
   await ask();
-  await expect.poll(() => turns.map((turn) => turn.scene_scripts), { timeout: 15_000 }).toEqual([true]);
+  await expect.poll(() => turns.map((turn) => turn.scene_scripts)).toEqual([true]);
   await page.getByRole("button", { name: "Options" }).click();
   await expect(choice).toBeChecked();
 });
