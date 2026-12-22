@@ -67,7 +67,8 @@ test("a request says whether screens may draw with three.js, and the choice is k
   };
   const choice = page.getByRole("checkbox", { name: "Draw 3D with three.js" });
   await ask();
-  await expect.poll(() => turns.map((turn) => turn.scene_scripts)).toEqual([false]);
+  // The mocked event stream ends at once, and the page waits up to 3 s for a new one before it sends the request.
+  await expect.poll(() => turns.map((turn) => turn.scene_scripts), { timeout: 15_000 }).toEqual([false]);
 
   await page.getByRole("button", { name: "Options" }).click();
   await expect(choice).not.toBeChecked();
@@ -77,7 +78,7 @@ test("a request says whether screens may draw with three.js, and the choice is k
 
   turns = await openLive(page);  // the next visit
   await ask();
-  await expect.poll(() => turns.map((turn) => turn.scene_scripts)).toEqual([true]);
+  await expect.poll(() => turns.map((turn) => turn.scene_scripts), { timeout: 15_000 }).toEqual([true]);
   await page.getByRole("button", { name: "Options" }).click();
   await expect(choice).toBeChecked();
 });
