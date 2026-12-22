@@ -313,6 +313,10 @@ class AegisLiveLogicTest {
         assertTrue(banner!!.bad)
         assertFalse("runtime_digest_mismatch" in banner.text)
         assertEquals(listOf("program job-1: failed:runtime_digest_mismatch"), logged)
+
+        // Its own Retry button may still start it.
+        controller.onSurfaceStatus("job-1", "ready")
+        assertEquals(null, controller.ui.value.banner)
     }
 
     @Test
@@ -357,6 +361,34 @@ class AegisLiveLogicTest {
         } finally {
             controller.dispose()
             service.close()
+        }
+    }
+
+    @Test
+    fun threeJsIsOffUntilChosenAndTheChoiceIsKept() {
+        val saved = mutableListOf<Boolean>()
+        fun controller(before: Boolean?) = AegisLiveController(
+            isChinese = { false },
+            voiceFactories = emptyMap(),
+            savedSceneScripts = { before ?: false },
+            onSceneScriptsSaved = { saved += it },
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+        )
+        val first = controller(null)
+        try {
+            assertFalse(first.ui.value.sceneScripts)
+            first.chooseSceneScripts(false)
+            first.chooseSceneScripts(true)
+            assertTrue(first.ui.value.sceneScripts)
+            assertEquals(listOf(true), saved)
+        } finally {
+            first.dispose()
+        }
+        val next = controller(true)
+        try {
+            assertTrue(next.ui.value.sceneScripts)
+        } finally {
+            next.dispose()
         }
     }
 

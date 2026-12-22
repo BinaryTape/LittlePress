@@ -1,6 +1,7 @@
 package ai.littlepress.demo.live
 
 import ai.littlepress.demo.ChatEndpoint
+import ai.littlepress.sdk.export.aegis.AegisRuntimeReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -149,11 +150,11 @@ class LocalLiveBackend(
         awaitClose { synchronized(lock) { if (streams[session]?.first === id) streams.remove(session) } }
     }
 
-    override suspend fun turn(session: String, callId: String, request: String, transcript: String?): String {
+    override suspend fun turn(session: String, callId: String, request: String, transcript: String?, sceneScripts: Boolean): String {
         val jobId = "local-" + UUID.randomUUID().toString().take(8)
         val job = synchronized(lock) {
             if (building != null) null
-            else scope.launch(start = CoroutineStart.LAZY) { build(session, jobId, request, transcript.orEmpty()) }
+            else scope.launch(start = CoroutineStart.LAZY) { build(session, jobId, request, transcript.orEmpty(), sceneScripts) }
                 .also { building = Building(jobId, it) }
         } ?: throw LiveError(0, t("Still building the last screen; ask again once it is shown.", "上一个界面还在做，等它出来再说。"))
         job.start()
@@ -164,19 +165,19 @@ class LocalLiveBackend(
         synchronized(lock) { streams[session]?.second }?.trySend(event)
     }
 
-    private suspend fun build(session: String, jobId: String, request: String, words: String) {
+    private suspend fun build(session: String, jobId: String, request: String, words: String, sceneScripts: Boolean) {
         try {
             emit(session, buildJsonObject { put("type", "ui"); put("job_id", jobId); put("status", "started"); put("request", request) })
             val reply = if (chinese) "Chinese" else "English"
             try {
                 val model = model() ?: throw LocalBuildError(t("no model is set up", "还没有配置模型"))
                 val (base, language) = synchronized(lock) { onScreen to language }
-                val program = writer.write(request, words, language, base, model)
+                val program = writer.write(request, words, language, base, model, sceneScripts)
                 val sha = MessageDigest.getInstance("SHA-256").digest(program.compiled.toByteArray()).joinToString("") { "%02x".format(it) }
                 val active = currentCoroutineContext().isActive
                 val kept = synchronized(lock) {
                     if (current != session || !active) return@synchronized false
-                    artifacts[jobId] = LiveArtifact(jobId, program.compiled, sha, program.hostMeta)
+                    artifacts[jobId] = LiveArtifact(jobId, program.compiled, sha, program.hostMeta, program.runtime, program.sceneScripts)
                     onScreen = program
                     true
                 }
@@ -394,26 +395,41 @@ class LocalProgram(
     val hostMeta: JsonObject,
     val spec: JsonObject,
     val source: String,
+    /** The runtime files it was checked on. */
+    val runtime: AegisRuntimeReference?,
+    /** It draws a scene with three.js. */
+    val sceneScripts: Boolean,
 )
 
 class LocalBuildError(message: String) : Exception(message)
 
 /** What the Aegis checker found about one program (`WebAegisScriptChecker.ProgramCheck`). */
-data class LocalProgramCheck(val status: String, val code: String, val problems: List<String> = emptyList(), val compiled: String? = null)
+data class LocalProgramCheck(
+    val status: String, val code: String, val problems: List<String> = emptyList(), val compiled: String? = null,
+    val runtime: AegisRuntimeReference? = null, val sceneScripts: Boolean = false,
+)
 
-/** Checks a program with the trial run starting from `state` (`{"revision": 0, "inputs": {...}}`). */
+/**
+ * Checks a program with the trial run starting from `state` (`{"revision": 0, "inputs": {...}}`).
+ * It may draw with three.js only with `sceneScripts`.
+ */
 fun interface LocalProgramChecker {
-    suspend fun check(source: String, state: JsonObject): LocalProgramCheck
+    suspend fun check(source: String, state: JsonObject, sceneScripts: Boolean): LocalProgramCheck
 }
 
 class LocalProgramWriter(
     private val checker: LocalProgramChecker,
-    /** The authoring guide and the rules for a program in a conversation, as the Playground sends them. */
-    private val guide: () -> String?,
+    /**
+     * The authoring guide (for three.js scenes or for the 3D components) and the rules for a program
+     * in a conversation, as the Playground sends them.
+     */
+    private val guide: (sceneScripts: Boolean) -> String?,
     private val rules: () -> String?,
 ) {
-    suspend fun write(request: String, words: String, language: String, base: LocalProgram?, model: LocalModel): LocalProgram {
-        val guide = guide()
+    suspend fun write(request: String, words: String, language: String, base: LocalProgram?, model: LocalModel, sceneScripts: Boolean = false): LocalProgram {
+        // A changed screen keeps the kind of 3D it has: each guide says nothing of the other kind.
+        val scenes = if (base != null && (base.sceneScripts || "Scene3D" in base.source)) base.sceneScripts else sceneScripts
+        val guide = guide(scenes)
         val rules = rules()
         if (guide == null || rules == null) throw LocalBuildError("the authoring guide is missing from the app")
         val system = guide + "\n\n" + rules.trim('\n')
@@ -428,13 +444,13 @@ class LocalProgramWriter(
 
         var draft = parse(model.text(system, prompt))
         var inputs = cleanInputs(draft.first)
-        var check = checker.check(draft.second, state(inputs))
+        var check = checker.check(draft.second, state(inputs), scenes)
         if (check.status == "invalid") {
             val problems = check.problems.ifEmpty { listOf(check.code) }
             val repair = "$prompt\n\nYour last program did not pass the check:\n${problems.joinToString("\n") { "- $it" }}\n\nYour last answer:\n```json\n${draft.first}\n```\n```jsx\n${draft.second}\n```\n\nFix it and answer again with both blocks."
             draft = parse(model.text(system, repair))
             inputs = cleanInputs(draft.first)
-            check = checker.check(draft.second, state(inputs))
+            check = checker.check(draft.second, state(inputs), scenes)
         }
         val compiled = check.compiled
         if (check.status != "ok" || compiled == null) {
@@ -445,7 +461,7 @@ class LocalProgramWriter(
         val title = spec.str("title").orEmpty().take(60)
         val usage = spec.str("usage")?.let { listOf(it.take(120)) }
             ?: (spec["usage"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }.take(3).map { it.take(120) }
-        return LocalProgram(title.ifEmpty { "Screen" }, usage, inputs, compiled, hostMeta(inputs), spec, draft.second)
+        return LocalProgram(title.ifEmpty { "Screen" }, usage, inputs, compiled, hostMeta(inputs), spec, draft.second, check.runtime, check.sceneScripts)
     }
 
     companion object {

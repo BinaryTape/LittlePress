@@ -57,6 +57,8 @@ struct AegisLiveUiState: Equatable {
     var sources: LiveSources = LiveSources()
     /// How much the model thinks before writing a screen: `none`, `low`, `high`, or nil for the endpoint's own setting.
     var thinking: String?
+    /// Screens asked for from now on may draw their 3D with three.js.
+    var sceneScripts = false
     var knowledge: String = ""
     var knowledgeNote: String = ""
     var renewing: Bool = false
@@ -198,6 +200,8 @@ final class AegisLiveController: ObservableObject {
         onTokenSaved: @escaping (String, String) -> Void = { LiveTokenStore.write(origin: $0, raw: $1) },
         savedThinking: @escaping () -> String? = { UserDefaults.standard.string(forKey: AegisLiveController.thinkingKey) },
         onThinkingSaved: @escaping (String?) -> Void = { UserDefaults.standard.set($0, forKey: AegisLiveController.thinkingKey) },
+        savedSceneScripts: () -> Bool = { UserDefaults.standard.bool(forKey: AegisLiveController.sceneScriptsKey) },
+        onSceneScriptsSaved: @escaping (Bool) -> Void = { UserDefaults.standard.set($0, forKey: AegisLiveController.sceneScriptsKey) },
         savedProvider: @escaping () -> String? = { UserDefaults.standard.string(forKey: AegisLiveController.providerKey) },
         onProviderSaved: @escaping (String) -> Void = { UserDefaults.standard.set($0, forKey: AegisLiveController.providerKey) },
         localFactory: @escaping @MainActor () -> LiveBackend = { LocalLiveBackend(checker: ChatModel.checker) },
@@ -208,6 +212,7 @@ final class AegisLiveController: ObservableObject {
         self.onLocalSaved = onLocalSaved
         self.onProviderSaved = onProviderSaved
         self.onThinkingSaved = onThinkingSaved
+        self.onSceneScriptsSaved = onSceneScriptsSaved
         self.isChinese = isChinese
         self.voiceFactories = voiceFactories
         self.clientFactory = clientFactory
@@ -230,6 +235,17 @@ final class AegisLiveController: ObservableObject {
         )
         applyVoices()
         self.ui.thinking = savedThinking().flatMap { Self.thinkingLevels.contains($0) ? $0 : nil }
+        self.ui.sceneScripts = savedSceneScripts()
+    }
+
+    nonisolated static let sceneScriptsKey = "littlepress.aegisLive.sceneScripts"
+    private let onSceneScriptsSaved: (Bool) -> Void
+
+    /// Goes with every request, so it applies to screens asked for from now on.
+    func chooseSceneScripts(_ on: Bool) {
+        guard on != ui.sceneScripts else { return }
+        ui.sceneScripts = on
+        onSceneScriptsSaved(on)
     }
 
     /// The thinking levels the service takes, besides nil for the endpoint's own setting.
@@ -637,15 +653,18 @@ final class AegisLiveController: ObservableObject {
     func onSurfaceStatus(jobId: String, status: String) {
         if status == "ready" {
             drawn[jobId]?.complete(.mounted)
+            // The program's own Retry button may start what had failed.
+            if ui.banner == couldNotStart { ui.banner = nil }
         } else if status == "failed" || status.hasPrefix("failed:") || status == "fallback" {
             drawn[jobId]?.complete(.failed)
-            ui.banner = LiveBanner(
-                text: t("This interface could not start.", "这个界面没能跑起来。"),
-                bad: true
-            )
+            ui.banner = couldNotStart
         } else if status == "disposed" {
             drawn[jobId]?.complete(.replaced)
         }
+    }
+
+    private var couldNotStart: LiveBanner {
+        LiveBanner(text: t("This interface could not start.", "这个界面没能跑起来。"), bad: true)
     }
 
     // ---- Internals -----------------------------------------------------------------------
@@ -944,7 +963,7 @@ final class AegisLiveController: ObservableObject {
                 throw LiveError(status: 0, message: "the event stream is down", code: "offline")
             }
             lastEventAt = Date()
-            return try await client.turn(session: sessionId, callId: callId, request: words, transcript: heard)
+            return try await client.turn(session: sessionId, callId: callId, request: words, transcript: heard, sceneScripts: ui.sceneScripts)
         }
 
         incrementWaiting()

@@ -111,7 +111,28 @@ import LittlePressLocalAnswers
         XCTAssertLessThan(ContinuousClock.now - start, .seconds(2))
     }
 
+    func testAThreeJsSceneNeedsTheHostsPermissionAndItsRuntime() async {
+        let checker = WebAegisScriptChecker()
+        let source = """
+        function scene() {
+          const stage = createStage();
+          stage.add(new THREE.Mesh(shape.box(1, 1, 1), material('metal')));
+          stage.start();
+        }
+        function App() { return <ThreeScene draw={scene} label="A box" />; }
+        """
+        let refused = await checker.checkProgram(source)
+        XCTAssertEqual(refused.status, "invalid")
+        let ok = await checker.checkProgram(source, sceneScripts: true)
+        XCTAssertEqual(ok.status, "ok", ok.problems.joined(separator: "\n"))
+        XCTAssertTrue(ok.sceneScripts)
+        XCTAssertEqual(ok.runtime?.version, "2.3.0")
+    }
+
     func testTheGuideAndRulesShipWithTheChecker() {
+        XCTAssertTrue(WebAegisScriptChecker.sceneAuthoringGuide?.contains("useHostState") ?? false)
+        XCTAssertTrue(WebAegisScriptChecker.sceneAuthoringGuide?.contains("createStage") ?? false)
+        XCTAssertFalse(WebAegisScriptChecker.authoringGuide?.contains("createStage") ?? true)
         XCTAssertTrue(WebAegisScriptChecker.authoringGuide?.contains("useHostState") ?? false)
         XCTAssertTrue(WebAegisScriptChecker.liveProgramRules?.hasPrefix("## In this conversation") ?? false)
     }

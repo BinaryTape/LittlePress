@@ -2,6 +2,7 @@ package ai.littlepress.demo.live
 
 import ai.littlepress.answers.aegis.WebAegisScriptChecker
 import ai.littlepress.demo.ChatModelStore
+import ai.littlepress.sdk.export.aegis.AegisRuntimeReference
 import android.content.Context
 import org.json.JSONObject
 
@@ -14,11 +15,14 @@ internal fun localLiveBackend(context: Context, speech: PhoneSpeech): LiveBacken
     val app = context.applicationContext
     val checker = WebAegisScriptChecker(app)
     val writer = LocalProgramWriter(
-        checker = { source, state ->
-            val check = checker.checkProgram(source, JSONObject(state.toString()))
-            LocalProgramCheck(check.status, check.code, check.problems, check.compiled)
+        checker = { source, state, sceneScripts ->
+            val check = checker.checkProgram(source, JSONObject(state.toString()), sceneScripts)
+            LocalProgramCheck(
+                check.status, check.code, check.problems, check.compiled,
+                check.runtime?.let { AegisRuntimeReference(it.id, it.version, it.manifestSha256) }, check.sceneScripts,
+            )
         },
-        guide = { WebAegisScriptChecker.authoringGuide(app) },
+        guide = { sceneScripts -> WebAegisScriptChecker.authoringGuide(app, sceneScripts) },
         rules = { WebAegisScriptChecker.liveProgramRules(app) },
     )
     return LocalLiveBackend(

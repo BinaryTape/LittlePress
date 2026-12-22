@@ -1,4 +1,5 @@
 import Foundation
+import LittlePressContracts
 
 /// Voice model providers supported by the Aegis Live service protocol.
 enum LiveVoiceProvider: String, CaseIterable, Identifiable, Equatable, Hashable, Sendable {
@@ -290,6 +291,10 @@ struct LiveArtifact: Equatable, Sendable {
     let program: String
     let sha256: String
     let hostMeta: [String: LiveJSON]?
+    /// The runtime files the program was checked on; nil from a service that does not say.
+    var runtime: AegisRuntimeReference?
+    /// The program draws a scene with three.js, which this app asked for.
+    var sceneScripts = false
 }
 
 /// A refused call or transport failure.

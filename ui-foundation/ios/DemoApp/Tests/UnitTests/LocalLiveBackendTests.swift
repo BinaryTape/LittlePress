@@ -103,6 +103,67 @@ final class LocalLiveBackendTests: XCTestCase {
         XCTAssertTrue(system.contains("## In this conversation"))
     }
 
+    /// With three.js allowed the model gets the other guide, the checker lets the scene through, and the
+    /// screen names the runtime it needs. A change to that screen stays one, whatever the switch says then.
+    func testAThreeJsScreenIsAskedForCheckedAndStaysOne() async throws {
+        let backend = LocalLiveBackend(checker: ChatModel.checker, endpoint: { [endpoint] in endpoint })
+        let program = """
+        ```json
+        {"title": "Pump", "inputs": {"speed": {"type": "number", "value": 40}}}
+        ```
+        ```jsx
+        function scene({ values }) {
+          const stage = createStage({ mood: 'studio' });
+          const pump = part(stage, shape.box(1, 1, 1), 'metal');
+          stage.tick(delta => { pump.rotation.y += delta * values.speed * 0.01; });
+          stage.frame(pump); stage.start();
+        }
+        function App() {
+          const { speed } = useHostState();
+          return <Column><ThreeScene draw={scene} values={{ speed }} label="A pump" /><p>{speed} Hz</p></Column>;
+        }
+        ```
+        """
+        StubModel.streamed = [program, program, program, program]
+        let session = try await backend.startSession(profile: "local", local: false, web: false, language: "en", thinking: nil)
+        func build(_ call: String, sceneScripts: Bool) async throws -> (status: String, job: String) {
+            let stream = backend.events(session: session.id, onOpen: {})
+            let job = try await backend.turn(session: session.id, callId: call, request: "Show a pump", transcript: nil, sceneScripts: sceneScripts)
+            var status = ""
+            for try await event in stream {
+                if event.str("type") == "ui" { status = event.str("status") ?? "" }
+                if event.str("type") == "say" { break }
+            }
+            // The builder is free again a moment after its last event.
+            try await Task.sleep(nanoseconds: 50_000_000)
+            return (status, job)
+        }
+        func system(_ index: Int) -> String { StubModel.bodies[index].arr("messages")?.first?.objectValue?.str("content") ?? "" }
+
+        // Not allowed: the checker refuses the scene, twice.
+        let refused = try await build("c1", sceneScripts: false)
+        XCTAssertEqual(refused.status, "failed")
+        XCTAssertFalse(system(0).contains("createStage"))
+
+        let allowed = try await build("c2", sceneScripts: true)
+        XCTAssertEqual(allowed.status, "ready")
+        XCTAssertTrue(system(2).contains("createStage"))
+        XCTAssertTrue(system(2).contains("## In this conversation"))
+        let artifact = try await backend.artifact(session: session.id, jobId: allowed.job)
+        XCTAssertTrue(artifact.sceneScripts)
+        XCTAssertEqual(artifact.runtime?.version, "2.3.0")
+        XCTAssertEqual(artifact.runtime?.manifestSha256.count, 64)
+
+        let changed = try await build("c3", sceneScripts: false)
+        XCTAssertEqual(changed.status, "ready")
+        let next = try await backend.artifact(session: session.id, jobId: changed.job)
+        XCTAssertTrue(next.sceneScripts)
+        // What the phone checked is what the app mounts.
+        let host = AegisLiveSurfaceHost(onEvent: { _, _ in }, onStatus: { _, _ in })
+        defer { host.clear() }
+        XCTAssertNoThrow(try host.show(next))
+    }
+
     func testAProgramThatFailsTheCheckIsRepairedOnce() async throws {
         let backend = LocalLiveBackend(checker: ChatModel.checker, endpoint: { [endpoint] in endpoint })
         StubModel.streamed = [
