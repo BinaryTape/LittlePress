@@ -31,13 +31,20 @@ export interface SceneMetrics {
 type Vec = [number, number, number];
 interface Mat { r: number[]; t: Vec }
 interface Box { lo: Vec; hi: Vec }
-interface Item extends Box { key: string; nodeId: number; geometry: string; name: string; color: string; flat: boolean; solid: boolean }
+interface Item extends Box { key: string; nodeId: number; geometry: string; name: string; color: string; flat: boolean; solid: boolean; loose: boolean }
 type State = Map<number, SceneTraceNode>;
 
 const FLAT = new Set(["plane", "grid", "circle", "ring"]);
 const MAX_INSTANCES = 2048;
 const MAX_FRAMES = 1500;
 const MAX_LABELS = 400;
+// The replay is bounded by counted work, not time, so a report is the same on every machine: shapes
+// looked at over all frames, and mover-obstacle pairs compared. What was found by then is reported.
+const MAX_REPLAY_ITEMS = 300_000;
+const MAX_REPLAY_PAIRS = 10_000_000;
+// A shape turned off the axes fills little of its world box; past this ratio the box says nothing
+// about what the shape touches.
+const LOOSE = 3;
 const MAX_MESSAGE = 400;
 const EPS = 1e-6;
 
@@ -134,7 +141,7 @@ class Evaluator {
     const node = this.state.get(id);
     let result: World | null = null;
     if (node && depth < 64) {
-      const own = localMatrix(node.attributes), hidden = node.attributes.hidden === "true";
+      const own = localMatrix(node.attributes), hidden = node.attributes.hidden !== undefined;
       if (node.parent === null || node.parent === this.sceneId) result = { m: own, hidden };
       else {
         const parent = this.world(node.parent, depth + 1);
@@ -174,17 +181,20 @@ class Evaluator {
       if (world && !world.hidden) {
         const geometry = node.attributes.geometry ?? "box", size = geometrySize(geometry, nums(node.attributes.args));
         const half: Vec = [size[0] / 2, size[1] / 2, size[2] / 2];
-        const make = (key: string, box: Box): Item => {
+        const [a, b, c, d, e, f, g, h, i] = world.m.r as [number, number, number, number, number, number, number, number, number];
+        const scaled = Math.abs(a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g));
+        const make = (key: string, box: Box, own: Vec): Item => {
           const flat = FLAT.has(geometry), ext = extent(box);
           const solid = !flat && Math.max(ext[0], ext[1], ext[2]) > 0 && ext[1] >= 0.05 * Math.max(ext[0], ext[2]);
-          return { ...box, key, nodeId: node.id, geometry, name: node.attributes.name ?? "", color: node.attributes.color ?? "", flat, solid };
+          const volume = scaled * 8 * own[0] * own[1] * own[2], loose = volume > 0 && ext[0] * ext[1] * ext[2] > LOOSE * volume;
+          return { ...box, key, nodeId: node.id, geometry, name: node.attributes.name ?? "", color: node.attributes.color ?? "", flat, solid, loose };
         };
-        if (node.tag === "lp-mesh") items.push(make(String(node.id), transformBox(world.m, [0, 0, 0], half)));
+        if (node.tag === "lp-mesh") items.push(make(String(node.id), transformBox(world.m, [0, 0, 0], half), half));
         else {
           const values = nums(node.attributes.instances), count = Math.min(Math.floor(values.length / 9), MAX_INSTANCES);
           for (let i = 0; i < count; i++) {
-            const v = values.slice(i * 9, i * 9 + 9);
-            items.push(make(`${node.id}:${i}`, transformBox(world.m, [v[0]!, v[1]!, v[2]!], [half[0] * v[3]!, half[1] * v[4]!, half[2] * v[5]!].map(Math.abs) as Vec)));
+            const v = values.slice(i * 9, i * 9 + 9), own = [half[0] * v[3]!, half[1] * v[4]!, half[2] * v[5]!].map(Math.abs) as Vec;
+            items.push(make(`${node.id}:${i}`, transformBox(world.m, [v[0]!, v[1]!, v[2]!], own), own));
           }
         }
       }
@@ -272,6 +282,31 @@ function warning(code: string, message: string): UiDiagnostic {
   return { severity: "warning", phase: "scene", code, line: 1, column: 1, message: cap(message) };
 }
 
+// Drawn things whose extent is not known here: with one in view, the solids are not the whole subject.
+const UNMEASURED = new Set(["lp-surface3d", "lp-points3d", "lp-ocean3d", "lp-flock3d"]);
+/** Whether the solids are only part of what the scene shows: markers on a surface, a cloud of points or a line plot. */
+function partOfMore(evaluator: Evaluator, items: Item[]): boolean {
+  const largest = (boxes: Box[]): number => {
+    let size = 0;
+    for (let axis = 0; axis < 3; axis++) {
+      let lo = Infinity, hi = -Infinity;
+      for (const box of boxes) { lo = Math.min(lo, box.lo[axis]!); hi = Math.max(hi, box.hi[axis]!); }
+      size = Math.max(size, hi - lo);
+    }
+    return size;
+  };
+  const lines: Box[] = [];
+  for (const node of evaluator.state.values()) {
+    if (!UNMEASURED.has(node.tag) && node.tag !== "lp-line3d") continue;
+    const world = evaluator.world(node.id);
+    if (!world || world.hidden) continue;
+    if (node.tag !== "lp-line3d") return true;
+    const values = nums(node.attributes.points);
+    for (let i = 0; i + 2 < values.length; i += 3) { const at = apply(world.m, [values[i]!, values[i + 1]!, values[i + 2]!]); lines.push({ lo: at, hi: at }); }
+  }
+  return lines.length > 0 && largest(items.filter(item => item.solid)) < 0.5 * largest(lines);
+}
+
 // ----- Pass-through -----
 
 /** The scene at the end of one frame: items, the parent links, and the `transition` of every node changed in it. */
@@ -295,38 +330,42 @@ function passThroughs(sceneId: number, first: State, changes: SceneTraceChange[]
     return { frame, changed, items: new Map(evaluator.items().map(item => [item.key, item])), parents: new Map([...state.values()].map(node => [node.id, node.parent])) };
   };
   const snapshots: Snapshot[] = [snapshot(0, new Set())];
+  let looked = snapshots[0]!.items.size;
   const ordered = changes.map((change, index) => ({ change, index })).sort((a, b) => a.change.frame - b.change.frame || a.index - b.index);
-  for (let i = 0; i < ordered.length && snapshots.length <= MAX_FRAMES;) {
+  for (let i = 0; i < ordered.length && snapshots.length <= MAX_FRAMES && looked < MAX_REPLAY_ITEMS;) {
     const frame = ordered[i]!.change.frame, changed = new Set<number>();
     for (; i < ordered.length && ordered[i]!.change.frame === frame; i++) { applyChange(state, sceneId, ordered[i]!.change); changed.add(ordered[i]!.change.id); }
     snapshots.push(snapshot(frame, changed));
+    looked += snapshots.at(-1)!.items.size;
   }
   if (snapshots.length < 2) return { count: 0, examples: [] };
 
   // Movers change their box during the replay; obstacles are solid and never change.
   const initial = snapshots[0]!.items, keys = new Set<string>();
   for (const s of snapshots) for (const key of s.items.keys()) keys.add(key);
-  const movers = new Set<string>(), obstacles: string[] = [];
+  const movers = new Set<string>(), obstacles: Item[] = [];
   for (const key of keys) {
     const boxes = snapshots.map(s => s.items.get(key));
     const present = boxes.filter((b): b is Item => b !== undefined);
     const moves = present.some(b => !sameBox(b, present[0]!));
     if (moves) movers.add(key);
-    else if (present.length === snapshots.length && present[0]!.solid) obstacles.push(key);
+    else if (present.length === snapshots.length && present[0]!.solid && !present[0]!.loose) obstacles.push(present[0]!);
   }
   if (!movers.size || !obstacles.length) return { count: 0, examples: [] };
 
   const related = (parents: Map<number, number | null>, a: number, b: number): boolean => a === b || chain(parents, a).includes(b) || chain(parents, b).includes(a);
   const seen = new Set<string>(), examples: string[] = [];
-  const startsInside = (moverKey: string, obstacleKey: string): boolean => {
-    const m = initial.get(moverKey), o = initial.get(obstacleKey);
-    return !!m && !!o && [0, 1, 2].every(axis => overlapOn(m, o, axis) > 0);
+  const startsInside = (moverKey: string, obstacle: Item): boolean => {
+    const m = initial.get(moverKey);
+    return !!m && [0, 1, 2].every(axis => overlapOn(m, obstacle, axis) > 0);
   };
-  for (let s = 1; s < snapshots.length; s++) {
+  let pairs = 0;
+  for (let s = 1; s < snapshots.length && pairs < MAX_REPLAY_PAIRS; s++) {
     const now = snapshots[s]!, before = snapshots[s - 1]!;
     for (const key of movers) {
       const item = now.items.get(key);
-      if (!item || !item.solid) continue;
+      if (!item || !item.solid || item.loose) continue;
+      if (pairs >= MAX_REPLAY_PAIRS) break;
       const previous = before.items.get(key);
       if (previous && sameBox(previous, item)) continue;
       // The display animates a change on a node (or an ancestor) that has a transition in a straight line.
@@ -343,9 +382,15 @@ function passThroughs(sceneId: number, first: State, changes: SceneTraceChange[]
           probes.push({ box: { lo: [0, 1, 2].map(i => c[i]! - h[i]!) as Vec, hi: [0, 1, 2].map(i => c[i]! + h[i]!) as Vec }, at: t });
         }
       }
-      for (const obstacleKey of obstacles) {
-        const obstacle = now.items.get(obstacleKey)!, pair = `${item.nodeId}>${obstacle.nodeId}`;
-        if (seen.has(pair) || related(now.parents, item.nodeId, obstacle.nodeId) || startsInside(key, obstacleKey)) continue;
+      // The box around the whole step: most obstacles are nowhere near it.
+      const way: Box = { lo: [...item.lo], hi: [...item.hi] };
+      for (const { box } of probes) for (let i = 0; i < 3; i++) { way.lo[i] = Math.min(way.lo[i]!, box.lo[i]!); way.hi[i] = Math.max(way.hi[i]!, box.hi[i]!); }
+      pairs += obstacles.length;
+      for (const obstacle of obstacles) {
+        if (way.hi[0] <= obstacle.lo[0] || way.lo[0] >= obstacle.hi[0] || way.hi[2] <= obstacle.lo[2] || way.lo[2] >= obstacle.hi[2] || way.hi[1] <= obstacle.lo[1] || way.lo[1] >= obstacle.hi[1]) continue;
+        pairs += probes.length;
+        const pair = `${item.nodeId}>${obstacle.nodeId}`;
+        if (seen.has(pair) || related(now.parents, item.nodeId, obstacle.nodeId) || startsInside(key, obstacle)) continue;
         const probe = probes.find(p => [0, 1, 2].every(axis => overlapOn(p.box, obstacle, axis) > 0.25 * ext[axis]!));
         if (!probe) continue;
         seen.add(pair);
@@ -411,7 +456,7 @@ export function sceneReport(trace: SceneTrace, options: SceneReportOptions = {})
       const world = startEvaluator.world(node.id);
       if (world && !world.hidden) anchors.push(world.m.t);
     }
-    const result = framing(startEvaluator.items(), anchors, camera);
+    const items = startEvaluator.items(), result = partOfMore(startEvaluator, items) ? null : framing(items, anchors, camera);
     if (result) {
       metrics.fill = result.fill;
       metrics.cutOff = result.cutOff;

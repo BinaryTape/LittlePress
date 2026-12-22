@@ -6,7 +6,7 @@
   "runtime": {
     "id": "aegis-quickjs-ui",
     "version": "2.3.0",
-    "manifest_sha256": "166c71c39d79e1f9a18d1729e1b0aed2f52875090de3be4eb99a7321a04ffced"
+    "manifest_sha256": "37ad2665fa2da5a925e4f7ab8254d948668337a7352ed9feae3f1a031d797821"
   },
   "source": {
     "asset_key": "sunset-flock.js",
