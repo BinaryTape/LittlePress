@@ -8,7 +8,7 @@ import {
   MeshBasicMaterial, MeshStandardMaterial, MeshToonMaterial, NearestFilter, OctahedronGeometry, PerspectiveCamera, PlaneGeometry,
   PMREMGenerator, PointLight, Quaternion, Raycaster, RedFormat, RingGeometry, Scene, SphereGeometry, Spherical, TetrahedronGeometry,
   TorusGeometry, Vector2, Vector3, WebGLRenderer, Box3, FrontSide, SRGBColorSpace, Plane, NoToneMapping,
-  ACESFilmicToneMapping, NeutralToneMapping, BasicShadowMap,
+  ACESFilmicToneMapping, NeutralToneMapping, BasicShadowMap, EdgesGeometry, LineSegments,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { UI_LIMITS as limits, SCENE_PLACEMENT, SCENE_LIVE, sceneVertices } from './catalog.js';
@@ -118,6 +118,79 @@ function inked(geometry, width, color) {
   const hull = new Mesh(geometry, material);
   hull.raycast = () => {};
   return hull;
+}
+
+/**
+ * Lines along the hard edges of shapes, for a scene's `edges` (0 to 1): where two faces meet at
+ * more than 30 degrees, so a box shows its outline and a sphere or the side of a cylinder none.
+ * A line takes its shape's colour (an instanced copy's own colour) drawn halfway to white on a
+ * dark `background` and to black on a light one or none.
+ */
+function edgeLines(shape, toward, room) {
+  // Finding the edges costs far more than counting them, and a shape without lines (a sphere, or one
+  // past the budget) is asked again at every change of the scene: the count stays with its geometry.
+  const copies = shape.isInstancedMesh ? shape.count : 1, known = shape.geometry.userData.edgeVertices;
+  if (known === 0 || known * copies > room) return null;
+  const edges = new EdgesGeometry(shape.geometry, 30), source = edges.attributes.position;
+  shape.geometry.userData.edgeVertices = source.count;
+  if (source.count === 0 || source.count * copies > room) { edges.dispose(); return null; }
+  const base = shape.material.color ?? new Color('#ffffff');
+  let line;
+  if (shape.isInstancedMesh) {
+    // Each copy's lines are placed and coloured as the copy is.
+    const positions = new Float32Array(source.count * copies * 3), colours = new Float32Array(positions.length);
+    const matrix = new Matrix4(), point = new Vector3(), tint = new Color();
+    for (let copy = 0; copy < copies; copy++) {
+      shape.getMatrixAt(copy, matrix);
+      if (shape.instanceColor) shape.getColorAt(copy, tint); else tint.setRGB(1, 1, 1);
+      tint.multiply(base).lerp(toward, 0.55);
+      for (let index = 0; index < source.count; index++) {
+        point.fromBufferAttribute(source, index).applyMatrix4(matrix);
+        const at = (copy * source.count + index) * 3;
+        positions[at] = point.x; positions[at + 1] = point.y; positions[at + 2] = point.z;
+        colours[at] = tint.r; colours[at + 1] = tint.g; colours[at + 2] = tint.b;
+      }
+    }
+    edges.dispose();
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
+    line = new LineSegments(geometry, new LineBasicMaterial({ vertexColors: true, transparent: true }));
+  } else {
+    line = new LineSegments(edges, new LineBasicMaterial({ color: base.clone().lerp(toward, 0.55), transparent: true }));
+  }
+  line.raycast = () => {}; // a click goes to the shape
+  line.userData.toward = toward.getHex();
+  return line;
+}
+
+/**
+ * Gives every solid shape of a scene its edge lines, or takes them away when `strength` is 0.
+ * The lines of one scene hold at most `scene_vertices` vertices, given to shapes in the order
+ * they come; a shape past that has none.
+ */
+function drawEdges(entries, strength, background) {
+  const ground = background ? colour(background, '#ffffff') : null;
+  const toward = new Color(ground && ground.r * 0.2126 + ground.g * 0.7152 + ground.b * 0.0722 < 0.18 ? '#ffffff' : '#000000');
+  let room = limits.scene_vertices;
+  for (const [node, entry] of entries) {
+    const shape = entry.object;
+    if ((node.localName !== 'lp-mesh' && node.localName !== 'lp-instanced-mesh') || !shape.isMesh) continue;
+    const wanted = strength > 0 && !shape.material.wireframe;
+    let line = shape.userData.edges;
+    if (line && (!wanted || line.userData.toward !== toward.getHex() || line.geometry.attributes.position.count > room)) {
+      shape.remove(line); line.geometry.dispose(); line.material.dispose(); line = shape.userData.edges = null;
+      shape.material.polygonOffset = false;
+    }
+    if (!wanted) continue;
+    line ??= shape.userData.edges = edgeLines(shape, toward, room);
+    if (!line) continue;
+    if (line.parent !== shape) shape.add(line);
+    // The faces sit a little behind their lines, which would otherwise break up where they meet.
+    Object.assign(shape.material, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    room -= line.geometry.attributes.position.count;
+    line.material.opacity = strength * shape.material.opacity;
+  }
 }
 
 /** Builds the three.js object for one scene node from its checked attributes. */
@@ -425,6 +498,7 @@ function mount(element, options = {}) {
     for (const [node, entry] of entries) if (!seen.has(node)) { entry.object.removeFromParent(); release(entry.object); entries.delete(node); }
     for (const node of labels.keys()) if (!seen.has(node)) { labels.delete(node); labelNodes.get(node)?.remove(); labelNodes.delete(node); }
     defaults.visible = lights === 0;
+    drawEdges(entries, clamp(number(element.getAttribute('edges'), 0), 0, 1), element.getAttribute('background'));
     // `shadows`: the first directional light casts them over what the camera looks at.
     const shadows = element.hasAttribute('shadows');
     if (shadows !== renderer.shadowMap.enabled) {

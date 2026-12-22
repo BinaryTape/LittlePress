@@ -487,6 +487,14 @@ test('InstancedMesh3D, procedural scene reflections, and emissiveIntensity pin t
   });
   assert.equal(envOnly.status, 'ok', JSON.stringify(envOnly.diagnostics));
   assert.deepEqual(envOnly.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
+
+  const edges = await checkUiProgram({
+    source: `function App() {
+      return <Scene3D height={240} edges={0.5}><Box color="#94a3b8" /></Scene3D>;
+    }`,
+  });
+  assert.equal(edges.status, 'ok', JSON.stringify(edges.diagnostics));
+  assert.deepEqual(edges.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
 });
 
 test('an environment prop outside Scene3D does not pin a program to 2.3.0', async () => {

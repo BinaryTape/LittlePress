@@ -12,8 +12,8 @@ const SCENE_FRAMES = 240;
 const SCENE_FRAME_MS = 50;
 const SCENE_TAGS = ["lp-points3d", "lp-ocean3d", "lp-flock3d", "lp-shaft3d"];
 const SCENE_SOURCE = /<(Points3D|Ocean3D|Flock3D|Shaft3D)\b|\b(sky|bloom|mirror|pulse|transition|easing)=\{/;
-// What 2.3.0 adds to the 2.2.0 scene: instanced meshes, procedural reflections, a mesh's
-// `emissiveIntensity`. A runtime before it drops them, so the trial run reports each one it sees
+// What 2.3.0 adds to the 2.2.0 scene: instanced meshes, procedural reflections, a scene's `edges`,
+// a mesh's `emissiveIntensity`. A runtime before it drops them, so the trial run reports each one it sees
 // set (`stats.sceneAttributes`), and the parsed source catches those set only after an event.
 const SCENE_V3_TAGS = ["lp-instanced-mesh"];
 // The drawn look is drawn by 2.2.0 as well: toon shading, ink lines, brushwork, fog, a neutral
@@ -141,10 +141,10 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
   const usesScene = SCENE_TAGS.some(tag => (trial.stats.tags[tag] ?? 0) > 0 || (largeText?.stats.tags[tag] ?? 0) > 0) || SCENE_SOURCE.test(source) || (compilation.scene3dProps ?? []).includes("mirror")
     || (/<Scene3D\b/.test(source) && DRAWN_SOURCE.test(source));
   if (usesScene) result.target = AEGIS_UI_CINEMATIC_TARGET;
-  // 2.3.0 (instanced meshes, procedural reflections) contains everything 2.2.0 draws.
+  // 2.3.0 (instanced meshes, procedural reflections, edge lines) contains everything 2.2.0 draws.
   const usesSceneV3 = SCENE_V3_TAGS.some(tag => (trial.stats.tags[tag] ?? 0) > 0 || (largeText?.stats.tags[tag] ?? 0) > 0)
     || Object.keys(trial.stats.sceneAttributes ?? {}).length > 0 || Object.keys(largeText?.stats.sceneAttributes ?? {}).length > 0
-    || compilation.usesSceneV3 === true || (compilation.scene3dProps ?? []).includes("reflections");
+    || compilation.usesSceneV3 === true || (compilation.scene3dProps ?? []).some(prop => prop === "reflections" || prop === "edges");
   if (usesSceneV3) result.target = AEGIS_UI_SCENE_TARGET;
   result.smoke = {
     bootMs: trial.bootMs, firstRenderMs: trial.firstRenderMs, maxTurnMs: trial.maxTurnMs, nodes: trial.nodes, frames: trial.frames,
