@@ -26,6 +26,11 @@ export interface UiCheckRequest {
   environment?: UiTrialEnvironment;
   /** Display frames simulated after the first render. Default 30. */
   frames?: number;
+  /**
+   * Accept `<ThreeScene>`, whose `draw` function draws with three.js. Only for a Host that mounts the
+   * program with `sceneScripts: true`; without it such a program is `invalid`. Default false.
+   */
+  sceneScripts?: boolean;
 }
 
 export interface UiCheckResult {
@@ -46,6 +51,11 @@ export interface UiCheckResult {
   compiledBytes?: number;
   /** Distinct opaque `imageKey` values referenced via `<HostImage>` (present for `2.1.0` programs). */
   imageKeys?: string[];
+  /**
+   * `true` for a program with a `<ThreeScene>`: mount it with `sceneScripts: true`. The names its `draw`
+   * function uses are checked; the function itself is never run here.
+   */
+  sceneScripts?: boolean;
   /** What the trial observed. Present when the program was run. */
   smoke?: {
     bootMs: number;
@@ -68,5 +78,5 @@ export const AEGIS_UI_TARGET = Object.freeze({ runtimeId: "aegis-quickjs-ui", ru
 export const AEGIS_UI_IMAGE_TARGET = Object.freeze({ runtimeId: "aegis-quickjs-ui", runtimeVersion: "2.1.0" } as const);
 /** Programs that use the cinematic 3D scene (points, ocean, flock, shafts, sky, bloom, transitions) need 2.2.0, which also keeps the 2.1.0 image contract. */
 export const AEGIS_UI_CINEMATIC_TARGET = Object.freeze({ runtimeId: "aegis-quickjs-ui", runtimeVersion: "2.2.0" } as const);
-/** Programs with instanced meshes, procedural scene reflections or edge lines need 2.3.0, which keeps the 2.2.0 scene. */
+/** Programs with instanced meshes, procedural scene reflections, edge lines, `ThreeScene` or the board components need 2.3.0, which keeps the 2.2.0 scene. */
 export const AEGIS_UI_SCENE_TARGET = Object.freeze({ runtimeId: "aegis-quickjs-ui", runtimeVersion: "2.3.0" } as const);

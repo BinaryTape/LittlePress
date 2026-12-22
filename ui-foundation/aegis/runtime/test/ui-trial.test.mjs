@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { trialRun } from '@littlepress/aegis/trial';
+import { trialRun, UI_CATALOG } from '@littlepress/aegis/trial';
 import { compileExample } from '../scripts/build-ui.mjs';
 
 const run = async (jsx, options) => trialRun(await compileExample(jsx), options);
@@ -753,6 +753,11 @@ test('frameMs sets the clock step and the trace is off by default', async () => 
   assert.ok(await texts(100) >= await texts(1));
   const traced = await run(sceneProgram, { sceneTrace: true, frames: 2, interact: false, frameMs: 500 });
   assert.equal(traced.scene.frameMs, 100);
+});
+
+test('the catalog names everything a scene script finds ready', async () => {
+  const kit = await import('../src/ui/three-kit/index.js');
+  assert.deepEqual([...UI_CATALOG.sceneScriptNames].sort(), ['THREE', 'values', 'onValues', 'send', ...Object.keys(kit)].sort());
 });
 
 test('ThreeScene hands over the text of its function and its values without running it', async () => {

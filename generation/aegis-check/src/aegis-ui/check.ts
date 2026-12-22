@@ -83,7 +83,7 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
   };
   let compilation: ReturnType<typeof compileUiProgram>;
   try {
-    compilation = compileUiProgram(source);
+    compilation = compileUiProgram(source, { sceneScripts: request?.sceneScripts === true });
   } catch (error) {
     // A fault in the compiler is not a verdict on the program: no conclusion, nothing to deliver.
     diagnostics.push({ severity: "error", phase: "source", code: "COMPILE_FAILED", line: 1, column: 1, message: `The program could not be compiled: ${String((error as Error)?.message ?? error).slice(0, 200)}` });
@@ -95,6 +95,7 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
   diagnostics.push(...compilation.diagnostics);
   if (!compilation.ok || compilation.compiled === undefined) return result;
   result.compiledBytes = utf8Bytes(compilation.compiled);
+  if (compilation.usesSceneScripts) result.sceneScripts = true;
   const imageLimits = manifestImageLimits();
   const trialStarted = performance.now();
   let trial: Awaited<ReturnType<typeof trialRun>>;
