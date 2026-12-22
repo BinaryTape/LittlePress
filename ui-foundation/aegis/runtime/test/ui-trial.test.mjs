@@ -760,6 +760,18 @@ test('ThreeScene hands over the text of its function and its values without runn
     function scene({ values }) { throw new Error('a trial has no canvas, so this never runs'); }
     function App() {
       const [picked, setPicked] = useState(null);
+      return <Card title="Plant"><ThreeScene draw={scene} values={{ picked, speed: NaN }} label="Plant" onEvent={(name, data) => setPicked(data)} /><Button onClick={() => setPicked(1)}>Next</Button></Card>;
+    }`);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.deepEqual(result.unsupported, []);
+  assert.equal(result.stats.tags['lp-three-scene'], 1);
+});
+
+test('a SceneBoard shows its scene, readings and panels', async () => {
+  const result = await run(`
+    function scene({ values }) {  }
+    function App() {
+      const [picked, setPicked] = useState(null);
       return <SceneBoard title="Plant" clock alert="danger" theme="light" figures={[{ label: 'Flow', value: 40, unit: 'm³/h', tone: 'positive' }, null]} right={<EventList items={[{ time: '08:00', text: 'Started', tone: 'positive' }]} />} scene={<ThreeScene draw={scene} values={{ picked, speed: NaN }} label="Plant" onEvent={(name, data) => setPicked(data)} />}
         left={<Card title="Flow"><Gauge value={40} max={90} unit="m³/h" label="Flow" /><Sparkline data={[1, 2, 3]} /></Card>} bottom={<Button onClick={() => setPicked(1)}>Next</Button>} />;
     }`);
