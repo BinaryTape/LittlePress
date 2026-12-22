@@ -831,10 +831,15 @@ def test_a_3d_request_drawn_without_scene3d_is_sent_back(monkeypatch) -> None:  
     for request in ("做一个仓库的 3D 数字孪生", "A 3d model of the solar system", "画一个三维地形", "a three-dimensional chart"):
         assert len(generation.flat_scene_problems(request, flat)) == 1, request
         assert generation.flat_scene_problems(request, scene) == []
-    for request in ("A 2D platform game", "Show 30d of sales", "A list of 3DS games"):
+    for request in ("A 2D platform game", "Show 30d of sales", "A list of 3DS games", "3D 打印机的进度面板", "A 3D printing cost calculator",
+                    "不要3D了，改成平面图", "Show the plan without a 3D view", "a non-3D chart"):
         assert generation.flat_scene_problems(request, flat) == [], request
+    assert len(generation.flat_scene_problems("A 3D model of a 3D printer, no 2D plan", flat)) == 1
     monkeypatch.setattr(generation, "SCENE_FEEDBACK", False)
     assert generation.flat_scene_problems("做一个 3D 场景", flat) == []
+
+
+NO_ANSWER = "(the model does not answer)"
 
 
 def _polish(monkeypatch, *rewrites: str, draft: str = "", request: str = "a yard") -> tuple[Any, list[str], list[dict[str, Any]]]:  # type: ignore[no-untyped-def]
@@ -855,11 +860,15 @@ def _polish(monkeypatch, *rewrites: str, draft: str = "", request: str = "a yard
 
     async def write(prompt: str, *args: object, **kwargs: object) -> Any:
         prompts.append(prompt)
-        return generation.Draft(spec=dict(spec), source=answers.pop(0), model="m", model_ms=1, output_tokens=1)
+        source = answers.pop(0)
+        if source == NO_ANSWER:
+            raise generation.GenerationError("m: timed out")
+        return generation.Draft(spec=dict(spec), source=source, model="m", model_ms=1, output_tokens=1)
 
     async def check(source: str, inputs: object) -> dict[str, Any]:
         warned = "<Scene3D" in source and "clear" not in source
-        return {"status": "ok", "compiled": f"compiled:{source}", "diagnostics": [SCENE_WARNING] if warned else []}
+        return {"status": "ok", "compiled": f"compiled:{source}", "diagnostics": [SCENE_WARNING] if warned else [],
+                "unsupported": [{"what": "tag:style", "count": 1}] if "<style>" in source else []}
 
     monkeypatch.setattr(generator, "_write", write)
     monkeypatch.setattr(generator, "_check", check)
@@ -882,6 +891,23 @@ def test_a_polish_that_drops_the_3d_scene_is_discarded(monkeypatch) -> None:  # 
     assert len(prompts) == 2
     assert "<Scene3D" in artifact.source  # the draft is kept
     assert any(step["step"] == "polish_dropped" for step in steps)
+
+
+def test_a_polish_that_does_not_arrive_keeps_the_working_program(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    artifact, prompts, steps = _polish(monkeypatch, NO_ANSWER)
+    assert len(prompts) == 2 and "<Box />" in artifact.source
+    assert next(step for step in steps if step["step"] == "polish_failed")["reason"] == "m: timed out"
+    # The same when the second round, for a scene the first rewrite built, gets no answer.
+    flat = "function App() { const { speed } = useHostState(); return <canvas width={360} height={360} />; }"
+    built = "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Box /></Scene3D>; }"
+    artifact, prompts, _ = _polish(monkeypatch, built, NO_ANSWER, draft=flat, request="a 3D yard")
+    assert len(prompts) == 3 and artifact.source == built
+
+
+def test_a_polish_that_would_show_code_as_text_is_discarded(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    styled = "function App() { const { speed } = useHostState(); return <div><style>p{}</style><Scene3D name=\"clear\" /></div>; }"
+    artifact, prompts, _ = _polish(monkeypatch, styled)
+    assert len(prompts) == 2 and "<style>" not in artifact.source
 
 
 def test_a_flat_drawing_made_3d_gets_its_new_scene_warnings_once(monkeypatch) -> None:  # type: ignore[no-untyped-def]

@@ -56,8 +56,9 @@ checker's 3D scene warnings (`phase: "scene"`), and a request that names 3D
 (`3D`, `三维`, `立体`, `three-dimensional`) answered without a `Scene3D`. When
 that rewrite brings scene warnings the first program did not have (a flat
 canvas drawing made into a `Scene3D`), they go back in one more polish. A
-polish that fails the check or drops the program's `Scene3D` is discarded and
-the program before it is kept. `AEGIS_LIVE_SCENE_FEEDBACK=0` leaves the scene
+polish that gets no answer, fails the check, drops the program's `Scene3D` or
+starts to write `<style>` or `<script>` is discarded and the program before it
+is kept. `AEGIS_LIVE_SCENE_FEEDBACK=0` leaves the scene
 warnings and the 3D request check out.
 
 ## Aegis assistant: changing a screen

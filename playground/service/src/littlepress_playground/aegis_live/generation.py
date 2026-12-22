@@ -436,11 +436,18 @@ def scene_problems(check: dict[str, Any]) -> list[str]:
 # A request for a 3D view is sometimes answered with a projection drawn by hand on a flat
 # canvas: no light, depth or orbit, and none of the checker's scene warnings reach it.
 _WANTS_3D = re.compile(r"(?<![0-9a-z])3d(?![a-z])|三维|立体|three[- ]dimensional", re.IGNORECASE)
+# "3D" that names something other than the view asked for: 3D printing, or a 3D view not wanted.
+_NOT_A_3D_VIEW = re.compile(
+    r"3d[\s-]*(?:打印|print)\w*"
+    r"|(?:不要|不用|不需要|别用|别做|去掉|取消)[^,，。;；\n]{0,6}?(?:3d|三维|立体)"
+    r"|\b(?:no|not|non|without|avoid|remove|drop|instead of|rather than)[\s-]+(?:(?:a|an|any|the|in|use|using)\s+)*(?:3d|three[- ]dimensional)(?![a-z])",
+    re.IGNORECASE,
+)
 
 
 def flat_scene_problems(request: str, source: str) -> list[str]:
     """The request asks for a 3D view but the program builds none with `Scene3D`."""
-    if not SCENE_FEEDBACK or not _WANTS_3D.search(request) or "<Scene3D" in source:
+    if not SCENE_FEEDBACK or not _WANTS_3D.search(_NOT_A_3D_VIEW.sub(" ", request)) or "<Scene3D" in source:
         return []
     return ["The request asks for a 3D view, but the program draws no `Scene3D`. Build the 3D view with `Scene3D` and its shapes "
             "instead of your own projection on a canvas, and keep everything else the program shows and does."]
@@ -652,7 +659,8 @@ class Generator:
         if check["status"] == "ok":
             def problems_of(source: str, inputs: list[dict[str, Any]], check: dict[str, Any]) -> list[str]:
                 return (lint_source(source, inputs, profile.checks) + unsupported_problems(check) + scene_problems(check)
-                        + flat_scene_problems(f"{request}\n{words}", source))
+                        # A change to a program says what to do with the view it has ("replace the 3D view").
+                        + (flat_scene_problems(f"{request}\n{words}", source) if base is None else []))
 
             async def polish(problems: list[str]) -> bool:
                 """One rewrite for `problems`; True when it is kept."""
@@ -660,7 +668,12 @@ class Generator:
                 listed = "\n".join(f"- {item}" for item in problems)
                 fix = f"{prompt}\n\nYour program works, but breaks these rules for this screen:\n{listed}\n\nYour last answer:\n```json\n{json.dumps(draft.spec, ensure_ascii=False)}\n```\n```jsx\n{draft.source}\n```\n\nFix them, change nothing else the program shows or does, and answer again with both blocks."
                 await step("polish")
-                fixed = await self._write(fix, profile, limit, effort=effort)
+                try:
+                    fixed = await self._write(fix, profile, limit, effort=effort)
+                except GenerationError as error:
+                    # The program already works: a rewrite that does not arrive must not lose it.
+                    timing.mark("polish_failed", reason=str(error)[:160])
+                    return False
                 timing.mark("repair", reason="lint", model=fixed.model, model_ms=fixed.model_ms, output_tokens=fixed.output_tokens, reasoning_tokens=fixed.reasoning_tokens)
                 fixed_inputs = keep_values(clean_inputs(fixed.spec.get("inputs")), values or []) or inputs
                 await step("check")
@@ -671,7 +684,9 @@ class Generator:
                 dropped_scene = "<Scene3D" in draft.source and "<Scene3D" not in fixed.source
                 if dropped_scene:
                     timing.mark("polish_dropped", what="Scene3D")
-                if fixed_check["status"] != "ok" or dropped_scene:
+                # A fix that starts to show code as text would be refused below, and the good draft with it.
+                adds_code = shows_code(fixed_check) and not shows_code(check)
+                if fixed_check["status"] != "ok" or dropped_scene or adds_code:
                     return False
                 draft, inputs, check = fixed, fixed_inputs, fixed_check
                 return True
