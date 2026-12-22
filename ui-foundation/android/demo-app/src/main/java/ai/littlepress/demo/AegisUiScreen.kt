@@ -49,14 +49,19 @@ internal object AegisUiStats {
 private const val UI_RUNTIME_DIR = "2.0.0"
 /** The cinematic 3D examples run on 2.2.0, the runtime that draws their scene effects. */
 private const val UI_SCENE_RUNTIME_DIR = "2.2.0"
+/** The three.js example needs 2.3.0, the runtime that runs scene scripts. */
+private const val UI_SCRIPT_RUNTIME_DIR = "2.3.0"
 private val UI_RUNTIME_KEYS = setOf("manifest.json", "bootstrap.html", "bootstrap.js", "display.js", "worker.js")
 
 /**
  * One program for the `aegis-quickjs-ui` runtime: compiled source, plus the Host side the run
  * page's meta file describes (declared inputs and outputs, actions and their consequence, the
- * starting state).
+ * starting state). [sceneScripts] lets its `<ThreeScene>` draw with three.js.
  */
-internal class UiProgram(val name: String, val source: ByteArray, val meta: JsonObject, val runtimeDir: String = UI_RUNTIME_DIR)
+internal class UiProgram(
+    val name: String, val source: ByteArray, val meta: JsonObject,
+    val runtimeDir: String = UI_RUNTIME_DIR, val sceneScripts: Boolean = false,
+)
 
 /**
  * The programs this screen shows: the runtime's packaged examples, then any program pushed to
@@ -65,7 +70,8 @@ internal class UiProgram(val name: String, val source: ByteArray, val meta: Json
  */
 internal fun loadUiPrograms(context: Context): List<UiProgram> {
     val examples = listOf("projectile", "bounce", "budget", "orbits", "surface").map { it to UI_RUNTIME_DIR } +
-        listOf("world-obeys", "galaxy-forge", "shape-shifter", "sunset-flock", "data-city", "glass-nave", "seed-hill").map { it to UI_SCENE_RUNTIME_DIR }
+        listOf("world-obeys", "galaxy-forge", "shape-shifter", "sunset-flock", "data-city", "glass-nave", "seed-hill").map { it to UI_SCENE_RUNTIME_DIR } +
+        listOf("pump-station" to UI_SCRIPT_RUNTIME_DIR)
     val packaged = examples.mapNotNull { (name, runtimeDir) ->
         runCatching {
             val artifact = Json.parseToJsonElement(readPackaged(context, "$runtimeDir/example/$name-artifact.json", 65536).decodeToString()).jsonObject
@@ -77,7 +83,7 @@ internal fun loadUiPrograms(context: Context): List<UiProgram> {
                     put("outputs", artifact["outputs"] ?: JsonObject(emptyMap()))
                     put("actions", actions)
                     put("state", state)
-                }, runtimeDir)
+                }, runtimeDir, sceneScripts = runtimeDir == UI_SCRIPT_RUNTIME_DIR)
         }.getOrNull()
     }
     val folder = context.getExternalFilesDir("aegis-ui")
@@ -183,6 +189,7 @@ internal fun uiProgramOptions(context: Context, program: UiProgram, card: Int = 
         environment = AegisEnvironment(locale = if (chinese) "zh-CN" else "en"),
         onStatus = { Log.i("AegisUi", "status $card ${program.name} $it"); if (card >= 0) AegisUiStats.record(card, it) },
         onReport = { report -> Log.i("AegisUi", "report ${program.name} ${report.name}"); AegisUiStats.reports.incrementAndGet(); onReport(report) },
+        sceneScripts = program.sceneScripts,
     )
 }
 

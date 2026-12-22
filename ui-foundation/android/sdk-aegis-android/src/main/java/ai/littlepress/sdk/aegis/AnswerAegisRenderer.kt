@@ -18,6 +18,7 @@ import java.util.concurrent.CompletionStage
 /**
  * Adapt the optional Aegis SDK to the Compose Answer hook. [readSource] belongs to the current
  * Answer. [installedRuntime] returns a reader only for an installed id, version and manifest hash.
+ * [sceneScripts] is [AegisViewOptions.sceneScripts] for every program of the Answer.
  */
 fun createAnswerAegisRenderer(
     readSource: AegisSourceReader,
@@ -25,6 +26,7 @@ fun createAnswerAegisRenderer(
     imageReader: AegisImageReader? = null,
     allowedImageKeys: Set<String>? = null,
     saveImage: AegisImageSaver? = null,
+    sceneScripts: Boolean = false,
     environment: @Composable () -> AegisEnvironment = { AegisEnvironment() },
 ): @Composable (StaticNode, Modifier) -> Unit = { node, modifier ->
     val rawArtifact = node.props["artifact"].toString()
@@ -32,7 +34,7 @@ fun createAnswerAegisRenderer(
     val fallback = ((node.props["fallback"] as? JsonObject)?.get("text") as? JsonPrimitive)
         ?.takeIf { it.isString }?.content ?: "Interactive block unavailable."
     val look = environment()
-    key(rawArtifact, maxHeight, readSource, installedRuntime, imageReader, allowedImageKeys, saveImage) {
+    key(rawArtifact, maxHeight, readSource, installedRuntime, imageReader, allowedImageKeys, saveImage, sceneScripts) {
         AndroidView(
             modifier = modifier,
             factory = { context ->
@@ -55,6 +57,7 @@ fun createAnswerAegisRenderer(
                     imageReader = imageReader,
                     allowedImageKeys = allowedImageKeys,
                     saveImage = saveImage,
+                    sceneScripts = sceneScripts,
                 ))
             },
             update = { it.controller.updateEnvironment(look) },

@@ -39,7 +39,7 @@ In `2.1.0`, the display gets the contract parsers from the bootstrap instead of 
 node scripts/serve-ui.mjs --program assets/aegis-quickjs-ui/example/projectile.js
 ```
 
-For a `2.3.0` example, add `--runtime-version 2.3.0` and point `--program` at `assets/aegis-quickjs-ui/2.3.0/example/<name>.js`. The script prints the address. Pass `--static-out <dir>` to write the page and
+For a `2.3.0` example, add `--runtime-version 2.3.0` and point `--program` at `assets/aegis-quickjs-ui/2.3.0/example/<name>.js`; `pump-station`, a monitoring board whose scene is drawn with three.js, also needs `--scene-scripts`. The script prints the address. Pass `--static-out <dir>` to write the page and
 runtime files to a directory for static hosting.
 
 ## Scene scripts
@@ -64,13 +64,13 @@ function scene({ canvas, view, values, onValues, send, THREE }) {
 
 `canvas` is the `OffscreenCanvas` to draw on. `view` stands in for the page's element: `width`, `height` and `ratio` as they change, pointer and wheel events, `style.cursor`, and `wheel`, which is `false` to let the wheel scroll the page. `values` always holds the last values and `onValues` runs a function now and after every change. `requestAnimationFrame` stops while the program is paused; timers go on.
 
-It is off by default. The Host turns it on for a mount with `sceneScripts: true`; without it, and on Android and iOS, `ThreeScene` shows a fixed note, `three-stage.js` is never read and the rest of the program runs as before.
+It is off by default. The Host turns it on for a mount with `sceneScripts: true` (Web `mountAegis`, Android `AegisViewOptions`, iOS `AegisConfiguration`); without it `ThreeScene` shows a fixed note, `three-stage.js` is never read and the rest of the program runs as before.
 
 | | QuickJS program | Scene script |
 | --- | --- | --- |
-| Runs in | QuickJS inside the runtime Worker | the browser's own JavaScript engine, in one Worker per scene inside the sandboxed frame |
+| Runs in | QuickJS inside the runtime Worker | the browser's own JavaScript engine (the web view's on Android and iOS), in one Worker per scene inside the program's page |
 | Reaches | checked operations only | an `OffscreenCanvas`, `values` from the program, `send` back to it |
-| Network, storage, DOM, `eval` | none | none: the frame's CSP has `connect-src 'none'` and no `unsafe-eval`, and the Worker removes the names, `URL.createObjectURL` too |
+| Network, storage, DOM, `eval` | none | none: the page's CSP has `connect-src 'none'` and no `unsafe-eval`, and the Worker removes the names, `URL.createObjectURL` and most of `navigator` too |
 | A loop that never ends | interrupted by the turn budget, which leaves out time the device did not run the program | the Worker is ended after 5 seconds without an answer (20 at the start); not checked while the page is hidden |
 | A flood of messages | capped | sent once a frame, the last of each name; above 5,000 in a second the Worker is ended |
 | Memory | capped | not capped; the browser decides |

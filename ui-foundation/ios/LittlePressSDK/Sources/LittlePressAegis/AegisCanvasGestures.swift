@@ -39,7 +39,7 @@ final class AegisCanvasGestures: UIGestureRecognizer, UIGestureRecognizerDelegat
                 const r = visibleRect(canvas);
                 if (r) canvasRects.push(r);
               }
-              for (const scene of root.querySelectorAll('lp-scene3d[orbit]')) {
+              for (const scene of root.querySelectorAll('lp-scene3d[orbit], lp-three-scene')) {
                 const r = sceneCanvasRect(scene);
                 if (r) sceneRects.push(r);
               }

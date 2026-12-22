@@ -218,7 +218,8 @@ final class AegisHostImageTests: XCTestCase {
 final class AegisViewStoreImageScopeTests: XCTestCase {
     private func makeConfig(
         imageAccess: AegisImageAccess?,
-        imageSaveAccess: AegisImageSaveAccess? = nil
+        imageSaveAccess: AegisImageSaveAccess? = nil,
+        sceneScripts: Bool = false
     ) -> AegisConfiguration {
         let ref = AegisRuntimeReference(
             id: "aegis-quickjs-ui",
@@ -242,8 +243,21 @@ final class AegisViewStoreImageScopeTests: XCTestCase {
             setOutput: { _, _, _, _ in .rejected("none") },
             openURL: { _ in false },
             imageAccess: imageAccess,
-            imageSaveAccess: imageSaveAccess
+            imageSaveAccess: imageSaveAccess,
+            sceneScripts: sceneScripts
         )
+    }
+
+    /// Scene scripts are a permission: a program started with it must not live on once it is taken away.
+    func testViewStoreInvalidatesControllerWhenSceneScriptsChange() {
+        XCTAssertFalse(makeConfig(imageAccess: nil).sceneScripts, "off unless the Host says so")
+        let store = AegisViewStore()
+        defer { store.clear() }
+        let allowed = store.controller(for: "board", configuration: makeConfig(imageAccess: nil, sceneScripts: true))
+        XCTAssertTrue(allowed === store.controller(for: "board", configuration: makeConfig(imageAccess: nil, sceneScripts: true)))
+        let denied = store.controller(for: "board", configuration: makeConfig(imageAccess: nil, sceneScripts: false))
+        XCTAssertTrue(allowed.isDisposed)
+        XCTAssertFalse(allowed === denied)
     }
 
     func testViewStoreInvalidatesControllerWhenImageSaveScopeChanges() {

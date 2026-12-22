@@ -175,7 +175,7 @@ object AegisOffscreen {
  * remove it from whatever holds it now. Main thread only.
  */
 class AegisViewStore {
-    private class Entry(val view: AegisView, val artifact: ByteArray, val state: AegisStateBinding, var environment: AegisEnvironment)
+    private class Entry(val view: AegisView, val artifact: ByteArray, val state: AegisStateBinding, val sceneScripts: Boolean, var environment: AegisEnvironment)
 
     private val entries = HashMap<Any, Entry>()
     private val released = OffscreenOrder<Any>()
@@ -184,7 +184,7 @@ class AegisViewStore {
 
     /**
      * The view for [key]. A kept view is returned when it was made in the same [context], for the
-     * same artifact bytes, with the same state binding object and the same theme, locale and reduced
+     * same artifact bytes, with the same state binding object, `sceneScripts`, theme, locale and reduced
      * motion; it keeps the other options it was made with. When only the environment's appearance
      * differs, the kept program takes the new appearance and redraws without starting over.
      * Otherwise the kept view is disposed and a new one is made from [options].
@@ -192,7 +192,7 @@ class AegisViewStore {
     fun view(key: Any, context: Context, options: AegisViewOptions): AegisView {
         checkMain()
         entries[key]?.let { kept ->
-            if (kept.view.context === context && !kept.view.controller.isDisposed && kept.state === options.state &&
+            if (kept.view.context === context && !kept.view.controller.isDisposed && kept.state === options.state && kept.sceneScripts == options.sceneScripts &&
                 reusableWith(kept.environment, options.environment) && kept.artifact.contentEquals(options.rawArtifact) &&
                 options.environment.appearance?.let(::appearanceValid) != false) {
                 released.returned(key)
@@ -221,7 +221,7 @@ class AegisViewStore {
                 releasedOffscreen(key, view)
             }
         } }
-        entries[key] = Entry(view, options.rawArtifact.copyOf(), options.state, options.environment)
+        entries[key] = Entry(view, options.rawArtifact.copyOf(), options.state, options.sceneScripts, options.environment)
         return view
     }
 

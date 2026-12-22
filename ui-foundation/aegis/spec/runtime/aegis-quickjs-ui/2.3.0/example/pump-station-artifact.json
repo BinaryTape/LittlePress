@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "artifact_id": "pump-station",
+  "artifact_revision": 1,
+  "bridge_version": 1,
+  "runtime": {
+    "id": "aegis-quickjs-ui",
+    "version": "2.3.0",
+    "manifest_sha256": "b33b30da21c86c3e79787453ed6a1fd7c7ef295b8175e1f57f2d5c3c88b755bb"
+  },
+  "source": {
+    "asset_key": "pump-station.js",
+    "media_type": "text/javascript",
+    "size_bytes": 7737,
+    "sha256": "0677560d1052fa67b9bb8ae01a94faa8f94b544c3175813d46777de3642524ec"
+  },
+  "dependencies": [],
+  "inputs": {},
+  "outputs": {},
+  "required_actions": [],
+  "client_effects": [],
+  "fallback": {
+    "text": "The pump station demo is unavailable. / 泵站演示暂不可用。"
+  }
+}
