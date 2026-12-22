@@ -754,3 +754,16 @@ test('frameMs sets the clock step and the trace is off by default', async () => 
   const traced = await run(sceneProgram, { sceneTrace: true, frames: 2, interact: false, frameMs: 500 });
   assert.equal(traced.scene.frameMs, 100);
 });
+
+test('ThreeScene hands over the text of its function and its values without running it', async () => {
+  const result = await run(`
+    function scene({ values }) { throw new Error('a trial has no canvas, so this never runs'); }
+    function App() {
+      const [picked, setPicked] = useState(null);
+      return <SceneBoard title="Plant" clock alert="danger" theme="light" figures={[{ label: 'Flow', value: 40, unit: 'm³/h', tone: 'positive' }, null]} right={<EventList items={[{ time: '08:00', text: 'Started', tone: 'positive' }]} />} scene={<ThreeScene draw={scene} values={{ picked, speed: NaN }} label="Plant" onEvent={(name, data) => setPicked(data)} />}
+        left={<Card title="Flow"><Gauge value={40} max={90} unit="m³/h" label="Flow" /><Sparkline data={[1, 2, 3]} /></Card>} bottom={<Button onClick={() => setPicked(1)}>Next</Button>} />;
+    }`);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.deepEqual(result.unsupported, []);
+  assert.equal(result.stats.tags['lp-three-scene'], 1);
+});

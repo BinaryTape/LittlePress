@@ -42,6 +42,41 @@ node scripts/serve-ui.mjs --program assets/aegis-quickjs-ui/example/projectile.j
 For a `2.3.0` example, add `--runtime-version 2.3.0` and point `--program` at `assets/aegis-quickjs-ui/2.3.0/example/<name>.js`. The script prints the address. Pass `--static-out <dir>` to write the page and
 runtime files to a directory for static hosting.
 
+## Scene scripts
+
+`2.3.0` can draw 3D with three.js itself. A program passes a function to `ThreeScene`, and the function draws with `THREE` and the kit in `ui-foundation/aegis/runtime/src/ui/three-kit/`:
+
+```jsx
+function scene({ values, onValues, send }) {
+  const stage = createStage({ mood: 'night', floor: 'grid' }), tank = new THREE.Group();
+  part(tank, shape.cylinder(1, 2.4, { bevel: 0.1 }), 'metal', [0, 1.2, 0]);
+  const name = stage.label(tank, 'T-101'); onValues(({ level }) => { name.value = `${level} %`; });
+  stage.add(tank); stage.onTap(tank, () => send('pick', 'T-101')); stage.frame(tank); stage.start();
+}
+<ThreeScene draw={scene} values={{ level: 62 }} onEvent={(name, data) => {}} label="Tank T-101" />
+```
+
+It is off by default. The Host turns it on for a mount with `sceneScripts: true`; without it, and on Android and iOS, `ThreeScene` shows a fixed note, `three-stage.js` is never read and the rest of the program runs as before.
+
+| | QuickJS program | Scene script |
+| --- | --- | --- |
+| Runs in | QuickJS inside the runtime Worker | the browser's own JavaScript engine, in one Worker per scene inside the sandboxed frame |
+| Reaches | checked operations only | an `OffscreenCanvas`, `values` from the program, `send` back to it |
+| Network, storage, DOM, `eval` | none | none: the frame's CSP has `connect-src 'none'` and no `unsafe-eval`, and the Worker removes the names |
+| A loop that never ends | interrupted by the turn budget | the Worker is ended after 5 seconds without an answer (20 at the start) |
+| Memory | capped | not capped; the browser decides |
+
+The function's text travels to the frame (at most 192 KiB), so it sees nothing outside itself. At most 2 scenes run at a time. `values` hold at most 64 KiB and one event 8 KiB; of events with one name, the last in a frame is delivered. An error in the function is reported with its line and leaves the panels running.
+
+The kit holds tools, not finished objects: `createStage` (light, film look, ground, framing, labels, taps, `select`, `explode`), `material`, `shape`, `part`, `repeat`, `scatter`, `createPath`, `createFlow`, `createParticles`, `createLight`, `createPicture`, `ghost` and `heat`. `SceneBoard`, `Gauge`, `Sparkline` and `EventList` are ordinary components that lay readings over a scene; `SceneBoard` takes a `Scene3D` too. [`three-scene-guide.md`](../../../generation/aegis-check/src/aegis-ui/three-scene-guide.md) is the reference written for models.
+
+Open a program with scene scripts on, then run the browser checks:
+
+```sh
+node scripts/serve-ui.mjs --program <program.js> --runtime-version 2.3.0 --scene-scripts
+node test/browser-three-scene.mjs <new evidence dir>
+```
+
 ## Run a trial
 
 `@littlepress/aegis/trial` exports `trialRun(source, options)` for

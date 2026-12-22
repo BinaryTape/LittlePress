@@ -95,7 +95,7 @@ export async function buildUiRuntime({ root, writeArtifacts, notice }) {
   const displayIntegrity = `sha256-${crypto.createHash('sha256').update(files['display.js']).digest('base64')}`;
   files['bootstrap.js'] = Buffer.from(await bundleBrowser('bootstrap', guest, { displayIntegrity }));
   // Modules the display asks for on demand. Their bytes are verified like the fixed files.
-  const modules = ['scene3d.js'];
+  const modules = ['scene3d.js', 'three-stage.js'];
   for (const name of modules) files[name] = Buffer.from(await bundleModule(name.slice(0, -3)));
   const integrity = `sha256-${crypto.createHash('sha256').update(files['bootstrap.js']).digest('base64')}`;
   files['bootstrap.html'] = Buffer.from(`<!doctype html>

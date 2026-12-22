@@ -1252,6 +1252,7 @@ export function mountAegis(element: HTMLElement, options: MountAegisOptions): Ae
           displaySource: assets.displaySource, workerSource: assets.workerSource,
           ...(assets.imageLimits ? { imageLimits: assets.imageLimits } : {}),
           canSaveImage: Boolean(assets.imageLimits && options.saveImage),
+          canRunSceneScripts: options.sceneScripts === true,
           state, environment: environmentOf(environmentOption),
         });
         if (paused) send(attempt, "pause", {});
