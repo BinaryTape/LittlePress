@@ -93,12 +93,15 @@ const programs = {
       React.createElement(Box, { position: [0, 3, 40], color: step % 2 ? '#aa3344' : '#3344aa' })));
 }`),
   // Six names on one spot, each a little nearer the camera than the one before, and one name alone.
+  // The button turns their depths around.
   'labels.js': mount(`function App() {
+  const [back, setBack] = useState(false);
   const names = ['North', 'South', 'East', 'West', 'Up', 'Down'];
-  return React.createElement(Scene3D, { height: 240, orbit: false, camera: { position: [0, 0, 10], target: [0, 0, 0] } },
-    React.createElement(Box, {}),
-    names.map((text, index) => React.createElement(Label3D, { key: text, text, size: 16, position: [index * 0.05, 0, index * 0.5] })),
-    React.createElement(Label3D, { text: 'Alone', size: 16, position: [3, -1.5, 0] }));
+  return React.createElement('div', null, React.createElement('button', { onClick: () => setBack(true) }, back ? 'Turned' : 'Turn'),
+    React.createElement(Scene3D, { height: 240, orbit: false, camera: { position: [0, 0, 10], target: [0, 0, 0] } },
+      React.createElement(Box, {}),
+      names.map((text, index) => React.createElement(Label3D, { key: text, text, size: 16, position: [index * 0.05, 0, (back ? 5 - index : index) * 0.5] })),
+      React.createElement(Label3D, { text: 'Alone', size: 16, position: [3, -1.5, 0] })));
 }`),
   // Black shapes on black, so only the lines `edges` draws can show: a box, two instanced
   // boxes, the same without edges, and a sphere, whose faces meet too gently for a line.
@@ -501,8 +504,15 @@ try {
     const at = text => shown.find(label => label.text === text);
     assert.ok(at('Up').bottom <= at('Down').top && at('West').top >= at('Down').bottom, 'Up is above Down and West below it');
     assert.equal(labels.length, 7);
+    // Names whose depths cross stay where they are: the nearest is now North, which was faded.
+    await frame.getByRole('button', { name: 'Turn' }).click();
+    await frame.getByRole('button', { name: 'Turned' }).waitFor();
+    await turns(frame);
+    const turned = (await read()).filter(label => label.shown), after = text => turned.find(label => label.text === text);
+    assert.deepEqual(turned.map(label => label.text).sort(), ['Alone', 'Down', 'Up', 'West']);
+    assert.ok(after('Up').bottom <= after('Down').top && after('West').top >= after('Down').bottom, 'Up, Down and West keep their places');
     assert.deepEqual(errors, []);
-    return { labels };
+    return { labels, turned };
   });
 
   await check('a click on a mesh tells the program where in the scene it landed', async () => {
