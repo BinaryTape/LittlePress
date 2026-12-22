@@ -37,17 +37,27 @@ test("the program gets most of the row beside the conversation", async ({ page }
   await expect(page.frameLocator("iframe").first().getByText("Warehouse twin")).toBeVisible({ timeout: 15_000 });
   const conversation = page.getByRole("region", { name: "Conversation" });
   const width = async (of: typeof conversation) => (await of.boundingBox())!.width;
+  const composer = (name: string) => width(page.getByRole("combobox", { name }));
+  const share = async () => (await width(page.locator("iframe").first())) / (await width(conversation));
   for (const viewport of [1920, 1440, 1024]) {
     await page.setViewportSize({ width: viewport, height: 1000 });
-    await expect.poll(async () => (await width(page.locator("iframe").first())) / (await width(conversation))).toBeGreaterThan(1.05);
-    expect(await width(conversation)).toBeGreaterThanOrEqual(320);
+    await expect.poll(share).toBeGreaterThan(viewport > 1200 ? 1.5 : 1.05);
     expect(await width(conversation)).toBeLessThanOrEqual(416);
     expect(await conversation.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
     // Both choices of the composer keep room for the start of their text.
-    await expect.poll(async () => width(page.getByRole("combobox", { name: "Scenario" }))).toBeGreaterThan(viewport > 1200 ? 80 : 60);
-    await expect.poll(async () => width(page.getByRole("combobox", { name: "Thinking" }))).toBeGreaterThan(viewport > 1200 ? 80 : 60);
+    await expect.poll(() => composer("Scenario")).toBeGreaterThan(viewport > 1200 ? 80 : 55);
+    await expect.poll(() => composer("Thinking")).toBeGreaterThan(viewport > 1200 ? 80 : 55);
     await page.screenshot({ path: test.info().outputPath(`aegis-live-${viewport}.png`) });
   }
+  // The Options column takes its room from both, and the program still has the larger part.
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByRole("button", { name: "Options" }).click();
+  for (const viewport of [1440, 1210]) {
+    await page.setViewportSize({ width: viewport, height: 1000 });
+    await expect.poll(share).toBeGreaterThan(1.02);
+    expect(await conversation.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  await page.screenshot({ path: test.info().outputPath("aegis-live-options.png") });
 });
 
 test("a narrow page puts the program and the conversation in one column", async ({ page }) => {

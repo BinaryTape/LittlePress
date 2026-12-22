@@ -941,7 +941,7 @@ export function AegisLive() {
       className={cn("grid min-h-0 w-full flex-1", options.open && !options.narrow ? "grid-cols-[minmax(0,1fr)_344px]" : "grid-cols-[minmax(0,1fr)]")}
     >
       {/* The program gets most of the row: scenes and dashboards are cramped in half of it. */}
-      <div className="grid min-h-0 grid-cols-[clamp(20rem,36%,26rem)_minmax(0,1fr)] narrow:grid-cols-1 narrow:grid-rows-[minmax(320px,1fr)_auto]">
+      <div className="grid min-h-0 grid-cols-[min(clamp(20rem,36%,26rem),45%)_minmax(0,1fr)] narrow:grid-cols-1 narrow:grid-rows-[minmax(320px,1fr)_auto]">
         <section className="flex min-h-0 min-w-0 flex-col border-r border-border narrow:border-r-0 narrow:border-b" aria-label={t("Conversation", "对话")}>
           <div ref={log} className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-3" role="log" aria-label={t("What was said", "对话记录")} tabIndex={0}>
             {problem ? <p className="rounded-lg border border-error-border bg-error-surface px-3 py-2 text-sm text-error" role="alert">{problem}</p> : null}
