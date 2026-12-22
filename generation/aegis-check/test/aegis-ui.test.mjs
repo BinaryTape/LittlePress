@@ -274,6 +274,13 @@ test('the authoring guide is generated from the runtime catalog and its examples
   }
 });
 
+test('a scene script is refused: the checker does not offer three.js to programs', async () => {
+  const [, example] = /```jsx\n([\s\S]*?)```/.exec(fs.readFileSync(new URL('src/aegis-ui/three-scene-guide.md', root), 'utf8'));
+  const result = await checkUiProgram({ source: example });
+  assert.equal(result.status, 'invalid');
+  assert.deepEqual([...new Set(result.diagnostics.map(item => item.code))], ['API_UNAVAILABLE']);
+});
+
 test('the command line prints the result, writes the compiled program and sets the exit code', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'aegis-ui-check-'));
   try {
