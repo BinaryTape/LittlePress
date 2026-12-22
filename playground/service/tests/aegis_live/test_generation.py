@@ -922,3 +922,27 @@ def test_the_checker_is_told_when_scene_scripts_are_allowed(monkeypatch) -> None
     asyncio.run(generator._check("x", []))
     asyncio.run(generator._check("x", [], scene_scripts=True))
     assert ["--scene-scripts" in argv for argv in commands] == [False, True]
+
+
+def test_edits_that_do_not_apply_are_told_apart_from_a_model_that_failed(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """`_generate` writes the program whole after an EditError, so `_write` must hand it on as one."""
+    import asyncio
+
+    from littlepress_playground.aegis_live import generation
+
+    generator, _, _ = _session_with_a_scene_generator(monkeypatch)
+    calls: list[str] = []
+
+    def answers(error: Exception):  # type: ignore[no-untyped-def]
+        async def call(model: object, *_: object) -> generation.Draft:
+            calls.append("call")
+            raise error
+        return call
+
+    monkeypatch.setattr(generator, "_call", answers(generation.EditError("edit 1 matches no place in the program")))
+    with pytest.raises(generation.EditError, match="matches no place"):
+        asyncio.run(generator._write("p"))
+    monkeypatch.setattr(generator, "_call", answers(GenerationError("the model service answered HTTP 500")))
+    with pytest.raises(GenerationError, match="m: the model service answered HTTP 500"):
+        asyncio.run(generator._write("p"))
+    assert len(calls) == 2

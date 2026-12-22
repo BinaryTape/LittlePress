@@ -703,6 +703,8 @@ class Generator:
         for model in self.models:
             try:
                 return await self._call(model, prompt, system + (ui_addendum(profile) if profile else ""), max_tokens, parse, effort)
+            except EditError:
+                raise  # the model answered; the caller has it write the program whole instead
             except GenerationError as error:
                 errors.append(f"{model.model}: {error}")
         raise GenerationError("; ".join(errors)[:300])
