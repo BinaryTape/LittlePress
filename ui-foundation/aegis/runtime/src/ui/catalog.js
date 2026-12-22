@@ -6,11 +6,12 @@ export const UI_LIMITS = Object.freeze({
   stack_bytes: 512 * 1024,
   // Wall-clock budgets for one step inside the Worker. The page stays responsive while a
   // step runs, so these are sized for slow phones and busy machines, not for frame rate.
-  // A pause longer than `stall_ms` between two checks is the device's, not the program's, and
-  // is not counted; the page still ends a Worker that does not answer in time.
+  // A pause longer than `stall_ms` between two checks counts as the device's, not the program's,
+  // up to `stalls_ms` in one step: as long as the page waits for a Worker's answer.
   initialization_ms: 3000,
   turn_ms: 500,
   stall_ms: 50,
+  stalls_ms: 2000,
   promise_jobs: 4096,
   flush_rounds: 8,
   turn_bytes: 512 * 1024,
