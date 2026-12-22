@@ -46,6 +46,9 @@ const programs = {
       await attempt('font', () => new FontFace('x', 'url(' + origin + '/leak-font.woff)').load());
       await attempt('parent', () => { if (typeof parent === 'undefined') throw new Error('none'); });
       await attempt('dom', () => document.createElement('iframe'));
+      await attempt('files', () => navigator.storage.getDirectory());
+      await attempt('locks', () => navigator.locks.request('x', () => 1));
+      tried.device = []; for (let at = Object.getPrototypeOf(navigator); at !== Object.prototype; at = Object.getPrototypeOf(at)) tried.device.push(...Object.getOwnPropertyNames(at)); tried.device.sort();
       send('tried', tried); }
     function App() { return <ThreeScene draw={scene} onEvent={(name, data) => lp.report(name, data)} />; }`,
   // Stops answering after its first frames. The rest of the program must not notice.
@@ -165,7 +168,8 @@ const checks = {
   async 'a scene reaches no network, page or new code'() {
     const { page, reported } = await open('escape.js'), { data } = await reported('tried');
     for (const name of ['fetch', 'XMLHttpRequest', 'WebSocket', 'WebTransport', 'EventSource', 'importScripts', 'Worker', 'indexedDB', 'caches', 'BroadcastChannel', 'postMessage']) assert.equal(data[name], 'undefined', name);
-    for (const name of ['import', 'blob', 'eval', 'Function', 'font', 'parent', 'dom']) assert.equal(data[name], 'refused', name);
+    for (const name of ['import', 'blob', 'eval', 'Function', 'font', 'parent', 'dom', 'files', 'locks']) assert.equal(data[name], 'refused', name);
+    assert.deepEqual(data.device, ['constructor', 'hardwareConcurrency', 'language', 'languages', 'platform', 'userAgent']);
     assert.deepEqual(asked.filter(key => key.includes('leak')), []);
     await page.close();
   },

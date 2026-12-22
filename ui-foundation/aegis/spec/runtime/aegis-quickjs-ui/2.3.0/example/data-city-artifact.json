@@ -6,7 +6,7 @@
   "runtime": {
     "id": "aegis-quickjs-ui",
     "version": "2.3.0",
-    "manifest_sha256": "4d8df0d12e4f8fc42d3b202d770e77c519cb5cca3d67cd432e8dcf417c06ddc6"
+    "manifest_sha256": "03436675d4b5da34c7377c7631b0fc0ad11063d0fd22d22226cf21662282628a"
   },
   "source": {
     "asset_key": "data-city.js",
