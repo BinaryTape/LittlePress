@@ -127,8 +127,12 @@ function inked(geometry, width, color) {
  * dark `background` and to black on a light one or none.
  */
 function edgeLines(shape, toward, room) {
+  // Finding the edges costs far more than counting them, and a shape without lines (a sphere, or one
+  // past the budget) is asked again at every change of the scene: the count stays with its geometry.
+  const copies = shape.isInstancedMesh ? shape.count : 1, known = shape.geometry.userData.edgeVertices;
+  if (known === 0 || known * copies > room) return null;
   const edges = new EdgesGeometry(shape.geometry, 30), source = edges.attributes.position;
-  const copies = shape.isInstancedMesh ? shape.count : 1;
+  shape.geometry.userData.edgeVertices = source.count;
   if (source.count === 0 || source.count * copies > room) { edges.dispose(); return null; }
   const base = shape.material.color ?? new Color('#ffffff');
   let line;
