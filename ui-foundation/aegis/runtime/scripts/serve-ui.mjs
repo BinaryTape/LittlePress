@@ -1,6 +1,6 @@
 // Serves the run page for one compiled program, or exports the page and the runtime as
 // static files:
-//   node scripts/serve-ui.mjs --program <compiled.js> [--meta <meta.json>] [--port N] [--runtime-version 2.3.0]
+//   node scripts/serve-ui.mjs --program <compiled.js> [--meta <meta.json>] [--port N] [--runtime-version 2.3.0] [--scene-scripts]
 //   node scripts/serve-ui.mjs --static-out <dir>
 // The first line on stdout is the address to open. Build the package first.
 import fs from 'node:fs';
@@ -57,7 +57,7 @@ const server = http.createServer((request, response) => {
   response.end(file ?? 'Not found');
 });
 server.listen(Number(option('--port') ?? 0), '127.0.0.1', () => {
-  const query = program ? `run.html?program=programs/main.js${meta ? '&meta=programs/main.json' : ''}` : '';
+  const query = program ? `run.html?program=programs/main.js${meta ? '&meta=programs/main.json' : ''}${args.includes('--scene-scripts') ? '&scripts=1' : ''}` : '';
   console.log(`http://127.0.0.1:${server.address().port}/${query}`);
 });
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => server.close(() => process.exit(0)));

@@ -102,6 +102,19 @@ display and Worker bytes over the port for internal Blob loading. The
 bridge becoming ready does not imply that the UI painted: reveal the same
 iframe and enable interactions after the current epoch's valid first frame.
 
+### Scene scripts
+
+A Web Host can let programs draw with three.js by mounting with
+`sceneScripts: true`. This widens the boundary above: the `draw` function of a
+`ThreeScene` runs in the browser's own JavaScript engine instead of QuickJS.
+What still holds it is the sandboxed frame with its opaque origin, a CSP
+without network access or `unsafe-eval`, and a Worker of its own that has no
+DOM, no bridge port and only an `OffscreenCanvas`. Data crosses as plain values
+with fixed size limits, and a scene that stops answering is ended. Memory and
+GPU time have no cap. Leave it off when model-authored programs must stay
+inside QuickJS. Android and iOS do not support it. See the
+[runtime README](../../ui-foundation/aegis/runtime/README.md#scene-scripts).
+
 Android uses a per-instance virtual origin and intercepts reads of verified
 local assets. Unmapped requests fail locally. File and content access, mixed
 content, popups, downloads, and unapproved permissions are disabled.

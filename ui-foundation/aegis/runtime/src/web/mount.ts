@@ -1222,7 +1222,8 @@ export function mountAegis(element: HTMLElement, options: MountAegisOptions): Ae
         iframe.src = url;
       } else {
         // Only manifest-verified fixed code enters srcdoc. Delivered programs go through lp-launch
-        // into QuickJS; they are never interpolated into the HTML or a browser-native script.
+        // into QuickJS and are never interpolated into the HTML. With `sceneScripts`, the fixed
+        // display hands a `<ThreeScene>`'s function to a Worker of the frame as a browser script.
         const script = /<script src="bootstrap\.js" integrity="(sha256-[A-Za-z0-9+/=]+)" crossorigin="anonymous"><\/script>/g;
         const matches = [...assets.bootstrapHtml.matchAll(script)];
         if (matches.length !== 1 || !assets.bootstrapHtml.includes("script-src 'self'")
@@ -1252,6 +1253,7 @@ export function mountAegis(element: HTMLElement, options: MountAegisOptions): Ae
           displaySource: assets.displaySource, workerSource: assets.workerSource,
           ...(assets.imageLimits ? { imageLimits: assets.imageLimits } : {}),
           canSaveImage: Boolean(assets.imageLimits && options.saveImage),
+          canRunSceneScripts: options.sceneScripts === true,
           state, environment: environmentOf(environmentOption),
         });
         if (paused) send(attempt, "pause", {});
