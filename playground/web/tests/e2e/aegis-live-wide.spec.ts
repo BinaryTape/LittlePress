@@ -13,7 +13,7 @@ const PROGRAM = `(function () { "use strict"; function App() {
 async function openWithProgram(page: Page) {
   // Anything else the page asks for (models, keys) is simply not there.
   await page.route("**/api/**", (route) => route.fulfill({ status: 404, json: { detail: "not found" } }));
-  await page.route("**/api/aegis/live/profiles*", (route) => route.fulfill({ json: { default: "general", profiles: [{ id: "general", name: "General" }] } }));
+  await page.route("**/api/aegis/live/profiles*", (route) => route.fulfill({ json: { default: "general", profiles: [{ id: "general", name: "General · explain and build" }] } }));
   await page.route("**/api/aegis/live/session", (route) => route.fulfill({ json: { session: "s1", profile: "general", local: false, web: false, search: false } }));
   await page.route("**/api/aegis/live/session/knowledge*", (route) => route.fulfill({ json: { text: "" } }));
   await page.route("**/api/aegis/live/artifacts/*", (route) => route.fulfill({
@@ -32,35 +32,29 @@ async function openWithProgram(page: Page) {
   await page.goto("/playground/aegis");
 }
 
-test("wide screen widens the program beside the conversation, and back", async ({ page }) => {
+test("the program gets most of the row beside the conversation", async ({ page }) => {
   await openWithProgram(page);
   await expect(page.frameLocator("iframe").first().getByText("Warehouse twin")).toBeVisible({ timeout: 15_000 });
   const conversation = page.getByRole("region", { name: "Conversation" });
-  const program = page.locator("iframe").first();
-  const width = async (of: typeof program) => (await of.boundingBox())!.width;
-  const even = { conversation: await width(conversation), program: await width(program) };
-
-  const widen = page.getByRole("button", { name: "Wide screen" });
-  await expect(widen).toHaveAttribute("aria-pressed", "false");
-  await widen.click();
-
-  // 22rem, with the conversation still there to ask for a change.
-  await expect.poll(() => width(conversation)).toBeCloseTo(352, 0);
-  await expect.poll(() => width(program)).toBeGreaterThan(even.program + 100);
-  await expect(page.getByRole("log", { name: "What was said" })).toBeVisible();
-  const overflow = await conversation.evaluate((node) => node.scrollWidth - node.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-  // The program keeps running: it is resized, not mounted again.
-  await expect(page.frameLocator("iframe").first().getByText("Warehouse twin")).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath("aegis-live-wide.png") });
-
-  await page.getByRole("button", { name: "Side by side" }).click();
-  await expect.poll(() => width(conversation)).toBeCloseTo(even.conversation, 0);
+  const width = async (of: typeof conversation) => (await of.boundingBox())!.width;
+  for (const viewport of [1920, 1440, 1024]) {
+    await page.setViewportSize({ width: viewport, height: 1000 });
+    await expect.poll(async () => (await width(page.locator("iframe").first())) / (await width(conversation))).toBeGreaterThan(1.05);
+    expect(await width(conversation)).toBeGreaterThanOrEqual(320);
+    expect(await width(conversation)).toBeLessThanOrEqual(416);
+    expect(await conversation.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+    // Both choices of the composer keep room for the start of their text.
+    await expect.poll(async () => width(page.getByRole("combobox", { name: "Scenario" }))).toBeGreaterThan(viewport > 1200 ? 80 : 60);
+    await expect.poll(async () => width(page.getByRole("combobox", { name: "Thinking" }))).toBeGreaterThan(viewport > 1200 ? 80 : 60);
+    await page.screenshot({ path: test.info().outputPath(`aegis-live-${viewport}.png`) });
+  }
 });
 
-test("a narrow page offers no wide screen", async ({ page }) => {
+test("a narrow page puts the program and the conversation in one column", async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 900 });
   await openWithProgram(page);
   await expect(page.getByRole("heading", { name: "Warehouse twin", level: 2 })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Wide screen" })).toHaveCount(0);
+  const program = (await page.locator("iframe").first().boundingBox())!, conversation = (await page.getByRole("region", { name: "Conversation" }).boundingBox())!;
+  expect(program.width).toBeGreaterThan(500);
+  expect(conversation.width).toBeGreaterThan(500);
 });
