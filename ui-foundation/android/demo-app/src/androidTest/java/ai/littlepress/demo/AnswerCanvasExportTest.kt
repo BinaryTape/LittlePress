@@ -94,6 +94,7 @@ class AnswerCanvasExportTest {
     @Test fun c27LayeredSketchExportsThroughSystemSavePicker() {
         val chinese = instrumentation.targetContext.resources.configuration.locales[0].language == "zh"
         val entry = hasContentDescription("Open LP-MDX")
+        compose.openExamples()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(entry)
         compose.onNode(entry).performClick()
         compose.onNodeWithTag("answer-sample-picker").performScrollTo().performClick()
