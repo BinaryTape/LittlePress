@@ -3,7 +3,7 @@
 // checker uses it to try a generated program before delivery.
 import variant from '@jitl/quickjs-singlefile-browser-release-sync';
 import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten';
-import { UI_LIMITS, HTML_TAGS, SVG_TAGS, INERT_TAGS, STYLE_PROPERTIES, EVENTS, GLOBAL_EVENTS, CANVAS_METHODS, CANVAS_PROPERTIES, INPUT_TYPES } from './catalog.js';
+import { UI_LIMITS, HTML_TAGS, SVG_TAGS, INERT_TAGS, STYLE_PROPERTIES, EVENTS, GLOBAL_EVENTS, CANVAS_METHODS, CANVAS_PROPERTIES, INPUT_TYPES, SCENE_NODES } from './catalog.js';
 import * as components from './guest/components.js';
 import * as scene from './guest/scene.js';
 import { createUiSession } from './session.js';
@@ -14,7 +14,77 @@ import { largeTextEnvironment } from './appearance.js';
 const guestSource = __LP_UI_GUEST_SOURCE__;
 let modulePromise;
 // Scene attributes a runtime before 2.3.0 drops, by the tags that take them.
+const SCENE_TRACE_LIMIT = 20000;
 const SCENE_V3_ATTRIBUTES = { 'lp-scene3d': ['reflections'], 'lp-mesh': ['emissive-intensity'], 'lp-instanced-mesh': ['emissive-intensity'] };
+
+// Follows the 3D scene elements the protocol attaches: snapshots of every scene and the ordered
+// changes between them. Only the elements that are attached under the root are reported.
+function createSceneTrace(frameMs, frameOf) {
+  const sceneTags = new Set(['lp-scene3d', ...Object.keys(SCENE_NODES)]);
+  const parents = new Map(), children = new Map(), tracked = new Map(), order = new Map();
+  const trace = { frameMs, first: [], last: [], changes: [], truncated: false };
+  let recording = false, serial = 0;
+  const record = change => {
+    if (!recording) return;
+    if (trace.changes.length >= SCENE_TRACE_LIMIT) { trace.truncated = true; return; }
+    trace.changes.push({ frame: frameOf(), ...change });
+  };
+  const attached = id => { for (let at = id, guard = 0; at !== undefined && at !== null && guard < 10000; at = parents.get(at), guard++) if (at === 1) return true; return false; };
+  const subtree = id => { const out = [id]; for (const child of children.get(id) ?? []) out.push(...subtree(child)); return out; };
+  const parentOf = id => parents.get(id) ?? null;
+  const added = id => { const node = tracked.get(id); record({ id, added: { tag: node.tag, parent: parentOf(id), attributes: { ...node.attributes } } }); };
+  const copy = id => { const node = tracked.get(id); return { id, tag: node.tag, parent: parentOf(id), attributes: { ...node.attributes } }; };
+  const scenes = () => {
+    const list = [];
+    for (const [id, node] of tracked) {
+      if (node.tag !== 'lp-scene3d' || !attached(id)) continue;
+      const nodes = subtree(id).slice(1).filter(child => tracked.has(child)).sort((a, b) => order.get(a) - order.get(b)).map(copy);
+      list.push({ id, attributes: { ...node.attributes }, nodes });
+    }
+    return list;
+  };
+  return {
+    trace,
+    wrap(sink) {
+      const { element, insert, remove, attribute } = sink;
+      sink.element = (id, tag, svg) => {
+        element(id, tag, svg);
+        parents.delete(id);
+        if (sceneTags.has(tag)) tracked.set(id, { tag, attributes: {} }); else tracked.delete(id);
+      };
+      sink.insert = (parent, child, before) => {
+        insert(parent, child, before);
+        const wasAttached = attached(child);
+        const old = parents.get(child);
+        if (old !== undefined && old !== null) children.get(old)?.delete(child);
+        parents.set(child, parent);
+        if (!children.has(parent)) children.set(parent, new Set());
+        children.get(parent).add(child);
+        order.set(child, serial++);
+        if (!attached(child)) return;
+        for (const id of subtree(child).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))) if (tracked.has(id) && (!wasAttached || id === child)) added(id);
+      };
+      sink.remove = id => {
+        remove(id);
+        const ids = subtree(id);
+        if (attached(id)) for (const gone of ids) if (tracked.has(gone)) record({ id: gone, removed: true });
+        const parent = parents.get(id);
+        if (parent !== undefined && parent !== null) children.get(parent)?.delete(id);
+        for (const gone of ids) { parents.delete(gone); children.delete(gone); tracked.delete(gone); order.delete(gone); }
+      };
+      sink.attribute = (id, name, value) => {
+        attribute(id, name, value);
+        const node = tracked.get(id);
+        if (!node) return;
+        if (value === null) { if (!Object.hasOwn(node.attributes, name)) return; delete node.attributes[name]; }
+        else { if (node.attributes[name] === String(value)) return; node.attributes[name] = String(value); }
+        if (attached(id)) record({ id, name, value: value === null ? null : String(value) });
+      };
+    },
+    start() { trace.first = scenes(); recording = true; },
+    finish() { trace.last = scenes(); return trace; },
+  };
+}
 
 /**
  * @param programSource Compiled JavaScript (no JSX) that ends by calling `__lpMount`.
@@ -23,6 +93,8 @@ const SCENE_V3_ATTRIBUTES = { 'lp-scene3d': ['reflections'], 'lp-mesh': ['emissi
  *   5000): settling Host requests, the frames and the click. Each step has its own limit, but
  *   a program that stays just under it on every frame, or answers every Host reply with a new
  *   request, would hold the caller without end; past this budget the trial ends as `trial_time`.
+ * @param options.frameMs Milliseconds the clock advances per simulated frame (default 16, clamped to 1..100).
+ * @param options.sceneTrace Record the 3D scene tree and its changes into `result.scene` (default false).
  * @param options.interact Activate the first clickable control once (default true).
  * @param options.actionResult What `lp.invoke` resolves with (default `{ status: "cancelled" }`).
  * @param options.environment The Host environment, optionally with an `appearance` (see `largeTextEnvironment`).
@@ -49,10 +121,14 @@ export async function trialRun(programSource, options = {}) {
     if (tag === undefined || value === null || !SCENE_V3_ATTRIBUTES[tag].includes(name)) return;
     sceneAttributes[`${tag} ${name}`] = (sceneAttributes[`${tag} ${name}`] ?? 0) + 1;
   };
+  const frameMs = Math.min(Math.max(options.frameMs ?? 16, 1), 100);
+  const tracer = options.sceneTrace ? createSceneTrace(frameMs, () => result.frames) : null;
+  // Wrapped last, so it sees the counting wrappers' effects and forwards to them.
+  tracer?.wrap(sink);
   const protocol = createProtocol(sink, UI_LIMITS, options.imageLimits ?? null);
   const session = createUiSession(module, { guestSource, now: () => performance.now(), onRequest: message => requests.push(message), onReport: report => reports.push(report) });
   const result = { status: 'ok', bootMs: 0, firstRenderMs: 0, nodes: 0, wantsFrame: false, frames: 0, maxTurnMs: 0, requests: [], reports, logs, unsupported: [], imageKeys: [], stats: sink.stats };
-  const finish = () => { result.nodes = protocol.size; result.unsupported = protocol.unsupported(); result.imageKeys = protocol.imageKeys(); session.dispose(); return result; };
+  const finish = () => { if (tracer) result.scene = tracer.finish(); result.nodes = protocol.size; result.unsupported = protocol.unsupported(); result.imageKeys = protocol.imageKeys(); session.dispose(); return result; };
   const take = turn => {
     if (turn.logs) logs.push(...turn.logs);
     if (!turn.ok) { result.status = 'invalid'; result.failure = { code: turn.code, ...(turn.detail ?? {}) }; return false; }
@@ -86,10 +162,11 @@ export async function trialRun(programSource, options = {}) {
   result.firstRenderMs = first.ms ?? 0;
   deadline = performance.now() + (options.budgetMs ?? 5000);
   if (!take(first) || !drain()) return finish();
+  tracer?.start();
   if (sink.stats.elements === 0) { result.status = 'invalid'; result.failure = { code: 'empty_first_frame', message: 'The program rendered nothing visible.' }; return finish(); }
   const frame = () => {
     if (late()) return false;
-    clock += 16; result.frames++;
+    clock += frameMs; result.frames++;
     return take(session.deliver({ kind: 'frame', now: clock, animate: true })) && drain();
   };
   const frames = Math.min(options.frames ?? 30, 240);
