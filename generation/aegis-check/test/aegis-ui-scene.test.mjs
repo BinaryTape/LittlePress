@@ -57,7 +57,7 @@ test('a floor is not part of the framed subject', () => {
 });
 
 test('a hidden group hides its children from every check', () => {
-  const hidden = group({ hidden: 'true' });
+  const hidden = group({ hidden: '' }); // as the runtime writes `visible={false}`
   const nodes = [box('4 2 4'), hidden, box('2 2 2', { position: '300 0 0' }, hidden.id), label('Hidden', {}, hidden.id)];
   const report = sceneReport(trace(nodes));
   assert.deepEqual(report.diagnostics, []);
@@ -178,4 +178,36 @@ test('nothing measurable gives no diagnostics and null metrics', () => {
   const light = sceneReport(trace([{ id: 9, tag: 'lp-light', parent: 1, attributes: { kind: 'ambient' } }]));
   assert.deepEqual(light.diagnostics, []);
   assert.equal(light.metrics.fill, null);
+});
+
+test('markers on a surface, in a cloud of points or on a larger line plot get no framing advice', () => {
+  const marker = mesh('sphere', '0.15');
+  const plot = tag => ({ id: nextId++, tag, parent: 1, attributes: { rows: '2', cols: '2', values: '0 1 1 0' } });
+  for (const tag of ['lp-surface3d', 'lp-points3d', 'lp-ocean3d', 'lp-flock3d']) assert.deepEqual(codes(sceneReport(trace([marker, plot(tag)]))), [], tag);
+  const line = points => ({ id: nextId++, tag: 'lp-line3d', parent: 1, attributes: { points } });
+  assert.deepEqual(codes(sceneReport(trace([marker, line('-3 0 0 0 2 0 3 0 0')]))), []);
+  // A hidden surface or a line no larger than the solids changes nothing.
+  assert.deepEqual(codes(sceneReport(trace([marker, { ...plot('lp-surface3d'), attributes: { hidden: '' } }]))), ['SCENE_FRAMING']);
+  assert.deepEqual(codes(sceneReport(trace([marker, line('0 0 0 0.1 0 0')]))), ['SCENE_FRAMING']);
+});
+
+test('a mover near a long shape turned off the axes is not said to enter it', () => {
+  // The rod's world box is about 7 x 7, but the mover crosses its empty corner.
+  const rod = box('10 1 0.2', { rotation: '0 0.785398 0' }), mover = box('1 1 1', { position: '9 0 3' });
+  const report = sceneReport(trace([rod, mover], { changes: move(2, mover.id, '2.5 0 2.5') }));
+  assert.equal(report.metrics.passThroughs, 0);
+  // A cart-shaped box turned with its heading still counts.
+  const turned = box('2 1 1.5', { rotation: '0 0.785398 0' }), cart = box('1 1 1', { position: '9 0 0' });
+  assert.equal(sceneReport(trace([turned, cart], { changes: move(2, cart.id, '0 0 0') })).metrics.passThroughs, 1);
+});
+
+test('a scene with many moving and still instances is reported within its work budget', () => {
+  const count = 2000, instances = shift => Array.from({ length: count }, (_, i) => `${(i % 50) * 2 + shift} 0 ${Math.floor(i / 50) * 2} 1 1 1 1 1 1`).join(' ');
+  const inst = value => ({ id: nextId++, tag: 'lp-instanced-mesh', parent: 1, attributes: { geometry: 'box', args: '0.5', instances: value } });
+  const still = inst(instances(0)), moving = inst(instances(1));
+  const changes = Array.from({ length: 240 }, (_, frame) => ({ frame: frame + 1, id: moving.id, name: 'instances', value: instances(1 + 0.001 * (frame + 1)) }));
+  const started = performance.now();
+  sceneReport(trace([still, moving], { changes }));
+  // Without the budget this takes minutes; the wide limit leaves room for a loaded machine.
+  assert.ok(performance.now() - started < 10_000);
 });
