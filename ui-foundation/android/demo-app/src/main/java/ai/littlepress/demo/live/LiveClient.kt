@@ -384,7 +384,7 @@ data class LiveArtifact(
     val jobId: String, val program: String, val sha256: String, val hostMeta: JsonObject?,
     /** The runtime files the program was checked on; null from a service that does not say. */
     val runtime: AegisRuntimeReference? = null,
-    /** The program draws a scene with three.js, which this app asked for. */
+    /** The program draws a scene with three.js. The controller lets it, in a conversation that asked for it. */
     val sceneScripts: Boolean = false,
 )
 

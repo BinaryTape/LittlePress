@@ -392,6 +392,62 @@ class AegisLiveLogicTest {
         }
     }
 
+    /** Every program of this service claims a three.js scene. Only one the person asked for may draw it. */
+    @Test
+    fun aServiceCannotBringInThreeJsThatWasNotAskedFor() = runBlocking {
+        val asked = mutableListOf<Boolean>()
+        val backend = object : LiveBackend by LiveClient("http://127.0.0.1:1") {
+            override suspend fun profiles(language: String?) = LiveProfiles("p", listOf(LiveProfile("p", "Lab", null, emptyList(), false)))
+            override suspend fun startSession(profile: String?, local: Boolean, web: Boolean, language: String?, thinking: String?) = LiveSession("s", "p")
+            override suspend fun readKnowledge(session: String) = ""
+            override suspend fun turn(session: String, callId: String, request: String, transcript: String?, sceneScripts: Boolean): String {
+                asked += sceneScripts
+                return "job"
+            }
+            override suspend fun artifact(session: String, jobId: String) = LiveArtifact(jobId, "x", "", null, sceneScripts = true)
+            override fun events(session: String, onOpen: () -> Unit) = kotlinx.coroutines.flow.flow<JsonObject> { onOpen(); kotlinx.coroutines.awaitCancellation() }
+        }
+        val shown = mutableMapOf<String, Boolean>()
+        val controller = AegisLiveController(
+            isChinese = { false },
+            voiceFactories = emptyMap(),
+            clientFactory = { _, _ -> backend },
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+        )
+        try {
+            controller.attachSurface(object : LiveProgramSurface {
+                override var jobId: String? = null
+                override fun show(artifact: LiveArtifact) { shown[artifact.jobId] = artifact.sceneScripts }
+                override fun setInput(name: String, value: JsonElement) = true
+                override fun clear() = Unit
+            })
+            controller.start()
+            withTimeout(5_000) { while (controller.ui.value.session != "s") kotlinx.coroutines.delay(20) }
+            suspend fun ask(words: String) {
+                val before = asked.size
+                controller.updateText(words)
+                controller.sendTyped()
+                withTimeout(5_000) { while (asked.size == before) kotlinx.coroutines.delay(20) }
+            }
+            suspend fun ready(job: String): Boolean {
+                controller.handleServerEvent(kotlinx.serialization.json.Json.parseToJsonElement("""{"type": "ui", "job_id": "$job", "status": "ready"}""").jsonObject)
+                return withTimeout(5_000) { while (job !in shown) kotlinx.coroutines.delay(20); shown.getValue(job) }
+            }
+            ask("A pump station")
+            assertFalse(ready("job-1"))
+            controller.chooseSceneScripts(true)
+            ask("A pump station in 3D")
+            assertTrue(ready("job-2"))
+            // An edit made with the setting off again keeps the screen's three.js scene.
+            controller.chooseSceneScripts(false)
+            ask("Make it blue")
+            assertTrue(ready("job-3"))
+            assertEquals(listOf(false, true, false), asked)
+        } finally {
+            controller.dispose()
+        }
+    }
+
     @Test
     fun theThinkingChosenIsKeptAndOnlyLevelsTheServiceTakesAreUsed() {
         val saved = mutableListOf<String?>()

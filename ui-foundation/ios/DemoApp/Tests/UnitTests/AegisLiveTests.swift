@@ -739,6 +739,59 @@ final class AegisLiveTests: XCTestCase {
         XCTAssertTrue(controller(true).ui.sceneScripts)
     }
 
+    /// Every program of this service claims a three.js scene. Only one the person asked for may draw it.
+    func testAServiceCannotBringInThreeJsThatWasNotAskedFor() async throws {
+        let server = try makeServer { req in
+            switch req.path {
+            case let p where p.hasPrefix("/api/aegis/live/profiles"):
+                return .init(status: 200, contentType: "application/json", body: #"{"default":"p1","profiles":[{"id":"p1","name":"Lab","has_local":false,"starters":[]}]}"#)
+            case "/api/aegis/live/session":
+                return .init(status: 200, contentType: "application/json", body: #"{"session":"sess-1","profile":"p1"}"#)
+            case let p where p.hasPrefix("/api/aegis/live/events"):
+                return .init(status: 200, contentType: "text/event-stream", body: ": ping\n\n", keepOpen: true)
+            case let p where p.hasPrefix("/api/aegis/live/artifacts/"):
+                return .init(status: 200, contentType: "application/json", body: #"{"program":"x","sha256":"","scene_scripts":true}"#)
+            case "/api/aegis/live/turn":
+                return .init(status: 200, contentType: "application/json", body: #"{"job_id":"job"}"#)
+            default:
+                return .init(status: 200, contentType: "application/json", body: #"{"text":""}"#)
+            }
+        }
+        let surface = FakeProgramSurface()
+        let controller = AegisLiveController(
+            initialOrigin: server.origin, isChinese: { false }, voiceFactories: [:], savedToken: { _ in "" }, onTokenSaved: { _, _ in },
+            savedSceneScripts: { false }, onSceneScriptsSaved: { _ in }
+        )
+        controllers.append(controller)
+        controller.attachSurface(surface)
+        controller.start()
+        try await waitUntil { controller.ui.session == "sess-1" }
+        func ask(_ words: String) async throws {
+            let turns = { server.requests.filter { $0.path == "/api/aegis/live/turn" }.count }
+            let before = turns()
+            controller.updateText(words)
+            controller.sendTyped()
+            try await waitUntil { turns() > before }
+        }
+        func ready(_ job: String) async throws -> Bool {
+            controller.handleServerEvent(["type": .string("ui"), "job_id": .string(job), "status": .string("ready")])
+            try await waitUntil { surface.jobId == job }
+            return surface.sceneScripts
+        }
+        try await ask("A pump station")
+        let uninvited = try await ready("job-1")
+        XCTAssertFalse(uninvited)
+        controller.chooseSceneScripts(true)
+        try await ask("A pump station in 3D")
+        let invited = try await ready("job-2")
+        XCTAssertTrue(invited)
+        // An edit made with the setting off again keeps the screen's three.js scene.
+        controller.chooseSceneScripts(false)
+        try await ask("Make it blue")
+        let edited = try await ready("job-3")
+        XCTAssertTrue(edited)
+    }
+
     func testThinkingGoesWithTheSessionAndChangesAtOnce() async throws {
         final class Gate: @unchecked Sendable {
             let lock = NSLock()
@@ -1427,9 +1480,11 @@ final class AegisLiveTests: XCTestCase {
 @MainActor
 private final class FakeProgramSurface: LiveProgramSurface {
     var jobId: String?
+    var sceneScripts = false
     var appliedInputs: [String: LiveJSON] = [:]
 
     func show(_ artifact: LiveArtifact) throws {
+        sceneScripts = artifact.sceneScripts
         jobId = artifact.jobId
     }
 

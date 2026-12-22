@@ -293,7 +293,7 @@ struct LiveArtifact: Equatable, Sendable {
     let hostMeta: [String: LiveJSON]?
     /// The runtime files the program was checked on; nil from a service that does not say.
     var runtime: AegisRuntimeReference?
-    /// The program draws a scene with three.js, which this app asked for.
+    /// The program draws a scene with three.js. The controller lets it, in a conversation that asked for it.
     var sceneScripts = false
 }
 

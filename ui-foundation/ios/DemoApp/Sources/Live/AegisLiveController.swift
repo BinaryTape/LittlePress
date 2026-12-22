@@ -149,6 +149,8 @@ final class AegisLiveController: ObservableObject {
     private weak var surface: LiveProgramSurface?
 
     private var conversation: Int64 = 0
+    /// The last conversation in which this app asked for three.js. A service cannot bring it in by itself.
+    private var scenesAskedIn: Int64 = -1
     private var nextLineId: Int64 = 1
     private var currentSession = ""
     private var currentInputs: [LiveUiInput] = []
@@ -963,7 +965,9 @@ final class AegisLiveController: ObservableObject {
                 throw LiveError(status: 0, message: "the event stream is down", code: "offline")
             }
             lastEventAt = Date()
-            return try await client.turn(session: sessionId, callId: callId, request: words, transcript: heard, sceneScripts: ui.sceneScripts)
+            let scenes = ui.sceneScripts
+            if scenes { scenesAskedIn = conversation }
+            return try await client.turn(session: sessionId, callId: callId, request: words, transcript: heard, sceneScripts: scenes)
         }
 
         incrementWaiting()
@@ -1085,11 +1089,12 @@ final class AegisLiveController: ObservableObject {
                 let activeClient = client
                 trackTask {
                     do {
-                        let artifact = try await activeClient.artifact(session: activeSession, jobId: jobId)
+                        var artifact = try await activeClient.artifact(session: activeSession, jobId: jobId)
                         guard mine == self.conversation, self.placeOf(jobId) >= self.shownIndex else {
                             mounted.complete(.replaced)
                             return
                         }
+                        artifact.sceneScripts = artifact.sceneScripts && self.scenesAskedIn == mine
                         try self.surface?.show(artifact)
                         self.currentInputs = nextInputs
                         self.ui.hasProgram = true

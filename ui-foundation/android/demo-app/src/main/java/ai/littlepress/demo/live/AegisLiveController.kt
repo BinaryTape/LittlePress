@@ -177,6 +177,8 @@ class AegisLiveController(
     }
 
     private var conversation = 0L
+    /** The last conversation in which this app asked for three.js. A service cannot bring it in by itself. */
+    private var scenesAskedIn = -1L
     private var nextLineId = 1L
     private var currentSession = ""
     private var currentInputs: List<UiInput> = emptyList()
@@ -864,7 +866,9 @@ class AegisLiveController(
                 throw LiveError(0, "the event stream is down", "offline")
             }
             lastEventAtMs = System.currentTimeMillis()
-            return client.turn(sessionId, callId, words, heard, _ui.value.sceneScripts)
+            val scenes = _ui.value.sceneScripts
+            if (scenes) scenesAskedIn = conversation
+            return client.turn(sessionId, callId, words, heard, scenes)
         }
 
         incrementWaiting()
@@ -995,7 +999,7 @@ class AegisLiveController(
                                     mounted.complete(Mounted.REPLACED)
                                     return@launch
                                 }
-                                surface?.show(artifact)
+                                surface?.show(artifact.copy(sceneScripts = artifact.sceneScripts && scenesAskedIn == mine))
                                 currentInputs = nextInputs
                                 _ui.update { it.copy(hasProgram = true, banner = null) }
                             } catch (error: Throwable) {
