@@ -72,6 +72,9 @@ Copy into SEARCH only a few lines, enough to match one place in the program. Edi
 
 # A new version written whole: when the edits above did not fit the program, and for repairs.
 REVISE_RULES = """Answer with both blocks again, with the whole new program, not only the changed lines. Keep everything the change does not mention as it is: the `title` (do not add the change to it), the data, the words, the colours, and the names and meaning of the inputs (add an input the change needs; drop one only when the change removes it). In the ```json block, also give `changes`: one to four short lines in the person's language, each naming one thing you changed, such as "Added a 6-hour temperature line"."""
+# Said with the request when the person turned three.js on. The assistant words a request in terms of
+# "process diagrams" and "views from above", which otherwise reads as a flat drawing.
+SCENE_RULE = """The person wants 3D drawn with three.js. When this is about a machine, a plant, a site, a building or another real thing or place, show it in a <ThreeScene>, also when the request does not say 3D. A monitoring board, a control room or a digital twin of it is one <SceneBoard> that fills the page with that scene; a layout, a process diagram or an animation the request describes is the scene itself, not another drawing beside it. When it is about nothing of the kind, such as a calculator or a list, use no 3D."""
 MAX_JOBS = 8
 # Checker runs at once (each is a Node process running QuickJS; the hosted machine has 2 CPUs).
 MAX_CHECKS = int(os.environ.get("AEGIS_LIVE_MAX_CHECKS", "2") or "2")
@@ -614,6 +617,8 @@ class Generator:
             if words.strip():
                 # Whole: a wish often comes last ("…, in English please"). /turn caps it at 2000.
                 prompt += f" Their own words: \"{words.strip()}\""
+        if scene_scripts and base is None:
+            prompt += f"\n\n{SCENE_RULE}"
         limit = MAX_TOKENS_REVISION if base is not None else MAX_TOKENS
         if base is None:
             await step("write")

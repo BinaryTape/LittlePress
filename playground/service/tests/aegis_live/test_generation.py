@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from littlepress_playground.aegis_live.config import Settings
 
 from littlepress_playground.aegis_live.generation import GenerationError, clean_inputs, describe_inputs, host_meta, parse_answer, runtime_pin
@@ -852,10 +854,11 @@ def _session_with_a_scene_generator(monkeypatch, *, scene_guide: "Path | None" =
         monkeypatch.setattr(generation, "SCENE_GUIDE_PATH", scene_guide)
     settings = replace(_settings(), primary=ChatModel(base_url="http://model.invalid", api_key="", model="m"))
     generator = generation.Generator(settings, guide="G\n\n## 3D\n\ncomponents\n")
-    seen: dict[str, list[object]] = {"scenes": [], "checks": []}
+    seen: dict[str, list[object]] = {"scenes": [], "rules": [], "checks": []}
 
     async def call(chat: object, prompt: str, system: str, *_: object) -> generation.Draft:
         seen["scenes"].append("createStage" in system)
+        seen["rules"].append(generation.SCENE_RULE in prompt)
         spec = {"title": "T", "changes": ["x"], "inputs": {"n": {"type": "number", "value": 1}}}
         return generation.Draft(spec=spec, source="function App(){}", model="m", model_ms=1, output_tokens=1)
 
@@ -877,7 +880,7 @@ def test_a_screen_draws_with_threejs_only_when_the_page_asks_and_keeps_doing_so(
     ctx = TurnContext(session=session, _start_ui=generator.start)
 
     async def build(base: str | None = None) -> str:
-        job = await generator.start(ctx, "a pump station", "", base=base)
+        job: str = await generator.start(ctx, "a pump station", "", base=base)
         await asyncio.gather(*list(generator._tasks))
         return job
 
@@ -890,7 +893,8 @@ def test_a_screen_draws_with_threejs_only_when_the_page_asks_and_keeps_doing_so(
 
     jobs = asyncio.run(go())
     assert [session.artifacts[job].scene_scripts for job in jobs] == [False, True, True]
-    assert seen == {"scenes": [False, True, True], "checks": [False, True, True]}
+    # A change starts from a program that already shows how it draws.
+    assert seen == {"scenes": [False, True, True], "rules": [False, True, False], "checks": [False, True, True]}
 
 
 def test_a_server_without_the_scene_guide_says_so_instead_of_writing_another_kind_of_screen(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
