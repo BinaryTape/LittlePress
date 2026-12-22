@@ -19,6 +19,9 @@ import { providerNames, providers } from "./voice";
 import type { ToolCall, VoiceProvider, VoiceSession, VoiceState } from "./voice/types";
 
 declare const __LP_UI_PROGRAM_MANIFEST_SHA256__: string;
+declare const __LP_UI_PROGRAM_MANIFEST_210_SHA256__: string;
+declare const __LP_UI_PROGRAM_MANIFEST_220_SHA256__: string;
+declare const __LP_UI_PROGRAM_MANIFEST_230_SHA256__: string;
 
 // A "build" line shows the build of program `job` (see BuildCard) instead of text.
 type Line = { id: number; role: "user" | "assistant" | "agent" | "error" | "note" | "build"; text: string; open: boolean; job?: string };
@@ -62,6 +65,11 @@ function readThinking(): Thinking {
     const kept = localStorage.getItem(THINKING_KEY);
     return kept === "none" || kept === "low" || kept === "high" ? kept : null;
   } catch { return null; }
+}
+/** Whether new screens may draw 3D with their own three.js code; sent with every request. */
+const SCENE_SCRIPTS_KEY = "littlepress.aegisLive.sceneScripts";
+function readSceneScripts(): boolean {
+  try { return localStorage.getItem(SCENE_SCRIPTS_KEY) === "on"; } catch { return false; }
 }
 // When the browser has given up on the event stream, the page opens it again this long after
 // each failure, then stops until the next request.
@@ -132,6 +140,8 @@ export function AegisLive() {
   // How much the model thinks before writing a screen; kept for the next visit.
   const [thinking, setThinkingState] = useState<Thinking>(() => readThinking());
   const thinkingRef = useRef(thinking);
+  const [sceneScripts, setSceneScriptsState] = useState(readSceneScripts);
+  const sceneScriptsRef = useRef(sceneScripts);
   // One choice at a time, so a quick Off then High cannot arrive High then Off.
   const thinkingQueue = useRef<Promise<void>>(Promise.resolve());
   const [sources, setSourceState] = useState<Sources>({ local: false, web: true });
@@ -261,6 +271,13 @@ export function AegisLive() {
       },
       runtimeBase: "/program-assets/aegis-quickjs-ui/",
       manifestSha256: __LP_UI_PROGRAM_MANIFEST_SHA256__,
+      // A 3D scene the checker ran on a later runtime (InstancedMesh3D, planRoute, shapes kept
+      // out of each other) runs on that one here too.
+      versions: {
+        "2.1.0": __LP_UI_PROGRAM_MANIFEST_210_SHA256__,
+        "2.2.0": __LP_UI_PROGRAM_MANIFEST_220_SHA256__,
+        "2.3.0": __LP_UI_PROGRAM_MANIFEST_230_SHA256__,
+      },
       credentials: "same-origin",
       onEvent: forward,
       onStatus: (jobId, status) => {
@@ -648,6 +665,11 @@ export function AegisLive() {
       say("error", t(`Thinking could not be changed: ${explain(error)}`, `思考设置没能改：${explain(error)}`));
     }));
   };
+  const chooseSceneScripts = (on: boolean) => {
+    sceneScriptsRef.current = on;
+    setSceneScriptsState(on);
+    try { localStorage.setItem(SCENE_SCRIPTS_KEY, on ? "on" : "off"); } catch { /* storage off */ }
+  };
   const chooseThinking = (next: string) => {
     const value: Thinking = next === "none" || next === "low" || next === "high" ? next : null;
     const before = thinkingRef.current;
@@ -679,7 +701,7 @@ export function AegisLive() {
         throw new LiveError(0, "the event stream is down", "offline");
       }
       lastEvent.current = performance.now();
-      return sendTurn(id, callId, words, heard && heard !== words ? heard : undefined);
+      return sendTurn(id, callId, words, heard && heard !== words ? heard : undefined, sceneScriptsRef.current);
     };
     setWaiting((count) => count + 1);
     setHandedOff(true);
@@ -891,6 +913,16 @@ export function AegisLive() {
         </label>
         <p className="text-xs leading-relaxed text-muted-foreground">
           {t("Enterprises can plug in their own knowledge base or search service.", "企业可以接入自己的知识库或搜索服务。")}
+        </p>
+      </fieldset>
+      <fieldset className="grid gap-3">
+        <legend className="mb-2 text-sm font-semibold">{t("New screens", "新界面")}</legend>
+        <label className="flex items-start gap-2.5 text-sm">
+          <Checkbox checked={sceneScripts} onCheckedChange={(on) => chooseSceneScripts(on === true)} />
+          <span>{t("Draw 3D with three.js", "用 three.js 画三维")}</span>
+        </label>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {t("The model writes the code of the 3D scene itself. It runs in a sandbox without network access.", "三维场景的代码由模型自己写，在没有网络的沙箱里运行。")}
         </p>
       </fieldset>
       <div className="grid gap-2">

@@ -187,11 +187,15 @@ export async function trialRun(programSource, options = {}) {
 }
 
 export { UI_LIMITS, largeTextEnvironment };
+// What three-stage.js puts in the scope of a `<ThreeScene>`'s `draw` function. Kept here, not read from
+// the kit, which would bring three.js along; a test compares the two.
+const SCENE_SCRIPT_NAMES = ['THREE', 'values', 'onValues', 'send', 'createStage', 'material', 'MATERIALS', 'MOODS', 'shape', 'part', 'repeat', 'scatter', 'trim', 'createPath',
+  'createParticles', 'PARTICLES', 'createLight', 'createFlow', 'ghost', 'heat', 'section', 'createPicture', 'createWetGlass', 'random', 'clamp', 'lerp'];
 /** What a program may use, as plain data. The authoring guide for models is generated from it. */
 export const UI_CATALOG = Object.freeze({
   htmlTags: [...HTML_TAGS], svgTags: [...SVG_TAGS], inertTags: Object.keys(INERT_TAGS), inputTypes: [...INPUT_TYPES],
   styleProperties: [...STYLE_PROPERTIES], events: [...EVENTS], globalEvents: [...GLOBAL_EVENTS],
   canvasMethods: [...CANVAS_METHODS], canvasProperties: [...CANVAS_PROPERTIES],
   components: Object.keys(components).filter(name => /^[A-Z]/.test(name)), hooks: Object.keys(components).filter(name => /^use/.test(name)),
-  sceneComponents: Object.keys(scene),
+  sceneComponents: Object.keys(scene), sceneScriptNames: [...SCENE_SCRIPT_NAMES],
 });

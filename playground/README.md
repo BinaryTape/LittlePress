@@ -45,6 +45,43 @@ token, never browser headers, and answers `Cache-Control: no-store`. `404`,
 endpoint, key included, from it. See
 [local key management](../server/README.md#local-key-management).
 
+## Aegis assistant: runtime versions
+
+The generator checks every program with
+`generation/aegis-check/scripts/ui-check.mjs`, which names the runtime it ran
+the program on (`runtime` in its JSON: `id`, `version`, `manifest_sha256`), for
+example `2.3.0` for a 3D scene with `InstancedMesh3D`.
+`GET /api/aegis/live/artifacts/{job_id}` returns it with the program, and the
+Web page (`web/src/playground/aegis/live/surface.ts`) loads that version from
+`/program-assets/aegis-quickjs-ui/<version>/` and refuses files whose manifest
+digest differs; a program without one runs on the default `2.0.0`. The Android
+and iOS demo apps do not read `runtime` yet and pick one of their bundled
+runtimes themselves (none of them `2.3.0`).
+
+## Aegis assistant: 3D scenes with three.js
+
+Options → "Draw 3D with three.js" lets the model write the code of a screen's 3D
+scene itself (`<ThreeScene>`) instead of describing it with the 3D components. It
+is off by default. The page keeps the choice in `localStorage` and sends it with
+every `POST /api/aegis/live/turn` as `scene_scripts`; the generator then
+
+1. puts `generation/aegis-check/src/aegis-ui/three-scene-guide.md` in place of
+   the authoring guide's 3D section,
+2. checks the program with `ui-check.mjs --scene-scripts`, and
+3. marks the artifact `scene_scripts: true` when the program has such a scene.
+
+The page mounts exactly the marked programs with `sceneScripts: true`, on runtime
+`2.3.0`; the scene runs in a Worker of the sandboxed frame without network access
+([limits](../ui-foundation/aegis/runtime/README.md#scene-scripts)). A change to
+a screen keeps the kind of 3D it has, whatever the option says now. The Android and
+iOS demo apps do not send `scene_scripts` and get the 3D components. A service that
+cannot read the guide (`VOICE_UI_SCENE_GUIDE` names another path) refuses these
+requests and still writes other screens.
+
+The check finds names a scene cannot see, not every mistake: an error while the
+scene runs leaves the panels working and what was drawn so far, and does not come
+back to the generator.
+
 ## Aegis assistant: changing a screen
 
 When a program is on screen and the request changes it ("add a 6-hour

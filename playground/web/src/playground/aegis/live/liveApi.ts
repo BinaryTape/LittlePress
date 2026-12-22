@@ -105,8 +105,8 @@ export const saveKnowledge = (session: string, text: string) =>
   livePost<{ paragraphs?: number }>("/session/knowledge", { session, text });
 
 /** Hands a request to the text agent. It answers at once; results arrive as events. */
-export const sendTurn = (session: string, callId: string, request: string, transcript?: string) =>
-  livePost<{ job_id: string }>("/turn", { session, call_id: callId, request, ...(transcript ? { transcript } : {}) });
+export const sendTurn = (session: string, callId: string, request: string, transcript?: string, sceneScripts = false) =>
+  livePost<{ job_id: string }>("/turn", { session, call_id: callId, request, ...(transcript ? { transcript } : {}), scene_scripts: sceneScripts });
 
 export const sendUiEvent = (session: string, jobId: string, kind: "report" | "output" | "action" | "set", name: string, data: unknown) =>
   livePost<void>("/ui-event", { session, job_id: jobId, kind, name, data: data ?? null });
