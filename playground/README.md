@@ -45,6 +45,22 @@ token, never browser headers, and answers `Cache-Control: no-store`. `404`,
 endpoint, key included, from it. See
 [local key management](../server/README.md#local-key-management).
 
+## Aegis assistant: checks and repairs
+
+The generator (`service/src/littlepress_playground/aegis_live/generation.py`)
+checks every program with `generation/aegis-check/scripts/ui-check.mjs`. A
+program that fails the check gets one repair. A working program that needed no
+repair gets one polish rewrite when it breaks a rule of the screen, with the
+problems listed: the profile's source rules, tags the display does not have, the
+checker's 3D scene warnings (`phase: "scene"`), and a request that names 3D
+(`3D`, `三维`, `立体`, `three-dimensional`) answered without a `Scene3D`. When
+that rewrite brings scene warnings the first program did not have (a flat
+canvas drawing made into a `Scene3D`), they go back in one more polish. A
+polish that gets no answer, fails the check, drops the program's `Scene3D` or
+starts to write `<style>` or `<script>` is discarded and the program before it
+is kept. `AEGIS_LIVE_SCENE_FEEDBACK=0` leaves the scene
+warnings and the 3D request check out.
+
 ## Aegis assistant: changing a screen
 
 When a program is on screen and the request changes it ("add a 6-hour

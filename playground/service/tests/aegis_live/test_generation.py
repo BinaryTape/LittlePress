@@ -809,3 +809,120 @@ def test_the_thinking_chosen_for_a_session_is_sent_as_reasoning_effort(monkeypat
     asyncio.run(generator._call(model, "p", "s", 100, None, "none"))
     asyncio.run(generator._call(model, "p", "s", 100))
     assert [body["reasoning_effort"] for body in bodies] == ["none", "high"]  # the endpoint's own setting without a choice
+
+
+SCENE_WARNING = {"severity": "warning", "phase": "scene", "code": "SCENE_PASS_THROUGH", "message": "Moving shapes pass through still shapes."}
+
+
+def test_scene_problems_reads_only_scene_warnings(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from littlepress_playground.aegis_live import generation
+
+    check = {"diagnostics": [SCENE_WARNING, {"severity": "warning", "phase": "run", "code": "UNSUPPORTED", "message": "Unsupported tag: x."}, "noise"]}
+    assert generation.scene_problems(check) == ["Moving shapes pass through still shapes."]
+    monkeypatch.setattr(generation, "SCENE_FEEDBACK", False)
+    assert generation.scene_problems(check) == []
+
+
+def test_a_3d_request_drawn_without_scene3d_is_sent_back(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from littlepress_playground.aegis_live import generation
+
+    flat = "function App() { const ref = useRef(null); return <canvas ref={ref} width={720} height={560} />; }"
+    scene = "function App() { return <Scene3D height={360}><Box /></Scene3D>; }"
+    for request in ("做一个仓库的 3D 数字孪生", "A 3d model of the solar system", "画一个三维地形", "a three-dimensional chart"):
+        assert len(generation.flat_scene_problems(request, flat)) == 1, request
+        assert generation.flat_scene_problems(request, scene) == []
+    for request in ("A 2D platform game", "Show 30d of sales", "A list of 3DS games", "3D 打印机的进度面板", "A 3D printing cost calculator",
+                    "不要3D了，改成平面图", "Show the plan without a 3D view", "a non-3D chart"):
+        assert generation.flat_scene_problems(request, flat) == [], request
+    assert len(generation.flat_scene_problems("A 3D model of a 3D printer, no 2D plan", flat)) == 1
+    monkeypatch.setattr(generation, "SCENE_FEEDBACK", False)
+    assert generation.flat_scene_problems("做一个 3D 场景", flat) == []
+
+
+NO_ANSWER = "(the model does not answer)"
+
+
+def _polish(monkeypatch, *rewrites: str, draft: str = "", request: str = "a yard") -> tuple[Any, list[str], list[dict[str, Any]]]:  # type: ignore[no-untyped-def]
+    """Generate once: a working `draft` (by default a 3D scene the checker warns about), then each of
+    `rewrites` as a polish."""
+    import asyncio
+
+    from littlepress_playground.aegis_live import generation
+    from littlepress_playground.aegis_live.config import Settings
+    from littlepress_playground.aegis_live.profiles import DEFAULT_ID, load_profiles
+
+    settings = Settings(primary=None, fallback=None, openai_api_key=None, gemini_api_key=None,
+                        openai_realtime_model="m", gemini_live_model="m", voice_name_openai="v", voice_name_gemini="v")
+    generator = generation.Generator(settings, guide="g")
+    spec = {"title": "Yard", "usage": ["Watch"], "inputs": {"speed": {"type": "number", "value": 1, "min": 0, "max": 3, "description": "Speed"}}}
+    answers = [draft or "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Box /></Scene3D>; }", *rewrites]
+    prompts: list[str] = []
+
+    async def write(prompt: str, *args: object, **kwargs: object) -> Any:
+        prompts.append(prompt)
+        source = answers.pop(0)
+        if source == NO_ANSWER:
+            raise generation.GenerationError("m: timed out")
+        return generation.Draft(spec=dict(spec), source=source, model="m", model_ms=1, output_tokens=1)
+
+    async def check(source: str, inputs: object) -> dict[str, Any]:
+        warned = "<Scene3D" in source and "clear" not in source
+        return {"status": "ok", "compiled": f"compiled:{source}", "diagnostics": [SCENE_WARNING] if warned else [],
+                "unsupported": [{"what": "tag:style", "count": 1}] if "<style>" in source else []}
+
+    monkeypatch.setattr(generator, "_write", write)
+    monkeypatch.setattr(generator, "_check", check)
+    timing = generation.Timing()
+    artifact, _spec, _inputs = asyncio.run(generator._generate(load_profiles()[DEFAULT_ID], "job", request, "", timing))
+    return artifact, prompts, timing.steps
+
+
+def test_scene_warnings_reach_the_polish_rewrite(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    mended = "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Box name=\"clear\" /></Scene3D>; }"
+    artifact, prompts, steps = _polish(monkeypatch, mended)
+    assert len(prompts) == 2 and "Moving shapes pass through still shapes." in prompts[1]
+    assert "change nothing else" in prompts[1]
+    assert artifact.source == mended
+
+
+def test_a_polish_that_drops_the_3d_scene_is_discarded(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    flat = "function App() { const { speed } = useHostState(); return <div>clear</div>; }"
+    artifact, prompts, steps = _polish(monkeypatch, flat)
+    assert len(prompts) == 2
+    assert "<Scene3D" in artifact.source  # the draft is kept
+    assert any(step["step"] == "polish_dropped" for step in steps)
+
+
+def test_a_polish_that_does_not_arrive_keeps_the_working_program(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    artifact, prompts, steps = _polish(monkeypatch, NO_ANSWER)
+    assert len(prompts) == 2 and "<Box />" in artifact.source
+    assert next(step for step in steps if step["step"] == "polish_failed")["reason"] == "m: timed out"
+    # The same when the second round, for a scene the first rewrite built, gets no answer.
+    flat = "function App() { const { speed } = useHostState(); return <canvas width={360} height={360} />; }"
+    built = "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Box /></Scene3D>; }"
+    artifact, prompts, _ = _polish(monkeypatch, built, NO_ANSWER, draft=flat, request="a 3D yard")
+    assert len(prompts) == 3 and artifact.source == built
+
+
+def test_a_polish_that_would_show_code_as_text_is_discarded(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    styled = "function App() { const { speed } = useHostState(); return <div><style>p{}</style><Scene3D name=\"clear\" /></div>; }"
+    artifact, prompts, _ = _polish(monkeypatch, styled)
+    assert len(prompts) == 2 and "<style>" not in artifact.source
+
+
+def test_a_flat_drawing_made_3d_gets_its_new_scene_warnings_once(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    flat = "function App() { const { speed } = useHostState(); return <canvas width={360} height={360} />; }"
+    warned = "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Box /></Scene3D>; }"
+    mended = "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Box name=\"clear\" /></Scene3D>; }"
+    artifact, prompts, steps = _polish(monkeypatch, warned, mended, draft=flat, request="a 3D yard")
+    assert len(prompts) == 3
+    assert "draws no `Scene3D`" in prompts[1] and "Moving shapes pass through still shapes." in prompts[2]
+    assert artifact.source == mended
+    assert [step["step"] for step in steps].count("scene_again") == 1
+
+
+def test_scene_warnings_the_first_program_had_get_one_round(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    still = "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Sphere /></Scene3D>; }"
+    artifact, prompts, steps = _polish(monkeypatch, still)
+    assert len(prompts) == 2 and artifact.source == still
+    assert not any(step["step"] == "scene_again" for step in steps)

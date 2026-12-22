@@ -419,6 +419,40 @@ def shows_code(check: dict[str, Any]) -> bool:
     return any(tag in _CODE_TAGS for tag in unsupported_tags(check))
 
 
+# The checker's 3D scene warnings (framing, things passing through each other, labels) go into
+# the same one rewrite as the screen rules. `AEGIS_LIVE_SCENE_FEEDBACK=0` leaves them out, to
+# measure what they change.
+SCENE_FEEDBACK = os.environ.get("AEGIS_LIVE_SCENE_FEEDBACK", "1") != "0"
+
+
+def scene_problems(check: dict[str, Any]) -> list[str]:
+    """What the checker found wrong in the program's 3D scene, as sentences for a repair."""
+    if not SCENE_FEEDBACK:
+        return []
+    return [str(item.get("message"))[:600] for item in check.get("diagnostics") or []
+            if isinstance(item, dict) and item.get("phase") == "scene" and item.get("message")]
+
+
+# A request for a 3D view is sometimes answered with a projection drawn by hand on a flat
+# canvas: no light, depth or orbit, and none of the checker's scene warnings reach it.
+_WANTS_3D = re.compile(r"(?<![0-9a-z])3d(?![a-z])|三维|立体|three[- ]dimensional", re.IGNORECASE)
+# "3D" that names something other than the view asked for: 3D printing, or a 3D view not wanted.
+_NOT_A_3D_VIEW = re.compile(
+    r"3d[\s-]*(?:打印|print)\w*"
+    r"|(?:不要|不用|不需要|别用|别做|去掉|取消)[^,，。;；\n]{0,6}?(?:3d|三维|立体)"
+    r"|\b(?:no|not|non|without|avoid|remove|drop|instead of|rather than)[\s-]+(?:(?:a|an|any|the|in|use|using)\s+)*(?:3d|three[- ]dimensional)(?![a-z])",
+    re.IGNORECASE,
+)
+
+
+def flat_scene_problems(request: str, source: str) -> list[str]:
+    """The request asks for a 3D view but the program builds none with `Scene3D`."""
+    if not SCENE_FEEDBACK or not _WANTS_3D.search(_NOT_A_3D_VIEW.sub(" ", request)) or "<Scene3D" in source:
+        return []
+    return ["The request asks for a 3D view, but the program draws no `Scene3D`. Build the 3D view with `Scene3D` and its shapes "
+            "instead of your own projection on a canvas, and keep everything else the program shows and does."]
+
+
 def unsupported_problems(check: dict[str, Any]) -> list[str]:
     tags = unsupported_tags(check)
     code = [f"<{tag}>" for tag in tags if tag in _CODE_TAGS]
@@ -623,22 +657,54 @@ class Generator:
             check = await self._check(draft.source, inputs)
             timing.mark("recheck", status=check["status"])
         if check["status"] == "ok":
-            lint = lint_source(draft.source, inputs, profile.checks) + unsupported_problems(check)
-            timing.mark("lint", problems=len(lint))
-            # One rewrite for rules; a second only when the program would show code as text.
-            if lint and (shows_code(check) or not any(step["step"] == "repair" for step in timing.steps)):
-                listed = "\n".join(f"- {item}" for item in lint)
-                fix = f"{prompt}\n\nYour program works, but breaks these rules for this screen:\n{listed}\n\nYour last answer:\n```json\n{json.dumps(draft.spec, ensure_ascii=False)}\n```\n```jsx\n{draft.source}\n```\n\nFix them and answer again with both blocks."
+            def problems_of(source: str, inputs: list[dict[str, Any]], check: dict[str, Any]) -> list[str]:
+                return (lint_source(source, inputs, profile.checks) + unsupported_problems(check) + scene_problems(check)
+                        # A change to a program says what to do with the view it has ("replace the 3D view").
+                        + (flat_scene_problems(f"{request}\n{words}", source) if base is None else []))
+
+            async def polish(problems: list[str]) -> bool:
+                """One rewrite for `problems`; True when it is kept."""
+                nonlocal draft, inputs, check
+                listed = "\n".join(f"- {item}" for item in problems)
+                fix = f"{prompt}\n\nYour program works, but breaks these rules for this screen:\n{listed}\n\nYour last answer:\n```json\n{json.dumps(draft.spec, ensure_ascii=False)}\n```\n```jsx\n{draft.source}\n```\n\nFix them, change nothing else the program shows or does, and answer again with both blocks."
                 await step("polish")
-                fixed = await self._write(fix, profile, limit, effort=effort)
+                try:
+                    fixed = await self._write(fix, profile, limit, effort=effort)
+                except GenerationError as error:
+                    # The program already works: a rewrite that does not arrive must not lose it.
+                    timing.mark("polish_failed", reason=str(error)[:160])
+                    return False
                 timing.mark("repair", reason="lint", model=fixed.model, model_ms=fixed.model_ms, output_tokens=fixed.output_tokens, reasoning_tokens=fixed.reasoning_tokens)
                 fixed_inputs = keep_values(clean_inputs(fixed.spec.get("inputs")), values or []) or inputs
                 await step("check")
                 fixed_check = await self._check(fixed.source, fixed_inputs)
                 timing.mark("recheck", status=fixed_check["status"])
-                if fixed_check["status"] == "ok":  # keep the working first program if the fix breaks
-                    draft, inputs, check = fixed, fixed_inputs, fixed_check
-                    timing.mark("lint_again", problems=len(lint_source(draft.source, inputs, profile.checks) + unsupported_problems(check)))
+                # Keep the working first program if the fix breaks it, or if the fix drops its 3D scene
+                # (a rewrite can lose the scene the warnings were about instead of mending it).
+                dropped_scene = "<Scene3D" in draft.source and "<Scene3D" not in fixed.source
+                if dropped_scene:
+                    timing.mark("polish_dropped", what="Scene3D")
+                # A fix that starts to show code as text would be refused below, and the good draft with it.
+                adds_code = shows_code(fixed_check) and not shows_code(check)
+                if fixed_check["status"] != "ok" or dropped_scene or adds_code:
+                    return False
+                draft, inputs, check = fixed, fixed_inputs, fixed_check
+                return True
+
+            lint = problems_of(draft.source, inputs, check)
+            timing.mark("lint", problems=len(lint))
+            # One rewrite for rules; a second only when the program would show code as text.
+            if lint and (shows_code(check) or not any(step["step"] == "repair" for step in timing.steps)):
+                warned = bool(scene_problems(check))
+                if await polish(lint):
+                    lint = problems_of(draft.source, inputs, check)
+                    timing.mark("lint_again", problems=len(lint))
+                    # The rewrite can build a 3D scene the first program did not have (a flat drawing
+                    # made into a Scene3D): what the checker finds in that new scene goes back once.
+                    if not warned and scene_problems(check):
+                        timing.mark("scene_again", problems=len(scene_problems(check)))
+                        if await polish(lint):
+                            timing.mark("lint_again", problems=len(problems_of(draft.source, inputs, check)))
         if base is not None and "changes" not in draft.spec and changes is not None:
             draft.spec["changes"] = changes  # a repair rewrote the program but not what changed
         if check["status"] == "ok" and shows_code(check):
