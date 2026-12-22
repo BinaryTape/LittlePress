@@ -218,7 +218,7 @@ export const SCENE_EVENTS = new Set(['click', 'dblclick', 'pointerdown', 'pointe
 export const SCENE_MODULE = 'scene3d.js';
 /** `<ThreeScene>` (2.3.0): the program's own three.js function, in a Worker of its own, where the Host allows it. */
 export const STAGE_TAG = 'lp-three-scene';
-/** The on-demand module that Worker starts with, which brings three.js. */
+/** The on-demand module that Worker starts with: three.js and the kit. */
 export const STAGE_MODULE = 'three-stage.js';
 /** The only event the scene's element has: what the function passed to `send`. */
 export const STAGE_EVENT = 'scenemessage';

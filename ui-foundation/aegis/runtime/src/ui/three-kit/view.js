@@ -1,14 +1,18 @@
 // The canvas a scene draws on, as its Worker sees it: a size, pointer events and a cursor.
 // There is no page here. The fixed display outside sends the first two and applies the last.
 
-/** Answers what OrbitControls and similar code ask of an element. */
+/** Answers what OrbitControls and the stage ask of an element. */
 class View extends EventTarget {
   constructor() {
     super();
     this.canvas = null; this.width = 1; this.height = 1; this.ratio = 1;
-    /** The reader asked for less motion. */
+    /** The part of the canvas no panel covers, in CSS pixels. Null when it is all free. */
+    this.free = null;
+    /** The reader asked for less motion: the camera cuts instead of flying. */
     this.still = false;
-    this.onlook = null;
+    /** Called with the first stage a program makes. */
+    this.stage = null;
+    this.light = false; this.onframe = null; this.onlook = null;
     const look = { cursor: '', wheel: true };
     const change = (name, value) => { if (look[name] !== value) { look[name] = value; this.onlook?.({ ...look }); } };
     this.style = { touchAction: '', get cursor() { return look.cursor; }, set cursor(value) { change('cursor', String(value)); } };

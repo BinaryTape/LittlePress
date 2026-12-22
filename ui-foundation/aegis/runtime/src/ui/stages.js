@@ -11,11 +11,12 @@ const POINTER = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'po
 
 /**
  * @param options.launch The checked launch message; scenes run only when its `canRunSceneScripts` is true.
+ * @param options.root The element that holds the program's page.
  * @param options.deliver Called with `(id, name, data)` for a checked event of a scene.
  * @param options.waiting How many messages the program has yet to handle.
  * @param options.unavailable Shows the fixed note in place of a scene.
  */
-export function createStages({ launch, limits, signal, deliver, waiting, unavailable }) {
+export function createStages({ launch, limits, root, signal, deliver, waiting, unavailable }) {
   const entries = new Map(); let paused = document.visibilityState === 'hidden', stopped = false, source = null, beat = null, roomTask = null;
   const log = [];
   const record = (id, code, detail) => { if (log.length < 32) log.push({ id, code, ...detail }); };
@@ -25,7 +26,7 @@ export function createStages({ launch, limits, signal, deliver, waiting, unavail
     source ??= Promise.resolve().then(() => launch.loadModule(STAGE_MODULE)).then(text => URL.createObjectURL(new Blob([text], { type: 'text/javascript' })));
     return source;
   }
-  function add(id, element) { entries.set(id, { id, element, source: null, values: null, label: '', running: null, worker: null, canvas: null, note: null, restarts: 0, pending: new Map(), flush: null, size: '' }); }
+  function add(id, element) { entries.set(id, { id, element, source: null, values: null, label: '', running: null, worker: null, canvas: null, note: null, restarts: 0, pending: new Map(), flush: null, size: '', reports: [] }); }
   function attribute(id, name, value) {
     const entry = entries.get(id);
     if (name === 'source') entry.source = value;
@@ -85,12 +86,13 @@ export function createStages({ launch, limits, signal, deliver, waiting, unavail
     if (entry.heard - entry.second > 1000) { entry.second = entry.heard; entry.messages = 0; }
     if (++entry.messages > MESSAGES) { halt(id, entry, 'flooded'); return; }
     if (!message || typeof message !== 'object') return;
-    if (message.type === 'ready') { entry.ready = true; entry.limit = ANSWER_MS; }
+    if (message.type === 'ready') { entry.ready = true; entry.limit = ANSWER_MS; entry.element.closest('.lp-board')?.toggleAttribute('data-light', message.light === true); }
     else if (message.type === 'look') {
       if (CURSORS.has(message.cursor)) entry.canvas.style.cursor = message.cursor;
       entry.wheel = message.wheel === true; entry.canvas.style.touchAction = entry.wheel ? 'pan-y' : '';
     } else if (message.type === 'lost') halt(id, entry, 'webgl_lost');
     else if (message.type === 'error') record(id, 'program_error', { message: String(message.message).slice(0, 450), ...(Number.isSafeInteger(message.line) ? { line: message.line } : {}) });
+    else if (message.type === 'report') { if (typeof message.report === 'string' && message.report.length < 16384) for (const done of entry.reports.splice(0)) done(message.report); }
     else if (message.type === 'event') {
       if (typeof message.name !== 'string' || !NAME.test(message.name) || typeof message.data !== 'string' || message.data.length > limits.stage_event_bytes) return;
       if (!entry.pending.has(message.name) && entry.pending.size >= 16) return;
@@ -123,13 +125,43 @@ export function createStages({ launch, limits, signal, deliver, waiting, unavail
     canvas.addEventListener('wheel', event => { if (entry.worker !== worker || !entry.wheel) return; event.preventDefault(); post(event); }, { signal, passive: false });
   }
 
-  // ---- Size ----------------------------------------------------------------------------------
+  // ---- Size, and the part of the view that no panel covers -----------------------------------
   function sizeOf(entry) {
     const rect = entry.element.getBoundingClientRect(), width = Math.max(1, Math.round(rect.width)), height = Math.max(1, Math.round(rect.height));
-    return { width, height, ratio: Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(limits.stage_pixels / (width * height))) };
+    return { width, height, ratio: Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(limits.stage_pixels / (width * height))), free: freePart(entry.element, rect) };
   }
   function measure() {
     for (const entry of entries.values()) { if (!entry.worker) continue; const size = sizeOf(entry), text = JSON.stringify(size); if (text === entry.size) continue; entry.size = text; entry.worker.postMessage({ type: 'size', ...size }); }
+  }
+  /** The boxes of what the program laid over the scene, in the scene's own pixels. */
+  function panels(stage, rect) {
+    const found = [], area = rect.width * rect.height;
+    const visit = node => {
+      if (node === stage || found.length >= 14) return;
+      if (node.contains(stage)) { for (const child of node.children) visit(child); return; }
+      const box = node.getBoundingClientRect(), left = Math.max(0, box.left - rect.left), top = Math.max(0, box.top - rect.top), right = Math.min(rect.width, box.right - rect.left), bottom = Math.min(rect.height, box.bottom - rect.top);
+      if (right - left < 4 || bottom - top < 4) return;
+      const look = getComputedStyle(node); if (look.visibility === 'hidden' || look.display === 'none' || Number(look.opacity) < 0.05) return;
+      const painted = look.backgroundImage !== 'none' || !/^(?:transparent|rgba\(.*, 0\))$/.test(look.backgroundColor) || look.borderTopWidth !== '0px';
+      if (node.children.length && (!painted || (right - left) * (bottom - top) > area * 0.8)) { for (const child of node.children) visit(child); return; }
+      if ((right - left) * (bottom - top) > area * 0.8 || (right - left) * (bottom - top) < area * 0.004) return;
+      // Something in the middle of the view is a message over it, not a panel beside it.
+      const near = Math.min(left / rect.width, top / rect.height, 1 - right / rect.width, 1 - bottom / rect.height); if (near > 0.08) return;
+      found.push({ left, top, right, bottom });
+    };
+    visit(root); return found;
+  }
+  function freePart(stage, rect) {
+    const taken = panels(stage, rect); if (!taken.length) return null;
+    const xs = [...new Set([0, rect.width, ...taken.flatMap(p => [p.left, p.right])])].sort((a, b) => a - b), ys = [...new Set([0, rect.height, ...taken.flatMap(p => [p.top, p.bottom])])].sort((a, b) => a - b);
+    let best = null;
+    for (let i = 0; i < xs.length; i++) for (let j = i + 1; j < xs.length; j++) for (let k = 0; k < ys.length; k++) for (let l = k + 1; l < ys.length; l++) {
+      const size = (xs[j] - xs[i]) * (ys[l] - ys[k]); if (best && size <= best.size) continue;
+      if (taken.some(p => p.left < xs[j] && p.right > xs[i] && p.top < ys[l] && p.bottom > ys[k])) continue;
+      best = { size, left: Math.round(xs[i]), top: Math.round(ys[k]), right: Math.round(xs[j]), bottom: Math.round(ys[l]) };
+    }
+    if (!best || best.right - best.left < rect.width * 0.3 || best.bottom - best.top < rect.height * 0.3) return null;
+    const { left, top, right, bottom } = best; return { left, top, right, bottom };
   }
 
   return {
@@ -142,6 +174,8 @@ export function createStages({ launch, limits, signal, deliver, waiting, unavail
       paused = value; const now = performance.now();
       for (const entry of entries.values()) { entry.heard = now; entry.worker?.postMessage({ type: 'paused', value }); }
     },
+    /** What each scene says about its own picture, for tools and tests. */
+    report: () => Promise.all([...entries.values()].filter(entry => entry.worker).map(entry => new Promise(resolve => { const timer = setTimeout(() => resolve(null), 3000); entry.reports.push(text => { clearTimeout(timer); resolve(JSON.parse(text)); }); entry.worker.postMessage({ type: 'report' }); }))),
     stop() {
       stopped = true; for (const entry of entries.values()) end(entry); entries.clear(); observer.disconnect(); clearInterval(beat); if (roomTask !== null) cancelAnimationFrame(roomTask);
       source?.then(url => URL.revokeObjectURL(url), () => {});

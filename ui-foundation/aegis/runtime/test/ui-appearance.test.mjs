@@ -6,7 +6,7 @@ import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten';
 import { bundleGuest } from '../scripts/ui-bundle.mjs';
 import { compileExample } from '../scripts/build-ui.mjs';
 import { createUiSession } from '../src/ui/session.js';
-import { stylesheet } from '../src/ui/styles.js';
+import { boardStylesheet, stylesheet } from '../src/ui/styles.js';
 import { appearanceProblem, checkedAppearance, largeTextEnvironment, PALETTES } from '../src/ui/appearance.js';
 import { trialRun } from '../dist/trial.js';
 
@@ -48,6 +48,11 @@ test('a Host appearance sets every variable, and bold text makes the stylesheet\
   const regular = stylesheet(false, { ...appearance, boldText: false, controlHeight: 52 });
   assert.ok(regular.includes('--lp-control-min-height:52px') && regular.includes('--lp-weight-semibold:600') && regular.includes('--lp-weight-bold:650'));
   assert.ok(!regular.includes('html,body{font-weight:700}'));
+});
+
+test('a board keeps the Host\'s accent, sizes and corners, and has its own colours for lying over a scene', () => {
+  assert.ok(boardStylesheet(null).includes('--lp-accent:#35c4ff')); assert.ok(!boardStylesheet(appearance).includes('--lp-accent:#'));
+  assert.doesNotMatch(boardStylesheet(null), /border-radius:(8|12)px|padding:1[24]px|font-weight:6[05]0/);
 });
 
 test('the built-in palettes pass the checks; a hard-to-read or malformed appearance falls back as a whole', () => {
