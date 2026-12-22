@@ -62,7 +62,7 @@ function scene({ canvas, view, values, onValues, send, THREE }) {
 <ThreeScene draw={scene} values={{ level: 62 }} onEvent={(name, data) => {}} label="Tank T-101" />
 ```
 
-`canvas` is the `OffscreenCanvas` to draw on. `view` stands in for the page's element: `width`, `height` and `ratio` as they change, pointer and wheel events, `style.cursor`, and `wheel`, which is `false` to let the wheel scroll the page. `values` always holds the last values and `onValues` runs a function now and after every change. `requestAnimationFrame` stops while the program is paused.
+`canvas` is the `OffscreenCanvas` to draw on. `view` stands in for the page's element: `width`, `height` and `ratio` as they change, pointer and wheel events, `style.cursor`, and `wheel`, which is `false` to let the wheel scroll the page. `values` always holds the last values and `onValues` runs a function now and after every change. `requestAnimationFrame` stops while the program is paused; timers go on.
 
 It is off by default. The Host turns it on for a mount with `sceneScripts: true`; without it, and on Android and iOS, `ThreeScene` shows a fixed note, `three-stage.js` is never read and the rest of the program runs as before.
 
@@ -70,8 +70,9 @@ It is off by default. The Host turns it on for a mount with `sceneScripts: true`
 | --- | --- | --- |
 | Runs in | QuickJS inside the runtime Worker | the browser's own JavaScript engine, in one Worker per scene inside the sandboxed frame |
 | Reaches | checked operations only | an `OffscreenCanvas`, `values` from the program, `send` back to it |
-| Network, storage, DOM, `eval` | none | none: the frame's CSP has `connect-src 'none'` and no `unsafe-eval`, and the Worker removes the names |
-| A loop that never ends | interrupted by the turn budget | the Worker is ended after 5 seconds without an answer (20 at the start) |
+| Network, storage, DOM, `eval` | none | none: the frame's CSP has `connect-src 'none'` and no `unsafe-eval`, and the Worker removes the names, `URL.createObjectURL` too |
+| A loop that never ends | interrupted by the turn budget | the Worker is ended after 5 seconds without an answer (20 at the start); not checked while the page is hidden |
+| A flood of messages | capped | sent once a frame, the last of each name; above 5,000 in a second the Worker is ended |
 | Memory | capped | not capped; the browser decides |
 
 The function's text travels to the frame (at most 192 KiB), so it sees nothing outside itself. At most 2 scenes run at a time. `values` hold at most 64 KiB and one event 8 KiB; of events with one name, the last in a frame is delivered. An error in the function is reported with its line and leaves the panels running.

@@ -7,11 +7,22 @@
 import * as THREE from 'three';
 import { view } from './three-kit/view.js';
 
-const post = self.postMessage.bind(self), load = self.importScripts.bind(self), { createObjectURL, revokeObjectURL } = URL;
+const post = self.postMessage.bind(self), later = self.setTimeout.bind(self), load = self.importScripts.bind(self), { createObjectURL, revokeObjectURL } = URL;
 const makeUrl = createObjectURL.bind(URL), dropUrl = revokeObjectURL.bind(URL);
 const NAMES = ['fetch', 'fetchLater', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'WebTransport', 'EventSource', 'importScripts', 'Worker', 'SharedWorker', 'BroadcastChannel',
   'indexedDB', 'caches', 'cookieStore', 'Notification', 'RTCDataChannel', 'postMessage', 'close', 'webkitRequestFileSystem', 'webkitRequestFileSystemSync', 'webkitResolveLocalFileSystemURL'];
 for (const name of NAMES) for (let at = self; at; at = Object.getPrototypeOf(at)) try { delete at[name]; } catch (_) { /* stays, and the page's policy still holds */ }
+// The policy lets a script come from a blob, which is how this Worker and `draw` got here. Nothing else does.
+delete URL.createObjectURL;
+
+// ---- What the scene says leaves once a frame, the last of each kind -----------------------
+// A scene that says something in a loop would otherwise bury the page's thread in messages.
+const leaving = new Map(); let scheduled = false;
+function leave(kind, message) {
+  if (!leaving.has(kind) && leaving.size >= 20) return;
+  leaving.set(kind, message); if (scheduled) return; scheduled = true;
+  later(() => { scheduled = false; const messages = [...leaving.values()]; leaving.clear(); for (const item of messages) post(item); }, 16);
+}
 
 // ---- Errors, in the lines of the program's function --------------------------------------
 const told = new Set();
@@ -44,7 +55,7 @@ self.document = { createElement: element, createElementNS: (_, tag) => element(t
 self.THREE = THREE;
 
 // ---- What the program and its scene tell each other --------------------------------------
-const values = {}, watching = new Set();
+const values = {}, watching = new Set(); let most = 0;
 function take(text) {
   let next; try { next = JSON.parse(text); } catch (_) { return; }
   if (!next || typeof next !== 'object' || Array.isArray(next)) next = { value: next };
@@ -55,15 +66,20 @@ const run = callback => { try { callback(values); } catch (error) { tell(error);
 /** Runs `callback(values)` now and after every change of the component's `values`. */
 const onValues = callback => { if (typeof callback !== 'function') return; watching.add(callback); run(callback); };
 /** Runs the component's `onEvent(name, data)`. */
-const send = (name, data) => { let text; try { text = JSON.stringify(data === undefined ? null : data); } catch (error) { tell(error); return; } post({ type: 'event', name: String(name), data: text }); };
+const send = (name, data) => {
+  let text; try { text = JSON.stringify(data === undefined ? null : data); } catch (error) { tell(error); return; }
+  if (text.length > most) { tell(new Error(`send(${JSON.stringify(String(name).slice(0, 64))}) holds more than ${most} bytes, so it was not delivered.`)); return; }
+  leave(`event ${name}`, { type: 'event', name: String(name), data: text });
+};
 
-view.onlook = look => post({ type: 'look', cursor: look.cursor, wheel: look.wheel });
+view.onlook = look => leave('look', { type: 'look', cursor: look.cursor, wheel: look.wheel });
 
 async function start(message) {
-  view.canvas = message.canvas; view.still = message.still === true; resize(message); if (message.values) take(message.values);
+  most = message.most; view.canvas = message.canvas; view.still = message.still === true; resize(message); if (message.values) take(message.values);
   view.canvas.addEventListener('webglcontextlost', () => post({ type: 'lost' }));
-  const probe = view.canvas.getContext('webgl2', { antialias: false, powerPreference: 'high-performance' });
-  if (!probe) { post({ type: 'lost' }); return; }
+  // Asked of another canvas, so the function chooses the settings of its own.
+  const probe = new OffscreenCanvas(1, 1).getContext('webgl2'); if (!probe) { post({ type: 'lost' }); return; }
+  probe.getExtension('WEBGL_lose_context')?.loseContext();
   // Written on the line before the function, so a line number in an error is a line of the function.
   const url = makeUrl(new Blob([`self.__lpDraw = (${message.source}\n);\n//# sourceURL=scene.js`], { type: 'text/javascript' }));
   try { load(url); } catch (error) { tell(error); return; } finally { dropUrl(url); }

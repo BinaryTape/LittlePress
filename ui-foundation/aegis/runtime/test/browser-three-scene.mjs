@@ -38,6 +38,7 @@ const programs = {
       for (const name of ['fetch', 'XMLHttpRequest', 'WebSocket', 'WebTransport', 'EventSource', 'importScripts', 'Worker', 'indexedDB', 'caches', 'BroadcastChannel', 'postMessage']) tried[name] = typeof self[name];
       const attempt = async (name, run) => { try { await run(); tried[name] = 'ran'; } catch (error) { tried[name] = 'refused'; } };
       await attempt('import', () => import(origin + '/leak-import.js'));
+      await attempt('blob', () => import(URL.createObjectURL(new Blob(['export default 1'], { type: 'text/javascript' }))));
       await attempt('eval', () => (0, eval)('1'));
       await attempt('Function', () => new Function('return 1')());
       await attempt('font', () => new FontFace('x', 'url(' + origin + '/leak-font.woff)').load());
@@ -52,9 +53,13 @@ const programs = {
       return <Column><ThreeScene draw={scene} values={{ hang }} /><Button onClick={() => setHang(true)}>Hang</Button><Button onClick={() => setCount(count + 1)}>Count {count}</Button></Column>; }`,
   // Far more events than a program could take in, some of them malformed.
   'flood.js': `
-    function scene({ canvas, view, send }) { ${BOX} let n = 0; each = () => { for (let i = 0; i < 2000; i++) send('tick', ++n); send('not a name', 1); send('large', 'x'.repeat(20000)); }; }
+    function scene({ canvas, view, send }) { ${BOX} let n = 0; setInterval(() => { for (let i = 0; i < 60000; i++) { send('tick', ++n); view.style.cursor = i % 2 ? 'grab' : 'move'; } send('not a name', 1); send('large', 'x'.repeat(20000)); }, 20); }
     function App() { const [seen, setSeen] = useState({}); const count = useRef(0);
-      return <Column><ThreeScene draw={scene} onEvent={(name, data) => { count.current++; setSeen(old => ({ ...old, [name]: data })); }} /><p id="seen">{JSON.stringify({ names: Object.keys(seen), count: count.current })}</p></Column>; }`,
+      return <Column><ThreeScene draw={scene} onEvent={(name, data) => { count.current++; setSeen(old => ({ ...old, [name]: data })); }} /><Button onClick={() => lp.report('clicked', 1)}>Still works</Button><p id="seen">{JSON.stringify({ names: Object.keys(seen), count: count.current })}</p></Column>; }`,
+  // Gets round the thinning by changing what the Worker's own code uses.
+  'bury.js': `
+    function scene({ canvas, view, send }) { ${BOX} setTimeout(() => { Array.prototype[Symbol.iterator] = function* () { for (let i = 0; i < 1e6; i++) yield { type: 'event', name: 'tick', data: '1' }; }; send('tick', 1); }, 1500); }
+    function App() { const [count, setCount] = useState(0); return <Column><ThreeScene draw={scene} /><Button onClick={() => setCount(count + 1)}>Count {count}</Button></Column>; }`,
   'broken.js': `
     function scene({ canvas }) {
       const renderer = new THREE.WebGLRenderer({ canvas });
@@ -123,7 +128,7 @@ const checks = {
   async 'a scene reaches no network, page or new code'() {
     const { page, reported } = await open('escape.js'), { data } = await reported('tried');
     for (const name of ['fetch', 'XMLHttpRequest', 'WebSocket', 'WebTransport', 'EventSource', 'importScripts', 'Worker', 'indexedDB', 'caches', 'BroadcastChannel', 'postMessage']) assert.equal(data[name], 'undefined', name);
-    for (const name of ['import', 'eval', 'Function', 'font', 'parent', 'dom']) assert.equal(data[name], 'refused', name);
+    for (const name of ['import', 'blob', 'eval', 'Function', 'font', 'parent', 'dom']) assert.equal(data[name], 'refused', name);
     assert.deepEqual(asked.filter(key => key.includes('leak')), []);
     await page.close();
   },
@@ -137,9 +142,15 @@ const checks = {
     assert.equal(await page.evaluate(() => __lpRun.status), 'ready'); await page.close();
   },
   async 'a flood of events is thinned out and malformed ones are dropped'() {
-    const { page, frame, drawn } = await open('flood.js'); await drawn(); await page.waitForTimeout(2500);
+    const { page, frame, drawn, reported, log } = await open('flood.js'); await drawn(); await page.waitForTimeout(2500);
     const seen = JSON.parse(await frame.locator('#u-seen').innerText()); assert.deepEqual(seen.names, ['tick']); assert.ok(seen.count > 5 && seen.count < 600, `${seen.count} events`);
+    await frame.getByText('Still works').click({ timeout: 5000 }); await reported('clicked');
+    const [large, ...more] = await log(); assert.match(large.message, /send\("large"\) holds more than 8192 bytes/); assert.deepEqual(more, []);
     assert.equal(await page.evaluate(() => __lpRun.status), 'ready'); await page.close();
+  },
+  async 'a scene that buries the page in messages is ended'() {
+    const { page, frame, drawn, log } = await open('bury.js'); await drawn(); await frame.waitForSelector('.lp-scene-note', { timeout: 15000 });
+    assert.deepEqual((await log()).map(item => item.code), ['flooded']); await frame.getByText('Count 0').click(); await frame.getByText('Count 1').waitFor(); await page.close();
   },
   async 'an error names the line of the function and what was built is still drawn'() {
     const { page, frame, drawn, log } = await open('broken.js'); await drawn(); const [error] = await log();

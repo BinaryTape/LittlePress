@@ -5,6 +5,8 @@ import { STAGE_MODULE } from './catalog.js';
 // trusted: each message is checked here, and a Worker that stops answering is ended.
 const NAME = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/, CURSORS = new Set(['', 'pointer', 'grab', 'grabbing', 'crosshair', 'move', 'default']);
 const START_MS = 20000, ANSWER_MS = 5000, BEAT_MS = 1000, RESTARTS = 8;
+// The Worker sends each kind of message once a frame, about 1000 a second at most.
+const MESSAGES = 5000;
 const POINTER = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerleave'];
 
 /**
@@ -50,11 +52,11 @@ export function createStages({ launch, limits, signal, deliver, waiting, unavail
       if (typeof canvas.transferControlToOffscreen !== 'function') { record(id, 'no_offscreen_canvas'); fallback(entry); return; }
       entry.note?.remove(); entry.note = null; entry.canvas = canvas; entry.element.append(canvas); observer.observe(entry.element);
       const worker = new Worker(url, { name: 'LittlePress scene' }), now = performance.now();
-      entry.worker = worker; entry.ready = false; entry.heard = now; entry.limit = START_MS; entry.wheel = true;
+      entry.worker = worker; entry.ready = false; entry.heard = now; entry.limit = START_MS; entry.wheel = true; entry.second = now; entry.messages = 0;
       worker.onmessage = event => { if (entry.worker === worker) receive(id, entry, event.data); };
       worker.onerror = event => { event.preventDefault?.(); if (entry.worker === worker) halt(id, entry, 'worker_failed', { message: String(event.message ?? '').slice(0, 400) }); };
       const surface = canvas.transferControlToOffscreen(), size = sizeOf(entry); entry.size = JSON.stringify(size);
-      worker.postMessage({ type: 'start', canvas: surface, source: running, values: entry.values, still: launch.environment?.reducedMotion === true, ...size }, [surface]);
+      worker.postMessage({ type: 'start', canvas: surface, source: running, values: entry.values, still: launch.environment?.reducedMotion === true, most: limits.stage_event_bytes, ...size }, [surface]);
       if (paused) worker.postMessage({ type: 'paused', value: true });
       listen(entry, canvas, worker); beat ??= setInterval(check, BEAT_MS);
     }, () => { if (!stopped && entries.get(id) === entry) { record(id, 'module_failed'); fallback(entry); } });
@@ -79,8 +81,10 @@ export function createStages({ launch, limits, signal, deliver, waiting, unavail
     }
   }
   function receive(id, entry, message) {
-    if (!message || typeof message !== 'object') return;
     entry.heard = performance.now();
+    if (entry.heard - entry.second > 1000) { entry.second = entry.heard; entry.messages = 0; }
+    if (++entry.messages > MESSAGES) { halt(id, entry, 'flooded'); return; }
+    if (!message || typeof message !== 'object') return;
     if (message.type === 'ready') { entry.ready = true; entry.limit = ANSWER_MS; }
     else if (message.type === 'look') {
       if (CURSORS.has(message.cursor)) entry.canvas.style.cursor = message.cursor;
