@@ -17,15 +17,16 @@ export function createUiSession(module, options) {
   const runtime = module.newRuntime();
   runtime.setMemoryLimit(limits.heap_bytes);
   runtime.setMaxStackSize(limits.stack_bytes);
-  let deadline = 0, seen = 0, fault = null, requests = 0, disposed = false;
+  let deadline = 0, seen = 0, spare = 0, fault = null, requests = 0, disposed = false;
   const reportTimes = [];
   const fail = (code, detail) => { fault ??= { code, ...(detail ? { detail } : {}) }; };
-  function allow(budget) { seen = now(); deadline = seen + budget; }
-  // The interrupt handler runs every few milliseconds of a program's own steps. A longer gap is
-  // time the thread did not run (a busy device, an app that was suspended) and does not count.
+  function allow(budget) { seen = now(); deadline = seen + budget; spare = limits.stalls_ms; }
+  // The interrupt handler usually runs every few milliseconds of a program's own steps, so a longer
+  // gap is mostly time the thread did not run: a busy device, an app that was suspended. It can also
+  // be one slow built-in call, so only so much of it is let off in one turn.
   function overdue() {
     const time = now();
-    if (time - seen > limits.stall_ms) deadline += time - seen;
+    if (time - seen > limits.stall_ms) { const off = Math.min(spare, time - seen); spare -= off; deadline += off; }
     seen = time;
     return time > deadline;
   }

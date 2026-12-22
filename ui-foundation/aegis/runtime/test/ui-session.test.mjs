@@ -102,3 +102,13 @@ test('time in which the device did not run the program is not held against it', 
   assert.equal(hung.code, 'cpu_limit'); assert.ok(performance.now() - started < 1500);
   run.session.dispose();
 });
+
+test('a loop whose steps are all slow still ends', async () => {
+  // Every check comes 100 ms after the one before, as when each step is a slow built-in call.
+  let step = 0, time = 0;
+  const run = await start('function App() { return <a onClick={() => { while (true); }}>Hang</a>; }', { now: () => (time += step) });
+  step = 100; time = 0;
+  assert.equal(run.send('a', 'click').code, 'cpu_limit');
+  assert.ok(time >= 2500 && time < 3000, `${time} ms`);
+  run.session.dispose();
+});
