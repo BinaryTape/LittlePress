@@ -44,17 +44,25 @@ runtime files to a directory for static hosting.
 
 ## Scene scripts
 
-`2.3.0` can draw 3D with three.js itself. A program passes a function to `ThreeScene`, and the function draws with `THREE` and the kit in `ui-foundation/aegis/runtime/src/ui/three-kit/`:
+`2.3.0` can draw 3D with three.js itself. A program passes a function to `ThreeScene`, and the function draws with `THREE`:
 
 ```jsx
-function scene({ values, onValues, send }) {
-  const stage = createStage({ mood: 'night', floor: 'grid' }), tank = new THREE.Group();
-  part(tank, shape.cylinder(1, 2.4, { bevel: 0.1 }), 'metal', [0, 1.2, 0]);
-  const name = stage.label(tank, 'T-101'); onValues(({ level }) => { name.value = `${level} %`; });
-  stage.add(tank); stage.onTap(tank, () => send('pick', 'T-101')); stage.frame(tank); stage.start();
+function scene({ canvas, view, values, onValues, send, THREE }) {
+  const renderer = new THREE.WebGLRenderer({ canvas }), world = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+  const tank = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 2.4, 48), new THREE.MeshStandardMaterial()); world.add(tank, new THREE.HemisphereLight('#fff', '#334', 3)); camera.position.z = 7;
+  onValues(({ level }) => tank.material.color.setHSL(level / 300, 0.7, 0.5));
+  view.addEventListener('pointerdown', () => send('pick', 'T-101'));
+  const frame = () => {
+    renderer.setPixelRatio(view.ratio); renderer.setSize(view.width, view.height, false);
+    camera.aspect = view.width / view.height; camera.updateProjectionMatrix();
+    renderer.render(world, camera); requestAnimationFrame(frame);
+  };
+  frame();
 }
 <ThreeScene draw={scene} values={{ level: 62 }} onEvent={(name, data) => {}} label="Tank T-101" />
 ```
+
+`canvas` is the `OffscreenCanvas` to draw on. `view` stands in for the page's element: `width`, `height` and `ratio` as they change, pointer and wheel events, `style.cursor`, and `wheel`, which is `false` to let the wheel scroll the page. `values` always holds the last values and `onValues` runs a function now and after every change. `requestAnimationFrame` stops while the program is paused.
 
 It is off by default. The Host turns it on for a mount with `sceneScripts: true`; without it, and on Android and iOS, `ThreeScene` shows a fixed note, `three-stage.js` is never read and the rest of the program runs as before.
 
@@ -68,7 +76,21 @@ It is off by default. The Host turns it on for a mount with `sceneScripts: true`
 
 The function's text travels to the frame (at most 192 KiB), so it sees nothing outside itself. At most 2 scenes run at a time. `values` hold at most 64 KiB and one event 8 KiB; of events with one name, the last in a frame is delivered. An error in the function is reported with its line and leaves the panels running.
 
-The kit holds tools, not finished objects: `createStage` (light, film look, ground, framing, labels, taps, `select`, `explode`), `material`, `shape`, `part`, `repeat`, `scatter`, `createPath`, `createFlow`, `createParticles`, `createLight`, `createPicture`, `ghost` and `heat`. `SceneBoard`, `Gauge`, `Sparkline` and `EventList` are ordinary components that lay readings over a scene; `SceneBoard` takes a `Scene3D` too. [`three-scene-guide.md`](../../../generation/aegis-check/src/aegis-ui/three-scene-guide.md) is the reference written for models. Check a program for a Host with scene scripts with [`ui-check.mjs --scene-scripts`](../../../generation/README.md#scene-scripts); `UI_CATALOG.sceneScriptNames` lists the names a scene finds ready.
+### The kit
+
+Beside `THREE`, the function gets the kit in `ui-foundation/aegis/runtime/src/ui/three-kit/`. It brings the renderer, light, ground, film look, framing and camera, so a function that uses it needs neither `canvas` nor `view`:
+
+```jsx
+function scene({ values, onValues, send }) {
+  const stage = createStage({ mood: 'night', floor: 'grid' }), tank = new THREE.Group();
+  part(tank, shape.cylinder(1, 2.4, { bevel: 0.1 }), 'metal', [0, 1.2, 0]);
+  const name = stage.label(tank, 'T-101'); onValues(({ level }) => { name.value = `${level} %`; });
+  stage.add(tank); stage.onTap(tank, () => send('pick', 'T-101')); stage.frame(tank); stage.start();
+}
+<ThreeScene draw={scene} values={{ level: 62 }} onEvent={(name, data) => {}} label="Tank T-101" />
+```
+
+The kit holds tools, not finished objects: `createStage` (light, film look, ground, framing, labels, taps, `select`, `explode`), `material`, `shape`, `part`, `repeat`, `scatter`, `createPath`, `createFlow`, `createParticles`, `createLight`, `createPicture`, `ghost`, `section`, `heat` and `trim`. `SceneBoard`, `Gauge`, `Sparkline` and `EventList` are ordinary components that lay readings over a scene; `SceneBoard` takes a `Scene3D` too. [`three-scene-guide.md`](../../../generation/aegis-check/src/aegis-ui/three-scene-guide.md) is the reference written for models. Check a program for a Host with scene scripts with [`ui-check.mjs --scene-scripts`](../../../generation/README.md#scene-scripts); `UI_CATALOG.sceneScriptNames` lists the names a scene finds ready.
 
 Open a program with scene scripts on, then run the browser checks:
 

@@ -1,7 +1,7 @@
 import { parseAegisUiEnvelope as parseEnvelope, parseAegisState, AEGIS_UI_HOST_LIMITS as hostLimits } from '@littlepress/contracts/aegis-ui-runtime';
 import { UI_LIMITS as limits, HTML_NS, SVG_NS, SCENE_MODULE, HOST_IMAGE_TAG, CANVAS_EXPORT_TAG, STAGE_TAG, STAGE_EVENT } from './catalog.js';
 import { createProtocol, ProtocolError } from './protocol.js';
-import { boardStylesheet, stylesheet } from './styles.js';
+import { boardStylesheet, STAGE_STYLES, stylesheet } from './styles.js';
 import { checkedAppearance } from './appearance.js';
 import { createStages } from './stages.js';
 
@@ -26,7 +26,7 @@ function start(launch, transport) {
   /** Applies the Host's theme, language and appearance to the page. The program hears of it separately. */
   function applyEnvironment(environment) {
     const look = checkedAppearance(environment);
-    style.textContent = stylesheet(environment.theme === 'dark', look.appearance) + boardStylesheet(look.appearance);
+    style.textContent = stylesheet(environment.theme === 'dark', look.appearance) + STAGE_STYLES + boardStylesheet(look.appearance);
     document.documentElement.lang = environment.locale.startsWith('zh') ? 'zh-Hans' : environment.locale;
     // The bootstrap may have painted the Host's background before this stylesheet existed.
     document.documentElement.style.removeProperty('background-color');

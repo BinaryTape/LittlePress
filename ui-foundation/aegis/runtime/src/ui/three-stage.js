@@ -73,9 +73,11 @@ async function start(message) {
   // Also by name, for a function that forgot to list one of them.
   Object.assign(self, { values, onValues, send });
   if (typeof draw !== 'function') { tell(new Error('`draw` is not a function.')); return; }
-  try { await draw({ values, onValues, send, THREE, ...kit }); } catch (error) { tell(error); }
+  // A function that takes the canvas draws by itself; otherwise the first stage does.
+  let own = false; const given = { view, values, onValues, send, THREE, ...kit, get canvas() { if (!own) { own = true; nextFrame(() => post({ type: 'ready', light: false })); } return view.canvas; } };
+  try { await draw(given); } catch (error) { tell(error); }
   // A stage that was made but not started still shows what was added to it.
-  if (view.stage) try { view.stage.start(); } catch (error) { tell(error); } else tell(new Error('The scene never called createStage().'));
+  if (view.stage) try { view.stage.start(); } catch (error) { tell(error); } else if (!own) tell(new Error('The scene never called createStage().'));
 }
 function resize({ width, height, ratio, free }) { view.width = width; view.height = height; view.ratio = ratio; view.free = free ?? null; }
 

@@ -115,10 +115,13 @@ lp-canvas-export[hidden]{display:none!important}
 ${a?.boldText ? 'html,body{font-weight:700}\n' : ''}`;
 }
 
-/** `ThreeScene`, `SceneBoard` and what goes on a board. They follow the rules every program had before them. */
-export const boardStylesheet = a => `lp-three-scene{display:block;position:relative;width:100%;height:360px;border-radius:var(--lp-radius-card);overflow:hidden;background:#0a0f17}
+/** `ThreeScene`. It follows the rules every program had before it. */
+export const STAGE_STYLES = `lp-three-scene{display:block;position:relative;width:100%;height:360px;border-radius:var(--lp-radius-card);overflow:hidden;background:#0a0f17}
 .lp-stage-canvas{position:absolute;inset:0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.lp-board{--lp-bg:#0b121d;--lp-surface:rgba(12,19,31,.66);--lp-border:rgba(160,190,225,.17);--lp-text:#e9f1fa;--lp-muted:#9aaec4;${a ? '' : '--lp-accent:#35c4ff;--lp-accent-text:#04121c;'}--lp-positive:#3ddc97;--lp-danger:#ff5c61;--lp-warning:#ffb627;--lp-track:rgba(150,180,215,.2);--lp-edge:rgba(190,220,255,.34);--lp-sheen:120,170,230;--lp-halo:rgba(0,0,0,.7);color-scheme:dark;position:relative;display:grid;grid-template:auto minmax(0,1fr) auto / minmax(208px,22%) minmax(0,1fr) minmax(208px,22%);gap:.9em;padding:1.1em;aspect-ratio:16/9;min-height:640px;border-radius:var(--lp-radius-card);overflow:hidden;background:#070b12;color:var(--lp-text);font-size:clamp(13px,.42vw + 7.7px,20px)}
+`;
+
+/** `SceneBoard` and what goes on a board. They follow the rules above. */
+export const boardStylesheet = a => `.lp-board{--lp-bg:#0b121d;--lp-surface:rgba(12,19,31,.66);--lp-border:rgba(160,190,225,.17);--lp-text:#e9f1fa;--lp-muted:#9aaec4;${a ? '' : '--lp-accent:#35c4ff;--lp-accent-text:#04121c;'}--lp-positive:#3ddc97;--lp-danger:#ff5c61;--lp-warning:#ffb627;--lp-track:rgba(150,180,215,.2);--lp-edge:rgba(190,220,255,.34);--lp-sheen:120,170,230;--lp-halo:rgba(0,0,0,.7);color-scheme:dark;position:relative;display:grid;grid-template:auto minmax(0,1fr) auto / minmax(208px,22%) minmax(0,1fr) minmax(208px,22%);gap:.9em;padding:1.1em;aspect-ratio:16/9;min-height:640px;border-radius:var(--lp-radius-card);overflow:hidden;background:#070b12;color:var(--lp-text);font-size:clamp(13px,.42vw + 7.7px,20px)}
 .lp-board-tall{aspect-ratio:auto;min-height:var(--lp-board-height,640px)}
 .lp-board-light,.lp-board[data-light]:not(.lp-board-dark){--lp-bg:#eef2f7;--lp-surface:rgba(255,255,255,.74);--lp-border:rgba(40,70,110,.14);--lp-text:#142235;--lp-muted:#54677e;${a ? '' : '--lp-accent:#0a6fd6;--lp-accent-text:#fff;'}--lp-positive:#0b8a55;--lp-danger:#cf2f36;--lp-warning:#a86200;--lp-track:rgba(40,70,110,.15);--lp-edge:#fff;--lp-sheen:255,255,255;--lp-halo:rgba(255,255,255,.9);color-scheme:light;background:#dfe5ec}
 .lp-board-scene{position:absolute;inset:0}

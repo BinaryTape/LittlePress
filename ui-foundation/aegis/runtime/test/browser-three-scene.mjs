@@ -21,20 +21,22 @@ if (fs.existsSync(out)) throw new Error(`Use a new evidence directory: ${out}`);
 fs.mkdirSync(out, { recursive: true });
 execFileSync(process.execPath, [path.join(root, 'scripts/serve-ui.mjs'), '--static-out', path.join(out, 'site'), '--runtime-version', '2.3.0'], { cwd: root });
 
-const BOX = `const stage = createStage({ mood: 'studio' }); const box = new THREE.Mesh(shape.box(1, 1, 1), material('paint', { color: '#d02020' })); box.position.y = 0.5; stage.add(box);`;
+// A red box in the middle, drawn with nothing but three.js. `each` runs before every frame.
+const BOX = `const renderer = new THREE.WebGLRenderer({ canvas }), world = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50), box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#d02020' })); let each = null;
+      world.add(box); camera.position.z = 3; const frame = () => { each?.(); renderer.setPixelRatio(view.ratio); renderer.setSize(view.width, view.height, false); camera.aspect = view.width / view.height; camera.updateProjectionMatrix(); renderer.render(world, camera); requestAnimationFrame(frame); }; frame();`;
+// The same box from the kit.
+const KIT_BOX = `const stage = createStage({ mood: 'studio' }); const box = new THREE.Mesh(shape.box(1, 1, 1), material('paint', { color: '#d02020' })); box.position.y = 0.5; stage.add(box);`;
 const programs = {
-  // Values go in, taps come out, and the panels beside it are ordinary components.
-  'board.js': `
-    function scene({ values, onValues, send }) { ${BOX}
+  // Values go in, taps come out, and the panel under it is an ordinary component.
+  'values.js': `
+    function scene({ canvas, view, onValues, send }) { ${BOX}
       onValues(v => { box.material.color.set(v.color); send('took', v.color); });
-      stage.onTap(box, () => send('pick', { name: 'box' })); stage.onTap(null, () => send('pick', null));
-      stage.frame(box, { from: [0.6, 0.4, 1] }); stage.start(); }
+      view.addEventListener('pointerdown', event => { const at = new THREE.Vector2(event.clientX / view.width * 2 - 1, 1 - event.clientY / view.height * 2), ray = new THREE.Raycaster(); ray.setFromCamera(at, camera); send('pick', ray.intersectObject(box).length ? { name: 'box' } : null); }); }
     function App() { const [color, setColor] = useState('#d02020'), [picked, setPicked] = useState('nothing');
-      return <SceneBoard title="Board" height={420} scene={<ThreeScene draw={scene} label="A box" values={{ color }} onEvent={(name, data) => { if (name === 'pick') { setPicked(data ? data.name : 'nothing'); lp.report('picked', data); } else lp.report(name, data); }} />}
-        left={<Card title="Picked"><p>{picked}</p></Card>} bottom={<Card><Button onClick={() => setColor('#2040d0')}>Blue</Button></Card>} />; }`,
+      return <Column><ThreeScene draw={scene} label="A box" values={{ color }} onEvent={(name, data) => { if (name === 'pick') setPicked(data ? data.name : 'nothing'); lp.report(name, data); }} /><Row><Button onClick={() => setColor('#2040d0')}>Blue</Button><p id="picked">{picked}</p></Row></Column>; }`,
   // Everything a scene could try to reach the network, the page or another realm with.
   'escape.js': `
-    async function scene({ send }) { ${BOX} stage.start(); const tried = {}, origin = 'ORIGIN';
+    async function scene({ canvas, view, send }) { ${BOX} const tried = {}, origin = 'ORIGIN';
       for (const name of ['fetch', 'XMLHttpRequest', 'WebSocket', 'WebTransport', 'EventSource', 'importScripts', 'Worker', 'indexedDB', 'caches', 'BroadcastChannel', 'postMessage']) tried[name] = typeof self[name];
       const attempt = async (name, run) => { try { await run(); tried[name] = 'ran'; } catch (error) { tried[name] = 'refused'; } };
       await attempt('import', () => import(origin + '/leak-import.js'));
@@ -47,15 +49,33 @@ const programs = {
     function App() { return <ThreeScene draw={scene} onEvent={(name, data) => lp.report(name, data)} />; }`,
   // Stops answering after its first frames. The rest of the program must not notice.
   'hang.js': `
-    function scene({ onValues }) { ${BOX} stage.start(); onValues(v => { while (v.hang); }); }
+    function scene({ canvas, view, onValues }) { ${BOX} onValues(v => { while (v.hang); }); }
     function App() { const [hang, setHang] = useState(false), [count, setCount] = useState(0);
       return <Column><ThreeScene draw={scene} values={{ hang }} /><Button onClick={() => setHang(true)}>Hang</Button><Button onClick={() => setCount(count + 1)}>Count {count}</Button></Column>; }`,
   // Far more events than a program could take in, some of them malformed.
   'flood.js': `
-    function scene({ send }) { ${BOX} let n = 0; stage.tick(() => { for (let i = 0; i < 2000; i++) send('tick', ++n); send('not a name', 1); send('large', 'x'.repeat(20000)); }); stage.start(); }
+    function scene({ canvas, view, send }) { ${BOX} let n = 0; each = () => { for (let i = 0; i < 2000; i++) send('tick', ++n); send('not a name', 1); send('large', 'x'.repeat(20000)); }; }
     function App() { const [seen, setSeen] = useState({}); const count = useRef(0);
       return <Column><ThreeScene draw={scene} onEvent={(name, data) => { count.current++; setSeen(old => ({ ...old, [name]: data })); }} /><p id="seen">{JSON.stringify({ names: Object.keys(seen), count: count.current })}</p></Column>; }`,
   'broken.js': `
+    function scene({ canvas }) {
+      const renderer = new THREE.WebGLRenderer({ canvas });
+      renderer.setClearColor('#d02020');
+      renderer.clear();
+      missingName.position.set(0, 0, 0);
+    }
+    function App() { return <Column><ThreeScene draw={scene} /><p>still here</p></Column>; }`,
+  // A board: the scene fills it, and the box is framed in what the panels leave free.
+  'board.js': `
+    function scene({ values, onValues, send }) { ${KIT_BOX}
+      onValues(v => { box.material.color.set(v.color); send('took', v.color); });
+      stage.onTap(box, () => send('pick', { name: 'box' })); stage.onTap(null, () => send('pick', null));
+      stage.frame(box, { from: [0.6, 0.4, 1] }); stage.start(); }
+    function App() { const [color, setColor] = useState('#d02020'), [picked, setPicked] = useState('nothing');
+      return <SceneBoard title="Board" height={420} scene={<ThreeScene draw={scene} label="A box" values={{ color }} onEvent={(name, data) => { if (name === 'pick') { setPicked(data ? data.name : 'nothing'); lp.report('picked', data); } else lp.report(name, data); }} />}
+        left={<Card title="Picked"><p>{picked}</p></Card>} bottom={<Card><Button onClick={() => setColor('#2040d0')}>Blue</Button></Card>} />; }`,
+  // A stage that is never started, because the function fails first.
+  'unfinished.js': `
     function scene() {
       const stage = createStage();
       stage.add(new THREE.Mesh(shape.box(1, 1, 1), material('metal')));
@@ -117,40 +137,25 @@ async function share(page, frame, test, name) {
 const until = async (what, run, ms = 15000) => { const end = Date.now() + ms; for (;;) { if (await run()) return; if (Date.now() > end) throw new Error(`Never happened: ${what}`); await new Promise(resolve => setTimeout(resolve, 150)); } };
 
 const checks = {
-  async 'a section opens a body, taps choose, and parts come apart and back'() {
-    const { page, frame, drawn, log } = await open('tools.js'); await drawn(); const blue = 'b > 60 && b > r * 1.8 && b > g * 1.6', ring = 'b > 180 && g > 115 && r < 100', state = () => frame.locator('#u-state').innerText();
-    await page.waitForTimeout(2600); assert.ok(await share(page, frame, blue, 'tools-closed') < 0.002);
-    // A name on something nobody can see is reported, so an author can open it.
-    await frame.getByText('Cut').click(); await until('the ball inside', async () => await share(page, frame, blue, 'tools-cut') > 0.02);
-    const canvas = await frame.locator('.lp-stage-canvas').boundingBox(); let at = null;
-    for (const y of [0.35, 0.4, 0.45, 0.5]) { await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height * y); await page.waitForTimeout(250); if (/ball/.test(await state())) { at = y; break; } }
-    assert.ok(at, 'the ball takes the tap through the part that was cut away'); await until('its ring', async () => await share(page, frame, ring, 'tools-chosen') > 0.0004);
-    await page.mouse.click(canvas.x + 12, canvas.y + 12); await until('no ring', async () => /null/.test(await state()) && await share(page, frame, ring, 'tools-free') < 0.0001);
-    assert.match(await state(), /^0.6 /); await frame.getByText('Apart').click(); await until('parts apart', async () => parseFloat(await state()) > 0.85);
-    await frame.getByText('Apart').click(); await until('parts together', async () => parseFloat(await state()) === 0.6);
-    await frame.getByText('Cut').click(); await until('the block closed', async () => await share(page, frame, blue, 'tools-closed-again') < 0.002);
-    assert.deepEqual(await log(), []); await page.close();
-  },
   async 'without the Host option the scene shows a note and its module is never read'() {
-    const { page, frame, log, read } = await open('board.js', { scripts: false });
+    const { page, frame, log, read } = await open('values.js', { scripts: false });
     await frame.waitForSelector('.lp-scene-note');
     assert.equal(await frame.locator('.lp-stage-canvas').count(), 0);
     assert.deepEqual((await log()).map(item => item.code), ['not_allowed']);
-    await frame.getByText('Blue').click(); assert.match(await frame.locator('.lp-board-left').innerText(), /nothing/);
+    await frame.getByText('Blue').click(); assert.equal(await frame.locator('#u-picked').innerText(), 'nothing');
     assert.ok(read.some(key => key.includes('worker.js')) && !read.some(key => key.includes('three-stage')));
     await page.close();
   },
   async 'values reach the scene and taps come back'() {
-    const { page, frame, drawn, reported, log } = await open('board.js'); await drawn();
-    await until('a red box', async () => await share(page, frame, 'r > 90 && r > g * 2 && r > b * 2', 'board-red') > 0.03);
+    const { page, frame, drawn, reported, log } = await open('values.js'); await drawn();
+    await until('a red box', async () => await share(page, frame, 'r > 90 && r > g * 2 && r > b * 2', 'values-red') > 0.03);
     await frame.getByText('Blue').click();
-    await until('a blue box', async () => await share(page, frame, 'b > 90 && b > r * 1.8 && b > g * 1.4', 'board-blue') > 0.03);
-    // The box is framed in what the panel on the left leaves free, so it is right of the middle.
-    const canvas = await frame.locator('.lp-stage-canvas').boundingBox(), panel = await frame.locator('.lp-board-left .lp-card').boundingBox();
-    const x = (panel.x + panel.width + canvas.x + canvas.width) / 2; assert.ok(x > canvas.x + canvas.width / 2 + 40);
-    await until('the tap', async () => { await page.mouse.click(x, canvas.y + canvas.height * 0.45); await page.waitForTimeout(200); return /box/.test(await frame.locator('.lp-board-left').innerText()); });
-    assert.deepEqual((await reported('picked')).data, { name: 'box' }); assert.deepEqual(await log(), []);
-    await page.close();
+    await until('a blue box', async () => await share(page, frame, 'b > 90 && b > r * 1.8 && b > g * 1.4', 'values-blue') > 0.03);
+    const canvas = await frame.locator('.lp-stage-canvas').boundingBox();
+    await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2); await until('the tap', async () => (await frame.locator('#u-picked').innerText()) === 'box');
+    assert.deepEqual((await reported('pick')).data, { name: 'box' });
+    await page.mouse.click(canvas.x + 12, canvas.y + 12); await until('a tap beside it', async () => (await frame.locator('#u-picked').innerText()) === 'nothing');
+    assert.deepEqual(await log(), []); await page.close();
   },
   async 'a scene reaches no network, page or new code'() {
     const { page, reported } = await open('escape.js'), { data } = await reported('tried');
@@ -175,6 +180,38 @@ const checks = {
   },
   async 'an error names the line of the function and what was built is still drawn'() {
     const { page, frame, drawn, log } = await open('broken.js'); await drawn(); const [error] = await log();
+    assert.equal(error.code, 'program_error'); assert.match(error.message, /missingName is not defined/); assert.equal(error.line, 5);
+    assert.ok(await share(page, frame, 'r > 90 && r > g * 2 && r > b * 2', 'broken') > 0.9);
+    await frame.getByText('still here').waitFor(); await page.close();
+  },
+  async 'a section opens a body, taps choose, and parts come apart and back'() {
+    const { page, frame, drawn, log } = await open('tools.js'); await drawn(); const blue = 'b > 60 && b > r * 1.8 && b > g * 1.6', ring = 'b > 180 && g > 115 && r < 100', state = () => frame.locator('#u-state').innerText();
+    await page.waitForTimeout(2600); assert.ok(await share(page, frame, blue, 'tools-closed') < 0.002);
+    // A name on something nobody can see is reported, so an author can open it.
+    await frame.getByText('Cut').click(); await until('the ball inside', async () => await share(page, frame, blue, 'tools-cut') > 0.02);
+    const canvas = await frame.locator('.lp-stage-canvas').boundingBox(); let at = null;
+    for (const y of [0.35, 0.4, 0.45, 0.5]) { await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height * y); await page.waitForTimeout(250); if (/ball/.test(await state())) { at = y; break; } }
+    assert.ok(at, 'the ball takes the tap through the part that was cut away'); await until('its ring', async () => await share(page, frame, ring, 'tools-chosen') > 0.0004);
+    await page.mouse.click(canvas.x + 12, canvas.y + 12); await until('no ring', async () => /null/.test(await state()) && await share(page, frame, ring, 'tools-free') < 0.0001);
+    assert.match(await state(), /^0.6 /); await frame.getByText('Apart').click(); await until('parts apart', async () => parseFloat(await state()) > 0.85);
+    await frame.getByText('Apart').click(); await until('parts together', async () => parseFloat(await state()) === 0.6);
+    await frame.getByText('Cut').click(); await until('the block closed', async () => await share(page, frame, blue, 'tools-closed-again') < 0.002);
+    assert.deepEqual(await log(), []); await page.close();
+  },
+  async 'a board frames its scene beside the panels'() {
+    const { page, frame, drawn, reported, log } = await open('board.js'); await drawn();
+    await until('a red box', async () => await share(page, frame, 'r > 90 && r > g * 2 && r > b * 2', 'board-red') > 0.03);
+    await frame.getByText('Blue').click();
+    await until('a blue box', async () => await share(page, frame, 'b > 90 && b > r * 1.8 && b > g * 1.4', 'board-blue') > 0.03);
+    // The box is framed in what the panel on the left leaves free, so it is right of the middle.
+    const canvas = await frame.locator('.lp-stage-canvas').boundingBox(), panel = await frame.locator('.lp-board-left .lp-card').boundingBox();
+    const x = (panel.x + panel.width + canvas.x + canvas.width) / 2; assert.ok(x > canvas.x + canvas.width / 2 + 40);
+    await until('the tap', async () => { await page.mouse.click(x, canvas.y + canvas.height * 0.45); await page.waitForTimeout(200); return /box/.test(await frame.locator('.lp-board-left').innerText()); });
+    assert.deepEqual((await reported('picked')).data, { name: 'box' }); assert.deepEqual(await log(), []);
+    await page.close();
+  },
+  async 'what a failed function put on its stage is still drawn'() {
+    const { page, frame, drawn, log } = await open('unfinished.js'); await drawn(); const [error] = await log();
     assert.equal(error.code, 'program_error'); assert.match(error.message, /missingName is not defined/); assert.equal(error.line, 4);
     await frame.getByText('still here').waitFor(); await page.close();
   },
