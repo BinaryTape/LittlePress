@@ -897,6 +897,30 @@ def test_a_screen_draws_with_threejs_only_when_the_page_asks_and_keeps_doing_so(
     assert seen == {"scenes": [False, True, True], "rules": [False, True, False], "checks": [False, True, True]}
 
 
+def test_a_change_to_a_screen_with_3d_components_keeps_their_guide(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+    from dataclasses import replace
+
+    from littlepress_playground.aegis_live.session import TurnContext
+
+    generator, session, seen = _session_with_a_scene_generator(monkeypatch)
+    ctx = TurnContext(session=session, _start_ui=generator.start)
+
+    async def go(source: str) -> None:
+        session.scene_scripts = False
+        job = await generator.start(ctx, "a warehouse", "")
+        await asyncio.gather(*list(generator._tasks))
+        session.artifacts[job] = replace(session.artifacts[job], source=source)
+        session.scene_scripts = True
+        await generator.start(ctx, "make it blue", "", base=job)
+        await asyncio.gather(*list(generator._tasks))
+
+    asyncio.run(go("function App(){ return <Scene3D />; }"))
+    assert seen["scenes"] == [False, False]
+    asyncio.run(go("function App(){ return <Card />; }"))  # a flat screen may get a three.js scene
+    assert seen["scenes"] == [False, False, False, True]
+
+
 def test_a_server_without_the_scene_guide_says_so_instead_of_writing_another_kind_of_screen(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
     import asyncio
 

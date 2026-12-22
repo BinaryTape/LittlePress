@@ -73,7 +73,7 @@ every `POST /api/aegis/live/turn` as `scene_scripts`; the generator then
 The page mounts exactly the marked programs with `sceneScripts: true`, on runtime
 `2.3.0`; the scene runs in a Worker of the sandboxed frame without network access
 ([limits](../ui-foundation/aegis/runtime/README.md#scene-scripts)). A change to
-such a screen keeps three.js, also after the option is turned off. The Android and
+a screen keeps the kind of 3D it has, whatever the option says now. The Android and
 iOS demo apps do not send `scene_scripts` and get the 3D components. A service that
 cannot read the guide (`VOICE_UI_SCENE_GUIDE` names another path) refuses these
 requests and still writes other screens.

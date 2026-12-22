@@ -456,8 +456,13 @@ def unsupported_problems(check: dict[str, Any]) -> list[str]:
 
 
 def writes_scenes(ctx: TurnContext, base: Artifact | None) -> bool:
-    """Whether a program may draw with three.js: as the page asked, or as the program it changes does."""
-    return ctx.session.scene_scripts or (base is not None and base.scene_scripts)
+    """Whether a program may draw with three.js: as the page asked, but a changed screen keeps the kind of 3D it has.
+
+    The guide for three.js says nothing of the 3D components, so a program that uses them needs the other one.
+    """
+    if base is not None and (base.scene_scripts or "Scene3D" in (base.source or "")):
+        return base.scene_scripts
+    return ctx.session.scene_scripts
 
 
 class Generator:
