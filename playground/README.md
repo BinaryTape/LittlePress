@@ -45,6 +45,19 @@ token, never browser headers, and answers `Cache-Control: no-store`. `404`,
 endpoint, key included, from it. See
 [local key management](../server/README.md#local-key-management).
 
+## Aegis assistant: runtime versions
+
+The generator checks every program with
+`generation/aegis-check/scripts/ui-check.mjs`, which names the runtime it ran
+the program on (`runtime` in its JSON: `id`, `version`, `manifest_sha256`), for
+example `2.3.0` for a 3D scene with `InstancedMesh3D`.
+`GET /api/aegis/live/artifacts/{job_id}` returns it with the program, and the
+Web page (`web/src/playground/aegis/live/surface.ts`) loads that version from
+`/program-assets/aegis-quickjs-ui/<version>/` and refuses files whose manifest
+digest differs; a program without one runs on the default `2.0.0`. The Android
+and iOS demo apps do not read `runtime` yet and pick one of their bundled
+runtimes themselves (none of them `2.3.0`).
+
 ## Aegis assistant: changing a screen
 
 When a program is on screen and the request changes it ("add a 6-hour

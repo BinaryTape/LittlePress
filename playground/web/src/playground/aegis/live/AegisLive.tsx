@@ -19,6 +19,9 @@ import { providerNames, providers } from "./voice";
 import type { ToolCall, VoiceProvider, VoiceSession, VoiceState } from "./voice/types";
 
 declare const __LP_UI_PROGRAM_MANIFEST_SHA256__: string;
+declare const __LP_UI_PROGRAM_MANIFEST_210_SHA256__: string;
+declare const __LP_UI_PROGRAM_MANIFEST_220_SHA256__: string;
+declare const __LP_UI_PROGRAM_MANIFEST_230_SHA256__: string;
 
 // A "build" line shows the build of program `job` (see BuildCard) instead of text.
 type Line = { id: number; role: "user" | "assistant" | "agent" | "error" | "note" | "build"; text: string; open: boolean; job?: string };
@@ -261,6 +264,13 @@ export function AegisLive() {
       },
       runtimeBase: "/program-assets/aegis-quickjs-ui/",
       manifestSha256: __LP_UI_PROGRAM_MANIFEST_SHA256__,
+      // A 3D scene the checker ran on a later runtime (InstancedMesh3D, planRoute, shapes kept
+      // out of each other) runs on that one here too.
+      versions: {
+        "2.1.0": __LP_UI_PROGRAM_MANIFEST_210_SHA256__,
+        "2.2.0": __LP_UI_PROGRAM_MANIFEST_220_SHA256__,
+        "2.3.0": __LP_UI_PROGRAM_MANIFEST_230_SHA256__,
+      },
       credentials: "same-origin",
       onEvent: forward,
       onStatus: (jobId, status) => {
