@@ -194,9 +194,9 @@ test("production bundles exclude LPML authoring and compiler modules and include
     }
     assert.notEqual(manifestHashes.get("2.0.0"), manifestHashes.get("2.1.0"), "2.0.0 and 2.1.0 manifests must be distinct");
     assert.equal(new Set(manifestHashes.values()).size, 4, "every bundled manifest must be distinct");
-    for (const version of ["2.2.0", "2.3.0"]) {
+    for (const [version, modules] of [["2.2.0", ["scene3d.js"]], ["2.3.0", ["scene3d.js", "three-stage.js"]]] as const) {
       const manifest = JSON.parse(Buffer.from(manifestHashes.get(version)!, "base64").toString("utf8"));
-      assert.deepEqual(manifest.modules.map((m: { asset_key: string }) => m.asset_key), ["scene3d.js"]);
+      assert.deepEqual(manifest.modules.map((m: { asset_key: string }) => m.asset_key), modules);
     }
     // The answer compiler is bundled; native oxc bindings are never required at load time.
     const host = (await Promise.all(hostFiles.map((file) => readFile(join(output, "dist", file), "utf8")))).join("\n");

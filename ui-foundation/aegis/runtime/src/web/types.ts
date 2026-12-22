@@ -165,6 +165,14 @@ export interface MountAegisOptions {
    * file path or save outcome back to the program.
    */
   saveImage?: (image: AegisSavedImage) => void | Promise<void>;
+  /**
+   * `aegis-quickjs-ui` 2.3.0+ only, off by default. Lets a program's `<ThreeScene>` run its `draw`
+   * function, which draws with three.js. Unlike the rest of a program, which QuickJS interprets,
+   * that function is a browser script: it runs in a Worker of the sandboxed frame, with no network,
+   * page or Host access, and is ended when it stops answering. Its memory cannot be limited. Without
+   * this option the scene shows a short note and the rest of the program works.
+   */
+  sceneScripts?: boolean;
 }
 
 export interface AegisSavedImage {

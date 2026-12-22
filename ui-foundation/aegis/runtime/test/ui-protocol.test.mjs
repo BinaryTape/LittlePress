@@ -344,3 +344,30 @@ test('an instanced mesh is charged its whole geometry once per instance', () => 
   // One default sphere (33 × 17 vertices) of 2,048 instances is over the program-wide budget too.
   assert.equal(code(() => recorder().protocol.applyAll([...scene, ...node(3, 'sphere', '0.5', 2048)])), 'scene_limit');
 });
+
+test('a scene of the program\'s own takes its function, values and one event, and nothing else', () => {
+  const { calls, protocol } = recorder();
+  protocol.applyAll([['c', 2, 'lp-three-scene', 0], ['i', 1, 2, 0], ['a', 2, 'source', 'function scene() {}'], ['a', 2, 'values', '{"speed":2}'], ['a', 2, 'label', 'x'.repeat(300)],
+    ['a', 2, 'src', 'https://example.com'], ['a', 2, 'onclick', 'x'], ['s', 2, 'height', 300], ['l', 2, 'scenemessage', 1], ['l', 2, 'click', 1]]);
+  assert.deepEqual(calls.filter(call => call[0] === 'attribute').map(call => [call[2], call[3].length]), [['source', 19], ['values', 11], ['label', 200]]);
+  assert.deepEqual(calls.filter(call => call[0] === 'listen').map(call => call[2]), ['scenemessage']);
+  assert.deepEqual(protocol.unsupported().map(entry => entry.what), ['attribute:lp-three-scene src', 'attribute:lp-three-scene onclick', 'event:click']);
+  // Its event exists nowhere else, and nothing is put inside it.
+  protocol.applyAll([['c', 3, 'div', 0], ['l', 3, 'scenemessage', 1]]);
+  assert.equal(calls.filter(call => call[0] === 'listen').length, 1);
+  assert.equal(code(() => protocol.applyAll([['i', 2, 3, 0]])), 'invalid_operation');
+  assert.equal(code(() => recorder().protocol.applyAll([['c', 2, 'lp-three-scene', 0], ['a', 2, 'values', '{not json']])), 'invalid_operation');
+});
+
+test('a function or values over their size are left out and named, and scenes are counted', () => {
+  const { calls, protocol } = recorder();
+  protocol.applyAll([['c', 2, 'lp-three-scene', 0], ['a', 2, 'source', 'x'.repeat(UI_LIMITS.stage_source_bytes + 1)], ['a', 2, 'values', JSON.stringify('x'.repeat(UI_LIMITS.stage_values_bytes))]]);
+  assert.deepEqual(calls.filter(call => call[0] === 'attribute').map(call => call[3]), [null, null]);
+  assert.deepEqual(protocol.unsupported().map(entry => entry.what), [`scene:draw is over ${UI_LIMITS.stage_source_bytes} bytes`, `scene:values is over ${UI_LIMITS.stage_values_bytes} bytes`]);
+  const scenes = Array.from({ length: UI_LIMITS.stages - 1 }, (_, index) => ['c', 10 + index, 'lp-three-scene', 0]);
+  protocol.applyAll(scenes);
+  assert.equal(code(() => protocol.applyAll([['c', 50, 'lp-three-scene', 0]])), 'scene_limit');
+  // Taking one away makes room for another.
+  const again = recorder().protocol;
+  again.applyAll([['c', 2, 'lp-three-scene', 0], ['i', 1, 2, 0], ['c', 3, 'lp-three-scene', 0], ['i', 1, 3, 0], ['r', 2], ['c', 4, 'lp-three-scene', 0]]);
+});

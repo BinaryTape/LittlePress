@@ -6,7 +6,7 @@
   "runtime": {
     "id": "aegis-quickjs-ui",
     "version": "2.3.0",
-    "manifest_sha256": "1f42fb6b5efeee720dbab53f157f6dd162cc2311ae069984b169e44950ac1e9c"
+    "manifest_sha256": "844c0b769cf8b0a65d0ccc91f8b0d33f50b4a353452cb549988fc2b06bc6bbf7"
   },
   "source": {
     "asset_key": "seed-hill.js",

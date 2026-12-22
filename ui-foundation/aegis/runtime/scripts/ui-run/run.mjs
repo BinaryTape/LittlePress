@@ -1,7 +1,7 @@
 // A page that mounts one compiled program with the real SDK entry, the way a customer
 // App does: admission, sandboxed frame, QuickJS Worker. Used for local viewing and by the
 // evaluation tool. Query: program=<url> [meta=<url>] [theme=dark] [locale=zh] [width=390]
-// [appearance=<url of an appearance JSON>]. `__lpSetEnvironment(environment)` sends a new environment.
+// [appearance=<url of an appearance JSON>] [scripts=1] lets `<ThreeScene>` run its own code. `__lpSetEnvironment(environment)` sends a new environment.
 import { mountAegis } from '@littlepress/aegis';
 
 const query = new URLSearchParams(location.search);
@@ -77,6 +77,7 @@ async function main() {
       },
     },
     actions: registrations,
+    sceneScripts: query.get('scripts') === '1',
     environment: { theme, locale, reducedMotion: false, ...(appearance ? { appearance } : {}) },
     onStatus: status => {
       run.status = status.status;

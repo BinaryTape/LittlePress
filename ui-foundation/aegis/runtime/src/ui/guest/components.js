@@ -245,3 +245,17 @@ export function CanvasExport({ target, filename = 'canvas.png', label, variant =
   }
   return h('lp-canvas-export', attrs);
 }
+
+/**
+ * A 3D scene the program draws itself with three.js (2.3.0), where the Host allows it. `draw` runs in a
+ * Worker of its own, so everything it uses is written inside it; `values` reach it as they change, and
+ * what it passes to `send(name, data)` arrives at `onEvent(name, data)`.
+ */
+export function ThreeScene({ draw, values, onEvent, label, height = 360, grow, style, className, hidden, id }) {
+  return h('lp-three-scene', {
+    id, label, class: className, hidden: !!hidden, style: { height: px(height), ...grown(grow), ...style },
+    source: typeof draw === 'function' ? Function.prototype.toString.call(draw) : undefined,
+    values: values === undefined ? undefined : JSON.stringify(values),
+    onScenemessage: typeof onEvent === 'function' ? event => onEvent(event.name, event.data) : undefined,
+  });
+}

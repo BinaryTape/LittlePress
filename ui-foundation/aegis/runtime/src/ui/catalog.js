@@ -56,6 +56,13 @@ export const UI_LIMITS = Object.freeze({
   scene_birds: 4096,
   // GPU-instanced meshes per `lp-instanced-mesh` node (1 WebGL2 draw call).
   scene_instances: 2048,
+  // `<ThreeScene>`: scenes in one program, the text of a `draw` function, its `values` and one event.
+  stages: 2,
+  stage_source_bytes: 196608,
+  stage_values_bytes: 65536,
+  stage_event_bytes: 8192,
+  // Pixels a scene draws at most; it goes lower by itself where the device is slow.
+  stage_pixels: 5000000,
 });
 
 export const HTML_NS = 'http://www.w3.org/1999/xhtml';
@@ -209,6 +216,13 @@ export function sceneParticles(tag, shape, limits = UI_LIMITS) {
 export const SCENE_EVENTS = new Set(['click', 'dblclick', 'pointerdown', 'pointermove', 'pointerup', 'pointerenter', 'pointerleave', 'mousedown', 'mousemove', 'mouseup', 'mouseenter', 'mouseleave']);
 /** The on-demand module that draws scenes; listed in the runtime manifest. */
 export const SCENE_MODULE = 'scene3d.js';
+/** `<ThreeScene>` (2.3.0): the program's own three.js function, in a Worker of its own, where the Host allows it. */
+export const STAGE_TAG = 'lp-three-scene';
+/** The on-demand module that Worker starts with, which brings three.js. */
+export const STAGE_MODULE = 'three-stage.js';
+/** The only event the scene's element has: what the function passed to `send`. */
+export const STAGE_EVENT = 'scenemessage';
+export const STAGE_ATTRIBUTE_SET = new Set(['source', 'values', 'label', 'class', 'id', 'hidden']);
 /** Controlled custom element for Host-authorized raster images (2.1.0+). */
 export const HOST_IMAGE_TAG = 'lp-image';
 export const HOST_IMAGE_KEY = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
