@@ -113,7 +113,7 @@ export function search(from, to, around, clearance, fine, side) {
   const start = vector(from), goal = vector(to), gap = Math.max(0, finite(clearance, 0.3));
   // A box whose top is no higher than the start and the goal is ground to cross, such as a floor.
   const ground = Math.min(start[1], goal[1]) + EPSILON;
-  const boxes = (Array.isArray(around) ? around : []).filter(box => top(box) > ground), rects = boxes.map(box => rectangle(box, gap));
+  const boxes = (Array.isArray(around) ? around : []).filter(box => box && typeof box === 'object' && top(box) > ground), rects = boxes.map(box => rectangle(box, gap));
   let [gx, gz] = [goal[0], goal[2]];
   // A goal inside a box moves to that box's edge; a few pushes settle it between touching boxes.
   for (let round = 0; round < 4; round++) {
@@ -237,7 +237,7 @@ export function search(from, to, around, clearance, fine, side) {
 export function routeAt(route, distance) {
   const points = (Array.isArray(route) ? route : Array.isArray(route?.points) ? route.points : []).map(vector);
   if (!points.length) return { position: [0, 0, 0], heading: 0, done: true };
-  let left = Math.max(0, finite(distance)), heading = 0;
+  let left = Math.max(0, Number(distance) || 0), heading = 0; // Infinity is the route's end
   for (let index = 1; index < points.length; index++) {
     const a = points[index - 1], b = points[index], dx = b[0] - a[0], dz = b[2] - a[2], step = Math.hypot(dx, dz);
     if (step <= EPSILON) continue;

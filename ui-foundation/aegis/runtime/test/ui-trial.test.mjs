@@ -637,6 +637,46 @@ test('six movers driven straight through rows of 300 still boxes take the checke
   for (const mover of movers) assert.ok(sent(result.scene, mover.id).length > 20);
 });
 
+test('a shape waiting outside a closed place goes in once the way opens', async () => {
+  // Four walls around the place it is sent to; the east one goes after four seconds.
+  const result = await run(`function App() {
+    const [x, setX] = useState(-2), [open, setOpen] = useState(false);
+    useFrame(delta => setX(value => Math.min(3, value + delta * 2)));
+    useEffect(() => { setTimeout(() => setOpen(true), 4000); }, []);
+    return <Scene3D>
+      <Box position={[x, 0.2, 0]} size={[0.4, 0.4, 0.4]} />
+      <Box position={[2, 0.5, 0]} size={[0.2, 1, 2.2]} />
+      <Box position={[3, 0.5, -1]} size={[2, 1, 0.2]} />
+      <Box position={[3, 0.5, 1]} size={[2, 1, 0.2]} />
+      {!open && <Box position={[4, 0.5, 0]} size={[0.2, 1, 2.2]} />}
+    </Scene3D>;
+  }`, { sceneTrace: true, frames: 240, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const [mover] = meshes(result), inside = ([x, , z]) => x > 2 && x < 4 && Math.abs(z) < 1;
+  const steps = result.scene.changes.filter(change => change.id === mover.id && change.name === 'position').map(change => ({ frame: change.frame, spot: xyz(change.value) }));
+  assert.ok(steps.filter(step => step.frame < 80).every(step => !inside(step.spot)), 'it waits outside while the walls are closed');
+  assert.deepEqual(steps.at(-1).spot, [3, 0.2, 0]);
+});
+
+test('a crowd of instances is not steered, and thousands of still ones do not slow a mover', async () => {
+  const grid = (count, x) => `Array.from({ length: ${count} }, (_, i) => ({ position: [${x} + (i % 40), 0.5, Math.floor(i / 40) * 1.5 - 30], scale: 0.4 }))`;
+  const scene = (body, collide) => `const still = ${grid(2000, 4)}, crowd = ${grid(300, -45)};
+    function App() {
+      const [x, setX] = useState(0);
+      useFrame(delta => setX(value => value + delta * 2));
+      return <Scene3D${collide ? '' : ' collide={false}'}><InstancedMesh3D instances={still} />${body}</Scene3D>;
+    }`;
+  const options = { sceneTrace: true, frames: 100, frameMs: 50, interact: false };
+  const crowd = await run(scene('<Group3D position={[x, 0, 0]}><InstancedMesh3D instances={crowd} /></Group3D>', true), options);
+  assert.equal(crowd.status, 'ok', JSON.stringify(crowd.failure));
+  const free = await run(scene('<Group3D position={[x, 0, 0]}><InstancedMesh3D instances={crowd} /></Group3D>', false), options);
+  const places = result => sent(result.scene, meshes(result, 'lp-group3d')[0].id);
+  assert.ok(places(crowd).length > 90);
+  assert.deepEqual(places(crowd), places(free));
+  const one = await run(scene('<Box position={[x - 3, 0.2, -31.5]} size={[0.4, 0.4, 0.4]} />', true), options);
+  assert.equal(one.status, 'ok', JSON.stringify(one.failure));
+});
+
 const sceneProgram = `
   function App() {
     const [x, setX] = useState(0);

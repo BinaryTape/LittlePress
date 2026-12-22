@@ -20,6 +20,7 @@ const FLAT = new Set(['plane', 'grid', 'circle', 'ring']);
 const THIN = 0.25; // a part lower than this share of its longer side on the ground (a ring, a plate) is flat: it does not count in a mover's size against a load
 const SEE_THROUGH = 0.3; // a shape fainter than this, or a wireframe, is not in the way (as in the checker's scene report)
 const MAX_INSTANCES = 2048;
+const MAX_PARTS = 256; // a moving node that draws more shapes than this (a swarm of instances) is not steered
 const MAX_PLANS = 2; // route searches per flush; a mover that gets none waits a frame
 const MAX_CELLS = 6000; // grid cells those searches may cover together; the first always runs
 const SIDE = 96; // grid cells along the longer side of a search, at most; cells are as large as the clearance
@@ -34,6 +35,7 @@ const NAMES = ['position', 'rotation', 'transition'];
 
 const scenes = new Set();
 const tracks = new WeakMap(); // node -> what the program set, its world, its shapes, its steering, what was sent
+const stood = new WeakMap(); // scene -> its still shapes at the last flush
 const managed = new Set(); // nodes sent other values than the program's
 let lastNow = null, movedAt = -Infinity, versions = 0;
 const keepFrames = () => {};
@@ -113,7 +115,7 @@ function shapesOf(node, world) {
  * display still shows it elsewhere; what is under a moving node moves with it.
  */
 function survey(scene, now) {
-  const still = [], owners = new Map();
+  const still = [], owners = new Map(), crowds = new Set();
   const visit = (parent, parentWorld, parentVersion, owner) => {
     for (let node = parent._first; node; node = node._next) {
       if (node.nodeType !== 1) continue;
@@ -136,8 +138,19 @@ function survey(scene, now) {
       }
       track.lastAt = track.world.t;
       if (node.localName === 'lp-mesh' || node.localName === 'lp-instanced-mesh') {
-        const shapeKey = `${track.version}|${a.get('geometry')}|${a.get('args')}|${a.get('opacity')}|${a.get('wireframe')}`, instances = a.get('instances');
-        if (track.shapeKey !== shapeKey || track.instances !== instances) Object.assign(track, { shapeKey, instances, shapes: shapesOf(node, track.world) });
+        const instances = a.get('instances');
+        if (track.instances !== instances) {
+          if (track.instances !== undefined) track.instancesAt = now;
+          track.instances = instances;
+          track.count = node.localName === 'lp-mesh' ? 1 : Math.min(MAX_INSTANCES, Math.floor(numbers(instances).length / 9));
+          track.shapeKey = undefined;
+        }
+        // Copies moved one by one stand in nobody's way until they rest, and a crowd is not steered:
+        // neither is measured, which would cost more each frame than the rest of the scene.
+        if (now - track.instancesAt < HOLD_MS) { visit(node, track.world, track.version, mine); continue; }
+        if (mine && (crowds.has(mine) || owners.get(mine).parts.length + track.count > MAX_PARTS)) { crowds.add(mine); visit(node, track.world, track.version, mine); continue; }
+        const shapeKey = `${track.version}|${a.get('geometry')}|${a.get('args')}|${a.get('opacity')}|${a.get('wireframe')}`;
+        if (track.shapeKey !== shapeKey) Object.assign(track, { shapeKey, shapes: shapesOf(node, track.world) });
         if (!mine) for (const shape of track.shapes) still.push(shape);
         else {
           const entry = owners.get(mine);
@@ -152,6 +165,7 @@ function survey(scene, now) {
     }
   };
   visit(scene, IDENTITY, 0, null);
+  for (const node of crowds) { owners.get(node).track.steer = undefined; owners.delete(node); }
   return { still, movers: group([...owners.values()]) };
 }
 
@@ -332,12 +346,18 @@ function glide(mover, still, now, dt, budget) {
   // lower load by the program's place, which it may be there to pick up.
   // Heights as shown: lifted onto what it was not let sink into (settle).
   const lift = s.lift, floor = lo[1] + lift + sinking(mover);
-  const obstacles = still.filter(shape => shape.hi[1] > floor && shape.lo[1] < hi[1] + lift - TOUCH && !inside(shape.edge, shown[0], shown[1])
-    && !(shape.hi[1] <= hi[1] && shape.area < 0.5 * area && inside(rectangle(shape.rect, radius), goal[0], goal[1])));
+  // While the program has the mover, only what its step could touch matters.
+  const reachX = [Math.min(lo[0], lo[0] + before[0] - goal[0]), Math.max(hi[0], hi[0] + before[0] - goal[0])], reachZ = [Math.min(lo[2], lo[2] + before[1] - goal[1]), Math.max(hi[2], hi[2] + before[1] - goal[1])];
+  if (!s.away && step <= NEAR) { turnToward(s, 0, dt); return s; }
+  const around = s.away ? still : still.filter(shape => shape.hi[0] > reachX[0] && shape.lo[0] < reachX[1] && shape.hi[2] > reachZ[0] && shape.lo[2] < reachZ[1]);
+  const inTheWay = shape => shape.hi[1] > floor && shape.lo[1] < hi[1] + lift - TOUCH && !inside(shape.edge, shown[0], shown[1])
+    && !(shape.hi[1] <= hi[1] && shape.area < 0.5 * area && inside(rectangle(shape.rect, radius), goal[0], goal[1]));
+  let obstacles = around.filter(inTheWay);
   if (!s.away) {
     // The program's own step is left alone unless a part of it, as the program draws it, would touch one.
-    if (step <= NEAR || !partsHit(mover.parts, obstacles, floor, lift, [before[0] - goal[0], before[1] - goal[1]], [goal[0] - before[0], goal[1] - before[1]])) { turnToward(s, 0, dt); return s; }
+    if (!partsHit(mover.parts, obstacles, floor, lift, [before[0] - goal[0], before[1] - goal[1]], [goal[0] - before[0], goal[1] - before[1]])) { turnToward(s, 0, dt); return s; }
     s.away = true; s.route = null;
+    obstacles = still.filter(inTheWay);
   }
   // Back to the program's place in a straight line, turned as the program has it, once no part
   // would touch anything that way: it first turns where it is, if it has room to.
@@ -364,7 +384,8 @@ function glide(mover, still, now, dt, budget) {
     // A way cut short is tried again after a second.
     const stale = s.route && now - s.planned >= REPLAN_MS
       && (Math.hypot(s.route.goal[0] - goal[0], s.route.goal[1] - goal[1]) > Math.max(0.5, width, depth, 0.25 * (s.route.path.length - s.route.walked))
-        || (s.route.path.cut && now - s.planned >= 4 * REPLAN_MS));
+        || (s.route.path.cut && now - s.planned >= 4 * REPLAN_MS)
+        || (s.changed && !s.route.path.reached));
     if (!s.route || stale) {
       if (!stale && clearOf(obstacles, radius, shown, goal)) {
         const distance = Math.hypot(goal[0] - shown[0], goal[1] - shown[1]), share = Math.min(1, left / Math.max(distance, NEAR));
@@ -373,7 +394,7 @@ function glide(mover, still, now, dt, budget) {
       }
       if (budget.plans <= 0 || budget.cells <= 0) { s.busy = true; break; }
       budget.plans--;
-      s.planned = now;
+      s.planned = now; s.changed = false;
       s.route = { path: plan(shown, goal, obstacles, radius, reach, budget), goal, walked: 0 };
     }
     const route = s.route, use = Math.min(left, Math.max(0, route.path.length - route.walked));
@@ -382,7 +403,8 @@ function glide(mover, still, now, dt, budget) {
     shown = [at.position[0], at.position[2]];
     if (route.walked < route.path.length - NEAR) break;
     // At the end of a way that could not reach the program's place: wait beside it until it moves.
-    if (!route.path.reached) break;
+    // What stands still has changed since: it plans once more as soon as it may.
+    if (!route.path.reached) { if (s.changed) s.busy = true; break; }
     s.route = null;
   }
   s.offset = [shown[0] - goal[0], shown[1] - goal[1]];
@@ -472,6 +494,12 @@ export function keepApart(ops, now) {
     if (scene._gone || !scene.isConnected) { scenes.delete(scene); continue; }
     if (scene._attributes.get('collide') === 'off') continue;
     const { still, movers } = survey(scene, now);
+    // A way that could not reach its place may be open once a still shape goes, comes or changes.
+    const seen = stood.get(scene);
+    if (!seen || seen.length !== still.length || still.some((shape, index) => shape !== seen[index])) {
+      stood.set(scene, still);
+      for (const mover of movers) if (mover.track.steer?.away) mover.track.steer.changed = true;
+    }
     // The mover that planned longest ago plans first.
     const order = movers.slice().sort((a, b) => (a.track.steer?.planned ?? -Infinity) - (b.track.steer?.planned ?? -Infinity));
     for (const mover of order) {

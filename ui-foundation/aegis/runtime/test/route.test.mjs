@@ -115,6 +115,8 @@ test('routeAt walks the route and turns a +z face the way it goes', () => {
   assert.deepEqual(routeAt(route, 9), { position: [3, 0, 2], heading: Math.PI / 2, done: true });
   assert.deepEqual(routeAt(route.points, -1).position, [0, 0, 0]);
   assert.deepEqual(routeAt([], 1), { position: [0, 0, 0], heading: 0, done: true });
+  assert.equal(routeAt(route.points, Infinity).done, true);
+  assert.deepEqual(routeAt(route.points, Infinity).position, route.points.at(-1));
 });
 
 test('a large floor of boxes plans quickly and the same way every time', () => {
@@ -137,4 +139,10 @@ test('a small clearance over a large area plans on cells larger than the clearan
   const route = planRoute([-40, 0, 0], [40, 0, 0], { around: boxes, clearance: 0.02 });
   assert.equal(route.reached, true);
   assert.ok(nearest(route, boxes) >= 0.02 * 0.8, `${nearest(route, boxes)}`);
+});
+
+test('entries of `around` that are not boxes are left out', () => {
+  const route = planRoute([-3, 0, 0], [3, 0, 0], { around: [null, undefined, 4, 'box'] });
+  assert.deepEqual(route.points, [[-3, 0, 0], [3, 0, 0]]);
+  assert.equal(route.reached, true);
 });
