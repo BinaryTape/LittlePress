@@ -71,7 +71,7 @@ It is off by default. The Host turns it on for a mount with `sceneScripts: true`
 | Runs in | QuickJS inside the runtime Worker | the browser's own JavaScript engine, in one Worker per scene inside the sandboxed frame |
 | Reaches | checked operations only | an `OffscreenCanvas`, `values` from the program, `send` back to it |
 | Network, storage, DOM, `eval` | none | none: the frame's CSP has `connect-src 'none'` and no `unsafe-eval`, and the Worker removes the names, `URL.createObjectURL` too |
-| A loop that never ends | interrupted by the turn budget | the Worker is ended after 5 seconds without an answer (20 at the start); not checked while the page is hidden |
+| A loop that never ends | interrupted by the turn budget, which leaves out time the device did not run the program | the Worker is ended after 5 seconds without an answer (20 at the start); not checked while the page is hidden |
 | A flood of messages | capped | sent once a frame, the last of each name; above 5,000 in a second the Worker is ended |
 | Memory | capped | not capped; the browser decides |
 

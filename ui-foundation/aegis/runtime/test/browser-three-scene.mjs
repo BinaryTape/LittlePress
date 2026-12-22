@@ -97,6 +97,12 @@ const programs = {
       for (const z of [-5, 5]) part(hall, shape.box(12, 4, 0.1), wall, [0, 2, z]); part(hall, shape.box(12, 0.1, 10), wall, [0, 4, 0]);
       stage.add(hall); stage.frame(hall, { from: [0, 0.6, 1] }); stage.start(); }
     function App() { return <ThreeScene draw={scene} height={420} />; }`,
+  // Ten frames a second at best, as on a device that cannot keep up.
+  'slow.js': `
+    function scene({ send }) { ${KIT_BOX} let frames = 0; const full = stage.renderer.getPixelRatio();
+      stage.tick(() => { const end = performance.now() + 100; while (performance.now() < end); frames++; if (frames > 0 && stage.renderer.getPixelRatio() < full) { send('fewer', frames); frames = -Infinity; } });
+      stage.frame(box); stage.start(); }
+    function App() { return <ThreeScene draw={scene} onEvent={(name, data) => lp.report(name, data)} />; }`,
   // A blue ball inside a red block, and two blocks that come apart. A tap chooses without the program marking anything.
   'tools.js': `
     function scene({ onValues, send }) { const stage = createStage({ mood: 'studio', drift: false }), all = new THREE.Group(), block = new THREE.Group(), pair = new THREE.Group(), red = material('paint', { color: '#d02020' }); all.add(block, pair);
@@ -229,6 +235,10 @@ const checks = {
     const { page, frame, drawn, log } = await open('unfinished.js'); await drawn(); const [error] = await log();
     assert.equal(error.code, 'program_error'); assert.match(error.message, /missingName is not defined/); assert.equal(error.line, 4);
     await frame.getByText('still here').waitFor(); await page.close();
+  },
+  async 'a slow device draws fewer pixels after about a second'() {
+    const { page, reported } = await open('slow.js'), { data } = await reported('fewer');
+    assert.ok(data > 5 && data < 25, `${data} frames of 100 ms`); await page.close();
   },
   async 'walls between the camera and the hall give way'() {
     const { page, frame, drawn } = await open('hall.js'); await drawn();

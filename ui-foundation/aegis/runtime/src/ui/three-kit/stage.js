@@ -351,8 +351,8 @@ export function createStage({ mood = 'studio', floor, floorColor, wet, motionBlu
     camera.layers.set(0); renderer.setRenderTarget(film.picture); renderer.clear(); renderer.render(scene, camera); drawn = renderer.info.render.calls; triangles = renderer.info.render.triangles;
     if (panes.length) { film.copyBehind(); for (const pane of panes) pane.material.uniforms.behind.value = film.behind.texture; camera.layers.set(GLASS_LAYER); const auto = renderer.autoClear, back = scene.background; renderer.autoClear = false; const shadow = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(film.picture); renderer.render(scene, camera); renderer.autoClear = auto; renderer.shadowMap.autoUpdate = shadow; scene.background = back; camera.layers.set(0); }
     drawChosen(real); film.render(camera, real, time); labels.draw(real);
-    // Slower than 40 frames a second for a while: draw fewer pixels.
-    slow = real > 0.025 ? slow + 1 : Math.max(0, slow - 2); if (slow > 45 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); slow = 0; apply(); }
+    // Slower than 40 frames a second for about a second: draw fewer pixels.
+    slow = real > 0.025 ? slow + real : Math.max(0, slow - 2 * real); if (slow > 1.1 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); slow = 0; apply(); }
     if (!shown) { shown = true; view.onframe?.(); }
   }
   const panes = [], adopt = scene.add.bind(scene), kept = new Set(scene.children);

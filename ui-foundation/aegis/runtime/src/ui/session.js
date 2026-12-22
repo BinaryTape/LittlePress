@@ -17,12 +17,21 @@ export function createUiSession(module, options) {
   const runtime = module.newRuntime();
   runtime.setMemoryLimit(limits.heap_bytes);
   runtime.setMaxStackSize(limits.stack_bytes);
-  let deadline = 0, fault = null, requests = 0, disposed = false;
+  let deadline = 0, seen = 0, fault = null, requests = 0, disposed = false;
   const reportTimes = [];
   const fail = (code, detail) => { fault ??= { code, ...(detail ? { detail } : {}) }; };
+  function allow(budget) { seen = now(); deadline = seen + budget; }
+  // The interrupt handler runs every few milliseconds of a program's own steps. A longer gap is
+  // time the thread did not run (a busy device, an app that was suspended) and does not count.
+  function overdue() {
+    const time = now();
+    if (time - seen > limits.stall_ms) deadline += time - seen;
+    seen = time;
+    return time > deadline;
+  }
   runtime.setInterruptHandler(() => {
     if (fault) return true;
-    if (now() > deadline) { fail('cpu_limit'); return true; }
+    if (overdue()) { fail('cpu_limit'); return true; }
     return false;
   });
   runtime.setModuleLoader(() => { throw new Error('module_denied'); });
@@ -81,7 +90,7 @@ export function createUiSession(module, options) {
     if (disposed) return { ok: false, code: 'disposed' };
     if (fault) return { ok: false, ...fault };
     const started = now();
-    deadline = started + budget;
+    allow(budget);
     requests = 0;
     const ops = [], logs = [];
     let wants = { frame: false, timer: -1 }, mounted = false, bytes = 0, jobs = 0;
@@ -90,7 +99,7 @@ export function createUiSession(module, options) {
       if (result.error) fail('program_error', describe(result.error)); else result.value.dispose();
       for (let round = 0; !fault && round < limits.flush_rounds; round++) {
         while (!fault && runtime.hasPendingJob()) {
-          if (jobs >= limits.promise_jobs || now() > deadline) { fail('job_limit'); break; }
+          if (jobs >= limits.promise_jobs || overdue()) { fail('job_limit'); break; }
           const step = runtime.executePendingJobs(Math.min(64, limits.promise_jobs - jobs));
           if (step.error) fail('program_error', describe(step.error)); else jobs += step.value;
         }
@@ -124,7 +133,7 @@ export function createUiSession(module, options) {
       const context = vm.newString(JSON.stringify({ state, environment, viewport }));
       vm.setProp(vm.global, '__lpContext', context);
       context.dispose();
-      deadline = now() + limits.initialization_ms;
+      allow(limits.initialization_ms);
       const shim = vm.evalCode(options.guestSource, 'littlepress-ui.js');
       if (shim.error) { shim.error.dispose(); fail('engine_initialization_failed'); return { ok: false, ...fault }; }
       shim.value.dispose();

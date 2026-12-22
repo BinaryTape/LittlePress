@@ -9,9 +9,9 @@ import { createUiSession } from '../src/ui/session.js';
 const module = await newQuickJSWASMModuleFromVariant(variant);
 const guestSource = await bundleGuest();
 
-async function start(jsx) {
+async function start(jsx, options = {}) {
   const reports = [];
-  const session = createUiSession(module, { guestSource, onReport: report => reports.push(report) });
+  const session = createUiSession(module, { guestSource, ...options, onReport: report => reports.push(report) });
   const first = session.boot({ programSource: await compileExample(jsx), state: { revision: 0, inputs: {} }, environment: { theme: 'light', locale: 'en', reducedMotion: false }, viewport: { width: 360, height: 640 } });
   assert.equal(first.ok, true, JSON.stringify(first));
   const tags = new Map(first.ops.filter(op => op[0] === 'c').map(op => [op[2], op[1]]));
@@ -82,4 +82,23 @@ test('InstancedMesh3D packs each tuple on its own: a short tuple gets a white co
   const id = tags.get('lp-instanced-mesh');
   const packed = first.ops.find(op => op[0] === 'a' && op[1] === id && op[2] === 'instances');
   assert.equal(packed?.[3], '0 1 2 0 0 0 1 1 1 3 4 5 1 2 1 0.5 0.25 0');
+});
+
+test('time in which the device did not run the program is not held against it', async () => {
+  // A clock that jumps two seconds ahead once, in the middle of a turn, as after a stall.
+  let ahead = 0, calls = -1;
+  const now = () => { if (calls >= 0 && ++calls === 4) ahead += 2000; return performance.now() + ahead; };
+  const run = await start(`function App() {
+    return <div>
+      <button onClick={() => { let sum = 0; for (let i = 0; i < 300000; i++) sum += i; lp.report('sum', sum); }}>Add</button>
+      <a onClick={() => { while (true); }}>Hang</a>
+    </div>;
+  }`, { now });
+  calls = 0;
+  const added = run.send('button', 'click');
+  assert.equal(added.ok, true, JSON.stringify(added)); assert.equal(ahead, 2000);
+  assert.deepEqual(run.reports, [{ name: 'sum', data: 44999850000 }]);
+  const started = performance.now(), hung = run.send('a', 'click');
+  assert.equal(hung.code, 'cpu_limit'); assert.ok(performance.now() - started < 1500);
+  run.session.dispose();
 });
