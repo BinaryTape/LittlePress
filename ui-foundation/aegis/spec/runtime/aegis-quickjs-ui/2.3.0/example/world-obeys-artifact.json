@@ -6,7 +6,7 @@
   "runtime": {
     "id": "aegis-quickjs-ui",
     "version": "2.3.0",
-    "manifest_sha256": "eb0d38f94ba92d9e2be01105d0debe75f22cf694a9f581da4fd72b5fb2c3c35d"
+    "manifest_sha256": "0dbe31ffe39568896d6957e784462f42d846bb224c16b370e41859b782151c16"
   },
   "source": {
     "asset_key": "world-obeys.js",
