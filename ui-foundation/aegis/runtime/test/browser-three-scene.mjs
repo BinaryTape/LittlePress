@@ -99,8 +99,8 @@ const programs = {
     function App() { return <ThreeScene draw={scene} height={420} />; }`,
   // Ten frames a second at best, as on a device that cannot keep up.
   'slow.js': `
-    function scene({ send }) { ${KIT_BOX} let frames = 0; const full = stage.renderer.getPixelRatio();
-      stage.tick(() => { const end = performance.now() + 100; while (performance.now() < end); frames++; if (frames > 0 && stage.renderer.getPixelRatio() < full) { send('fewer', frames); frames = -Infinity; } });
+    function scene({ send, canvas, view }) { ${KIT_BOX} let frames = 0; const sharp = () => stage.film.picture.width;
+      stage.tick(() => { const end = performance.now() + 100; while (performance.now() < end); frames++; if (frames > 0 && sharp() < canvas.width) { send('fewer', { frames, scene: sharp(), canvas: canvas.width, screen: Math.round(view.width * view.ratio) }); frames = -Infinity; } });
       stage.frame(box); stage.start(); }
     function App() { return <ThreeScene draw={scene} onEvent={(name, data) => lp.report(name, data)} />; }`,
   // A blue ball inside a red block, and two blocks that come apart. A tap chooses without the program marking anything.
@@ -229,6 +229,9 @@ const checks = {
     const x = (panel.x + panel.width + canvas.x + canvas.width) / 2; assert.ok(x > canvas.x + canvas.width / 2 + 40);
     await until('the tap', async () => { await page.mouse.click(x, canvas.y + canvas.height * 0.45); await page.waitForTimeout(200); return /box/.test(await frame.locator('.lp-board-left').innerText()); });
     assert.deepEqual((await reported('picked')).data, { name: 'box' }); assert.deepEqual(await log(), []);
+    // Glass costs a phone more than the scene does, and only shows where a panel lies on the scene.
+    const glass = () => frame.locator('.lp-board-left .lp-card').evaluate(card => getComputedStyle(card).backdropFilter);
+    assert.match(await glass(), /blur/); await page.setViewportSize({ width: 390, height: 800 }); await until('panels under the scene', async () => await glass() === 'none');
     await page.close();
   },
   async 'what a failed function put on its stage is still drawn'() {
@@ -236,9 +239,9 @@ const checks = {
     assert.equal(error.code, 'program_error'); assert.match(error.message, /missingName is not defined/); assert.equal(error.line, 4);
     await frame.getByText('still here').waitFor(); await page.close();
   },
-  async 'a slow device draws fewer pixels after about a second'() {
+  async 'a slow device draws a less sharp scene on a canvas that stays sharp'() {
     const { page, reported } = await open('slow.js'), { data } = await reported('fewer');
-    assert.ok(data > 5 && data < 25, `${data} frames of 100 ms`); await page.close();
+    assert.ok(data.frames > 5 && data.frames < 40, `${data.frames} frames of 100 ms`); assert.equal(data.canvas, data.screen); assert.ok(data.scene < data.canvas * 0.9, JSON.stringify(data)); await page.close();
   },
   async 'walls between the camera and the hall give way'() {
     const { page, frame, drawn } = await open('hall.js'); await drawn();
