@@ -609,11 +609,6 @@ class LocalChat(private val endpoint: ChatEndpoint, private val http: OkHttpClie
         }
     }
 
-    private companion object {
-        /** As the service's `MAX_TOKENS`. Without one a model stops at its default, which a three.js board can pass (DeepSeek: 8,192). */
-        const val MAX_TOKENS = 32000
-    }
-
     private fun request(body: JsonObject): Request {
         val builder = Request.Builder()
             .url(endpoint.baseUrl.newBuilder().addPathSegments("chat/completions").build())
@@ -633,6 +628,9 @@ class LocalChat(private val endpoint: ChatEndpoint, private val http: OkHttpClie
     private fun chatMessage(role: String, content: String) = buildJsonObject { put("role", role); put("content", content) }
 
     companion object {
+        /** As the service's `MAX_TOKENS`. Without one a model stops at its default, which a three.js board can pass (DeepSeek: 8,192). */
+        private const val MAX_TOKENS = 32000
+
         val HTTP: OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(75, TimeUnit.SECONDS)
