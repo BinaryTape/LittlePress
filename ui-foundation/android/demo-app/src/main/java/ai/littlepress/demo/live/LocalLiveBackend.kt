@@ -92,15 +92,14 @@ class LocalLiveBackend(
             id = "local",
             name = t("On this phone", "本机"),
             description = null,
-            starters = if (chinese) listOf("画一个可以调摆长的单摆", "做一个番茄钟", "比较等额本息和等额本金")
-            else listOf("Show a pendulum I can change the length of", "Make a pomodoro timer", "Compare equal payments with equal principal"),
+            starters = localStarters(chinese).map { it.words },
             hasLocal = false,
         )
         return LiveProfiles(default = "local", profiles = listOf(profile))
     }
 
     override suspend fun startSession(profile: String?, local: Boolean, web: Boolean, language: String?, thinking: String?): LiveSession {
-        if (model() == null) throw LiveError(0, t("Set up a model in Aegis settings first.", "请先在 Aegis 设置里配置模型。"), "no_model")
+        if (model() == null) throw LiveError(0, t("Connect a model in Settings first.", "请先在设置里连接模型。"), "no_model")
         val (id, stale) = synchronized(lock) {
             if (language != null) this.language = language
             sessions += 1
@@ -126,8 +125,8 @@ class LocalLiveBackend(
     override suspend fun voiceToken(session: String, provider: VoiceProvider, resume: String?): VoiceToken {
         if (provider == VoiceProvider.DEEPSEEK && deepseekKey().isBlank()) {
             throw LiveError(0, t(
-                "DeepSeek voice needs a DeepSeek key: choose DeepSeek under Model in Aegis settings and enter one.",
-                "DeepSeek 语音需要 DeepSeek 的 key：在 Aegis 设置的模型里选 DeepSeek 并填入 key。",
+                "DeepSeek voice needs a DeepSeek key: choose DeepSeek under Model in Settings and enter one.",
+                "DeepSeek 语音需要 DeepSeek 的 key：在设置的模型里选 DeepSeek 并填入 key。",
             ), "no_voice_key")
         }
         if (provider != VoiceProvider.DEEPSEEK && provider != VoiceProvider.DEVICE) {
@@ -235,7 +234,7 @@ class LocalLiveBackend(
         val text = (user ?: notice ?: "").trim()
         val nothing = buildJsonObject { put("say", ""); put("calls", JsonArray(emptyList())) }
         if (results == null && text.isEmpty()) return nothing
-        val model = model() ?: throw LiveError(403, t("Set up a model in Aegis settings first.", "请先在 Aegis 设置里配置模型。"))
+        val model = model() ?: throw LiveError(403, t("Connect a model in Settings first.", "请先在设置里连接模型。"))
         val history = synchronized(lock) { desk.toMutableList() }
         var before = history.toList()
         if (results != null) {

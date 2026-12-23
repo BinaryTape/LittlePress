@@ -1,64 +1,54 @@
 package ai.littlepress.demo
 
-import ai.littlepress.sdk.export.aegis.AegisArtifactDecoder
-import ai.littlepress.sdk.export.aegis.AegisDecodeResult
-import ai.littlepress.sdk.export.aegis.AegisRuntimeDecoder
-import ai.littlepress.sdk.export.aegis.AegisRuntimeLimits
-import ai.littlepress.sdk.export.aegis.AegisState
-import ai.littlepress.sdk.aegis.AegisEnvironment
 import ai.littlepress.sdk.aegis.AegisAction
 import ai.littlepress.sdk.aegis.AegisActionOutcome
 import ai.littlepress.sdk.aegis.AegisCancellation
 import ai.littlepress.sdk.aegis.AegisConsequence
+import ai.littlepress.sdk.aegis.AegisEnvironment
 import ai.littlepress.sdk.aegis.AegisPolicy
 import ai.littlepress.sdk.aegis.AegisPrewarm
-import ai.littlepress.sdk.export.aegis.AegisRuntimeReference
 import ai.littlepress.sdk.aegis.AegisRuntimeReader
 import ai.littlepress.sdk.aegis.AegisSourceReader
 import ai.littlepress.sdk.aegis.AegisStateBinding
 import ai.littlepress.sdk.aegis.AegisStateSnapshot
 import ai.littlepress.sdk.aegis.AegisView
 import ai.littlepress.sdk.aegis.AegisViewOptions
+import ai.littlepress.sdk.export.aegis.AegisArtifactDecoder
+import ai.littlepress.sdk.export.aegis.AegisDecodeResult
+import ai.littlepress.sdk.export.aegis.AegisRuntimeDecoder
+import ai.littlepress.sdk.export.aegis.AegisRuntimeLimits
+import ai.littlepress.sdk.export.aegis.AegisRuntimeReference
+import ai.littlepress.sdk.export.aegis.AegisState
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -68,18 +58,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Lucide
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import kotlinx.coroutines.delay
+import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.Lucide
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionStage
+import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -89,9 +95,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import java.security.MessageDigest
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.CompletionStage
 
 internal data class DemoPlace(val id: String, val label: String, val description: String = "", val duration: String = "", val hours: String = "", val metadata: JsonObject = buildJsonObject { put("id", id); put("label", label) })
 internal data class DemoAegisSeed(val revision: Long, val places: List<DemoPlace>, val selectedPlaceId: String?)
@@ -230,23 +233,21 @@ private fun loadDemoAssets(context: Context): DemoAegisAssets {
     )
 }
 
+/**
+ * A day in Kyoto: a program that draws the route, and the Host's own list, dialog and itinerary
+ * around it. The program draws for a light page only, so the whole page is light in either mode.
+ */
 @Composable
-internal fun AegisSampleScreen(context: Context, onBack: () -> Unit) {
-    MaterialTheme(colorScheme = lightColorScheme(
-        primary = Color(0xFF18181B), onPrimary = Color.White,
-        secondary = Color(0xFF18181B), secondaryContainer = Color(0xFFF4F4F5),
-        surfaceContainerHigh = Color.White, surfaceVariant = Color(0xFFF4F4F5),
-        surface = Color.White, onSurface = Color(0xFF18181B),
-        onSurfaceVariant = Color(0xFF52525B), outline = Color(0xFFD4D4D8),
-    )) {
-        Surface(color = Color.White, contentColor = Color(0xFF18181B)) {
-            CityWalkReply(context, onBack)
+internal fun CityWalkExample() {
+    MaterialTheme(colorScheme = remember { shellColorScheme(dark = false) }) {
+        Surface(color = MaterialTheme.colorScheme.background, shape = RoundedCornerShape(16.dp)) {
+            CityWalkPage(LocalContext.current)
         }
     }
 }
 
 @Composable
-private fun CityWalkReply(context: Context, onBack: () -> Unit) {
+private fun CityWalkPage(context: Context) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val focusManager = LocalFocusManager.current
     val chinese = LocalConfiguration.current.locales[0].language == "zh"
@@ -276,132 +277,112 @@ private fun CityWalkReply(context: Context, onBack: () -> Unit) {
     DisposableEffect(Unit) {
         onDispose { currentDetail?.completion?.complete(AegisActionOutcome.Unknown("host_closed")) }
     }
-    Column(
-        Modifier.fillMaxWidth().background(Color.White).verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        TextButton(onClick = onBack) { Text(text("Back to presets", "返回示例")) }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            Text(
-                text("I have a day in Kyoto. Coffee, a quiet garden, and some art?", "在京都有一天时间，想喝咖啡、逛安静的庭园，再看个展。"),
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFF4F4F5)).padding(12.dp),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        Column(
-            Modifier.fillMaxWidth().border(1.dp, Color(0xFFE4E4E7), RoundedCornerShape(8.dp)).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text("A day in Kyoto", "京都的一天"), style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-                Text(text("Three stops for a slower day. Choose a place to explore.", "用三个地方，慢慢过一天。选一站，看看详情。"),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(text("Three stops for a slower day. Choose a place to explore.", "用三个地方，慢慢过一天。选一站，看看详情。"),
+            style = MaterialTheme.typography.bodyLarge)
+        val installed = assets
+        val hostState = selection
+        if (loadError != null) Text(loadError!!)
+        else if (installed != null && hostState != null) {
+            DisposableEffect(hostState) {
+                var selected = hostState.selected
+                val subscription = hostState.subscribe {
+                    if (selected != hostState.selected) {
+                        selected = hostState.selected
+                        pendingDetail?.completion?.complete(AegisActionOutcome.Cancelled)
+                        pendingDetail = null
+                    }
+                }
+                onDispose { subscription.close() }
             }
-            val installed = assets
-            val hostState = selection
-            if (loadError != null) Text(loadError!!)
-            else if (installed != null && hostState != null) {
-                DisposableEffect(hostState) {
-                    var selected = hostState.selected
-                    val subscription = hostState.subscribe {
-                        if (selected != hostState.selected) {
-                            selected = hostState.selected
+            var activeView by remember(installed) { mutableStateOf<AegisView?>(null) }
+            DisposableEffect(lifecycleOwner, activeView) {
+                val programView = activeView
+                val observer = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_STOP -> { programView?.controller?.pause(); pendingDetail?.completion?.complete(AegisActionOutcome.Cancelled); pendingDetail = null }
+                        Lifecycle.Event.ON_START -> programView?.controller?.resume()
+                        else -> Unit
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) programView?.controller?.pause()
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
+            val options = remember(installed, hostState, chinese) {
+                AegisViewOptions(
+                    rawArtifact = installed.artifact,
+                    policy = installed.policy,
+                    sourceReader = AegisSourceReader { key, maximum, cancellation ->
+                        CompletableFuture.supplyAsync {
+                            require(key == "city-walk.js")
+                            readPackaged(context, "example/city-walk.js", maximum, cancellation)
+                        }
+                    },
+                    runtimeReader = AegisRuntimeReader { key, maximum, cancellation ->
+                        CompletableFuture.supplyAsync {
+                            require(key in setOf("manifest.json", "bootstrap.html", "bootstrap.js", "display.js", "worker.js"))
+                            readPackaged(context, key, maximum, cancellation)
+                        }
+                    },
+                    state = hostState,
+                    environment = AegisEnvironment(locale = if (chinese) "zh-CN" else "en"),
+                    actions = mapOf("place.plan" to AegisAction(
+                        // Only opens the Host's place dialog and writes nothing; the itinerary changes when the user
+                        // picks a time in that dialog. All five consequence questions answer "no".
+                        consequence = AegisConsequence.None,
+                        decode = { args ->
+                            val objectValue = args as? JsonObject
+                            val id = (objectValue?.get("placeId") as? JsonPrimitive)?.takeIf { it.isString }?.content
+                            if (objectValue?.keys == setOf("placeId") && id != null && hostState.contains(id)) args else null
+                        },
+                        authorize = { args -> args.placeId() == hostState.selected },
+                        handle = { args ->
+                            focusManager.clearFocus()
+                            val id = requireNotNull(args.placeId())
+                            if (pendingDetail != null) CompletableFuture.completedFuture(AegisActionOutcome.Rejected("detail_busy"))
+                            else CompletableFuture<AegisActionOutcome>().also { pendingDetail = DetailRequest(id, it) }
+                        },
+                        timeoutMs = 60_000,
+                    )),
+                    onStatus = {
+                        if (it != "ready") { pendingDetail?.completion?.complete(AegisActionOutcome.Cancelled); pendingDetail = null }
+                    },
+                )
+            }
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                hostState.places.forEach { place ->
+                    val selected = hostState.selected == place.id
+                    CityWalkPlaceRow(
+                        context = context, place = place, label = placeLabel(place),
+                        detail = "${placeKind(place)} · ${placeDuration(place)}",
+                        selected = selected,
+                        onSelect = {
                             pendingDetail?.completion?.complete(AegisActionOutcome.Cancelled)
                             pendingDetail = null
-                        }
-                    }
-                    onDispose { subscription.close() }
-                }
-                var activeView by remember(installed) { mutableStateOf<AegisView?>(null) }
-                DisposableEffect(lifecycleOwner, activeView) {
-                    val programView = activeView
-                    val observer = LifecycleEventObserver { _, event ->
-                        when (event) {
-                            Lifecycle.Event.ON_STOP -> { programView?.controller?.pause(); pendingDetail?.completion?.complete(AegisActionOutcome.Cancelled); pendingDetail = null }
-                            Lifecycle.Event.ON_START -> programView?.controller?.resume()
-                            else -> Unit
-                        }
-                    }
-                    lifecycleOwner.lifecycle.addObserver(observer)
-                    if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) programView?.controller?.pause()
-                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-                }
-                val options = remember(installed, hostState, chinese) {
-                    AegisViewOptions(
-                        rawArtifact = installed.artifact,
-                        policy = installed.policy,
-                        sourceReader = AegisSourceReader { key, maximum, cancellation ->
-                            CompletableFuture.supplyAsync {
-                                require(key == "city-walk.js")
-                                readPackaged(context, "example/city-walk.js", maximum, cancellation)
-                            }
-                        },
-                        runtimeReader = AegisRuntimeReader { key, maximum, cancellation ->
-                            CompletableFuture.supplyAsync {
-                                require(key in setOf("manifest.json", "bootstrap.html", "bootstrap.js", "display.js", "worker.js"))
-                                readPackaged(context, key, maximum, cancellation)
-                            }
-                        },
-                        state = hostState,
-                        environment = AegisEnvironment(locale = if (chinese) "zh-CN" else "en"),
-                        actions = mapOf("place.plan" to AegisAction(
-                            // Only opens the Host's place dialog and writes nothing; the itinerary changes when the user
-                            // picks a time in that dialog. All five consequence questions answer "no".
-                            consequence = AegisConsequence.None,
-                            decode = { args ->
-                                val objectValue = args as? JsonObject
-                                val id = (objectValue?.get("placeId") as? JsonPrimitive)?.takeIf { it.isString }?.content
-                                if (objectValue?.keys == setOf("placeId") && id != null && hostState.contains(id)) args else null
-                            },
-                            authorize = { args -> args.placeId() == hostState.selected },
-                            handle = { args ->
-                                focusManager.clearFocus()
-                                val id = requireNotNull(args.placeId())
-                                if (pendingDetail != null) CompletableFuture.completedFuture(AegisActionOutcome.Rejected("detail_busy"))
-                                else CompletableFuture<AegisActionOutcome>().also { pendingDetail = DetailRequest(id, it) }
-                            },
-                            timeoutMs = 60_000,
-                        )),
-                        onStatus = {
-                            if (it != "ready") { pendingDetail?.completion?.complete(AegisActionOutcome.Cancelled); pendingDetail = null }
+                            hostState.choose(place.id)
                         },
                     )
                 }
-                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    hostState.places.forEach { place ->
-                        val selected = hostState.selected == place.id
-                        CityWalkPlaceRow(
-                            context = context, place = place, label = placeLabel(place),
-                            detail = "${placeKind(place)} · ${placeDuration(place)}",
-                            selected = selected,
-                            onSelect = {
-                                pendingDetail?.completion?.complete(AegisActionOutcome.Cancelled)
-                                pendingDetail = null
-                                hostState.choose(place.id)
-                            },
-                        )
-                    }
-                }
-                AndroidView(
-                    factory = { AegisView(it, options).also { created -> activeView = created } },
-                    modifier = Modifier.fillMaxWidth().height((280 * LocalConfiguration.current.fontScale.coerceAtLeast(1f)).dp),
-                    onRelease = { it.controller.dispose(); activeView = null },
-                )
-                val selectedPlace = hostState.places.firstOrNull { it.id == hostState.selected }
-                Text(selectedPlace?.let(::placeLabel) ?: text("Choose a place", "选择一个地点"), style = MaterialTheme.typography.titleMedium)
-                Text(selectedPlace?.let(::placeDescription) ?: text("Choose a place to explore.", "选择一个地点，了解这一站。"))
-                HorizontalDivider(color = Color(0xFFE4E4E7))
-                Text(text("Your itinerary", "你的行程"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                if (hostState.itinerary.isEmpty()) Text(text("Your day is open. Add your first stop from the route.", "给偶遇留一点余地。从路线中安排第一站吧。"))
-                hostState.itinerary.forEach { (id, time) ->
-                    Text("${if (time == "morning") text("Morning", "上午") else text("Afternoon", "下午")} · ${placeLabel(hostState.places.first { it.id == id })}")
-                }
-            } else Text(text("Loading program…", "正在准备路线……"))
-            OutlinedTextField(draft, { draft = it }, label = { Text(text("A note for the day", "写给今天的备注")) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp))
-            Text(text("Demo places, itinerary, and opening hours. No bookings.", "地点、行程与开放时间均为演示数据，不提供预订。"),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+            }
+            AndroidView(
+                factory = { AegisView(it, options).also { created -> activeView = created } },
+                modifier = Modifier.fillMaxWidth().height((216 * LocalConfiguration.current.fontScale.coerceAtLeast(1f)).dp),
+                onRelease = { it.controller.dispose(); activeView = null },
+            )
+            val selectedPlace = hostState.places.firstOrNull { it.id == hostState.selected }
+            Text(selectedPlace?.let(::placeLabel) ?: text("Choose a place", "选择一个地点"), style = MaterialTheme.typography.titleMedium)
+            Text(selectedPlace?.let(::placeDescription) ?: text("Choose a place to explore.", "选择一个地点，了解这一站。"))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text(text("Your itinerary", "你的行程"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            if (hostState.itinerary.isEmpty()) Text(text("Your day is open. Add your first stop from the route.", "给偶遇留一点余地。从路线中安排第一站吧。"))
+            hostState.itinerary.forEach { (id, time) ->
+                Text("${if (time == "morning") text("Morning", "上午") else text("Afternoon", "下午")} · ${placeLabel(hostState.places.first { it.id == id })}")
+            }
+        } else Text(text("Loading program…", "正在准备路线……"))
+        OutlinedTextField(draft, { draft = it }, label = { Text(text("A note for the day", "写给今天的备注")) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp))
+        Text(text("Demo places, itinerary, and opening hours. No bookings.", "地点、行程与开放时间均为演示数据，不提供预订。"),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     pendingDetail?.let { request ->
         val label = selection?.places?.firstOrNull { it.id == request.id }?.let(::placeLabel) ?: request.id

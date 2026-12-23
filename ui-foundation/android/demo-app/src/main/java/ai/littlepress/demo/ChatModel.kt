@@ -1,5 +1,8 @@
 package ai.littlepress.demo
 
+import ai.littlepress.demo.live.LiveError
+import ai.littlepress.demo.live.LocalChat
+import ai.littlepress.demo.live.await
 import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,9 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import ai.littlepress.demo.live.LiveError
-import ai.littlepress.demo.live.LocalChat
-import ai.littlepress.demo.live.await
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow

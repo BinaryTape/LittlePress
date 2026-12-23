@@ -57,7 +57,7 @@ class CityWalkActionTest {
     }
 
     @Test fun confirmedStopSurvivesRetiredProgramAndOldDialogCannotWrite() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        ActivityScenario.launch<MainActivity>(exampleIntent("program/kyoto")).use { scenario ->
             var chinese = false
             scenario.onActivity { chinese = it.resources.configuration.locales[0].language == "zh" }
             fun text(en: String, zh: String) = if (chinese) zh else en
@@ -97,8 +97,6 @@ class CityWalkActionTest {
                 // Dialog body text can begin outside the viewport with large fonts.
                 waitFor(text("Add to my day", "加入行程"))
             }
-            waitFor(text("A day in Kyoto", "京都的一天"))
-            click(text("A day in Kyoto", "京都的一天"))
             SystemClock.sleep(1500)
             open()
             click(text("Afternoon", "下午"))

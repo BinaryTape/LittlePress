@@ -30,6 +30,8 @@ android {
     buildFeatures {
         compose = true
     }
+    // The examples both phone demos show: their order, titles and thumbnails.
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("../demo-assets"))
     // Package the owner's sample photos without maintaining another copied image set.
     sourceSets.getByName("main").assets.srcDir(rootProject.file("../../website/public/samples"))
     sourceSets.getByName("main").assets.srcDir(

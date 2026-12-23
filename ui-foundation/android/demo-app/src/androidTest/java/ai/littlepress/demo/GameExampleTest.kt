@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 
 /** Runs both delivered programs through the normal sample list and real WebView. */
 @RunWith(AndroidJUnit4::class)
-class GameChatTest {
+class GameExampleTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private fun nodes(node: AccessibilityNodeInfo?): List<AccessibilityNodeInfo> = if (node == null) emptyList() else listOf(node) + (0 until node.childCount).flatMap { nodes(node.getChild(it)) }
     private fun web(view: View): WebView? {
@@ -61,17 +61,10 @@ class GameChatTest {
         val bitmap = instrumentation.uiAutomation.takeScreenshot()
         try { File(root, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } } finally { bitmap.recycle() }
     }
-    @Test fun bothGamesUseChatDeliveryAndCanPauseRestartAndReenter() {
+    @Test fun bothGamesRunPauseStartOverAndReenter() {
         for ((id, title) in listOf("neon-breaker" to "Neon Breaker", "snake" to "Snake Garden")) {
-            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                SystemClock.sleep(1000)
-                val until = SystemClock.uptimeMillis() + 10_000
-                while (SystemClock.uptimeMillis() < until && nodes(instrumentation.appRoot()).none { it.text?.toString() == "Aegis · Mini Apps" }) SystemClock.sleep(100)
-                assertTrue("The sample list must separate Aegis from Widget presets", nodes(instrumentation.appRoot()).any { it.text?.toString() == "Aegis · Mini Apps" })
-                shot("aegis-examples")
-                click(title)
+            ActivityScenario.launch<MainActivity>(exampleIntent("program/$id")).use { scenario ->
                 await(scenario, "!!document.querySelector('.lp-targets button[aria-label=\"${if (id == "snake") "Start / continue" else "Start"}\"]')")
-                assertTrue(nodes(instrumentation.appRoot()).any { it.text?.toString()?.contains("Let’s play") == true })
                 val start = if (id == "snake") "Start / continue" else "Start"
                 // A launched ball is lost in about 1.5 s, and the game then leaves `playing` and has no
                 // Pause button. Each call over the WebView bridge can take 500 ms on an emulator with
@@ -97,13 +90,14 @@ class GameChatTest {
                 val paused = evaluate(scenario, "document.querySelector('canvas').toDataURL()")
                 SystemClock.sleep(300)
                 assertEquals(paused, evaluate(scenario, "document.querySelector('canvas').toDataURL()"))
-                shot("$id-chat-paused")
-                click("Restart")
+                shot("$id-paused")
+                click("More")
+                click("Start over")
                 await(scenario, "document.querySelector('.lp-summary')?.textContent.includes('ready') === true")
                 click("Back")
                 click(title)
                 await(scenario, "document.querySelector('.lp-summary')?.textContent.includes('ready') === true")
-                shot("$id-chat-reentered")
+                shot("$id-reentered")
             }
         }
     }

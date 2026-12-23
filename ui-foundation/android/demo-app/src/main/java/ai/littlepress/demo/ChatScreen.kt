@@ -7,23 +7,28 @@ import ai.littlepress.answers.aegis.WebAegisScriptChecker
 import ai.littlepress.demo.live.LiveError
 import ai.littlepress.demo.live.LocalChat
 import ai.littlepress.demo.live.await
-import ai.littlepress.sdk.aegis.AegisAppearance
 import ai.littlepress.sdk.aegis.AegisEnvironment
+import ai.littlepress.sdk.aegis.AegisRuntimeReader
 import ai.littlepress.sdk.aegis.AegisSourceReader
 import ai.littlepress.sdk.aegis.createAnswerAegisRenderer
-import ai.littlepress.sdk.compose.LocalLittlePressAppearance
 import ai.littlepress.sdk.compose.a2ui.LittlePressSurfaceStream
 import ai.littlepress.sdk.compose.a2ui.LittlePressWidgetSurface
-import ai.littlepress.sdk.compose.appearance.aegisAppearanceJson
+import ai.littlepress.sdk.export.aegis.AegisRuntimeReference
 import ai.littlepress.sdk.runtime.SurfaceStreamResult
 import android.content.Context
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -32,59 +37,43 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.ArrowUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Menu
-import com.composables.icons.lucide.Send
-import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Square
 import com.composables.icons.lucide.SquarePen
+import java.util.Base64
+import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -99,10 +88,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.util.Base64
-import java.util.Locale
-import java.util.UUID
-import java.util.concurrent.CompletableFuture
 
 // ---- The conversation ----------------------------------------------------------------------------
 
@@ -120,6 +105,9 @@ class ChatTurn(val question: String) {
     var failed by mutableStateOf(false)
         internal set
     var done by mutableStateOf(false)
+        internal set
+    /** The person stopped it before it was finished. */
+    var stopped by mutableStateOf(false)
         internal set
     /** The finished answer's checked programs by asset key (base64), for its Aegis blocks. */
     @Volatile var scripts: Map<String, String> = emptyMap()
@@ -202,6 +190,7 @@ class ChatConversation(private val scope: CoroutineScope, private val checker: (
             }
             apply(compiler.artifact(text, done = true), turn, text.length, done = true, chinese)
         } catch (error: CancellationException) {
+            turn.stopped = true
             turn.status = t("Stopped", "已停止")
             throw error
         } catch (error: Throwable) {
@@ -335,7 +324,7 @@ internal class ServerTurnCompiler(private val server: HttpUrl, private val token
 }
 
 /** One on-device checker for the app: it keeps a WebView with the checker loaded. */
-private object ChatChecker {
+internal object ChatChecker {
     private var checker: WebAegisScriptChecker? = null
     fun get(context: Context): WebAegisScriptChecker = checker ?: WebAegisScriptChecker(context.applicationContext).also { checker = it }
 }
@@ -351,293 +340,183 @@ internal fun savedChatConfiguration(context: Context): ChatConfiguration? {
 
 // ---- The screen ----------------------------------------------------------------------------------
 
+/** Words that show what Chat is for; one tap sends them. */
+private fun chatSuggestions(t: DemoText) = listOf(
+    t("Equal payments or equal principal for a $300,000 mortgage?", "100 万房贷，等额本息还是等额本金？"),
+    t("Plan a relaxed day in Kyoto.", "帮我安排一天轻松的京都行程"),
+    t("Show a rotating model of the solar system.", "做一个可以旋转的太阳系"),
+)
+
+/** The programs offered before a model is connected. */
+private const val FIRST_RUN_PROGRAMS = 6
+
 /**
  * Chat: answers drawn as interfaces. The model saved in settings answers in LP-MDX; each answer is
  * compiled on this phone with the Rust core (script blocks checked on the phone), or on a
- * LittlePress service, as the iOS demo's `ChatScreen` does.
+ * LittlePress service, as the iOS demo's `ChatScreen` does. Without a model ([configuration] is null)
+ * it offers packaged programs to try, and the way to connect one where the composer will be.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ChatScreen(themeMode: ThemeMode, onOpenMenu: () -> Unit) {
+internal fun ChatScreen(
+    conversation: ChatConversation,
+    configuration: ChatConfiguration?,
+    programs: List<ExampleEntry>,
+    showDetails: Boolean,
+    onOpenMenu: () -> Unit,
+    onConnect: () -> Unit,
+    onOpenProgram: (String) -> Unit,
+    onAllExamples: () -> Unit,
+) {
     val context = LocalContext.current
-    val chinese = context.resources.configuration.locales[0].language == "zh"
-    fun t(en: String, zh: String) = if (chinese) zh else en
-    val scope = rememberCoroutineScope()
-    val conversation = remember { ChatConversation(scope) { ChatChecker.get(context) } }
-    DisposableEffect(conversation) { onDispose { conversation.stop() } }
-    var version by remember { mutableIntStateOf(0) }
-    val configuration = remember(version) { savedChatConfiguration(context) }
-    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    val t = demoText()
     var draft by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
+    var shownTurns by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(conversation.turns.size) {
-        if (conversation.turns.isNotEmpty()) listState.animateScrollToItem(conversation.turns.size - 1)
+        // Only a new question scrolls: coming back to the section keeps the place it was left at.
+        if (conversation.turns.size > shownTurns) listState.animateScrollToItem(conversation.turns.size - 1)
+        shownTurns = conversation.turns.size
     }
     // Load the checker while the person types, so the first program does not wait for it.
     LaunchedEffect(configuration?.compiler) {
         if (configuration?.compiler == ChatConfiguration.Compiler.Device) ChatChecker.get(context).prepare()
     }
     val installedRuntime = remember(context) { runCatching { installedAnswerRuntime(context) }.getOrElse { { _ -> null } } }
-    val suggestions = listOf(
-        t("Equal payments or equal principal for a $300,000 mortgage?", "100 万房贷选等额本息还是等额本金？"),
-        t("Plan a relaxed day in Kyoto with a short checklist.", "帮我安排一天轻松的京都行程，附一个清单。"),
-        t("Show a rotating 3D model of the solar system.", "做一个可以旋转的太阳系 3D 模型。"),
-    )
+    val keyboard = LocalSoftwareKeyboardController.current
     fun send(text: String) {
         val question = text.trim()
         val current = configuration ?: return
         if (question.isEmpty() || conversation.running) return
         draft = ""
-        conversation.send(question, current, chinese)
+        keyboard?.hide() // the answer needs the room
+        conversation.send(question, current, t.chinese)
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(t("Chat", "对话"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = when {
-                                configuration == null -> t("No model yet", "还没有模型")
-                                configuration.compiler == ChatConfiguration.Compiler.Device -> "${configuration.endpoint.model} · ${t("on this phone", "本机编译")}"
-                                else -> "${configuration.endpoint.model} · ${t("LittlePress service", "LittlePress 服务")}"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onOpenMenu, modifier = Modifier.testTag("open-menu")) {
-                        Icon(Lucide.Menu, contentDescription = t("Menu", "菜单"), modifier = Modifier.size(22.dp))
-                    }
-                },
-                actions = {
-                    IconButton(onClick = conversation::reset, enabled = conversation.turns.isNotEmpty()) {
-                        Icon(Lucide.SquarePen, contentDescription = t("New chat", "新对话"), modifier = Modifier.size(22.dp))
-                    }
-                    IconButton(onClick = { settingsOpen = true }, modifier = Modifier.testTag("chat-settings")) {
-                        Icon(Lucide.Settings, contentDescription = t("Settings", "设置"), modifier = Modifier.size(22.dp))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-            )
+            DemoTopBar(t("Chat", "对话"), TopBarButton.Menu(onOpenMenu)) {
+                if (conversation.turns.isNotEmpty()) {
+                    BarButton(Lucide.SquarePen, t("New chat", "新对话"), conversation::reset, Modifier.testTag("chat-new"))
+                }
+            }
         },
         bottomBar = {
-            if (configuration != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedTextField(
-                        value = draft,
-                        onValueChange = { draft = it.take(4000) },
-                        placeholder = { Text(t("Ask anything", "问点什么")) },
-                        maxLines = 5,
-                        shape = RoundedCornerShape(24.dp),
-                        modifier = Modifier.weight(1f).testTag("chat-input"),
-                    )
-                    if (conversation.running) {
-                        FilledIconButton(onClick = conversation::stop, modifier = Modifier.testTag("chat-stop")) {
-                            Icon(Lucide.Square, contentDescription = t("Stop", "停止"), modifier = Modifier.size(18.dp))
-                        }
-                    } else {
-                        FilledIconButton(onClick = { send(draft) }, enabled = draft.isNotBlank(), modifier = Modifier.testTag("chat-send")) {
-                            Icon(Lucide.Send, contentDescription = t("Send", "发送"), modifier = Modifier.size(18.dp))
+            Box(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val width = Modifier.widthIn(max = READING_WIDTH_DP.dp)
+                if (configuration == null) {
+                    ConnectModelBar(t, onConnect, width)
+                } else {
+                    Composer(
+                        text = draft,
+                        onText = { draft = it.take(4000) },
+                        placeholder = if (conversation.turns.isEmpty()) t("Ask anything", "问点什么") else t("Ask a follow-up", "接着问"),
+                        description = t("Your question", "你的问题"),
+                        onSend = { send(draft) },
+                        fieldTag = "chat-input",
+                        modifier = width,
+                    ) {
+                        if (conversation.running) {
+                            ComposerButton(Lucide.Square, t("Stop", "停止"), conversation::stop, modifier = Modifier.testTag("chat-stop"))
+                        } else {
+                            ComposerButton(Lucide.ArrowUp, t("Send", "发送"), { send(draft) }, enabled = draft.isNotBlank(), modifier = Modifier.testTag("chat-send"))
                         }
                     }
                 }
             }
         },
+        containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
+        if (conversation.turns.isEmpty()) {
+            EmptySection(Modifier.padding(padding)) {
+                SectionHeading(t("Ask, and see the answer drawn", "问一句，回答画成界面"))
+                if (configuration == null) {
+                    FirstRunPrograms(programs.take(FIRST_RUN_PROGRAMS), t, onOpenProgram, onAllExamples)
+                } else {
+                    Spacer(Modifier.height(8.dp))
+                    SuggestionRows(chatSuggestions(t), ::send)
+                }
+            }
+            return@Scaffold
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            contentPadding = PaddingValues(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (configuration == null) {
-                item("setup") {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(top = 48.dp)) {
-                        Text(t("Answers drawn as interfaces", "回答画成界面"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            t("Set up a model (any OpenAI-compatible endpoint). Answers are compiled on this phone; no LittlePress server is needed.", "先配置一个模型（任何兼容 OpenAI 接口的服务）。回答在这台手机上编译，不需要 LittlePress 服务端。"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Button(onClick = { settingsOpen = true }, modifier = Modifier.testTag("chat-setup")) { Text(t("Set up a model", "配置模型")) }
-                    }
-                }
-            } else if (conversation.turns.isEmpty()) {
-                item("empty") {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 48.dp)) {
-                        Text(t("Ask, and the answer comes back as an interface.", "提个问题，回答会画成界面。"), style = MaterialTheme.typography.titleMedium)
-                        suggestions.forEach { suggestion ->
-                            OutlinedButton(onClick = { send(suggestion) }, modifier = Modifier.fillMaxWidth()) {
-                                Text(suggestion, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
-                            }
-                        }
-                    }
-                }
-            }
             items(conversation.turns, key = { it.id }) { turn ->
-                ChatTurnView(turn, themeMode, installedRuntime, chinese)
+                ChatTurnView(turn, installedRuntime, showDetails, t, Modifier.widthIn(max = READING_WIDTH_DP.dp))
             }
         }
     }
+}
 
-    if (settingsOpen) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { settingsOpen = false }, sheetState = sheetState) {
-            ChatSettingsSheet(chinese = chinese, onClose = { settingsOpen = false }, onSaved = { version++ })
+/** Pictures of packaged programs under the heading, for someone who has not connected a model yet. */
+@Composable
+internal fun FirstRunPrograms(programs: List<ExampleEntry>, t: DemoText, onOpen: (String) -> Unit, onAll: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(t("Look at the examples first", "先看看案例"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        TextButton(onClick = onAll, modifier = Modifier.testTag("all-examples")) { Text(t("All", "全部"), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+    BoxWithConstraints {
+        val columns = if (maxWidth >= 480.dp) 3 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            programs.chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { entry -> PictureTile(entry.id, entry.title.text(t.chinese), Modifier.weight(1f)) { onOpen(entry.id) } }
+                }
+            }
         }
+    }
+}
+
+/** In the composer's place until a model is connected: what connecting one gives, and the button. */
+@Composable
+internal fun ConnectModelBar(t: DemoText, onConnect: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 20.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(t("Connect a model to ask your own", "连上模型，就能自己提问"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Button(onClick = onConnect, modifier = Modifier.heightIn(min = 48.dp).testTag("chat-setup")) { Text(t("Connect", "连接模型")) }
     }
 }
 
 @Composable
 private fun ChatTurnView(
     turn: ChatTurn,
-    themeMode: ThemeMode,
     installedRuntime: (ai.littlepress.sdk.export.aegis.AegisRuntimeReference) -> ai.littlepress.sdk.aegis.AegisRuntimeReader?,
-    chinese: Boolean,
+    showDetails: Boolean,
+    t: DemoText,
+    modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            Text(
-                text = turn.question,
-                color = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier
-                    .widthIn(max = 300.dp)
-                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(18.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-                    .testTag("chat-question"),
-            )
+    // The SDK gives an answer a margin of 16 dp; the rest of the turn lines up with it.
+    val margin = Modifier.padding(horizontal = 16.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier.fillMaxWidth()) {
+        Box(margin) { UserBubble(turn.question, Modifier.testTag("chat-question")) }
+        if (turn.revision == null && !turn.failed && !turn.stopped) {
+            CircularProgressIndicator(modifier = margin.padding(vertical = 12.dp).size(22.dp), strokeWidth = 2.dp)
         }
-        if (turn.revision == null && !turn.failed) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
         val programs = turn.done && turn.scripts.isNotEmpty()
         val renderer = remember(turn, programs, installedRuntime) {
             if (!programs) null else createAnswerAegisRenderer(readSource = turn.scriptReader, installedRuntime = installedRuntime) {
-                val appearance = LocalLittlePressAppearance.current
-                AegisEnvironment(
-                    theme = if (appearance?.dark == true) "dark" else "light",
-                    locale = if (chinese) "zh-Hans" else "en-US",
-                    reducedMotion = appearance?.reducedMotion == true,
-                    appearance = appearance?.let { AegisAppearance.fromJson(it.aegisAppearanceJson()) },
-                )
+                val locale = if (t.chinese) "zh-Hans" else "en-US"
+                LocalProgramLook.current?.environment(locale) ?: AegisEnvironment(locale = locale)
             }
         }
-        LittlePressWidgetSurface(
-            stream = turn.stream,
-            modifier = Modifier.fillMaxWidth(),
-            themeMode = themeMode.toWidgetThemeMode(),
-            aegisBlockRenderer = renderer,
-        )
-        if (turn.status.isNotEmpty()) {
+        LittlePressWidgetSurface(stream = turn.stream, modifier = Modifier.fillMaxWidth(), aegisBlockRenderer = renderer)
+        // What went wrong always shows; the revision and length only for whoever asked for them.
+        if (turn.status.isNotEmpty() && (showDetails || turn.failed || turn.stopped)) {
             Text(
                 turn.status,
-                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                style = MaterialTheme.typography.labelMedium,
                 color = if (turn.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("chat-status"),
-            )
-        }
-    }
-}
-
-/** Chat settings: edits wait for Save. Where answers compile, the service if that, and the model. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ChatSettingsSheet(chinese: Boolean, onClose: () -> Unit, onSaved: () -> Unit) {
-    val context = LocalContext.current
-    fun t(en: String, zh: String) = if (chinese) zh else en
-    var draftCompiler by remember { mutableStateOf(ChatModelStore.compiler(context)) }
-    var draftServer by remember { mutableStateOf(ChatModelStore.serverUrl(context)) }
-    var draftToken by remember { mutableStateOf(ChatModelStore.serverToken(context, ChatModelStore.serverUrl(context))) }
-    var draftUrl by remember { mutableStateOf(ChatModelStore.baseUrl(context)) }
-    var draftKey by remember { mutableStateOf(ChatModelStore.key(context, ChatModelStore.baseUrl(context))) }
-    var draftModel by remember { mutableStateOf(ChatModelStore.model(context)) }
-    val usesServer = draftCompiler == "server"
-    val valid = ChatEndpoint.of(draftUrl, draftModel, draftKey) != null && (!usesServer || draftServer.trim().toHttpUrlOrNull() != null)
-    fun save() {
-        ChatModelStore.save(context, draftUrl, draftKey, draftModel)
-        ChatModelStore.saveCompiler(context, draftCompiler, draftServer, draftToken)
-        onSaved()
-        onClose()
-    }
-
-    Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onClose) { Text(t("Cancel", "取消")) }
-            Text(
-                t("Settings", "设置"),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = ::save, enabled = valid, modifier = Modifier.testTag("chat-save")) {
-                Text(t("Save", "保存"), fontWeight = FontWeight.SemiBold)
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(t("Compile answers", "编译方式"), style = MaterialTheme.typography.titleSmall)
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().testTag("chat-compiler")) {
-                listOf("device", "server").forEachIndexed { index, value ->
-                    SegmentedButton(
-                        selected = draftCompiler == value,
-                        onClick = { draftCompiler = value },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-                    ) { Text(if (value == "device") t("On this phone", "本机") else t("LittlePress service", "LittlePress 服务"), maxLines = 1) }
-                }
-            }
-            Text(
-                if (usesServer) t("The model's text is sent to the service to compile (/v1/answers/compile); script blocks are checked there.", "模型写的内容发给服务端编译（/v1/answers/compile），程序也在服务端检查。")
-                else t("Compiled on this phone, script blocks included. No LittlePress server.", "在这台手机上编译，程序也在手机上检查，不需要 LittlePress 服务端。"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (usesServer) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t("LittlePress service", "LittlePress 服务"), style = MaterialTheme.typography.titleSmall)
-                OutlinedTextField(
-                    value = draftServer,
-                    onValueChange = { draftServer = it },
-                    singleLine = true,
-                    label = { Text(t("Address", "地址")) },
-                    placeholder = { Text(ChatModelStore.DEFAULT_SERVER_URL) },
-                    modifier = Modifier.fillMaxWidth().testTag("chat-server-url"),
-                )
-                OutlinedTextField(
-                    value = draftToken,
-                    onValueChange = { draftToken = it },
-                    singleLine = true,
-                    label = { Text("API token") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth().testTag("chat-server-token"),
-                )
-                Text(
-                    t("Run on your computer: uv run --directory server/api python -m littlepress_api.server. The emulator reaches it at 10.0.2.2:8080; its token is in ~/.littlepress/token.", "在电脑上运行 uv run --directory server/api python -m littlepress_api.server，模拟器用 10.0.2.2:8080 访问，token 在 ~/.littlepress/token。"),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(t("Model", "模型"), style = MaterialTheme.typography.titleSmall)
-            ChatModelFields(
-                url = draftUrl, key = draftKey, model = draftModel,
-                onUrl = { draftUrl = it }, onKey = { draftKey = it }, onModel = { draftModel = it },
-                t = ::t,
-            )
-            Text(
-                t("An OpenAI-compatible endpoint, also used by Aegis on this phone. The key stays in this app and goes only to that endpoint.", "OpenAI 兼容的接口，本机 Aegis 也用它。key 只保存在本应用里，只发给这个接口。"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = margin.testTag("chat-status"),
             )
         }
     }

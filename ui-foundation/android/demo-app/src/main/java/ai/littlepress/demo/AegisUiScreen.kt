@@ -63,29 +63,35 @@ internal class UiProgram(
     val runtimeDir: String = UI_RUNTIME_DIR, val sceneScripts: Boolean = false,
 )
 
+/** The packaged examples, each with the runtime it runs on. */
+private val UI_EXAMPLES: Map<String, String> = buildMap {
+    listOf("projectile", "bounce", "budget", "orbits", "surface").forEach { put(it, UI_RUNTIME_DIR) }
+    listOf("world-obeys", "galaxy-forge", "shape-shifter", "sunset-flock", "data-city", "glass-nave", "seed-hill").forEach { put(it, UI_SCENE_RUNTIME_DIR) }
+    put("pump-station", UI_SCRIPT_RUNTIME_DIR)
+}
+
+/** The packaged example [name], or null when the runtime has none of that name. */
+internal fun loadUiExample(context: Context, name: String): UiProgram? {
+    val runtimeDir = UI_EXAMPLES[name] ?: return null
+    val artifact = Json.parseToJsonElement(readPackaged(context, "$runtimeDir/example/$name-artifact.json", 65536).decodeToString()).jsonObject
+    val state = Json.parseToJsonElement(readPackaged(context, "$runtimeDir/example/$name-state.json", 65536).decodeToString())
+    val actions = buildJsonObject { artifact["required_actions"]?.jsonArray?.forEach { put(it.jsonPrimitive.content, "confirm") } }
+    return UiProgram(name, readPackaged(context, "$runtimeDir/example/$name.js", AegisUiRuntimeLimits.runtimeBytes),
+        buildJsonObject {
+            put("inputs", artifact["inputs"] ?: JsonObject(emptyMap()))
+            put("outputs", artifact["outputs"] ?: JsonObject(emptyMap()))
+            put("actions", actions)
+            put("state", state)
+        }, runtimeDir, sceneScripts = runtimeDir == UI_SCRIPT_RUNTIME_DIR)
+}
+
 /**
- * The programs this screen shows: the runtime's packaged examples, then any program pushed to
+ * The programs the scroll test shows: the runtime's packaged examples, then any program pushed to
  * the app's files (`adb push x.js x.json /sdcard/Android/data/ai.littlepress.demo/files/aegis-ui/`),
  * which is how the benchmark's generated programs reach a device without a rebuild.
  */
 internal fun loadUiPrograms(context: Context): List<UiProgram> {
-    val examples = listOf("projectile", "bounce", "budget", "orbits", "surface").map { it to UI_RUNTIME_DIR } +
-        listOf("world-obeys", "galaxy-forge", "shape-shifter", "sunset-flock", "data-city", "glass-nave", "seed-hill").map { it to UI_SCENE_RUNTIME_DIR } +
-        listOf("pump-station" to UI_SCRIPT_RUNTIME_DIR)
-    val packaged = examples.mapNotNull { (name, runtimeDir) ->
-        runCatching {
-            val artifact = Json.parseToJsonElement(readPackaged(context, "$runtimeDir/example/$name-artifact.json", 65536).decodeToString()).jsonObject
-            val state = Json.parseToJsonElement(readPackaged(context, "$runtimeDir/example/$name-state.json", 65536).decodeToString())
-            val actions = buildJsonObject { artifact["required_actions"]?.jsonArray?.forEach { put(it.jsonPrimitive.content, "confirm") } }
-            UiProgram(name, readPackaged(context, "$runtimeDir/example/$name.js", AegisUiRuntimeLimits.runtimeBytes),
-                buildJsonObject {
-                    put("inputs", artifact["inputs"] ?: JsonObject(emptyMap()))
-                    put("outputs", artifact["outputs"] ?: JsonObject(emptyMap()))
-                    put("actions", actions)
-                    put("state", state)
-                }, runtimeDir, sceneScripts = runtimeDir == UI_SCRIPT_RUNTIME_DIR)
-        }.getOrNull()
-    }
+    val packaged = UI_EXAMPLES.keys.mapNotNull { name -> runCatching { loadUiExample(context, name) }.getOrNull() }
     val folder = context.getExternalFilesDir("aegis-ui")
     val pushed = folder?.listFiles { file -> file.extension == "js" }.orEmpty().sortedBy { it.name }.map { file ->
         val meta = File(file.parentFile, "${file.nameWithoutExtension}.json").takeIf { it.isFile }
@@ -120,7 +126,9 @@ internal fun installedAnswerRuntime(context: Context): (AegisRuntimeReference) -
 }
 
 /** Builds the delivery for one program, the way a Host receives it from LittlePress. */
-internal fun uiProgramOptions(context: Context, program: UiProgram, card: Int = -1, onReport: (AegisReport) -> Unit): AegisViewOptions {
+internal fun uiProgramOptions(
+    context: Context, program: UiProgram, card: Int = -1, environment: AegisEnvironment? = null, onReport: (AegisReport) -> Unit,
+): AegisViewOptions {
     val manifestBytes = readPackaged(context, "${program.runtimeDir}/manifest.json", AegisUiRuntimeLimits.manifestBytes)
     val manifest = AegisUiRuntimeDecoder.decodeManifest(manifestBytes)
     val pin = AegisRuntimeReference(manifest.runtimeId, manifest.runtimeVersion, sha256(manifestBytes))
@@ -186,7 +194,7 @@ internal fun uiProgramOptions(context: Context, program: UiProgram, card: Int = 
         } },
         state = binding,
         actions = registrations,
-        environment = AegisEnvironment(locale = if (chinese) "zh-CN" else "en"),
+        environment = environment ?: AegisEnvironment(locale = if (chinese) "zh-CN" else "en"),
         onStatus = { Log.i("AegisUi", "status $card ${program.name} $it"); if (card >= 0) AegisUiStats.record(card, it) },
         onReport = { report -> Log.i("AegisUi", "report ${program.name} ${report.name}"); AegisUiStats.reports.incrementAndGet(); onReport(report) },
         sceneScripts = program.sceneScripts,
@@ -197,7 +205,6 @@ internal fun uiProgramOptions(context: Context, program: UiProgram, card: Int = 
  * A chat-like column of `aegis-quickjs-ui` programs, repeated until there are at least
  * [minimumCards] cards, to check that scrolling through many programs stays within memory.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AegisUiScreen(minimumCards: Int, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -212,7 +219,8 @@ internal fun AegisUiScreen(minimumCards: Int, onBack: () -> Unit) {
     val store = remember { AegisViewStore() }
     DisposableEffect(store) { onDispose { store.clear() } }
     BackHandler(onBack = onBack)
-    Scaffold(topBar = { TopAppBar(title = { Text("Aegis UI") }, navigationIcon = { TextButton(onClick = onBack) { Text("Back") } }) }) { padding ->
+    val t = demoText()
+    Scaffold(topBar = { DemoTopBar(t("Program scroll test", "程序滚动测试"), TopBarButton.Back(onBack)) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item { Text(lastReport ?: "${cards.size} programs · ${programs.size} distinct", style = MaterialTheme.typography.bodySmall) }
             itemsIndexed(cards, key = { index, _ -> index }) { index, program ->

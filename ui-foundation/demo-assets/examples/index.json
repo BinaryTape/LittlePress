@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "programs": [
+    {"id": "kyoto", "title": {"en": "A day in Kyoto", "zh": "京都的一天"}},
+    {"id": "neon-breaker", "title": {"en": "Neon Breaker", "zh": "星际砖阵"}},
+    {"id": "snake", "title": {"en": "Snake Garden", "zh": "贪吃蛇花园"}},
+    {"id": "galaxy-forge", "title": {"en": "Galaxy Forge", "zh": "星系锻造炉"}},
+    {"id": "projectile", "title": {"en": "Projectile motion", "zh": "抛体运动"}},
+    {"id": "data-city", "title": {"en": "Data City", "zh": "数据之城"}},
+    {"id": "orbits", "title": {"en": "Planet orbits", "zh": "行星轨道"}},
+    {"id": "sunset-flock", "title": {"en": "Sunset Flock", "zh": "日落鸟群"}},
+    {"id": "pump-station", "title": {"en": "Pump Station", "zh": "取水泵站"}},
+    {"id": "surface", "title": {"en": "3D surface", "zh": "三维曲面"}},
+    {"id": "shape-shifter", "title": {"en": "Shape Shifter", "zh": "变形雕塑"}},
+    {"id": "glass-nave", "title": {"en": "Glass Nave", "zh": "光之长廊"}},
+    {"id": "seed-hill", "title": {"en": "Seed Hill", "zh": "种子山坡"}},
+    {"id": "world-obeys", "title": {"en": "The World Obeys", "zh": "输入代码改变世界"}},
+    {"id": "bounce", "title": {"en": "Bouncing balls", "zh": "弹跳小球"}},
+    {"id": "budget", "title": {"en": "Monthly budget", "zh": "每月预算"}}
+  ],
+  "picturePresets": [
+    {"id": "hotels-with-photos", "title": {"en": "Hotels", "zh": "酒店"}},
+    {"id": "restaurant-with-photos", "title": {"en": "Restaurant", "zh": "餐厅"}},
+    {"id": "headphones-with-photos", "title": {"en": "Headphones", "zh": "耳机"}}
+  ],
+  "presetGroups": [
+    {
+      "id": "travel",
+      "title": {"en": "Travel and shopping", "zh": "出行和购物"},
+      "presets": [
+        {"id": "flight-status", "title": {"en": "Flight status", "zh": "航班动态"}},
+        {"id": "restaurant-booking", "title": {"en": "Restaurant booking", "zh": "餐厅订位"}},
+        {"id": "medical-appointment", "title": {"en": "Medical appointment", "zh": "疫苗预约"}},
+        {"id": "package-tracking", "title": {"en": "Package tracking", "zh": "包裹追踪"}},
+        {"id": "hotel-results", "title": {"en": "Hotel options", "zh": "酒店列表"}},
+        {"id": "hotels-with-photos", "title": {"en": "Compare stays with photos", "zh": "四家酒店对比"}},
+        {"id": "restaurant-with-photos", "title": {"en": "Explore a bistro and its dishes", "zh": "小酒馆和招牌菜"}},
+        {"id": "headphones-with-photos", "title": {"en": "Compare headphones with photos", "zh": "耳机对比"}},
+        {"id": "purchase-review", "title": {"en": "Purchase review", "zh": "下单确认"}}
+      ]
+    },
+    {
+      "id": "charts",
+      "title": {"en": "Charts", "zh": "图表"},
+      "presets": [
+        {"id": "revenue-snapshot", "title": {"en": "Revenue snapshot", "zh": "营收快照"}},
+        {"id": "retention-trend", "title": {"en": "Retention trend", "zh": "留存趋势"}},
+        {"id": "spend-breakdown", "title": {"en": "Spend breakdown", "zh": "支出构成"}},
+        {"id": "campaign-channel-compare", "title": {"en": "Channel comparison", "zh": "渠道两期对比"}},
+        {"id": "support-channel-trend", "title": {"en": "Contact channel trend", "zh": "联系渠道走势"}},
+        {"id": "support-backlog-mix", "title": {"en": "Backlog by severity", "zh": "积压工单构成"}},
+        {"id": "refund-reason-mix", "title": {"en": "Refund reasons", "zh": "退款原因"}},
+        {"id": "vendor-fit-profile", "title": {"en": "Vendor fit profile", "zh": "供应商评分"}},
+        {"id": "backlog-effort-impact", "title": {"en": "Effort against impact", "zh": "投入与影响"}},
+        {"id": "metered-cost-rings", "title": {"en": "Metered cost", "zh": "按量费用"}}
+      ]
+    },
+    {
+      "id": "forms",
+      "title": {"en": "Forms", "zh": "表单"},
+      "presets": [
+        {"id": "multi-select-handoff", "title": {"en": "Constrained multi-select", "zh": "多选通知主题"}},
+        {"id": "quick-feedback", "title": {"en": "Quick feedback", "zh": "快速评分"}},
+        {"id": "profile-form-handoff", "title": {"en": "Short profile form", "zh": "个人资料表单"}},
+        {"id": "meeting-slot-handoff", "title": {"en": "Meeting slot", "zh": "选会议时间"}},
+        {"id": "conditional-form-handoff", "title": {"en": "Conditional request form", "zh": "条件表单"}},
+        {"id": "interactive-quote", "title": {"en": "Interactive quote", "zh": "实时报价"}},
+        {"id": "workshop-registration", "title": {"en": "Workshop registration", "zh": "工作坊报名"}}
+      ]
+    },
+    {
+      "id": "compare",
+      "title": {"en": "Compare options", "zh": "方案对比"},
+      "presets": [
+        {"id": "plan-recommendation", "title": {"en": "Plan recommendation", "zh": "方案推荐"}},
+        {"id": "model-comparison", "title": {"en": "Model comparison", "zh": "模型对比"}},
+        {"id": "pricing-comparison", "title": {"en": "Pricing comparison", "zh": "价格对比"}}
+      ]
+    },
+    {
+      "id": "work",
+      "title": {"en": "Work in progress", "zh": "工作进度"},
+      "presets": [
+        {"id": "task-queue", "title": {"en": "Task queue", "zh": "任务队列"}},
+        {"id": "onboarding-progress", "title": {"en": "Onboarding progress", "zh": "入门进度"}},
+        {"id": "export-progress", "title": {"en": "Export progress", "zh": "导出进度"}},
+        {"id": "production-approval", "title": {"en": "Production approval", "zh": "上线审批"}},
+        {"id": "incident-status", "title": {"en": "Incident status", "zh": "故障进展"}},
+        {"id": "meeting-brief", "title": {"en": "Meeting brief", "zh": "会议纪要"}}
+      ]
+    },
+    {
+      "id": "support",
+      "title": {"en": "Customer support", "zh": "客服"},
+      "presets": [
+        {"id": "support-multi-issue", "title": {"en": "Several account issues", "zh": "多个账户问题"}},
+        {"id": "support-return-exception", "title": {"en": "Late return request", "zh": "超期退货"}},
+        {"id": "support-case-follow-up", "title": {"en": "Open case follow-up", "zh": "旧工单跟进"}},
+        {"id": "support-device-compatibility", "title": {"en": "Device compatibility", "zh": "设备兼容性"}},
+        {"id": "support-shared-fault-complaint", "title": {"en": "Late and damaged delivery", "zh": "延误又破损"}}
+      ]
+    },
+    {
+      "id": "knowledge",
+      "title": {"en": "Questions and answers", "zh": "知识问答"},
+      "presets": [
+        {"id": "sourced-answer", "title": {"en": "Sourced answer", "zh": "带来源的回答"}},
+        {"id": "knowledge-policy-answer", "title": {"en": "Policy answer with sources", "zh": "政策问答"}},
+        {"id": "knowledge-migration-synthesis", "title": {"en": "Migration guidance", "zh": "迁移指南"}},
+        {"id": "knowledge-troubleshooting", "title": {"en": "Troubleshooting diagnosis", "zh": "故障排查"}},
+        {"id": "knowledge-document-search", "title": {"en": "Document search results", "zh": "文档搜索"}},
+        {"id": "knowledge-uncertain-answer", "title": {"en": "Uncertain answer", "zh": "不确定的回答"}}
+      ]
+    }
+  ]
+}
