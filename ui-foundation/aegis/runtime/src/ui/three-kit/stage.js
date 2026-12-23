@@ -6,6 +6,7 @@ import { GLASS_LAYER } from './wet-glass.js';
 import { createSky, lightRoom, MOODS } from './sky.js';
 import { createFilm } from './film.js';
 import { createLabels } from './labels.js';
+import { createPace } from './pace.js';
 import { createLines } from './lines.js';
 import { cutAway, ghost, section } from './ghost.js';
 import { view } from './view.js';
@@ -324,7 +325,7 @@ export function createStage({ mood = 'studio', floor, floorColor, wet, motionBlu
   }
 
   // ---- Drawing -------------------------------------------------------------------------
-  let shown = false; const ticks = []; let wide = 0, high = 0, ratio = view.ratio, slow = 0, time = 0, paused = false, ride = null, riding = null, driven = 0, settled = false, started = false, frames = 0, known = 0, drawn = 0, triangles = 0; const afters = []; film.lens.value = clamp(Number(blur ?? look.blur ?? 0) || 0, 0, 1);
+  const pace = createPace(view.ratio); let shown = false; const ticks = []; let wide = 0, high = 0, time = 0, paused = false, ride = null, riding = null, driven = 0, settled = false, started = false, frames = 0, known = 0, drawn = 0, triangles = 0; const afters = []; film.lens.value = clamp(Number(blur ?? look.blur ?? 0) || 0, 0, 1);
   const timer = new Timer(); let recut = true, freed = null;
   /** New meshes cast and take shadows, however they were added. */
   function settle() {
@@ -336,7 +337,9 @@ export function createStage({ mood = 'studio', floor, floorColor, wet, motionBlu
     const w = Math.max(1, view.width), h = Math.max(1, view.height), same = w === wide && h === high; if (same && view.free === freed) return; const first = !wide; freed = view.free;
     if (!same) { wide = w; high = h; apply(); shiftView(1); } else if (framed && !touched && !ride) { frame(framed.subjects, { ...framed, seconds: first ? 0 : 0.7 }); return; } if (framed && !touched && !ride) frame(framed.subjects, framed);
   }
-  function apply() { renderer.setPixelRatio(ratio); renderer.setSize(wide, high, false); const w = Math.round(wide * ratio), h = Math.round(high * ratio); film.setSize(w, h); mirror.setSize(w >> 1, h >> 1); labels.setSize(wide, high, ratio); camera.aspect = wide / high; camera.updateProjectionMatrix(); }
+  /** The canvas keeps the screen's sharpness, so names stay easy to read; `pace` says how sharp the scene behind them is. */
+  function apply() { pace.full = view.ratio; renderer.setPixelRatio(view.ratio); renderer.setSize(wide, high, false); labels.setSize(wide, high, view.ratio); camera.aspect = wide / high; camera.updateProjectionMatrix(); sharpen(); }
+  function sharpen() { const w = Math.max(2, Math.round(wide * pace.ratio)), h = Math.max(2, Math.round(high * pace.ratio)); film.setSize(w, h); mirror.setSize(w >> 1, h >> 1); shiny = null; }
   function draw() {
     timer.update(); const real = Math.min(0.1, timer.getDelta()), delta = paused ? 0 : real; time += delta; resize();
     settle(); const x = camera.position.x + camera.position.z * 3.1 + camera.quaternion.x * 7 + camera.quaternion.y * 11 + camera.position.y * 1.7; for (const tick of ticks) if (!tick.broken) try { tick.run(delta, time); } catch (error) { tick.broken = true; console.error('stage.tick stopped:', error); }
@@ -347,12 +350,11 @@ export function createStage({ mood = 'studio', floor, floorColor, wet, motionBlu
     moveApart(real); sway(real); if (ride) ride(delta, time); else if (stage.orbit && !own) controls.update(real); camera.updateMatrixWorld();
     for (const run of afters) run(delta, time); film.focus.value = Math.max(0.01, ride ? 1e3 : camera.position.distanceTo(controls.target));
     shiftView(ride ? 1 : Math.min(1, real * 5)); if (recut) { recut = false; findShells(); } if (shells.length) cut(); view.wheel = controls.enabled && orbit;
-    placeSun(); drawMirror();
-    camera.layers.set(0); renderer.setRenderTarget(film.picture); renderer.clear(); renderer.render(scene, camera); drawn = renderer.info.render.calls; triangles = renderer.info.render.triangles;
+    const both = !pace.inTurns || shiny === null, turn = frames % 2 === 1; placeSun(); if (both || turn) drawMirror();
+    const shadows = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = shadows && (both || !turn); camera.layers.set(0); renderer.setRenderTarget(film.picture); renderer.clear(); renderer.render(scene, camera); renderer.shadowMap.autoUpdate = shadows; drawn = renderer.info.render.calls; triangles = renderer.info.render.triangles;
     if (panes.length) { film.copyBehind(); for (const pane of panes) pane.material.uniforms.behind.value = film.behind.texture; camera.layers.set(GLASS_LAYER); const auto = renderer.autoClear, back = scene.background; renderer.autoClear = false; const shadow = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(film.picture); renderer.render(scene, camera); renderer.autoClear = auto; renderer.shadowMap.autoUpdate = shadow; scene.background = back; camera.layers.set(0); }
     drawChosen(real); film.render(camera, real, time); labels.draw(real);
-    // Slower than 40 frames a second for about a second: draw fewer pixels.
-    slow = real > 0.025 ? slow + real : Math.max(0, slow - 2 * real); if (slow > 1.1 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); slow = 0; apply(); }
+    if (pace.frame(real)) sharpen();
     if (!shown) { shown = true; view.onframe?.(); }
   }
   const panes = [], adopt = scene.add.bind(scene), kept = new Set(scene.children);
