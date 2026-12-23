@@ -81,15 +81,21 @@ class WebAegisScriptChecker(context: Context, val timeoutMillis: Long = 20_000) 
         val compiled: String? = null,
         /** The runtime it was checked against; only for `ok`. */
         val runtime: LocalScriptVerdict.Runtime? = null,
+        /** The program draws a scene with three.js: mount it with `sceneScripts` on. */
+        val sceneScripts: Boolean = false,
     )
 
     /**
      * Checks [source] with the trial run starting from [state] (`{"revision": 0, "inputs": {...}}`),
      * for a Host that writes programs itself and repairs them with `problems`. Not cached.
+     *
+     * [sceneScripts] lets it draw with three.js (`<ThreeScene>`), for a Host that mounts the program
+     * that way; otherwise such a program is `invalid`.
      */
-    suspend fun checkProgram(source: String, state: JSONObject? = null): ProgramCheck {
+    suspend fun checkProgram(source: String, state: JSONObject? = null, sceneScripts: Boolean = false): ProgramCheck {
         if (!prepare()) return ProgramCheck("unavailable", "NOT_STARTED")
-        val options = if (state == null) JSONObject() else JSONObject().put("state", state)
+        val options = JSONObject().put("sceneScripts", sceneScripts)
+        if (state != null) options.put("state", state)
         return when (val reply = call(source, options.toString())) {
             Reply.Timeout -> ProgramCheck("timeout", "TIMEOUT")
             Reply.Failed -> ProgramCheck("unavailable", "CHECKER_FAILED")
@@ -102,6 +108,7 @@ class WebAegisScriptChecker(context: Context, val timeoutMillis: Long = 20_000) 
                     problems = List(problems.length()) { problems.optString(it) },
                     compiled = verdict.compiled,
                     runtime = verdict.runtime,
+                    sceneScripts = reply.json.optBoolean("sceneScripts"),
                 )
             }
         }
@@ -235,10 +242,14 @@ class WebAegisScriptChecker(context: Context, val timeoutMillis: Long = 20_000) 
         private const val HOST = "appassets.androidplatform.net"
         private const val BRIDGE = "LittlePressAegisHost"
         private const val FAILED = "\u0000failed"
-        private val VERSIONS = setOf("2.0.0", "2.1.0", "2.2.0")
+        private val VERSIONS = setOf("2.0.0", "2.1.0", "2.2.0", "2.3.0")
 
-        /** The LP authoring guide for Aegis UI programs, shipped with the checker it matches. */
-        fun authoringGuide(context: Context): String? = bundled(context, "guide/authoring-guide.md")
+        /**
+         * The LP authoring guide for Aegis UI programs, shipped with the checker it matches. With
+         * [sceneScripts], the one that has a program draw its 3D with three.js.
+         */
+        fun authoringGuide(context: Context, sceneScripts: Boolean = false): String? =
+            bundled(context, if (sceneScripts) "guide/scene-authoring-guide.md" else "guide/authoring-guide.md")
 
         /**
          * How a program written into a conversation is asked for: a ```json description (title,
@@ -246,6 +257,9 @@ class WebAegisScriptChecker(context: Context, val timeoutMillis: Long = 20_000) 
          * Playground's Aegis Live sends the guide and these rules as its system prompt.
          */
         fun liveProgramRules(context: Context): String? = bundled(context, "guide/live-program-rules.md")
+
+        /** What is said with a request for a new program while it may draw with three.js: when that is wanted. */
+        fun liveSceneRule(context: Context): String? = bundled(context, "guide/live-scene-rule.md")
 
         private fun bundled(context: Context, path: String): String? =
             runCatching { context.assets.open("$ROOT/$path").use { String(it.readBytes(), Charsets.UTF_8) } }.getOrNull()

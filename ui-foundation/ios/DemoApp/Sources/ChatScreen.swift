@@ -778,11 +778,12 @@ struct ChatCompletionsError: LocalizedError {
 
 /// The streaming text of an OpenAI-compatible `POST {baseURL}/chat/completions`.
 enum ChatCompletionsClient {
-    static func stream(_ endpoint: ChatEndpoint, messages: [[String: String]]) -> AsyncThrowingStream<String, Error> {
+    /// With `whole`, an answer that the model's length limit cut off ends in an error.
+    static func stream(_ endpoint: ChatEndpoint, messages: [[String: String]], maxTokens: Int? = nil, whole: Bool = false) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let (bytes, response) = try await URLSession.shared.bytes(for: request(endpoint, messages: messages))
+                    let (bytes, response) = try await URLSession.shared.bytes(for: request(endpoint, messages: messages, maxTokens: maxTokens))
                     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
                     guard (200..<300).contains(status) else {
                         throw ChatCompletionsError(status: status, message: try await errorMessage(bytes))
@@ -792,6 +793,9 @@ enum ChatCompletionsClient {
                         let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
                         if payload == "[DONE]" { break }
                         if let delta = contentDelta(payload) { continuation.yield(delta) }
+                        if whole, finishReason(payload) == "length" {
+                            throw ChatCompletionsError(status: 0, message: "the answer was cut off at the model's length limit")
+                        }
                     }
                     continuation.finish()
                 } catch {
@@ -802,7 +806,7 @@ enum ChatCompletionsClient {
         }
     }
 
-    static func request(_ endpoint: ChatEndpoint, messages: [[String: String]]) throws -> URLRequest {
+    static func request(_ endpoint: ChatEndpoint, messages: [[String: String]], maxTokens: Int? = nil) throws -> URLRequest {
         var request = URLRequest(url: endpoint.baseURL.appendingPathComponent("chat/completions"))
         request.httpMethod = "POST"
         request.timeoutInterval = 120
@@ -811,11 +815,9 @@ enum ChatCompletionsClient {
         if !endpoint.apiKey.isEmpty {
             request.setValue("Bearer \(endpoint.apiKey)", forHTTPHeaderField: "Authorization")
         }
-        request.httpBody = try JSONSerialization.data(withJSONObject: [
-            "model": endpoint.model,
-            "stream": true,
-            "messages": messages,
-        ] as [String: Any])
+        var body: [String: Any] = ["model": endpoint.model, "stream": true, "messages": messages]
+        if let maxTokens { body[endpoint.baseURL.host == "api.openai.com" ? "max_completion_tokens" : "max_tokens"] = maxTokens }
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
         return request
     }
 
@@ -828,6 +830,12 @@ enum ChatCompletionsClient {
             return nil
         }
         return content
+    }
+
+    /// `choices[0].finish_reason` of one stream event: `length` when the answer was cut off.
+    static func finishReason(_ payload: String) -> String? {
+        let object = try? JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any]
+        return (object?["choices"] as? [[String: Any]])?.first?["finish_reason"] as? String
     }
 
     /// The endpoint's `error.message`, or the first 300 characters of what it sent.

@@ -93,6 +93,7 @@ COPY --chown=littlepress:littlepress playground/service/aegis-live-profiles /app
 COPY --from=node-builder --chown=littlepress:littlepress \
     /build/generation/aegis-check/src/aegis-ui/authoring-guide.md \
     /build/generation/aegis-check/src/aegis-ui/live-program-rules.md \
+    /build/generation/aegis-check/src/aegis-ui/live-scene-rule.md \
     /build/generation/aegis-check/src/aegis-ui/three-scene-guide.md \
     /app/aegis-check/
 COPY --from=node-builder --chown=littlepress:littlepress \

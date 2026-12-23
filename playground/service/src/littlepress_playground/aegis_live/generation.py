@@ -72,9 +72,6 @@ Copy into SEARCH only a few lines, enough to match one place in the program. Edi
 
 # A new version written whole: when the edits above did not fit the program, and for repairs.
 REVISE_RULES = """Answer with both blocks again, with the whole new program, not only the changed lines. Keep everything the change does not mention as it is: the `title` (do not add the change to it), the data, the words, the colours, and the names and meaning of the inputs (add an input the change needs; drop one only when the change removes it). In the ```json block, also give `changes`: one to four short lines in the person's language, each naming one thing you changed, such as "Added a 6-hour temperature line"."""
-# Said with the request when the person turned three.js on. The assistant words a request in terms of
-# "process diagrams" and "views from above", which otherwise reads as a flat drawing.
-SCENE_RULE = """The person wants 3D drawn with three.js. When this is about a machine, a plant, a site, a building or another real thing or place, show it in a <ThreeScene>, also when the request does not say 3D. A monitoring board, a control room or a digital twin of it is one <SceneBoard> that fills the page with that scene; a layout, a process diagram or an animation the request describes is the scene itself, not another drawing beside it. When it is about nothing of the kind, such as a calculator or a list, use no 3D."""
 MAX_JOBS = 8
 # Checker runs at once (each is a Node process running QuickJS; the hosted machine has 2 CPUs).
 MAX_CHECKS = int(os.environ.get("AEGIS_LIVE_MAX_CHECKS", "2") or "2")
@@ -82,6 +79,9 @@ MAX_CHECKS = int(os.environ.get("AEGIS_LIVE_MAX_CHECKS", "2") or "2")
 # How a program is written for this conversation (owned by generation/aegis-check, beside the
 # guide, so the on-device Aegis of the iOS demo asks for programs the same way).
 RULES_PATH = Path(os.environ.get("VOICE_UI_RULES", REPO_ROOT / "generation/aegis-check/src/aegis-ui/live-program-rules.md"))
+# Said with the request when the person turned three.js on, beside the rules. The assistant words a
+# request in terms of "process diagrams" and "views from above", which otherwise reads as a flat drawing.
+SCENE_RULE_PATH = RULES_PATH.with_name("live-scene-rule.md")
 
 _FENCE = re.compile(r"```[ \t]*([A-Za-z0-9_+-]*)[^\n]*\n(.*?)(?:\n```|\Z)", re.DOTALL)
 _CODE = {"", "jsx", "tsx", "js", "javascript", "react"}
@@ -481,11 +481,13 @@ class Generator:
         self.system = f"{guide}\n\n{rules}" if guide is not None and rules is not None else None
         # The same prompt for a page that runs scene scripts; None: this server cannot write them.
         self.scene_system: str | None = None
+        self.scene_rule = ""
         if guide is not None and rules is not None:
             try:
+                self.scene_rule = SCENE_RULE_PATH.read_text(encoding="utf-8").removesuffix("\n")
                 self.scene_system = f"{with_section(guide, SCENE_GUIDE_PATH.read_text(encoding='utf-8'))}\n\n{rules}"
             except (OSError, ValueError) as error:
-                log.warning("aegis live: no three.js scenes, scene guide %s unusable (%s)", SCENE_GUIDE_PATH, type(error).__name__)
+                log.warning("aegis live: no three.js scenes, scene guide %s or rule %s unusable (%s)", SCENE_GUIDE_PATH, SCENE_RULE_PATH, type(error).__name__)
         self._tasks: set[asyncio.Task[None]] = set()
         self._jobs: dict[str, int] = {}
         # Sessions with a new version being built. While one is, no other screen starts there, and
@@ -623,7 +625,7 @@ class Generator:
                 # Whole: a wish often comes last ("…, in English please"). /turn caps it at 2000.
                 prompt += f" Their own words: \"{words.strip()}\""
         if scene_scripts and base is None:
-            prompt += f"\n\n{SCENE_RULE}"
+            prompt += f"\n\n{self.scene_rule}"
         limit = MAX_TOKENS_REVISION if base is not None else MAX_TOKENS
         if base is None:
             await step("write")

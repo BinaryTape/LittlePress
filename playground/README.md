@@ -55,8 +55,8 @@ example `2.3.0` for a 3D scene with `InstancedMesh3D`.
 Web page (`web/src/playground/aegis/live/surface.ts`) loads that version from
 `/program-assets/aegis-quickjs-ui/<version>/` and refuses files whose manifest
 digest differs; a program without one runs on the default `2.0.0`. The Android
-and iOS demo apps do not read `runtime` yet and pick one of their bundled
-runtimes themselves (none of them `2.3.0`).
+and iOS demo apps do the same with the runtimes they package (`2.0.0` to `2.3.0`),
+so an app built from other runtime files than the service has refuses the program.
 
 ## Aegis assistant: 3D scenes with three.js
 
@@ -74,7 +74,8 @@ The page mounts exactly the marked programs with `sceneScripts: true`, on runtim
 `2.3.0`; the scene runs in a Worker of the sandboxed frame without network access
 ([limits](../ui-foundation/aegis/runtime/README.md#scene-scripts)). A change to
 a screen keeps the kind of 3D it has, whatever the option says now. The Android and
-iOS demo apps do not send `scene_scripts` and get the 3D components. A service that
+iOS demo apps have the same option in Settings, also for screens written on the
+phone, and mount marked programs with the SDKs' `sceneScripts`. A service that
 cannot read the guide (`VOICE_UI_SCENE_GUIDE` names another path) refuses these
 requests and still writes other screens.
 

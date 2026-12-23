@@ -83,6 +83,7 @@ struct AegisLiveScreen: View {
                 onSwitchLocal: { model.controller.switchSource(local: $0) },
                 onSwitchWeb: { model.controller.switchSource(web: $0) },
                 onSelectThinking: model.controller.chooseThinking,
+                onSwitchSceneScripts: model.controller.chooseSceneScripts,
                 onUpdateKnowledge: model.controller.updateKnowledge,
                 onSaveKnowledge: model.controller.saveKnowledge,
                 onSelectProvider: model.controller.selectProvider,
@@ -623,6 +624,7 @@ private struct AegisLiveSettingsSheet: View {
     let onSwitchLocal: (Bool) -> Void
     let onSwitchWeb: (Bool) -> Void
     let onSelectThinking: (String?) -> Void
+    let onSwitchSceneScripts: (Bool) -> Void
     let onUpdateKnowledge: (String) -> Void
     let onSaveKnowledge: () -> Void
     let onSelectProvider: (LiveVoiceProvider) -> Void
@@ -637,6 +639,7 @@ private struct AegisLiveSettingsSheet: View {
     @State private var draftOrigin = ""
     @State private var draftToken = ""
     @State private var draftThinking = "default"
+    @State private var draftSceneScripts = false
 
     /// The address typed, or the local dev address when the field is left blank.
     private var origin: String {
@@ -682,6 +685,7 @@ private struct AegisLiveSettingsSheet: View {
                         knowledge
                     }
                 }
+                sceneScripts
                 voice
             }
             .textInputAutocapitalization(.never)
@@ -805,6 +809,15 @@ private struct AegisLiveSettingsSheet: View {
         }
     }
 
+    private var sceneScripts: some View {
+        Section {
+            Toggle(cityWalkText("Draw 3D with three.js", "用 three.js 画三维"), isOn: $draftSceneScripts)
+                .accessibilityIdentifier("aegis-live-scene-scripts")
+        } footer: {
+            Text(cityWalkText("The model writes the code of the 3D scene itself. It runs in a sandbox without network access.", "三维场景的代码由模型自己写，在没有网络的沙箱里运行。"))
+        }
+    }
+
     private var knowledge: some View {
         Section {
             Toggle(cityWalkText("Local knowledge", "本地知识库"), isOn: Binding(get: { state.sources.local }, set: onSwitchLocal))
@@ -840,9 +853,11 @@ private struct AegisLiveSettingsSheet: View {
         draftOrigin = state.origin
         draftToken = ""
         draftThinking = state.thinking ?? "default"
+        draftSceneScripts = state.sceneScripts
     }
 
     private func save() {
+        onSwitchSceneScripts(draftSceneScripts)
         if draftLocal {
             let url = draftURL.trimmingCharacters(in: .whitespacesAndNewlines)
             ChatSettings.writeSecret(.modelKey, origin: url, value: ChatSettings.cleanPastedKey(draftKey))

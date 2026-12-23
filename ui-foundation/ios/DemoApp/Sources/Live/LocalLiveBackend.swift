@@ -2,6 +2,7 @@ import AVFoundation
 import CryptoKit
 import Foundation
 import LittlePressAegisCheck
+import LittlePressContracts
 import Speech
 
 /// Aegis Live with no Playground service: what the service does for a conversation, done on the
@@ -144,7 +145,7 @@ final class LocalLiveBackend: LiveBackend, @unchecked Sendable {
         }
     }
 
-    func turn(session: String, callId: String, request: String, transcript: String?) async throws -> String {
+    func turn(session: String, callId: String, request: String, transcript: String?, sceneScripts: Bool = false) async throws -> String {
         let jobId = "local-" + UUID().uuidString.prefix(8).lowercased()
         let reserved: Bool = lock.withLock {
             guard building == nil else { return false }
@@ -156,7 +157,7 @@ final class LocalLiveBackend: LiveBackend, @unchecked Sendable {
         }
         let words = transcript ?? ""
         let task = Task<Void, Never> { [weak self] in
-            await self?.build(session: session, jobId: jobId, request: request, words: words)
+            await self?.build(session: session, jobId: jobId, request: request, words: words, sceneScripts: sceneScripts)
         }
         // A new session in between has dropped the reservation: this screen is not wanted.
         let kept: Bool = lock.withLock {
@@ -173,7 +174,7 @@ final class LocalLiveBackend: LiveBackend, @unchecked Sendable {
         stream?.yield(event)
     }
 
-    private func build(session: String, jobId: String, request: String, words: String) async {
+    private func build(session: String, jobId: String, request: String, words: String, sceneScripts: Bool) async {
         defer { lock.withLock { if building?.jobId == jobId { building = nil } } }
         emit(session, ["type": .string("ui"), "job_id": .string(jobId), "status": .string("started"), "request": .string(request)])
         let reply = chinese ? "Chinese" : "English"
@@ -182,11 +183,11 @@ final class LocalLiveBackend: LiveBackend, @unchecked Sendable {
                 throw LiveError(status: 0, message: t("no model is set up in Chat settings", "「对话」的设置里还没有配置模型"))
             }
             let (base, language) = lock.withLock { (onScreen, self.language) }
-            let program = try await writer.write(request: request, words: words, language: language, base: base, endpoint: endpoint)
+            let program = try await writer.write(request: request, words: words, language: language, base: base, endpoint: endpoint, sceneScripts: sceneScripts)
             let sha = SHA256.hash(data: Data(program.compiled.utf8)).map { String(format: "%02x", $0) }.joined()
             let kept: Bool = lock.withLock {
                 guard current == session, !Task.isCancelled else { return false }
-                artifacts[jobId] = LiveArtifact(jobId: jobId, program: program.compiled, sha256: sha, hostMeta: program.hostMeta)
+                artifacts[jobId] = LiveArtifact(jobId: jobId, program: program.compiled, sha256: sha, hostMeta: program.hostMeta, runtime: program.runtime, sceneScripts: program.sceneScripts)
                 onScreen = program
                 return true
             }
@@ -392,6 +393,10 @@ struct LocalProgram: Sendable {
     let hostMeta: [String: LiveJSON]
     let spec: LiveJSON
     let source: String
+    /// The runtime files it was checked on.
+    let runtime: AegisRuntimeReference?
+    /// It draws a scene with three.js.
+    let sceneScripts: Bool
 }
 
 struct LocalBuildError: LocalizedError {
@@ -404,8 +409,12 @@ struct LocalProgramWriter: Sendable {
     let checker: WebAegisScriptChecker
     static let maxInputs = 6
 
-    func write(request: String, words: String, language: String, base: LocalProgram?, endpoint: ChatEndpoint) async throws -> LocalProgram {
-        guard let guide = WebAegisScriptChecker.authoringGuide, let rules = WebAegisScriptChecker.liveProgramRules else {
+    func write(request: String, words: String, language: String, base: LocalProgram?, endpoint: ChatEndpoint,
+               sceneScripts: Bool = false) async throws -> LocalProgram {
+        // A changed screen keeps the kind of 3D it has: each guide says nothing of the other kind.
+        let scenes = base.flatMap { $0.sceneScripts || $0.source.contains("Scene3D") ? $0.sceneScripts : nil } ?? sceneScripts
+        guard let guide = scenes ? WebAegisScriptChecker.sceneAuthoringGuide : WebAegisScriptChecker.authoringGuide,
+              let rules = WebAegisScriptChecker.liveProgramRules else {
             throw LocalBuildError(message: "the authoring guide is missing from the app")
         }
         let system = guide + "\n\n" + rules.trimmingCharacters(in: .newlines)
@@ -426,11 +435,14 @@ struct LocalProgramWriter: Sendable {
         prompt += "\n\nThe person's language: \(language == "zh" ? "Chinese" : "English")."
         let own = words.trimmingCharacters(in: .whitespacesAndNewlines)
         if !own.isEmpty && own != request { prompt += " Their own words: \"\(own)\"" }
+        if scenes, base == nil, let rule = WebAegisScriptChecker.liveSceneRule {
+            prompt += "\n\n" + rule.trimmingCharacters(in: .newlines)
+        }
         prompt += "\n\nAnswer with both blocks. The ```json block must list in `inputs` the values a person may want to change by voice (at least one), named with English ASCII identifiers such as length_m, and the program must read them with useHostState() under those names."
 
         var draft = try Self.parse(try await LocalChat.text(endpoint, system: system, prompt: prompt))
         var inputs = Self.cleanInputs(draft.spec)
-        var check = await checker.checkProgram(draft.source, state: Self.state(inputs))
+        var check = await checker.checkProgram(draft.source, state: Self.state(inputs), sceneScripts: scenes)
         if check.status == "invalid" {
             let problems = check.problems.isEmpty ? [check.code] : check.problems
             let repair = """
@@ -451,7 +463,7 @@ struct LocalProgramWriter: Sendable {
             """
             draft = try Self.parse(try await LocalChat.text(endpoint, system: system, prompt: repair))
             inputs = Self.cleanInputs(draft.spec)
-            check = await checker.checkProgram(draft.source, state: Self.state(inputs))
+            check = await checker.checkProgram(draft.source, state: Self.state(inputs), sceneScripts: scenes)
         }
         guard check.status == "ok", let compiled = check.compiled else {
             let detail = check.problems.first ?? (check.code.isEmpty ? check.status : check.code)
@@ -472,7 +484,9 @@ struct LocalProgramWriter: Sendable {
             compiled: compiled,
             hostMeta: Self.hostMeta(inputs),
             spec: draft.spec,
-            source: draft.source
+            source: draft.source,
+            runtime: check.runtime.map { AegisRuntimeReference(id: $0.id, version: $0.version, manifestSha256: $0.manifestSHA256) },
+            sceneScripts: check.sceneScripts
         )
     }
 
@@ -551,13 +565,23 @@ struct LocalProgramWriter: Sendable {
 
 @available(iOS 18.0, *)
 enum LocalChat {
+    /// As the service's `MAX_TOKENS`. Without one a model stops at its default, which a three.js board can pass (DeepSeek: 8,192).
+    static let maxTokens = 32000
+
     /// The whole streamed answer to one system and user message.
     static func text(_ endpoint: ChatEndpoint, system: String, prompt: String) async throws -> String {
-        var text = ""
-        for try await delta in ChatCompletionsClient.stream(endpoint, messages: [
-            ["role": "system", "content": system], ["role": "user", "content": prompt],
-        ]) { text += delta }
-        return text
+        func write(_ maxTokens: Int?) async throws -> String {
+            var text = ""
+            for try await delta in ChatCompletionsClient.stream(endpoint, messages: [
+                ["role": "system", "content": system], ["role": "user", "content": prompt],
+            ], maxTokens: maxTokens, whole: true) { text += delta }
+            return text
+        }
+        do { return try await write(maxTokens) } catch let error as ChatCompletionsError
+            where error.status == 400 && error.message.range(of: "max_(completion_)?tokens", options: .regularExpression) != nil {
+            // A model whose own limit is lower refuses this one; it then writes with its own.
+            return try await write(nil)
+        }
     }
 
     /// `choices[0].message` of one call with tools, not streamed.

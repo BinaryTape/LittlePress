@@ -1,5 +1,6 @@
 package ai.littlepress.demo.live
 
+import ai.littlepress.sdk.export.aegis.AegisRuntimeReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -14,6 +15,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -47,7 +49,7 @@ interface LiveBackend : DeskTransport {
     suspend fun setSources(session: String, local: Boolean, web: Boolean)
     suspend fun readKnowledge(session: String): String
     suspend fun saveKnowledge(session: String, text: String)
-    suspend fun turn(session: String, callId: String, request: String, transcript: String? = null): String
+    suspend fun turn(session: String, callId: String, request: String, transcript: String? = null, sceneScripts: Boolean = false): String
     suspend fun uiEvent(session: String, jobId: String, kind: String, name: String, data: JsonElement?)
     suspend fun voiceToken(session: String, provider: VoiceProvider, resume: String? = null): VoiceToken
     suspend fun postOffer(token: VoiceToken, offerSdp: String): String
@@ -129,11 +131,15 @@ class LiveClient(origin: String, token: String = "") : LiveBackend {
         post("session/knowledge", buildJsonObject { put("session", session); put("text", text) })
     }
 
-    /** Hands a request to the text agent. It answers at once; results arrive as events. */
-    override suspend fun turn(session: String, callId: String, request: String, transcript: String?): String =
+    /**
+     * Hands a request to the text agent. It answers at once; results arrive as events.
+     * [sceneScripts]: the program may draw its 3D with three.js; [LiveArtifact.sceneScripts] says if it does.
+     */
+    override suspend fun turn(session: String, callId: String, request: String, transcript: String?, sceneScripts: Boolean): String =
         post("turn", buildJsonObject {
             put("session", session); put("call_id", callId); put("request", request)
             if (!transcript.isNullOrBlank()) put("transcript", transcript)
+            put("scene_scripts", sceneScripts)
         }).string("job_id") ?: ""
 
     /** `kind` is report, output, action or set. */
@@ -247,6 +253,10 @@ class LiveClient(origin: String, token: String = "") : LiveBackend {
             program = body.string("program") ?: throw LiveError(0, "no program in the answer"),
             sha256 = body.string("sha256") ?: "",
             hostMeta = body["host_meta"] as? JsonObject,
+            runtime = (body["runtime"] as? JsonObject)?.let { pin ->
+                AegisRuntimeReference(pin.string("id") ?: "", pin.string("version") ?: "", pin.string("manifest_sha256") ?: "")
+            },
+            sceneScripts = (body["scene_scripts"] as? kotlinx.serialization.json.JsonPrimitive)?.booleanOrNull == true,
         )
     }
 
@@ -370,7 +380,13 @@ data class LiveProfiles(val default: String?, val profiles: List<LiveProfile>)
 data class LiveSession(val id: String, val profile: String?)
 
 /** A ready program: compiled source and the Host side (inputs, outputs, actions, starting state). */
-data class LiveArtifact(val jobId: String, val program: String, val sha256: String, val hostMeta: JsonObject?)
+data class LiveArtifact(
+    val jobId: String, val program: String, val sha256: String, val hostMeta: JsonObject?,
+    /** The runtime files the program was checked on; null from a service that does not say. */
+    val runtime: AegisRuntimeReference? = null,
+    /** The program draws a scene with three.js. The controller lets it, in a conversation that asked for it. */
+    val sceneScripts: Boolean = false,
+)
 
 private fun JsonObject.string(key: String): String? = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
 

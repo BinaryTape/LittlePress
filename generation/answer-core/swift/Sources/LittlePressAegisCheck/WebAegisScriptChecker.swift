@@ -73,21 +73,23 @@ import WebKit
         /// The compiled program and the runtime it was checked against; only for `ok`.
         public let compiled: String?
         public let runtime: LocalScriptVerdict.Runtime?
+        /// The program draws a scene with three.js: mount it with `sceneScripts` on.
+        public let sceneScripts: Bool
     }
 
     /// Checks `source` with the trial run starting from `state` (`{"revision": 0, "inputs": {...}}`),
     /// for a Host that writes programs itself and repairs them with `problems`. Not cached.
-    public func checkProgram(_ source: String, state: [String: Any]? = nil) async -> ProgramCheck {
+    ///
+    /// `sceneScripts` lets it draw with three.js (`<ThreeScene>`), for a Host that mounts the program
+    /// that way; otherwise such a program is `invalid`.
+    public func checkProgram(_ source: String, state: [String: Any]? = nil, sceneScripts: Bool = false) async -> ProgramCheck {
         let failed = { (status: String, code: String) in
-            ProgramCheck(status: status, code: code, problems: [], compiled: nil, runtime: nil)
+            ProgramCheck(status: status, code: code, problems: [], compiled: nil, runtime: nil, sceneScripts: false)
         }
         guard await prepare(), let webView else { return failed("unavailable", "NOT_STARTED") }
-        let options: String
-        if let state, let data = try? JSONSerialization.data(withJSONObject: ["state": state]) {
-            options = String(decoding: data, as: UTF8.self)
-        } else {
-            options = "{}"
-        }
+        var request: [String: Any] = ["sceneScripts": sceneScripts]
+        if let state { request["state"] = state }
+        let options = (try? JSONSerialization.data(withJSONObject: request)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
         return await Self.race(timeout: timeout, fallback: failed("timeout", "TIMEOUT")) { @MainActor in
             do {
                 let reply = try await webView.callAsyncJavaScript(
@@ -101,7 +103,8 @@ import WebKit
                     code: verdict.code,
                     problems: problems,
                     compiled: verdict.compiled.map { String(decoding: $0, as: UTF8.self) },
-                    runtime: verdict.runtime
+                    runtime: verdict.runtime,
+                    sceneScripts: (reply as? [String: Any])?["sceneScripts"] as? Bool ?? false
                 )
             } catch {
                 return failed("unavailable", "CHECKER_FAILED")
@@ -112,10 +115,16 @@ import WebKit
     /// The LP authoring guide for Aegis UI programs, shipped with the checker it matches.
     nonisolated public static var authoringGuide: String? { bundled("guide/authoring-guide.md") }
 
+    /// The same guide for programs that may draw their 3D with three.js (`checkProgram(sceneScripts:)`).
+    nonisolated public static var sceneAuthoringGuide: String? { bundled("guide/scene-authoring-guide.md") }
+
     /// How a program written into a conversation is asked for: a ```json description (title,
     /// usage, inputs) and a ```jsx program reading those inputs with `useHostState()`. The
     /// Playground's Aegis Live sends the guide and these rules as its system prompt.
     nonisolated public static var liveProgramRules: String? { bundled("guide/live-program-rules.md") }
+
+    /// What is said with a request for a new program while it may draw with three.js: when that is wanted.
+    nonisolated public static var liveSceneRule: String? { bundled("guide/live-scene-rule.md") }
 
     nonisolated private static func bundled(_ path: String) -> String? {
         guard let url = Bundle.module.resourceURL?.appendingPathComponent("aegis-check/\(path)") else { return nil }
@@ -197,7 +206,7 @@ import WebKit
 
     /// The pin of the manifest shipped for `version`, when it names that runtime and version.
     private func runtimePin(_ version: String) -> LocalScriptVerdict.Runtime? {
-        guard ["2.0.0", "2.1.0", "2.2.0"].contains(version),
+        guard ["2.0.0", "2.1.0", "2.2.0", "2.3.0"].contains(version),
               let bytes = try? Data(contentsOf: root.appendingPathComponent("runtime/\(version)/manifest.json")),
               let manifest = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any],
               manifest["runtime_id"] as? String == Self.runtimeId,
