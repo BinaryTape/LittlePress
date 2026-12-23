@@ -8,19 +8,19 @@
       "asset_key": "bootstrap.html",
       "media_type": "text/html",
       "size_bytes": 637,
-      "sha256": "6b5242921ba88a8e4192bdca6ac66ec949d1eb6c02bfa27a550f423472cfbf15"
+      "sha256": "27d67dd6c85f579666af08fd71504b43894ae90eb2d99383ac0c2465245abd7e"
     },
     "bootstrap_script": {
       "asset_key": "bootstrap.js",
       "media_type": "text/javascript",
       "size_bytes": 364315,
-      "sha256": "6c760f4712ef53012d801e167bba1f96fcc38aac24a57cdd741b39d9c02249ec"
+      "sha256": "72c44e350d628990c53c082d484bc490bc68a9357b73fa726e381d39fbff7eb6"
     },
     "display_script": {
       "asset_key": "display.js",
       "media_type": "text/javascript",
-      "size_bytes": 76544,
-      "sha256": "fbf89e0dca335de1962c9fb7234d338b73c7e3bbcf8c2ae8043ff404a65f3fec"
+      "size_bytes": 76590,
+      "sha256": "bca3d6ae94f579e357ede916a60274511023c358cc41006a16ec7cbc488f39bc"
     },
     "worker_script": {
       "asset_key": "worker.js",
