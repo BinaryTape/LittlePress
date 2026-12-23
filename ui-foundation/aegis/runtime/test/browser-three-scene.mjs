@@ -81,7 +81,7 @@ const programs = {
       stage.frame(box, { from: [0.6, 0.4, 1] }); stage.start(); }
     function App() { const [color, setColor] = useState('#d02020'), [picked, setPicked] = useState('nothing');
       return <SceneBoard title="Board" height={420} scene={<ThreeScene draw={scene} label="A box" values={{ color }} onEvent={(name, data) => { if (name === 'pick') { setPicked(data ? data.name : 'nothing'); lp.report('picked', data); } else lp.report(name, data); }} />}
-        left={<Card title="Picked"><p>{picked}</p></Card>} bottom={<Card><Button onClick={() => setColor('#2040d0')}>Blue</Button></Card>} />; }`,
+        left={<Card title="Picked"><p>{picked}</p></Card>} bottom={<Card title="Paint"><Button onClick={() => setColor('#2040d0')}>Blue</Button></Card>} />; }`,
   // A stage that is never started, because the function fails first.
   'unfinished.js': `
     function scene() {
@@ -232,6 +232,9 @@ const checks = {
     // Glass costs a phone more than the scene does, and only shows where a panel lies on the scene.
     const glass = () => frame.locator('.lp-board-left .lp-card').evaluate(card => getComputedStyle(card).backdropFilter);
     assert.match(await glass(), /blur/); await page.setViewportSize({ width: 390, height: 800 }); await until('panels under the scene', async () => await glass() === 'none');
+    // Beside its controls the title is one more thing in the row; on a phone the row is too short for that.
+    const title = await frame.locator('.lp-board-bottom .lp-card-title').boundingBox(), blue = await frame.getByText('Blue').boundingBox();
+    assert.ok(blue.y >= title.y + title.height, JSON.stringify({ title, blue }));
     await page.close();
   },
   async 'what a failed function put on its stage is still drawn'() {

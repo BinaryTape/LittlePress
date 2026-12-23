@@ -6,7 +6,7 @@
   "runtime": {
     "id": "aegis-quickjs-ui",
     "version": "2.3.0",
-    "manifest_sha256": "062130a2ef56d7e5897ab42ce82578f9b1e6f31eefd9bcab6ab5a2b557ae085f"
+    "manifest_sha256": "57a82b6c1936e50924f48a19018e462d4120cd22006067e2d8e15e38f0fdd7c3"
   },
   "source": {
     "asset_key": "pump-station.js",
