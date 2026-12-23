@@ -258,6 +258,9 @@ class WebAegisScriptChecker(context: Context, val timeoutMillis: Long = 20_000) 
          */
         fun liveProgramRules(context: Context): String? = bundled(context, "guide/live-program-rules.md")
 
+        /** What is said with a request for a new program while it may draw with three.js: when that is wanted. */
+        fun liveSceneRule(context: Context): String? = bundled(context, "guide/live-scene-rule.md")
+
         private fun bundled(context: Context, path: String): String? =
             runCatching { context.assets.open("$ROOT/$path").use { String(it.readBytes(), Charsets.UTF_8) } }.getOrNull()
     }

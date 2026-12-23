@@ -24,6 +24,7 @@ internal fun localLiveBackend(context: Context, speech: PhoneSpeech): LiveBacken
         },
         guide = { sceneScripts -> WebAegisScriptChecker.authoringGuide(app, sceneScripts) },
         rules = { WebAegisScriptChecker.liveProgramRules(app) },
+        sceneRule = { WebAegisScriptChecker.liveSceneRule(app) },
     )
     return LocalLiveBackend(
         model = { ChatModelStore.endpoint(app)?.let(::LocalChat) },

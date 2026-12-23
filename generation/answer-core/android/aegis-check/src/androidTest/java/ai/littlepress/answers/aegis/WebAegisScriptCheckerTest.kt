@@ -87,5 +87,6 @@ class WebAegisScriptCheckerTest {
         assertFalse(WebAegisScriptChecker.authoringGuide(context)?.contains("createStage") == true)
         assertTrue(WebAegisScriptChecker.authoringGuide(context)?.contains("useHostState") == true)
         assertTrue(WebAegisScriptChecker.liveProgramRules(context)?.startsWith("## In this conversation") == true)
+        assertTrue(WebAegisScriptChecker.liveSceneRule(context)?.contains("<ThreeScene>") == true)
     }
 }

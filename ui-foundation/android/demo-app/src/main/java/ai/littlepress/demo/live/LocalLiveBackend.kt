@@ -425,6 +425,8 @@ class LocalProgramWriter(
      */
     private val guide: (sceneScripts: Boolean) -> String?,
     private val rules: () -> String?,
+    /** Said with a request for a new program that may draw with three.js. */
+    private val sceneRule: () -> String?,
 ) {
     suspend fun write(request: String, words: String, language: String, base: LocalProgram?, model: LocalModel, sceneScripts: Boolean = false): LocalProgram {
         // A changed screen keeps the kind of 3D it has: each guide says nothing of the other kind.
@@ -440,6 +442,7 @@ class LocalProgramWriter(
         prompt += "\n\nThe person's language: ${if (language == "zh") "Chinese" else "English"}."
         val own = words.trim()
         if (own.isNotEmpty() && own != request) prompt += " Their own words: \"$own\""
+        if (scenes && base == null) sceneRule()?.let { prompt += "\n\n" + it.trim('\n') }
         prompt += "\n\nAnswer with both blocks. The ```json block must list in `inputs` the values a person may want to change by voice (at least one), named with English ASCII identifiers such as length_m, and the program must read them with useHostState() under those names."
 
         var draft = parse(model.text(system, prompt))
@@ -560,9 +563,18 @@ interface LocalModel {
 
 /** [LocalModel] over an OpenAI-compatible `POST {baseUrl}/chat/completions`. */
 class LocalChat(private val endpoint: ChatEndpoint, private val http: OkHttpClient = HTTP) : LocalModel {
-    override suspend fun text(system: String, prompt: String): String = withContext(Dispatchers.IO) {
+    override suspend fun text(system: String, prompt: String): String = try {
+        stream(system, prompt, MAX_TOKENS)
+    } catch (error: LiveError) {
+        // A model whose own limit is lower refuses this one; it then writes with its own.
+        if (error.status != 400 || !Regex("max_(completion_)?tokens").containsMatchIn(error.message.orEmpty())) throw error
+        stream(system, prompt, null)
+    }
+
+    private suspend fun stream(system: String, prompt: String, maxTokens: Int?): String = withContext(Dispatchers.IO) {
         val body = buildJsonObject {
             put("model", endpoint.model); put("stream", true)
+            if (maxTokens != null) put(if (endpoint.baseUrl.host == "api.openai.com") "max_completion_tokens" else "max_tokens", maxTokens)
             put("messages", JsonArray(listOf(chatMessage("system", system), chatMessage("user", prompt))))
         }
         // Streamed, so a model that writes for a long time keeps the connection busy.
@@ -577,6 +589,8 @@ class LocalChat(private val endpoint: ChatEndpoint, private val http: OkHttpClie
                 if (payload == "[DONE]") break
                 val choice = runCatching { (Json.parseToJsonElement(payload).jsonObject["choices"] as? JsonArray)?.firstOrNull() as? JsonObject }.getOrNull()
                 (choice?.get("delta") as? JsonObject)?.str("content")?.let(text::append)
+                // Never a whole program: asking for a repair would only cut it off again.
+                if (choice?.str("finish_reason") == "length") throw LocalBuildError("the answer was cut off at the model's length limit")
             }
             text.toString()
         }
@@ -593,6 +607,11 @@ class LocalChat(private val endpoint: ChatEndpoint, private val http: OkHttpClie
             ((answer?.get("choices") as? JsonArray)?.firstOrNull() as? JsonObject)?.get("message") as? JsonObject
                 ?: throw LiveError(0, "${endpoint.model} sent no message")
         }
+    }
+
+    private companion object {
+        /** As the service's `MAX_TOKENS`. Without one a model stops at its default, which a three.js board can pass (DeepSeek: 8,192). */
+        const val MAX_TOKENS = 32000
     }
 
     private fun request(body: JsonObject): Request {

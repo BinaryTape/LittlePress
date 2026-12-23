@@ -58,9 +58,10 @@ await build({
 await copyFile(resolve(parserWasi, "parser.wasm32-wasip1.wasm"), resolve(out, "parser.wasm32-wasip1.wasm"));
 await copyFile(resolve(transformWasi, "transform.wasm32-wasip1.wasm"), resolve(out, "transform.wasm32-wasip1.wasm"));
 // What a Host that writes programs itself asks the model with: the guide, then the rules for a
-// program written into a conversation (the Playground's Aegis Live reads the same two files).
+// program written into a conversation, and what is said with a request while three.js is on (the
+// Playground's Aegis Live reads the same files).
 await mkdir(resolve(out, "guide"), { recursive: true });
-for (const name of ["authoring-guide.md", "live-program-rules.md"]) {
+for (const name of ["authoring-guide.md", "live-program-rules.md", "live-scene-rule.md"]) {
   await copyFile(resolve(root, "src/aegis-ui", name), resolve(out, "guide", name));
 }
 // The guide for programs that may draw with three.js: the scene guide in place of the guide's own

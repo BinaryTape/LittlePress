@@ -435,6 +435,9 @@ struct LocalProgramWriter: Sendable {
         prompt += "\n\nThe person's language: \(language == "zh" ? "Chinese" : "English")."
         let own = words.trimmingCharacters(in: .whitespacesAndNewlines)
         if !own.isEmpty && own != request { prompt += " Their own words: \"\(own)\"" }
+        if scenes, base == nil, let rule = WebAegisScriptChecker.liveSceneRule {
+            prompt += "\n\n" + rule.trimmingCharacters(in: .newlines)
+        }
         prompt += "\n\nAnswer with both blocks. The ```json block must list in `inputs` the values a person may want to change by voice (at least one), named with English ASCII identifiers such as length_m, and the program must read them with useHostState() under those names."
 
         var draft = try Self.parse(try await LocalChat.text(endpoint, system: system, prompt: prompt))
@@ -562,13 +565,23 @@ struct LocalProgramWriter: Sendable {
 
 @available(iOS 18.0, *)
 enum LocalChat {
+    /// As the service's `MAX_TOKENS`. Without one a model stops at its default, which a three.js board can pass (DeepSeek: 8,192).
+    static let maxTokens = 32000
+
     /// The whole streamed answer to one system and user message.
     static func text(_ endpoint: ChatEndpoint, system: String, prompt: String) async throws -> String {
-        var text = ""
-        for try await delta in ChatCompletionsClient.stream(endpoint, messages: [
-            ["role": "system", "content": system], ["role": "user", "content": prompt],
-        ]) { text += delta }
-        return text
+        func write(_ maxTokens: Int?) async throws -> String {
+            var text = ""
+            for try await delta in ChatCompletionsClient.stream(endpoint, messages: [
+                ["role": "system", "content": system], ["role": "user", "content": prompt],
+            ], maxTokens: maxTokens, whole: true) { text += delta }
+            return text
+        }
+        do { return try await write(maxTokens) } catch let error as ChatCompletionsError
+            where error.status == 400 && error.message.range(of: "max_(completion_)?tokens", options: .regularExpression) != nil {
+            // A model whose own limit is lower refuses this one; it then writes with its own.
+            return try await write(nil)
+        }
     }
 
     /// `choices[0].message` of one call with tools, not streamed.

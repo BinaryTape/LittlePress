@@ -123,6 +123,9 @@ import WebKit
     /// Playground's Aegis Live sends the guide and these rules as its system prompt.
     nonisolated public static var liveProgramRules: String? { bundled("guide/live-program-rules.md") }
 
+    /// What is said with a request for a new program while it may draw with three.js: when that is wanted.
+    nonisolated public static var liveSceneRule: String? { bundled("guide/live-scene-rule.md") }
+
     nonisolated private static func bundled(_ path: String) -> String? {
         guard let url = Bundle.module.resourceURL?.appendingPathComponent("aegis-check/\(path)") else { return nil }
         return try? String(contentsOf: url, encoding: .utf8)

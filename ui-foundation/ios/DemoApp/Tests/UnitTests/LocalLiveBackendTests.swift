@@ -149,6 +149,10 @@ final class LocalLiveBackendTests: XCTestCase {
         XCTAssertEqual(allowed.status, "ready")
         XCTAssertTrue(system(2).contains("createStage"))
         XCTAssertTrue(system(2).contains("## In this conversation"))
+        // The shared rule about when 3D is wanted (`live-scene-rule.md`) goes with the request.
+        func prompt(_ index: Int) -> String { StubModel.bodies[index].arr("messages")?.last?.objectValue?.str("content") ?? "" }
+        XCTAssertFalse(prompt(0).contains("The person wants 3D drawn with three.js."))
+        XCTAssertTrue(prompt(2).contains("The person wants 3D drawn with three.js."))
         let artifact = try await backend.artifact(session: session.id, jobId: allowed.job)
         XCTAssertTrue(artifact.sceneScripts)
         XCTAssertEqual(artifact.runtime?.version, "2.3.0")
@@ -182,6 +186,31 @@ final class LocalLiveBackendTests: XCTestCase {
         XCTAssertEqual(StubModel.bodies.count, 2)
         let repair = StubModel.bodies[1].arr("messages")?.last?.objectValue?.str("content") ?? ""
         XCTAssertTrue(repair.contains("did not pass the check"))
+    }
+
+    func testAProgramMayBeAsLongAsTheServiceLetsIt() async throws {
+        StubModel.streamed = ["whole", "whole"]
+        let text = try await LocalChat.text(endpoint, system: "s", prompt: "p")
+        XCTAssertEqual(text, "whole")
+        XCTAssertEqual(StubModel.bodies.last?["max_tokens"], .number(32000))
+        // A model whose own limit is lower writes with its own.
+        StubModel.refusesLimit = true
+        let again = try await LocalChat.text(endpoint, system: "s", prompt: "p")
+        XCTAssertEqual(again, "whole")
+        XCTAssertEqual(StubModel.bodies.count, 3)
+        XCTAssertNil(StubModel.bodies.last?["max_tokens"])
+    }
+
+    func testAnAnswerThatWasCutOffIsNotTakenForAProgram() async throws {
+        StubModel.streamed = ["half"]
+        StubModel.finish = "length"
+        do {
+            _ = try await LocalChat.text(endpoint, system: "s", prompt: "p")
+            XCTFail("a cut-off answer was returned")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("cut off"), error.localizedDescription)
+        }
+        XCTAssertEqual(StubModel.bodies.count, 1)
     }
 
     func testANewConversationDoesNotWaitForOrInheritTheLastOnesScreen() async throws {
@@ -359,6 +388,10 @@ private final class StubModel: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var requests: [URLRequest] = []
     /// Seconds each answer waits, as a slow model would.
     nonisolated(unsafe) static var delay: TimeInterval = 0
+    /// Answers a request that has `max_tokens` with HTTP 400, as a model with a lower limit does.
+    nonisolated(unsafe) static var refusesLimit = false
+    /// Why a streamed answer ended.
+    nonisolated(unsafe) static var finish = "stop"
     private static let lock = NSLock()
 
     static func reset() {
@@ -368,6 +401,8 @@ private final class StubModel: URLProtocol, @unchecked Sendable {
             bodies = []
             requests = []
             delay = 0
+            refusesLimit = false
+            finish = "stop"
         }
     }
 
@@ -379,18 +414,20 @@ private final class StubModel: URLProtocol, @unchecked Sendable {
         let json = LiveJSON.parse(body)?.objectValue ?? [:]
         let stream = json["stream"] == .bool(true)
         let asr = request.url?.path.hasSuffix("/tools/asr") == true
+        let refused = stream && json["max_tokens"] != nil && Self.lock.withLock { Self.refusesLimit }
         let answer: String = Self.lock.withLock {
             Self.requests.append(request)
             if asr { return #"{"text": " 你好 "}"# }
             Self.bodies.append(json)
+            if refused { return #"{"error":{"message":"max_tokens is too large"}}"# }
             if stream {
                 let text = Self.streamed.isEmpty ? "" : Self.streamed.removeFirst()
                 let delta = LiveJSON.object(["choices": .array([.object(["delta": .object(["content": .string(text)])])])]).jsonString() ?? "{}"
-                return "data: \(delta)\n\ndata: [DONE]\n\n"
+                return "data: \(delta)\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"\(Self.finish)\"}]}\n\ndata: [DONE]\n\n"
             }
             return Self.replies.isEmpty ? #"{"choices":[{"message":{"content":""}}]}"# : Self.replies.removeFirst()
         }
-        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
+        let response = HTTPURLResponse(url: request.url!, statusCode: refused ? 400 : 200, httpVersion: "HTTP/1.1",
                                        headerFields: ["Content-Type": stream ? "text/event-stream" : "application/json"])!
         let answerNow = { [self] in
             guard !stopped.withLock({ $0 }) else { return }

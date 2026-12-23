@@ -150,6 +150,8 @@ class LocalLiveBackendTest {
         assertTrue(build("c2", sceneScripts = false).sceneScripts)
         assertEquals(listOf(true, true), asked)
         assertEquals(listOf("SCENE GUIDE\n\nRULES", "SCENE GUIDE\n\nRULES"), model.systems)
+        // Said for a new screen only: a changed one keeps what it draws.
+        assertEquals(listOf(true, false), model.prompts.map { "\n\nSCENE RULE\n\n" in it })
     }
 
     @Test
@@ -276,7 +278,7 @@ class LocalLiveBackendTest {
         key: String = "",
     ) = LocalLiveBackend(
         model = { model },
-        writer = LocalProgramWriter(checker, guide = { scenes -> if (scenes) "SCENE GUIDE" else "GUIDE" }, rules = { "RULES\n" }),
+        writer = LocalProgramWriter(checker, guide = { scenes -> if (scenes) "SCENE GUIDE" else "GUIDE" }, rules = { "RULES\n" }, sceneRule = { "SCENE RULE\n" }),
         speech = StubSpeech(),
         deepseek = deepseek,
         deepseekKey = { key },

@@ -135,5 +135,6 @@ import LittlePressLocalAnswers
         XCTAssertFalse(WebAegisScriptChecker.authoringGuide?.contains("createStage") ?? true)
         XCTAssertTrue(WebAegisScriptChecker.authoringGuide?.contains("useHostState") ?? false)
         XCTAssertTrue(WebAegisScriptChecker.liveProgramRules?.hasPrefix("## In this conversation") ?? false)
+        XCTAssertTrue(WebAegisScriptChecker.liveSceneRule?.contains("<ThreeScene>") ?? false)
     }
 }
