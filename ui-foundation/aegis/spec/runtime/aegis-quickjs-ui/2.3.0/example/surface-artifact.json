@@ -6,7 +6,7 @@
   "runtime": {
     "id": "aegis-quickjs-ui",
     "version": "2.3.0",
-    "manifest_sha256": "6ca97edc3cfff5afbba1005daffed55446174e689bf4c2b353a750b1212c5b0f"
+    "manifest_sha256": "062130a2ef56d7e5897ab42ce82578f9b1e6f31eefd9bcab6ab5a2b557ae085f"
   },
   "source": {
     "asset_key": "surface.js",
