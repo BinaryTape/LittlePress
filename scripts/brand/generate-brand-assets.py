@@ -81,6 +81,10 @@ def generate() -> dict[str, bytes]:
         outputs[f"{android}/mipmap-{density}/ic_launcher.png"] = app_icon(size)
         outputs[f"{android}/mipmap-{density}/ic_launcher_round.png"] = app_icon(size, rounded=True)
 
+    # The side menu tints this, so only its shape matters; 4 px per dp covers the densest screens.
+    lockup_box = [float(value) for value in re.search(rb'viewBox="([^"]+)"', lockup)[1].split()]
+    outputs[f"{android}/drawable-nodpi/littlepress_lockup.png"] = render(lockup, round(96 * lockup_box[2] / lockup_box[3]), 96)
+
     ios = "ui-foundation/ios/DemoApp/Sources/Assets.xcassets"
     for image in json.loads((REPO_ROOT / ios / "AppIcon.appiconset/Contents.json").read_text())["images"]:
         size = round(float(image["size"].split("x")[0]) * int(image["scale"].removesuffix("x")))
