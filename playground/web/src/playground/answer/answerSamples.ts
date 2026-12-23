@@ -968,6 +968,7 @@ export const answerSamples: readonly AnswerSample[] = [
   {
     id: "loan-interactive",
     format: "lp-mdx",
+    nativeFormat: "lp-mdx",
     title: { en: "Mortgage math & live calculator", zh: "房贷公式与实时试算" },
     actions: [confirmPlanAction],
     data: {
@@ -1086,6 +1087,7 @@ function App() {
   {
     id: "booking-form",
     format: "lp-mdx",
+    nativeFormat: "lp-mdx",
     title: { en: "Dinner reservation form", zh: "晚餐预订表单" },
     actions: [confirmBookingAction],
     data: {
