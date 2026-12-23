@@ -39,7 +39,7 @@ In `2.1.0`, the display gets the contract parsers from the bootstrap instead of 
 node scripts/serve-ui.mjs --program assets/aegis-quickjs-ui/example/projectile.js
 ```
 
-For a `2.3.0` example, add `--runtime-version 2.3.0` and point `--program` at `assets/aegis-quickjs-ui/2.3.0/example/<name>.js`. The script prints the address. Pass `--static-out <dir>` to write the page and
+For a `2.3.0` example, add `--runtime-version 2.3.0` and point `--program` at `assets/aegis-quickjs-ui/2.3.0/example/<name>.js`; `pump-station`, a monitoring board whose scene is drawn with three.js, also needs `--scene-scripts`. The script prints the address. Pass `--static-out <dir>` to write the page and
 runtime files to a directory for static hosting.
 
 ## Scene scripts
@@ -64,14 +64,14 @@ function scene({ canvas, view, values, onValues, send, THREE }) {
 
 `canvas` is the `OffscreenCanvas` to draw on. `view` stands in for the page's element: `width`, `height` and `ratio` as they change, pointer and wheel events, `style.cursor`, and `wheel`, which is `false` to let the wheel scroll the page. `values` always holds the last values and `onValues` runs a function now and after every change. `requestAnimationFrame` stops while the program is paused; timers go on.
 
-It is off by default. The Host turns it on for a mount with `sceneScripts: true`; without it, and on Android and iOS, `ThreeScene` shows a fixed note, `three-stage.js` is never read and the rest of the program runs as before.
+It is off by default. The Host turns it on for a mount with `sceneScripts: true` (Web `mountAegis`, Android `AegisViewOptions`, iOS `AegisConfiguration`); without it `ThreeScene` shows a fixed note, `three-stage.js` is never read and the rest of the program runs as before.
 
 | | QuickJS program | Scene script |
 | --- | --- | --- |
-| Runs in | QuickJS inside the runtime Worker | the browser's own JavaScript engine, in one Worker per scene inside the sandboxed frame |
+| Runs in | QuickJS inside the runtime Worker | the browser's own JavaScript engine (the web view's on Android and iOS), in one Worker per scene inside the program's page |
 | Reaches | checked operations only | an `OffscreenCanvas`, `values` from the program, `send` back to it |
-| Network, storage, DOM, `eval` | none | none: the frame's CSP has `connect-src 'none'` and no `unsafe-eval`, and the Worker removes the names, `URL.createObjectURL` too |
-| A loop that never ends | interrupted by the turn budget | the Worker is ended after 5 seconds without an answer (20 at the start); not checked while the page is hidden |
+| Network, storage, DOM, `eval` | none | none: the page's CSP has `connect-src 'none'` and no `unsafe-eval`, and the Worker removes the names, `URL.createObjectURL` and most of `navigator` too |
+| A loop that never ends | interrupted by the turn budget, which leaves out up to 2 seconds in which the device did not run the program | the Worker is ended after 5 seconds without an answer (20 at the start); not checked while the page is hidden |
 | A flood of messages | capped | sent once a frame, the last of each name; above 5,000 in a second the Worker is ended |
 | Memory | capped | not capped; the browser decides |
 
@@ -92,6 +92,8 @@ function scene({ values, onValues, send }) {
 ```
 
 The kit holds tools, not finished objects: `createStage` (light, film look, ground, framing, labels, taps, `select`, `explode`), `material`, `shape`, `part`, `repeat`, `scatter`, `createPath`, `createFlow`, `createParticles`, `createLight`, `createPicture`, `ghost`, `section`, `heat` and `trim`. `SceneBoard`, `Gauge`, `Sparkline` and `EventList` are ordinary components that lay readings over a scene; `SceneBoard` takes a `Scene3D` too. [`three-scene-guide.md`](../../../generation/aegis-check/src/aegis-ui/three-scene-guide.md) is the reference written for models. Check a program for a Host with scene scripts with [`ui-check.mjs --scene-scripts`](../../../generation/README.md#scene-scripts); `UI_CATALOG.sceneScriptNames` lists the names a scene finds ready.
+
+A stage adapts to the device. The canvas and its labels always have the screen's sharpness (up to 2 pixels a CSS pixel). When a second of frames stays under 28 a second, the ground's reflection and the shadows are first drawn in turns, one a frame; if that is not enough, the scene behind the labels gets less sharp, down to 1 pixel a CSS pixel, or 0.75 under 20 frames a second. It gets sharp again after three seconds above 52. A function that brings its own renderer decides this itself.
 
 Open a program with scene scripts on, then run the browser checks:
 

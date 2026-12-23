@@ -17,6 +17,7 @@ import kotlinx.serialization.json.buildJsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.IOException
@@ -50,6 +51,8 @@ class AegisModuleFailureTest {
         scenario!!.onActivity { activity = it }
         return activity!!
     }
+
+    @Before fun setUp() = forgetVerifiedRuntimes()
 
     @After fun tearDown() { scenario?.close() }
 

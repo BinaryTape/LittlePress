@@ -5,6 +5,7 @@ import SwiftUI
 
 /// Creates the optional inline Answer hook. Keep the store and source reader scoped to this
 /// Answer. Resolve installed bytes by the complete runtime identity carried by the artifact.
+/// `sceneScripts` is `AegisConfiguration.sceneScripts` for every program of the Answer.
 @available(iOS 18.0, *)
 @MainActor public func createAnswerAegisBuilder<Context>(
     store: AegisViewStore,
@@ -12,6 +13,7 @@ import SwiftUI
     installedRuntime: @escaping @MainActor (AegisRuntimeReference) -> VerifiedAegisAssets.Reader?,
     imageAccess: AegisImageAccess? = nil,
     imageSaveAccess: AegisImageSaveAccess? = nil,
+    sceneScripts: Bool = false,
     appearance: @escaping @MainActor (Context) -> AegisAppearance? = { _ in nil }
 ) -> @MainActor (StaticNode, Context) -> AnyView {
     { node, context in
@@ -41,7 +43,8 @@ import SwiftUI
             maxContentHeight: cap.map { CGFloat($0) } ?? AegisConfiguration.defaultMaxContentHeight,
             appearance: appearance(context),
             imageAccess: imageAccess,
-            imageSaveAccess: imageSaveAccess
+            imageSaveAccess: imageSaveAccess,
+            sceneScripts: sceneScripts
         )
         return AnyView(AegisSurface(store: store, key: node.renderPath, configuration: configuration)
             .frame(maxWidth: .infinity))

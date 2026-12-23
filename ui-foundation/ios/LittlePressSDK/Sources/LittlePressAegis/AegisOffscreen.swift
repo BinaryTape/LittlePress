@@ -220,6 +220,7 @@ public final class AegisViewStore: ObservableObject {
         let imageScope: AnyHashable?
         let hasImageSaveAccess: Bool
         let imageSaveScope: AnyHashable?
+        let sceneScripts: Bool
         var appearance: AegisAppearance?
 
         init(controller: AegisController, configuration: AegisConfiguration) {
@@ -234,6 +235,7 @@ public final class AegisViewStore: ObservableObject {
             self.imageScope = configuration.imageAccess?.scope
             self.hasImageSaveAccess = configuration.imageSaveAccess != nil
             self.imageSaveScope = configuration.imageSaveAccess?.scope
+            self.sceneScripts = configuration.sceneScripts
             self.appearance = configuration.appearance
         }
 
@@ -249,6 +251,7 @@ public final class AegisViewStore: ObservableObject {
                 imageScope == next.imageAccess?.scope &&
                 hasImageSaveAccess == (next.imageSaveAccess != nil) &&
                 imageSaveScope == next.imageSaveAccess?.scope &&
+                sceneScripts == next.sceneScripts &&
                 (next.appearance?.isValid ?? true)
         }
     }
@@ -263,10 +266,11 @@ public final class AegisViewStore: ObservableObject {
     /// Returns the controller for `key`.
     ///
     /// A kept controller is reused when it has not been disposed and its artifact bytes, policy,
-    /// allowed link origins, `autoHeight` and `maxContentHeight` match `configuration`. When only
-    /// `appearance` changed (and is valid), the kept program receives the new appearance and redraws
-    /// in place without restarting; when `initialState` has a newer revision, `updateState` delivers
-    /// it. Otherwise the old controller is disposed and a fresh one is created.
+    /// allowed link origins, `autoHeight`, `maxContentHeight`, image access and `sceneScripts` match
+    /// `configuration`. When only `appearance` changed (and is valid), the kept program receives the
+    /// new appearance and redraws in place without restarting; when `initialState` has a newer
+    /// revision, `updateState` delivers it. Otherwise the old controller is disposed and a fresh one
+    /// is created.
     ///
     /// Note: on a cache hit, Host callbacks (`actions`, `setOutput`, `openURL`, `confirmAction`,
     /// `onReport`, `onModuleFailure`, `onStatus`) remain bound to the configuration that first

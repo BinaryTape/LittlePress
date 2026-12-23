@@ -154,6 +154,39 @@ final class AegisCanvasGesturesTests: XCTestCase {
         XCTAssertEqual(bridge.gestures.sceneRegions.count, 1, "Recovered 3D canvas should re-register its gesture region")
     }
 
+    /// A three.js scene shares its touches with the list as a 3D scene does, once its canvas is there.
+    func testAThreeSceneIsASceneRegionWhileItHasItsCanvas() async throws {
+        let (view, bridge) = try await load(html: """
+        <!doctype html><html><body style="margin:0"><div class="lp-root">
+          <lp-three-scene id="s" style="display:block;position:relative;width:360px;height:240px"></lp-three-scene>
+        </div></body></html>
+        """)
+        try await Task.sleep(nanoseconds: 150_000_000)
+        XCTAssertTrue(bridge.gestures.sceneRegions.isEmpty, "a scene without its canvas has nothing to turn")
+        _ = try await view.evaluateJavaScript("""
+            (() => {
+              const canvas = document.createElement('canvas');
+              canvas.className = 'lp-scene-canvas lp-stage-canvas';
+              canvas.style.cssText = 'display:block;width:360px;height:240px';
+              document.getElementById('s').append(canvas);
+            })();
+        """)
+        try await waitUntil { bridge.gestures.sceneRegions.count == 1 }
+        XCTAssertEqual(bridge.gestures.sceneRegions.count, 1)
+        XCTAssertTrue(bridge.gestures.regions.isEmpty)
+        // A scene that was ended keeps only its note.
+        _ = try await view.evaluateJavaScript("""
+            (() => {
+              document.querySelector('#s canvas').remove();
+              const note = document.createElement('p');
+              note.className = 'lp-scene-note';
+              document.getElementById('s').append(note);
+            })();
+        """)
+        try await waitUntil { bridge.gestures.sceneRegions.isEmpty }
+        XCTAssertTrue(bridge.gestures.sceneRegions.isEmpty)
+    }
+
     func testPriorityPreservesSixteenCanvasesAheadOfRootSvgAndScene3d() async throws {
         let html = """
         <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
