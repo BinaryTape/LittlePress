@@ -18,6 +18,7 @@ import ai.littlepress.sdk.export.aegis.AegisUiRuntimeLimits
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import kotlinx.serialization.json.JsonArray
@@ -42,8 +43,8 @@ data class SurfaceEvent(val kind: String, val name: String, val data: JsonElemen
  * The program stage backed by [AegisView], mirroring `playground/web/src/playground/aegis/live/surface.ts`.
  *
  * One program runs at a time inside [container]; showing a newer job disposes the earlier [AegisView].
- * [container] itself is a stable [FrameLayout] so moving it between landscape (2:3 Row) and portrait
- * (stacked Column) via `movableContentOf` never restarts the running program.
+ * [container] itself is a stable [FrameLayout]: [moveTo] and [leave] carry it between the
+ * conversation, the call, the wide layout and [parking] without restarting the running program.
  */
 class AegisLiveSurfaceHost(
     context: Context,
@@ -61,11 +62,33 @@ class AegisLiveSurfaceHost(
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
+    /**
+     * Where [container] waits, attached and unseen, while no screen shows it. A program detached from
+     * the window is one the SDK may release (`AegisOffscreen`): when another program leaves the
+     * screen, after some minutes, or when the app goes to the background. Then it would start over.
+     */
+    val parking: FrameLayout = FrameLayout(context).apply { visibility = View.INVISIBLE }
+
     private var currentJobId: String? = null
     private var currentView: AegisView? = null
     private var currentBinding: LiveStateBinding? = null
 
     val jobId: String? get() = currentJobId
+
+    /** Shows the program in [frame], taking it from where it was without restarting it. */
+    fun moveTo(frame: ViewGroup) {
+        (container.parent as? ViewGroup)?.removeView(container)
+        frame.addView(container, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    /** [frame] is going away: unless the program has moved on already, it waits in [parking], paused, at the size it had. */
+    fun leave(frame: ViewGroup) {
+        if (container.parent !== frame) return
+        val size = FrameLayout.LayoutParams(container.width, container.height)
+        frame.removeView(container)
+        parking.addView(container, size)
+        currentView?.controller?.pause()
+    }
 
     private val runtimes = HashMap<String, PackagedRuntime>()
 

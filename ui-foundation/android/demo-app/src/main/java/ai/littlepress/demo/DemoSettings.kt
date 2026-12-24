@@ -3,6 +3,7 @@ package ai.littlepress.demo
 import ai.littlepress.demo.live.AegisLiveController
 import ai.littlepress.demo.live.AegisLiveUiState
 import ai.littlepress.demo.live.LiveClient
+import ai.littlepress.demo.live.LiveTokenStore
 import ai.littlepress.demo.live.THINKING_LEVELS
 import ai.littlepress.demo.live.VoiceProvider
 import ai.littlepress.demo.live.runsOnPhone
@@ -68,6 +69,36 @@ import com.composables.icons.lucide.Lucide
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
+ * An address and the secret sent to it, as they are typed. A secret read from storage belongs to its
+ * address: another address gets what was [saved] for that one, so no service is sent the secret of
+ * another. A secret typed here stays while the address is still being corrected.
+ */
+internal class AddressAndSecret(address: String, private val saved: (address: String) -> String) {
+    var address by mutableStateOf(address)
+        private set
+    var secret by mutableStateOf(saved(address))
+        private set
+    private var typed = false
+
+    fun enterAddress(next: String) {
+        address = next
+        if (!typed) secret = saved(next)
+    }
+
+    fun enterSecret(next: String) {
+        secret = next
+        typed = next.isNotEmpty()
+    }
+
+    /** Switches to a known address and the secret kept for it. */
+    fun choose(known: String) {
+        address = known
+        secret = saved(known)
+        typed = false
+    }
+}
+
+/**
  * The app's one settings sheet, opened from the bottom of the side menu. The model, where things
  * are generated and the voice wait for Save, since they end the conversation they replace; the look
  * and the developer switches apply at once and stay whichever way the sheet is closed.
@@ -89,38 +120,38 @@ internal fun DemoSettingsSheet(
     val context = LocalContext.current
     val t = demoText()
     val savedUrl = remember { ChatModelStore.baseUrl(context) }
-    val savedKey = remember { ChatModelStore.key(context, savedUrl) }
     val savedModel = remember { ChatModelStore.model(context) }
-    var url by remember { mutableStateOf(savedUrl) }
-    var key by remember { mutableStateOf(savedKey) }
+    val endpoint = remember { AddressAndSecret(savedUrl) { ChatModelStore.key(context, it) } }
     var model by remember { mutableStateOf(savedModel) }
     var compiler by remember { mutableStateOf(ChatModelStore.compiler(context)) }
-    var server by remember { mutableStateOf(ChatModelStore.serverUrl(context)) }
-    var serverToken by remember { mutableStateOf(ChatModelStore.serverToken(context, ChatModelStore.serverUrl(context))) }
+    val server = remember { AddressAndSecret(ChatModelStore.serverUrl(context)) { ChatModelStore.serverToken(context, it) } }
     var onPhone by remember { mutableStateOf(live.local) }
-    var origin by remember { mutableStateOf(if (live.origin == LiveClient.EMULATOR_DEV_ORIGIN) "" else live.origin) }
-    var token by remember { mutableStateOf(live.token) }
+    // A blank address is this computer's development service, as the emulator reaches it.
+    fun serviceAt(typed: String) = typed.trim().ifEmpty { LiveClient.EMULATOR_DEV_ORIGIN }
+    val playground = remember {
+        AddressAndSecret(if (live.origin == LiveClient.EMULATOR_DEV_ORIGIN) "" else live.origin) { LiveTokenStore.read(context, serviceAt(it)) }
+    }
     var thinking by remember { mutableStateOf(live.thinking) }
     var sceneScripts by remember { mutableStateOf(live.sceneScripts) }
     var voice by remember { mutableStateOf(live.provider) }
 
-    // A blank address is this computer's development service, as the emulator reaches it.
-    val service = origin.trim().ifEmpty { LiveClient.EMULATOR_DEV_ORIGIN }
+    val service = serviceAt(playground.address)
+    val token = playground.secret
     val usesServer = compiler == "server"
-    val modelTouched = url != savedUrl || key != savedKey || model != savedModel
-    val modelReady = ChatEndpoint.of(url, model, key) != null
+    val modelTouched = endpoint.address != savedUrl || endpoint.secret != ChatModelStore.key(context, savedUrl) || model != savedModel
+    val modelReady = ChatEndpoint.of(endpoint.address, model, endpoint.secret) != null
     val voiceFits = !onPhone || runsOnPhone(voice)
     // Someone here for the text size or a service alone need not fill in a model first.
     val valid = (modelReady || !modelTouched) && voiceFits &&
-        (!usesServer || server.trim().toHttpUrlOrNull() != null) &&
+        (!usesServer || server.address.trim().toHttpUrlOrNull() != null) &&
         (onPhone || (usableOrigin(service) != null && (token.isBlank() || !LiveClient.usableToken(token).isNullOrEmpty())))
 
     fun save() {
-        if (modelTouched) ChatModelStore.save(context, url, key, model)
-        ChatModelStore.saveCompiler(context, compiler, server, serverToken)
+        if (modelTouched) ChatModelStore.save(context, endpoint.address, endpoint.secret, model)
+        ChatModelStore.saveCompiler(context, compiler, server.address, server.secret)
         if (onPhone) {
-            // Without a model there is no conversation to start yet.
-            if (modelReady) controller.useLocal()
+            // Already here without a model, there is no conversation to start yet.
+            if (modelReady || !live.local) controller.useLocal()
         } else {
             controller.useService(service, token)
             controller.chooseThinking(thinking)
@@ -150,10 +181,7 @@ internal fun DemoSettingsSheet(
         }
 
         SettingsGroup(t("Model", "模型")) {
-            ChatModelFields(
-                url = url, key = key, model = model,
-                onUrl = { url = it }, onKey = { key = it }, onModel = { model = it }, t = t,
-            )
+            ChatModelFields(endpoint, model, onModel = { model = it }, t = t)
             Note(t("Any OpenAI-compatible endpoint. The key stays on this phone and goes only to that address.", "兼容 OpenAI 接口的都能用。key 只存在这台手机上，只发给这个地址。"))
         }
 
@@ -164,8 +192,8 @@ internal fun DemoSettingsSheet(
                 firstChosen = !usesServer, tag = "chat-compiler",
             ) { compiler = if (it) "device" else "server" }
             if (usesServer) {
-                Field(server, { server = it }, t("Address", "地址"), "chat-server-url", placeholder = ChatModelStore.DEFAULT_SERVER_URL)
-                Field(serverToken, { serverToken = it }, "API token", "chat-server-token", secret = true)
+                Field(server.address, server::enterAddress, t("Address", "地址"), "chat-server-url", placeholder = ChatModelStore.DEFAULT_SERVER_URL)
+                Field(server.secret, server::enterSecret, "API token", "chat-server-token", secret = true)
                 Note(t("On your computer: uv run --directory server/api python -m littlepress_api.server. Its token is in ~/.littlepress/token.", "在电脑上运行 uv run --directory server/api python -m littlepress_api.server，token 在 ~/.littlepress/token。"))
             }
             if (live.canRunLocally) {
@@ -176,8 +204,8 @@ internal fun DemoSettingsSheet(
                 ) { onPhone = it }
             }
             if (!onPhone) {
-                Field(origin, { origin = it }, t("Address", "地址"), "aegis-service-origin", placeholder = LiveClient.EMULATOR_DEV_ORIGIN)
-                Field(token, { token = it }, t("Token", "口令"), "aegis-service-token", secret = true)
+                Field(playground.address, playground::enterAddress, t("Address", "地址"), "aegis-service-origin", placeholder = LiveClient.EMULATOR_DEV_ORIGIN)
+                Field(playground.secret, playground::enterSecret, t("Token", "口令"), "aegis-service-token", secret = true)
                 val problem = live.originError ?: live.tokenError
                     ?: if (live.tokenRejected) t("The service did not accept this token.", "服务没有接受这个口令。") else null
                 if (problem != null) Note(problem, bad = true)
