@@ -102,6 +102,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -124,6 +125,8 @@ internal val HangUpRed = Color(0xFFC4432F)
 /** From this width, when the screen is wider than tall, the program stands beside the conversation. */
 private const val WIDE_BREAKPOINT_DP = 720
 private const val CONVERSATION_WIDTH_DP = 372
+/** The start screen's heading and one line under a picture, before the text size setting. */
+private const val START_TEXT_SP = 52
 private const val WAVEFORM_WIDTH_DP = 132
 private const val WAVEFORM_BAR_DP = 3
 private const val WAVEFORM_GAP_DP = 3
@@ -244,7 +247,11 @@ internal fun AegisLiveScreen(
 
 /** An empty conversation: what to say, with pictures of what comes back, or the service's own starters. */
 @Composable
-private fun StartAsking(state: AegisLiveUiState, t: DemoText, onAsk: (String) -> Unit) {
+private fun StartAsking(state: AegisLiveUiState, t: DemoText, onAsk: (String) -> Unit) = BoxWithConstraints {
+    // On a screen as short as a phone's in landscape, smaller pictures keep the names under them in
+    // sight: the heading, a name and the space around them take the rest of the height.
+    val pictureHeight = maxHeight - with(LocalDensity.current) { START_TEXT_SP.sp.toDp() } - 56.dp
+    val pictureWidth = (pictureHeight * 4 / 3).coerceAtLeast(96.dp)
     EmptySection {
         state.problem?.let {
             ProblemCard(it)
@@ -255,7 +262,7 @@ private fun StartAsking(state: AegisLiveUiState, t: DemoText, onAsk: (String) ->
         if (state.local) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 localStarters(t.chinese).forEach { starter ->
-                    PictureTile(starter.picture, starter.name, Modifier.weight(1f)) { onAsk(starter.words) }
+                    PictureTile(starter.picture, starter.name, Modifier.weight(1f, fill = false).widthIn(max = pictureWidth)) { onAsk(starter.words) }
                 }
             }
         } else {
