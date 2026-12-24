@@ -35,7 +35,7 @@ cargo test --manifest-path generation/answer-core/Cargo.toml -p littlepress-answ
 | Product | What it adds |
 | --- | --- |
 | `LittlePressLocalAnswers` | The compiler (`LittlePressAnswerFFI.xcframework`, from `crates/ffi`) |
-| `LittlePressAegisCheck` (optional, iOS 16+) | `WebAegisScriptChecker`: the Aegis UI checker of `generation/aegis-check` in a hidden `WKWebView`, so `<script-block>` / `<svg>` programs (3D scenes, games, calculators) run on the device. About 7.6 MB of JavaScript and WebAssembly |
+| `LittlePressAegisCheck` (optional, iOS 16+) | `WebAegisScriptChecker`: the Aegis UI checker of `generation/aegis-check` in a hidden `WKWebView`, so `<script-block>` / `<svg>` programs (3D scenes, games, calculators) run on the device; `AegisProgramWriter`, which has the Host's model write a program for a conversation. About 7.6 MB of JavaScript and WebAssembly |
 
 ```bash
 # Needs the Rust targets (aarch64-apple-ios, aarch64-apple-ios-sim, aarch64-apple-darwin)
@@ -76,5 +76,5 @@ cd ui-foundation/android && ./gradlew :answer-local:connectedAndroidTest :answer
 
 - The Android demo build includes both projects from `ui-foundation/android/settings.gradle.kts`, which also supplies the Android Gradle plugin version; the libraries have no Gradle build of their own.
 - The Kotlin API mirrors the Swift one: `LocalAnswerSession(checker, scope)` runs each check in the given coroutine scope, and `WebAegisScriptChecker.checkProgram(source, state, sceneScripts)` returns `problems` for one repair, the runtime to mount the program on, and `sceneScripts` when it draws with three.js. `authoringGuide(context)` (`authoringGuide(context, sceneScripts = true)` and Swift's `sceneAuthoringGuide` for such programs) and `liveProgramRules(context)` read the guides shipped with the checker.
-- `AegisProgramWriter(checker).write(request) { system, prompt, maxTokens -> ... }` has the Host's own model write an Aegis program. It runs the `device` policy of the [loop the server uses](../README.md#programs-written-into-a-conversation) in the checker's WebView: the Host gets each prompt, returns the model's whole answer, and receives a checked program with the runtime to mount it on, or an `AegisProgramException` that says why there is none. The Android demo's Aegis on the phone is built on it.
+- `AegisProgramWriter(checker).write(request) { system, prompt, maxTokens -> ... }` has the Host's own model write an Aegis program. It runs the `device` policy of the [loop the server uses](../README.md#programs-written-into-a-conversation) in the checker's WebView: the Host gets each prompt, returns the model's whole answer, and receives a checked program with the runtime to mount it on, or an `AegisProgramException` that says why there is none. Swift's `AegisProgramWriter(checker:).write(_:model:)` does the same and throws `AegisProgramWriter.Failure`. Aegis on the phone in both demo apps is built on it.
 - Only `arm64-v8a` (devices and Apple-silicon emulators) and `x86_64` (Intel emulators) are built.

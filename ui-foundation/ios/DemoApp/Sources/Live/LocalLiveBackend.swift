@@ -13,12 +13,9 @@ import Speech
 ///   `/reply`. With `.device` it hears through iOS speech recognition (`/hear`) and speaks with
 ///   iOS speech synthesis (`/speech`); with `.deepseek` through DeepSeek's speech recognition and
 ///   synthesis, called with the DeepSeek key saved in Chat settings.
-/// - `ask_agent` builds a screen: the model is asked with the Aegis UI authoring guide and the
-///   rules for a program in a conversation (`WebAegisScriptChecker.authoringGuide`,
-///   `liveProgramRules`, the files the Playground sends), the program is checked on the phone
-///   with its starting values, and a program that fails gets one repair with the checker's
-///   problems. The events the controller receives are the service's: `ui` started, ready or
-///   failed, `transcript` and `say`.
+/// - `ask_agent` builds a screen: `AegisProgramWriter` of `LittlePressAegisCheck` has the same model
+///   write it and checks it on the phone. The events the controller receives are the service's:
+///   `ui` started, ready or failed, `transcript` and `say`.
 ///
 /// Limits: no knowledge base and no web search; a change to the screen is written as a whole new
 /// version of the program, not as edits; one screen is built at a time.
@@ -37,7 +34,7 @@ final class LocalLiveBackend: LiveBackend, @unchecked Sendable {
 
     private let endpoint: @Sendable () -> ChatEndpoint?
     private let deepseekKey: @Sendable () -> String
-    private let writer: LocalProgramWriter
+    private let writer: AegisProgramWriter
     private let lock = NSLock()
     private var streams: [String: (id: UUID, continuation: AsyncThrowingStream<[String: LiveJSON], Error>.Continuation)] = [:]
     private var artifacts: [String: LiveArtifact] = [:]
@@ -60,7 +57,7 @@ final class LocalLiveBackend: LiveBackend, @unchecked Sendable {
     ) {
         self.endpoint = endpoint
         self.deepseekKey = deepseekKey
-        self.writer = LocalProgramWriter(checker: checker)
+        self.writer = AegisProgramWriter(checker: checker)
     }
 
     private var chinese: Bool { lock.withLock { language == "zh" } }
@@ -183,7 +180,10 @@ final class LocalLiveBackend: LiveBackend, @unchecked Sendable {
                 throw LiveError(status: 0, message: t("no model is set up in Chat settings", "「对话」的设置里还没有配置模型"))
             }
             let (base, language) = lock.withLock { (onScreen, self.language) }
-            let program = try await writer.write(request: request, words: words, language: language, base: base, endpoint: endpoint, sceneScripts: sceneScripts)
+            let asked = AegisProgramWriter.Request(request: request, words: words, language: language, base: base?.base, sceneScripts: sceneScripts)
+            let program = LocalProgram(try await writer.write(asked) { system, prompt, maxTokens in
+                try await LocalChat.text(endpoint, system: system, prompt: prompt, maxTokens: maxTokens)
+            })
             let sha = SHA256.hash(data: Data(program.compiled.utf8)).map { String(format: "%02x", $0) }.joined()
             let kept: Bool = lock.withLock {
                 guard current == session, !Task.isCancelled else { return false }
@@ -383,7 +383,7 @@ extension LocalLiveBackend {
 
 // ---- Writing a program ----------------------------------------------------------------------
 
-/// A program written and checked on the phone, as the service's generator hands it over.
+/// A program written and checked on the phone, as the service hands one over.
 struct LocalProgram: Sendable {
     let title: String
     let usage: [String]
@@ -391,173 +391,22 @@ struct LocalProgram: Sendable {
     let inputs: [LiveJSON]
     let compiled: String
     let hostMeta: [String: LiveJSON]
-    let spec: LiveJSON
-    let source: String
+    /// What a request to change it starts from.
+    let base: AegisProgramWriter.Base
     /// The runtime files it was checked on.
-    let runtime: AegisRuntimeReference?
+    let runtime: AegisRuntimeReference
     /// It draws a scene with three.js.
     let sceneScripts: Bool
-}
 
-struct LocalBuildError: LocalizedError {
-    let message: String
-    var errorDescription: String? { message }
-}
-
-@available(iOS 18.0, *)
-struct LocalProgramWriter: Sendable {
-    let checker: WebAegisScriptChecker
-    static let maxInputs = 6
-
-    func write(request: String, words: String, language: String, base: LocalProgram?, endpoint: ChatEndpoint,
-               sceneScripts: Bool = false) async throws -> LocalProgram {
-        // A changed screen keeps the kind of 3D it has: each guide says nothing of the other kind.
-        let scenes = base.flatMap { $0.sceneScripts || $0.source.contains("Scene3D") ? $0.sceneScripts : nil } ?? sceneScripts
-        guard let guide = scenes ? WebAegisScriptChecker.sceneAuthoringGuide : WebAegisScriptChecker.authoringGuide,
-              let rules = WebAegisScriptChecker.liveProgramRules else {
-            throw LocalBuildError(message: "the authoring guide is missing from the app")
-        }
-        let system = guide + "\n\n" + rules.trimmingCharacters(in: .newlines)
-        var prompt = request
-        if let base {
-            prompt = """
-            \(request)
-
-            The program on screen now is below. If the request is about it (a change, a fix, something to add), write its new version: keep everything the request does not mention as it is, including the title and the names and meaning of the inputs. Otherwise write a new program.
-            ```json
-            \(base.spec.jsonString() ?? "{}")
-            ```
-            ```jsx
-            \(base.source)
-            ```
-            """
-        }
-        prompt += "\n\nThe person's language: \(language == "zh" ? "Chinese" : "English")."
-        let own = words.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !own.isEmpty && own != request { prompt += " Their own words: \"\(own)\"" }
-        if scenes, base == nil, let rule = WebAegisScriptChecker.liveSceneRule {
-            prompt += "\n\n" + rule.trimmingCharacters(in: .newlines)
-        }
-        prompt += "\n\nAnswer with both blocks. The ```json block must list in `inputs` the values a person may want to change by voice (at least one), named with English ASCII identifiers such as length_m, and the program must read them with useHostState() under those names."
-
-        var draft = try Self.parse(try await LocalChat.text(endpoint, system: system, prompt: prompt))
-        var inputs = Self.cleanInputs(draft.spec)
-        var check = await checker.checkProgram(draft.source, state: Self.state(inputs), sceneScripts: scenes)
-        if check.status == "invalid" {
-            let problems = check.problems.isEmpty ? [check.code] : check.problems
-            let repair = """
-            \(prompt)
-
-            Your last program did not pass the check:
-            \(problems.map { "- \($0)" }.joined(separator: "\n"))
-
-            Your last answer:
-            ```json
-            \(draft.spec.jsonString() ?? "{}")
-            ```
-            ```jsx
-            \(draft.source)
-            ```
-
-            Fix it and answer again with both blocks.
-            """
-            draft = try Self.parse(try await LocalChat.text(endpoint, system: system, prompt: repair))
-            inputs = Self.cleanInputs(draft.spec)
-            check = await checker.checkProgram(draft.source, state: Self.state(inputs), sceneScripts: scenes)
-        }
-        guard check.status == "ok", let compiled = check.compiled else {
-            let detail = check.problems.first ?? (check.code.isEmpty ? check.status : check.code)
-            throw LocalBuildError(message: "the program did not pass the check: \(detail)")
-        }
-        let spec = draft.spec.objectValue ?? [:]
-        let title = String((spec.str("title") ?? "").prefix(60))
-        let usage: [String]
-        if let line = spec.str("usage") {
-            usage = [String(line.prefix(120))]
-        } else {
-            usage = (spec.arr("usage") ?? []).compactMap(\.stringValue).prefix(3).map { String($0.prefix(120)) }
-        }
-        return LocalProgram(
-            title: title.isEmpty ? "Screen" : title,
-            usage: usage,
-            inputs: inputs.map(LiveJSON.object),
-            compiled: compiled,
-            hostMeta: Self.hostMeta(inputs),
-            spec: draft.spec,
-            source: draft.source,
-            runtime: check.runtime.map { AegisRuntimeReference(id: $0.id, version: $0.version, manifestSha256: $0.manifestSHA256) },
-            sceneScripts: check.sceneScripts
-        )
-    }
-
-    /// The description and the program in a model answer, as the service's `parse_answer` reads them.
-    static func parse(_ text: String) throws -> (spec: LiveJSON, source: String) {
-        var spec: LiveJSON?
-        var programs: [String] = []
-        let fence = #/```[ \t]*([A-Za-z0-9_+-]*)[^\n]*\n(.*?)(?:\n```|$)/#.dotMatchesNewlines()
-        for match in text.matches(of: fence) {
-            let language = match.1.lowercased()
-            let body = match.2.trimmingCharacters(in: .whitespacesAndNewlines)
-            if spec == nil, ["json", "json5", "jsonc"].contains(language) || body.hasPrefix("{"),
-               let parsed = LiveJSON.parse(body), let object = parsed.objectValue,
-               object["inputs"] != nil || object["title"] != nil {
-                spec = parsed
-                continue
-            }
-            if ["", "jsx", "tsx", "js", "javascript", "react"].contains(language), !body.isEmpty { programs.append(body) }
-        }
-        guard let source = programs.max(by: { $0.count < $1.count }) else {
-            throw LocalBuildError(message: "the model wrote no program")
-        }
-        return (spec ?? .object([:]), source)
-    }
-
-    /// The declared inputs, typed and bounded, as the service's `clean_inputs` keeps them.
-    static func cleanInputs(_ spec: LiveJSON) -> [[String: LiveJSON]] {
-        guard let raw = spec.objectValue?.obj("inputs") else { return [] }
-        var cleaned: [[String: LiveJSON]] = []
-        for name in raw.keys.sorted() {
-            guard cleaned.count < maxInputs, name.wholeMatch(of: #/[A-Za-z][A-Za-z0-9_]{0,39}/#) != nil,
-                  let port = raw[name]?.objectValue, let kind = port.str("type"), let value = port["value"] else { continue }
-            switch (kind, value) {
-            case ("number", .number), ("string", .string), ("boolean", .bool): break
-            default: continue
-            }
-            var item: [String: LiveJSON] = [
-                "name": .string(name), "type": .string(kind), "value": value,
-                "description": .string(String((port.str("description") ?? "").prefix(80))),
-            ]
-            if kind == "number" {
-                for key in ["min", "max", "step"] { if case .number = port[key] { item[key] = port[key] } }
-            }
-            if kind == "string", let options = port.arr("options")?.compactMap(\.stringValue), !options.isEmpty {
-                item["type"] = .string("enum")
-                item["options"] = .array(options.prefix(12).map(LiveJSON.string))
-            }
-            cleaned.append(item)
-        }
-        return cleaned
-    }
-
-    static func state(_ inputs: [[String: LiveJSON]]) -> [String: Any] {
-        var values: [String: Any] = [:]
-        for item in inputs { if let name = item["name"]?.stringValue { values[name] = item["value"]?.anyValue } }
-        return ["revision": 0, "inputs": values]
-    }
-
-    /// The program's declared ports and starting state (enum travels as string), as `host_meta`.
-    static func hostMeta(_ inputs: [[String: LiveJSON]]) -> [String: LiveJSON] {
-        var ports: [String: LiveJSON] = [:]
-        var values: [String: LiveJSON] = [:]
-        for item in inputs {
-            guard let name = item["name"]?.stringValue, let kind = item["type"]?.stringValue else { continue }
-            ports[name] = .object(["type": .string(kind == "enum" ? "string" : kind), "nullable": .bool(false)])
-            values[name] = item["value"] ?? .null
-        }
-        return [
-            "inputs": .object(ports), "outputs": .object([:]), "actions": .object([:]),
-            "state": .object(["revision": .number(0), "inputs": .object(values)]),
-        ]
+    init(_ program: AegisProgramWriter.Program) {
+        title = program.title.isEmpty ? "Screen" : program.title
+        usage = program.usage
+        inputs = LiveJSON.parse(Data(program.inputs.utf8))?.arrayValue ?? []
+        compiled = program.compiled
+        hostMeta = LiveJSON.parse(Data(program.hostMeta.utf8))?.objectValue ?? [:]
+        base = AegisProgramWriter.Base(spec: program.spec, source: program.source, sceneScripts: program.sceneScripts)
+        runtime = AegisRuntimeReference(id: program.runtime.id, version: program.runtime.version, manifestSha256: program.runtime.manifestSHA256)
+        sceneScripts = program.sceneScripts
     }
 }
 
@@ -565,16 +414,14 @@ struct LocalProgramWriter: Sendable {
 
 @available(iOS 18.0, *)
 enum LocalChat {
-    /// As the service's `MAX_TOKENS`. Without one a model stops at its default, which a three.js board can pass (DeepSeek: 8,192).
-    static let maxTokens = 32000
-
-    /// The whole streamed answer to one system and user message.
-    static func text(_ endpoint: ChatEndpoint, system: String, prompt: String) async throws -> String {
-        func write(_ maxTokens: Int?) async throws -> String {
+    /// The whole streamed answer, of at most `maxTokens`, to one system and user message. Without a
+    /// limit a model stops at its default, which a three.js board can pass (DeepSeek: 8,192).
+    static func text(_ endpoint: ChatEndpoint, system: String, prompt: String, maxTokens: Int) async throws -> String {
+        func write(_ limit: Int?) async throws -> String {
             var text = ""
             for try await delta in ChatCompletionsClient.stream(endpoint, messages: [
                 ["role": "system", "content": system], ["role": "user", "content": prompt],
-            ], maxTokens: maxTokens, whole: true) { text += delta }
+            ], maxTokens: limit, whole: true) { text += delta }
             return text
         }
         do { return try await write(maxTokens) } catch let error as ChatCompletionsError
