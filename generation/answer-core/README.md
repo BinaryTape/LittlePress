@@ -65,7 +65,7 @@ The demo app's Chat tab (`ui-foundation/ios/DemoApp/Sources/ChatScreen.swift`) u
 | Library (Gradle project in the Android demo build) | What it adds |
 | --- | --- |
 | `local-answers` (`:answer-local`, package `ai.littlepress.answers`) | `LocalAnswerCompiler`, `LocalAnswerSession` and `LocalScriptChecker`: the compiler through JNI (`liblittlepress_answer_android.so`, from `crates/android`) |
-| `aegis-check` (`:answer-aegis-check`, optional) | `WebAegisScriptChecker`: the same browser checker in a hidden `WebView`, served from the library's assets through `WebViewAssetLoader`; every other request is refused |
+| `aegis-check` (`:answer-aegis-check`, optional) | `WebAegisScriptChecker`: the same browser checker in a hidden `WebView`, served from the library's assets through `WebViewAssetLoader`; every other request is refused. `AegisProgramWriter`: has the Host's model write a program for a conversation |
 
 ```bash
 # Needs Android NDK 28.2.13676358, cargo-ndk 4.1.2 and Node 24. The build adds the Rust
@@ -76,4 +76,5 @@ cd ui-foundation/android && ./gradlew :answer-local:connectedAndroidTest :answer
 
 - The Android demo build includes both projects from `ui-foundation/android/settings.gradle.kts`, which also supplies the Android Gradle plugin version; the libraries have no Gradle build of their own.
 - The Kotlin API mirrors the Swift one: `LocalAnswerSession(checker, scope)` runs each check in the given coroutine scope, and `WebAegisScriptChecker.checkProgram(source, state, sceneScripts)` returns `problems` for one repair, the runtime to mount the program on, and `sceneScripts` when it draws with three.js. `authoringGuide(context)` (`authoringGuide(context, sceneScripts = true)` and Swift's `sceneAuthoringGuide` for such programs) and `liveProgramRules(context)` read the guides shipped with the checker.
+- `AegisProgramWriter(checker).write(request) { system, prompt, maxTokens -> ... }` has the Host's own model write an Aegis program. It runs the `device` policy of the [loop the server uses](../README.md#programs-written-into-a-conversation) in the checker's WebView: the Host gets each prompt, returns the model's whole answer, and receives a checked program with the runtime to mount it on, or an `AegisProgramException` that says why there is none. The Android demo's Aegis on the phone is built on it.
 - Only `arm64-v8a` (devices and Apple-silicon emulators) and `x86_64` (Intel emulators) are built.

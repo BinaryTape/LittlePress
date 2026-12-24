@@ -37,9 +37,9 @@ class LocalChatTest {
 
     @Test
     fun aProgramMayBeAsLongAsTheServiceLetsIt() = runBlocking {
-        assertEquals("half", chat { 200 to events("stop") }.text("s", "p"))
+        assertEquals("half", chat { 200 to events("stop") }.text("s", "p", 32000))
         assertEquals("32000", bodies.single()["max_tokens"].toString())
-        chat("https://api.openai.com/v1") { 200 to events("stop") }.text("s", "p")
+        chat("https://api.openai.com/v1") { 200 to events("stop") }.text("s", "p", 32000)
         assertEquals("32000", bodies.last()["max_completion_tokens"].toString())
         assertNull(bodies.last()["max_tokens"])
     }
@@ -47,7 +47,7 @@ class LocalChatTest {
     @Test
     fun anAnswerThatWasCutOffIsNotTakenForAProgram() = runBlocking {
         try {
-            chat { 200 to events("length") }.text("s", "p")
+            chat { 200 to events("length") }.text("s", "p", 32000)
             fail("a cut-off answer was returned")
         } catch (error: LocalBuildError) {
             assertTrue(error.message!!, "cut off" in error.message!!)
@@ -60,10 +60,10 @@ class LocalChatTest {
         val chat = chat { body ->
             if ("max_tokens" in body) 400 to """{"error":{"message":"max_tokens is too large: 32000"}}""" else 200 to events("stop")
         }
-        assertEquals("half", chat.text("s", "p"))
+        assertEquals("half", chat.text("s", "p", 32000))
         assertEquals(2, bodies.size)
         try {
-            chat { 400 to """{"error":{"message":"no such model"}}""" }.text("s", "p")
+            chat { 400 to """{"error":{"message":"no such model"}}""" }.text("s", "p", 32000)
             fail("another refusal was hidden")
         } catch (error: LiveError) {
             assertEquals(400, error.status)

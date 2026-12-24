@@ -22,11 +22,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
@@ -49,9 +47,7 @@ import java.util.concurrent.TimeUnit
  *   [VoiceProvider.DEVICE] it hears and speaks with the phone's speech ([PhoneSpeech]); with
  *   [VoiceProvider.DEEPSEEK] with DeepSeek's speech recognition and synthesis ([DeepSeekSpeech]),
  *   called with the DeepSeek key saved on the phone.
- * - `ask_agent` builds a screen ([LocalProgramWriter]): written with the Aegis UI authoring guide
- *   and the rules for a program in a conversation, checked on the phone with its starting values,
- *   and repaired once with the checker's problems. The events the controller receives are the
+ * - `ask_agent` builds a screen ([LocalProgramWriter]), checked on the phone. The events the controller receives are the
  *   service's: `ui` started, ready or failed, `transcript` and `say`.
  *
  * Limits: no knowledge base and no web search; a change to the screen is written as a whole new
@@ -402,159 +398,21 @@ class LocalProgram(
 
 class LocalBuildError(message: String) : Exception(message)
 
-/** What the Aegis checker found about one program (`WebAegisScriptChecker.ProgramCheck`). */
-data class LocalProgramCheck(
-    val status: String, val code: String, val problems: List<String> = emptyList(), val compiled: String? = null,
-    val runtime: AegisRuntimeReference? = null, val sceneScripts: Boolean = false,
-)
-
 /**
- * Checks a program with the trial run starting from `state` (`{"revision": 0, "inputs": {...}}`).
- * It may draw with three.js only with `sceneScripts`.
+ * Writes a program with [LocalModel] and checks it on the phone: `AegisProgramWriter` of
+ * `generation/answer-core/android/aegis-check`, as [localLiveBackend] connects it.
  */
-fun interface LocalProgramChecker {
-    suspend fun check(source: String, state: JsonObject, sceneScripts: Boolean): LocalProgramCheck
-}
-
-class LocalProgramWriter(
-    private val checker: LocalProgramChecker,
-    /**
-     * The authoring guide (for three.js scenes or for the 3D components) and the rules for a program
-     * in a conversation, as the Playground sends them.
-     */
-    private val guide: (sceneScripts: Boolean) -> String?,
-    private val rules: () -> String?,
-    /** Said with a request for a new program that may draw with three.js. */
-    private val sceneRule: () -> String?,
-) {
-    suspend fun write(request: String, words: String, language: String, base: LocalProgram?, model: LocalModel, sceneScripts: Boolean = false): LocalProgram {
-        // A changed screen keeps the kind of 3D it has: each guide says nothing of the other kind.
-        val scenes = if (base != null && (base.sceneScripts || "Scene3D" in base.source)) base.sceneScripts else sceneScripts
-        val guide = guide(scenes)
-        val rules = rules()
-        if (guide == null || rules == null) throw LocalBuildError("the authoring guide is missing from the app")
-        val system = guide + "\n\n" + rules.trim('\n')
-        var prompt = request
-        if (base != null) {
-            prompt = "$request\n\nThe program on screen now is below. If the request is about it (a change, a fix, something to add), write its new version: keep everything the request does not mention as it is, including the title and the names and meaning of the inputs. Otherwise write a new program.\n```json\n${base.spec}\n```\n```jsx\n${base.source}\n```"
-        }
-        prompt += "\n\nThe person's language: ${if (language == "zh") "Chinese" else "English"}."
-        val own = words.trim()
-        if (own.isNotEmpty() && own != request) prompt += " Their own words: \"$own\""
-        if (scenes && base == null) sceneRule()?.let { prompt += "\n\n" + it.trim('\n') }
-        prompt += "\n\nAnswer with both blocks. The ```json block must list in `inputs` the values a person may want to change by voice (at least one), named with English ASCII identifiers such as length_m, and the program must read them with useHostState() under those names."
-
-        var draft = parse(model.text(system, prompt))
-        var inputs = cleanInputs(draft.first)
-        var check = checker.check(draft.second, state(inputs), scenes)
-        if (check.status == "invalid") {
-            val problems = check.problems.ifEmpty { listOf(check.code) }
-            val repair = "$prompt\n\nYour last program did not pass the check:\n${problems.joinToString("\n") { "- $it" }}\n\nYour last answer:\n```json\n${draft.first}\n```\n```jsx\n${draft.second}\n```\n\nFix it and answer again with both blocks."
-            draft = parse(model.text(system, repair))
-            inputs = cleanInputs(draft.first)
-            check = checker.check(draft.second, state(inputs), scenes)
-        }
-        val compiled = check.compiled
-        if (check.status != "ok" || compiled == null) {
-            val detail = check.problems.firstOrNull() ?: check.code.ifEmpty { check.status }
-            throw LocalBuildError("the program did not pass the check: $detail")
-        }
-        val spec = draft.first
-        val title = spec.str("title").orEmpty().take(60)
-        val usage = spec.str("usage")?.let { listOf(it.take(120)) }
-            ?: (spec["usage"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }.take(3).map { it.take(120) }
-        return LocalProgram(title.ifEmpty { "Screen" }, usage, inputs, compiled, hostMeta(inputs), spec, draft.second, check.runtime, check.sceneScripts)
-    }
-
-    companion object {
-        const val MAX_INPUTS = 6
-        private val FENCE = Regex("```[ \\t]*([A-Za-z0-9_+-]*)[^\\n]*\\n(.*?)(?:\\n```|$)", RegexOption.DOT_MATCHES_ALL)
-        private val NAME = Regex("[A-Za-z][A-Za-z0-9_]{0,39}")
-
-        /** The description and the program in a model answer, as the service's `parse_answer` reads them. */
-        fun parse(text: String): Pair<JsonObject, String> {
-            var spec: JsonObject? = null
-            val programs = mutableListOf<String>()
-            for (match in FENCE.findAll(text)) {
-                val language = match.groupValues[1].lowercase()
-                val body = match.groupValues[2].trim()
-                if (spec == null && (language in setOf("json", "json5", "jsonc") || body.startsWith("{"))) {
-                    val parsed = runCatching { Json.parseToJsonElement(body) as? JsonObject }.getOrNull()
-                    if (parsed != null && ("inputs" in parsed || "title" in parsed)) {
-                        spec = parsed
-                        continue
-                    }
-                }
-                if (language in setOf("", "jsx", "tsx", "js", "javascript", "react") && body.isNotEmpty()) programs += body
-            }
-            val source = programs.maxByOrNull { it.length } ?: throw LocalBuildError("the model wrote no program")
-            return (spec ?: JsonObject(emptyMap())) to source
-        }
-
-        /** The declared inputs, typed and bounded, as the service's `clean_inputs` keeps them. */
-        fun cleanInputs(spec: JsonObject): List<JsonObject> {
-            val raw = spec["inputs"] as? JsonObject ?: return emptyList()
-            val cleaned = mutableListOf<JsonObject>()
-            for (name in raw.keys.sorted()) {
-                if (cleaned.size >= MAX_INPUTS || !NAME.matches(name)) continue
-                val port = raw[name] as? JsonObject ?: continue
-                val kind = port.str("type") ?: continue
-                val value = port["value"] as? JsonPrimitive ?: continue
-                if (value is JsonNull) continue
-                val fits = when (kind) {
-                    "number" -> !value.isString && value.booleanOrNull == null && value.doubleOrNull != null
-                    "string" -> value.isString
-                    "boolean" -> !value.isString && value.booleanOrNull != null
-                    else -> false
-                }
-                if (!fits) continue
-                val options = if (kind == "string") (port["options"] as? JsonArray).orEmpty()
-                    .mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content } else emptyList()
-                cleaned += buildJsonObject {
-                    put("name", name)
-                    put("type", if (options.isNotEmpty()) "enum" else kind)
-                    put("value", value)
-                    put("description", port.str("description").orEmpty().take(80))
-                    if (kind == "number") for (key in listOf("min", "max", "step")) {
-                        val bound = port[key] as? JsonPrimitive
-                        if (bound != null && !bound.isString && bound.doubleOrNull != null) put(key, bound)
-                    }
-                    if (options.isNotEmpty()) put("options", JsonArray(options.take(12).map(::JsonPrimitive)))
-                }
-            }
-            return cleaned
-        }
-
-        fun state(inputs: List<JsonObject>): JsonObject = buildJsonObject {
-            put("revision", 0)
-            put("inputs", buildJsonObject { inputs.forEach { item -> item.str("name")?.let { put(it, item["value"] ?: JsonNull) } } })
-        }
-
-        /** The program's declared ports and starting state (enum travels as string), as `host_meta`. */
-        fun hostMeta(inputs: List<JsonObject>): JsonObject = buildJsonObject {
-            put("inputs", buildJsonObject {
-                inputs.forEach { item ->
-                    val name = item.str("name") ?: return@forEach
-                    val kind = item.str("type") ?: return@forEach
-                    put(name, buildJsonObject { put("type", if (kind == "enum") "string" else kind); put("nullable", false) })
-                }
-            })
-            put("outputs", JsonObject(emptyMap()))
-            put("actions", JsonObject(emptyMap()))
-            put("state", buildJsonObject {
-                put("revision", 0)
-                put("inputs", buildJsonObject { inputs.forEach { item -> item.str("name")?.let { put(it, item["value"] ?: JsonNull) } } })
-            })
-        }
-    }
+fun interface LocalProgramWriter {
+    /** [base] is the program on screen, which the request may change. */
+    suspend fun write(request: String, words: String, language: String, base: LocalProgram?, model: LocalModel, sceneScripts: Boolean): LocalProgram
 }
 
 // ---- The model -----------------------------------------------------------------------------------
 
 /** The model on-device Aegis asks: whole answers for programs, and tool calls for the front desk. */
 interface LocalModel {
-    /** The whole answer to one system and user message. */
-    suspend fun text(system: String, prompt: String): String
+    /** The whole answer, of at most [maxTokens], to one system and user message. */
+    suspend fun text(system: String, prompt: String, maxTokens: Int): String
 
     /** `choices[0].message` of one call with [tools], not streamed. */
     suspend fun complete(messages: JsonArray, tools: JsonArray?): JsonObject
@@ -562,8 +420,9 @@ interface LocalModel {
 
 /** [LocalModel] over an OpenAI-compatible `POST {baseUrl}/chat/completions`. */
 class LocalChat(private val endpoint: ChatEndpoint, private val http: OkHttpClient = HTTP) : LocalModel {
-    override suspend fun text(system: String, prompt: String): String = try {
-        stream(system, prompt, MAX_TOKENS)
+    override suspend fun text(system: String, prompt: String, maxTokens: Int): String = try {
+        // Without a limit a model stops at its default, which a three.js board can pass (DeepSeek: 8,192).
+        stream(system, prompt, maxTokens)
     } catch (error: LiveError) {
         // A model whose own limit is lower refuses this one; it then writes with its own.
         if (error.status != 400 || !Regex("max_(completion_)?tokens").containsMatchIn(error.message.orEmpty())) throw error
@@ -627,9 +486,6 @@ class LocalChat(private val endpoint: ChatEndpoint, private val http: OkHttpClie
     private fun chatMessage(role: String, content: String) = buildJsonObject { put("role", role); put("content", content) }
 
     companion object {
-        /** As the service's `MAX_TOKENS`. Without one a model stops at its default, which a three.js board can pass (DeepSeek: 8,192). */
-        private const val MAX_TOKENS = 32000
-
         val HTTP: OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(75, TimeUnit.SECONDS)
