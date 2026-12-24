@@ -12,6 +12,7 @@ from starlette.responses import FileResponse
 
 from littlepress_integrations import HttpTransport
 from littlepress_playground.answer_demo import create_answer_demo_router
+from littlepress_playground.aegis_live.program_service import ProgramService
 from littlepress_playground.aegis_live.router import create_aegis_live_router
 from littlepress_playground.local_keys import SelectedKeys, create_local_keys_router
 from littlepress_playground.cloud_generation import (
@@ -70,6 +71,7 @@ def create_app(
     diagnostics_transport: httpx.AsyncBaseTransport | None = None,
     studio_token: StudioToken | None = None,
     local_keys_transport: httpx.AsyncBaseTransport | None = None,
+    aegis_programs_transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     """Build the Playground service without initializing a generation engine.
 
@@ -109,7 +111,10 @@ def create_app(
         create_local_keys_router(token=token.value, transport=local_keys_transport)
     )
     app.include_router(
-        create_aegis_live_router(keys=SelectedKeys(token=token.value, transport=local_keys_transport))
+        create_aegis_live_router(
+            keys=SelectedKeys(token=token.value, transport=local_keys_transport),
+            programs=ProgramService(token=token.value, transport=aegis_programs_transport),
+        )
     )
     app.include_router(
         create_answer_demo_router(

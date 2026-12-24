@@ -16,7 +16,7 @@ All commands below assume the Git repository root as the working directory.
 
 Both `bootstrap.sh` and `dev.sh` build TypeScript contracts, the Web renderer, and the optional `@littlepress/aegis` package, then verify tarball integrity against `playground/web/pnpm-lock.yaml`. `./scripts/release/pack-renderer-web.sh` builds renderer workspace dependencies automatically. To repackage only the optional Aegis runtime for Playground, run `./scripts/release/pack-aegis-runtime.sh` and update `playground/web/pnpm-lock.yaml` if the archive bytes change.
 
-Both scripts also prepare the Aegis program checker through `generation/aegis-check/scripts/build.sh`: `bootstrap.sh` always rebuilds it, and `dev.sh` reinstalls or rebuilds it only when its lockfile or `package.json` changed or `generation/aegis-check/scripts/build-state.mjs` reports the build as not fresh. If the checker fails to build, `bootstrap.sh` still finishes every other step and then exits with an error. The Playground Aegis assistant checks every generated program with it. Before calling a model for a screen, the service runs `build-state.mjs --probe`, which also loads the built checker; if the checker is not built, its last build failed, or a module it needs is missing, the screen fails without a model call and the page banner says which (for example `This interface was not built: the checker is not built; run ./scripts/bootstrap.sh`). `dev.sh --client-manifest` does not build the checker, so run `bootstrap.sh` once first; the service logs a warning when the build is older than its inputs.
+Both scripts also prepare the Aegis program checker through `generation/aegis-check/scripts/build.sh`: `bootstrap.sh` always rebuilds it, and `dev.sh` reinstalls or rebuilds it only when its lockfile or `package.json` changed or `generation/aegis-check/scripts/build-state.mjs` reports the build as not fresh. If the checker fails to build, `bootstrap.sh` still finishes every other step and then exits with an error. The generation service checks every program of the Playground's Aegis assistant with it. Before calling a model for a screen, it runs `build-state.mjs --probe`, which also loads the built checker; if the checker is not built, its last build failed, or a module it needs is missing, the screen fails without a model call and the page banner says which (for example `This interface was not built: the checker is not built; run ./scripts/bootstrap.sh`). `dev.sh --client-manifest` does not build the checker, so run `bootstrap.sh` once first; the generation service logs a warning when the build is older than its inputs.
 
 ### Toolchain Versions
 
@@ -131,8 +131,12 @@ Evidence (PNGs, provenance, canonical JSON hashes, and action receipts) is writt
 
 ### Starting Individual Services Manually
 
+The Playground service relays Widget, Report and Aegis Live screens to the generation service, so start that first and name it in `LITTLEPRESS_PLAYGROUND_API_BASE_URL`, with the same `LITTLEPRESS_TOKEN` for both.
+
 ```bash
-uv run --directory playground/service uvicorn littlepress_playground.main:app --reload --port 8200
+LITTLEPRESS_AEGIS_PROGRAMS_ENABLED=true uv run --directory server/api python -m littlepress_api.server  # 127.0.0.1:8080
+LITTLEPRESS_PLAYGROUND_API_BASE_URL=http://127.0.0.1:8080 \
+  uv run --directory playground/service uvicorn littlepress_playground.main:app --reload --port 8200
 corepack pnpm --dir playground/web dev
 uv run --directory atlas/retrieval python ../catalog/serve.py 8123
 ./playground/compose-preview/scripts/dev-compose-preview.sh

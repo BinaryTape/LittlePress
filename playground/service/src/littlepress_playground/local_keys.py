@@ -37,7 +37,8 @@ _SEGMENT_SAFE = frozenset("abcdefghijklmnopqrstuvwxyz0123456789-_")
 _PROBE_TIMEOUT_SECONDS = 15.0
 
 
-def _origin(environment: Mapping[str, str] | None = None) -> str | None:
+def api_origin(environment: Mapping[str, str] | None = None) -> str | None:
+    """The generation service's address, or None when it is not set or not an origin."""
     values = os.environ if environment is None else environment
     value = (values.get("LITTLEPRESS_PLAYGROUND_API_BASE_URL") or "").strip().rstrip("/")
     parsed = urlsplit(value)
@@ -64,7 +65,7 @@ def create_local_keys_router(
     environment: Mapping[str, str] | None = None,
 ) -> APIRouter:
     router = APIRouter()
-    origin = _origin(environment)
+    origin = api_origin(environment)
 
     async def relay(
         method: str, path: str, body: bytes | None = None, timeout: float = 10.0
@@ -181,7 +182,7 @@ class SelectedKeys:
         if now - self._checked < self.ttl:
             return self._last
         self._checked = now
-        origin = _origin(self.environment)
+        origin = api_origin(self.environment)
         if origin is None:
             self._off = True
             return None

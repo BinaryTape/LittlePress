@@ -307,7 +307,15 @@ adb shell am start -n ai.littlepress.demo/.MainActivity --ez aegisLive true
 ```
 
 - **On this phone (default)**: Settings → Aegis builds programs → On this phone runs conversations with no service (`ui-foundation/android/demo-app/src/main/java/ai/littlepress/demo/live/LocalLiveBackend.kt`, as the iOS demo's `LocalLiveBackend.swift`). Enter any OpenAI-compatible model under Model (`ChatModelFields`; kept in the app's private `chat_model` preferences, one key per base URL). The model is the voice front desk with the `ask_agent` and `set_ui_value` tools; each screen is written with the authoring guide and `live-program-rules.md`, checked on the phone by the Aegis checker in a hidden WebView (`generation/answer-core/android/aegis-check`) with its starting values, and repaired once with the checker's problems. Settings → Draw 3D with three.js (off by default, kept in `aegis_live_settings`) uses the three.js guide instead, says with a new request when 3D is wanted (`live-scene-rule.md`) and mounts such a program with `sceneScripts`; it goes to the service as `scene_scripts`. Here and with the service, a program runs on the packaged runtime version it was checked on. An answer may have 32,000 tokens, as with the service; a model that refuses this limit writes with its own, and an answer that was cut off fails with that reason. Limits: no knowledge base or web search, a change rewrites the whole program, and one screen is built at a time. Run `generation/answer-core/scripts/build-android.sh` before the first Gradle build; it builds the Rust core and the browser checker the demo packages.
-- **Playground service**: Start `playground/service` (`uv run uvicorn littlepress_playground.main:app --port 8200`) with `LITTLEPRESS_MODEL_BASE_URL`, `LITTLEPRESS_MODEL`, and any required `LITTLEPRESS_MODEL_API_KEY` in the environment. DeepSeek voice also needs `DEEPSEEK_API_KEY`. Emulators connect to `http://10.0.2.2:8200` by default; physical devices over USB can run `adb reverse tcp:8200 tcp:8200` and configure `http://localhost:8200` in settings. Debug builds permit cleartext HTTP for any host (for LAN testing); release builds restrict cleartext HTTP to `10.0.2.2`, `localhost`, and `127.0.0.1`.
+- **Playground service**: Start the generation service, which writes the screens, and `playground/service`, which holds the conversation, with the same `LITTLEPRESS_TOKEN`, `LITTLEPRESS_MODEL_BASE_URL`, `LITTLEPRESS_MODEL`, and any required `LITTLEPRESS_MODEL_API_KEY` in both environments (commands below). DeepSeek voice also needs `DEEPSEEK_API_KEY` for `playground/service`. Emulators connect to `http://10.0.2.2:8200` by default; physical devices over USB can run `adb reverse tcp:8200 tcp:8200` and configure `http://localhost:8200` in settings. Debug builds permit cleartext HTTP for any host (for LAN testing); release builds restrict cleartext HTTP to `10.0.2.2`, `localhost`, and `127.0.0.1`.
+
+```bash
+export LITTLEPRESS_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+LITTLEPRESS_AEGIS_PROGRAMS_ENABLED=true uv run --directory server/api python -m littlepress_api.server  # 127.0.0.1:8080
+LITTLEPRESS_PLAYGROUND_API_BASE_URL=http://127.0.0.1:8080 \
+  uv run --directory playground/service python -m littlepress_playground --port 8200  # in a second terminal, same environment
+```
+
 - **Playground token**: All service requests require `LITTLEPRESS_TOKEN` (sent as `Authorization: Bearer`; OpenAI call offers also send `X-Aegis-Call-Ticket`). Tokens entered in settings or passed via intent extras are stored per origin (`scheme://host:port`) and never sent to other origins:
 
 ```bash
@@ -315,11 +323,11 @@ adb shell am start -n ai.littlepress.demo/.MainActivity --ez aegisLive true \
   --es aegisLiveOrigin http://localhost:8200 --es aegisLiveToken "$LITTLEPRESS_TOKEN"
 ```
 
-- **Physical device over LAN (debug builds only)**: Set `LITTLEPRESS_TOKEN` explicitly and bind `playground/service` to `0.0.0.0`:
+- **Physical device over LAN (debug builds only)**: Bind only `playground/service` to `0.0.0.0`; the generation service stays on loopback:
 
 ```bash
-export LITTLEPRESS_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
-LITTLEPRESS_HOST=0.0.0.0 uv run --directory playground/service python -m littlepress_playground --port 8200
+LITTLEPRESS_HOST=0.0.0.0 LITTLEPRESS_PLAYGROUND_API_BASE_URL=http://127.0.0.1:8080 \
+  uv run --directory playground/service python -m littlepress_playground --port 8200
 ```
 
   Enter `http://<host-lan-ip>:8200` and `$LITTLEPRESS_TOKEN` in app settings. Only use cleartext LAN HTTP on a trusted network.
