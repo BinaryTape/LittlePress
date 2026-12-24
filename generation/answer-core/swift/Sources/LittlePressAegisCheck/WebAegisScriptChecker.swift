@@ -50,9 +50,8 @@ import WebKit
         guard await prepare(), let webView else { return .unavailable("NOT_STARTED") }
         let verdict = await Self.race(timeout: timeout, fallback: LocalScriptVerdict(status: "timeout", code: "TIMEOUT")) { @MainActor in
             do {
-                let reply = try await webView.callAsyncJavaScript(
-                    "return await globalThis.littlepressAegisCheck(source)",
-                    arguments: ["source": program], contentWorld: .page
+                let reply = try await Self.call(
+                    "return await globalThis.littlepressAegisCheck(source)", arguments: ["source": program], in: webView
                 )
                 return self.verdict(from: reply)
             } catch {
@@ -92,9 +91,9 @@ import WebKit
         let options = (try? JSONSerialization.data(withJSONObject: request)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
         return await Self.race(timeout: timeout, fallback: failed("timeout", "TIMEOUT")) { @MainActor in
             do {
-                let reply = try await webView.callAsyncJavaScript(
+                let reply = try await Self.call(
                     "return await globalThis.littlepressAegisCheck(source, JSON.parse(options))",
-                    arguments: ["source": source, "options": options], contentWorld: .page
+                    arguments: ["source": source, "options": options], in: webView
                 )
                 let verdict = self.verdict(from: reply)
                 let problems = ((reply as? [String: Any])?["problems"] as? [String]) ?? []
@@ -131,10 +130,22 @@ import WebKit
         return try? String(contentsOf: url, encoding: .utf8)
     }
 
+    /// Runs `body` as an async function in the page and returns its result.
+    ///
+    /// It calls the Objective-C method. The Swift `callAsyncJavaScript` comes from
+    /// `libswiftWebKit.dylib`, which iOS 18 does not have: an app that links it does not start there.
+    private static func call(_ body: String, arguments: [String: Any], in webView: WKWebView) async throws -> Any? {
+        try await withCheckedThrowingContinuation { continuation in
+            webView.__callAsyncJavaScript(body, arguments: arguments, inFrame: nil, in: .page) { reply, error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume(returning: reply) }
+            }
+        }
+    }
+
     /// `body`, or `fallback` when it takes longer than `timeout` or the caller is cancelled.
     ///
     /// It returns as soon as either happens and cancels the other. A task group would not do: it
-    /// waits for every child before returning, so a `callAsyncJavaScript` that never answers and
+    /// waits for every child before returning, so a script call that never answers and
     /// ignores cancellation would hold the check, and the answer waiting for it, forever.
     static func race<T: Sendable>(
         timeout: Duration, fallback: T, _ body: @escaping @MainActor () async -> T
