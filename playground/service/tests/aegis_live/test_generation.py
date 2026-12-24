@@ -7,7 +7,7 @@ import pytest
 if TYPE_CHECKING:
     from littlepress_playground.aegis_live.config import Settings
 
-from littlepress_playground.aegis_live.generation import GenerationError, clean_inputs, describe_inputs, host_meta, parse_answer
+from littlepress_playground.aegis_live.generation import GenerationError, clean_inputs, describe_inputs, host_meta, parse_answer, runtime_pin
 
 ANSWER = """```json
 {"title": "Pendulum", "usage": ["Drag slider"], "inputs": {"angle": {"type": "number", "value": 30, "min": 5, "max": 80, "description": "Angle"},
@@ -23,6 +23,14 @@ def test_parse_answer_reads_both_blocks() -> None:
     spec, source = parse_answer(ANSWER)
     assert spec["title"] == "Pendulum"
     assert source.startswith("function App()")
+
+
+def test_runtime_pin_takes_only_a_whole_pin() -> None:
+    pin = {"id": "aegis-quickjs-ui", "version": "2.3.0", "manifest_sha256": "a" * 64}
+    assert runtime_pin({"runtime": {**pin, "other": True}}) == pin
+    assert runtime_pin({}) is None
+    assert runtime_pin({"runtime": {"id": "aegis-quickjs-ui", "version": "2.3.0"}}) is None
+    assert runtime_pin({"runtime": "2.3.0"}) is None
 
 
 def test_parse_answer_without_program_fails() -> None:
@@ -575,8 +583,10 @@ def test_edits_that_do_not_fit_get_the_program_written_whole(tmp_path, monkeypat
         spec = {"title": "T", "changes": ["Made it blue"], "inputs": {"n": {"type": "number", "value": 1}}}
         return generation.Draft(spec=spec, source="function App(){return <p>blue</p>}", model="m", model_ms=5, output_tokens=900)
 
+    pin = {"id": "aegis-quickjs-ui", "version": "2.3.0", "manifest_sha256": "f" * 64}
+
     async def check(source: str, inputs: object) -> dict:  # type: ignore[type-arg]
-        return {"status": "ok", "compiled": "c", "diagnostics": []}
+        return {"status": "ok", "compiled": "c", "diagnostics": [], "runtime": {**pin, "extra": 1}}
 
     async def ready() -> None:
         return None
@@ -597,6 +607,8 @@ def test_edits_that_do_not_fit_get_the_program_written_whole(tmp_path, monkeypat
     assert [event.get("step") for event in ui if event["status"] == "progress"] == ["revise", "rewrite_whole", "check"]
     assert ui[-1]["status"] == "ready" and ui[-1]["changes"] == ["Made it blue"]
     assert any(step["step"] == "edits_failed" and "matches no place" in step["reason"] for step in ui[-1]["timing"])
+    # The page is told which runtime the checker ran the new version on.
+    assert session.artifacts[ui[-1]["job_id"]].runtime == pin
 
 
 def _settings() -> "Settings":

@@ -44,6 +44,9 @@ class Artifact:
     # When it was asked for, in its session: the screen on display is the latest asked for that is
     # ready, as on the page, not the latest to finish.
     seq: int = 0
+    # The runtime the checker ran it on (`{id, version, manifest_sha256}`); the page loads the same
+    # one. None for a checker that names none: the page then uses its default runtime.
+    runtime: dict[str, str] | None = None
 
 
 MAX_VALUE_CHARS = 200
