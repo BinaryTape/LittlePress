@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+import pytest
+
 from littlepress_contracts.catalog import LITTLEPRESS_CATALOG_ID
 from littlepress_contracts.contracts import (
     AnswerCompileRequest,
@@ -209,6 +211,147 @@ def test_stream_picks_up_sources_appended_between_frames() -> None:
     assert any(span.get("cite", {}).get("sourceId") == "s1" for frame in frames
                for component in frame.get("updateComponents", {}).get("components", [])
                for span in component.get("content", []))
+
+
+def test_stream_picks_up_a_source_edited_between_frames() -> None:
+    """A replacement that keeps the list's identity and length still reaches the core.
+
+    The stream fingerprints its options to decide whether to hand them to the core again. A
+    fingerprint of ``id()`` and ``len()`` would miss this edit and keep answering with the
+    source it was built with.
+    """
+    stream = AnswerStream(
+        "ans", LITTLEPRESS_CATALOG_ID, format="lp-mdx", sources=_sources()[:1], min_interval=0
+    )
+    stream.feed("News ")
+    assert stream.sources is not None
+    edited = _sources()[0].model_copy(update={"title": "Restated Q4 Earnings"})
+    stream.sources[0] = edited
+    frames = stream.feed('<cite source="s1"/>.')
+    written = [
+        entry
+        for frame in frames
+        for message in [frame.get("updateDataModel", {})]
+        if message.get("path") == "/answer/sources"
+        for entry in message.get("value") or []
+    ]
+    assert [entry.get("title") for entry in written] == ["Restated Q4 Earnings"], written
+
+
+def test_stream_rejoins_emoji_split_across_two_deltas() -> None:
+    """A UTF-16 surrogate pair split across two deltas repairs itself on the second delta."""
+    stream = AnswerStream("ans", LITTLEPRESS_CATALOG_ID, format="markdown", min_interval=0)
+    first = stream.feed("hi \ud83d")
+    second = stream.feed("\ude00 there")
+    end = stream.finish()
+    components: dict[str, dict[str, Any]] = {}
+    for frame in (*first, *second, *end):
+        body = frame.get("createSurface") or frame.get("updateComponents")
+        if body:
+            for comp in body.get("components", []):
+                components[comp["id"]] = comp
+    assert components["b1"]["content"] == [{"text": "hi \U0001f600 there"}]
+
+    # Also verify empty delta in between and back-to-back split pairs.
+    chain = AnswerStream("ans2", LITTLEPRESS_CATALOG_ID, format="markdown", min_interval=0)
+    frames = [
+        *chain.feed("a \ud83d"),
+        *chain.feed(""),
+        *chain.feed("\ude00\ud83d"),
+        *chain.feed("\ude01"),
+        *chain.finish(),
+    ]
+    comps2: dict[str, dict[str, Any]] = {}
+    for frame in frames:
+        body = frame.get("createSurface") or frame.get("updateComponents")
+        if body:
+            for comp in body.get("components", []):
+                comps2[comp["id"]] = comp
+    assert comps2["b1"]["content"] == [{"text": "a \U0001f600\U0001f601"}]
+
+
+def test_stream_resends_frame_after_typesetter_callback_raises() -> None:
+    """When a callback raises on one frame, the next frame still emits those components."""
+    from littlepress_generation.answer.typeset import MathTypesetter, Typeset
+
+    class FlakyTypesetter(MathTypesetter):
+        def __init__(self) -> None:
+            self.fail = True
+
+        def typeset(self, tex: str, display: bool) -> Typeset:
+            if self.fail:
+                raise RuntimeError("transient typesetter error")
+            return Typeset(
+                status="ok",
+                code="",
+                width=10.0,
+                height=8.0,
+                depth=2.0,
+                paths="f M 0 0 L 1 1 Z",
+                glyphs=(),
+            )
+
+    ts = FlakyTypesetter()
+    stream = AnswerStream(
+        "ans", LITTLEPRESS_CATALOG_ID, format="lp-mdx", typesetter=ts, min_interval=0
+    )
+    components: dict[str, dict[str, Any]] = {}
+    for frame in stream.feed("Intro.\n\n"):
+        body = frame.get("createSurface") or frame.get("updateComponents")
+        if body:
+            for comp in body.get("components", []):
+                components[comp["id"]] = comp
+
+    with pytest.raises(RuntimeError, match="transient typesetter error"):
+        stream.feed("Formula $x^2$ here.\n")
+
+    ts.fail = False
+    for frame in stream.finish():
+        body = frame.get("createSurface") or frame.get("updateComponents")
+        if body:
+            for comp in body.get("components", []):
+                components[comp["id"]] = comp
+
+    assert "b2" in components, f"frame lost after callback error: {components}"
+    assert any("math" in span for span in components["b2"].get("content", []))
+
+
+def test_stream_resends_frame_after_highlighter_callback_raises(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When the code highlighter raises on one frame, the next frame still emits those components."""
+    from littlepress_generation.answer import _core as answer_core
+    from littlepress_generation.answer import streaming as answer_streaming
+
+    should_fail = True
+    original = answer_core.highlight_callback
+
+    def flaky_highlight(code: str, language: str) -> str | None:
+        if should_fail:
+            raise RuntimeError("transient highlighter error")
+        return original(code, language)
+
+    monkeypatch.setattr(answer_streaming, "highlight_callback", flaky_highlight)
+    stream = AnswerStream("ans", LITTLEPRESS_CATALOG_ID, format="markdown", min_interval=0)
+    components: dict[str, dict[str, Any]] = {}
+    for frame in stream.feed("Intro.\n\n"):
+        body = frame.get("createSurface") or frame.get("updateComponents")
+        if body:
+            for comp in body.get("components", []):
+                components[comp["id"]] = comp
+
+    with pytest.raises(RuntimeError, match="transient highlighter error"):
+        stream.feed("```python\nx = 1\n```\n\nAfter.\n")
+
+    should_fail = False
+    for frame in stream.finish():
+        body = frame.get("createSurface") or frame.get("updateComponents")
+        if body:
+            for comp in body.get("components", []):
+                components[comp["id"]] = comp
+
+    assert "b2" in components and components["b2"]["component"] == "LPCodeBlock_Default"
+    assert "b3" in components
 
 
 def test_streaming_mid_stream_truncation_and_replay_equivalence() -> None:

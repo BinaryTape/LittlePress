@@ -657,3 +657,489 @@ test("a failed compile does not slow the pace", async () => {
   assert.deepEqual(delays, [0, 0]);
   stream.cancel();
 });
+
+/** A session that draws `b1` from the text fed so far, as `answer()` does, and records its calls. */
+function incrementalCompiler(options: { giveUpAt?: string; failAt?: string } = {}) {
+  const compiled: AnswerCompileRequest[] = [];
+  const opened: sdk.AnswerSessionRequest[] = [];
+  const fed: string[] = [];
+  let closed = 0;
+  const compiler: sdk.IncrementalAnswerCompiler & { compile(request: AnswerCompileRequest): Promise<SurfaceArtifact> } = {
+    compile(request) {
+      compiled.push(request);
+      return Promise.resolve({ ...answer(request.revision, request.answer, request.done ? "done" : "streaming"), diagnostics: [{ code: "lpmdx_unknown_tag", message: "note" }] } as SurfaceArtifact);
+    },
+    open(request) {
+      opened.push(request);
+      let text = "";
+      let created = false;
+      return {
+        feed(delta) {
+          fed.push(delta);
+          text += delta;
+          if (options.failAt && text.includes(options.failAt)) return Promise.reject(new Error("session broke"));
+          if (options.giveUpAt && text.includes(options.giveUpAt)) return Promise.resolve(null);
+          const b1 = { id: "b1", component: "LPRichText_Default", role: "body", content: [{ text }], streaming: true };
+          const frames: JsonObject[] = [];
+          if (!created) {
+            created = true;
+            const create = createOf(answer(0, "")) as JsonObject;
+            frames.push({ version: "v1.0", createSurface: create } as unknown as JsonObject);
+          }
+          frames.push({ version: "v1.0", updateComponents: { surfaceId: "ans_1", components: [b1] } } as unknown as JsonObject);
+          return Promise.resolve(frames);
+        },
+        close() { closed += 1; },
+      };
+    },
+  };
+  return { compiler, compiled, opened, fed, closed: () => closed };
+}
+
+async function settle(): Promise<void> {
+  for (let round = 0; round < 5; round += 1) await new Promise((resolve) => setImmediate(resolve));
+}
+
+test("an incremental compiler is fed only new text between the first snapshot and finish", async () => {
+  const { compiler, compiled, opened, fed, closed } = incrementalCompiler();
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", format: "lp-mdx", data: { k: 1 }, minIntervalMs: 0, schedule: (run) => run() });
+  const snapshots: SurfaceArtifact[] = [];
+  const updates: SurfaceUpdate[] = [];
+  stream.onSnapshot((artifact) => snapshots.push(artifact));
+  stream.onUpdate((update) => updates.push(update));
+
+  stream.append("Step");
+  await settle();
+  stream.append(" one");
+  await settle();
+  stream.append(" two");
+  await settle();
+  const final = await stream.finish();
+
+  assert.deepEqual(compiled.map((request) => [request.answer, request.done]), [["Step", false], ["Step one two", true]]);
+  assert.deepEqual(opened, [{ surface_id: "ans_1", locale: "en", format: "lp-mdx", data: { k: 1 } }]);
+  assert.deepEqual(fed, ["Step one", " two"], "the session is fed the text so far once, then only what is new");
+  assert.equal(closed(), 1);
+  assert.equal(snapshots.length, 1);
+  assert.equal(final.revision, 4);
+  // Each update builds on the one before it and carries only `b1`; the finish adds only what the whole compile changed.
+  assert.deepEqual(updates.map((update) => [update.base_revision, update.revision]), [[1, 2], [2, 3], [3, 4]]);
+  for (const update of updates.slice(0, 2)) {
+    assert.deepEqual(update.messages.map((message) => (message.updateComponents as { components: JsonObject[] }).components.map((c) => c.id)), [["b1"]]);
+  }
+  const last = updates[2].messages;
+  assert.ok(last.some((message) => (message.updateDataModel as { value?: unknown } | undefined)?.value === "done"));
+  for (const update of updates) assert.deepEqual(validateContract("SurfaceUpdate", update), []);
+});
+
+test("resync while a session streams hands out the session's surface whole", async () => {
+  const { compiler } = incrementalCompiler();
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+  const snapshots: SurfaceArtifact[] = [];
+  stream.onSnapshot((artifact) => snapshots.push(artifact));
+  stream.append("Step");
+  await settle();
+  stream.append(" one");
+  await settle();
+  stream.resync();
+  assert.equal(snapshots.length, 2);
+  const snapshot = snapshots[1];
+  assert.equal(snapshot.revision, 2);
+  assert.equal(snapshot.diagnostics, undefined, "the first compile's notes do not describe this text");
+  assert.deepEqual((createOf(snapshot).components as JsonObject[]).find((c) => c.id === "b1")?.content, [{ text: "Step one" }]);
+  assert.deepEqual(validateContract("SurfaceArtifact", snapshot), []);
+});
+
+for (const [name, options] of [["gives up", { giveUpAt: "two" }], ["fails", { failAt: "two" }]] as const) {
+  test(`a session that ${name} hands the answer back to whole compiles`, async () => {
+    const { compiler, compiled, closed } = incrementalCompiler(options);
+    const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+    const updates: SurfaceUpdate[] = [];
+    stream.onUpdate((update) => updates.push(update));
+    stream.append("Step");
+    await settle();
+    stream.append(" one");
+    await settle();
+    stream.append(" two");
+    await settle();
+    stream.append(" three");
+    await settle();
+    await stream.finish();
+    assert.deepEqual(compiled.map((request) => request.answer), ["Step", "Step one two", "Step one two three", "Step one two three"]);
+    assert.equal(closed(), 1);
+    // The whole compiles diff against the surface the session drew, so the revisions stay one chain.
+    assert.deepEqual(updates.map((update) => [update.base_revision, update.revision]), [[1, 2], [2, 3], [3, 4], [4, 5]]);
+  });
+}
+
+test("cancel closes the session", async () => {
+  const { compiler, closed } = incrementalCompiler();
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+  stream.append("Step");
+  await settle();
+  stream.append(" one");
+  await settle();
+  stream.cancel();
+  assert.equal(closed(), 1);
+});
+
+test("a session that cannot be opened, or a listener that throws, never stalls the stream", async () => {
+  const broken = incrementalCompiler();
+  broken.compiler.open = () => { throw new Error("no session"); };
+  const first = new AnswerStream({ compiler: broken.compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+  first.append("Step");
+  await settle();
+  first.append(" one");
+  await settle();
+  assert.equal((await first.finish()).revision, 3);
+  assert.deepEqual(broken.compiled.map((request) => request.answer), ["Step", "Step one", "Step one"]);
+
+  const { compiler, fed } = incrementalCompiler();
+  const second = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+  second.onUpdate(() => { throw new Error("app broke"); });
+  second.append("Step");
+  await settle();
+  second.append(" one");
+  await settle();
+  second.append(" two");
+  await settle();
+  assert.deepEqual(fed, ["Step one", " two"], "the next text is still fed once");
+  // As before sessions, a listener that throws on the finished answer rejects `finish()` instead of hanging it.
+  await assert.rejects(second.finish(), /app broke/u);
+});
+
+test("a refused frame batch leaves the folded surface untouched", async () => {
+  const { compiler } = incrementalCompiler();
+  const open = compiler.open.bind(compiler);
+  let feeds = 0;
+  compiler.open = (request) => {
+    const session = open(request);
+    return {
+      async feed(delta) {
+        const frames = await session.feed(delta);
+        feeds += 1;
+        // The second feed brings a valid change, then a root write only a snapshot may make.
+        if (feeds === 2 && frames) return [...frames, { version: "v1.0", updateDataModel: { surfaceId: "ans_1", path: "/", value: {} } } as unknown as JsonObject];
+        return frames;
+      },
+      close: () => session.close(),
+    };
+  };
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+  const updates: SurfaceUpdate[] = [];
+  stream.onUpdate((update) => updates.push(update));
+  stream.append("Step");
+  await settle();
+  stream.append(" one");
+  await settle();
+  stream.append(" two");
+  await settle();
+  // The whole compile that takes over diffs against what the app holds ("Step one"), so `b1` is sent.
+  const takeover = updates.at(-1)!;
+  assert.deepEqual([takeover.base_revision, takeover.revision], [2, 3]);
+  const b1 = (takeover.messages[0].updateComponents as { components: JsonObject[] }).components.find((c) => c.id === "b1");
+  assert.deepEqual(b1?.content, [{ text: "Step one two" }]);
+});
+
+/** A session whose frames also write the data model: `/data/len` always, `/data/tmp` while the text ends with " x", deleted after. */
+function dataSession(text: string, created: boolean): JsonObject[] {
+  const frames: JsonObject[] = [];
+  if (!created) frames.push({ version: "v1.0", createSurface: createOf(answer(0, "")) as JsonObject } as unknown as JsonObject);
+  frames.push({ version: "v1.0", updateComponents: { surfaceId: "ans_1", components: [{ id: "b1", component: "LPRichText_Default", role: "body", content: [{ text }], streaming: true }] } } as unknown as JsonObject);
+  frames.push({ version: "v1.0", updateDataModel: { surfaceId: "ans_1", path: "/data/len", value: text.length } } as unknown as JsonObject);
+  frames.push({ version: "v1.0", updateDataModel: { surfaceId: "ans_1", path: "/data/tmp", value: text.endsWith(" x") ? 1 : null } } as unknown as JsonObject);
+  return frames;
+}
+
+test("session data writes reach the app once each, and deleting an absent field sends nothing", async () => {
+  const { createSurfaceStream } = await import("@littlepress/web");
+  const { compiler } = incrementalCompiler();
+  compiler.open = () => {
+    let text = "";
+    let created = false;
+    return {
+      feed(delta) { text += delta; const frames = dataSession(text, created); created = true; return Promise.resolve(frames); },
+      close() {},
+    };
+  };
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+  const app = createSurfaceStream();
+  const updates: SurfaceUpdate[] = [];
+  stream.onSnapshot((artifact) => app.snapshot(artifact));
+  stream.onUpdate((update) => { updates.push(update); assert.equal(app.update(update).status, "applied"); });
+  const writes = () => updates.at(-1)!.messages.flatMap((message) => (message.updateDataModel ? [message.updateDataModel as { path: string; value: unknown }] : []));
+
+  stream.append("Step");
+  await settle();
+  stream.append(" x");
+  await settle();
+  assert.deepEqual(writes(), [{ surfaceId: "ans_1", path: "/data/len", value: 6 }, { surfaceId: "ans_1", path: "/data/tmp", value: 1 }]);
+  assert.deepEqual((app.getState()!.dataModel as { data: unknown }).data, { len: 6, tmp: 1 });
+  stream.append(" done");
+  await settle();
+  assert.deepEqual(writes(), [{ surfaceId: "ans_1", path: "/data/len", value: 11 }, { surfaceId: "ans_1", path: "/data/tmp", value: null }]);
+  assert.deepEqual((app.getState()!.dataModel as { data: unknown }).data, { len: 11 });
+  const before = updates.length;
+  stream.append(" ok");
+  await settle();
+  assert.equal(updates.length, before + 1);
+  assert.deepEqual(writes(), [{ surfaceId: "ans_1", path: "/data/len", value: 14 }], "the field is already gone: no second delete");
+  // The folded snapshot agrees with what the app holds.
+  const snapshots: SurfaceArtifact[] = [];
+  stream.onSnapshot((artifact) => snapshots.push(artifact));
+  stream.resync();
+  assert.deepEqual(createOf(snapshots[0]).dataModel, app.getState()!.dataModel);
+});
+
+test("refreshWidget after an incremental stream builds on the finished answer the app holds", async () => {
+  const { createSurfaceStream } = await import("@littlepress/web");
+  const widget = widgetArtifact();
+  (createOf(widget).dataModel as Record<string, unknown>).data = { title: "Available" };
+  const { compiler } = incrementalCompiler();
+  compiler.compile = (request) => {
+    const artifact = answer(request.revision, request.answer, request.done ? "done" : "streaming");
+    if (request.done) (createOf(artifact).dataModel as Record<string, unknown>).data = { title: "Available" };
+    return Promise.resolve(artifact);
+  };
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", widget, minIntervalMs: 0, schedule: (run) => run() });
+  const app = createSurfaceStream();
+  stream.onSnapshot((artifact) => app.snapshot(artifact));
+  stream.onUpdate((update) => assert.equal(app.update(update).status, "applied"));
+  stream.append("Step");
+  await settle();
+  stream.append(" one");
+  await settle();
+  const done = await stream.finish();
+  assert.equal(app.getRevision(), done.revision);
+  const refreshed = JSON.parse(JSON.stringify(widget)) as SurfaceArtifact;
+  refreshed.revision = widget.revision + 1;
+  (createOf(refreshed).dataModel as Record<string, unknown>).data = { title: "Two left" };
+  const update = stream.refreshWidget(refreshed) as SurfaceUpdate;
+  assert.equal(update.base_revision, done.revision);
+  assert.deepEqual((app.getState()!.dataModel as { data: unknown }).data, { title: "Two left" });
+  assert.deepEqual((app.getState()!.components.b1 as JsonObject).content, [{ text: "Step one" }]);
+});
+
+test("finish while a session feed is in flight waits for it, then compiles the whole text once", async () => {
+  const { compiler, compiled, fed, closed } = incrementalCompiler();
+  const open = compiler.open.bind(compiler);
+  const gates: { resolve: (value: void) => void }[] = [];
+  compiler.open = (request) => {
+    const session = open(request);
+    return {
+      async feed(delta) { const gate = deferred<void>(); gates.push(gate); await gate.promise; return session.feed(delta); },
+      close: () => session.close(),
+    };
+  };
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+  const updates: SurfaceUpdate[] = [];
+  stream.onUpdate((update) => updates.push(update));
+  stream.append("Step");
+  await settle();
+  stream.append(" one");
+  await settle();
+  assert.equal(gates.length, 1, "the feed is waiting");
+  stream.append(" two");
+  const finishing = stream.finish();
+  gates[0].resolve();
+  const final = await finishing;
+  assert.deepEqual(fed, ["Step one"], "the text after the in-flight feed goes to the whole compile, not the session");
+  assert.deepEqual(compiled.map((request) => [request.answer, request.done]), [["Step", false], ["Step one two", true]]);
+  assert.equal(closed(), 1);
+  assert.deepEqual(updates.map((update) => [update.base_revision, update.revision]), [[1, 2], [2, 3]]);
+  assert.equal(final.revision, 3);
+});
+
+test("a folded snapshot takes the Host's request id, and a slow session slows the pace", async () => {
+  const { compiler } = incrementalCompiler();
+  const open = compiler.open.bind(compiler);
+  let clock = 0;
+  compiler.open = (request) => {
+    const session = open(request);
+    return { feed(delta) { clock += 400; return session.feed(delta); }, close: () => session.close() };
+  };
+  const delays: number[] = [];
+  const stream = new AnswerStream({
+    compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 100, now: () => clock,
+    createRequestId: (revision) => `host.${revision}`,
+    schedule: (run, delay) => { delays.push(delay); run(); },
+  });
+  const snapshots: SurfaceArtifact[] = [];
+  stream.onSnapshot((artifact) => snapshots.push(artifact));
+  stream.append("Step");
+  await settle();
+  stream.append(" one");
+  await settle();
+  // The feed took 400 ms, so the next step waits up to twice that after it started.
+  stream.append(" two");
+  await settle();
+  assert.equal(delays.at(-1), 400, "2 × 400 ms after the feed started, 400 ms of which have passed");
+  stream.resync();
+  assert.equal(snapshots.at(-1)!.request_id, `host.${snapshots.at(-1)!.revision}`);
+});
+
+/** A compiler whose session replies with `frames(text, call)` for each feed after the first. */
+function scriptedCompiler(frames: (text: string, call: number) => JsonObject[] | null) {
+  const base = incrementalCompiler();
+  const open = base.compiler.open.bind(base.compiler);
+  base.compiler.open = (request) => {
+    const session = open(request);
+    let text = "";
+    let call = 0;
+    return {
+      async feed(delta) {
+        text += delta;
+        call += 1;
+        const own = await session.feed(delta);
+        return call === 1 ? own : frames(text, call);
+      },
+      close: () => session.close(),
+    };
+  };
+  return base;
+}
+
+const b = (id: string, text: string) => ({ id, component: "LPRichText_Default", role: "body", content: [{ text }] });
+const rootOf = (...children: string[]) => ({ id: "root", component: "LPStack_Default", axis: "vertical", gap: "md", align: "stretch", justify: "start", wrap: false, children });
+const components = (...list: unknown[]) => [{ version: "v1.0", updateComponents: { surfaceId: "ans_1", components: list } } as unknown as JsonObject];
+
+for (const [name, bad] of [["a component it cannot read", null], ["a value that cannot be compared", { id: "b3", n: 1n }]] as const) {
+  test(`a frame batch with ${name} leaves the folded surface as the app holds it`, async () => {
+    const { createSurfaceStream } = await import("@littlepress/web");
+    const { compiler } = scriptedCompiler((text, call) => (call === 2 ? components(rootOf("b1", "b2"), b("b1", "One"), b("b2", "two"), bad) : components(b("b1", text))));
+    const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+    const app = createSurfaceStream();
+    stream.onSnapshot((artifact) => app.snapshot(artifact));
+    stream.onUpdate((update) => assert.equal(app.update(update).status, "applied"));
+    stream.append("One");
+    await settle();
+    stream.append(" two");
+    await settle();
+    // From the take-over on, whole compiles draw exactly what the refused batch tried to fold, so
+    // only a fold that kept none of it makes them send `root` and `b2`, which the app never had.
+    compiler.compile = (request) => {
+      const artifact = answer(request.revision, request.answer, request.done ? "done" : "streaming", [b("b2", "two") as JsonObject]);
+      return Promise.resolve(artifact);
+    };
+    stream.append(" three");
+    await settle();
+    const final = await stream.finish();
+    const finalRoot = (createOf(final).components as JsonObject[]).find((c) => c.id === "root");
+    assert.deepEqual((app.getState()!.components.root as JsonObject).children, finalRoot?.children);
+    assert.deepEqual(app.getState()!.components.b2, b("b2", "two"));
+  });
+}
+
+test("a data write that is not a pointer below the root gives up, and an unchanged value is not sent again", async () => {
+  const write = (path: string, value: unknown) => ({ version: "v1.0", updateDataModel: { surfaceId: "ans_1", path, value } } as unknown as JsonObject);
+  const same = scriptedCompiler((text) => [...components(b("b1", text)), write("/data/k", 1)]);
+  const first = new AnswerStream({ compiler: same.compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+  const updates: SurfaceUpdate[] = [];
+  first.onUpdate((update) => updates.push(update));
+  for (const text of ["Step", " one", " two", " three"]) { first.append(text); await settle(); }
+  const writes = updates.map((update) => update.messages.filter((message) => message.updateDataModel).length);
+  assert.deepEqual(writes, [0, 1, 0], "the first scripted feed writes /data/k, the next one repeats it and sends nothing");
+
+  const relative = scriptedCompiler((text) => [...components(b("b1", text)), write("data/k", 1)]);
+  const second = new AnswerStream({ compiler: relative.compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+  for (const text of ["Step", " one", " two", " three"]) { second.append(text); await settle(); }
+  assert.equal(relative.closed(), 1, "a relative path is refused");
+  assert.deepEqual(relative.compiled.map((request) => request.answer), ["Step", "Step one two", "Step one two three"]);
+});
+
+test("text that arrives during a feed is fed next as exactly the new text", async () => {
+  const { compiler, fed } = incrementalCompiler();
+  const open = compiler.open.bind(compiler);
+  const gates: { resolve: (value: void) => void }[] = [];
+  compiler.open = (request) => {
+    const session = open(request);
+    return { async feed(delta) { const gate = deferred<void>(); gates.push(gate); await gate.promise; return session.feed(delta); }, close: () => session.close() };
+  };
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+  stream.append("Step");
+  await settle();
+  stream.append(" one");
+  await settle();
+  stream.append(" three");
+  stream.append(" four");
+  gates[0].resolve();
+  await settle();
+  gates[1].resolve();
+  await settle();
+  assert.deepEqual(fed, ["Step one", " three four"]);
+});
+
+test("cancel during a feed hands out nothing more and closes once", async () => {
+  const { compiler, closed } = incrementalCompiler();
+  const open = compiler.open.bind(compiler);
+  const gate = deferred<void>();
+  compiler.open = (request) => {
+    const session = open(request);
+    return { async feed(delta) { await gate.promise; return session.feed(delta); }, close: () => session.close() };
+  };
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+  const updates: SurfaceUpdate[] = [];
+  stream.onUpdate((update) => updates.push(update));
+  stream.append("Step");
+  await settle();
+  stream.append(" one");
+  await settle();
+  stream.cancel();
+  gate.resolve();
+  await settle();
+  assert.equal(updates.length, 0);
+  assert.equal(closed(), 1);
+});
+
+test("finish during a feed that gives up compiles the text, then the finished answer", async () => {
+  const { compiler, compiled } = incrementalCompiler({ giveUpAt: "one" });
+  const open = compiler.open.bind(compiler);
+  const gate = deferred<void>();
+  compiler.open = (request) => {
+    const session = open(request);
+    return { async feed(delta) { await gate.promise; return session.feed(delta); }, close: () => session.close() };
+  };
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+  stream.append("Step");
+  await settle();
+  stream.append(" one");
+  await settle();
+  const finishing = stream.finish();
+  gate.resolve();
+  const final = await finishing;
+  assert.deepEqual(compiled.map((request) => [request.answer, request.done]), [["Step", false], ["Step one", false], ["Step one", true]]);
+  assert.equal(final.revision, 3);
+});
+
+test("the session is opened with every setting the stream compiles with", async () => {
+  const { compiler, opened } = incrementalCompiler();
+  const settings = {
+    format: "lp-mdx" as const,
+    actions: [{ name: "confirm", risk: "low", loading_behavior: "component", invokes_model: false, payload_schema: { type: "object" } }] as never,
+    data: { k: 1 }, exports: ["/data/k"],
+    sources: [{ id: "s1", title: "Source", url: "https://example.com" }] as never,
+    entities: [{ id: "e1", name: "Entity" }] as never,
+  };
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en-GB", minIntervalMs: 0, schedule: (run) => run(), ...settings });
+  stream.append("Step");
+  await settle();
+  stream.append(" one");
+  await settle();
+  assert.deepEqual(opened, [{ surface_id: "ans_1", locale: "en-GB", ...settings }]);
+});
+
+test("a frame that carries two messages gives up instead of writing the second one unchecked", async () => {
+  const { createSurfaceStream } = await import("@littlepress/web");
+  const { compiler, closed } = scriptedCompiler((text) => [{
+    version: "v1.0",
+    updateComponents: { surfaceId: "ans_1", components: [b("b1", text)] },
+    updateDataModel: { surfaceId: "another_surface", path: "/data/leak", value: 1 },
+  } as unknown as JsonObject]);
+  const stream = new AnswerStream({ compiler, surfaceId: "ans_1", locale: "en", minIntervalMs: 0, schedule: (run) => run() });
+  const app = createSurfaceStream();
+  stream.onSnapshot((artifact) => app.snapshot(artifact));
+  stream.onUpdate((update) => app.update(update));
+  for (const text of ["Step", " one", " two"]) { stream.append(text); await settle(); }
+  assert.equal(closed(), 1);
+  assert.equal(JSON.stringify(app.getState()!.dataModel).includes("leak"), false);
+});

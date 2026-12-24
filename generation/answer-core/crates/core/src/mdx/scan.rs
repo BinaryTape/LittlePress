@@ -100,6 +100,8 @@ pub struct Scan {
     pub partial: Option<usize>,
     pub esm: Vec<usize>,
     pub raw_unclosed: Option<Tag>,
+    #[serde(skip)]
+    pub open_fence: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -520,6 +522,7 @@ pub fn scan(text: &str, final_frame: bool) -> Scan {
     let mut partial: Option<usize> = None;
     let mut raw_unclosed: Option<Tag> = None;
     let mut writing: Option<Tag> = None;
+    let mut open_fence = false;
     let mut spans = CodeSpans::new(text);
 
     while index < length {
@@ -531,7 +534,11 @@ pub fn scan(text: &str, final_frame: bool) -> Scan {
                     .map(|rel| after_marker + rel);
                 let info = &text[after_marker..line_end.unwrap_or(length)];
                 if !(marker.starts_with('`') && info.contains('`')) {
-                    index = fence_end(text, line_end, marker);
+                    let (end, closed) = fence_end(text, line_end, marker);
+                    if !closed {
+                        open_fence = true;
+                    }
+                    index = end;
                     continue;
                 }
             }
@@ -654,6 +661,7 @@ pub fn scan(text: &str, final_frame: bool) -> Scan {
         partial,
         esm,
         raw_unclosed,
+        open_fence,
     }
 }
 
@@ -769,9 +777,9 @@ fn markup_end(text: &str, mut position: usize, recover: bool) -> Option<usize> {
     None
 }
 
-fn fence_end(text: &str, line_end: Option<usize>, marker: &str) -> usize {
+fn fence_end(text: &str, line_end: Option<usize>, marker: &str) -> (usize, bool) {
     let Some(le) = line_end else {
-        return text.len();
+        return (text.len(), false);
     };
     let marker_byte = marker.as_bytes()[0];
     let min_len = marker.len();
@@ -791,18 +799,18 @@ fn fence_end(text: &str, line_end: Option<usize>, marker: &str) -> usize {
                 p += 1;
             }
             if p == bytes.len() {
-                return p;
+                return (p, true);
             }
             if bytes[p] == b'\n' {
-                return p + 1;
+                return (p + 1, true);
             }
         }
         match text[position..].find('\n') {
             Some(rel) => position += rel + 1,
-            None => return text.len(),
+            None => return (text.len(), false),
         }
     }
-    text.len()
+    (text.len(), false)
 }
 
 struct CodeSpans<'a> {
