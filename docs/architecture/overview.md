@@ -19,6 +19,8 @@ Generation runs only inside the generation service (`generation` behind `server/
 
 The Answer compiler is the exception. It is deterministic and calls no model, so it also runs outside the service, together with its authoring guide: in process in the DSH plugin (`@littlepress/generation-answer`), and on the device through `LittlePressLocalAnswers` (iOS) and `local-answers` (Android). All of them wrap the Rust core that the service runs; see [answer-rust-core.md](answer-rust-core.md).
 
+Aegis Live is the second exception, and exists only in the demos. Its agent has a model write Aegis programs outside the generation service: the Playground service calls the model from `playground/service/src/littlepress_playground/aegis_live/`, and the Android and iOS demo apps call an OpenAI-compatible `/chat/completions` endpoint with the user's own key. Each of them runs the program through the Aegis checker and lets the model repair it once. Aegis Live is not part of `/v1` or of any published package.
+
 ## 2. Public API levels
 
 "Public" here means **allowed as a cross-module dependency**, independent of repository visibility:
@@ -40,7 +42,7 @@ Any symbol, file, schema, route, CLI, or generated artifact not registered as an
 | `generation` | `generation/` | Provider adapters, Python LPML parser/compiler/projection, Widget and Report workflows, the Answer compiler (one Rust core with Python, WebAssembly, and on-device bindings), QA/repair, cost table, and Aegis static checker | HTTP auth, UI renderers, harness SDKs |
 | `integrations` | `integrations/` | Python and TypeScript API clients, `HostBridge`, `AnswerStream`, LangChain and Google ADK adapters, and DSH adapter/plugin | UI primitives, LPML compilers, server code, private prompts |
 | `server` | `server/` | HTTP/SSE generation API (`/v1`), OpenAPI contract, shared-token auth, in-memory run store, internal diagnostics endpoint, and self-hosted delivery bundle | UI rendering, harness-specific plugins, provider internals |
-| `playground` | `playground/` | Local Playground web app (`Widget`, `LP-MDX`, `Report`, `Aegis`, `/atlas/`, `/docs`), thin Python service, and Compose/SwiftUI preview workers | Production partner API, public contracts, reusable business logic |
+| `playground` | `playground/` | Local Playground web app (`Widget`, `LP-MDX`, `Report`, `Aegis`, `/atlas/`, `/docs`), thin Python service with the Aegis Live agent, and Compose/SwiftUI preview workers | Production partner API, public contracts, reusable business logic |
 | `website` | `website/` | Static public project website | Model calls, user data, Playground, Atlas, or `/docs` |
 
 Repository-level roots:
@@ -89,7 +91,7 @@ Dependencies not listed below (and in `module-boundaries.toml`) are forbidden. T
 Additional boundary rules:
 
 - `ui-foundation` exports the complete wire catalog, runtime icons, and style presets without reading `atlas/`. `atlas/` merges its authoring guidance by component ID.
-- LLM provider SDKs live only in `generation`; harness-specific SDKs live only in `integrations`.
+- LLM provider SDKs live only in `generation`; harness-specific SDKs live only in `integrations`. The one exception is the Aegis Live agent in `playground/service`, which uses `langchain-openai`, `google-genai`, and `langgraph` (see [section 1](#1-open-source-delivery-and-deployment-model)).
 - For `generation`, other Python modules may only import from the top-level `littlepress_generation` namespace (`python_api_top_level_only`), never subpackages such as `littlepress_generation.lpml.*`.
 - Native mobile SDKs (`ui-foundation/android/sdk-*`, `ui-foundation/ios/LittlePressSDK`) depend only on `ui-foundation` contracts and bundled assets; they never import `atlas/`, `generation/`, or `playground/`.
 - Optional native URL image loaders (`ui-foundation/android/sdk-images-coil`, `ui-foundation/ios/LittlePressKingfisher`) depend on the renderer's `WidgetImageLoader` protocol; the base renderers have no network or image-library dependency.
