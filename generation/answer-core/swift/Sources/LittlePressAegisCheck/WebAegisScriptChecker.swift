@@ -111,6 +111,77 @@ import WebKit
         }
     }
 
+    /// What one step of writing a program starts from.
+    enum LiveInput: Sendable {
+        case request(AegisProgramWriter.Request)
+        /// `state` is the JSON a `LiveStep.model` came with.
+        case answer(String, state: String)
+    }
+
+    /// What comes next: a question for the model, or the program.
+    enum LiveStep: Sendable {
+        case model(system: String, prompt: String, maxTokens: Int, state: String)
+        case ready(AegisProgramWriter.Program)
+    }
+
+    /// One step of writing a program: `littlepressAegisLiveStep` in the page. The JSON a later step
+    /// or the Host needs in the model's order travels as text, since a dictionary has none.
+    func liveStep(_ input: LiveInput) async throws -> LiveStep {
+        guard await prepare(), let webView else {
+            throw AegisProgramWriter.Failure(message: "the Aegis checker did not start on this device")
+        }
+        let start: String, arguments: [String: Any]
+        switch input {
+        case let .request(request):
+            var asked: [String: Any] = [
+                "policy": "device", "request": request.request, "words": request.words,
+                "language": request.language, "sceneScripts": request.sceneScripts,
+            ]
+            if let base = request.base {
+                asked["base"] = ["spec": base.spec, "source": base.source, "sceneScripts": base.sceneScripts] as [String: Any]
+            }
+            start = "if (request.base) request.base.spec = JSON.parse(request.base.spec); const input = { request };"
+            arguments = ["request": asked]
+        case let .answer(answer, state):
+            start = "const input = { state: JSON.parse(state), answer };"
+            arguments = ["answer": answer, "state": state]
+        }
+        let body = """
+        \(start)
+        const next = await globalThis.littlepressAegisLiveStep(input);
+        const text = JSON.stringify;
+        if (next.kind === "model") return { ...next, state: text(next.state) };
+        if (next.kind !== "ready") return next;
+        const { inputs, hostMeta, spec, ...program } = next.program;
+        return { ...next, program: { ...program, inputs: text(inputs), hostMeta: text(hostMeta), spec: text(spec) } };
+        """
+        let failed = { (code: String) -> Result<LiveStep, AegisProgramWriter.Failure> in
+            .failure(.init(message: "the program did not pass the check: \(code)"))
+        }
+        return try await Self.race(timeout: timeout, fallback: failed("TIMEOUT")) { @MainActor in
+            guard let next = try? await Self.call(body, arguments: arguments, in: webView) as? [String: Any] else {
+                return failed("CHECKER_FAILED")
+            }
+            switch next["kind"] as? String {
+            case "model":
+                guard let system = next["system"] as? String, let prompt = next["prompt"] as? String,
+                      let maxTokens = next["maxTokens"] as? Int, let state = next["state"] as? String else { return failed("CHECKER_FAILED") }
+                return .success(.model(system: system, prompt: prompt, maxTokens: maxTokens, state: state))
+            case "ready":
+                guard let program = next["program"] as? [String: Any], let version = program["runtimeVersion"] as? String,
+                      let runtime = self.runtimePin(version) else { return failed("NO_RUNTIME") }
+                let text = { (key: String) in program[key] as? String ?? "" }
+                return .success(.ready(AegisProgramWriter.Program(
+                    title: text("title"), usage: program["usage"] as? [String] ?? [], inputs: text("inputs"), hostMeta: text("hostMeta"),
+                    spec: text("spec"), source: text("source"), compiled: text("compiled"), runtime: runtime,
+                    sceneScripts: program["sceneScripts"] as? Bool ?? false
+                )))
+            default:
+                return .failure(.init(message: next["reason"] as? String ?? "the checker failed"))
+            }
+        }.get()
+    }
+
     /// The LP authoring guide for Aegis UI programs, shipped with the checker it matches.
     nonisolated public static var authoringGuide: String? { bundled("guide/authoring-guide.md") }
 

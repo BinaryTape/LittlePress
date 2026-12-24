@@ -5,7 +5,7 @@ import UIKit
 import XCTest
 @testable import LittlePressDemo
 
-/// On-device Aegis: the front desk and the program writer against a stubbed model endpoint, and
+/// On-device Aegis: the front desk and the screens against a stubbed model endpoint, with the real loop and
 /// the real on-device checker.
 @MainActor
 final class LocalLiveBackendTests: XCTestCase {
@@ -20,28 +20,6 @@ final class LocalLiveBackendTests: XCTestCase {
     override func tearDown() {
         URLProtocol.unregisterClass(StubModel.self)
         super.tearDown()
-    }
-
-    func testAnAnswerIsReadIntoItsDescriptionAndProgram() throws {
-        let answer = """
-        Here it is.
-        ```json
-        {"title": "单摆", "usage": ["拖动滑块改摆长"], "inputs": {"length_m": {"type": "number", "value": 1, "min": 0.2, "max": 3, "description": "摆长"}, "bad name": {"type": "number", "value": 1}, "mode": {"type": "string", "value": "slow", "options": ["slow", "fast"]}}}
-        ```
-        ```jsx
-        function App() { return <p>hi</p>; }
-        ```
-        """
-        let (spec, source) = try LocalProgramWriter.parse(answer)
-        XCTAssertEqual(source, "function App() { return <p>hi</p>; }")
-        let inputs = LocalProgramWriter.cleanInputs(spec)
-        XCTAssertEqual(inputs.compactMap { $0["name"]?.stringValue }, ["length_m", "mode"])
-        XCTAssertEqual(inputs[0]["max"], .number(3))
-        XCTAssertEqual(inputs[1]["type"], .string("enum"))
-        let meta = LocalProgramWriter.hostMeta(inputs)
-        XCTAssertEqual(meta["inputs"]?.objectValue?["mode"]?.objectValue?["type"], .string("string"))
-        XCTAssertEqual(meta["state"]?.objectValue?["inputs"]?.objectValue?["length_m"], .number(1))
-        XCTAssertThrowsError(try LocalProgramWriter.parse("no code here"))
     }
 
     func testTheDeskHandsOutACallAndAnswersItsResult() async throws {
@@ -190,12 +168,12 @@ final class LocalLiveBackendTests: XCTestCase {
 
     func testAProgramMayBeAsLongAsTheServiceLetsIt() async throws {
         StubModel.streamed = ["whole", "whole"]
-        let text = try await LocalChat.text(endpoint, system: "s", prompt: "p")
+        let text = try await LocalChat.text(endpoint, system: "s", prompt: "p", maxTokens: 32000)
         XCTAssertEqual(text, "whole")
         XCTAssertEqual(StubModel.bodies.last?["max_tokens"], .number(32000))
         // A model whose own limit is lower writes with its own.
         StubModel.refusesLimit = true
-        let again = try await LocalChat.text(endpoint, system: "s", prompt: "p")
+        let again = try await LocalChat.text(endpoint, system: "s", prompt: "p", maxTokens: 32000)
         XCTAssertEqual(again, "whole")
         XCTAssertEqual(StubModel.bodies.count, 3)
         XCTAssertNil(StubModel.bodies.last?["max_tokens"])
@@ -205,7 +183,7 @@ final class LocalLiveBackendTests: XCTestCase {
         StubModel.streamed = ["half"]
         StubModel.finish = "length"
         do {
-            _ = try await LocalChat.text(endpoint, system: "s", prompt: "p")
+            _ = try await LocalChat.text(endpoint, system: "s", prompt: "p", maxTokens: 32000)
             XCTFail("a cut-off answer was returned")
         } catch {
             XCTAssertTrue(error.localizedDescription.contains("cut off"), error.localizedDescription)
