@@ -63,10 +63,9 @@ def test_the_app_sends_the_studio_token_to_the_configured_generation_service(mon
         return httpx.Response(404)
 
     built: list[Generator] = []
-    original = router_module.Generator
 
     def recorded(*args: Any, **kwargs: Any) -> Generator:
-        built.append(original(*args, **kwargs))
+        built.append(Generator(*args, **kwargs))
         return built[-1]
 
     monkeypatch.setattr(router_module, "Generator", recorded)

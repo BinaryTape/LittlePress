@@ -268,7 +268,7 @@ def test_keep_values_carries_set_values_within_the_new_bounds() -> None:
 
 
 def test_the_inputs_become_the_page_s_meta_file_and_a_line_for_the_voice_model() -> None:
-    inputs = [
+    inputs: list[dict[str, Any]] = [
         {"name": "angle", "type": "number", "value": 30, "description": "Angle", "min": 5, "max": 80},
         {"name": "mode", "type": "enum", "value": "slow", "description": "Speed", "options": ["slow", "fast"]},
     ]
