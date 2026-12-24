@@ -14,6 +14,7 @@ from littlepress_api.platform.health import router as health_router
 from littlepress_api.platform.metrics import ServerMetrics
 from littlepress_api.platform.metrics_routes import router as metrics_router
 from littlepress_api.platform.models import ModelDefaults, ModelListResponse, ModelSummary
+from littlepress_api.aegis.routes import router as aegis_programs_router
 from littlepress_api.runs.diagnostics_routes import router as internal_diagnostics_router
 from littlepress_api.platform.routes import router as platform_router
 from littlepress_api.report.routes import router as report_generations_router
@@ -40,6 +41,7 @@ from littlepress_api.runs.service import ReportGenerator as ReportGeneratorPort
 from littlepress_contracts.contracts import CONTRACT_VERSION
 from littlepress_generation import (
     CommercialSurfaceGenerator,
+    AegisProgramWriter,
     InferenceSettings,
     ReportGenerator,
     offline_report_generator,
@@ -280,6 +282,10 @@ def create_app(
         app.include_router(internal_diagnostics_router)
     if server_metrics is not None:
         app.include_router(metrics_router)
+    aegis_programs = AegisProgramWriter(inference) if settings.aegis_programs_enabled else None
+    if aegis_programs is not None:
+        app.state.aegis_programs = aegis_programs
+        app.include_router(aegis_programs_router)
     if local_keys is not None:
         app.state.local_keys = local_keys
         generations = app.state.generations
@@ -318,6 +324,8 @@ def create_app(
 
             def apply() -> None:
                 app.state.models = models
+                if aegis_programs is not None:
+                    aegis_programs.use_settings(endpoint)
                 generations.use_live_generators(
                     widgets, reports, live_model_ids={"widget": widget, "report": report}
                 )

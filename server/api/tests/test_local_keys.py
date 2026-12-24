@@ -320,3 +320,16 @@ def test_a_key_file_is_on_disk_before_it_replaces_the_old_one(
     token.write_private(tmp_path / "provider-keys.json", "{}")
 
     assert calls == ["fsync", "replace"]
+
+
+def test_aegis_programs_follow_the_selected_endpoint(env_file: Path, tmp_path: Path) -> None:
+    settings = Settings(token=TOKEN, data_dir=tmp_path / "data", local_key_management=True, aegis_programs_enabled=True)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        assert app.state.aegis_programs.settings.model != "saved-model"
+        assert _save(client).status_code == 201
+        entry = next(item for item in _entries(client.get("/internal/local-keys", headers=AUTH).json()) if item["origin"] == "saved")
+        client.put("/internal/local-keys/model/selected", headers=AUTH, json={"id": entry["id"]})
+        writer = app.state.aegis_programs.settings
+    assert (writer.base_url, writer.model) == (SAVED["base_url"], SAVED["model"])
+    assert writer.api_key.get_secret_value() == "saved-endpoint-key-9999"

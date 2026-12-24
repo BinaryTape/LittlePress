@@ -152,6 +152,32 @@ Suggested Grafana panels:
 - First-output latency p95: `histogram_quantile(0.95, sum(rate(littlepress_generation_first_output_seconds_bucket[5m])) by (le, product, model))`
 - Failure rate: `sum(rate(littlepress_generation_runs_total{outcome="failed"}[15m])) / sum(rate(littlepress_generation_runs_total[15m]))`
 
+## Aegis programs
+
+Set `LITTLEPRESS_AEGIS_PROGRAMS_ENABLED=true` to have the configured model write
+Aegis programs for the Playground's Aegis Live. `./scripts/dev.sh` sets it. The
+route is private (absent from `contracts/openapi.json`), takes the service token,
+and answers `404` when it is off.
+
+`POST /internal/aegis-programs` takes `request` and, optionally, `context`,
+`language`, `words`, `base` (`spec`, `source` and `scene_scripts` of the program
+to change), `values`, `addendum`, `checks`, `scene_scripts` and
+`reasoning_effort` (`server/api/src/littlepress_api/aegis/routes.py`). The answer is an SSE
+stream:
+
+| Event | Data |
+| --- | --- |
+| `progress` | `step` that begins (`write`, `revise`, `rewrite_whole`, `rewrite`, `check`, `fix`, `polish`), `ms`, `output_tokens` |
+| `program` | `title`, `usage`, `changes`, `inputs`, `spec`, `source`, `compiled`, `runtime`, `scene_scripts`, `timing` |
+| `failed` | `reason`, for the person, and `timing` |
+
+A program can take up to five model calls of 90 s each, so a comment line keeps
+the connection open every 15 s. Closing it stops the work. At most 8 programs are
+written at once and 2 checked at once (`AEGIS_LIVE_MAX_CHECKS`). The server keeps
+nothing between requests. Each check needs Node 24 and
+`generation/aegis-check`, which the image contains. See
+[programs written into a conversation](../generation/README.md#programs-written-into-a-conversation).
+
 ## Local key management
 
 `./scripts/dev.sh` sets `LITTLEPRESS_LOCAL_KEY_MANAGEMENT=true`; deployments

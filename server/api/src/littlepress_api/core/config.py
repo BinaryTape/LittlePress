@@ -97,6 +97,11 @@ class Settings(BaseSettings):
         default=False,
         validation_alias="LITTLEPRESS_INTERNAL_DIAGNOSTICS_ENABLED",
     )
+    # `POST /internal/aegis-programs` for the Playground's Aegis Live, behind the same token. Off by
+    # default; when off the route does not exist. Hence no CLOUD prefix, like diagnostics.
+    aegis_programs_enabled: bool = Field(
+        default=False, validation_alias="LITTLEPRESS_AEGIS_PROGRAMS_ENABLED"
+    )
     # Prometheus `/metrics` (aggregate counters and histograms only), behind the same token. Off
     # by default; when off the route does not exist. Hence no CLOUD prefix, like diagnostics.
     metrics_enabled: bool = Field(default=False, validation_alias="LITTLEPRESS_METRICS_ENABLED")

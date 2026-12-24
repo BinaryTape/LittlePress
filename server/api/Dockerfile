@@ -204,10 +204,12 @@ WORKDIR /app
 COPY --from=builder --chown=littlepress:littlepress /build/server/api/.venv /app/.venv
 COPY --from=aegis-check /usr/local/bin/node /usr/local/bin/node
 # Only what the checker runs: its build output, scripts and production dependencies, and the
-# built packages it links to. Sources, examples and the runtime spec stay in the build stage.
+# built packages it links to, and the guides a model reads before it writes a program. Other sources,
+# examples and the runtime spec stay in the build stage.
 COPY --from=aegis-check /build/generation/aegis-check/package.json /app/generation/aegis-check/
 COPY --from=aegis-check /build/generation/aegis-check/dist /app/generation/aegis-check/dist
 COPY --from=aegis-check /build/generation/aegis-check/scripts /app/generation/aegis-check/scripts
+COPY --from=aegis-check /build/generation/aegis-check/src/aegis-ui/*.md /app/generation/aegis-check/src/aegis-ui/
 COPY --from=aegis-check /build/generation/aegis-check/node_modules /app/generation/aegis-check/node_modules
 COPY --from=aegis-check /build/ui-foundation/aegis/runtime/package.json /app/ui-foundation/aegis/runtime/
 COPY --from=aegis-check /build/ui-foundation/aegis/runtime/dist /app/ui-foundation/aegis/runtime/dist

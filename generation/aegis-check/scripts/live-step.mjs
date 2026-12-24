@@ -11,18 +11,17 @@ import { liveTexts } from './guide.mjs';
 import { runtimePin } from './runtime-pin.mjs';
 
 const print = (line) => process.stdout.write(`${JSON.stringify(line)}\n`);
+const input = JSON.parse(await text(process.stdin));
+// Loaded only when there is an answer to check, and before it is read: a checker that cannot be
+// loaded ends the process, instead of passing for one that failed on this program.
+const checkUiProgram = input.state ? (await import('@littlepress/generation-aegis-check/ui')).checkUiProgram : undefined;
 const host = {
   texts: liveTexts,
-  // Loaded only for a check: the first step of a program has nothing to check.
-  async check(request) {
-    const { checkUiProgram } = await import('@littlepress/generation-aegis-check/ui');
-    return checkUiProgram(request);
-  },
+  check: (request) => checkUiProgram(request),
   checking: () => print({ type: 'checking' }),
   mark: (step, fields) => print({ type: 'mark', step, ...fields }),
 };
 
-const input = JSON.parse(await text(process.stdin));
 const next = input.state ? await advanceLive(input.state, input.answer, host) : await startLive(input.request, host);
 if (next.kind === 'ready') {
   const runtime = await runtimePin({ runtimeId: 'aegis-quickjs-ui', runtimeVersion: next.program.runtimeVersion });
