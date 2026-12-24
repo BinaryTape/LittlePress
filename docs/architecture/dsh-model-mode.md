@@ -19,7 +19,18 @@ LP-MDX answers are written by the model DSH already runs for the session. The pl
 
 Both run the same compiler, the Rust core in `generation/answer-core/` ([architecture](answer-rust-core.md)). The server calls it through the Python extension. DSH model calls it through `@littlepress/generation-answer` (`generation/answer/`, owned by `generation`), a TypeScript face over the core's WebAssembly build. A new LP-MDX tag or rule is written once, in the core.
 
-Formula typesetting, script checks, code highlighting, and the contract check on an attached widget run outside the core, once in Python and once in TypeScript. The goldens in `generation/answer/test/parity/` are recorded from the Python face, and `generation/answer/test/parity.test.mjs` checks that the TypeScript face gives the same output. `generation/scripts/check.sh` runs that suite, so a change that alters a recorded output fails there until the goldens are recorded again (see [Open items](#open-items)).
+Formula typesetting, script checks, code highlighting, and the contract check on an attached widget run outside the core, once in Python and once in TypeScript. The goldens in `generation/answer/test/parity/` are recorded from the Python face, and `generation/answer/test/parity.test.mjs` checks that the TypeScript face gives the same output. `generation/scripts/check.sh` runs that suite, so a change that alters a recorded output fails there until the goldens are recorded again:
+
+```bash
+uv run --directory generation python scripts/export_answer_parity.py
+```
+
+The recorder runs the Python answer tests and keeps the compile calls they make, up to 3 MB of cases. To compare the two faces on every call, record the whole corpus elsewhere and point the suite at it:
+
+```bash
+uv run --directory generation python scripts/export_answer_parity.py --full --out "$PWD/tmp/answer-parity"
+LITTLEPRESS_PARITY_DIR="$PWD/tmp/answer-parity" corepack pnpm --dir generation/answer test
+```
 
 `LocalAnswerCompiler` (`integrations/typescript/plugins/dsh/src/local-compiler.ts`) wraps `@littlepress/generation-answer` behind the same `compile()` and `getAuthoringGuide()` calls as `CloudAnswerCompiler`. `AnswerStream`, `answerSystemPrompt`, and the plugin's answer host use either one unchanged. A rejected request (`AnswerRequestRejected`) raises the `CloudHttpError` the service produces: status 422, `error.code` `validation`, `error.retryable` false, and one `details[]` entry with the rejection `code` and `path`. The SDK package does not depend on `generation-answer`; only the plugin does, so the client-artifact build compiles the SDK against built contracts alone.
 
@@ -96,4 +107,3 @@ Measured on the default build (`build/littlepress-dsh`, 31.33 MB in all): the Ho
 2. **Widget cards without a server.** The widget loop (LPML authoring, compile, repair, Atlas icon matching) is about 15,000 lines of Python. There is no TypeScript port, so widget cards need LittlePress server.
 3. **Model access.** Whether `Agent.model.current()` is reachable from the plugin and whether DSH policy allows plugin `ctx.llm` calls are unverified. They matter only if widget cards move into the DSH Host.
 4. **CJK font.** Ship the Noto Sans CJK SC font with the plugin, or accept the TeX fallback.
-5. **Parity recorder.** `generation/scripts/export_answer_parity.py` records the parity goldens by running the Python answer tests, but it does not finish: it cannot encode the lone surrogates in `generation/tests/test_answer_core_hardening.py`, and its manifest step looks up `markdown-it-py`, which `generation` no longer installs. Fix both before recording new goldens.
