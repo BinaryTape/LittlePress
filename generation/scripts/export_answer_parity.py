@@ -1,22 +1,22 @@
-"""Record the answer compiler's parity corpus for the TypeScript port.
+"""Record the answer compiler's parity corpus for its TypeScript face.
 
-The TypeScript port of the LP-MDX answer compiler (``generation/answer/``) is checked against
-goldens recorded from this Python compiler, the reference implementation. This script runs the
+The Python and TypeScript faces of the LP-MDX answer compiler wrap the same Rust core
+(``generation/answer-core/``). The TypeScript face (``generation/answer/``) is checked against
+goldens recorded from the Python face, so the two cannot drift apart. This script runs the
 Python answer tests (``tests/test_answer_*.py``) with the six entry points wrapped, keeps the
 input of every call a test makes directly (calls one entry point makes into another are not
 recorded), then recomputes each output outside the tests, so a test's monkeypatching never
 reaches a golden. It writes ``answer/test/parity/<entry>/<hash>.json`` (each
 ``{entry, input, expected}``) and ``manifest.json``.
 
-Run it from the repository root whenever the TypeScript port is brought up to date with the
-Python compiler::
+Run it from the repository root after a deliberate change in what the compiler puts out::
 
     uv run --directory generation python scripts/export_answer_parity.py
 
-To see where the TypeScript port has drifted from the current Python compiler without touching the
-committed goldens, write the corpus elsewhere and point the TypeScript parity suite at it::
+To compare the two faces on every recorded call without touching the committed goldens, write the
+whole corpus elsewhere and point the TypeScript parity suite at it::
 
-    uv run --directory generation python scripts/export_answer_parity.py --out "$PWD/tmp/answer-parity"
+    uv run --directory generation python scripts/export_answer_parity.py --full --out "$PWD/tmp/answer-parity"
     LITTLEPRESS_PARITY_DIR="$PWD/tmp/answer-parity" corepack pnpm --dir generation/answer test
 
 The output is deterministic: running it twice writes identical files.
@@ -35,6 +35,7 @@ import importlib.metadata
 import inspect
 import json
 from pathlib import Path
+import re
 import shutil
 import sys
 import threading
@@ -49,7 +50,7 @@ from littlepress_contracts.contracts.generation import (
     AnswerEntity,
     AnswerSource,
 )
-from littlepress_generation.answer import artifact, compiler, guide, markdown, mdx, streaming
+from littlepress_generation.answer import artifact, checks, compiler, guide, markdown, mdx, streaming
 
 GENERATION_DIR = Path(__file__).resolve().parents[1]
 PARITY_DIR = GENERATION_DIR / "answer" / "test" / "parity"
@@ -59,12 +60,15 @@ MAX_CORPUS_BYTES = 3_000_000
 PARTIAL_BUDGET_BYTES = 1_200_000
 PARTIAL = "compile_partial"
 NOTES = (
-    "Goldens recorded from the Python answer compiler (generation/src/littlepress_generation/answer) "
-    "by generation/scripts/export_answer_parity.py, which runs the Python answer tests and keeps the "
-    "inputs of their calls; python_packages lists what it ran on. Whoever brings the TypeScript port "
-    "up to date with the Python compiler regenerates them; Python PRs do not need to. "
-    "Code-block tokens are pygments' and are not compared."
+    "Goldens recorded from the Python face of the answer compiler "
+    "(generation/src/littlepress_generation/answer) by generation/scripts/export_answer_parity.py, "
+    "which runs the Python answer tests and keeps the inputs of their calls; python_packages lists "
+    "what it ran on. The TypeScript face must give the same output. Record them again after a "
+    "deliberate change in output. Code-block tokens are pygments' and are not compared."
 )
+#: The packages a recorded output depends on: the Rust core and the code highlighter.
+PACKAGES = ("littlepress-answer-core", "pygments")
+_LONE_SURROGATE = re.compile(r"[\ud800-\udfff]")
 
 _ORIGINALS: dict[str, Callable[..., Any]] = {
     "compile_markdown": markdown.compile_markdown,
@@ -120,7 +124,8 @@ def _input(entry: str, args: dict[str, Any]) -> dict[str, Any]:
         for name in _EXTRAS:
             if request.get(name) is None:
                 request.pop(name, None)
-        return _json(request)
+        recorded: dict[str, Any] = _json(request)
+        return recorded
     _no_custom(args, "scripts", "typesetter")
     if entry == "compile_lpmdx":
         if args["open_tail"] is not inspect.signature(mdx.compile_lpmdx).parameters["open_tail"].default:
@@ -183,7 +188,7 @@ def _call(entry: str, record: dict[str, Any]) -> Any:
 def _expected(entry: str, record: dict[str, Any]) -> dict[str, Any]:
     try:
         return {"ok": _json(_call(entry, record))}
-    except (artifact.AnswerRequestRejected, artifact.AnswerCompileError) as exc:
+    except (artifact.AnswerRequestRejected, checks.AnswerCompileError) as exc:
         return {"error": {"type": type(exc).__name__, "code": getattr(exc, "code", None),
                           "path": getattr(exc, "path", None), "message": str(exc)}}
 
@@ -233,8 +238,20 @@ class _Recorder:
         return wrapper
 
 
+def _encode(value: Any, indent: int | None = None) -> bytes:
+    """``value`` as UTF-8 JSON that ``json.loads`` and ``JSON.parse`` read back as recorded.
+
+    Some tests pass in half of a surrogate pair. UTF-8 cannot hold a lone half, so it is written as
+    its ``\\udXXX`` escape; two halves side by side are the one character a JSON reader makes of them.
+    """
+
+    text = json.dumps(value, indent=indent, sort_keys=True, ensure_ascii=False)
+    text = text.encode("utf-16", "surrogatepass").decode("utf-16", "surrogatepass")
+    return _LONE_SURROGATE.sub(lambda match: f"\\u{ord(match[0]):04x}", text).encode()
+
+
 def _hash(entry: str, record: dict[str, Any]) -> str:
-    return hashlib.sha256(json.dumps([entry, record], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
+    return hashlib.sha256(_encode([entry, record])).hexdigest()[:12]
 
 
 def _patch(recorder: _Recorder) -> None:
@@ -250,8 +267,7 @@ def _patch(recorder: _Recorder) -> None:
 
 
 def _render(entry: str, record: dict[str, Any], expected: dict[str, Any]) -> bytes:
-    return (json.dumps({"entry": entry, "input": record, "expected": expected},
-                       indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
+    return _encode({"entry": entry, "input": record, "expected": expected}, indent=2) + b"\n"
 
 
 def _select(files: dict[str, tuple[_Case, bytes]], *, full: bool = False) -> tuple[set[str], dict[str, int]]:
@@ -299,7 +315,7 @@ def _select(files: dict[str, tuple[_Case, bytes]], *, full: bool = False) -> tup
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Record the answer parity corpus from the Python compiler.")
+    parser = argparse.ArgumentParser(description="Record the answer parity corpus from the Python face.")
     parser.add_argument("--out", type=Path, default=None,
                         help="write the corpus here instead of answer/test/parity (relative to the generation directory)")
     parser.add_argument("--full", action="store_true",
@@ -333,8 +349,7 @@ def main(argv: list[str] | None = None) -> int:
         "dropped_for_size": dict(sorted(dropped.items())),
         "max_corpus_bytes": None if arguments.full else MAX_CORPUS_BYTES,
         "partial_budget_bytes": None if arguments.full else PARTIAL_BUDGET_BYTES,
-        "python_packages": {name: importlib.metadata.version(name)
-                            for name in ("markdown-it-py", "mdit-py-plugins", "pygments")},
+        "python_packages": {name: importlib.metadata.version(name) for name in PACKAGES},
         "skipped": recorder.skipped,
         "notes": NOTES,
     }

@@ -1,0 +1,86 @@
+{
+  "entry": "compile_answer",
+  "expected": {
+    "ok": {
+      "messages": [
+        {
+          "createSurface": {
+            "catalogId": "https://littlepress.ai/catalogs/base",
+            "components": [
+              {
+                "align": "stretch",
+                "axis": "vertical",
+                "children": [
+                  "b1",
+                  "w.root"
+                ],
+                "component": "LPStack_Default",
+                "gap": "md",
+                "id": "root",
+                "justify": "start",
+                "wrap": false
+              },
+              {
+                "component": "LPRichText_Default",
+                "content": [
+                  {
+                    "text": "Intro"
+                  }
+                ],
+                "id": "b1",
+                "role": "body"
+              },
+              {
+                "component": "LPText_Default",
+                "id": "w.root",
+                "role": "body",
+                "text": "hello � world"
+              }
+            ],
+            "dataModel": {
+              "data": {
+                "note": "n�m"
+              },
+              "runtimeState": {
+                "answerState": "done"
+              }
+            },
+            "surfaceId": "s"
+          },
+          "version": "v1.0"
+        }
+      ]
+    }
+  },
+  "input": {
+    "actions": null,
+    "catalog_id": "https://littlepress.ai/catalogs/base",
+    "data": null,
+    "done": true,
+    "format": "markdown",
+    "markdown": "Intro",
+    "surface_id": "s",
+    "widget_messages": [
+      {
+        "createSurface": {
+          "catalogId": "https://littlepress.ai/catalogs/base",
+          "components": [
+            {
+              "component": "LPText_Default",
+              "id": "root",
+              "role": "body",
+              "text": "hello \ud83d world"
+            }
+          ],
+          "dataModel": {
+            "data": {
+              "note": "n\ude00m"
+            }
+          },
+          "surfaceId": "w"
+        },
+        "version": "v1.0"
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 // Compile Markdown into A2UI whole-answer components.
 // Backed by the shared Rust WASM core.
-import { highlightCallback, wasmCore } from './_core.js';
+import { dumpCoreJson, highlightCallback, wasmCore } from './_core.js';
 
 export type Json = Record<string, any>;
 
@@ -104,5 +104,5 @@ export function linkTarget(href: string): string | null {
 }
 
 export function plainText(component: Json): string {
-  return wasmCore().plainText(JSON.stringify(component));
+  return wasmCore().plainText(dumpCoreJson(component));
 }
