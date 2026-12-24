@@ -40,7 +40,7 @@ import subprocess
 import sys
 from typing import Any, Literal
 
-from littlepress_contracts.contracts import AnswerCompileRequest, SurfaceArtifact
+from littlepress_contracts.contracts import AnswerAction, AnswerCompileRequest, SurfaceArtifact
 from littlepress_generation import compile_answer_artifact
 from littlepress_integrations import AnswerStream
 
@@ -113,12 +113,16 @@ class LocalCompiler:
 
 
 async def record_answer(
-    answer: str, *, surface_id: str, locale: str, format: Literal["markdown", "lp-mdx"] = "markdown"
+    answer: str, *, surface_id: str, locale: str, format: Literal["markdown", "lp-mdx"] = "markdown",
+    actions: list[dict[str, Any]] | None = None, data: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """What the Host sends the app while the answer is written: one snapshot, then updates."""
     events: list[dict[str, Any]] = []
     compiler = LocalCompiler()
-    stream = AnswerStream(compiler=compiler, surface_id=surface_id, locale=locale, format=format, min_interval=0)
+    stream = AnswerStream(
+        compiler=compiler, surface_id=surface_id, locale=locale, format=format, min_interval=0,
+        actions=[AnswerAction.model_validate(action) for action in actions or []] or None, data=data,
+    )
     # The same JSON the Playground service puts in its `snapshot` and `update` events.
     stream.on_snapshot(lambda artifact: events.append(
         {"kind": "snapshot", "body": artifact.model_dump(mode="json", exclude_none=True)}))
@@ -148,7 +152,8 @@ def answer_outputs() -> dict[str, bytes]:
             surface_id = f"answer.{identifier}.{language}"
             events = asyncio.run(
                 record_answer(sample["answer"][language], surface_id=surface_id, locale=locale,
-                              format=sample.get("nativeFormat", "markdown"))
+                              format=sample.get("nativeFormat", "markdown"),
+                              actions=sample.get("actions"), data=(sample.get("data") or {}).get(language))
             )
             outputs[f"{identifier}.{language}.json"] = encoded({"events": events})
     outputs["index.json"] = encoded({"version": 1, "samples": index})

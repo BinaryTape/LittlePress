@@ -65,17 +65,8 @@ class AnswerCanvasGestureTest {
 
     @Test fun aDiagonalStrokeStaysWithTheCanvas() {
         val chinese = instrumentation.targetContext.resources.configuration.locales[0].language == "zh"
-        val entry = hasContentDescription("Open LP-MDX")
-        compose.openExamples()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(entry)
-        compose.onNode(entry).performClick()
-        compose.onNodeWithTag("answer-sample-picker").performScrollTo().performClick()
-        compose.onNodeWithText(if (chinese) "分层画板" else "Layered sketch").performClick()
-        compose.onNodeWithTag("answer-play").performClick()
-        compose.waitUntil(timeoutMillis = 30_000) {
-            val status = compose.onNodeWithTag("answer-status").fetchSemanticsNode().config[SemanticsProperties.Text]
-            status.joinToString("") { it.text }.endsWith(if (chinese) "已完成" else "done")
-        }
+        compose.openExample("answer/appblock-layered-sketch")
+        compose.waitForAnswer()
 
         val boundsScript = """
             (() => {
@@ -103,17 +94,8 @@ class AnswerCanvasGestureTest {
 
     @Test fun physicsCanvasTapSpawnsParticlesAndVerticalSwipeScrollsAnswer() {
         val chinese = instrumentation.targetContext.resources.configuration.locales[0].language == "zh"
-        val entry = hasContentDescription("Open LP-MDX")
-        compose.openExamples()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(entry)
-        compose.onNode(entry).performClick()
-        compose.onNodeWithTag("answer-sample-picker").performScrollTo().performClick()
-        compose.onNodeWithText(if (chinese) "弹球物理实验" else "Bouncing ball physics lab").performClick()
-        compose.onNodeWithTag("answer-play").performClick()
-        compose.waitUntil(timeoutMillis = 30_000) {
-            val status = compose.onNodeWithTag("answer-status").fetchSemanticsNode().config[SemanticsProperties.Text]
-            status.joinToString("") { it.text }.endsWith(if (chinese) "已完成" else "done")
-        }
+        compose.openExample("answer/appblock-physics-canvas")
+        compose.waitForAnswer()
 
         var bounds = ""
         compose.waitUntil(timeoutMillis = 25_000) {
@@ -174,17 +156,8 @@ class AnswerCanvasGestureTest {
 
     @Test fun diagonalDragsOnScene3dAndSvgGraphDoNotScrollAnswer() {
         val chinese = instrumentation.targetContext.resources.configuration.locales[0].language == "zh"
-        val entry = hasContentDescription("Open LP-MDX")
-        compose.openExamples()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(entry)
-        compose.onNode(entry).performClick()
-        compose.onNodeWithTag("answer-sample-picker").performScrollTo().performClick()
-        compose.onNodeWithText(if (chinese) "3D 立方体与力导向图" else "3D cube & force-directed graph").performClick()
-        compose.onNodeWithTag("answer-play").performClick()
-        compose.waitUntil(timeoutMillis = 30_000) {
-            val status = compose.onNodeWithTag("answer-status").fetchSemanticsNode().config[SemanticsProperties.Text]
-            status.joinToString("") { it.text }.endsWith(if (chinese) "已完成" else "done")
-        }
+        compose.openExample("answer/appblock-scene3d-graph")
+        compose.waitForAnswer()
 
         val sceneBoundsScript = """
             (() => {

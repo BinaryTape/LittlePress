@@ -1,12 +1,11 @@
-package ai.littlepress.demo.live
+package ai.littlepress.demo
 
+import ai.littlepress.demo.live.HangUpRed
 import ai.littlepress.sdk.aegis.AegisAppearance
 import ai.littlepress.sdk.compose.appearance.SystemAppearance
 import ai.littlepress.sdk.compose.appearance.ThemePresets
 import ai.littlepress.sdk.compose.appearance.checkTheme
 import ai.littlepress.sdk.export.aegis.AegisUiRuntimeDecoder
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Density
@@ -29,16 +28,64 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-class LiveAppearanceTest {
+class DemoAppearanceTest {
     private val sameSize: (Double) -> Double = { it }
 
-    /** Standard contrast and the system's high contrast. */
-    private val SYSTEMS = listOf(SystemAppearance(), SystemAppearance(highContrast = true))
+    @Test
+    fun theDefaultGivesTheProgramTheAppsOwnBackground() {
+        for (dark in listOf(false, true)) {
+            assertEquals(shellColorScheme(dark).background, cssColour(program(null, 1f, dark, sameSize).colors.bg))
+        }
+    }
 
     @Test
-    fun theDefaultGivesTheProgramTheScreensOwnBackground() {
-        assertEquals("#F5F1EA", program(null, 1f, false, sameSize).colors.bg)
-        assertEquals("#12181A", program(null, 1f, true, sameSize).colors.bg)
+    fun theAppStaysBlackAndWhiteInEveryPart() {
+        // Colour belongs to what is generated; only the accent and the error colours have a hue.
+        for (dark in listOf(false, true)) for (contrast in listOf(false, true)) {
+            val s = shellColorScheme(dark, contrast)
+            val parts = mapOf(
+                "primary" to s.primary, "onPrimary" to s.onPrimary, "primaryContainer" to s.primaryContainer, "secondary" to s.secondary,
+                "secondaryContainer" to s.secondaryContainer, "background" to s.background, "surface" to s.surface, "surfaceVariant" to s.surfaceVariant,
+                "surfaceContainerLow (sheet)" to s.surfaceContainerLow, "surfaceContainer (menus)" to s.surfaceContainer,
+                "surfaceContainerHigh" to s.surfaceContainerHigh, "surfaceContainerHighest" to s.surfaceContainerHighest,
+                "onSurface" to s.onSurface, "onSurfaceVariant" to s.onSurfaceVariant, "outline" to s.outline, "outlineVariant" to s.outlineVariant,
+            )
+            for ((name, colour) in parts) {
+                assertEquals("$name is opaque (dark=$dark)", 1f, colour.alpha)
+                val spread = maxOf(colour.red, colour.green, colour.blue) - minOf(colour.red, colour.green, colour.blue)
+                assertTrue("$name has a hue (dark=$dark)", spread <= 0.03f)
+            }
+        }
+    }
+
+    @Test
+    fun theAppsTextMeetsAaOnEveryBackgroundItIsDrawnOn() {
+        for (dark in listOf(false, true)) for (high in listOf(false, true)) {
+            val s = shellColorScheme(dark, high)
+            val pairs = mapOf(
+                "onSurface on background (page, top bar)" to (s.onSurface to s.background),
+                "onSurfaceVariant on background (details, notes)" to (s.onSurfaceVariant to s.background),
+                "onSurface on surfaceVariant (composer, rows, voice bar)" to (s.onSurface to s.surfaceVariant),
+                "onSurfaceVariant on surfaceVariant (placeholder)" to (s.onSurfaceVariant to s.surfaceVariant),
+                "onSurfaceVariant on primaryContainer (the chosen section's description)" to (s.onSurfaceVariant to s.primaryContainer),
+                "onPrimaryContainer on primaryContainer (your messages)" to (s.onPrimaryContainer to s.primaryContainer),
+                "onSurface on surfaceContainerLow (settings sheet)" to (s.onSurface to s.surfaceContainerLow),
+                "onSurfaceVariant on surfaceContainerLow (settings notes)" to (s.onSurfaceVariant to s.surfaceContainerLow),
+                "error on surfaceContainerLow (settings errors)" to (s.error to s.surfaceContainerLow),
+                "error on background (problem lines)" to (s.error to s.background),
+                "onSurface on surfaceContainer (menus)" to (s.onSurface to s.surfaceContainer),
+                "onPrimary on primary (buttons)" to (s.onPrimary to s.primary),
+                "inverseOnSurface on inverseSurface (snackbar)" to (s.inverseOnSurface to s.inverseSurface),
+                "onErrorContainer on errorContainer (problem card)" to (s.onErrorContainer to s.errorContainer),
+                "white on HangUpRed (hang-up button)" to (Color.White to HangUpRed),
+            )
+            for ((name, pair) in pairs) {
+                val ratio = contrast(pair.first, pair.second)
+                assertTrue("$name is $ratio:1 (dark=$dark high=$high)", ratio >= 4.5)
+            }
+            assertTrue("control edges (dark=$dark)", contrast(s.outline, s.background) >= 3.0)
+            assertTrue("control edges in a sheet (dark=$dark)", contrast(s.outline, s.surfaceContainerLow) >= 3.0)
+        }
     }
 
     @Test
@@ -57,10 +104,10 @@ class LiveAppearanceTest {
         // AegisView.updateEnvironment refuses (invalid_environment) what the runtime's schema rejects.
         // From the system's default font size up to its largest (200 %), every theme and text size.
         for (systemScale in listOf(1.0, 2.0)) {
-            for (id in listOf<String?>(null) + LIVE_THEME_IDS) {
+            for (id in listOf<String?>(null) + CONTENT_THEME_IDS) {
                 if (id != null) assertNotNull("$id is a preset", ThemePresets.all[id])
                 for (dark in listOf(false, true)) {
-                    for (scale in LIVE_TEXT_SCALES) {
+                    for (scale in TEXT_SCALES) {
                         val appearance = program(id, scale, dark) { it * systemScale }
                         val environment = environmentBytes(appearance, dark)
                         val accepted = runCatching { AegisUiRuntimeDecoder.decodeEnvironment(environment) }
@@ -86,9 +133,9 @@ class LiveAppearanceTest {
     @Test
     fun theDefaultPaletteIsAThemeTheSdkAccepts() {
         // A refused theme would fall back to the SDK's neutral one on the screen but not in this test.
-        assertEquals(emptyList<Any>(), checkTheme(LiveDefaultTheme))
-        assertSame(LiveDefaultTheme, liveTheme(null))
-        assertSame(ThemePresets.system, liveTheme("system"))
+        assertEquals(emptyList<Any>(), checkTheme(DefaultContentTheme))
+        assertSame(DefaultContentTheme, contentTheme(null))
+        assertSame(ThemePresets.system, contentTheme("system"))
     }
 
     @Test
@@ -108,35 +155,23 @@ class LiveAppearanceTest {
     }
 
     @Test
-    fun thePageIsTheBackgroundTheProgramIsGiven() {
-        for (id in listOf<String?>(null) + LIVE_THEME_IDS) {
-            for (dark in listOf(false, true)) {
-                for (system in SYSTEMS) {
-                    val look = look(id, dark, system = system)
-                    assertEquals("theme=$id dark=$dark $system", cssColour(look.program.colors.bg), look.colorScheme.background)
-                }
-            }
-        }
-    }
-
-    @Test
     fun theSystemsBoldTextContrastAndMotionReachTheProgram() {
         val plain = look(null, false)
-        assertFalse(plain.program.boldText)
+        assertFalse(plain.appearance.boldText)
         assertFalse(plain.reducedMotion)
-        for (id in listOf<String?>(null) + LIVE_THEME_IDS) {
-            assertTrue("theme=$id", look(id, false, system = SystemAppearance(boldText = true)).program.boldText)
+        for (id in listOf<String?>(null) + CONTENT_THEME_IDS) {
+            assertTrue("theme=$id", look(id, false, system = SystemAppearance(boldText = true)).appearance.boldText)
         }
         assertTrue(look(null, false, system = SystemAppearance(reducedMotion = true)).reducedMotion)
         // High contrast: the SDK's stronger colours reach the program and the screen alike.
-        for (id in listOf<String?>(null) + LIVE_THEME_IDS) {
+        for (id in listOf<String?>(null) + CONTENT_THEME_IDS) {
             for (dark in listOf(false, true)) {
                 val standard = look(id, dark)
                 val high = look(id, dark, system = SystemAppearance(highContrast = true))
-                val expected = liveResolvedAppearance(id, dark, SystemAppearance(highContrast = true)).color.getValue("textVariant")
-                assertEquals("theme=$id dark=$dark", expected, high.program.colors.muted)
-                if (standard.program.colors.muted != high.program.colors.muted) {
-                    assertNotEquals("theme=$id dark=$dark", standard.colorScheme.onSurfaceVariant, high.colorScheme.onSurfaceVariant)
+                val expected = resolvedContentAppearance(id, dark, SystemAppearance(highContrast = true)).color.getValue("textVariant")
+                assertEquals("theme=$id dark=$dark", expected, high.appearance.colors.muted)
+                if (standard.appearance.colors.muted != high.appearance.colors.muted) {
+                    assertNotEquals("dark=$dark", shellColorScheme(dark).onSurfaceVariant, shellColorScheme(dark, highContrast = true).onSurfaceVariant)
                 }
             }
         }
@@ -144,80 +179,9 @@ class LiveAppearanceTest {
 
     @Test
     fun theRuntimeAcceptsTheProgramWithBoldText() {
-        val bold = look(null, false, system = SystemAppearance(boldText = true)).program
+        val bold = look(null, false, system = SystemAppearance(boldText = true)).appearance
         val environment = AegisUiRuntimeDecoder.decodeEnvironment(environmentBytes(bold, false))
         assertTrue(environment.getValue("appearance").jsonObject.getValue("boldText").jsonPrimitive.boolean)
-    }
-
-    @Test
-    fun aMalformedColourFallsBackInsteadOfStoppingTheScreen() {
-        val resolved = liveResolvedAppearance(null, false)
-        val broken = resolved.copy(color = resolved.color + mapOf("text" to "#FFF", "accent" to "rgba(0, 0, 0, 1)") - "outline")
-        val s = liveColorScheme(broken, pageHex = "garbage")
-        val base = lightColorScheme()
-        assertEquals(base.background, s.background)
-        assertEquals(base.onSurface, s.onSurface)
-        assertEquals(base.primary, s.primary)
-        assertEquals(base.outline, s.outline)
-    }
-
-    @Test
-    fun everyScreenColourIsOpaque() {
-        // Menus and the settings sheet must not show the screen through them (neutral's surfaceVariant
-        // is #0000000B, editorial's light surface #FFFFFFB3).
-        for (id in listOf<String?>(null) + LIVE_THEME_IDS) {
-            for (dark in listOf(false, true)) {
-                val s = scheme(id, dark)
-                val roles = mapOf(
-                    "background" to s.background, "surface" to s.surface, "surfaceContainerLow (sheet)" to s.surfaceContainerLow,
-                    "surfaceContainer (menus)" to s.surfaceContainer, "surfaceContainerHigh" to s.surfaceContainerHigh,
-                    "surfaceContainerHighest" to s.surfaceContainerHighest, "surfaceContainerLowest" to s.surfaceContainerLowest,
-                    "surfaceVariant" to s.surfaceVariant, "surfaceBright" to s.surfaceBright, "surfaceDim" to s.surfaceDim,
-                    "primary" to s.primary, "primaryContainer" to s.primaryContainer, "onSurface" to s.onSurface,
-                    "onSurfaceVariant" to s.onSurfaceVariant, "onPrimary" to s.onPrimary,
-                )
-                for ((name, colour) in roles) assertEquals("$name (theme=$id dark=$dark)", 1f, colour.alpha)
-            }
-        }
-    }
-
-    @Test
-    fun screenTextMeetsAaOnEveryBackgroundItIsDrawnOnInEveryTheme() {
-        for (id in listOf<String?>(null) + LIVE_THEME_IDS) {
-            for (dark in listOf(false, true)) for (system in SYSTEMS) {
-                val s = scheme(id, dark, system)
-                val pairs = mapOf(
-                    "onSurface on background (page, top bar)" to (s.onSurface to s.background),
-                    "onSurfaceVariant on background (notes, hints, Spoken label)" to (s.onSurfaceVariant to s.background),
-                    "onSurface on surface (composer)" to (s.onSurface to s.surface),
-                    "onSurfaceVariant on surface (placeholder)" to (s.onSurfaceVariant to s.surface),
-                    "onSurface on surfaceContainerLow (settings sheet)" to (s.onSurface to s.surfaceContainerLow),
-                    "onSurfaceVariant on surfaceContainerLow (settings sheet)" to (s.onSurfaceVariant to s.surfaceContainerLow),
-                    "primary on surfaceContainerLow (focused field labels)" to (s.primary to s.surfaceContainerLow),
-                    "error on surfaceContainerLow (settings errors)" to (s.error to s.surfaceContainerLow),
-                    "error on background (problem lines)" to (s.error to s.background),
-                    "onSurface on surfaceContainer (menus)" to (s.onSurface to s.surfaceContainer),
-                    "onSurface on surfaceContainerHigh (dark voice bar)" to (s.onSurface to s.surfaceContainerHigh),
-                    "onPrimary on primary (light voice bar, send)" to (s.onPrimary to s.primary),
-                    "onPrimaryContainer on primaryContainer (your messages, banner)" to (s.onPrimaryContainer to s.primaryContainer),
-                    "onErrorContainer on errorContainer (problem banner)" to (s.onErrorContainer to s.errorContainer),
-                    "white on HangUpRed (hang-up button)" to (Color.White to HangUpRed),
-                )
-                for ((name, pair) in pairs) {
-                    val ratio = contrast(pair.first, pair.second)
-                    assertTrue("$name is $ratio:1 (theme=$id dark=$dark $system)", ratio >= 4.5)
-                }
-            }
-        }
-    }
-
-    @Test
-    fun theDefaultScreenBordersMeetNonTextContrast() {
-        for (dark in listOf(false, true)) {
-            val s = scheme(null, dark)
-            assertTrue(contrast(s.outline, s.background) >= 3.0)
-            assertTrue(contrast(s.outlineVariant, s.surface) >= 3.0)
-        }
     }
 
     @Test
@@ -236,18 +200,6 @@ class LiveAppearanceTest {
         assertThrows(AssertionError::class.java) { contrast("#000000E8", "#FFFFFF") }
         assertThrows(AssertionError::class.java) { contrast("#FFFFFF", "#0000000B") }
         assertEquals(21.0, contrast("#000000", "#FFFFFF"), 0.01)
-    }
-
-    @Test
-    fun theTopBarTakesBackOnlyTheInAppSize() {
-        // Fits: unchanged.
-        assertEquals(1f, topBarTextScale(titleLineDp = 28f, systemLineDp = 28f, maxLineDp = 44f), 0.001f)
-        // 200 % system font (about 40dp) with the in-app size on top (64dp): cut back to 44dp.
-        assertEquals(44f / 64f, topBarTextScale(titleLineDp = 64f, systemLineDp = 40f, maxLineDp = 44f), 0.001f)
-        // The system size alone is never undone: at most the in-app growth goes.
-        assertEquals(54f / 70f, topBarTextScale(titleLineDp = 70f, systemLineDp = 54f, maxLineDp = 44f), 0.001f)
-        // Too tall from the system alone, with no in-app size: left as it is.
-        assertEquals(1f, topBarTextScale(titleLineDp = 50f, systemLineDp = 50f, maxLineDp = 44f), 0.001f)
     }
 
     @Test
@@ -302,9 +254,9 @@ class LiveAppearanceTest {
         // system's conversion: with the same system, the same size comes out the same on both sides.
         for (system in listOf(Density(1f, 1f), nonLinearSystem)) {
             val cssPx: (Double) -> Double = { sp -> with(system) { sp.toFloat().sp.toDp().value.toDouble() } }
-            for (id in listOf<String?>(null) + LIVE_THEME_IDS) {
-                val type = liveResolvedAppearance(id, false).type
-                for (scale in LIVE_TEXT_SCALES) {
+            for (id in listOf<String?>(null) + CONTENT_THEME_IDS) {
+                val type = resolvedContentAppearance(id, false).type
+                for (scale in TEXT_SCALES) {
                     val program = program(id, scale, false, cssPx).text
                     val screen = textScaledDensity(system, scale)
                     for ((role, size) in listOf("titleLarge" to program.title, "bodyMedium" to program.body, "titleSmall" to program.heading, "labelSmall" to program.caption)) {
@@ -329,14 +281,11 @@ class LiveAppearanceTest {
         override fun Dp.toSp(): TextUnit = if (value <= 21f) (value / 1.5f).sp else (14f + (value - 21f)).sp
     }
 
-    private fun look(id: String?, dark: Boolean, scale: Float = 1f, system: SystemAppearance = SystemAppearance(), cssPx: (Double) -> Double = sameSize): LiveLook =
-        liveLook(liveResolvedAppearance(id, dark, system), scale, cssPx)
+    private fun look(id: String?, dark: Boolean, scale: Float = 1f, system: SystemAppearance = SystemAppearance(), cssPx: (Double) -> Double = sameSize): ProgramLook =
+        programLook(resolvedContentAppearance(id, dark, system), scale, cssPx)
 
     private fun program(id: String?, scale: Float, dark: Boolean, cssPx: (Double) -> Double = sameSize): AegisAppearance =
-        look(id, dark, scale, cssPx = cssPx).program
-
-    private fun scheme(id: String?, dark: Boolean, system: SystemAppearance = SystemAppearance()): ColorScheme =
-        look(id, dark, system = system).colorScheme
+        look(id, dark, scale, cssPx = cssPx).appearance
 
     private fun contrast(a: String, b: String): Double = contrast(parse(a), parse(b))
 

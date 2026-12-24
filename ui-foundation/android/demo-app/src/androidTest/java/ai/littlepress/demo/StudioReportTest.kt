@@ -47,7 +47,7 @@ class StudioReportTest {
         val chinese = context.resources.configuration.locales[0].language == "zh"
         fun text(english: String, zh: String) = if (chinese) zh else english
 
-        openStudio(text("Generate with Playground", "Playground 现场生成"))
+        composeRule.openStudio()
         composeRule.onNodeWithTag("studio-kind-report").performClick()
         composeRule.onNodeWithTag("studio-address").performTextInput(origin!!)
         // Pasted from a terminal, with a trailing space; it replaces a token kept for this address.
@@ -95,7 +95,7 @@ class StudioReportTest {
         val chinese = context.resources.configuration.locales[0].language == "zh"
         fun text(english: String, zh: String) = if (chinese) zh else english
 
-        openStudio(text("Generate with Playground", "Playground 现场生成"))
+        composeRule.openStudio()
         // A Widget is what the page asks for first.
         composeRule.onNodeWithTag("studio-address").performTextInput(origin!!)
         composeRule.onNodeWithTag("studio-token").performTextReplacement(token!!)
@@ -115,12 +115,6 @@ class StudioReportTest {
         composeRule.onNodeWithTag("studio-widget").assertIsDisplayed()
         composeRule.onNodeWithTag("studio-new-widget").performClick()
         composeRule.onNodeWithTag("studio-address").assertIsDisplayed()
-    }
-
-    private fun openStudio(title: String) {
-        val entry = hasContentDescription("Open $title")
-        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(entry)
-        composeRule.onNode(entry).performClick()
     }
 
     private fun hasTestTagPrefix(prefix: String) = SemanticsMatcher("test tag starts with $prefix") {

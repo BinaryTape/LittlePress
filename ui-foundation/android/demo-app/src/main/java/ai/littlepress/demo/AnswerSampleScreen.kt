@@ -1,97 +1,75 @@
 package ai.littlepress.demo
 
-import ai.littlepress.sdk.aegis.AegisAppearance
 import ai.littlepress.sdk.aegis.AegisEnvironment
 import ai.littlepress.sdk.aegis.AegisImageReader
 import ai.littlepress.sdk.aegis.AegisImageSaver
 import ai.littlepress.sdk.aegis.AegisSourceReader
 import ai.littlepress.sdk.aegis.createAnswerAegisRenderer
-import ai.littlepress.sdk.compose.LocalLittlePressAppearance
-import ai.littlepress.sdk.compose.appearance.aegisAppearanceJson
 import ai.littlepress.sdk.compose.a2ui.LittlePressSaveResult
 import ai.littlepress.sdk.compose.a2ui.LittlePressSurfaceStream
 import ai.littlepress.sdk.compose.a2ui.LittlePressWidgetSurface
 import ai.littlepress.sdk.compose.a2ui.rememberAndroidFileSaver
 import ai.littlepress.sdk.runtime.SurfaceStreamResult
+import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Play
+import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.Square
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.util.Base64
 import java.util.concurrent.CompletableFuture
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
- * The web Playground's LP-MDX page: an assistant's streaming LP-MDX reply drawn by
- * LittlePress as it is written. Each sample is a recording of what a chat app's backend sends
- * while its model writes: the first compiled artifact as a snapshot, then only updates. As on the
- * web page, nothing is drawn until Play, which applies them to a new [LittlePressSurfaceStream] one
- * every [AnswerPlayback.INTERVAL_MS].
+ * One recorded answer, drawn as LittlePress draws it while a model writes: the recording is what a
+ * chat app's backend sends, the first compiled artifact as a snapshot, then only updates. It starts
+ * when the page opens, applying them to a new [LittlePressSurfaceStream] one every
+ * [AnswerPlayback.INTERVAL_MS], and can be stopped and played again.
  */
 @Composable
 internal fun AnswerSampleScreen(
-    themeMode: ThemeMode,
-    onThemeModeChange: (ThemeMode) -> Unit,
+    id: String,
+    title: String,
+    place: ExamplePlace,
+    showDetails: Boolean = false,
     samples: PlaygroundSamples? = null,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val chinese = context.resources.configuration.locales[0].language == "zh"
     val source = remember(samples) { samples ?: PlaygroundSamples(context.applicationContext) }
-    val entries = remember(source) { runCatching { source.answerSamples() } }.getOrNull()
-    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    val selected = entries?.let { list -> list.firstOrNull { it.id == selectedId } ?: list.first() }
     val language = if (chinese) "zh" else "en"
-    // Read for each sample, so choosing another one clears a failed read.
-    val recorded = remember(source, selected?.id, language) {
-        selected?.let { runCatching { source.answerEvents(it.id, language) }.getOrNull() }
-    }
+    val recorded = remember(source, id, language) { runCatching { source.answerEvents(id, language) }.getOrNull() }
     // Another sample starts empty again.
-    var playback by remember(selected?.id, language) { mutableStateOf<AnswerPlayback?>(null) }
+    var playback by remember(id, language) { mutableStateOf<AnswerPlayback?>(null) }
     // Whatever replaces a playback (another sample, another language, Play again) or leaves the
     // page stops the one before it.
     val active = playback
@@ -125,64 +103,40 @@ internal fun AnswerSampleScreen(
         runCatching { installedAnswerRuntime(context) }.getOrElse { { _ -> null } }
     }
     BackHandler(onBack = onBack)
+    fun play() {
+        recorded?.let { playback = AnswerPlayback(it, authorizedImagesForSample(id)).also { next -> next.play(scope) } }
+    }
+    LaunchedEffect(id, language) { if (playback == null) play() }
 
+    val current = playback
     Scaffold(
-        topBar = { DemoTopBar("LP-MDX", themeMode, onThemeModeChange, onBack) },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp)
-                .testTag("answer-sample-scroll"),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (entries == null || selected == null) {
-                CatalogError(if (chinese) "无法读取回答样例列表。" else "The answer samples could not be read.")
-                return@Column
-            }
-            val current = playback
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SamplePicker(
-                    label = if (chinese) "示例" else "Example",
-                    entries = entries,
-                    selected = selected,
-                    chinese = chinese,
-                    tag = "answer-sample-picker",
-                    modifier = Modifier.weight(1f),
-                ) { current?.stop(); selectedId = it.id }
+        topBar = {
+            DemoTopBar(title, TopBarButton.Back(onBack)) {
                 if (current?.playing == true) {
-                    OutlinedButton(onClick = current::stop, modifier = Modifier.heightIn(min = 48.dp).testTag("answer-stop")) {
-                        Icon(Lucide.Square, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text(if (chinese) "停止" else "Stop", Modifier.padding(start = 8.dp))
-                    }
-                } else {
-                    Button(
-                        onClick = {
-                            recorded?.let {
-                                playback = AnswerPlayback(it, authorizedImagesForSample(selected.id)).also { next -> next.play(scope) }
-                            }
-                        },
-                        enabled = recorded != null,
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("answer-play"),
-                    ) {
-                        Icon(Lucide.Play, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text(if (chinese) "播放" else "Play", Modifier.padding(start = 8.dp))
-                    }
+                    BarButton(Lucide.Square, if (chinese) "停止" else "Stop", current::stop, Modifier.testTag("answer-stop"))
+                } else if (recorded != null) {
+                    BarButton(Lucide.RotateCcw, if (chinese) "重新播放" else "Play again", ::play, Modifier.testTag("answer-play"))
                 }
             }
+        },
+        bottomBar = { ExamplePager(place) },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        // An answer has no frame of its own, so the SDK gives it a margin of 16 dp.
+        ExamplePage(Modifier.padding(padding), tag = "answer-sample-scroll", margin = 0.dp) {
             if (recorded == null) {
-                CatalogError(if (chinese) "无法读取这个样例。" else "This sample could not be read.")
-                return@Column
+                ProblemCard(if (chinese) "无法读取这个回答。" else "This answer could not be read.", Modifier.padding(horizontal = 16.dp))
+                return@ExamplePage
             }
-            Text(
-                current?.status(chinese).orEmpty(),
-                modifier = Modifier.testTag("answer-status"),
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (showDetails || current?.refused?.isNotEmpty() == true) {
+                Text(
+                    current?.status(chinese).orEmpty(),
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag("answer-status"),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             // Each play is a new surface, so its entrance plays again.
             if (current != null) {
                 key(current) {
@@ -197,58 +151,17 @@ internal fun AnswerSampleScreen(
                             allowedImageKeys = current.allowedImageKeys,
                             saveImage = saveCanvasImage,
                         ) {
-                            val appearance = LocalLittlePressAppearance.current
-                            AegisEnvironment(
-                                theme = if (appearance?.dark == true) "dark" else "light",
-                                locale = if (chinese) "zh-Hans" else "en-US",
-                                reducedMotion = appearance?.reducedMotion == true,
-                                appearance = appearance?.let { AegisAppearance.fromJson(it.aegisAppearanceJson()) },
-                            )
+                            val locale = if (chinese) "zh-Hans" else "en-US"
+                            LocalProgramLook.current?.environment(locale) ?: AegisEnvironment(locale = locale)
                         }
                     }
                     LittlePressWidgetSurface(
                         stream = current.stream,
                         modifier = Modifier.fillMaxWidth(),
-                        themeMode = themeMode.toWidgetThemeMode(),
                         saveFile = saveFile,
                         aegisBlockRenderer = programRenderer.takeIf { current.done && current.refused.isEmpty() },
                     )
                 }
-            }
-        }
-    }
-}
-
-/** A menu of the packaged samples, labelled with the one shown. */
-@Composable
-internal fun SamplePicker(
-    label: String,
-    entries: List<PlaygroundSampleEntry>,
-    selected: PlaygroundSampleEntry,
-    chinese: Boolean,
-    tag: String,
-    modifier: Modifier = Modifier,
-    onSelect: (PlaygroundSampleEntry) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val title = selected.title.text(chinese)
-    Box(modifier) {
-        OutlinedButton(
-            onClick = { expanded = true },
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$label: $title" }.testTag(tag),
-        ) {
-            Text(title, modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.padding(start = 8.dp).size(16.dp))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            entries.forEach { entry ->
-                DropdownMenuItem(
-                    text = { Text(entry.title.text(chinese)) },
-                    onClick = {
-                        expanded = false
-                        if (entry != selected) onSelect(entry)
-                    },
-                )
             }
         }
     }

@@ -93,17 +93,8 @@ class AnswerCanvasExportTest {
      */
     @Test fun c27LayeredSketchExportsThroughSystemSavePicker() {
         val chinese = instrumentation.targetContext.resources.configuration.locales[0].language == "zh"
-        val entry = hasContentDescription("Open LP-MDX")
-        compose.openExamples()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(entry)
-        compose.onNode(entry).performClick()
-        compose.onNodeWithTag("answer-sample-picker").performScrollTo().performClick()
-        compose.onNodeWithText(if (chinese) "分层画板" else "Layered sketch").performClick()
-        compose.onNodeWithTag("answer-play").performClick()
-        compose.waitUntil(timeoutMillis = 30_000) {
-            val status = compose.onNodeWithTag("answer-status").fetchSemanticsNode().config[SemanticsProperties.Text]
-            status.joinToString("") { it.text }.endsWith(if (chinese) "已完成" else "done")
-        }
+        compose.openExample("answer/appblock-layered-sketch")
+        compose.waitForAnswer()
 
         val canvasBoundsScript = """
             (() => {

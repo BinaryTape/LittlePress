@@ -17,12 +17,13 @@ class WidgetActionFeedbackTest {
     @get:Rule val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test fun lostResponseQueriesReceiptWithoutExecutingAnotherAction() {
-        composeRule.onNodeWithContentDescription("Open Flight status").performClick()
-        composeRule.onNodeWithText("Simulate a lost action response")
-            .assertExists().performScrollTo().performClick()
+        composeRule.openExample("widget/flight-status")
+        composeRule.onNodeWithTag("more").performClick()
+        composeRule.onNodeWithTag("more-lose").performClick()
         val trigger = composeRule.onNodeWithText("Open boarding pass")
         trigger.performScrollTo().performClick()
-        composeRule.onNodeWithText("Done").performClick()
+        // The Host says it got the action, without covering the widget.
+        composeRule.onNodeWithText("Received", substring = true).assertExists()
         composeRule.waitUntil(5000) { composeRule.onAllNodesWithText("Check result").fetchSemanticsNodes().isNotEmpty() }
         val query = composeRule.onNodeWithText("Check result")
         query.performScrollTo()
@@ -33,7 +34,6 @@ class WidgetActionFeedbackTest {
         composeRule.waitUntil(5000) { composeRule.onAllNodesWithText("The demo Host recorded this action.").fetchSemanticsNodes().isNotEmpty() }
         composeRule.onNodeWithText("Check result").assertDoesNotExist()
         trigger.assertIsEnabled()
-        composeRule.onNodeWithText("Done").assertDoesNotExist()
         capture("android-recovered.png")
     }
 

@@ -9,8 +9,6 @@ import ai.littlepress.sdk.compose.a2ui.rememberAndroidFileSaver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
-import androidx.lifecycle.ViewModelProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +30,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
 
 /** What the studio is asked for. */
 internal enum class StudioKind { WIDGET, REPORT }
@@ -57,11 +57,7 @@ internal enum class StudioKind { WIDGET, REPORT }
  * only (the same store the live page uses).
  */
 @Composable
-internal fun StudioScreen(
-    themeMode: ThemeMode,
-    onThemeModeChange: (ThemeMode) -> Unit,
-    onBack: () -> Unit,
-) {
+internal fun StudioScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     // A Widget's download button saves through the system "Create document" picker.
     val saveFile = rememberAndroidFileSaver()
@@ -90,7 +86,7 @@ internal fun StudioScreen(
         if (endpoint != null) model.generate(kind, endpoint, address, token, question.trim(), material.trim(), chinese)
     }
 
-    Scaffold(topBar = { DemoTopBar(t("Generate with Playground", "Playground 现场生成"), themeMode, onThemeModeChange, leave) }) { padding ->
+    Scaffold(topBar = { DemoTopBar(t("Generate with Playground", "Playground 现场生成"), TopBarButton.Back(leave)) }) { padding ->
         val drawn = ui.widget
         if (drawn != null) {
             Column(
@@ -119,7 +115,6 @@ internal fun StudioScreen(
                     LittlePressWidgetSurface(
                         bundleJson = drawn,
                         modifier = Modifier.fillMaxWidth(),
-                        themeMode = themeMode.toWidgetThemeMode(),
                         saveFile = saveFile,
                     )
                 }
@@ -144,7 +139,6 @@ internal fun StudioScreen(
                     LittlePressWidgetSurface(
                         bundleJson = shown.bodyJson,
                         modifier = Modifier.fillMaxWidth(),
-                        themeMode = themeMode.toWidgetThemeMode(),
                         saveFile = saveFile,
                     )
                 }
@@ -228,7 +222,7 @@ internal fun StudioScreen(
                 "Enter the Playground service address with http:// or https:// and no path.",
                 "请输入以 http:// 或 https:// 开头的 Playground 服务地址，不带页面路径。",
             ) else ui.failure?.text(chinese)
-            problem?.let { CatalogError(it) }
+            problem?.let { ProblemCard(it) }
         }
     }
 }

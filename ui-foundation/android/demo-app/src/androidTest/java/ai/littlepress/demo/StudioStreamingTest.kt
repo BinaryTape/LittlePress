@@ -83,9 +83,7 @@ class StudioStreamingTest {
         composeRule.onAllNodes(hasText(words), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     private fun ask() {
-        val entry = hasContentDescription("Open ${text("Generate with Playground", "Playground 现场生成")}")
-        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(entry)
-        composeRule.onNode(entry).performClick()
+        composeRule.openStudio()
         composeRule.onNodeWithTag("studio-address").performTextReplacement("http://127.0.0.1:${service.port}")
         composeRule.onNodeWithTag("studio-token").performTextReplacement("stand-in-token-0123456789")
         composeRule.onNodeWithTag("studio-question").performTextReplacement("What did the field team find?")

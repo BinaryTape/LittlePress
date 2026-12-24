@@ -1,5 +1,6 @@
 package ai.littlepress.demo.live
 
+import ai.littlepress.demo.isBareNewlineInsertion
 import kotlinx.serialization.json.jsonObject
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking

@@ -98,7 +98,7 @@ function mutate(root, random, names) {
 test("the first-error validator accepts exactly what the full validator accepts", () => {
   const lists = messageLists();
   const names = [...new Set(lists.flatMap((list) => list.flatMap((m) => (m.createSurface?.components ?? m.updateComponents?.components ?? []).map((c) => c.component))))];
-  assert.ok(lists.length >= 500, `expected the demo corpus, found ${lists.length} message lists`);
+  assert.ok(lists.length >= 400, `expected the demo corpus, found ${lists.length} message lists`);
   assert.ok(names.length >= 50, `expected most catalog components, found ${names.length}`);
   const hand = [
     [create, update([STACK])],

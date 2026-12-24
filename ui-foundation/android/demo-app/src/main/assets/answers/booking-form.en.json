@@ -75,7 +75,7 @@
           "version": "0.1"
         },
         "authoring": {
-          "id": "littlepress.answer-markdown",
+          "id": "littlepress.answer-lp-mdx",
           "version": "0.1"
         }
       }
@@ -154,6 +154,36 @@
               "surfaceId": "answer.booking-form.en",
               "components": [
                 {
+                  "id": "b2",
+                  "component": "LPRichText_Default",
+                  "role": "body",
+                  "content": [
+                    {
+                      "text": "Fill in the details below and submit directly to the Host."
+                    }
+                  ],
+                  "streaming": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "update",
+      "body": {
+        "contract_version": "1.0",
+        "surface_id": "answer.booking-form.en",
+        "base_revision": 4,
+        "revision": 21,
+        "messages": [
+          {
+            "version": "v1.0",
+            "updateComponents": {
+              "surfaceId": "answer.booking-form.en",
+              "components": [
+                {
                   "id": "root",
                   "component": "LPStack_Default",
                   "axis": "vertical",
@@ -179,76 +209,112 @@
                 },
                 {
                   "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action="
-                    }
+                  "component": "LPForm_Default",
+                  "children": [
+                    "b3.e1",
+                    "b3.j1",
+                    "b3.o1"
                   ],
-                  "streaming": true
+                  "submitLabel": "Confirm reservation",
+                  "submitAction": {
+                    "event": {
+                      "name": "playground.confirm",
+                      "context": {
+                        "_littlepress": {
+                          "handler": "host",
+                          "risk": "low",
+                          "loadingBehavior": "component",
+                          "invokesModel": false
+                        },
+                        "date": {
+                          "path": "/data/date"
+                        },
+                        "guests": {
+                          "path": "/data/guests"
+                        },
+                        "seating": {
+                          "path": "/data/seating"
+                        }
+                      }
+                    }
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "b3.e1",
+                  "component": "LPInputField_Default",
+                  "fieldId": "date",
+                  "valuePath": "/data/date",
+                  "label": "Date",
+                  "disabled": false,
+                  "value": {
+                    "path": "/data/date"
+                  },
+                  "inputType": "date",
+                  "validation": "iso-date",
+                  "required": false
+                },
+                {
+                  "id": "b3.j1",
+                  "component": "LPSlider_Default",
+                  "fieldId": "guests",
+                  "valuePath": "/data/guests",
+                  "label": "Guests",
+                  "disabled": false,
+                  "min": 1,
+                  "max": 8,
+                  "step": 1
+                },
+                {
+                  "id": "b3.o1",
+                  "component": "LPSelect_Default",
+                  "fieldId": "seating",
+                  "valuePath": "/data/seating",
+                  "label": "Seating",
+                  "disabled": false,
+                  "options": {
+                    "path": "/answer/options/b3.o1"
+                  },
+                  "required": false
                 }
               ]
             }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 4,
-        "revision": 5,
-        "messages": [
+          },
           {
             "version": "v1.0",
-            "updateComponents": {
+            "updateDataModel": {
               "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
+              "path": "/answer",
+              "value": {
+                "options": {
+                  "b3.o1": [
                     {
-                      "text": "<form action=\"playground.confirm\" sub"
+                      "value": "window",
+                      "label": "Window"
+                    },
+                    {
+                      "value": "booth",
+                      "label": "Quiet booth"
+                    },
+                    {
+                      "value": "patio",
+                      "label": "Patio"
                     }
-                  ],
-                  "streaming": true
+                  ]
                 }
-              ]
+              }
             }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 5,
-        "revision": 6,
-        "messages": [
+          },
           {
             "version": "v1.0",
-            "updateComponents": {
+            "updateDataModel": {
               "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reserv"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
+              "path": "/data",
+              "value": {
+                "date": "2026-12-05",
+                "guests": 4,
+                "seating": "window"
+              }
             }
           }
         ]
@@ -259,428 +325,8 @@
       "body": {
         "contract_version": "1.0",
         "surface_id": "answer.booking-form.en",
-        "base_revision": 6,
-        "revision": 7,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bin"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 7,
-        "revision": 8,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"dat"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 8,
-        "revision": 9,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"Date\"/> <slide"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 9,
-        "revision": 10,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"Date\"/> <slider bind=\"/data/guests\" na"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 10,
-        "revision": 11,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"Date\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"Guest"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 11,
-        "revision": 12,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"Date\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"Guests\" min=\"1\" max=\"8\"/> <se"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 12,
-        "revision": 13,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"Date\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"Guests\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 13,
-        "revision": 14,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"Date\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"Guests\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\""
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 14,
-        "revision": 15,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"Date\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"Guests\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\"Seating\"> <option value="
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 15,
-        "revision": 16,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"Date\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"Guests\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\"Seating\"> <option value=\"window\">Window</option>"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 16,
-        "revision": 17,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"Date\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"Guests\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\"Seating\"> <option value=\"window\">Window</option> <option value=\"booth\">Q"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 17,
-        "revision": 18,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"Date\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"Guests\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\"Seating\"> <option value=\"window\">Window</option> <option value=\"booth\">Quiet booth</option> <opt"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 18,
-        "revision": 19,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"Date\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"Guests\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\"Seating\"> <option value=\"window\">Window</option> <option value=\"booth\">Quiet booth</option> <option value=\"patio\">Patio<"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 19,
-        "revision": 20,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"Date\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"Guests\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\"Seating\"> <option value=\"window\">Window</option> <option value=\"booth\">Quiet booth</option> <option value=\"patio\">Patio</option> </select> </for"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 20,
-        "revision": 21,
+        "base_revision": 21,
+        "revision": 23,
         "messages": [
           {
             "version": "v1.0",
@@ -703,57 +349,23 @@
                   ]
                 },
                 {
-                  "id": "b3",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<form action=\"playground.confirm\" submitLabel=\"Confirm reservation\"> <date-picker bind=\"/data/date\" name=\"date\" label=\"Date\"/> <slider bind=\"/data/guests\" name=\"guests\" label=\"Guests\" min=\"1\" max=\"8\"/> <select bind=\"/data/seating\" name=\"seating\" label=\"Seating\"> <option value=\"window\">Window</option> <option value=\"booth\">Quiet booth</option> <option value=\"patio\">Patio</option> </select> </form>"
-                    }
-                  ]
-                },
-                {
                   "id": "b4",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<checkbox bind=\"/dat"
-                    }
-                  ],
-                  "streaming": true
+                  "component": "LPCheckbox_Default",
+                  "fieldId": "showNotes",
+                  "valuePath": "/data/showNotes",
+                  "label": "Show house policy",
+                  "disabled": false,
+                  "required": false
                 }
               ]
             }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 21,
-        "revision": 22,
-        "messages": [
+          },
           {
             "version": "v1.0",
-            "updateComponents": {
+            "updateDataModel": {
               "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b4",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<checkbox bind=\"/data/showNotes\">Show house"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
+              "path": "/data/showNotes",
+              "value": false
             }
           }
         ]
@@ -764,8 +376,8 @@
       "body": {
         "contract_version": "1.0",
         "surface_id": "answer.booking-form.en",
-        "base_revision": 22,
-        "revision": 23,
+        "base_revision": 23,
+        "revision": 30,
         "messages": [
           {
             "version": "v1.0",
@@ -789,235 +401,32 @@
                   ]
                 },
                 {
-                  "id": "b4",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<checkbox bind=\"/data/showNotes\">Show house policy</checkbox>"
-                    }
-                  ]
+                  "id": "b5",
+                  "component": "LPStack_Default",
+                  "axis": "vertical",
+                  "gap": "md",
+                  "align": "stretch",
+                  "justify": "start",
+                  "wrap": false,
+                  "padding": "sm",
+                  "radius": "md",
+                  "background": "muted",
+                  "children": [
+                    "b5.p1"
+                  ],
+                  "visible": {
+                    "path": "/data/showNotes"
+                  }
                 },
                 {
-                  "id": "b5",
+                  "id": "b5.p1",
                   "component": "LPRichText_Default",
-                  "role": "body",
+                  "role": "caption",
                   "content": [
                     {
-                      "text": "<box"
+                      "text": "Tables are held for 15 minutes past the reservation time."
                     }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 23,
-        "revision": 24,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b5",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<box visible=\"/data/showNotes"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 24,
-        "revision": 25,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b5",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<box visible=\"/data/showNotes\" padding=\"sm\" backgroun"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 25,
-        "revision": 26,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b5",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<box visible=\"/data/showNotes\" padding=\"sm\" background=\"muted\" radius=\"md\"> <"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 26,
-        "revision": 27,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b5",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<box visible=\"/data/showNotes\" padding=\"sm\" background=\"muted\" radius=\"md\"> <text size=\"sm\">Tables ar"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 27,
-        "revision": 28,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b5",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<box visible=\"/data/showNotes\" padding=\"sm\" background=\"muted\" radius=\"md\"> <text size=\"sm\">Tables are held for 15 minutes pa"
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 28,
-        "revision": 29,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b5",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<box visible=\"/data/showNotes\" padding=\"sm\" background=\"muted\" radius=\"md\"> <text size=\"sm\">Tables are held for 15 minutes past the reservation time."
-                    }
-                  ],
-                  "streaming": true
-                }
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
-      "kind": "update",
-      "body": {
-        "contract_version": "1.0",
-        "surface_id": "answer.booking-form.en",
-        "base_revision": 29,
-        "revision": 30,
-        "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b5",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<box visible=\"/data/showNotes\" padding=\"sm\" background=\"muted\" radius=\"md\"> <text size=\"sm\">Tables are held for 15 minutes past the reservation time.</text> </box>"
-                    }
-                  ],
-                  "streaming": true
+                  ]
                 }
               ]
             }
@@ -1033,24 +442,6 @@
         "base_revision": 30,
         "revision": 31,
         "messages": [
-          {
-            "version": "v1.0",
-            "updateComponents": {
-              "surfaceId": "answer.booking-form.en",
-              "components": [
-                {
-                  "id": "b5",
-                  "component": "LPRichText_Default",
-                  "role": "body",
-                  "content": [
-                    {
-                      "text": "<box visible=\"/data/showNotes\" padding=\"sm\" background=\"muted\" radius=\"md\"> <text size=\"sm\">Tables are held for 15 minutes past the reservation time.</text> </box>"
-                    }
-                  ]
-                }
-              ]
-            }
-          },
           {
             "version": "v1.0",
             "updateDataModel": {

@@ -76,6 +76,11 @@ data class AegisLiveUiState(
     /** A request is with the agent and nothing about its interface has come back yet. */
     val handedOff: Boolean = false,
     val hasProgram: Boolean = false,
+    /**
+     * The turns (how many times the person had spoken) in which the program on screen was opened or
+     * changed, oldest first. The last one is where it stands in the conversation.
+     */
+    val programTurns: List<Int> = emptyList(),
     val sources: LiveSources = LiveSources(),
     /** How much the model thinks before writing a screen: `none`, `low`, `high`, or null for the endpoint's own setting. */
     val thinking: String? = null,
@@ -96,6 +101,12 @@ data class AegisLiveUiState(
     val voiceDetail: String = "",
     val muted: Boolean = false,
 ) {
+    /** This state with the program opened or changed in the turn the conversation is in. */
+    internal fun withProgramChanged(): AegisLiveUiState {
+        val turn = lines.count { it.role == ChatRole.USER }
+        return copy(hasProgram = true, programTurns = programTurns - turn + turn)
+    }
+
     val activeProfile: LiveProfile? get() = profiles.firstOrNull { it.id == profileId }
     val voiceLive: Boolean
         get() = voiceState == VoiceState.CONNECTING || voiceState == VoiceState.LISTENING || voiceState == VoiceState.SPEAKING
@@ -337,6 +348,11 @@ class AegisLiveController(
                 }
             }
         }
+    }
+
+    /** Starts over in the same scenario: a new conversation without a program. */
+    fun newConversation() {
+        _ui.value.profileId?.let(::chooseProfile)
     }
 
     fun chooseProfile(id: String) {
@@ -640,6 +656,7 @@ class AegisLiveController(
                 banner = null,
                 handedOff = false,
                 hasProgram = false,
+                programTurns = emptyList(),
                 waiting = 0,
                 problem = null,
                 knowledge = "",
@@ -1001,7 +1018,7 @@ class AegisLiveController(
                                 }
                                 surface?.show(artifact.copy(sceneScripts = artifact.sceneScripts && scenesAskedIn == mine))
                                 currentInputs = nextInputs
-                                _ui.update { it.copy(hasProgram = true, banner = null) }
+                                _ui.update { it.withProgramChanged().copy(banner = null) }
                             } catch (error: Throwable) {
                                 mounted.complete(Mounted.FAILED)
                                 if (mine == conversation) {
@@ -1114,6 +1131,7 @@ class AegisLiveController(
             }
         }
         input.value = nextValue
+        _ui.update { it.withProgramChanged() }
         forward(jobId, "set", input.name, nextValue)
         return buildJsonObject {
             put("status", "ok")
