@@ -108,6 +108,7 @@ DEMO_TESTS=(
   -only-testing:LittlePressDemoTests/StudioReportClientTests
   -only-testing:LittlePressDemoTests/StudioReportStreamConformanceTests
   -only-testing:LittlePressDemoTests/HostComponentRegistrationTests
+  -only-testing:LittlePressDemoTests/OlderSystemLaunchTests
 )
 demo_tests() {
   local action="$1"

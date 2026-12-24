@@ -10,7 +10,7 @@ final class StudioReportUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        app.openListRow("studio-report-entry")
+        app.openStudio()
         app.segmentedControls["studio-kind"].buttons["Report"].tap()
         let address = app.textFields["studio-address"]
         address.tap()
@@ -50,7 +50,7 @@ final class StudioReportUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        app.openListRow("studio-report-entry")
+        app.openStudio()
         // A Widget is what the page asks for first.
         let address = app.textFields["studio-address"]
         address.tap()

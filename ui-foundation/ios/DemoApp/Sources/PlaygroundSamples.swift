@@ -1,29 +1,11 @@
 import Foundation
 import LittlePressSwiftUI
 
-/// The web Playground's Answer samples and Report presets, packaged with the app by the root
-/// `playground/scripts/export-demo-samples.py`. The app reads only these files: no network and no model call.
-struct PlaygroundSampleTitle: Decodable, Hashable {
-    let en: String
-    let zh: String
-    var text: String { cityWalkText(en, zh) }
-}
-
-struct AnswerSampleEntry: Decodable, Identifiable, Hashable {
-    let id: String
-    let title: PlaygroundSampleTitle
-}
-
 /// One thing the Host sends the app while an answer is written: the first compiled artifact as a
 /// whole `SurfaceArtifact`, then each later one as a `SurfaceUpdate`, both as JSON.
 enum AnswerStreamEvent: Equatable {
     case snapshot(String)
     case update(String)
-}
-
-struct ReportSampleEntry: Decodable, Identifiable, Hashable {
-    let id: String
-    let title: PlaygroundSampleTitle
 }
 
 /// The fields shared by a Studio report and a saved report sample. The body is
@@ -52,6 +34,8 @@ enum PlaygroundSampleError: Error, LocalizedError, Equatable {
     }
 }
 
+/// The web Playground's Answer samples and Report presets, packaged with the app by the root
+/// `playground/scripts/export-demo-samples.py`. The app reads only these files: no network and no model call.
 struct PlaygroundSamples {
     /// The language of the packaged files that matches the interface: `en` or `zh`.
     static var language: String { cityWalkText("en", "zh") }
@@ -60,8 +44,8 @@ struct PlaygroundSamples {
 
     init(bundle: Bundle = .main) { self.bundle = bundle }
 
-    func answerSamples() throws -> [AnswerSampleEntry] {
-        struct Index: Decodable { let version: Int; let samples: [AnswerSampleEntry] }
+    func answerSamples() throws -> [ExampleEntry] {
+        struct Index: Decodable { let version: Int; let samples: [ExampleEntry] }
         let path = "answers/index.json"
         let data = try read(path)
         guard let index = try? JSONDecoder().decode(Index.self, from: data),
@@ -88,8 +72,8 @@ struct PlaygroundSamples {
         }
     }
 
-    func reportSamples() throws -> [ReportSampleEntry] {
-        struct Index: Decodable { let version: Int; let reports: [ReportSampleEntry] }
+    func reportSamples() throws -> [ExampleEntry] {
+        struct Index: Decodable { let version: Int; let reports: [ExampleEntry] }
         let path = "reports/index.json"
         let data = try read(path)
         guard let index = try? JSONDecoder().decode(Index.self, from: data),

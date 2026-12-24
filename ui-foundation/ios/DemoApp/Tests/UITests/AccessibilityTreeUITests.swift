@@ -23,57 +23,52 @@ final class AccessibilityTreeUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launch()
-        app.openListRow("Open Flight status")
     }
 
-    func testEveryPresetNamesEachControlItShows() {
-        let position = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "1 / [0-9]+")).firstMatch
-        XCTAssertTrue(position.waitForExistence(timeout: 10))
-        let count = Int(position.label.components(separatedBy: " / ")[1]) ?? 0
-        XCTAssertGreaterThan(count, 1)
+    func testEveryPresetNamesEachControlItShows() throws {
+        // The demo's own chrome, which this test is not about.
+        let chrome = Set(["previous", "next", "more", "BackButton"])
+        var controls = 0
+        var unnamed: [String] = []
 
-        // The sample's own chrome, which this test is not about; a preset page has its own bar.
-        let chrome = Set(["Next preset", "Previous preset", "Back"])
-
-        for page in 1...count {
-            XCTAssertTrue(app.staticTexts["\(page) / \(count)"].waitForExistence(timeout: 10), "Page \(page) did not open")
-            let title = app.navigationBars.firstMatch.identifier
-            var unnamed: [String] = []
-            var controls = 0
-
-            // One snapshot, then filter in Swift. Asking XCUITest per element type fetches the
-            // whole tree once per type, which on a long page is slow enough to time out.
-            //
-            // `exists`, not `isHittable`: a control below the fold is off screen but still in the
-            // tree, so a screen reader announces it once the reader scrolls. Counting only
-            // hittable controls measured the sample's navigation bar and skipped the widget.
-            for element in app.descendants(matching: .any).allElementsBoundByIndex {
-                guard controlTypes.contains(element.elementType), element.exists else { continue }
-                if chrome.contains(element.label) { continue }
-                // Text inside the sample's host report is not a control the reader operates.
-                if element.label.hasPrefix("Action ") || element.label.hasPrefix("Edit ") { continue }
+        // The system draws a named switch or menu as a control with a second, unnamed one in it. The
+        // outer one is what is announced, so `named` holds the types of the named controls around.
+        func check(_ element: XCUIElementSnapshot, inside named: Set<UInt>) {
+            var named = named
+            if controlTypes.contains(element.elementType), !chrome.contains(element.identifier), element.label != "Back" {
                 controls += 1
-                if element.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if !element.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    named.insert(element.elementType.rawValue)
+                } else if !named.contains(element.elementType.rawValue) {
                     unnamed.append("\(element.elementType.rawValue) at \(element.frame)")
                 }
             }
+            if chrome.contains(element.identifier) { return }
+            for child in element.children { check(child, inside: named) }
+        }
 
-            print("A11Y \(title) page \(page)/\(count): \(controls) controls, \(unnamed.count) unnamed")
-
-            XCTAssertGreaterThan(controls, 0, "\(title) exposed no operable control; the walk never reached the widget.")
+        try app.forEachWidget { title in
+            unnamed = []
+            // One snapshot, then walked in Swift. Asking XCUITest per element type fetches the
+            // whole tree once per type, which on a long page is slow enough to time out.
+            //
+            // Everything in the tree, not only what `isHittable`: a control below the fold is off
+            // screen, and a screen reader announces it once the reader scrolls. Counting only
+            // hittable controls measured the sample's navigation bar and skipped the widget.
+            check(try app.snapshot(), inside: [])
             XCTAssertTrue(
                 unnamed.isEmpty,
                 "\(title) has controls with no name to announce: \(unnamed.joined(separator: ", "))\n\(app.debugDescription.prefix(4_000))"
             )
-
-            if page < count { app.buttons["Next preset"].tap() }
         }
+        XCTAssertGreaterThan(controls, 0, "No widget exposed an operable control; the walk never reached one.")
     }
 
     /// Prints the tree VoiceOver receives, in order, so a failing run shows what is missing.
     func testFlightStatusAnnouncesItsContentInReadingOrder() {
         // The button sits below the fold on a phone, which is why it is not hittable yet; a screen
         // reader still reaches it by scrolling, so scroll rather than wait for it to appear.
+        app.openExample("widget/flight-status", group: "travel")
         let button = app.buttons["Open boarding pass"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
         var swipes = 0

@@ -58,7 +58,10 @@
     "ui-foundation/ios/DemoApp/Sources/Assets.xcassets/AppIcon.appiconset/icon-ipad-83.5-83.5@2x.png": "0f9bd2eb82bf9690ef0171b39df3da7ef5596e7dec1be204dbb4a315a152df51",
     "ui-foundation/ios/DemoApp/Sources/Assets.xcassets/AppIcon.appiconset/icon-1024.png": "443b11e8973ed34c0fb7fa2d6f164888b63a188f32768c11e12656d2f6a1ea5b",
     "ui-foundation/ios/DemoApp/Sources/Assets.xcassets/LittlePressIcon.imageset/littlepress-icon@1x.png": "2a8f2b88c4628cffa69c68349d8ec3375955a84abc59247f593b0e50eaeda13c",
+    "ui-foundation/ios/DemoApp/Sources/Assets.xcassets/LittlePressLockup.imageset/littlepress-lockup@1x.png": "cc3e7c6be56829643432b4cf63bfb574f2127944d83d9ecb5a89d28ad6bc57e8",
     "ui-foundation/ios/DemoApp/Sources/Assets.xcassets/LittlePressIcon.imageset/littlepress-icon@2x.png": "ed4064c69b537600748a838f5b4eb21749f83c0ba8b02ffb9b6191bf815fd590",
-    "ui-foundation/ios/DemoApp/Sources/Assets.xcassets/LittlePressIcon.imageset/littlepress-icon@3x.png": "2762239ccc0c8f12b99c1f986589f172244796aa0d4f685c4b99408bdf52f34b"
+    "ui-foundation/ios/DemoApp/Sources/Assets.xcassets/LittlePressLockup.imageset/littlepress-lockup@2x.png": "75810e0734bd157d57ca62cc0cc54eb3678111e020fea1d57805ce5e10ee773f",
+    "ui-foundation/ios/DemoApp/Sources/Assets.xcassets/LittlePressIcon.imageset/littlepress-icon@3x.png": "2762239ccc0c8f12b99c1f986589f172244796aa0d4f685c4b99408bdf52f34b",
+    "ui-foundation/ios/DemoApp/Sources/Assets.xcassets/LittlePressLockup.imageset/littlepress-lockup@3x.png": "7bff8b43e1fd18b47d77c89f3d5f567025a552806546e9f1e9b513ee7a352c8d"
   }
 }

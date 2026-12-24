@@ -1,6 +1,6 @@
 import XCTest
 
-/// Opens the Answer and Report pages from the app's regular list on an iOS 18 Simulator.
+/// Opens saved answers and reports from the app's examples on an iOS 18 Simulator.
 final class PlaygroundSampleUITests: XCTestCase {
     private func keep(_ screenshot: XCUIScreenshot, named name: String) {
         let attachment = XCTAttachment(screenshot: screenshot)
@@ -13,12 +13,14 @@ final class PlaygroundSampleUITests: XCTestCase {
         }
     }
 
-    private func open(_ identifier: String, chinese: Bool = false) -> XCUIApplication {
+    /// Generation details are on: the status line under an answer says when it is done.
+    private func open(_ example: String, chinese: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += chinese ? ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
                                        : ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments += showingDetails
         app.launch()
-        app.openListRow(identifier)
+        app.openExample(example)
         return app
     }
 
@@ -41,46 +43,43 @@ final class PlaygroundSampleUITests: XCTestCase {
         return frame.minY >= app.navigationBars.firstMatch.frame.maxY - 1 && frame.maxY <= app.windows.firstMatch.frame.maxY
     }
 
-    func testTheAnswerPageStartsOnPlayAndFinishesTheAnswer() {
-        continueAfterFailure = false
-        let app = open("sample-entry-answer")
-        XCTAssertTrue(app.navigationBars["LP-MDX"].waitForExistence(timeout: 10))
-        // As on the web page, nothing is drawn until Play.
-        XCTAssertTrue(app.staticTexts["answer-placeholder"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Equal payments vs. equal principal"].exists)
-
-        // Play streams the recording in; it ends with the answer done and Play offered again.
-        // The status is checked once it is final, so the test does not depend on how long the
-        // playback takes (about 4 s) or on catching the Stop button while it runs.
-        app.buttons["answer-play"].tap()
+    /// The status is checked once it is final, so a test does not depend on how long the playback
+    /// takes (about 4 s) or on catching the Stop button while it runs.
+    private func waitForAnswer(_ app: XCUIApplication) {
         let status = app.staticTexts["answer-status"]
         XCTAssertTrue(status.waitForExistence(timeout: 10))
-        wait(status, "label MATCHES '^Revision [0-9]+ · 1 snapshot · [0-9]+ updates · done$'", timeout: 30)
+        wait(status, "label ENDSWITH 'done'", timeout: 30)
         XCTAssertTrue(app.buttons["answer-play"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["answer-stop"].exists)
+    }
+
+    func testAnAnswerPlaysWhenItOpensAndCanBePlayedAgain() {
+        continueAfterFailure = false
+        let app = open("answer/mortgage")
+        waitForAnswer(app)
+        let status = app.staticTexts["answer-status"]
+        wait(status, "label MATCHES '^Revision [0-9]+ · 1 snapshot · [0-9]+ updates · done$'")
         // Its heading comes from the Markdown `##`.
-        XCTAssertTrue(app.staticTexts["Equal payments vs. equal principal"].exists)
-        XCTAssertFalse(app.staticTexts["answer-placeholder"].exists)
+        let heading = app.staticTexts["Equal payments or equal principal?"]
+        XCTAssertTrue(heading.exists)
         keep(app.screenshot(), named: "ios-answer")
 
-        // Another sample clears what was drawn and waits for Play again.
-        app.buttons["answer-sample-picker"].tap()
-        app.buttons["Remove duplicates in Python"].tap()
-        XCTAssertTrue(app.staticTexts["answer-placeholder"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Equal payments vs. equal principal"].exists)
         app.buttons["answer-play"].tap()
-        XCTAssertTrue(status.waitForExistence(timeout: 10))
-        wait(status, "label ENDSWITH 'done'", timeout: 30)
+        waitForAnswer(app)
+        XCTAssertTrue(heading.exists)
+
+        // The next answer replaces this one and plays by itself.
+        app.buttons["next"].tap()
+        XCTAssertTrue(app.navigationBars["Remove duplicates in Python"].waitForExistence(timeout: 10))
+        waitForAnswer(app)
+        XCTAssertFalse(heading.exists)
         let item = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "keeps insertion order")).firstMatch
         XCTAssertTrue(item.exists)
     }
 
     func testADiagonalStrokeStaysWithTheAnswerCanvas() {
         continueAfterFailure = false
-        let app = open("sample-entry-answer")
-        app.buttons["answer-sample-picker"].tap()
-        app.buttons["Layered sketch"].tap()
-        app.buttons["answer-play"].tap()
+        let app = open("answer/appblock-layered-sketch")
         let program = app.webViews.firstMatch
         let canvas = program.images["Layered sketch"]
         let undo = program.buttons["Undo stroke"]
@@ -91,17 +90,29 @@ final class PlaygroundSampleUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end)
         // An interrupted stroke is discarded and leaves Undo disabled.
         wait(undo, "exists == true AND enabled == true")
+
+        // A long stroke to the right draws too; it does not go back to the examples.
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)), withVelocity: .fast, thenHoldForDuration: 0)
+        sleep(1)
+        XCTAssertTrue(app.navigationBars["Layered sketch"].exists)
+        XCTAssertFalse(app.scrollViews["examples-list"].exists)
+        keep(app.screenshot(), named: "ios-sketch-strokes")
+    }
+
+    /// Scrolls by the page's margin until `element` is above the bar at the bottom.
+    private func bringIntoReach(_ element: XCUIElement, in app: XCUIApplication) {
+        let window = app.windows.firstMatch
+        for _ in 0..<8 where element.frame.maxY > app.buttons["next"].frame.minY - 12 {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.015, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.015, dy: 0.6)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
     }
 
     func testCanvasExportOpensShareSheetAndReExportsAfterUndo() {
         continueAfterFailure = false
-        let app = open("sample-entry-answer")
-        app.buttons["answer-sample-picker"].tap()
-        app.buttons["Layered sketch"].tap()
-        app.buttons["answer-play"].tap()
-        let status = app.staticTexts["answer-status"]
-        XCTAssertTrue(status.waitForExistence(timeout: 10))
-        wait(status, "label ENDSWITH 'done'", timeout: 30)
+        let app = open("answer/appblock-layered-sketch")
+        waitForAnswer(app)
 
         let program = app.webViews.firstMatch
         let canvas = program.images["Layered sketch"]
@@ -129,10 +140,10 @@ final class PlaygroundSampleUITests: XCTestCase {
 
         // Tap Export PNG -> iOS system share sheet opens with layered-sketch.png.
         exportButton.tap()
+        let shareSheet = app.otherElements["ActivityListView"].firstMatch
+        // The iPhone's sheet has no Close button from iOS 27.
         let closeShare = app.buttons["Close"]
-        let shareTitle = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "layered-sketch")).firstMatch
-        XCTAssertTrue(closeShare.waitForExistence(timeout: 15) || shareTitle.waitForExistence(timeout: 5),
-                      "Expected iOS system share sheet to present for exported PNG")
+        XCTAssertTrue(shareSheet.waitForExistence(timeout: 20), "Expected iOS system share sheet to present for exported PNG")
         sleep(1)
         keep(app.screenshot(), named: "ios-c27-share-sheet")
 
@@ -149,8 +160,7 @@ final class PlaygroundSampleUITests: XCTestCase {
         undo.tap()
         usleep(600_000)
         exportButton.tap()
-        XCTAssertTrue(closeShare.waitForExistence(timeout: 15) || shareTitle.waitForExistence(timeout: 5),
-                      "Expected iOS system share sheet on second export after undo")
+        XCTAssertTrue(shareSheet.waitForExistence(timeout: 20), "Expected iOS system share sheet on second export after undo")
         if closeShare.exists {
             closeShare.tap()
         }
@@ -158,7 +168,7 @@ final class PlaygroundSampleUITests: XCTestCase {
 
     func testTheReportPageShowsAReportAndJumpsToASection() {
         continueAfterFailure = false
-        let app = open("sample-entry-report")
+        let app = open("report/field-ops-1")
         let title = app.staticTexts["report-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         XCTAssertEqual(title.label, "Expected revenue is $20,000 this week, with $11,000 confirmed and $5,400 collected")
@@ -171,8 +181,7 @@ final class PlaygroundSampleUITests: XCTestCase {
         XCTAssertTrue(heading("Current Week Revenue Overview", in: app).exists)
         keep(app.screenshot(), named: "ios-report")
 
-        app.buttons["report-sample-picker"].tap()
-        app.buttons["Sales rose, but paid ads pulled contribution profit down"].tap()
+        app.buttons["next"].tap()
         wait(title, "label BEGINSWITH 'Contribution profit fell by SGD 600'")
 
         // The last section entry brings its heading, far down the body, to the top of the screen.
@@ -189,23 +198,17 @@ final class PlaygroundSampleUITests: XCTestCase {
     /// The pages, their controls and the packaged files follow the interface language.
     func testBothPagesFollowChinese() {
         continueAfterFailure = false
-        let app = open("sample-entry-answer", chinese: true)
-        XCTAssertTrue(app.navigationBars["LP-MDX"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["answer-placeholder"].label, "点“播放”，看回答边写边画出来。")
-        let play = app.buttons["answer-play"]
-        XCTAssertEqual(play.label, "播放")
-        play.tap()
+        let app = open("answer/mortgage", chinese: true)
+        XCTAssertTrue(app.navigationBars["比较两种还款方式"].waitForExistence(timeout: 10))
         let status = app.staticTexts["answer-status"]
         XCTAssertTrue(status.waitForExistence(timeout: 10))
         wait(status, "label ENDSWITH '已完成'", timeout: 30)
+        XCTAssertEqual(app.buttons["answer-play"].label, "重新播放")
         XCTAssertTrue(app.staticTexts["等额本息还是等额本金？"].exists)
         keep(app.screenshot(), named: "ios-answer-zh")
 
-        app.navigationBars.buttons.firstMatch.tap()
-        let entry = app.buttons["sample-entry-report"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
-        XCTAssertTrue(app.navigationBars["报告样例"].waitForExistence(timeout: 10))
+        app.goBack()
+        app.openExample("report/field-ops-1")
         let title = app.staticTexts["report-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         XCTAssertEqual(title.label, "本周预计收入 20,000 美元：已完工确定 11,000 美元，到账 5,400 美元")
@@ -216,16 +219,9 @@ final class PlaygroundSampleUITests: XCTestCase {
 
     func testHostImageAnswerRendersAuthorizedPhotosAndFallback() {
         continueAfterFailure = false
-        let app = open("sample-entry-answer")
-        XCTAssertTrue(app.navigationBars["LP-MDX"].waitForExistence(timeout: 10))
+        let app = open("answer/appblock-host-image")
 
-        app.buttons["answer-sample-picker"].tap()
-        app.buttons["Hotel photo switcher"].tap()
-        app.buttons["answer-play"].tap()
-
-        let status = app.staticTexts["answer-status"]
-        XCTAssertTrue(status.waitForExistence(timeout: 10))
-        wait(status, "label ENDSWITH 'done'", timeout: 30)
+        waitForAnswer(app)
 
         let web = app.webViews.firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 20), "Expected 2.1.0 Aegis WebView to mount")
@@ -251,16 +247,9 @@ final class PlaygroundSampleUITests: XCTestCase {
 
     func testPhysicsCanvasAnswerRendersLiveCanvasAndControls() {
         continueAfterFailure = false
-        let app = open("sample-entry-answer")
-        XCTAssertTrue(app.navigationBars["LP-MDX"].waitForExistence(timeout: 10))
+        let app = open("answer/appblock-physics-canvas")
 
-        app.buttons["answer-sample-picker"].tap()
-        app.buttons["Bouncing ball physics lab"].tap()
-        app.buttons["answer-play"].tap()
-
-        let status = app.staticTexts["answer-status"]
-        XCTAssertTrue(status.waitForExistence(timeout: 10))
-        wait(status, "label ENDSWITH 'done'", timeout: 30)
+        waitForAnswer(app)
 
         let web = app.webViews.firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 20), "Expected Aegis WebView for C26 physics canvas")
@@ -278,6 +267,7 @@ final class PlaygroundSampleUITests: XCTestCase {
         }
 
         // 1. Tapping the canvas (onClick) spawns particles immediately.
+        bringIntoReach(pauseButton, in: app)
         pauseButton.tap()
         let resumeButton = web.buttons["Resume"]
         XCTAssertTrue(resumeButton.waitForExistence(timeout: 5), "Expected Resume button after pausing")
@@ -295,7 +285,7 @@ final class PlaygroundSampleUITests: XCTestCase {
         // 2. Starting a vertical swipe inside the click-only canvas scrolls the surrounding Answer.
         let burstYBefore = burstButton.frame.minY
         canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.navigationBars["LP-MDX"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+            .press(forDuration: 0.05, thenDragTo: app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
         sleep(1)
         XCTAssertLessThan(burstButton.frame.minY, burstYBefore - 80, "Vertical swipe starting inside C26 canvas should scroll Answer")
 
@@ -303,6 +293,7 @@ final class PlaygroundSampleUITests: XCTestCase {
         burstButton.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92)))
         sleep(1)
+        bringIntoReach(resumeButton, in: app)
         resumeButton.tap()
         burstButton.tap()
         sleep(1)
@@ -311,16 +302,9 @@ final class PlaygroundSampleUITests: XCTestCase {
 
     func testScene3dAndForceGraphAnswerRendersLocally() {
         continueAfterFailure = false
-        let app = open("sample-entry-answer")
-        XCTAssertTrue(app.navigationBars["LP-MDX"].waitForExistence(timeout: 10))
+        let app = open("answer/appblock-scene3d-graph")
 
-        app.buttons["answer-sample-picker"].tap()
-        app.buttons["3D cube & force-directed graph"].tap()
-        app.buttons["answer-play"].tap()
-
-        let status = app.staticTexts["answer-status"]
-        XCTAssertTrue(status.waitForExistence(timeout: 10))
-        wait(status, "label ENDSWITH 'done'", timeout: 30)
+        waitForAnswer(app)
 
         let web = app.webViews.firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 20), "Expected Aegis WebView for C28 3D cube & graph")
@@ -351,7 +335,7 @@ final class PlaygroundSampleUITests: XCTestCase {
 
         // 2. Swiping outside interactive regions scrolls down to the SVG force-directed graph.
         pauseButton.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.navigationBars["LP-MDX"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+            .press(forDuration: 0.05, thenDragTo: app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
         sleep(1)
         XCTAssertLessThan(pauseButton.frame.minY, pauseYBefore - 100, "Swipe outside Scene3D should scroll Answer")
 

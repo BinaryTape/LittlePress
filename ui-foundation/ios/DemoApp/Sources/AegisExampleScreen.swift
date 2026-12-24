@@ -11,6 +11,8 @@ func cityWalkText(_ english: String, _ chinese: String) -> String {
 
 @available(iOS 18.0, *)
 struct AegisExampleScreen: View {
+    /// It rests while another section is shown.
+    let isActive: Bool
     @State private var host: AegisExampleHost?
     @State private var loadError: String?
 
@@ -25,8 +27,6 @@ struct AegisExampleScreen: View {
                 ProgressView(cityWalkText("Loading example", "正在准备行程"))
             }
         }
-        .navigationTitle(cityWalkText("A day in Kyoto", "京都的一天"))
-        .navigationBarTitleDisplayMode(.inline)
         .task {
             guard host == nil, loadError == nil else { return }
             do {
@@ -46,6 +46,7 @@ struct AegisExampleScreen: View {
                 loadError = cityWalkText("The installed program files could not be loaded.", "暂时无法加载路线文件。")
             }
         }
+        .onChange(of: isActive) { _, active in if active { host?.controller.resume() } else { host?.controller.pause() } }
     }
 }
 
@@ -268,22 +269,10 @@ private struct AegisExampleContent: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Spacer(minLength: 24)
-                    Text(cityWalkText("I have a day in Kyoto. Coffee, a quiet garden, and some art?", "在京都有一天时间，想喝咖啡、逛安静的庭园，再看个展。"))
-                        .font(.subheadline)
-                        .padding(12)
-                        .background(Color(white: 0.95), in: RoundedRectangle(cornerRadius: 8))
-                }
                 VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(cityWalkText("A day in Kyoto", "京都的一天"))
-                            .font(.title3.weight(.semibold))
-                            .accessibilityAddTraits(.isHeader)
-                        Text(cityWalkText("Three stops for a slower day. Choose a place to explore.", "用三个地方，慢慢过一天。选一站，看看详情。"))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
+                    Text(cityWalkText("Three stops for a slower day. Choose a place to explore.", "用三个地方，慢慢过一天。选一站，看看详情。"))
+                        .font(.subheadline)
+                        .foregroundStyle(Shell.quiet)
                     VStack(spacing: 8) {
                         ForEach(host.places) { place in
                             placeCard(place)
@@ -301,19 +290,19 @@ private struct AegisExampleContent: View {
                             Text(place.label).font(.headline).accessibilityAddTraits(.isHeader)
                             Text(place.description).font(.subheadline)
                             Text(cityWalkText("Suggested visit: \(place.duration) · Demo hours: \(place.hours)", "建议停留：\(place.duration) · 演示开放时间：\(place.hours)"))
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(Shell.quiet)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
-                        .background(Color(white: 0.97), in: RoundedRectangle(cornerRadius: 8))
+                        .background(Shell.fill, in: RoundedRectangle(cornerRadius: 12))
                     }
-                    Divider()
+                    HairLine()
                     VStack(alignment: .leading, spacing: 8) {
                         Text(cityWalkText("Your itinerary", "你的行程"))
                             .font(.headline).accessibilityAddTraits(.isHeader)
                         if host.itinerary.isEmpty {
                             Text(cityWalkText("Your day is open. Add a stop from the route.", "今天还有很多可能。从路线中加入第一站吧。"))
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.subheadline).foregroundStyle(Shell.quiet)
                         }
                         ForEach(host.itinerary.indices, id: \.self) { index in
                             let stop = host.itinerary[index]
@@ -325,18 +314,15 @@ private struct AegisExampleContent: View {
                             .focused($noteFocused)
                             .accessibilityIdentifier("program-note")
                         Text(cityWalkText("Illustrative images. Demo itinerary and opening hours. No bookings. Your note stays here when the route retries.", "图片为示意图。行程与开放时间均为演示数据，不提供预订。路线重试时会保留备注。"))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(Shell.quiet)
                     }
                 }
-                .padding(14)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(white: 0.84), lineWidth: 1))
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: Shell.readingWidth)
+            .frame(maxWidth: .infinity)
         }
-        .background(Color.white)
-        .foregroundStyle(.black)
-        .tint(.black)
         .scrollDismissesKeyboard(.interactively)
         .accessibilityIdentifier("aegis-example-scroll")
         .sheet(item: $host.activeDetail, onDismiss: host.cancelDetail) { place in
@@ -346,13 +332,13 @@ private struct AegisExampleContent: View {
                         placePhoto(place.id)
                             .frame(height: 160)
                             .clipShape(RoundedRectangle(cornerRadius: 8))
-                        Text(cityWalkText("Illustrative image", "示意图")).font(.caption).foregroundStyle(.secondary)
+                        Text(cityWalkText("Illustrative image", "示意图")).font(.caption).foregroundStyle(Shell.quiet)
                         Text(place.label).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
                         Text(place.description)
                         Text(cityWalkText("Suggested visit: \(place.duration)", "建议停留：\(place.duration)"))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Shell.quiet)
                         Text(cityWalkText("Demo opening hours: \(place.hours)", "演示开放时间：\(place.hours)"))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Shell.quiet)
                         Text(cityWalkText("When would you like to go?", "想什么时候去？"))
                             .font(.headline).accessibilityAddTraits(.isHeader)
                         ForEach(["morning", "afternoon"], id: \.self) { value in
@@ -367,20 +353,20 @@ private struct AegisExampleContent: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(white: 0.8)))
+                            .background(host.period == value ? Shell.strongFill : Shell.fill, in: RoundedRectangle(cornerRadius: 12))
                             .accessibilityIdentifier("period-\(value)")
                             .accessibilityAddTraits(host.period == value ? .isSelected : [])
                         }
                         Text(cityWalkText("This only updates your demo itinerary. No booking is made.", "此操作只更新演示行程，不会创建预订。"))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(Shell.quiet)
                         Button { host.addToItinerary() } label: {
                             Text(cityWalkText("Add to my day", "加入行程"))
                                 .font(.body.weight(.semibold))
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .padding(.vertical, 3)
+                                .foregroundStyle(Shell.page)
+                                .frame(maxWidth: .infinity, minHeight: 50)
+                                .background(Shell.ink, in: Capsule())
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.black)
+                        .buttonStyle(.plain)
                     }
                     .padding()
                 }
@@ -393,7 +379,7 @@ private struct AegisExampleContent: View {
                     }
                 }
             }
-            .tint(.black)
+            .presentationBackground(Shell.page)
         }
     }
 
@@ -405,10 +391,10 @@ private struct AegisExampleContent: View {
             HStack(alignment: .center, spacing: 12) {
                 placePhoto(place.id)
                     .frame(width: dynamicTypeSize.isAccessibilitySize ? 64 : 86, height: 72)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(place.label).font(.subheadline.weight(.semibold))
-                    Text("\(place.kind) · \(place.duration)").font(.caption).foregroundStyle(.secondary)
+                    Text("\(place.kind) · \(place.duration)").font(.caption).foregroundStyle(Shell.quiet)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if host.selectedID == place.id { Image(systemName: "checkmark.circle.fill").accessibilityHidden(true) }
@@ -416,8 +402,8 @@ private struct AegisExampleContent: View {
             .padding(8)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
-            .background(host.selectedID == place.id ? Color(white: 0.96) : .white, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(white: host.selectedID == place.id ? 0.35 : 0.84)))
+            .background(host.selectedID == place.id ? Shell.fill : .clear, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(host.selectedID == place.id ? Shell.quiet : Shell.line))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("external-\(place.id)")
@@ -432,7 +418,7 @@ private struct AegisExampleContent: View {
            let image = UIImage(contentsOfFile: url.path) {
             Image(uiImage: image).resizable().scaledToFill().accessibilityHidden(true)
         } else {
-            Color(white: 0.94).accessibilityHidden(true)
+            Shell.fill.accessibilityHidden(true)
         }
     }
 }

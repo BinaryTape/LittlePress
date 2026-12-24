@@ -232,6 +232,31 @@ final class AegisUiExampleHostTests: XCTestCase {
         return ""
     }
 
+    /// A page that showed a program at the phone's text size serves the next one at the Host's sizes.
+    func testAReusedPageDoesNotKeepTheLastProgramsTextSize() async throws {
+        guard #available(iOS 18.0, *) else { throw XCTSkip("AegisController needs iOS 18") }
+        // No prepared spare: the only pooled page after the dispose is the first program's.
+        AegisPrewarm.release()
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        _ = try await measureBuiltInBodySize(scene: scene)
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        let previousKey = scene.windows.first(where: \.isKeyWindow)
+        let controller = try controller("budget", seen: Seen(), appearance: Self.night)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: ScrollView { AegisSurface(controller: controller) })
+        window.makeKeyAndVisible()
+        defer {
+            controller.dispose()
+            window.isHidden = true
+            previousKey?.makeKey()
+        }
+        let deadline = Date().addingTimeInterval(25)
+        while controller.phase != .ready, Date() < deadline { try await Task.sleep(nanoseconds: 50_000_000) }
+        let state = try await look(try XCTUnwrap(controller.webView))
+        XCTAssertEqual(state["bodySize"], "19px")
+        XCTAssertEqual(state["inlineSize"], "")
+    }
+
     /// The Host's look reaches a real page: the colours and text sizes it gave are the ones drawn,
     /// a later change repaints the same running program, and nil returns to the built-in look.
     func testTheHostAppearanceIsDrawnAndChangesWithoutARestart() async throws {

@@ -8,7 +8,7 @@ import SwiftUI
 /// The Chat section: a conversation with a model this app calls itself, each reply an LP-MDX answer
 /// drawn as it is written.
 ///
-/// Settings (top right) choose who compiles the answers:
+/// Settings choose who compiles the answers:
 /// - On this device (default): `LittlePressLocalAnswers`, with script blocks checked on the device
 ///   by `LittlePressAegisCheck`. No LittlePress server.
 /// - LittlePress service: the app sends the text so far to `POST /v1/answers/compile` and draws
@@ -19,196 +19,132 @@ import SwiftUI
 /// kept in the Keychain per address and sent only to that address.
 @available(iOS 18.0, *)
 struct ChatScreen: View {
-    @StateObject private var model = ChatModel()
-    @StateObject private var dictation = SpeechDictation()
+    @ObservedObject var model: ChatModel
+    @ObservedObject var settings: ChatSettingsStore
     /// False while another section is shown; the screen stays mounted but must not hold the mic.
-    var isActive = true
+    let isActive: Bool
+    @EnvironmentObject private var navigator: DemoNavigator
+    @StateObject private var dictation = SpeechDictation()
     /// What was typed before dictation started; the transcript is added after it.
     @State private var typedBeforeDictation = ""
-    @AppStorage(ChatSettings.compilerKey) private var compiler = ChatSettings.Compiler.device.rawValue
-    @AppStorage(ChatSettings.serverURLKey) private var serverURL = ChatSettings.defaultServerURL
-    @AppStorage("localAnswer.baseURL") private var baseURL = "https://api.openai.com/v1"
-    @AppStorage("localAnswer.model") private var modelName = ""
-    @State private var apiKey = ""
-    @State private var serverToken = ""
+    @AppStorage(DemoLook.detailsKey) private var showDetails = false
     @State private var draft = ""
-    @State private var settingsShown = false
     @FocusState private var inputFocused: Bool
 
-    private static let suggestions = [
-        cityWalkText("Equal payments or equal principal for a $300,000 mortgage?", "100 万房贷选等额本息还是等额本金？"),
-        cityWalkText("Plan a relaxed day in Kyoto with a short checklist.", "帮我安排一天轻松的京都行程，附一个清单。"),
-        cityWalkText("Show a rotating 3D model of the solar system.", "做一个可以旋转的太阳系 3D 模型。"),
-    ]
+    private static var suggestions: [String] {
+        [
+            cityWalkText("Equal payments or equal principal for a $300,000 mortgage?", "100 万房贷，等额本息还是等额本金？"),
+            cityWalkText("Plan a relaxed day in Kyoto", "帮我安排一天轻松的京都行程"),
+            cityWalkText("Make a solar system I can turn around", "做一个可以旋转的太阳系"),
+        ]
+    }
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
-                        if configuration == nil {
-                            setupCard
-                        } else if model.turns.isEmpty {
-                            emptyState
-                        }
-                        ForEach(model.turns) { turn in
-                            ChatTurnView(turn: turn).id(turn.id)
+            VStack(spacing: 0) {
+                if model.turns.isEmpty {
+                    EmptySection {
+                        SectionHeading(text: cityWalkText("Ask, and see the answer drawn", "问一句，回答画成界面"))
+                        if settings.configuration == nil {
+                            FirstRunPrograms(count: 6)
+                        } else {
+                            SuggestionRows(suggestions: Self.suggestions, onChoose: send).padding(.top, 8)
                         }
                     }
-                    .padding(16)
+                } else {
+                    conversation
                 }
-                .scrollDismissesKeyboard(.interactively)
-                .onChange(of: model.turns.count) { _, _ in
-                    guard let last = model.turns.last else { return }
-                    withAnimation { proxy.scrollTo(last.id, anchor: .top) }
+                Group {
+                    if settings.configuration == nil { ConnectModelBar { navigator.settingsOpen = true } } else { inputBar }
                 }
+                .composerPlace()
             }
-            .safeAreaInset(edge: .bottom) { if configuration != nil { inputBar } }
+            .background(Shell.page)
+            .navigationTitle(DemoSection.chat.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    VStack(spacing: 0) {
-                        Text(cityWalkText("Chat", "对话")).font(.headline)
-                        Text(subtitle).font(.caption2).foregroundStyle(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
                 ToolbarItem(placement: .topBarLeading) { SideMenuButton() }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { model.reset() } label: { Image(systemName: "square.and.pencil") }
-                        .disabled(model.turns.isEmpty)
-                        .accessibilityLabel(cityWalkText("New chat", "新对话"))
-                        .accessibilityIdentifier("chat-new")
-                    Button { settingsShown = true } label: { Image(systemName: "gearshape") }
-                        .accessibilityLabel(cityWalkText("Settings", "设置"))
-                        .accessibilityIdentifier("chat-settings")
+                ToolbarItem(placement: .topBarTrailing) {
+                    if !model.turns.isEmpty {
+                        Button { model.reset() } label: { Image(systemName: "square.and.pencil") }
+                            .accessibilityLabel(cityWalkText("New chat", "新对话"))
+                            .accessibilityIdentifier("chat-new")
+                    }
                 }
             }
-            .sheet(isPresented: $settingsShown) {
-                ChatSettingsSheet(
-                    compiler: $compiler, serverURL: $serverURL, serverToken: $serverToken,
-                    baseURL: $baseURL, modelName: $modelName, apiKey: $apiKey
-                )
-            }
-        }
-        .onAppear {
-            apiKey = ChatSettings.readSecret(.modelKey, origin: baseURL)
-            serverToken = ChatSettings.readSecret(.serverToken, origin: serverURL)
         }
         // Load the on-device checker while the user types, so the first program does not wait.
-        .task(id: compiler) {
-            if compiler == ChatSettings.Compiler.device.rawValue { await ChatModel.checker.prepare() }
+        .task(id: settings.compilesHere) {
+            if settings.compilesHere { await ChatModel.checker.prepare() }
+        }
+        .onChange(of: isActive) { _, active in
+            if !active { dictation.stop() }
+        }
+        .onChange(of: navigator.menuOpen || navigator.settingsOpen) { _, covered in
+            guard covered else { return }
+            dictation.stop()
+            inputFocused = false
         }
     }
 
-    /// "On this device · deepseek-chat", or "LittlePress service · …".
-    private var subtitle: String {
-        let mode = compiler == ChatSettings.Compiler.server.rawValue
-            ? cityWalkText("LittlePress service", "LittlePress 服务")
-            : cityWalkText("On this device", "本地编译")
-        let name = modelName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? mode : "\(mode) · \(name)"
-    }
+    /// How much of the conversation is seen at once.
+    @State private var screenHeight: CGFloat = 0
 
-    /// Everything one question needs, or nil while the model (or the service) is not set.
-    private var configuration: ChatConfiguration? {
-        guard let endpoint = ChatEndpoint(baseURL: baseURL, model: modelName, apiKey: apiKey) else { return nil }
-        if compiler == ChatSettings.Compiler.server.rawValue {
-            guard let server = ChatSettings.httpURL(serverURL) else { return nil }
-            return ChatConfiguration(endpoint: endpoint, compiler: .server(server, token: serverToken))
-        }
-        return ChatConfiguration(endpoint: endpoint, compiler: .device)
-    }
-
-    private var setupCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label(cityWalkText("Connect a model", "连接一个模型"), systemImage: "cpu")
-                .font(.headline)
-            Text(cityWalkText(
-                "Replies are written by a model you choose and drawn as interfaces. Enter an OpenAI-compatible endpoint, your API key and a model name. By default the answers are compiled on this phone.",
-                "回答由你选择的模型来写，并画成界面。填一个 OpenAI 兼容的接口地址、你的 API key 和模型名即可。默认在这台手机上编译。"
-            ))
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            Button { settingsShown = true } label: {
-                Label(cityWalkText("Open settings", "打开设置"), systemImage: "gearshape")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .accessibilityIdentifier("chat-setup")
-        }
-        .padding(16)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    private var emptyState: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(cityWalkText("Try", "试试")).font(.caption).foregroundStyle(.secondary)
-            ForEach(Self.suggestions, id: \.self) { suggestion in
-                Button { send(suggestion) } label: {
-                    Text(suggestion)
-                        .font(.subheadline)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
+    private var conversation: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    ForEach(model.turns) { turn in
+                        // The last turn is as tall as the screen, so its question can go to the top
+                        // before there is an answer, which then grows below it in view.
+                        ChatTurnView(turn: turn, showDetails: showDetails)
+                            .frame(minHeight: turn.id == model.turns.last?.id ? max(0, screenHeight - 12) : nil, alignment: .top)
+                            .id(turn.id)
+                    }
                 }
-                .buttonStyle(.plain)
+                .padding(.top, 12)
+                .frame(maxWidth: Shell.readingWidth)
+                .frame(maxWidth: .infinity)
+            }
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { screenHeight = $0 }
+            .scrollDismissesKeyboard(.interactively)
+            .accessibilityIdentifier("chat-conversation")
+            .onChange(of: model.turns.count) { _, _ in
+                guard let last = model.turns.last else { return }
+                withAnimation { proxy.scrollTo(last.id, anchor: .top) }
             }
         }
     }
 
     private var inputBar: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
             if let problem = dictation.problem {
-                Text(problem)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .accessibilityIdentifier("chat-dictation-problem")
+                ProblemCard(message: problem).accessibilityIdentifier("chat-dictation-problem")
             }
-            HStack(alignment: .bottom, spacing: 8) {
-                Button(action: toggleDictation) {
-                    Image(systemName: dictation.listening ? "mic.fill" : "mic")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(dictation.listening ? Color.red : Color.accentColor)
-                        .frame(width: 40, height: 40)
-                        .background(dictation.listening ? Color.red.opacity(0.12) : Color.clear, in: Circle())
-                        .symbolEffect(.pulse, isActive: dictation.listening)
-                }
-                .disabled(model.running)
-                .accessibilityLabel(dictation.listening ? cityWalkText("Stop dictation", "停止语音输入") : cityWalkText("Dictate", "语音输入"))
-                .accessibilityIdentifier("chat-dictate")
-                TextField(dictation.listening ? cityWalkText("Listening…", "正在听…") : cityWalkText("Message", "发消息"), text: $draft, axis: .vertical)
-                    .lineLimit(1...5)
-                    .focused($inputFocused)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 20))
-                    .accessibilityIdentifier("chat-input")
+            Composer(
+                text: $draft,
+                placeholder: dictation.listening ? cityWalkText("Listening…", "正在听…")
+                    : model.turns.isEmpty ? cityWalkText("Ask anything", "问点什么") : cityWalkText("Ask a follow-up", "接着问"),
+                label: cityWalkText("Your question", "你的问题"),
+                fieldID: "chat-input",
+                onSend: { send(draft) }
+            ) {
+                ComposerButton(icon: dictation.listening ? "mic.fill" : "mic",
+                               label: dictation.listening ? cityWalkText("Stop dictation", "停止语音输入") : cityWalkText("Dictate", "语音输入"),
+                               plain: !dictation.listening, action: toggleDictation)
+                    .symbolEffect(.pulse, isActive: dictation.listening)
+                    .disabled(model.running)
+                    .accessibilityIdentifier("chat-dictate")
                 if model.running {
-                    Button { model.stop() } label: {
-                        Image(systemName: "stop.circle.fill").font(.system(size: 34))
-                    }
-                    .accessibilityLabel(cityWalkText("Stop", "停止"))
-                    .accessibilityIdentifier("chat-stop")
+                    ComposerButton(icon: "stop.fill", label: cityWalkText("Stop", "停止")) { model.stop() }
+                        .accessibilityIdentifier("chat-stop")
                 } else {
-                    Button { send(draft) } label: {
-                        Image(systemName: "arrow.up.circle.fill").font(.system(size: 34))
-                    }
-                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .accessibilityLabel(cityWalkText("Send", "发送"))
-                    .accessibilityIdentifier("chat-send")
+                    ComposerButton(icon: "arrow.up", label: cityWalkText("Send", "发送")) { send(draft) }
+                        .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityIdentifier("chat-send")
                 }
             }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(.bar)
-        .onDisappear { dictation.stop() }
-        .onChange(of: isActive) { _, active in
-            if !active { dictation.stop() }
+            .focused($inputFocused)
         }
     }
 
@@ -230,11 +166,40 @@ struct ChatScreen: View {
 
     private func send(_ text: String) {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let configuration, !question.isEmpty, !model.running else { return }
+        guard let configuration = settings.configuration, !question.isEmpty, !model.running else { return }
         dictation.cancel()
         draft = ""
         inputFocused = false
         model.send(question, configuration: configuration)
+    }
+}
+
+/// Pictures of packaged programs under the heading, for someone who has not connected a model yet.
+@available(iOS 18.0, *)
+struct FirstRunPrograms: View {
+    /// How many to show; nil for all of them.
+    let count: Int?
+    @EnvironmentObject private var navigator: DemoNavigator
+
+    var body: some View {
+        if case .success(let examples) = Examples.packaged {
+            HStack {
+                Text(cityWalkText("Look at the examples first", "先看看案例")).font(.subheadline.weight(.medium))
+                Spacer()
+                Button(action: navigator.openAllExamples) {
+                    Text(cityWalkText("All", "全部")).font(.subheadline).foregroundStyle(Shell.quiet).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("all-examples")
+            }
+            .padding(.top, 4)
+            let programs = examples.index.programs
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 12, alignment: .top)], alignment: .leading, spacing: 12) {
+                ForEach(programs.prefix(count ?? programs.count)) { program in
+                    PictureTile(id: program.id, title: program.title.text) { navigator.openProgram(program.id) }
+                }
+            }
+        }
     }
 }
 
@@ -245,6 +210,8 @@ struct ChatScreen: View {
 @available(iOS 18.0, *)
 private struct ChatTurnView: View {
     @ObservedObject var turn: ChatTurn
+    let showDetails: Bool
+    @Environment(\.programAppearance) private var programAppearance
     @StateObject private var programs = AegisViewStore()
     private let installed = InstalledAnswerRuntime()
 
@@ -258,32 +225,27 @@ private struct ChatTurnView: View {
                 throw CocoaError(.fileReadNoSuchFile)
             }
             return bytes
-        }, installedRuntime: { installed?.reader(for: $0) }, appearance: { (context: StaticRenderContext) in
-            context.appearance.flatMap { try? AegisAppearance(json: $0.aegisAppearanceJSON()) }
-        })
+        }, installedRuntime: { installed?.reader(for: $0) }, appearance: { [programAppearance] (_: StaticRenderContext) in programAppearance })
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Spacer(minLength: 48)
-                Text(turn.question)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .foregroundStyle(.white)
-                    .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 18))
-                    .accessibilityIdentifier("chat-question")
-            }
-            if turn.revision == nil && !turn.failed {
-                ProgressView().padding(.vertical, 8)
+        // The SDK gives an answer a margin of 16 pt; the rest of the turn lines up with it.
+        VStack(alignment: .leading, spacing: 4) {
+            UserBubble(text: turn.question)
+                .accessibilityIdentifier("chat-question")
+                .padding(.horizontal, 16)
+            if turn.revision == nil && !turn.failed && !turn.stopped {
+                ProgressView().padding(.horizontal, 16).padding(.vertical, 12)
             }
             LittlePressWidgetSurface(stream: turn.stream, aegisBlockBuilder: aegisBuilder)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .onDisappear { programs.clear() }
-            if !turn.status.isEmpty {
+            // What went wrong always shows; the revision and length only for whoever asked for them.
+            if !turn.status.isEmpty && (showDetails || turn.failed || turn.stopped) {
                 Text(turn.status)
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(turn.failed ? .red : .secondary)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(turn.failed ? Shell.problem : Shell.quiet)
+                    .padding(.horizontal, 16)
                     .accessibilityIdentifier("chat-status")
             }
         }
@@ -312,6 +274,7 @@ struct ChatConfiguration {
     @Published fileprivate(set) var revision: Int64?
     @Published fileprivate(set) var status = ""
     @Published fileprivate(set) var failed = false
+    @Published fileprivate(set) var stopped = false
     @Published fileprivate(set) var done = false
     /// The finished answer's checked programs by asset key (base64), for its Aegis blocks.
     @Published fileprivate(set) var scripts: [String: String] = [:]
@@ -392,6 +355,7 @@ struct ChatConfiguration {
             guard self.generation == generation else { throw CancellationError() }
             apply(final, to: turn, characters: text.count, done: true)
         } catch is CancellationError {
+            turn.stopped = true
             turn.status = cityWalkText("Stopped", "已停止")
         } catch {
             turn.failed = true
@@ -550,13 +514,23 @@ enum ChatSettings {
     /// The LittlePress API as `python -m littlepress_api.server` serves it on the Mac running the
     /// Simulator (server/README.md).
     static let defaultServerURL = "http://127.0.0.1:8080"
+    static let modelURLKey = "localAnswer.baseURL"
+    static let modelNameKey = "localAnswer.model"
+    static let defaultModelURL = "https://api.openai.com/v1"
+
+    static var compiler: Compiler { UserDefaults.standard.string(forKey: compilerKey).flatMap(Compiler.init) ?? .device }
+    static var serverURL: String { UserDefaults.standard.string(forKey: serverURLKey) ?? defaultServerURL }
+    static var modelURL: String { UserDefaults.standard.string(forKey: modelURLKey) ?? defaultModelURL }
+    static var modelName: String { UserDefaults.standard.string(forKey: modelNameKey) ?? "" }
 
     static func readSecret(_ secret: Secret, origin: String) -> String {
         LiveTokenStore.read(origin: origin, service: secret.rawValue)
     }
 
     static func writeSecret(_ secret: Secret, origin: String, value: String) {
-        _ = LiveTokenStore.write(origin: origin, raw: value, service: secret.rawValue)
+        // The Keychain keeps no empty secret: a cleared field forgets the one it had.
+        if value.isEmpty { LiveTokenStore.delete(origin: origin, service: secret.rawValue) }
+        else { _ = LiveTokenStore.write(origin: origin, raw: value, service: secret.rawValue) }
     }
 
     static func httpURL(_ raw: String) -> URL? {
@@ -581,122 +555,71 @@ enum ChatSettings {
     }
 }
 
-/// Who compiles the answers, and the model that writes them. Nothing is kept until Save.
+/// What Chat asks with, as last saved. The settings sheet saves it and calls `reload()`.
 @available(iOS 18.0, *)
-private struct ChatSettingsSheet: View {
-    @Binding var compiler: String
-    @Binding var serverURL: String
-    @Binding var serverToken: String
-    @Binding var baseURL: String
-    @Binding var modelName: String
-    @Binding var apiKey: String
-    @Environment(\.dismiss) private var dismiss
-    @State private var draftCompiler = ChatSettings.Compiler.device.rawValue
-    @State private var draftServer = ""
-    @State private var draftToken = ""
-    @State private var draftURL = ""
-    @State private var draftModel = ""
-    @State private var draftKey = ""
+@MainActor final class ChatSettingsStore: ObservableObject {
+    /// Everything one question needs, or nil while the model (or the service) is not set.
+    @Published private(set) var configuration: ChatConfiguration?
+    /// Whether a model is saved, which Aegis on this phone uses too.
+    @Published private(set) var hasModel = false
+    @Published private(set) var compilesHere = true
 
-    private var usesServer: Bool { draftCompiler == ChatSettings.Compiler.server.rawValue }
+    init() { reload() }
 
-    private var valid: Bool {
-        ChatEndpoint(baseURL: draftURL, model: draftModel, apiKey: draftKey) != nil
-            && (!usesServer || ChatSettings.httpURL(draftServer) != nil)
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Picker(cityWalkText("Compile answers", "编译方式"), selection: $draftCompiler) {
-                        Text(cityWalkText("On this device", "本地")).tag(ChatSettings.Compiler.device.rawValue)
-                        Text(cityWalkText("LittlePress service", "LittlePress 服务")).tag(ChatSettings.Compiler.server.rawValue)
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("chat-compiler")
-                } header: {
-                    Text(cityWalkText("Compile answers", "编译方式"))
-                } footer: {
-                    Text(usesServer
-                         ? cityWalkText("The model's text is sent to the service to compile (/v1/answers/compile); script blocks are checked there.",
-                                        "模型写的内容发给服务端编译（/v1/answers/compile），程序也在服务端检查。")
-                         : cityWalkText("Compiled on this phone, script blocks included. No LittlePress server.",
-                                        "在这台手机上编译，程序也在手机上检查，不需要 LittlePress 服务端。"))
-                }
-                if usesServer {
-                    Section {
-                        TextField(ChatSettings.defaultServerURL, text: $draftServer)
-                            .textContentType(.URL)
-                            .keyboardType(.URL)
-                            .accessibilityIdentifier("chat-server-url")
-                        SecureField("API token", text: $draftToken)
-                            .accessibilityIdentifier("chat-server-token")
-                    } header: {
-                        Text(cityWalkText("LittlePress service", "LittlePress 服务"))
-                    } footer: {
-                        Text(cityWalkText("Run on your computer: uv run --directory server/api python -m littlepress_api.server. It listens on 127.0.0.1:8080 and keeps its token in ~/.littlepress/token.",
-                                          "在电脑上运行 uv run --directory server/api python -m littlepress_api.server，地址是 127.0.0.1:8080，token 在 ~/.littlepress/token。"))
-                    }
-                }
-                Section {
-                    ChatModelFields(url: $draftURL, key: $draftKey, model: $draftModel)
-                } header: {
-                    Text(cityWalkText("Model", "模型"))
-                } footer: {
-                    Text(cityWalkText("An OpenAI-compatible endpoint. The key is kept in this device's Keychain and sent only to that endpoint.",
-                                      "OpenAI 兼容的接口。key 保存在本机钥匙串，只发给这个接口。"))
-                }
-            }
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .navigationTitle(cityWalkText("Settings", "设置"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(cityWalkText("Cancel", "取消")) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(cityWalkText("Save", "保存"), action: save)
-                        .disabled(!valid)
-                        .accessibilityIdentifier("chat-save")
-                }
+    func reload() {
+        let endpoint = ChatEndpoint.saved()
+        hasModel = endpoint != nil
+        compilesHere = ChatSettings.compiler == .device
+        configuration = endpoint.flatMap { endpoint in
+            guard !compilesHere else { return ChatConfiguration(endpoint: endpoint, compiler: .device) }
+            let address = ChatSettings.serverURL
+            return ChatSettings.httpURL(address).map {
+                ChatConfiguration(endpoint: endpoint, compiler: .server($0, token: ChatSettings.readSecret(.serverToken, origin: address)))
             }
         }
-        .onAppear {
-            draftCompiler = compiler
-            draftServer = serverURL
-            draftToken = serverToken
-            draftURL = baseURL
-            draftModel = modelName
-            draftKey = apiKey
-        }
-    }
-
-    private func save() {
-        let url = draftURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        let key = ChatSettings.cleanPastedKey(draftKey)
-        ChatSettings.writeSecret(.modelKey, origin: url, value: key)
-        baseURL = url
-        modelName = draftModel.trimmingCharacters(in: .whitespacesAndNewlines)
-        apiKey = key
-        let server = draftServer.trimmingCharacters(in: .whitespacesAndNewlines)
-        let token = ChatSettings.cleanPastedKey(draftToken)
-        if !server.isEmpty {
-            ChatSettings.writeSecret(.serverToken, origin: server, value: token)
-            serverURL = server
-            serverToken = token
-        }
-        compiler = draftCompiler
-        dismiss()
     }
 }
 
-/// The model's address, key and name, as Chat settings and Aegis settings both edit them.
+/// An address and the secret sent to it, as they are typed. A secret read from the Keychain belongs
+/// to its address: another address gets what was `saved` for that one, so no service is sent the
+/// secret of another. A secret typed here stays while the address is still being corrected.
+@Observable final class AddressAndSecret {
+    private(set) var address: String
+    private(set) var secret: String
+    private var typed = false
+    private let saved: (_ address: String) -> String
+
+    init(_ address: String, saved: @escaping (_ address: String) -> String) {
+        self.address = address
+        self.saved = saved
+        secret = saved(address)
+    }
+
+    func enterAddress(_ next: String) {
+        address = next
+        if !typed { secret = saved(next) }
+    }
+
+    func enterSecret(_ next: String) {
+        secret = next
+        typed = !next.isEmpty
+    }
+
+    /// Switches to a known address and the secret kept for it.
+    func choose(_ known: String) {
+        address = known
+        secret = saved(known)
+        typed = false
+    }
+
+    var addressField: Binding<String> { Binding(get: { self.address }, set: enterAddress) }
+    var secretField: Binding<String> { Binding(get: { self.secret }, set: enterSecret) }
+}
+
+/// The model's address, key and name, and a menu that fills in a common provider with the key kept for it.
 @available(iOS 18.0, *)
 struct ChatModelFields: View {
-    @Binding var url: String
-    @Binding var key: String
+    let endpoint: AddressAndSecret
     @Binding var model: String
 
     private struct Provider: Hashable {
@@ -721,11 +644,11 @@ struct ChatModelFields: View {
             Label(cityWalkText("Fill in a common provider", "填入常用服务商"), systemImage: "list.bullet")
         }
         .accessibilityIdentifier("chat-provider")
-        TextField(cityWalkText("Base URL, e.g. https://api.openai.com/v1", "Base URL，例如 https://api.openai.com/v1"), text: $url)
+        TextField(cityWalkText("Base URL, e.g. https://api.openai.com/v1", "Base URL，例如 https://api.openai.com/v1"), text: endpoint.addressField)
             .textContentType(.URL)
             .keyboardType(.URL)
             .accessibilityIdentifier("chat-base-url")
-        SecureField("API key", text: $key)
+        SecureField("API key", text: endpoint.secretField)
             .textContentType(.password)
             .accessibilityIdentifier("chat-key")
         TextField(cityWalkText("Model", "模型"), text: $model)
@@ -733,9 +656,8 @@ struct ChatModelFields: View {
     }
 
     private func choose(_ provider: Provider) {
-        url = provider.url
+        endpoint.choose(provider.url)
         if let name = provider.model { model = name }
-        key = ChatSettings.readSecret(.modelKey, origin: provider.url)
     }
 }
 
@@ -759,12 +681,10 @@ struct ChatEndpoint: Equatable {
 
 @available(iOS 18.0, *)
 extension ChatEndpoint {
-    /// The model saved in Chat settings, which on-device Aegis uses too; nil until one is set up.
+    /// The model saved in the settings, which on-device Aegis uses too; nil until one is set up.
     static func saved() -> ChatEndpoint? {
-        let defaults = UserDefaults.standard
-        let baseURL = defaults.string(forKey: "localAnswer.baseURL") ?? "https://api.openai.com/v1"
-        let model = defaults.string(forKey: "localAnswer.model") ?? ""
-        return ChatEndpoint(baseURL: baseURL, model: model, apiKey: ChatSettings.readSecret(.modelKey, origin: baseURL))
+        let baseURL = ChatSettings.modelURL
+        return ChatEndpoint(baseURL: baseURL, model: ChatSettings.modelName, apiKey: ChatSettings.readSecret(.modelKey, origin: baseURL))
     }
 }
 

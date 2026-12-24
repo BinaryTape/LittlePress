@@ -239,6 +239,8 @@ final class AegisProgramPage: NSObject {
         canvasGestures = nil
         webView.scrollView.isScrollEnabled = true
         webView.scrollView.contentOffset = .zero
+        // The text size of the last program (`Coordinator.update`), which would run in the next page too.
+        webView.configuration.userContentController.removeAllUserScripts()
         renew()
         guard let url = bootstrapURL else { broken = true; return false }
         webView.load(URLRequest(url: url))

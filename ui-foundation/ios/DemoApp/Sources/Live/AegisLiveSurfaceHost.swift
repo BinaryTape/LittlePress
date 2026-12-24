@@ -214,6 +214,7 @@ final class AegisLiveSurfaceHost: ObservableObject, LiveProgramSurface {
             onStatus: { [weak self] status in
                 self?.onStatus(jobId, status)
             },
+            appearance: appearance,
             sceneScripts: artifact.sceneScripts
         )
 
@@ -222,7 +223,10 @@ final class AegisLiveSurfaceHost: ObservableObject, LiveProgramSurface {
         self.declaredInputs = declaredInputSet
         self.revision = initialRevision
         self.inputs = initialInputs
-        self.controller = AegisController(configuration: configuration)
+        let controller = AegisController(configuration: configuration)
+        // One that arrives while another section is shown waits for this one to be shown again.
+        if resting { controller.pause() }
+        self.controller = controller
     }
 
     /// Fast path: pushes a new Host input value into the running program without regenerating it.
@@ -234,9 +238,17 @@ final class AegisLiveSurfaceHost: ObservableObject, LiveProgramSurface {
         return true
     }
 
-    /// Notifies the running program in place when the host's light/dark theme changes.
-    func updateColorScheme() {
-        controller?.updateAppearance(nil)
+    /// While the Aegis section is hidden its program does not run.
+    var resting = false {
+        didSet {
+            guard resting != oldValue else { return }
+            if resting { controller?.pause() } else { controller?.resume() }
+        }
+    }
+
+    /// What programs draw with; a new one redraws the running program in place.
+    var appearance: AegisAppearance? {
+        didSet { if appearance != oldValue { controller?.updateAppearance(appearance) } }
     }
 
     func clear() {

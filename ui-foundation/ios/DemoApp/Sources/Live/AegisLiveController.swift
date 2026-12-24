@@ -54,6 +54,9 @@ struct AegisLiveUiState: Equatable {
     var banner: LiveBanner? = nil
     var handedOff: Bool = false
     var hasProgram: Bool = false
+    /// The turns (how many times the person had spoken) in which the program on screen was opened or
+    /// changed, oldest first. The last one is where it stands in the conversation.
+    var programTurns: [Int] = []
     var sources: LiveSources = LiveSources()
     /// How much the model thinks before writing a screen: `none`, `low`, `high`, or nil for the endpoint's own setting.
     var thinking: String?
@@ -67,6 +70,14 @@ struct AegisLiveUiState: Equatable {
     var voiceState: LiveVoiceState = .idle
     var voiceDetail: String = ""
     var muted: Bool = false
+
+    /// The program was opened or changed in the turn the conversation is in.
+    mutating func programChanged() {
+        let turn = lines.count { $0.role == .user }
+        hasProgram = true
+        programTurns.removeAll { $0 == turn }
+        programTurns.append(turn)
+    }
 
     var activeProfile: LiveProfile? {
         profiles.first { $0.id == profileId }
@@ -370,6 +381,11 @@ final class AegisLiveController: ObservableObject {
         guard !ui.voiceLive else { return }
         ui.profileId = id
         trackTask { await self.begin(wantedProfile: id) }
+    }
+
+    /// Starts over in the same scenario: a new conversation without a program.
+    func newConversation() {
+        if let id = ui.profileId { chooseProfile(id) }
     }
 
     func switchOrigin(_ newOrigin: String) {
@@ -724,6 +740,7 @@ final class AegisLiveController: ObservableObject {
         ui.banner = nil
         ui.handedOff = false
         ui.hasProgram = false
+        ui.programTurns = []
         ui.waiting = 0
         ui.problem = nil
         ui.knowledge = ""
@@ -1097,7 +1114,7 @@ final class AegisLiveController: ObservableObject {
                         artifact.sceneScripts = artifact.sceneScripts && self.scenesAskedIn == mine
                         try self.surface?.show(artifact)
                         self.currentInputs = nextInputs
-                        self.ui.hasProgram = true
+                        self.ui.programChanged()
                         self.ui.banner = nil
                     } catch {
                         mounted.complete(.failed)
@@ -1200,6 +1217,7 @@ final class AegisLiveController: ObservableObject {
             ]
         }
         currentInputs[matchedIndex].value = nextValue
+        ui.programChanged()
         forward(jobId: jobId, kind: "set", name: input.name, data: nextValue)
         return [
             "status": .string("ok"),

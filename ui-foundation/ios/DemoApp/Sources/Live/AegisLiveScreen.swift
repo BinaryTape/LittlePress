@@ -3,404 +3,289 @@ import LittlePressAegis
 import SwiftUI
 
 private let voiceSpeakingGreen = Color(red: 0x16 / 255.0, green: 0xA3 / 255.0, blue: 0x4A / 255.0)
+/// From this width, when the screen is wider than tall, the program stands beside the conversation.
 private let wideBreakpointPt: CGFloat = 720
+private let conversationWidthPt: CGFloat = 372
 private let waveformBarCount = 36
 
-/// Responsive Aegis Live voice assistant screen for the iOS DemoApp, mirroring Web `AegisLive.tsx`
-/// and Android `AegisLiveScreen.kt`:
-/// - Wide landscape (`>= 720 pt` and `width >= height`): 5:5 split (conversation left, program stage right).
-/// - Compact portrait: stacked layout (program stage top, conversation bottom).
+/// Aegis: small programs built by typing or talking. While typing, the program is part of the
+/// conversation, whole, after the turn that last changed it. In a call it fills the screen over a
+/// line or two of captions. On a wide screen it stands beside the conversation either way.
+///
+/// `model` outlives this screen's layouts, and its one program moves between those places without
+/// restarting. Without a model on this phone the screen offers packaged programs and the way to
+/// connect one.
 @available(iOS 18.0, *)
 struct AegisLiveScreen: View {
-    @Environment(\.colorScheme) private var colorScheme
-    @StateObject private var model: AegisLiveScreenModel
-    @State private var settingsOpen: Bool
-
+    @ObservedObject var model: AegisLiveScreenModel
+    @ObservedObject var settings: ChatSettingsStore
     /// False while another section is shown; the screen stays mounted but must not hold the mic.
-    private let isActive: Bool
-
-    init(initialOrigin: String = LiveClient.localDevOrigin, initialSettingsOpen: Bool = false, isActive: Bool = true) {
-        self.isActive = isActive
-        _model = StateObject(wrappedValue: AegisLiveScreenModel(initialOrigin: initialOrigin))
-        _settingsOpen = State(initialValue: initialSettingsOpen)
-    }
+    let isActive: Bool
+    @EnvironmentObject private var navigator: DemoNavigator
+    @Environment(\.programAppearance) private var programAppearance
+    @Environment(\.verticalSizeClass) private var heightClass
+    @FocusState private var inputFocused: Bool
+    /// The conversation stays at its end while things arrive, until the person scrolls it.
+    @State private var following = true
 
     private var state: AegisLiveUiState { model.controller.ui }
+    private var connected: Bool { !state.local || settings.hasModel }
 
     var body: some View {
-        GeometryReader { geo in
-            let isWide = geo.size.width >= wideBreakpointPt && geo.size.width >= geo.size.height
-            let stagePlaceholder = cityWalkText(
-                "What the assistant makes appears here.",
-                "助手做出来的界面会出现在这里。"
-            )
-            let stageBanner = state.banner
-                ?? (state.handedOff
-                    ? LiveBanner(text: cityWalkText("Working on it…", "正在处理……"), bad: false)
-                    : nil)
-
-            Group {
-                if isWide {
-                    HStack(spacing: 0) {
-                        conversationPane
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        Divider()
-                        programStagePane(banner: stageBanner, placeholder: stagePlaceholder)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                } else {
-                    VStack(spacing: 0) {
-                        let hasStageContent = state.hasProgram || stageBanner != nil
-                        programStagePane(banner: stageBanner, placeholder: stagePlaceholder)
-                            .frame(maxWidth: .infinity)
-                            .frame(
-                                minHeight: hasStageContent ? nil : 112,
-                                maxHeight: hasStageContent ? geo.size.height * 0.52 : 120
-                            )
-                        Divider()
-                        conversationPane
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        GeometryReader { screen in
+            // The insets include the keyboard: a tablet held upright does not turn wide by typing.
+            let height = screen.size.height + screen.safeAreaInsets.top + screen.safeAreaInsets.bottom
+            let wide = screen.size.width >= wideBreakpointPt && screen.size.width >= height
+            NavigationStack {
+                Group {
+                    if state.voiceLive && !wide { callStage } else { panes(wide: wide) }
+                }
+                .background(Shell.page)
+                .navigationTitle("Aegis")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) { SideMenuButton() }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        if !state.lines.isEmpty && !state.voiceLive {
+                            Button(action: model.controller.newConversation) { Image(systemName: "square.and.pencil") }
+                                .accessibilityLabel(cityWalkText("New conversation", "新对话"))
+                                .accessibilityIdentifier("aegis-new")
+                        }
                     }
                 }
+                .toolbar(state.voiceLive && !wide ? .hidden : .visible, for: .navigationBar)
             }
-        }
-        .navigationTitle("Aegis")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    settingsOpen = true
-                } label: {
-                    Image(systemName: "gearshape")
-                }
-                .accessibilityLabel(cityWalkText("Settings", "设置"))
-                .accessibilityIdentifier("aegis-live-settings")
-            }
-        }
-        .sheet(isPresented: $settingsOpen) {
-            AegisLiveSettingsSheet(
-                state: state,
-                onSwitchLocal: { model.controller.switchSource(local: $0) },
-                onSwitchWeb: { model.controller.switchSource(web: $0) },
-                onSelectThinking: model.controller.chooseThinking,
-                onSwitchSceneScripts: model.controller.chooseSceneScripts,
-                onUpdateKnowledge: model.controller.updateKnowledge,
-                onSaveKnowledge: model.controller.saveKnowledge,
-                onSelectProvider: model.controller.selectProvider,
-                onConnect: model.controller.applyConnection,
-                onUseLocal: model.controller.useLocal
-            )
         }
         .onAppear {
+            model.surfaceHost.appearance = programAppearance
             model.startIfNeeded()
         }
-        .onChange(of: state.tokenRejected) { _, rejected in
-            if rejected { settingsOpen = true }
+        .onChange(of: programAppearance) { _, next in model.surfaceHost.appearance = next }
+        .onChange(of: state.tokenRejected && isActive) { _, rejected in
+            // The service refused the token: open the settings, where it is entered.
+            if rejected { navigator.settingsOpen = true }
         }
-        .onChange(of: colorScheme) { _, _ in
-            model.surfaceHost.updateColorScheme()
-        }
+        // The keyboard would stay up over the menu and the section chosen there.
+        .onChange(of: navigator.menuOpen) { _, open in if open { inputFocused = false } }
         .onChange(of: isActive) { _, active in
+            model.surfaceHost.resting = !active
             if !active { model.controller.stopVoice() }
         }
-        .onDisappear {
-            model.dispose()
+    }
+
+    // ---- The conversation, with the program in it or beside it -----------------------------
+
+    private func panes(wide: Bool) -> some View {
+        let beside = wide && state.hasProgram
+        return HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                if !state.lines.isEmpty {
+                    conversation(programInside: !wide)
+                } else if connected {
+                    startAsking
+                } else {
+                    EmptySection {
+                        SectionHeading(text: cityWalkText("Say what you want to make", "想做什么，直接说"))
+                        FirstRunPrograms(count: nil)
+                    }
+                }
+                composer.composerPlace()
+            }
+            .frame(maxWidth: beside ? conversationWidthPt : .infinity)
+            if beside {
+                Shell.line.frame(width: 1).ignoresSafeArea(edges: .bottom)
+                ScrollView { programCard.padding(16) }.frame(maxWidth: .infinity)
+            }
         }
     }
 
-    // ---- Conversation pane ---------------------------------------------------------------
-
-    private var conversationPane: some View {
-        VStack(spacing: 0) {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 12) {
-                        if let problem = state.problem {
-                            Text(problem)
-                                .font(.subheadline)
-                                .foregroundStyle(.red)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 10)
-                                .background(Color.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
-                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.red.opacity(0.3)))
-                                .accessibilityIdentifier("aegis-live-problem")
-                        }
-
-                        if state.lines.isEmpty && state.problem == nil {
-                            emptyConversationView
-                        }
-
-                        ForEach(state.lines) { line in
-                            chatLineRow(line)
-                                .id(line.id)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                }
-                .scrollDismissesKeyboard(.interactively)
-                .onChange(of: state.lines.last?.id) { _, lastId in
-                    if let lastId {
-                        withAnimation(.easeOut(duration: 0.2)) {
-                            proxy.scrollTo(lastId, anchor: .bottom)
-                        }
+    /// An empty conversation: what to say, with pictures of what comes back, or the service's own starters.
+    private var startAsking: some View {
+        EmptySection {
+            if let problem = state.problem { ProblemCard(message: problem).padding(.bottom, 16) }
+            SectionHeading(text: cityWalkText("Say what you want to make", "想做什么，直接说"))
+            if state.local {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(LiveStarter.local) { starter in
+                        // A third of a landscape phone's width leaves too little height for the names.
+                        PictureTile(id: starter.picture, title: starter.name) { ask(starter.words) }
+                            .frame(maxWidth: heightClass == .compact ? 140 : .infinity)
                     }
                 }
-                .onChange(of: state.lines.last?.text.count) { _, _ in
-                    if let lastId = state.lines.last?.id {
-                        proxy.scrollTo(lastId, anchor: .bottom)
-                    }
+                .padding(.top, 12)
+            } else {
+                if let description = state.activeProfile?.description {
+                    Text(description).font(.subheadline).foregroundStyle(Shell.quiet).padding(.top, 8)
                 }
+                SuggestionRows(suggestions: state.activeProfile?.starters ?? [], onChoose: ask)
             }
-
-            if state.voiceLive {
-                VoiceBarRow(
-                    state: state.voiceState,
-                    muted: state.muted,
-                    canCutIn: state.provider == .openai || state.provider == .gemini,
-                    levels: model.controller.voiceLevels,
-                    onMute: model.controller.setMuted,
-                    onEnd: handleVoiceToggle
-                )
-                .padding(.horizontal, 14)
-                .padding(.vertical, 6)
-            } else if state.voiceState == .error {
-                voiceErrorRow
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 6)
-            }
-
-            composerCard
-                .padding(.horizontal, 14)
-                .padding(.top, 4)
-                .padding(.bottom, 12)
         }
     }
 
-    private var emptyConversationView: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(
-                state.activeProfile?.description
-                    ?? cityWalkText(
-                        "Ask for something you want to see.",
-                        "说一句想看的东西。"
-                    )
-            )
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-
-            let starters = state.activeProfile?.starters ?? []
-            if !starters.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(starters, id: \.self) { starter in
-                        Button {
-                            model.controller.updateText(starter)
-                        } label: {
-                            Text(starter)
+    private func conversation(programInside: Bool) -> some View {
+        let items = conversationItems(state.lines, programTurns: programInside && state.hasProgram ? state.programTurns : [])
+        // Follows what is new; a section left and found again keeps its place.
+        let newest = "\(items.count)/\(state.lines.last?.text.count ?? 0)/\(state.programTurns.last ?? -1)/\(working != nil)"
+        return ScrollViewReader { proxy in
+            ScrollView {
+                // Not lazy: a program scrolled out of a lazy list leaves the screen, and starts over.
+                VStack(alignment: .leading, spacing: 16) {
+                    ForEach(items) { item in
+                        switch item {
+                        case .line(let line): ChatLineView(line: line)
+                        case .program: programCard
+                        case .moved:
+                            Text(cityWalkText("The program moved below with its changes", "界面有改动，已更新到下面"))
                                 .font(.footnote)
-                                .multilineTextAlignment(.leading)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .frame(minHeight: 36, alignment: .leading)
+                                .foregroundStyle(Shell.quiet)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Shell.fill, in: RoundedRectangle(cornerRadius: 14))
                         }
-                        .buttonStyle(.bordered)
-                        .clipShape(Capsule())
                     }
+                    if let problem = state.problem { ProblemCard(message: problem).accessibilityIdentifier("aegis-problem") }
+                    if let working { StatusLine(status: working) }
+                    Color.clear.frame(height: 1).id("end").accessibilityHidden(true)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .frame(maxWidth: Shell.readingWidth)
+                .frame(maxWidth: .infinity)
+                // A program says how tall it is a moment after it was put in.
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { _ in
+                    if following { proxy.scrollTo("end", anchor: .bottom) }
                 }
             }
-        }
-        .padding(.top, 8)
-    }
-
-    private func chatLineRow(_ line: LiveChatLine) -> some View {
-        let label: String = switch line.role {
-        case .user: cityWalkText("You", "你")
-        case .assistant: cityWalkText("Voice", "语音")
-        case .agent: cityWalkText("Assistant", "助手")
-        case .note: cityWalkText("Note", "提示")
-        case .error: cityWalkText("Problem", "出错")
-        }
-        let labelColor: Color = switch line.role {
-        case .user: .primary
-        case .error: .red
-        default: .secondary
-        }
-        let textColor: Color = (line.role == .error) ? .red : .primary
-
-        return HStack(alignment: .top, spacing: 10) {
-            Text(label)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(labelColor)
-                .frame(width: 54, alignment: .leading)
-                .padding(.top, 2)
-            Text(line.text)
-                .font(.subheadline)
-                .foregroundStyle(textColor)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .textSelection(.enabled)
-        }
-    }
-
-    private var voiceErrorRow: some View {
-        HStack(spacing: 10) {
-            let detail = state.voiceDetail
-            Text(
-                detail.isEmpty
-                    ? cityWalkText("Voice stopped.", "语音中断了。")
-                    : cityWalkText("Voice stopped: \(detail)", "语音中断：\(detail)")
-            )
-            .font(.footnote)
-            .foregroundStyle(.red)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(Color.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
-
-            Button(cityWalkText("Try again", "再试一次")) {
-                handleVoiceToggle()
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .defaultScrollAnchor(.bottom, for: .sizeChanges)
+            .scrollDismissesKeyboard(.interactively)
+            .accessibilityIdentifier("aegis-conversation")
+            .onScrollPhaseChange { _, phase in if phase == .interacting { following = false } }
+            .onChange(of: newest) { _, _ in
+                following = true
+                withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("end", anchor: .bottom) }
             }
-            .buttonStyle(.bordered)
-            .clipShape(Capsule())
-            .disabled(state.session.isEmpty)
         }
     }
 
-    private var composerCard: some View {
-        let example = state.activeProfile?.starters.first ?? ""
-        let placeholder = (state.lines.isEmpty && !example.isEmpty)
-            ? example
-            : cityWalkText("Ask for something you want to see", "说一句想看的东西")
-        let textBinding = Binding(
-            get: { state.text },
-            set: { model.controller.updateText($0) }
+    /// What is being built, or why nothing was: the agent has the request, or its program did not run.
+    private var working: LiveBanner? {
+        state.banner ?? (state.handedOff || state.waiting > 0
+            ? LiveBanner(text: cityWalkText("Working on it…", "正在处理……"), bad: false) : nil)
+    }
+
+    /// The running program in a hairline frame, in the colour it draws its own page in.
+    @ViewBuilder private var programCard: some View {
+        if let controller = model.surfaceHost.controller {
+            AegisSurface(controller: controller)
+                .id(ObjectIdentifier(controller))
+                .frame(maxWidth: .infinity)
+                .padding(8)
+                .background(programAppearance.flatMap { Color(css: $0.colors.bg) } ?? Shell.page)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Shell.line))
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("aegis-program")
+        }
+    }
+
+    // ---- The field at the bottom -----------------------------------------------------------
+
+    @ViewBuilder private var composer: some View {
+        VStack(spacing: 8) {
+            if state.voiceState == .error { voiceProblem }
+            if state.voiceLive {
+                voiceBar
+            } else if connected {
+                askField
+            } else {
+                ConnectModelBar { navigator.settingsOpen = true }
+            }
+        }
+    }
+
+    /// Sends what is typed, and starts a call when nothing is.
+    private var askField: some View {
+        let ready = !state.session.isEmpty
+        let blank = state.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return Composer(
+            text: Binding(get: { state.text }, set: model.controller.updateText),
+            placeholder: state.lines.isEmpty ? cityWalkText("Something you want to see", "说一句想看的东西") : cityWalkText("Ask for a change", "接着改"),
+            label: cityWalkText("Ask the assistant", "向助手提问"),
+            fieldID: "aegis-input",
+            onSend: { if ready && !blank { send() } }
+        ) {
+            if blank && !state.availableProviders.isEmpty {
+                ComposerButton(icon: "waveform", label: cityWalkText("Talk instead of typing", "用语音说"), action: handleVoiceToggle)
+                    .disabled(!ready)
+                    .accessibilityIdentifier("aegis-call")
+            } else {
+                ComposerButton(icon: "arrow.up", label: cityWalkText("Send", "发送"), action: send)
+                    .disabled(!ready || blank)
+                    .accessibilityIdentifier("aegis-send")
+            }
+        }
+        .focused($inputFocused)
+    }
+
+    private func send() {
+        inputFocused = false // the program needs the room
+        model.controller.sendTyped()
+    }
+
+    private func ask(_ words: String) {
+        model.controller.updateText(words)
+        send()
+    }
+
+    private var voiceBar: some View {
+        VoiceBarRow(
+            state: state.voiceState,
+            muted: state.muted,
+            canCutIn: state.provider == .openai || state.provider == .gemini,
+            levels: model.controller.voiceLevels,
+            onMute: model.controller.setMuted,
+            onEnd: handleVoiceToggle
         )
-        let canSend = !state.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !state.session.isEmpty
-
-        return VStack(spacing: 8) {
-            TextField(placeholder, text: textBinding, axis: .vertical)
-                .lineLimit(1...5)
-                .submitLabel(.send)
-                .onSubmit {
-                    if canSend { model.controller.sendTyped() }
-                }
-                .accessibilityLabel(cityWalkText("Ask the assistant", "向助手提问"))
-                .accessibilityIdentifier("aegis-live-input")
-
-            HStack(spacing: 8) {
-                // On the phone there is one scenario, so nothing to choose.
-                if !state.local && !state.profiles.isEmpty {
-                    Menu {
-                        ForEach(state.profiles) { profile in
-                            Button(profile.name) {
-                                model.controller.chooseProfile(profile.id)
-                            }
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(state.activeProfile?.name ?? cityWalkText("Scenario", "场景"))
-                                .font(.footnote.weight(.medium))
-                                .lineLimit(1)
-                            Image(systemName: "chevron.down")
-                                .font(.caption2)
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color(.secondarySystemFill), in: Capsule())
-                    }
-                    .disabled(state.voiceLive)
-                }
-
-                if !state.availableProviders.isEmpty {
-                    Button(action: handleVoiceToggle) {
-                        Image(systemName: state.voiceLive ? "stop.fill" : "mic.fill")
-                            .font(.system(size: state.voiceLive ? 14 : 17))
-                            .frame(width: 38, height: 38)
-                            .background(
-                                state.voiceLive ? Color.accentColor : Color(.secondarySystemFill),
-                                in: Circle()
-                            )
-                            .foregroundStyle(state.voiceLive ? Color.white : Color.primary)
-                    }
-                    .disabled(state.session.isEmpty)
-                    .accessibilityLabel(
-                        state.voiceLive
-                            ? cityWalkText("Stop talking", "结束语音")
-                            : cityWalkText("Talk instead of typing", "用语音说")
-                    )
-                    .accessibilityIdentifier("aegis-live-voice-toggle")
-                }
-
-                if state.waiting > 0 {
-                    Text(cityWalkText("Working on it…", "正在处理……"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: 4)
-
-                Button {
-                    model.controller.sendTyped()
-                } label: {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 16, weight: .semibold))
-                        .frame(width: 38, height: 38)
-                        .background(canSend ? Color.primary : Color(.tertiarySystemFill), in: Circle())
-                        .foregroundStyle(canSend ? Color(.systemBackground) : Color.secondary)
-                }
-                .disabled(!canSend)
-                .accessibilityLabel(cityWalkText("Send", "发送"))
-                .accessibilityIdentifier("aegis-live-send")
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color(.separator)))
     }
 
-    // ---- Program stage pane --------------------------------------------------------------
-
-    private func programStagePane(banner: LiveBanner?, placeholder: String) -> some View {
-        ScrollView {
-            VStack(spacing: 10) {
-                if let banner {
-                    Text(banner.text)
-                        .font(.footnote)
-                        .foregroundStyle(banner.bad ? Color.red : Color.primary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 9)
-                        .background(
-                            banner.bad ? Color.red.opacity(0.1) : Color(.systemBackground),
-                            in: RoundedRectangle(cornerRadius: 12)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(banner.bad ? Color.red.opacity(0.35) : Color(.separator))
-                        )
-                }
-
-                if let aegisController = model.surfaceHost.controller {
-                    AegisSurface(controller: aegisController)
-                        .id(ObjectIdentifier(aegisController))
-                        .frame(maxWidth: .infinity)
-                        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 14))
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
-                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(.separator)))
-                } else if banner == nil {
-                    Text(placeholder)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, minHeight: 72)
-                        .padding(.horizontal, 20)
-                }
-            }
-            .padding(14)
+    private var voiceProblem: some View {
+        HStack(spacing: 10) {
+            ProblemCard(message: state.voiceDetail.isEmpty
+                ? cityWalkText("Voice stopped.", "语音中断了。")
+                : cityWalkText("Voice stopped: \(state.voiceDetail)", "语音中断：\(state.voiceDetail)"))
+            Button(cityWalkText("Try again", "再试一次"), action: handleVoiceToggle)
+                .buttonStyle(.bordered)
+                .disabled(state.session.isEmpty)
         }
-        .background(Color(.secondarySystemBackground).opacity(0.6))
+    }
+
+    // ---- A call on a phone held upright ----------------------------------------------------
+
+    /// The program over the captions and the voice bar.
+    private var callStage: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if state.hasProgram {
+                ScrollView { programCard }.frame(maxHeight: .infinity)
+            } else {
+                SectionHeading(text: cityWalkText("Say what you want to make", "想做什么，直接说"))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                if let working { StatusLine(status: working) }
+                let captions = callCaptions(state.lines)
+                // The newest words, cut at the start when they are longer than a line.
+                if let asked = captions.asked { Text(asked).font(.footnote).foregroundStyle(Shell.quiet).lineLimit(1).truncationMode(.head) }
+                if let reply = captions.reply { Text(reply).lineLimit(2) }
+            }
+            .padding(.horizontal, 8)
+            voiceBar
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     // ---- Microphone permission -----------------------------------------------------------
@@ -434,16 +319,78 @@ struct AegisLiveScreen: View {
     }
 }
 
-/// Owns the paired `AegisLiveController` and `AegisLiveSurfaceHost` for one screen lifetime so
-/// SwiftUI layout swaps between portrait and landscape keep the running program and voice call.
+extension Color {
+    /// `#RRGGBB` or `#RRGGBBAA`, as themes and programs write colours; nil for anything else.
+    init?(css: String) {
+        guard css.wholeMatch(of: /#([0-9A-Fa-f]{6})([0-9A-Fa-f]{2})?/) != nil, let value = UInt64(css.dropFirst(), radix: 16) else { return nil }
+        let rgba = css.count == 7 ? value << 8 | 0xFF : value
+        func part(_ shift: UInt64) -> Double { Double(rgba >> shift & 0xFF) / 255 }
+        self.init(.sRGB, red: part(24), green: part(16), blue: part(8), opacity: part(0))
+    }
+}
+
+@available(iOS 18.0, *)
+private struct ChatLineView: View {
+    let line: LiveChatLine
+
+    var body: some View {
+        Group {
+            switch line.role {
+            case .user: UserBubble(text: line.text)
+            case .note: Text(line.text).font(.footnote).foregroundStyle(Shell.quiet)
+            case .error: Text(line.text).font(.subheadline).foregroundStyle(Shell.problem)
+            case .agent: Text(line.text).textSelection(.enabled).padding(.trailing, 24)
+            case .assistant:
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(cityWalkText("Spoken", "语音回答"), systemImage: "waveform").font(.caption).foregroundStyle(Shell.quiet)
+                    Text(line.text).textSelection(.enabled)
+                }
+                .padding(.trailing, 24)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(who): \(line.text)")
+    }
+
+    private var who: String {
+        switch line.role {
+        case .user: cityWalkText("You", "你")
+        case .assistant: cityWalkText("Voice", "语音")
+        case .agent: cityWalkText("Assistant", "助手")
+        case .note: cityWalkText("Note", "提示")
+        case .error: cityWalkText("Problem", "出错")
+        }
+    }
+}
+
+private struct StatusLine: View {
+    let status: LiveBanner
+
+    var body: some View {
+        if status.bad {
+            ProblemCard(message: status.text)
+        } else {
+            HStack(spacing: 10) {
+                ProgressView()
+                Text(status.text).font(.subheadline).foregroundStyle(Shell.quiet)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// The Aegis conversation with the program it has running. It belongs to the app and not to the
+/// Aegis screen: the settings change it too, and it keeps the running program and the call while
+/// SwiftUI swaps layouts.
 @MainActor @available(iOS 18.0, *)
-private final class AegisLiveScreenModel: ObservableObject {
+final class AegisLiveScreenModel: ObservableObject {
     let controller: AegisLiveController
     let surfaceHost: AegisLiveSurfaceHost
     private var started = false
     private var forwarders: [Any] = []
 
-    init(initialOrigin: String) {
+    init(initialOrigin: String = LiveClient.localDevOrigin) {
         let controller = AegisLiveController(
             initialOrigin: initialOrigin,
             // On the phone unless the person moved it to the Playground service.
@@ -508,9 +455,9 @@ private struct VoiceBarRow: View {
 
     private var dotColor: Color {
         switch state {
-        case .connecting: return Color.secondary.opacity(pulsing ? 1.0 : 0.35)
+        case .connecting: return Shell.quiet.opacity(pulsing ? 1.0 : 0.35)
         case .speaking: return voiceSpeakingGreen
-        default: return .primary
+        default: return Shell.ink
         }
     }
 
@@ -547,8 +494,8 @@ private struct VoiceBarRow: View {
                     let rect = CGRect(x: x, y: centerY - h / 2, width: barW, height: h)
                     let color: Color = switch sample.1 {
                     case 2: voiceSpeakingGreen
-                    case 1: .primary
-                    default: Color(.separator)
+                    case 1: Shell.ink
+                    default: Shell.quiet.opacity(0.5)
                     }
                     context.fill(Path(roundedRect: rect, cornerRadius: barW / 2), with: .color(color))
                 }
@@ -561,21 +508,26 @@ private struct VoiceBarRow: View {
             } label: {
                 Image(systemName: muted ? "mic.slash.fill" : "mic.fill")
                     .font(.system(size: 16))
-                    .frame(width: 36, height: 36)
-                    .background(muted ? Color.accentColor : Color.clear, in: Circle())
-                    .foregroundStyle(muted ? Color.white : Color.primary)
+                    .frame(width: 44, height: 44)
+                    .background(muted ? Shell.ink : Color.clear, in: Circle())
+                    .foregroundStyle(muted ? Shell.page : Shell.ink)
             }
             .accessibilityLabel(muted ? cityWalkText("Unmute", "打开麦克风") : cityWalkText("Mute", "关闭麦克风"))
 
-            Button(cityWalkText("End", "结束"), action: onEnd)
-                .font(.footnote.weight(.medium))
-                .buttonStyle(.bordered)
-                .clipShape(Capsule())
+            Button(action: onEnd) {
+                Image(systemName: "phone.down.fill")
+                    .font(.system(size: 17))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(Shell.hangUp, in: Circle())
+            }
+            .accessibilityLabel(cityWalkText("End the call", "结束通话"))
+            .accessibilityIdentifier("aegis-end")
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color(.separator)))
+        .buttonStyle(.plain)
+        .padding(.leading, 18)
+        .padding([.trailing, .vertical], 4)
+        .background(Shell.fill, in: RoundedRectangle(cornerRadius: 26))
         .onAppear {
             withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) {
                 pulsing = true
@@ -607,301 +559,6 @@ private struct VoiceBarRow: View {
                     if !samples.isEmpty { samples.removeFirst() }
                     samples.append((level, who))
                 }
-            }
-        }
-    }
-}
-
-// ---- Settings Sheet ----------------------------------------------------------------------
-
-/// Where Aegis runs and with what, laid out like Chat settings: nothing is applied until Save.
-/// The knowledge switches are the exception: they act on the conversation under way.
-@available(iOS 18.0, *)
-private struct AegisLiveSettingsSheet: View {
-    @Environment(\.dismiss) private var dismiss
-
-    let state: AegisLiveUiState
-    let onSwitchLocal: (Bool) -> Void
-    let onSwitchWeb: (Bool) -> Void
-    let onSelectThinking: (String?) -> Void
-    let onSwitchSceneScripts: (Bool) -> Void
-    let onUpdateKnowledge: (String) -> Void
-    let onSaveKnowledge: () -> Void
-    let onSelectProvider: (LiveVoiceProvider) -> Void
-    let onConnect: (String, String) -> Void
-    let onUseLocal: () -> Void
-
-    @State private var draftLocal = true
-    @State private var draftURL = ""
-    @State private var draftKey = ""
-    @State private var draftModel = ""
-    @State private var draftVoice = LiveVoiceProvider.device
-    @State private var draftOrigin = ""
-    @State private var draftToken = ""
-    @State private var draftThinking = "default"
-    @State private var draftSceneScripts = false
-
-    /// The address typed, or the local dev address when the field is left blank.
-    private var origin: String {
-        let typed = draftOrigin.trimmingCharacters(in: .whitespacesAndNewlines)
-        return typed.isEmpty ? LiveClient.localDevOrigin : typed
-    }
-
-    private var valid: Bool {
-        if draftLocal {
-            return ChatEndpoint(baseURL: draftURL, model: draftModel, apiKey: draftKey) != nil
-                && AegisLiveController.runsOnPhone(draftVoice)
-        }
-        let token = draftToken.trimmingCharacters(in: .whitespacesAndNewlines)
-        return ChatSettings.httpURL(origin) != nil && (token.isEmpty || LiveClient.usableToken(token) != nil)
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Picker(cityWalkText("Runs on", "运行方式"), selection: $draftLocal) {
-                        Text(cityWalkText("This iPhone", "本机")).tag(true)
-                        Text(cityWalkText("Playground service", "Playground 服务")).tag(false)
-                    }
-                    .pickerStyle(.segmented)
-                    .disabled(state.voiceLive)
-                    .accessibilityIdentifier("aegis-live-runs-on")
-                } header: {
-                    Text(cityWalkText("Runs on", "运行方式"))
-                } footer: {
-                    Text(draftLocal
-                         ? cityWalkText("The phone asks the model for each screen and checks it itself. No server.",
-                                        "手机直接请模型做界面，自己检查，不需要服务端。")
-                         : cityWalkText("The Playground on your computer runs the voice and the screens, with knowledge and web search.",
-                                        "由你电脑上的 Playground 负责语音和界面，可以用知识库和联网搜索。"))
-                }
-                if draftLocal {
-                    phoneModel
-                } else {
-                    service
-                    thinking
-                    if !state.local {
-                        knowledge
-                    }
-                }
-                sceneScripts
-                voice
-            }
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .navigationTitle(cityWalkText("Settings", "设置"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(cityWalkText("Cancel", "取消")) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(cityWalkText("Save", "保存"), action: save)
-                        .disabled(!valid)
-                        .accessibilityIdentifier("aegis-live-save")
-                }
-            }
-        }
-        .onAppear(perform: load)
-    }
-
-    // ---- This iPhone ------------------------------------------------------------------------
-
-    private var phoneModel: some View {
-        Section {
-            ChatModelFields(url: $draftURL, key: $draftKey, model: $draftModel)
-        } header: {
-            Text(cityWalkText("Model", "模型"))
-        } footer: {
-            Text(cityWalkText("An OpenAI-compatible endpoint, the same one Chat uses. The key is kept in this device's Keychain.",
-                              "OpenAI 兼容的接口，和「对话」用的是同一个。key 保存在本机钥匙串。"))
-        }
-    }
-
-    // ---- Voice: one choice, wherever Aegis runs ----------------------------------------------
-
-    private var voice: some View {
-        Section {
-            Picker(cityWalkText("Voice", "语音"), selection: $draftVoice) {
-                ForEach(AegisLiveController.voiceOrder) { item in
-                    Text(item == .device ? cityWalkText("iPhone speech", "iPhone 自带") : item.label).tag(item)
-                }
-            }
-            .disabled(state.voiceLive)
-            .accessibilityIdentifier("aegis-live-provider")
-        } header: {
-            Text(cityWalkText("Voice", "语音"))
-        } footer: {
-            if draftLocal && !AegisLiveController.runsOnPhone(draftVoice) {
-                Text(cityWalkText("\(draftVoice.label) runs through the Playground service: choose it above, or another voice.",
-                                  "\(draftVoice.label) 要通过 Playground 服务：在上面选「Playground 服务」，或换一个语音。"))
-                    .foregroundStyle(.red)
-            } else {
-                Text(voiceFooter)
-            }
-        }
-    }
-
-    private var voiceFooter: String {
-        switch (draftVoice, draftLocal) {
-        case (.device, true):
-            return cityWalkText("The iPhone's own speech recognition and voice.", "用 iPhone 自带的语音识别和朗读。")
-        case (.device, false):
-            return cityWalkText("The iPhone hears and speaks; the service answers (it needs DEEPSEEK_API_KEY).",
-                                "iPhone 自带识别和朗读，回答由服务给出（服务上要配 DEEPSEEK_API_KEY）。")
-        case (.deepseek, true):
-            let deepseek = DeepSeekSpeech.baseURL
-            let key = draftURL.trimmingCharacters(in: .whitespacesAndNewlines) == deepseek
-                ? draftKey : ChatSettings.readSecret(.modelKey, origin: deepseek)
-            return key.isEmpty
-                ? cityWalkText("Needs a DeepSeek key: fill in DeepSeek under Model and enter it.", "需要 DeepSeek 的 key：在「模型」里填入 DeepSeek 并填上 key。")
-                : cityWalkText("DeepSeek's speech recognition and voice, with the DeepSeek key saved here.", "用 DeepSeek 的语音识别和朗读，key 用这里保存的 DeepSeek key。")
-        default:
-            return cityWalkText("Its key is set on the service: \(keyName(draftVoice)).", "key 配在服务上：\(keyName(draftVoice))。")
-        }
-    }
-
-    // ---- Playground service -----------------------------------------------------------------
-
-    private var service: some View {
-        Section {
-            TextField(LiveClient.localDevOrigin, text: $draftOrigin)
-                .textContentType(.URL)
-                .keyboardType(.URL)
-                .accessibilityIdentifier("aegis-live-origin")
-            SecureField(state.token.isEmpty || state.local ? cityWalkText("Token", "口令") : cityWalkText("Token (saved)", "口令（已保存）"),
-                        text: $draftToken)
-                .accessibilityIdentifier("aegis-live-token")
-            if let problem = state.originError ?? state.tokenError ?? (state.tokenRejected
-                ? cityWalkText("The service did not accept this token.", "服务没有接受这个口令。") : nil) {
-                Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).font(.footnote)
-            }
-        } header: {
-            Text(cityWalkText("Playground service", "Playground 服务"))
-        } footer: {
-            Text(cityWalkText(
-                "Run ./scripts/dev.sh on your computer; it prints the token. Left blank, the address is http://127.0.0.1:8200 (the Simulator); a phone uses your computer's address on the same Wi-Fi.",
-                "在电脑上运行 ./scripts/dev.sh，终端会打印口令。地址留空就是 http://127.0.0.1:8200（模拟器用）；真机填电脑在同一 Wi-Fi 下的地址。"
-            ))
-        }
-    }
-
-    private func keyName(_ provider: LiveVoiceProvider) -> String {
-        switch provider {
-        case .openai: "OPENAI_API_KEY"
-        case .gemini: "GEMINI_API_KEY"
-        case .deepseek, .device: "DEEPSEEK_API_KEY"
-        }
-    }
-
-    private var thinking: some View {
-        Section {
-            Picker(cityWalkText("Thinking", "思考"), selection: $draftThinking) {
-                Text(cityWalkText("Model default", "模型默认")).tag("default")
-                Text(cityWalkText("Off", "关")).tag("none")
-                Text(cityWalkText("Low", "低")).tag("low")
-                Text(cityWalkText("High", "高")).tag("high")
-            }
-            .accessibilityIdentifier("aegis-live-thinking")
-        } footer: {
-            Text(cityWalkText("How much the model thinks before writing a screen. Off is fastest.", "做界面前模型思考多少。关掉最快。"))
-        }
-    }
-
-    private var sceneScripts: some View {
-        Section {
-            Toggle(cityWalkText("Draw 3D with three.js", "用 three.js 画三维"), isOn: $draftSceneScripts)
-                .accessibilityIdentifier("aegis-live-scene-scripts")
-        } footer: {
-            Text(cityWalkText("The model writes the code of the 3D scene itself. It runs in a sandbox without network access.", "三维场景的代码由模型自己写，在没有网络的沙箱里运行。"))
-        }
-    }
-
-    private var knowledge: some View {
-        Section {
-            Toggle(cityWalkText("Local knowledge", "本地知识库"), isOn: Binding(get: { state.sources.local }, set: onSwitchLocal))
-                .disabled(state.renewing)
-            NavigationLink(cityWalkText("Edit the knowledge document", "编辑知识库文档")) {
-                KnowledgeEditor(
-                    state: state,
-                    onUpdateKnowledge: onUpdateKnowledge,
-                    onSaveKnowledge: onSaveKnowledge
-                )
-            }
-            .disabled(state.session.isEmpty)
-            Toggle(cityWalkText("Web search", "联网搜索"), isOn: Binding(get: { state.sources.web }, set: onSwitchWeb))
-                .disabled(state.renewing)
-        } header: {
-            Text(cityWalkText("Knowledge", "知识"))
-        } footer: {
-            Text(cityWalkText("What the assistant may look up. These apply at once.", "助手回答时可以查的内容。这两项立即生效。"))
-        }
-    }
-
-    // ---- Load and save ------------------------------------------------------------------------
-
-    private func load() {
-        let defaults = UserDefaults.standard
-        draftLocal = state.local
-        draftURL = defaults.string(forKey: "localAnswer.baseURL") ?? "https://api.openai.com/v1"
-        draftModel = defaults.string(forKey: "localAnswer.model") ?? ""
-        draftKey = ChatSettings.readSecret(.modelKey, origin: draftURL)
-        // The voice chosen last, also one the current place cannot run.
-        let chosen = defaults.string(forKey: AegisLiveController.providerKey).flatMap(LiveVoiceProvider.init(rawValue:))
-        draftVoice = chosen.flatMap { AegisLiveController.voiceOrder.contains($0) ? $0 : nil } ?? state.provider
-        draftOrigin = state.origin
-        draftToken = ""
-        draftThinking = state.thinking ?? "default"
-        draftSceneScripts = state.sceneScripts
-    }
-
-    private func save() {
-        onSwitchSceneScripts(draftSceneScripts)
-        if draftLocal {
-            let url = draftURL.trimmingCharacters(in: .whitespacesAndNewlines)
-            ChatSettings.writeSecret(.modelKey, origin: url, value: ChatSettings.cleanPastedKey(draftKey))
-            UserDefaults.standard.set(url, forKey: "localAnswer.baseURL")
-            UserDefaults.standard.set(draftModel.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "localAnswer.model")
-            onUseLocal()
-            onSelectProvider(draftVoice)
-        } else {
-            let token = draftToken.trimmingCharacters(in: .whitespacesAndNewlines)
-            // An unchanged connection keeps the conversation under way.
-            if state.local || origin != state.origin || !token.isEmpty || state.session.isEmpty {
-                onConnect(origin, token)
-            }
-            onSelectProvider(draftVoice)
-            let level = draftThinking == "default" ? nil : draftThinking
-            if level != state.thinking { onSelectThinking(level) }
-        }
-        dismiss()
-    }
-}
-
-/// The local knowledge document, on its own page: long text, saved to the service.
-private struct KnowledgeEditor: View {
-    let state: AegisLiveUiState
-    let onUpdateKnowledge: (String) -> Void
-    let onSaveKnowledge: () -> Void
-
-    var body: some View {
-        Form {
-            Section {
-                TextEditor(text: Binding(get: { state.knowledge }, set: onUpdateKnowledge))
-                    .font(.system(.footnote, design: .monospaced))
-                    .frame(minHeight: 280)
-                    .disabled(state.renewing)
-            } footer: {
-                if !state.knowledgeNote.isEmpty { Text(state.knowledgeNote) }
-            }
-        }
-        .navigationTitle(cityWalkText("Knowledge document", "知识库文档"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button(cityWalkText("Save", "保存"), action: onSaveKnowledge)
-                    .disabled(state.session.isEmpty || state.renewing)
             }
         }
     }

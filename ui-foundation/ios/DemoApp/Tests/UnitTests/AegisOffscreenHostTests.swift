@@ -388,6 +388,9 @@ final class AegisOffscreenHostTests: XCTestCase {
         let baseConfig = try uiConfiguration("bounce")
         let first = store.controller(for: 0, configuration: baseConfig)
         first.prepareInvocationsForTesting(artifact: try AegisArtifactDecoder.decode(baseConfig.artifactBytes), active: true)
+        // The surface takes the page's height from its first frame on.
+        first.receiveForTesting(["request_id": "ready0", "kind": "ready", "payload": [String: Any]()])
+        first.receiveForTesting(["request_id": "frame0", "kind": "first_frame", "payload": ["state_revision": baseConfig.initialState.revision]])
         first.receiveForTesting(["request_id": "sz0", "kind": "content_size", "payload": ["height": 420, "width": 320]])
         XCTAssertEqual(first.contentHeight, 420)
         first.stopOffscreen()

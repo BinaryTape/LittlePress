@@ -1,28 +1,8 @@
 import XCTest
 import UIKit
 
-/// Uses real packaged games, the sample list and the system screenshot API.
-final class GameChatUITests: XCTestCase {
-    func testAegisExamplesAreBuiltIn() {
-        let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
-        app.showExamples()
-        XCTAssertTrue(app.staticTexts["Built-in examples"].waitForExistence(timeout: 15))
-        keep(app, "aegis-examples")
-        for (title, start) in [("Neon Breaker", "Start"), ("Snake Garden", "Start / continue")] {
-            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch.tap()
-            XCTAssertTrue(app.navigationBars["Aegis"].waitForExistence(timeout: 5))
-            XCTAssertTrue(app.webViews.buttons[start].waitForExistence(timeout: 25))
-            app.navigationBars.buttons.firstMatch.tap()
-            XCTAssertTrue(app.staticTexts["Built-in examples"].waitForExistence(timeout: 5))
-        }
-        // The saved Widget examples are their own section, below the ones grouped by what they need.
-        let saved = app.staticTexts["Saved widget examples"]
-        for _ in 0..<8 where !saved.exists { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
-        XCTAssertTrue(saved.exists)
-    }
-
+/// Uses real packaged games, the examples list and the system screenshot API.
+final class GameUITests: XCTestCase {
     /// Quick repeated taps on a game control are game input, not WebKit's double-tap zoom.
     /// Before the runtime set `touch-action: manipulation`, quick taps zoomed the page to 1.6x.
     /// Double-tap zoom toggles, so check after every pair rather than after a burst.
@@ -30,10 +10,7 @@ final class GameChatUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        app.showExamples()
-        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Neon Breaker")).firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 15))
-        entry.tap()
+        app.openExample("program/neon-breaker")
         let start = app.webViews.buttons["Start"]
         XCTAssertTrue(start.waitForExistence(timeout: 25))
         if !start.isHittable { app.swipeUp() }
@@ -57,19 +34,16 @@ final class GameChatUITests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
     }
-    func testBothGamesInChatCanPauseRestartAndReenter() {
+
+    func testBothGamesCanPauseRestartAndReenter() {
         continueAfterFailure = false
         for (id, title, start) in [("neon-breaker", "Neon Breaker", "Start"), ("snake", "Snake Garden", "Start / continue")] {
             let app = XCUIApplication()
-            app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+            // `blueCenter` knows the games' dark palette.
+            app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-demo.look.mode", "dark"]
             app.launch()
-        app.showExamples()
-            XCTAssertTrue(app.staticTexts["Built-in examples"].waitForExistence(timeout: 15))
-            keep(app, "aegis-examples")
-            let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
-            XCTAssertTrue(entry.waitForExistence(timeout: 15))
-            entry.tap()
-            XCTAssertTrue(app.staticTexts["Let’s play \(title)."].waitForExistence(timeout: 5))
+            app.openExample("program/\(id)")
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
             let launch = app.webViews.buttons[start]
             XCTAssertTrue(launch.waitForExistence(timeout: 25))
             if !launch.isHittable { app.swipeUp() }
@@ -94,23 +68,21 @@ final class GameChatUITests: XCTestCase {
                 "\(id) must enter paused state after Start -> Pause"
             )
             XCTAssertTrue(app.webViews.buttons[id == "snake" ? "Start / continue" : "Continue / play again"].waitForExistence(timeout: 5))
-            app.swipeDown()
+            // No scrolling back to the canvas: a finger on it would go on with the game.
             let pausedRegion = canvasRegion(in: app)
             let pausedPixels = sampleCanvas(in: pausedRegion).pixels
             Thread.sleep(forTimeInterval: 0.25)
             XCTAssertEqual(sampleCanvas(in: pausedRegion).pixels, pausedPixels, "Paused canvas must stop changing actual system pixels")
-            keep(app, "\(id)-chat-paused")
-            app.buttons["Restart"].tap()
+            keep(app, "\(id)-paused")
+            app.chooseMore("Start over")
             XCTAssertTrue(app.webViews.buttons[start].waitForExistence(timeout: 25))
-            app.navigationBars.buttons.firstMatch.tap()
-            XCTAssertTrue(entry.waitForExistence(timeout: 10))
-            entry.tap()
+            app.goBack()
+            app.openExample("program/\(id)")
             XCTAssertTrue(app.webViews.buttons[start].waitForExistence(timeout: 25))
-            keep(app, "\(id)-chat-reentered")
+            keep(app, "\(id)-reentered")
             app.terminate()
         }
     }
-
 
     private var screenPointSize = CGSize.zero
 
@@ -188,7 +160,7 @@ final class GameChatUITests: XCTestCase {
             XCTAssertLessThan(abs(after.x - before.x), 3, "Down must replace the default horizontal direction")
         }
         keep(app, "\(game)-system-motion")
-        app.buttons["Restart"].tap()
+        app.chooseMore("Start over")
         XCTAssertTrue(launch.waitForExistence(timeout: 25))
     }
 }

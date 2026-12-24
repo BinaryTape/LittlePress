@@ -1,6 +1,6 @@
 import XCTest
 
-/// Opens the `aegis-quickjs-ui` examples from the app's regular list on an iOS 18 Simulator.
+/// Opens the `aegis-quickjs-ui` examples from the app's examples on an iOS 18 Simulator.
 final class AegisUiExamplesUITests: XCTestCase {
     private func keep(_ screenshot: XCUIScreenshot, named name: String) {
         let attachment = XCTAttachment(screenshot: screenshot)
@@ -17,10 +17,7 @@ final class AegisUiExamplesUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
-        app.showExamples()
-        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Interface programs")).firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
+        app.openExample("program/budget")
 
         // The program's own controls, drawn by the second runtime inside the web view.
         let apply = app.webViews.buttons["Apply to account"]
@@ -42,13 +39,10 @@ final class AegisUiExamplesUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
-        app.showExamples()
-        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Interface programs")).firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
+        app.openExample("program/budget")
         XCTAssertTrue(app.webViews.staticTexts["Monthly budget"].waitForExistence(timeout: 25))
-        app.buttons["aegis-ui-example-picker"].tap()
-        app.buttons["Planet orbits"].tap()
+        app.goBack()
+        app.openExample("program/orbits")
         XCTAssertTrue(app.webViews.staticTexts["Planet orbits"].waitForExistence(timeout: 25))
         XCTAssertFalse(app.webViews.staticTexts["Monthly budget"].exists)
         // The scene arrives as an on-demand module a moment after the first frame.
@@ -60,14 +54,7 @@ final class AegisUiExamplesUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
-        app.showExamples()
-        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Interface programs")).firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
-        XCTAssertTrue(app.webViews.staticTexts["Monthly budget"].waitForExistence(timeout: 25))
-        app.buttons["aegis-ui-example-picker"].tap()
-        app.buttons["Seed hill"].tap()
-        XCTAssertFalse(app.webViews.staticTexts["Monthly budget"].waitForExistence(timeout: 3))
+        app.openExample("program/seed-hill")
         let hint = app.webViews.staticTexts["Tap the grass to walk"]
         XCTAssertTrue(hint.waitForExistence(timeout: 25))
         sleep(4)
