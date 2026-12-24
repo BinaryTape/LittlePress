@@ -3,7 +3,7 @@
 //   node scripts/build-state.mjs --probe   also loads the built checker and prints "dependencies"
 //                                          when one of its modules cannot be found
 // scripts/build.mjs (`pnpm run build`) writes the record this compares against. scripts/build.sh
-// uses the state to skip an unneeded rebuild; the Playground service uses --probe to report a
+// uses the state to skip an unneeded rebuild; the generation service uses --probe to report a
 // checker that cannot run before it pays for a model call.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
