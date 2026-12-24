@@ -21,7 +21,10 @@ import SwiftUI
         problem = nil
         session += 1
         let current = session
-        guard await Self.authorized() else {
+        let allowed = await Self.authorized()
+        // Stopped while iOS was asking.
+        guard current == session else { return }
+        guard allowed else {
             problem = cityWalkText("Allow the microphone and speech recognition in Settings to dictate.",
                                    "要语音输入，请在“设置”里允许麦克风和语音识别。")
             return
@@ -58,6 +61,7 @@ import SwiftUI
 
     /// Stops listening; the recognizer still delivers what it heard last.
     func stop() {
+        if !listening { session += 1 }
         if engine.isRunning { engine.stop() }
         if tapped {
             engine.inputNode.removeTap(onBus: 0)

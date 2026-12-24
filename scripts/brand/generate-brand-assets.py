@@ -81,7 +81,7 @@ def generate() -> dict[str, bytes]:
         outputs[f"{android}/mipmap-{density}/ic_launcher.png"] = app_icon(size)
         outputs[f"{android}/mipmap-{density}/ic_launcher_round.png"] = app_icon(size, rounded=True)
 
-    # The side menu tints this, so only its shape matters; 4 px per dp covers the densest screens.
+    # The side menus tint the lockup, so only its shape matters; 4 px per dp covers the densest screens.
     lockup_box = [float(value) for value in re.search(rb'viewBox="([^"]+)"', lockup)[1].split()]
     outputs[f"{android}/drawable-nodpi/littlepress_lockup.png"] = render(lockup, round(96 * lockup_box[2] / lockup_box[3]), 96)
 
@@ -91,6 +91,9 @@ def generate() -> dict[str, bytes]:
         outputs[f"{ios}/AppIcon.appiconset/{image['filename']}"] = app_icon(size)
     for scale in (1, 2, 3):
         outputs[f"{ios}/LittlePressIcon.imageset/littlepress-icon@{scale}x.png"] = app_icon(256 * scale)
+        # The side menu draws it 24 pt tall, as a template in its own colour.
+        outputs[f"{ios}/LittlePressLockup.imageset/littlepress-lockup@{scale}x.png"] = render(
+            lockup, round(24 * scale * lockup_box[2] / lockup_box[3]), 24 * scale)
 
     manifest = {
         "version": 2,

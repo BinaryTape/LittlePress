@@ -6,10 +6,8 @@ final class ActionFeedbackUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
-        app.openListRow("Open Flight status")
-        let lost = app.switches["Simulate a lost action response"]
-        XCTAssertTrue(lost.waitForExistence(timeout: 5), "The native receipt controls are missing")
-        lost.tap()
+        app.openExample("widget/flight-status", group: "travel")
+        app.chooseMore("Simulate a lost response")
         let trigger = app.buttons["Open boarding pass"]
         reveal(trigger, in: app)
         trigger.tap()
@@ -35,7 +33,7 @@ final class ActionFeedbackUITests: XCTestCase {
         completed.lifetime = .keepAlways
         add(completed)
         // Replacing the Widget cannot keep the previous execution's feedback.
-        app.buttons["Next preset"].tap()
+        app.buttons["next"].tap()
         XCTAssertFalse(confirmed.exists)
     }
 

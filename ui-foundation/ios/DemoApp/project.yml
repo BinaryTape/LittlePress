@@ -23,6 +23,10 @@ targets:
       - path: Resources/reports
         type: folder
         buildPhase: resources
+      # What the examples list shows: titles, groups and pictures, shared with the Android demo.
+      - path: ../../demo-assets/examples
+        type: folder
+        buildPhase: resources
       # The same photos served by the website, copied into the app at build time.
       - path: ../../../website/public/samples/images
         type: folder

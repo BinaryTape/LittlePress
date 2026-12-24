@@ -13,7 +13,7 @@ final class StudioStreamingUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        app.openListRow("studio-report-entry")
+        app.openStudio()
         let address = app.textFields["studio-address"]
         address.tap()
         address.typeText("http://127.0.0.1:\(try service.port())")

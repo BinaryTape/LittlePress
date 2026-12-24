@@ -102,66 +102,42 @@ import LittlePressSwiftUI
         }
     }
 
-    /// Opening the page on a sample that cannot be read leaves the picker usable, and choosing
-    /// another sample clears the error and waits for Play.
-    func testTheAnswerPageRecoversFromABrokenSample() throws {
+    /// A sample that cannot be read says so and has nothing to play; its neighbours are not touched.
+    func testABrokenAnswerSaysWhy() throws {
         let language = PlaygroundSamples.language
-        let bundle = try temporaryBundle([
-            "answers/index.json": #"{"version": 1, "samples": [{"id": "broken", "title": {"en": "Broken", "zh": "坏的"}}, {"id": "mortgage", "title": {"en": "Mortgage", "zh": "房贷"}}]}"#,
+        let samples = PlaygroundSamples(bundle: try temporaryBundle([
             "answers/broken.\(language).json": "not json",
             "answers/mortgage.\(language).json": try packaged("answers/mortgage.\(language).json"),
-        ])
-        let model = AnswerSampleModel(samples: PlaygroundSamples(bundle: bundle))
-        model.load()
-        XCTAssertNil(model.listError)
-        XCTAssertEqual(model.entries.map(\.id), ["broken", "mortgage"])
-        XCTAssertEqual(model.selected, "broken")
-        XCTAssertEqual(model.sampleError, PlaygroundSampleError.unreadable("answers/broken.\(language).json").errorDescription)
-        model.play()
-        XCTAssertNil(model.playback, "Nothing to play")
+        ]))
+        let broken = AnswerSampleModel("broken", samples: samples)
+        XCTAssertEqual(broken.problem, PlaygroundSampleError.unreadable("answers/broken.\(language).json").errorDescription)
+        broken.play()
+        XCTAssertNil(broken.playback, "Nothing to play")
 
-        model.select("mortgage")
-        XCTAssertNil(model.sampleError)
-        XCTAssertNotNil(model.events)
-        XCTAssertNil(model.playback, "A sample waits for Play")
-        model.play()
-        let playback = try XCTUnwrap(model.playback)
-        XCTAssertTrue(playback.playing)
-
-        // Back to the broken one: the playback stops and the error returns.
-        model.select("broken")
-        XCTAssertFalse(playback.playing)
-        XCTAssertNil(model.playback)
-        XCTAssertNotNil(model.sampleError)
+        let good = AnswerSampleModel("mortgage", samples: samples)
+        XCTAssertNil(good.problem)
+        good.play()
+        let first = try XCTUnwrap(good.playback)
+        XCTAssertTrue(first.playing)
+        // Playing again starts over; the one before it stops.
+        good.play()
+        XCTAssertFalse(first.playing)
+        XCTAssertTrue(good.playback?.playing == true && good.playback !== first)
+        good.stop()
+        XCTAssertFalse(good.playback?.playing == true)
     }
 
-    /// Choosing a report that cannot be read shows why; choosing a good one afterwards shows it.
-    func testTheReportPageRecoversFromABrokenReport() throws {
+    func testABrokenReportOrListSaysWhyInTheInterfaceLanguage() throws {
         let language = PlaygroundSamples.language
-        let bundle = try temporaryBundle([
-            "reports/index.json": #"{"version": 1, "reports": [{"id": "field-ops-1", "title": {"en": "Field", "zh": "现场"}}, {"id": "broken", "title": {"en": "Broken", "zh": "坏的"}}]}"#,
-            "reports/field-ops-1.\(language).json": try packaged("reports/field-ops-1.\(language).json"),
+        let samples = PlaygroundSamples(bundle: try temporaryBundle([
             "reports/broken.\(language).json": #"{"format_version": "0", "title": "No sections"}"#,
-        ])
-        let model = ReportSampleModel(samples: PlaygroundSamples(bundle: bundle))
-        model.load()
-        XCTAssertEqual(model.report?.id, "field-ops-1")
-        XCTAssertNil(model.reportError)
-
-        model.select("broken")
-        XCTAssertNil(model.report)
-        XCTAssertEqual(model.reportError, PlaygroundSampleError.unreadable("reports/broken.\(language).json").errorDescription)
-
-        model.select("field-ops-1")
-        XCTAssertNil(model.reportError)
-        XCTAssertEqual(model.report?.id, "field-ops-1")
-    }
-
-    func testAMissingListIsReportedInTheInterfaceLanguage() throws {
-        let model = ReportSampleModel(samples: PlaygroundSamples(bundle: try temporaryBundle([:])))
-        model.load()
-        XCTAssertEqual(model.listError, PlaygroundSampleError.missing("reports/index.json").errorDescription)
-        XCTAssertEqual(model.listError, cityWalkText("The app has no sample file reports/index.json.", "App 里没有样例文件 reports/index.json。"))
+        ]))
+        XCTAssertThrowsError(try samples.report("broken")) {
+            XCTAssertEqual($0 as? PlaygroundSampleError, .unreadable("reports/broken.\(language).json"))
+        }
+        XCTAssertThrowsError(try samples.reportSamples()) {
+            XCTAssertEqual($0.localizedDescription, cityWalkText("The app has no sample file reports/index.json.", "App 里没有样例文件 reports/index.json。"))
+        }
     }
 
     /// A folder with the given files, read the way the app reads its own bundle.

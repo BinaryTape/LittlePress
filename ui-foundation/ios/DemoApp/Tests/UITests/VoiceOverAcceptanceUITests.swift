@@ -11,10 +11,8 @@ final class VoiceOverAcceptanceUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
-        app.openListRow("Open Flight status")
-        let lost = app.switches["Simulate a lost action response"]
-        XCTAssertTrue(lost.waitForExistence(timeout: 5))
-        lost.tap()
+        app.openExample("widget/flight-status", group: "travel")
+        app.chooseMore("Simulate a lost response")
         let trigger = app.buttons["Open boarding pass"]
         for _ in 0..<8 {
             if trigger.exists && trigger.isHittable { break }

@@ -327,6 +327,7 @@ final class LocalLiveBackendTests: XCTestCase {
 
     /// With `AEGIS_LIVE_SHOTS` set, saves the Aegis screen and its settings on the phone and on the service.
     func testLocalScreenAndSettingsShots() async throws {
+        guard #available(iOS 18.0, *) else { throw XCTSkip("The demo's screens need iOS 18") }
         guard let shots = ProcessInfo.processInfo.environment["AEGIS_LIVE_SHOTS"] else { throw XCTSkip("AEGIS_LIVE_SHOTS not set") }
         let saved = UserDefaults.standard.object(forKey: AegisLiveController.localKey)
         defer { UserDefaults.standard.set(saved, forKey: AegisLiveController.localKey) }
@@ -335,9 +336,11 @@ final class LocalLiveBackendTests: XCTestCase {
         for (name, settings, local) in [("aegis-local", false, true), ("aegis-local-settings", true, true), ("aegis-service-settings", true, false)] {
             UserDefaults.standard.set(local, forKey: AegisLiveController.localKey)
             let window = UIWindow(windowScene: scene)
-            window.rootViewController = UIHostingController(rootView: NavigationStack {
-                AegisLiveScreen(initialSettingsOpen: settings)
-            })
+            let model = AegisLiveScreenModel()
+            window.rootViewController = settings
+                ? UIHostingController(rootView: DemoSettingsSheet(store: ChatSettingsStore(), aegis: model).demoLook())
+                : UIHostingController(rootView: AegisLiveScreen(model: model, settings: ChatSettingsStore(), isActive: true)
+                    .environmentObject(DemoNavigator()).demoLook())
             window.makeKeyAndVisible()
             try await Task.sleep(nanoseconds: 2_000_000_000)
             let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in

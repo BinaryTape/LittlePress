@@ -1,7 +1,7 @@
 import XCTest
 import UIKit
 
-/// Exercises the packaged program from the app's regular Widget list on an iOS 18 Simulator.
+/// Exercises the packaged program from the app's examples on an iOS 18 Simulator.
 final class AegisExampleUITests: XCTestCase {
     private func keep(_ screenshot: XCUIScreenshot, named name: String) {
         let attachment = XCTAttachment(screenshot: screenshot)
@@ -41,11 +41,7 @@ final class AegisExampleUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments.append("-lp-program-fail-source-once")
         app.launch()
-        app.showExamples()
-
-        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "A day in Kyoto")).firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
+        app.openExample("program/kyoto")
 
         let fallback = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "The route is unavailable. Your itinerary is still here.")).firstMatch
         XCTAssertTrue(fallback.waitForExistence(timeout: 10))
@@ -87,16 +83,12 @@ final class AegisExampleUITests: XCTestCase {
     }
     #endif
 
-    func testCompactReplyPhotosAndRouteSelectionAtDefaultTextSize() {
+    func testPhotosAndRouteSelectionAtDefaultTextSize() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
-        app.showExamples()
-        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "A day in Kyoto")).firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
+        app.openExample("program/kyoto")
         XCTAssertTrue(app.webViews.buttons["Explore & plan this stop"].waitForExistence(timeout: 25))
-        XCTAssertTrue(app.staticTexts["I have a day in Kyoto. Coffee, a quiet garden, and some art?"].exists)
         XCTAssertTrue(app.buttons["external-coffee"].isSelected)
         XCTAssertTrue(app.buttons["external-garden"].exists)
         XCTAssertTrue(app.buttons["external-museum"].exists)
@@ -105,7 +97,7 @@ final class AegisExampleUITests: XCTestCase {
         XCTAssertTrue(app.buttons["external-museum"].label.contains("Art · 90 min"))
         XCTAssertFalse(app.webViews.buttons["Zoom in"].exists)
         XCTAssertFalse(app.webViews.buttons["Zoom out"].exists)
-        keep(app.screenshot(), named: "Compact Kyoto chat reply and local photos")
+        keep(app.screenshot(), named: "Compact Kyoto page and local photos")
         app.buttons["external-museum"].tap()
         XCTAssertTrue(app.buttons["external-museum"].isSelected)
         XCTAssertFalse(app.buttons["external-coffee"].isSelected)
@@ -126,11 +118,7 @@ final class AegisExampleUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
-        app.showExamples()
-
-        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "A day in Kyoto")).firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
+        app.openExample("program/kyoto")
 
         let graphAction = app.webViews.buttons["Explore & plan this stop"]
         XCTAssertTrue(graphAction.waitForExistence(timeout: 25), "The packaged program did not draw its first frame")
@@ -182,10 +170,7 @@ final class AegisExampleUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
-        app.showExamples()
-        let entry = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "京都的一天")).firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
+        app.openExample("program/kyoto")
         let action = app.webViews.buttons["查看地点与安排行程"]
         XCTAssertTrue(action.waitForExistence(timeout: 25))
         XCTAssertTrue(app.buttons["external-coffee"].label.contains("咖啡 · 45 分钟"))

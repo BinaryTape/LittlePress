@@ -1192,6 +1192,8 @@ final class AegisLiveTests: XCTestCase {
             "state": .object(exampleState),
         ]
         let artifact = LiveArtifact(jobId: "live-budget", program: programSource, sha256: expectedSha, hostMeta: hostMeta)
+        // It arrives while another section is shown: it does not run until this one is back.
+        host.resting = true
         try host.show(artifact)
         let controller = try XCTUnwrap(host.controller)
 
@@ -1205,6 +1207,9 @@ final class AegisLiveTests: XCTestCase {
             window.isHidden = true
             previousKey?.makeKey()
         }
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        XCTAssertFalse(statuses.contains(where: { $0.0 == "live-budget" && $0.1 == "ready" }), "A hidden program ran")
+        host.resting = false
 
         try await waitUntil(timeout: 25) {
             window.rootViewController?.view.layoutIfNeeded()
@@ -1337,9 +1342,10 @@ final class AegisLiveTests: XCTestCase {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let previousKey = scene.windows.first(where: \.isKeyWindow)
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(rootView: NavigationStack {
-            AegisLiveScreen(initialOrigin: server.origin)
-        })
+        let model = AegisLiveScreenModel(initialOrigin: server.origin)
+        defer { model.dispose() }
+        window.rootViewController = UIHostingController(rootView: AegisLiveScreen(model: model, settings: ChatSettingsStore(), isActive: true)
+            .environmentObject(DemoNavigator()).demoLook())
         window.makeKeyAndVisible()
         defer {
             window.rootViewController = nil
@@ -1366,9 +1372,7 @@ final class AegisLiveTests: XCTestCase {
 
             // Also capture the Settings sheet so PR reviews can verify the connection and provider options.
             let settingsWindow = UIWindow(windowScene: scene)
-            settingsWindow.rootViewController = UIHostingController(rootView: NavigationStack {
-                AegisLiveScreen(initialOrigin: server.origin, initialSettingsOpen: true)
-            })
+            settingsWindow.rootViewController = UIHostingController(rootView: DemoSettingsSheet(store: ChatSettingsStore(), aegis: model).demoLook())
             settingsWindow.makeKeyAndVisible()
             defer {
                 settingsWindow.rootViewController = nil

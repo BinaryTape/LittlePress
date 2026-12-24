@@ -6,136 +6,69 @@ import LittlePressSwiftUI
 import SwiftUI
 import UIKit
 
-/// The web Playground's LP-MDX page: an assistant's streaming LP-MDX reply drawn by
-/// LittlePress as it is written. Each sample is a recording of what a chat app's backend sends
-/// while its model writes: the first compiled artifact as a snapshot, then only updates. As on the
-/// web page, nothing is drawn until Play; Play applies them to a new `LittlePressSurfaceStream` at a
-/// model's pace.
+/// One recorded answer, played as a chat app receives it: the first compiled artifact as a snapshot,
+/// then only updates, applied to a new `LittlePressSurfaceStream` at a model's pace. It plays when it
+/// opens; the top bar stops it, or plays it again.
 @available(iOS 18.0, *)
 struct AnswerSampleScreen: View {
-    @StateObject private var model = AnswerSampleModel()
+    let pager: ExamplePager
+    @StateObject private var model: AnswerSampleModel
+    @AppStorage(DemoLook.detailsKey) private var showDetails = false
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                if let listError = model.listError {
-                    ContentUnavailableView(cityWalkText("Answers unavailable", "回答样例暂不可用"),
-                                           systemImage: "exclamationmark.triangle", description: Text(listError))
-                } else {
-                    controls
-                    if let sampleError = model.sampleError {
-                        // Only this sample: the picker above still offers the others.
-                        ContentUnavailableView(cityWalkText("Sample unavailable", "这个样例暂不可用"),
-                                               systemImage: "exclamationmark.triangle", description: Text(sampleError))
-                    } else if let playback = model.playback {
-                        // A new playback is a new surface, so its entrance plays again.
-                        AnswerPlaybackContent(playback: playback)
-                            .id(ObjectIdentifier(playback))
-                    } else {
-                        Text(cityWalkText("Press Play to see the answer drawn as it is written.", "点“播放”，看回答边写边画出来。"))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 40)
-                            .accessibilityIdentifier("answer-placeholder")
-                    }
-                }
-            }
-            .padding(16)
-        }
-        .accessibilityIdentifier("answer-sample-scroll")
-        .navigationTitle("LP-MDX")
-        .navigationBarTitleDisplayMode(.inline)
-        .task { model.load() }
-        .onDisappear { model.stop() }
+    init(id: String, pager: ExamplePager) {
+        self.pager = pager
+        _model = StateObject(wrappedValue: AnswerSampleModel(id))
     }
 
-    /// The sample picker, and Play or, while it plays, Stop.
-    private var controls: some View {
-        HStack(spacing: 12) {
-            Picker(cityWalkText("Example", "示例"), selection: Binding(get: { model.selected }, set: { if $0 != model.selected { model.select($0) } })) {
-                ForEach(model.entries) { Text($0.title.text).tag(Optional($0.id)) }
-            }
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("answer-sample-picker")
-            Spacer(minLength: 0)
-            if let playback = model.playback {
-                AnswerPlayStopButton(playback: playback, play: model.play)
-            } else {
-                AnswerPlayButton(action: model.play)
-                    .disabled(model.events == nil)
+    var body: some View {
+        // An answer has no frame of its own, so the SDK gives it a margin of 16 pt.
+        ExamplePage(id: "answer-sample-scroll", margin: 0) {
+            if let problem = model.problem {
+                ProblemCard(message: problem).padding(.horizontal, 16)
+            } else if let playback = model.playback {
+                // A new playback is a new surface, so its entrance plays again.
+                AnswerPlaybackContent(playback: playback, showDetails: showDetails).id(ObjectIdentifier(playback))
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { pager }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if let playback = model.playback { AnswerPlayStopButton(playback: playback, play: model.play) }
+            }
+        }
+        .onAppear { if model.playback == nil { model.play() } }
+        .onDisappear { model.stop() }
     }
 }
 
-/// What the Answer page holds: the samples, the chosen one's recording and the playback of it.
-/// A sample that cannot be read leaves the list usable; choosing another clears the error.
+/// One sample's recording and the playback of it.
 @MainActor final class AnswerSampleModel: ObservableObject {
-    @Published private(set) var entries: [AnswerSampleEntry] = []
-    @Published private(set) var selected: String?
-    /// The chosen sample's recording, ready for Play; nil when it could not be read.
-    @Published private(set) var events: [AnswerStreamEvent]?
+    /// The recording, or nil with `problem` set when it could not be read.
+    let events: [AnswerStreamEvent]?
+    let problem: String?
     @Published private(set) var playback: AnswerPlayback?
-    /// The list itself could not be read, so there is nothing to choose.
-    @Published private(set) var listError: String?
-    /// The chosen sample could not be read.
-    @Published private(set) var sampleError: String?
-    private let samples: PlaygroundSamples
+    private let id: String
 
-    init(samples: PlaygroundSamples = PlaygroundSamples()) { self.samples = samples }
-
-    /// Reads the list once and chooses its first sample.
-    func load() {
-        guard entries.isEmpty, listError == nil else { return }
-        do {
-            entries = try samples.answerSamples()
-            select(entries.first?.id)
-        } catch {
-            listError = error.localizedDescription
-        }
-    }
-
-    /// Another sample stops what plays and waits for Play, with nothing drawn yet.
-    func select(_ id: String?) {
-        playback?.stop()
-        playback = nil
-        selected = id
-        events = nil
-        sampleError = nil
-        guard let id else { return }
+    init(_ id: String, samples: PlaygroundSamples = PlaygroundSamples()) {
+        self.id = id
         do {
             events = try samples.answerEvents(id)
+            problem = nil
         } catch {
-            sampleError = error.localizedDescription
+            events = nil
+            problem = error.localizedDescription
         }
     }
 
-    /// Plays the chosen sample from the start on a new stream.
+    /// Plays the sample from the start on a new stream.
     func play() {
         guard let events else { return }
         playback?.stop()
-        playback = AnswerPlayback(
-            events: events,
-            paced: true,
-            authorizedImages: AnswerPlayback.authorizedImages(for: selected)
-        )
+        playback = AnswerPlayback(events: events, paced: true, authorizedImages: AnswerPlayback.authorizedImages(for: id))
     }
 
     /// Stops where it is; what was drawn stays.
     func stop() { playback?.stop() }
-}
-
-@available(iOS 18.0, *)
-private struct AnswerPlayButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) { Label(cityWalkText("Play", "播放"), systemImage: "play.fill") }
-            .buttonStyle(.borderedProminent)
-            .accessibilityIdentifier("answer-play")
-    }
 }
 
 /// Stop while the playback runs, Play again once it has stopped or finished.
@@ -146,11 +79,13 @@ private struct AnswerPlayStopButton: View {
 
     var body: some View {
         if playback.playing {
-            Button { playback.stop() } label: { Label(cityWalkText("Stop", "停止"), systemImage: "stop.fill") }
-                .buttonStyle(.bordered)
+            Button { playback.stop() } label: { Image(systemName: "stop.fill") }
+                .accessibilityLabel(cityWalkText("Stop", "停止"))
                 .accessibilityIdentifier("answer-stop")
         } else {
-            AnswerPlayButton(action: play)
+            Button(action: play) { Image(systemName: "arrow.counterclockwise") }
+                .accessibilityLabel(cityWalkText("Play again", "重新播放"))
+                .accessibilityIdentifier("answer-play")
         }
     }
 }
@@ -159,6 +94,8 @@ private struct AnswerPlayStopButton: View {
 @available(iOS 18.0, *)
 private struct AnswerPlaybackContent: View {
     @ObservedObject var playback: AnswerPlayback
+    let showDetails: Bool
+    @Environment(\.programAppearance) private var programAppearance
     @StateObject private var programs = AegisViewStore()
     @State private var exportNotice: String?
     private let installed = InstalledAnswerRuntime()
@@ -206,20 +143,23 @@ private struct AnswerPlaybackContent: View {
             return bytes
         }, installedRuntime: { installed?.reader(for: $0) }, imageAccess: imageAccess,
            imageSaveAccess: imageSaveAccess,
-           appearance: { (context: StaticRenderContext) in
-            context.appearance.flatMap { try? AegisAppearance(json: $0.aegisAppearanceJSON()) }
-        })
+           appearance: { [programAppearance] (_: StaticRenderContext) in programAppearance })
     }
 
     var body: some View {
-        Text(playback.status)
-            .font(.caption.monospacedDigit())
-            .foregroundStyle(.secondary)
-            .accessibilityIdentifier("answer-status")
+        // A refused part means what is drawn may be incomplete, so that always shows.
+        if showDetails || !playback.refused.isEmpty {
+            Text(playback.status)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(Shell.quiet)
+                .padding(.horizontal, 16)
+                .accessibilityIdentifier("answer-status")
+        }
         if let exportNotice {
             Text(exportNotice)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Shell.quiet)
+                .padding(.horizontal, 16)
                 .accessibilityIdentifier("answer-export-notice")
         }
         LittlePressWidgetSurface(stream: playback.stream, aegisBlockBuilder: aegisBuilder)
@@ -274,7 +214,7 @@ private struct AnswerPlaybackContent: View {
 }
 
 /// The `aegis-quickjs-ui` runtimes packaged in the app, by the pin an answer's program names.
-/// Also used by the On-device LP-MDX page.
+/// Also used by Chat.
 struct InstalledAnswerRuntime {
     private struct Entry {
         let pin: AegisRuntimeReference
