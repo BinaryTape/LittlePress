@@ -21,7 +21,6 @@ import ai.littlepress.demo.cssColour
 import ai.littlepress.demo.demoText
 import android.Manifest
 import android.content.pm.PackageManager
-import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -34,6 +33,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -82,6 +82,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -146,6 +147,7 @@ internal fun AegisLiveScreen(
     session: AegisSession,
     connected: Boolean,
     programs: List<ExampleEntry>,
+    menuOpen: Boolean,
     onOpenMenu: () -> Unit,
     onConnect: () -> Unit,
     onOpenProgram: (String) -> Unit,
@@ -186,7 +188,8 @@ internal fun AegisLiveScreen(
             else -> askMicrophone.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
-    BackHandler { if (state.voiceLive) controller.stopVoice() else onBack() }
+    // An open menu takes Back first.
+    BackHandler(enabled = !menuOpen) { if (state.voiceLive) controller.stopVoice() else onBack() }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val wide = maxWidth >= WIDE_BREAKPOINT_DP.dp && maxWidth >= maxHeight
@@ -275,10 +278,22 @@ private fun Conversation(state: AegisLiveUiState, session: AegisSession, t: Demo
     // Follows what is new. Coming back to the section, or from a call, keeps the place it was left at.
     val newest = "${shown.size}/${state.lines.lastOrNull()?.text?.length}/${state.programTurns.lastOrNull()}/${status != null}"
     var followed by rememberSaveable { mutableStateOf("") }
+    // It stays at its end while things arrive, until the person scrolls it.
+    var following by rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(newest) {
         if (newest != followed) {
             followed = newest
+            following = true
             list.animateScrollToItem(shown.size)
+        }
+    }
+    LaunchedEffect(list) {
+        list.interactionSource.interactions.collect { if (it is DragInteraction.Start) following = false }
+    }
+    LaunchedEffect(list) {
+        // A program says how tall it is a moment after it was put in.
+        snapshotFlow { following && list.canScrollForward && !list.isScrollInProgress }.collect { behind ->
+            if (behind) list.scrollToItem(list.layoutInfo.totalItemsCount - 1)
         }
     }
     LazyColumn(
@@ -342,13 +357,10 @@ private fun ProgramCard(surface: AegisLiveSurfaceHost, modifier: Modifier = Modi
     ) {
         AndroidView(
             factory = { context ->
-                FrameLayout(context).apply {
-                    (surface.container.parent as? ViewGroup)?.removeView(surface.container)
-                    addView(surface.container)
-                }
+                FrameLayout(context).apply { surface.moveTo(this) }
             },
             modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-            onRelease = { frame -> frame.removeView(surface.container) },
+            onRelease = surface::leave,
         )
     }
 }

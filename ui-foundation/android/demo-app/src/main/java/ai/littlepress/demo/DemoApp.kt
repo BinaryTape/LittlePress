@@ -6,6 +6,7 @@ import ai.littlepress.sdk.aegis.AegisPrewarm
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +31,9 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.launch
 
 /** What the launch intent asks to open (see `MainActivity`). */
@@ -105,7 +109,12 @@ private fun DemoNavigator(launch: DemoLaunch, preferences: DemoPreferences, look
         onDispose { AegisPrewarm.release() }
     }
 
-    val openMenu: () -> Unit = { scope.launch { drawer.open() } }
+    val focus = LocalFocusManager.current
+    val openMenu: () -> Unit = {
+        // The keyboard would cover the bottom of the menu, where the settings are.
+        focus.clearFocus()
+        scope.launch { drawer.open() }
+    }
     fun choose(next: DemoSection) {
         section = next
         exampleFrom = null
@@ -116,6 +125,9 @@ private fun DemoNavigator(launch: DemoLaunch, preferences: DemoPreferences, look
         openExample = ExampleRef(ExampleKind.PROGRAM, id).toString()
         section = DemoSection.EXAMPLES
     }
+
+    // Under every screen, so the running program stays on a window whichever one is shown.
+    aegis?.let { session -> AndroidView({ session.surface.parking }, Modifier.requiredSize(0.dp)) }
 
     when (developerPage) {
         DeveloperPage.STUDIO -> return StudioScreen { developerPage = null }
@@ -144,7 +156,7 @@ private fun DemoNavigator(launch: DemoLaunch, preferences: DemoPreferences, look
                 DemoSection.CHAT -> ChatScreen(conversation, chatModel, programs, showDetails, openMenu, connect, ::openProgram, allExamples)
                 DemoSection.AEGIS -> aegis?.let { session ->
                     val live by session.controller.ui.collectAsState()
-                    AegisLiveScreen(session, connected = !live.local || hasModel, programs, openMenu, connect, ::openProgram, allExamples) { section = DemoSection.CHAT }
+                    AegisLiveScreen(session, connected = !live.local || hasModel, programs, drawer.isOpen, openMenu, connect, ::openProgram, allExamples) { section = DemoSection.CHAT }
                 }
                 DemoSection.EXAMPLES -> examples.fold(
                     onSuccess = { loaded ->

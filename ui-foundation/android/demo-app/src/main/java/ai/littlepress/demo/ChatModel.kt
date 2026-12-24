@@ -18,7 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -115,21 +114,9 @@ private val MODEL_PROVIDERS = listOf(
     ModelProvider("Ollama (Mac)", "http://10.0.2.2:11434/v1", null),
 )
 
-/**
- * The model's fields, as Chat settings and Aegis settings show them: a menu that fills in a common
- * provider (with the key kept for it), the base URL, the key and the model.
- */
+/** The model's fields: a menu that fills in a common provider (with the key kept for it), the base URL, the key and the model. */
 @Composable
-fun ChatModelFields(
-    url: String,
-    key: String,
-    model: String,
-    onUrl: (String) -> Unit,
-    onKey: (String) -> Unit,
-    onModel: (String) -> Unit,
-    t: (String, String) -> String,
-) {
-    val context = LocalContext.current
+internal fun ChatModelFields(endpoint: AddressAndSecret, model: String, onModel: (String) -> Unit, t: (String, String) -> String) {
     var menu by remember { mutableStateOf(false) }
     Box {
         TextButton(onClick = { menu = true }, modifier = Modifier.testTag("chat-provider")) {
@@ -141,17 +128,16 @@ fun ChatModelFields(
                     text = { Text(provider.name) },
                     onClick = {
                         menu = false
-                        onUrl(provider.url)
+                        endpoint.choose(provider.url)
                         provider.model?.let(onModel)
-                        onKey(ChatModelStore.key(context, provider.url))
                     },
                 )
             }
         }
     }
     OutlinedTextField(
-        value = url,
-        onValueChange = onUrl,
+        value = endpoint.address,
+        onValueChange = endpoint::enterAddress,
         singleLine = true,
         label = { Text("Base URL") },
         placeholder = { Text("https://api.openai.com/v1") },
@@ -159,8 +145,8 @@ fun ChatModelFields(
         modifier = Modifier.fillMaxWidth().testTag("chat-base-url"),
     )
     OutlinedTextField(
-        value = key,
-        onValueChange = onKey,
+        value = endpoint.secret,
+        onValueChange = endpoint::enterSecret,
         singleLine = true,
         label = { Text("API key") },
         visualTransformation = PasswordVisualTransformation(),

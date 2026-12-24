@@ -18,6 +18,7 @@ import ai.littlepress.sdk.runtime.SurfaceStreamResult
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -53,6 +54,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -372,10 +374,23 @@ internal fun ChatScreen(
     var draft by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
     var shownTurns by rememberSaveable { mutableIntStateOf(0) }
+    // A new question stays at the top until the person scrolls.
+    var pinned by remember { mutableStateOf(false) }
     LaunchedEffect(conversation.turns.size) {
         // Only a new question scrolls: coming back to the section keeps the place it was left at.
-        if (conversation.turns.size > shownTurns) listState.animateScrollToItem(conversation.turns.size - 1)
+        val asked = conversation.turns.size > shownTurns
         shownTurns = conversation.turns.size
+        pinned = asked
+        if (asked) listState.animateScrollToItem(conversation.turns.size - 1)
+    }
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.collect { if (it is DragInteraction.Start) pinned = false }
+    }
+    LaunchedEffect(listState) {
+        // The keyboard leaves after a question is sent, and the taller screen would move it down.
+        snapshotFlow { listState.layoutInfo.viewportSize.height }.collect {
+            if (pinned && conversation.turns.isNotEmpty()) listState.scrollToItem(conversation.turns.size - 1)
+        }
     }
     // Load the checker while the person types, so the first program does not wait for it.
     LaunchedEffect(configuration?.compiler) {
@@ -441,15 +456,24 @@ internal fun ChatScreen(
             }
             return@Scaffold
         }
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            items(conversation.turns, key = { it.id }) { turn ->
-                ChatTurnView(turn, installedRuntime, showDetails, t, Modifier.widthIn(max = READING_WIDTH_DP.dp))
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+            // The last turn is as tall as the screen, so its question can go to the top before there
+            // is an answer, which then grows below it in view.
+            val lastTurnHeight = maxHeight - 24.dp
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                items(conversation.turns, key = { it.id }) { turn ->
+                    val last = turn.id == conversation.turns.last().id
+                    ChatTurnView(
+                        turn, installedRuntime, showDetails, t,
+                        Modifier.widthIn(max = READING_WIDTH_DP.dp).heightIn(min = if (last) lastTurnHeight.coerceAtLeast(0.dp) else 0.dp),
+                    )
+                }
             }
         }
     }
