@@ -68,6 +68,8 @@ export interface UiCheckResult {
     reports: { name: string; data: unknown }[];
     requests: { kind: string; name?: string }[];
     logs: [string, string][];
+    /** What the page says at the start, before the click, elements a space apart. Text drawn on a canvas is not in it. */
+    text?: string;
   };
   /** Tags, attributes, styles or events the display would leave out, with how often. */
   unsupported: { what: string; count: number }[];

@@ -100,7 +100,7 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
   const trialStarted = performance.now();
   let trial: Awaited<ReturnType<typeof trialRun>>;
   try {
-    trial = await trialRun(compilation.compiled, { state: request.state, environment: request.environment, frames: request.frames, imageLimits });
+    trial = await trialRun(compilation.compiled, { state: request.state, environment: request.environment, frames: request.frames, imageLimits, text: true });
   } catch (error) {
     diagnostics.push({ severity: "error", phase: "run", code: "TRIAL_UNAVAILABLE", line: 1, column: 1, message: `The trial run could not start: ${String((error as Error)?.message ?? error).slice(0, 200)}` });
     result.status = "incomplete";
@@ -150,6 +150,7 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
   result.smoke = {
     bootMs: trial.bootMs, firstRenderMs: trial.firstRenderMs, maxTurnMs: trial.maxTurnMs, nodes: trial.nodes, frames: trial.frames,
     wantsFrame: trial.wantsFrame, interacted: trial.interacted !== undefined, reports: trial.reports, requests: trial.requests, logs: trial.logs,
+    ...(trial.text === undefined ? {} : { text: trial.text }),
   };
   result.unsupported = trial.unsupported;
   for (const entry of trial.unsupported) {
