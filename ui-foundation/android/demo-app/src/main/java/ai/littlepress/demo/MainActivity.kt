@@ -3,18 +3,18 @@ package ai.littlepress.demo
 import ai.littlepress.demo.live.LiveClient
 import ai.littlepress.demo.live.LiveTokenStore
 import ai.littlepress.demo.live.usableOrigin
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 
 /**
  * The live screen's address from `--es aegisLiveOrigin <address>`, or the emulator's development
@@ -34,6 +34,7 @@ private fun requestedLiveOrigin(intent: Intent?): String =
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge() // from the first frame; DemoSystemBars then follows the app's theme
         // A token passed at launch is kept like one typed in the settings, for the address passed
         // with it (or the default one); only on a fresh start, so a rotation does not undo a token
         // changed since.
@@ -61,22 +62,17 @@ class MainActivity : ComponentActivity() {
 internal enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /**
- * The status and navigation bars in [color], with dark icons on a light colour and light icons on a
- * dark one. Android 15 and later draw the app behind the bars and ignore the colour; the icons
- * still follow it.
+ * Draws the app behind the status and navigation bars, with dark icons on a light [color] and light
+ * icons on a dark one. Android 15 and later always do so; asking for it gives older phones the same
+ * layout, so the open menu dims the whole screen and landscape reaches past the camera cutout.
  */
 @Composable
 internal fun DemoSystemBars(color: Color) {
     val view = LocalView.current
     SideEffect {
-        val activity = view.context as? Activity ?: return@SideEffect
-        activity.window.statusBarColor = color.toArgb()
-        activity.window.navigationBarColor = color.toArgb()
-        val light = wantsDarkBarIcons(color)
-        WindowCompat.getInsetsController(activity.window, view).apply {
-            isAppearanceLightStatusBars = light
-            isAppearanceLightNavigationBars = light
-        }
+        val activity = view.context as? ComponentActivity ?: return@SideEffect
+        val bars = SystemBarStyle.auto(Color.Transparent.toArgb(), Color.Transparent.toArgb()) { !wantsDarkBarIcons(color) }
+        activity.enableEdgeToEdge(bars, bars)
     }
 }
 
