@@ -1,14 +1,7 @@
 # Paths here are relative to the repository root, because that is the build context.
-# Only the Python projects, sample photos, and Aegis UI checker sources needed for the image
-# are sent to the builder.
+# Only the Python projects and sample photos needed for the image are sent to the builder.
 *
 !ui-foundation/surface/python
-!ui-foundation/surface/LICENSE
-!ui-foundation/surface/contracts
-!ui-foundation/surface/typescript
-!ui-foundation/aegis/spec
-!ui-foundation/aegis/runtime
-!generation/aegis-check
 !integrations/python
 !playground/service
 !playground/web/public/samples/images

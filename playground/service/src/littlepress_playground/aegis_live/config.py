@@ -15,9 +15,8 @@ CHAT_SECONDS = 30.0
 
 @dataclass(frozen=True)
 class ChatModel:
-    """An OpenAI-compatible chat endpoint. Every caller (the text agent through LangChain, the
-    DeepSeek voice desk and the screen generator through httpx) builds its requests from the
-    fields and helpers here, and reaches the endpoint through the process's HTTP(S)_PROXY
+    """An OpenAI-compatible chat endpoint. Both callers (the text agent through LangChain, the
+    DeepSeek voice desk through httpx) build their requests from the fields and helpers here, and reaches the endpoint through the process's HTTP(S)_PROXY
     settings like any other provider request, so the paths cannot drift apart."""
 
     base_url: str

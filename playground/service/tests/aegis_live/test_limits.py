@@ -14,6 +14,7 @@ from littlepress_playground.aegis_live import voice_tokens
 from littlepress_playground.aegis_live.brain import Brain
 from littlepress_playground.aegis_live.config import Settings
 from littlepress_playground.aegis_live.generation import Generator
+from littlepress_playground.aegis_live.program_service import ProgramService
 from littlepress_playground.aegis_live.router import create_aegis_live_router
 from littlepress_playground.aegis_live.session import MAX_STORED_HISTORY, Artifact, Session, Sessions, TurnContext
 
@@ -41,7 +42,7 @@ def app(brain: Any, limit: int = 20) -> tuple[FastAPI, Sessions]:
     """The router and its session store."""
     sessions = Sessions(limit=limit, on_forget=getattr(brain, "forget", None))
     application = FastAPI()
-    application.include_router(create_aegis_live_router(settings=SETTINGS, brain=brain, generator=Generator(SETTINGS, guide="g"),
+    application.include_router(create_aegis_live_router(settings=SETTINGS, brain=brain, generator=Generator(ProgramService()),
                                                         prefix="/api", sessions=sessions))
     return application, sessions
 
@@ -874,10 +875,10 @@ async def test_hanging_up_checks_the_answer_and_tries_again() -> None:
 async def test_a_session_builds_at_most_two_screens_at_once(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     from littlepress_playground.aegis_live import generation
 
-    generator = Generator(SETTINGS, guide="g")
+    generator = Generator(ProgramService())
     gate = asyncio.Event()
 
-    async def slow_run(ctx: TurnContext, job_id: str, request: str, context: str) -> None:
+    async def slow_run(*_: object, **__: object) -> None:
         await gate.wait()
 
     monkeypatch.setattr(generator, "_run", slow_run)
@@ -899,14 +900,6 @@ async def test_a_session_builds_at_most_two_screens_at_once(monkeypatch) -> None
     assert generator._jobs == {}
     await ctx.start_ui("d")
     gate.set()
-
-
-def test_a_missing_guide_does_not_stop_the_service(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
-    from littlepress_playground.aegis_live import generation
-
-    monkeypatch.setattr(generation, "GUIDE_PATH", tmp_path / "missing.md")
-    generator = Generator(SETTINGS)
-    assert generator.system is None
 
 
 def test_history_and_programs_are_bounded() -> None:

@@ -25,6 +25,7 @@ from littlepress_playground.aegis_live.brain import Brain
 from littlepress_playground.aegis_live.config import Settings, load_settings
 from littlepress_playground.aegis_live import deepseek_voice
 from littlepress_playground.aegis_live.generation import Generator
+from littlepress_playground.aegis_live.program_service import ProgramService
 from littlepress_playground.aegis_live.profiles import DEFAULT_ID, load_profiles
 from littlepress_playground.local_keys import SelectedKeys
 from littlepress_playground.aegis_live.session import Session, Sessions, TurnContext, detect_language
@@ -186,13 +187,14 @@ def create_aegis_live_router(
     prefix: str = PREFIX,
     sessions: Sessions | None = None,
     keys: SelectedKeys | None = None,
+    programs: ProgramService | None = None,
 ) -> APIRouter:
-    """`keys`, when given, are the keys the generation service has selected: on every request
+    """`programs` writes the screens. `keys`, when given, are the keys the generation service has selected: on every request
     the assistant switches to them if they changed (a key saved in Settings, an edited `.env`).
     Without them, or while the generation service has no local key management, the keys this
     process started with stay."""
     settings = settings or load_settings()
-    generator = generator or Generator(settings, artifact_prefix=prefix)
+    generator = generator or Generator(programs or ProgramService(), artifact_prefix=prefix)
     brain = brain or Brain(settings.primary, settings.fallback, search_api_key=settings.gemini_api_key)
     # DeepSeek voice calls by ticket.
     desk_calls: dict[str, DeskCall] = {}
@@ -225,9 +227,6 @@ def create_aegis_live_router(
             return
         applied_revision = found.revision
         settings = load_settings(found.endpoint, managed=True)
-        use_settings = getattr(generator, "use_settings", None)
-        if use_settings is not None:
-            use_settings(settings)
         use_models = getattr(brain, "use_models", None)
         if use_models is not None:
             use_models(settings.primary, settings.fallback, search_api_key=settings.gemini_api_key)
@@ -237,8 +236,8 @@ def create_aegis_live_router(
     def voice_client() -> httpx.AsyncClient:
         nonlocal voice_http
         if voice_http is None or voice_http.is_closed:
-            # Through the process's HTTP(S)_PROXY settings, as the text agent and the screen
-            # generator reach the same providers.
+            # Through the process's HTTP(S)_PROXY settings, as the text agent reaches the same
+            # providers.
             voice_http = httpx.AsyncClient()
         return voice_http
 

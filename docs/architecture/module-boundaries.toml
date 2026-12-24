@@ -142,9 +142,8 @@ python_private_packages = []
 root = "playground"
 visibility = "private"
 code_dependencies = ["ui-foundation", "atlas", "integrations"]
-# generation: the service runs the Aegis checker's CLI (generation/aegis-check/scripts/ui-check.mjs and
-# build-state.mjs) as a separate Node process; it imports none of its code.
-protocol_dependencies = ["server", "generation"]
+# Everything the studio generates, Aegis Live's programs included, comes from the server's API.
+protocol_dependencies = ["server"]
 typescript_roots = ["playground/web"]
 javascript_roots = ["playground/compose-preview/scripts"]
 python_roots = ["playground/service"]

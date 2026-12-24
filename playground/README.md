@@ -34,23 +34,38 @@ An endpoint from `.env` is listed read-only as `env-model`; the last endpoint
 selected is used, and a change takes effect without a restart. `Test` asks the
 endpoint's `GET /models` without storing anything. On a page with no live
 models, `web/src/shared/ApiKeyPrompt.tsx` asks for the same three fields, so an
-empty `.env` still gives live generation. The Aegis voice and search keys
+empty `.env` still gives live generation. Aegis screens are written by the
+generation service, so they use the endpoint selected there too. The Aegis voice and search keys
 (`OPENAI_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`) stay in `.env`.
 
 The service relays `/api/settings/keys` to the server's `/internal/local-keys`
 (`service/src/littlepress_playground/local_keys.py`) with the service
 token, never browser headers, and answers `Cache-Control: no-store`. `404`,
-`409` and `422` keep the server's sentence as `detail`. Aegis reads
+`409` and `422` keep the server's sentence as `detail`. The Aegis text agent reads
 `/internal/local-keys/selected` at most once a second and takes the whole
 endpoint, key included, from it. See
 [local key management](../server/README.md#local-key-management).
 
+## Aegis assistant: who writes the screens
+
+The service holds the conversation: the text agent, voice, search, and the
+versions and values of each screen. It has no prompt for a screen and runs no
+checker. For each one it calls `POST /internal/aegis-programs` of the generation
+service at `LITTLEPRESS_PLAYGROUND_API_BASE_URL` with `LITTLEPRESS_TOKEN`
+(`service/src/littlepress_playground/aegis_live/program_service.py`), relays its
+progress, and keeps the program it gets
+(`service/src/littlepress_playground/aegis_live/generation.py`). `./scripts/dev.sh`
+starts and connects both. A service started by hand needs a generation service
+with `LITTLEPRESS_AEGIS_PROGRAMS_ENABLED=true`; without one the conversation
+works and each screen fails, saying what is missing. See
+[Aegis programs](../server/README.md#aegis-programs) for the route and
+[how a program is written](../generation/README.md#programs-written-into-a-conversation).
+
 ## Aegis assistant: runtime versions
 
-The generator checks every program with
-`generation/aegis-check/scripts/ui-check.mjs`, which names the runtime it ran
-the program on (`runtime` in its JSON: `id`, `version`, `manifest_sha256`), for
-example `2.3.0` for a 3D scene with `InstancedMesh3D`.
+The generation service names the runtime it checked a program on (`runtime`:
+`id`, `version`, `manifest_sha256`), for example `2.3.0` for a 3D scene with
+`InstancedMesh3D`.
 `GET /api/aegis/live/artifacts/{job_id}` returns it with the program, and the
 Web page (`web/src/playground/aegis/live/surface.ts`) loads that version from
 `/program-assets/aegis-quickjs-ui/<version>/` and refuses files whose manifest
@@ -63,11 +78,11 @@ so an app built from other runtime files than the service has refuses the progra
 Options → "Draw 3D with three.js" lets the model write the code of a screen's 3D
 scene itself (`<ThreeScene>`) instead of describing it with the 3D components. It
 is off by default. The page keeps the choice in `localStorage` and sends it with
-every `POST /api/aegis/live/turn` as `scene_scripts`; the generator then
+every `POST /api/aegis/live/turn` as `scene_scripts`; the generation service then
 
 1. puts `generation/aegis-check/src/aegis-ui/three-scene-guide.md` in place of
    the authoring guide's 3D section,
-2. checks the program with `ui-check.mjs --scene-scripts`, and
+2. checks the program with scene scripts allowed, and
 3. marks the artifact `scene_scripts: true` when the program has such a scene.
 
 The page mounts exactly the marked programs with `sceneScripts: true`, on runtime
@@ -75,9 +90,7 @@ The page mounts exactly the marked programs with `sceneScripts: true`, on runtim
 ([limits](../ui-foundation/aegis/runtime/README.md#scene-scripts)). A change to
 a screen keeps the kind of 3D it has, whatever the option says now. The Android and
 iOS demo apps have the same option in Settings, also for screens written on the
-phone, and mount marked programs with the SDKs' `sceneScripts`. A service that
-cannot read the guide (`VOICE_UI_SCENE_GUIDE` names another path) refuses these
-requests and still writes other screens.
+phone, and mount marked programs with the SDKs' `sceneScripts`.
 
 The check finds names a scene cannot see, not every mistake: an error while the
 scene runs leaves the panels working and what was drawn so far, and does not come
@@ -88,34 +101,24 @@ back to the generator.
 When a program is on screen and the request changes it ("add a 6-hour
 forecast", "make it blue"), the text agent calls `revise_ui` instead of
 `generate_ui` (`service/src/littlepress_playground/aegis_live/brain.py`). The
-generator sends the model the program's JSON description and source with the
-change and `EDIT_RULES`: the model answers with the new description and
-`SEARCH`/`REPLACE` edits, which `apply_edits` applies in order (each must match
-whole lines in one place, as written or line by line with surrounding spaces
-ignored; markers count only as whole lines). Edits that do not fit, are written
-wrong, change nothing or leave a marker behind raise `EditError`, and the model
-writes the program whole under `REVISE_RULES`; a failed or cut-off model call
-fails the build instead. Inputs the edits' description leaves out are kept while
-the program still names them.
-Either way the new version goes through the same check and repairs as a new
-program (`aegis_live/generation.py`). Inputs of the same name
-and type keep the values set on the old version (`keep_values`), also values
-set while the new version is built.
+service sends the program's description and source with the change, and the
+generation service has the model answer with edits, or with the whole program
+when the edits do not fit
+([details](../generation/README.md#programs-written-into-a-conversation)).
+Inputs of the same name and type keep the values set on the old version, also
+values set while the new version is built (`keep_values`).
 
 While a new version is built, no other screen starts in that session, and a
 new version waits for every screen in progress; the agent is told to ask the
 user to wait. The screen on display is the latest asked for that is ready
 (`Session.latest_program`), as on the page, not the latest to finish. Values
 set on a program are kept only in its input's declared type and range
-(`fits_input`). One answer
-may use `MAX_TOKENS` (32000) tokens, thinking included, and `MAX_TOKENS_REVISION`
-(32000) for a new version; an answer cut off at that limit fails with that
-reason instead of being checked.
+(`fits_input`).
 
 The Thinking chip beside the composer (model default, off, low, high) sets how
 much the model thinks before writing a screen. The page keeps the choice in
 `localStorage` and sends it with `POST /api/aegis/live/session` and
-`POST /api/aegis/live/session/thinking`; the generator sends it as
+`POST /api/aegis/live/session/thinking`; the service passes it on as
 `reasoning_effort` (`"none"` turns thinking off on DeepSeek and OpenAI), over
 the endpoint's own setting. It does not change the text agent. With
 `deepseek-flash`, thinking off wrote new screens in 15 to 28 s instead of 60
