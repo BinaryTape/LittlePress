@@ -1,6 +1,6 @@
 // Compile a whole answer, optionally followed by this turn's Widget, into one Surface.
 // Backed by the shared Rust WASM core.
-import { AnswerCoreError, parseCoreError, sanitizeJson, wasmCore } from './_core.js';
+import { AnswerCoreError, dumpCoreJson, parseCoreError, sanitizeJson, wasmCore } from './_core.js';
 import { AnswerCompileError, checkMessages } from './checks.js';
 import type { Json } from './markdown.js';
 import type { AnswerAction, AnswerEntity, AnswerSource } from './mdx.js';
@@ -61,9 +61,9 @@ export async function compileAnswer(markdown: string, options: CompileAnswerOpti
 export function appendWidget(components: Json[], dataModel: Json, widgetMessages: Message[]): [Json[], Json] {
   try {
     const raw = wasmCore().appendWidget(
-      JSON.stringify(sanitizeJson(components)),
-      JSON.stringify(sanitizeJson(dataModel)),
-      JSON.stringify(sanitizeJson(widgetMessages)),
+      dumpCoreJson(sanitizeJson(components)),
+      dumpCoreJson(sanitizeJson(dataModel)),
+      dumpCoreJson(sanitizeJson(widgetMessages)),
     );
     return JSON.parse(raw) as [Json[], Json];
   } catch (error) {
@@ -74,7 +74,7 @@ export function appendWidget(components: Json[], dataModel: Json, widgetMessages
 
 export function foldMessages(messages: Message[]): [Json[], Json] {
   try {
-    const raw = wasmCore().foldMessages(JSON.stringify(sanitizeJson(messages)));
+    const raw = wasmCore().foldMessages(dumpCoreJson(sanitizeJson(messages)));
     return JSON.parse(raw) as [Json[], Json];
   } catch (error) {
     if (error instanceof AnswerCoreError) throw error;
@@ -85,9 +85,9 @@ export function foldMessages(messages: Message[]): [Json[], Json] {
 export function setPointer(document: unknown, pointer: string, value: unknown): unknown {
   try {
     const raw = wasmCore().setPointer(
-      JSON.stringify(sanitizeJson(document)),
+      dumpCoreJson(sanitizeJson(document)),
       pointer,
-      JSON.stringify(sanitizeJson(value)),
+      dumpCoreJson(sanitizeJson(value)),
     );
     return JSON.parse(raw);
   } catch (error) {

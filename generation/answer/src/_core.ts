@@ -126,8 +126,18 @@ export function sanitizeJson(value: unknown): unknown {
   return value;
 }
 
+/**
+ * JSON for the Rust core. `JSON.stringify` writes a lone surrogate as a `\udXXX` escape, which the core's
+ * parser refuses, so each one becomes U+FFFD: the Python face and plain string arguments do the same.
+ */
+export function dumpCoreJson(value: unknown): string {
+  const encoded = JSON.stringify(value);
+  if (!encoded.includes('\\ud')) return encoded;
+  return encoded.replace(/\\(?:ud[0-9a-f]{3}|.)/g, (escape) => (escape.length > 2 ? '\ufffd' : escape));
+}
+
 export function stringifySanitizedJson(value: unknown): string {
-  return JSON.stringify(hasNonFinite(value) ? sanitizeJson(value) : value);
+  return dumpCoreJson(hasNonFinite(value) ? sanitizeJson(value) : value);
 }
 
 const HIGHLIGHT_CACHE_MAX = 256;
