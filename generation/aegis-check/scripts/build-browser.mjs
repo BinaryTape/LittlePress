@@ -9,10 +9,11 @@
 // Limit: `node:fs` is not available, so the 2.1.0 manifest's image limits are not read and the
 // trial runs without them (`manifestImageLimits` returns null); the runtime still enforces them.
 import { build } from "esbuild";
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { authoringGuide } from "./guide.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const out = resolve(process.argv.filter((arg) => arg !== "--")[2] ?? resolve(root, "build/browser"));
@@ -65,15 +66,8 @@ for (const name of ["authoring-guide.md", "live-program-rules.md", "live-scene-r
   await copyFile(resolve(root, "src/aegis-ui", name), resolve(out, "guide", name));
 }
 // The guide for programs that may draw with three.js: the scene guide in place of the guide's own
-// section under the same heading, as the Playground service puts it together.
-const guide = await readFile(resolve(root, "src/aegis-ui/authoring-guide.md"), "utf8");
-const scene = await readFile(resolve(root, "src/aegis-ui/three-scene-guide.md"), "utf8");
-const heading = scene.split("\n", 1)[0];
-const start = guide.indexOf(`\n${heading}\n`) + 1;
-if (!heading.startsWith("## ") || start === 0) throw new Error(`the authoring guide has no section ${JSON.stringify(heading)}`);
-const end = guide.indexOf("\n## ", start);
-await writeFile(resolve(out, "guide", "scene-authoring-guide.md"),
-  guide.slice(0, start) + scene.replace(/\n+$/, "") + (end >= 0 ? `\n${guide.slice(end)}` : "\n"));
+// section under the same heading, as scripts/live-step.mjs puts it together.
+await writeFile(resolve(out, "guide", "scene-authoring-guide.md"), await authoringGuide(true));
 for (const version of RUNTIME_VERSIONS) {
   await mkdir(resolve(out, "runtime", version), { recursive: true });
   const manifest = require.resolve(`@littlepress/aegis/assets/aegis-quickjs-ui/${version}/manifest.json`);
