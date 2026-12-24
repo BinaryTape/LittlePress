@@ -17,6 +17,7 @@ use littlepress_answer_core::{
     streaming::{AnswerStream, compile_partial, compile_partial_markdown},
     svg::{svg_fallback, svg_program},
 };
+use regex::{Captures, Regex};
 use serde_json::{Value, json};
 
 fn repo_root() -> PathBuf {
@@ -532,6 +533,9 @@ function App() { return null; }
 #[test]
 fn lpmdx_committed_parity_corpus_matches() {
     let parity_dir = repo_root().join("generation/answer/test/parity");
+    // The recorder writes half of a surrogate pair as a `\udXXX` escape. A Rust string cannot hold
+    // one, so each face replaces it with U+FFFD before calling the core, and so does this test.
+    let escape = Regex::new(r"\\(?:ud[0-9a-f]{3}|.)").unwrap();
     let mut checked = 0usize;
 
     for entry in ["compile_markdown", "compile_lpmdx", "compile_partial", "compile_answer"] {
@@ -545,6 +549,9 @@ fn lpmdx_committed_parity_corpus_matches() {
 
         for path in files {
             let raw = std::fs::read_to_string(&path).expect("read parity file");
+            let raw = escape.replace_all(&raw, |found: &Captures| {
+                if found[0].len() > 2 { "\u{fffd}".to_string() } else { found[0].to_string() }
+            });
             let case: Value = serde_json::from_str(&raw).expect("parse parity json");
             let expected = &case["expected"];
             if expected.get("error").is_some() {
