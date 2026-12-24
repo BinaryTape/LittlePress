@@ -222,7 +222,28 @@ Each run follows four steps:
 
 The trial run never runs `draw`. Because its text moves to a Worker, the checker resolves its names from the source (`generation/aegis-check/src/aegis-ui/scene-script.ts`) and reports `SCENE_SCRIPT_NAMES` for constants and helpers declared outside it, page names (`useState`, `lp`, components), JSX, and names that do not exist there. Other mistakes in `draw`, such as a method that does not exist, show only in a browser. A `draw` that cannot be told from the text (a prop of a wrapper component, a lookup) is not checked.
 
-To ask a model for such programs, put [`three-scene-guide.md`](aegis-check/src/aegis-ui/three-scene-guide.md) in place of the authoring guide's `## 3D` section, as Aegis Live does (`with_section` in `playground/service/src/littlepress_playground/aegis_live/generation.py`).
+To ask a model for such programs, put [`three-scene-guide.md`](aegis-check/src/aegis-ui/three-scene-guide.md) in place of the authoring guide's `## 3D` section, as `authoringGuide(true)` in `generation/aegis-check/scripts/guide.mjs` does.
+
+#### Programs written into a conversation
+
+`generation/aegis-check/src/aegis-ui/live-writer.ts` (`@littlepress/generation-aegis-check/live`) is the loop of Aegis Live: ask a model for a program, check it, have it repaired once, hand it over. It calls no model. `startLive(request, host)` and `advanceLive(state, answer, host)` return the next step:
+
+| `kind` | What it holds |
+| --- | --- |
+| `model` | `system`, `prompt` and `maxTokens` of the next call, and the `state` to pass back with the model's answer |
+| `ready` | `program`: `title`, `usage`, `changes`, `inputs`, `hostMeta`, `spec`, `source`, `compiled`, `runtimeVersion`, `sceneScripts` |
+| `failed` | `reason`, and `about`: `answer`, `program` or `checker` |
+
+`state` is plain JSON, so the caller can keep it while the model writes and run each step in a new process or a reloaded web view. `request.policy` sets how much is asked of a program:
+
+| | `service` | `device` |
+| --- | --- | --- |
+| A change to the program on screen (`base`) | SEARCH/REPLACE edits; the whole program when they do not fit | The whole program |
+| A program without inputs | Asked for once more | Accepted |
+| A program that passes but breaks the screen's rules (`lintSource`, unsupported tags) | Rewritten once | Accepted |
+| Problems sent for the repair | The first 12 diagnostics | The first 5 errors |
+
+`generation/aegis-check/scripts/live-step.mjs` runs one step as a process: JSON on stdin (`{"request": ...}`, then `{"state": ..., "answer": "..."}`), one JSON object a line on stdout, the last with `"type": "next"`. In a web view, `littlepressAegisLiveStep(input)` of the browser bundle takes the same input. `generation/aegis-check/test/fixtures/live-writer-service.json` holds 28 conversations with every prompt and check they lead to; a change to a prompt changes the file.
 
 Calls stream to capture time-to-first-token, growth curves, token counts, and cost, while scanning for disallowed idioms (`import three`, network calls, `eval`, URLs).
 
@@ -232,7 +253,7 @@ Build the checker before running:
 cd generation/aegis-check && corepack pnpm install --frozen-lockfile && corepack pnpm run build
 ```
 
-`corepack pnpm run build:browser -- <dir>` bundles the same UI checker for a web view (`generation/aegis-check/src/aegis-ui/browser.ts`, oxc over its `wasm32-wasip1` builds, `node:fs` and `node:perf_hooks` stubbed). It writes `check.js`, the two oxc `.wasm` files, `index.html`, the `aegis-quickjs-ui` runtime manifests it pins to, and `guide/` with `authoring-guide.md`, `scene-authoring-guide.md` (the same guide with `three-scene-guide.md` in place of its 3D section) and `live-program-rules.md` (how a program is asked for in a conversation: a ```json description of title, usage and inputs, and a ```jsx program reading them with `useHostState()`; the Playground's Aegis Live reads the same file), and `live-scene-rule.md` (said with a request while three.js is on: when 3D is wanted). `littlepressAegisCheck(source, { state, sceneScripts })` runs the trial from the program's starting values, accepts a `<ThreeScene>` only with `sceneScripts: true`, and returns up to five `problems` for an invalid program; the iOS `LittlePressAegisCheck` package runs it on the device (see [answer-core](answer-core/README.md#on-device-answers-on-ios)).
+`corepack pnpm run build:browser -- <dir>` bundles the same UI checker for a web view (`generation/aegis-check/src/aegis-ui/browser.ts`, oxc over its `wasm32-wasip1` builds, `node:fs` and `node:perf_hooks` stubbed). It writes `check.js`, the two oxc `.wasm` files, `index.html`, the `aegis-quickjs-ui` runtime manifests it pins to, and `guide/` with `authoring-guide.md`, `scene-authoring-guide.md` (the same guide with `three-scene-guide.md` in place of its 3D section) and `live-program-rules.md` (how a program is asked for in a conversation: a ```json description of title, usage and inputs, and a ```jsx program reading them with `useHostState()`; the Playground's Aegis Live reads the same file), and `live-scene-rule.md` (said with a request while three.js is on: when 3D is wanted). `littlepressAegisCheck(source, { state, sceneScripts })` runs the trial from the program's starting values, accepts a `<ThreeScene>` only with `sceneScripts: true`, and returns up to five `problems` for an invalid program; `littlepressAegisLiveStep(input)` is one step of [writing a program into a conversation](#programs-written-into-a-conversation); the iOS `LittlePressAegisCheck` package runs it on the device (see [answer-core](answer-core/README.md#on-device-answers-on-ios)).
 
 Every invocation (including `--dry-run` and `--recheck`) runs a fixed smoke program through the checker first and exits immediately if the checker does not return a verdict.
 

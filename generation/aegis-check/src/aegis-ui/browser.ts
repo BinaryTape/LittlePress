@@ -7,7 +7,12 @@
 // A Host that writes programs itself (the iOS demo's on-device Aegis) passes the starting values
 // of the program's inputs as `state`, and reads `problems` to ask the model for one repair. With
 // `sceneScripts` such a program may draw with three.js, when the Host will mount it that way.
+//
+// `globalThis.littlepressAegisLiveStep(input)` is the whole loop of writing such a program
+// (live-writer.ts), one step at a time: `{ request }` first, then `{ state, answer }` with the state
+// of the step before and what the model answered. The Host sends each prompt to its own model.
 import { checkUiProgram } from "./check.js";
+import { advanceLive, startLive, type LiveHost, type LiveNext, type LiveRequest, type LiveState } from "./live-writer.js";
 import type { UiCheckRequest, UiDiagnostic } from "./types.js";
 
 const CHECKER_CODE = /^[A-Z][A-Z0-9_]{0,39}$/;
@@ -62,4 +67,24 @@ export async function checkForHost(source: string, options: BrowserCheckOptions 
   return { status: "ok", code: "", compiled: result.compiled, runtimeVersion: result.target.runtimeVersion, ...(result.sceneScripts ? { sceneScripts: true } : {}) };
 }
 
-(globalThis as { littlepressAegisCheck?: typeof checkForHost }).littlepressAegisCheck = checkForHost;
+// The guide files scripts/build-browser.mjs writes beside the bundle.
+async function guideFile(name: string): Promise<string> {
+  const response = await fetch(new URL(`./guide/${name}`, import.meta.url));
+  if (!response.ok) throw new Error(`guide/${name} is missing beside the checker`);
+  return response.text();
+}
+
+const liveHost: LiveHost = {
+  async texts(sceneScripts) {
+    const names = [sceneScripts ? "scene-authoring-guide.md" : "authoring-guide.md", "live-program-rules.md", "live-scene-rule.md"];
+    const [guide = "", rules = "", sceneRule = ""] = await Promise.all(names.map(guideFile));
+    return { guide, rules, sceneRule };
+  },
+  check: checkUiProgram,
+};
+
+export function liveStep(input: { request: LiveRequest } | { state: LiveState; answer: string }): Promise<LiveNext> {
+  return "state" in input ? advanceLive(input.state, input.answer, liveHost) : startLive(input.request, liveHost);
+}
+
+Object.assign(globalThis, { littlepressAegisCheck: checkForHost, littlepressAegisLiveStep: liveStep });

@@ -119,7 +119,9 @@ COPY --from=node-builder --chown=littlepress:littlepress \
 COPY --from=node-builder --chown=littlepress:littlepress \
     /build/generation/aegis-check/node_modules /app/aegis-check/generation/aegis-check/node_modules
 COPY --from=node-builder --chown=littlepress:littlepress \
-    /build/generation/aegis-check/scripts/ui-check.mjs /app/aegis-check/generation/aegis-check/scripts/ui-check.mjs
+    /build/generation/aegis-check/scripts/ui-check.mjs \
+    /build/generation/aegis-check/scripts/runtime-pin.mjs \
+    /app/aegis-check/generation/aegis-check/scripts/
 
 ENV LITTLEPRESS_PLAYGROUND_SAMPLE_IMAGES=/app/sample-images \
     VOICE_UI_PROFILES=/app/aegis-live-profiles \
