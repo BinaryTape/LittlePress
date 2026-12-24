@@ -256,7 +256,9 @@ def widget_user_prompt(
         payload["answer_tables"] = materials.prompt_sources()
     return (
         "Author one Widget for this validated request. Do not invent facts or actions.\n\n"
-        + json.dumps(payload, ensure_ascii=False, indent=2)
+        # Compact, like the Report prompt: indenting a nested tool result doubles its size, and a
+        # repair sends this prompt again.
+        + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
         + host_components_section(request)
     )
 
