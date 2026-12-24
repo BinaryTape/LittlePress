@@ -57,7 +57,7 @@ macOS or Linux, Git, and the toolchain versions pinned in this repository:
 | Tool | Version | Pinned in |
 | --- | --- | --- |
 | Node.js | 24 (`>=24 <25`) | `mise.toml`, `engines` in each `package.json` |
-| pnpm | 11.22.0 (run via Corepack) | `packageManager` |
+| pnpm | 12.29.0 (run via Corepack) | `packageManager` |
 | uv | 0.10.10 or newer | `mise.toml` |
 | Python | 3.13 (managed by uv) | `.python-version` |
 | Rust | 1.97.1 with the `wasm32-unknown-unknown` target (via `rustup`) | `generation/answer-core/rust-toolchain.toml` |

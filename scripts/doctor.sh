@@ -27,8 +27,17 @@ node_version=$(node -v)
 node_major=$(printf '%s\n' "$node_version" | sed -E 's/^v?([0-9]+).*/\1/')
 [ "$node_major" = "24" ] || fail "Node.js must satisfy >=24 <25, got $node_version"
 
+# Every module pins the same pnpm in `packageManager`; read it from one of them.
+pnpm_pin=$(node -p 'require(process.argv[1]).packageManager' "$REPO_ROOT/ui-foundation/surface/typescript/package.json")
+expected_pnpm=${pnpm_pin#pnpm@}
 pnpm_version=$(cd "$REPO_ROOT/ui-foundation/surface/typescript" && corepack pnpm -v)
-[ "$pnpm_version" = "11.22.0" ] || fail "pnpm must be 11.22.0, got $pnpm_version"
+[ "$pnpm_version" = "$expected_pnpm" ] || fail "pnpm must be $expected_pnpm, got $pnpm_version"
+# Scripts run `corepack pnpm --dir <module>` from the repository root, which has no
+# package.json, so Corepack starts its global default pnpm there, and that pnpm refuses a
+# module pinned to another version (ERR_PNPM_BAD_PM_VERSION). CI activates the pin first.
+root_pnpm=$(cd "$REPO_ROOT" && corepack pnpm -v 2>/dev/null) || root_pnpm="unknown"
+[ "$root_pnpm" = "$expected_pnpm" ] || \
+  fail "Corepack's default pnpm is $root_pnpm, but scripts that run from the repository root need $expected_pnpm. Run: corepack install -g pnpm@$expected_pnpm"
 
 expected_python_minor=$(cat "$REPO_ROOT/.python-version")
 python_bin=$(uv python find "$expected_python_minor" 2>/dev/null) || \

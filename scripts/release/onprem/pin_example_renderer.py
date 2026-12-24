@@ -56,6 +56,23 @@ def _locked_dependencies(entry: str) -> dict[str, dict[str, str]]:
     return fields
 
 
+def _split_pnpm_document(lock: str, lock_path: Path) -> tuple[str, str]:
+    """Split off the leading YAML document in which pnpm 12 locks itself.
+
+    pnpm 12 writes `packageManagerDependencies` (its own version and binaries) as a first
+    document, with its own `packages:` and `snapshots:`, before the project's lockfile. Only
+    the project document is rewritten; the first one is returned to be written back unchanged.
+    A single-document lockfile from an older pnpm has no such prefix.
+    """
+    if not lock.startswith("---\n"):
+        return "", lock
+    boundary = lock.find("\n---\n", len("---\n"))
+    if boundary < 0:
+        raise PinError(f"{lock_path} has no project document after pnpm's own.")
+    split = boundary + len("\n---\n")
+    return lock[:split], lock[split:]
+
+
 def _read_manifest(tarball: Path) -> dict[str, object]:
     try:
         with tarfile.open(tarball) as archive:
@@ -86,7 +103,7 @@ def pinned_files(frontend: Path, tarball: Path) -> tuple[str, str]:
     workspace = workspace.rstrip("\n") + f'\n\noverrides:\n  "{PACKAGE}": "{spec}"\n'
 
     lock_path = frontend / "pnpm-lock.yaml"
-    lock = lock_path.read_text(encoding="utf-8")
+    pnpm_document, lock = _split_pnpm_document(lock_path.read_text(encoding="utf-8"), lock_path)
     if re.search(r"^overrides:", lock, flags=re.MULTILINE):
         raise PinError(f"{lock_path} already records overrides.")
     head, separator, snapshots = lock.partition("\nsnapshots:\n")
@@ -134,7 +151,7 @@ def pinned_files(frontend: Path, tarball: Path) -> tuple[str, str]:
     )
     if count != 1:
         raise PinError(f"Expected one snapshot entry for {PACKAGE} in {lock_path}, found {count}.")
-    return workspace, head + separator + snapshots
+    return workspace, pnpm_document + head + separator + snapshots
 
 
 def pin(frontend: Path, tarball: Path) -> None:

@@ -20,7 +20,7 @@ Both scripts also prepare the Aegis program checker through `generation/aegis-ch
 
 ### Toolchain Versions
 
-- **Node.js 24:** Pinned in root `mise.toml`, checked by `scripts/doctor.sh`, configured in CI (`node-version: "24"`), and declared in `engines.node` (`<25`). Node 25 no longer bundles Corepack, and repository scripts invoke `corepack pnpm`. `pnpm` versions come from each `package.json`'s `packageManager` field rather than `mise.toml`.
+- **Node.js 24:** Pinned in root `mise.toml`, checked by `scripts/doctor.sh`, configured in CI (`node-version: "24"`), and declared in `engines.node` (`<25`). Node 25 no longer bundles Corepack, and repository scripts invoke `corepack pnpm`. `pnpm` versions come from each `package.json`'s `packageManager` field rather than `mise.toml`; every module pins the same version. Scripts that run `corepack pnpm --dir <module>` from the repository root, which has no `package.json`, start Corepack's global default pnpm, so that default must match the pin: run `corepack install -g pnpm@<version>`. `doctor.sh` checks both, and CI runs `corepack prepare pnpm@<version> --activate`.
 - **uv 0.10.10+:** Pinned in `mise.toml` to match CI (`setup-uv`) and verified by `doctor.sh`.
 - **Rust 1.97.1 + `wasm32-unknown-unknown` + `wasm-bindgen` CLI:** The channel and target are pinned in `generation/answer-core/rust-toolchain.toml` (installed through `rustup`). The `wasm-bindgen` CLI must match the version in `generation/answer-core/Cargo.lock`; install it with `cargo install --locked wasm-bindgen-cli --version <version>`. `doctor.sh` verifies all three.
 
@@ -265,6 +265,7 @@ publish the reviewed packages, and prepare its GitHub Release.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `mise ERROR No version is set for shim: corepack` | Active Node is 25+ (Corepack removed) | Switch to Node 24 (`mise.toml`); verify with `./scripts/doctor.sh` |
+| `ERR_PNPM_BAD_PM_VERSION` from `pack-*.sh` or another root-level script | Corepack's global default pnpm differs from the modules' `packageManager` pin | Run `corepack install -g pnpm@<version>` with the version `./scripts/doctor.sh` reports |
 | `ERR_PNPM_TARBALL_INTEGRITY` on `littlepress-web-*.tgz` | Renderer source or styles changed without updating frozen lockfile hashes | Re-run `./scripts/release/pack-renderer-web.sh` and update lockfiles in `playground/web` and `website` |
 | Browser tests report `naturalWidth === 0` on device frames | Atlas data service (`8123`) is not running | `test:render` starts Atlas automatically unless `LITTLEPRESS_PLAYGROUND_TEST_BASE_URL` is set; start Atlas manually when using an external URL |
 | Preview reports origin not allowed | Cross-origin preview POST from an unlisted origin | Open via the Playground URL printed by `dev.sh`, or set `LITTLEPRESS_PLAYGROUND_ORIGINS=<origin>` when starting manually |
