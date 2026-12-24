@@ -19,16 +19,19 @@ fi
   cargo --version
   if [ "$1" = android ]; then
     CARGO_NDK_VERSION=4.1.2
+    # The binary refuses to run unless Cargo starts it, so ask through `cargo ndk`.
     if command -v cargo-ndk >/dev/null 2>&1 \
-      && [ "$(cargo-ndk --version 2>/dev/null || true)" = "cargo-ndk $CARGO_NDK_VERSION" ]; then
+      && [ "$(cargo ndk --version 2>/dev/null || true)" = "cargo-ndk $CARGO_NDK_VERSION" ]; then
       echo "Reusing cached cargo-ndk $CARGO_NDK_VERSION."
     else
       tools="${CARGO_NDK_ROOT:-$HOME/.littlepress-native-tools}"
       if [ -x "$tools/bin/cargo-ndk" ] \
-        && [ "$("$tools/bin/cargo-ndk" --version 2>/dev/null || true)" = "cargo-ndk $CARGO_NDK_VERSION" ]; then
+        && [ "$(PATH="$tools/bin:$PATH" cargo ndk --version 2>/dev/null || true)" = "cargo-ndk $CARGO_NDK_VERSION" ]; then
         echo "Reusing cached cargo-ndk $CARGO_NDK_VERSION from $tools/bin."
       else
-        cargo install --locked --version "$CARGO_NDK_VERSION" --root "$tools" cargo-ndk
+        # The CI cache restores only the binary, not cargo's install records, so a restored
+        # binary that fails the version check above must be overwritten.
+        cargo install --force --locked --version "$CARGO_NDK_VERSION" --root "$tools" cargo-ndk
       fi
       printf '%s\n' "$tools/bin" >> "$GITHUB_PATH"
     fi
