@@ -86,6 +86,30 @@ function createSceneTrace(frameMs, frameOf) {
   };
 }
 
+const TEXT_LIMIT = 20000;
+
+// Follows the text nodes, so the trial can tell what the page says.
+function createTextReader(sink) {
+  const values = new Map(), parents = new Map(), children = new Map();
+  const { text, data, insert, remove } = sink;
+  const detach = id => { children.get(parents.get(id))?.delete(id); parents.delete(id); };
+  const drop = id => { for (const child of children.get(id) ?? []) { parents.delete(child); drop(child); } children.delete(id); values.delete(id); };
+  sink.text = (id, value) => { text(id, value); values.set(id, value); };
+  sink.data = (id, value) => { data(id, value); values.set(id, value); };
+  sink.insert = (parent, child, before) => {
+    insert(parent, child, before);
+    detach(child);
+    const list = children.get(parent) ?? new Set();
+    if (before === null) list.add(child);
+    children.set(parent, before === null ? list : new Set([...list].flatMap(id => (id === before ? [child, id] : [id]))));
+    parents.set(child, parent);
+  };
+  sink.remove = id => { remove(id); detach(id); drop(id); };
+  /** In reading order: the pieces of one element joined (`{45}%` is two), elements a space apart. */
+  const read = id => [...children.get(id) ?? []].map(child => values.get(child) ?? ` ${read(child)} `).join('');
+  return () => read(1).replace(/\s+/g, ' ').trim().slice(0, TEXT_LIMIT);
+}
+
 /**
  * @param programSource Compiled JavaScript (no JSX) that ends by calling `__lpMount`.
  * @param options.frames Display frames to simulate after the first render (default 30, at most 240).
@@ -95,6 +119,7 @@ function createSceneTrace(frameMs, frameOf) {
  *   request, would hold the caller without end; past this budget the trial ends as `trial_time`.
  * @param options.frameMs Milliseconds the clock advances per simulated frame (default 16, clamped to 1..100).
  * @param options.sceneTrace Record the 3D scene tree and its changes into `result.scene` (default false).
+ * @param options.text Put what the page says after the frames, before the click, into `result.text` (default false).
  * @param options.interact Activate the first clickable control once (default true).
  * @param options.actionResult What `lp.invoke` resolves with (default `{ status: "cancelled" }`).
  * @param options.environment The Host environment, optionally with an `appearance` (see `largeTextEnvironment`).
@@ -125,6 +150,7 @@ export async function trialRun(programSource, options = {}) {
   const tracer = options.sceneTrace ? createSceneTrace(frameMs, () => result.frames) : null;
   // Wrapped last, so it sees the counting wrappers' effects and forwards to them.
   tracer?.wrap(sink);
+  const readText = options.text ? createTextReader(sink) : null;
   const protocol = createProtocol(sink, UI_LIMITS, options.imageLimits ?? null);
   const session = createUiSession(module, { guestSource, now: () => performance.now(), onRequest: message => requests.push(message), onReport: report => reports.push(report) });
   const result = { status: 'ok', bootMs: 0, firstRenderMs: 0, nodes: 0, wantsFrame: false, frames: 0, maxTurnMs: 0, requests: [], reports, logs, unsupported: [], imageKeys: [], stats: sink.stats };
@@ -175,6 +201,7 @@ export async function trialRun(programSource, options = {}) {
     if (!result.wantsFrame) clock += Math.min(result.wantsTimer, 2000);
     if (!frame()) return finish();
   }
+  if (readText) result.text = readText();
   if (options.interact !== false) {
     const click = [...listeners.values()].find(entry => entry.id !== 0 && entry.type === 'click');
     if (click) {
