@@ -302,6 +302,21 @@ test('a program moves around still boxes with planRoute and routeAt', async () =
   for (const [x, , z] of spots) assert.ok(Math.abs(x) > 1 + 0.3 || Math.abs(z) > 3 + 0.3, `${x} ${z} is in or by the shelf`);
 });
 
+test('text: what the page says after the frames and before the click, moved and removed pieces included', async () => {
+  const source = `function App() {
+    const [late, setLate] = useState(false), [order, setOrder] = useState(['b', 'a']), [clicked, setClicked] = useState(false);
+    useEffect(() => { const id = setTimeout(() => { setLate(true); setOrder(['a', 'c', 'b']); }, 50); return () => clearTimeout(id); }, []);
+    return <div><h2>Tank</h2><p>{45}%</p><svg viewBox="0 0 9 9" role="img" aria-label="x"><text>{'4,500'} %</text></svg>
+      {!late && <p>early</p>}{late && <p>late</p>}<ul>{order.map(name => <li key={name}>{name}</li>)}</ul>
+      <button onClick={() => setClicked(true)}>{clicked ? 'clicked' : 'press'}</button></div>;
+  }`;
+  const result = await run(source, { text: true });
+  assert.equal(result.interacted, 'click');
+  assert.equal(result.text, 'Tank 45% 4,500 % late a c b press');
+  assert.equal((await run(source)).text, undefined);
+  assert.equal((await run("function App() { return <p>{'x'.repeat(3000)}{'y'.repeat(3000)}{Array.from({ length: 20 }, () => 'z'.repeat(1000))}</p>; }", { text: true })).text.length, 20000);
+});
+
 test('planRoute plans across a floor of 300 boxes well inside the trial time', async () => {
   const result = await run(`function App() {
     const boxes = [];

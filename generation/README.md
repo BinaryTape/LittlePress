@@ -234,6 +234,8 @@ To ask a model for such programs, put [`three-scene-guide.md`](aegis-check/src/a
 | `ready` | `program`: `title`, `usage`, `changes`, `inputs`, `hostMeta`, `spec`, `source`, `compiled`, `runtimeVersion`, `sceneScripts` |
 | `failed` | `reason`, and `about`: `answer`, `program` or `checker` |
 
+`percentProblems` compares the page's text after the trial's first frames (`smoke.text` of the check) with the inputs: an input of 10 or more that is a percentage (its `max` is 100, or its name or description says so) must not be shown as a hundred times its value, such as `4500%` for 45. It does not see text drawn on a canvas, other wrong numbers, or a percentage that goes wrong only after a control is moved. A rewrite that cannot be read or does not pass the check is dropped, and the program before it is handed over.
+
 `state` is plain JSON, so the caller can keep it while the model writes and run each step in a new process or a reloaded web view. `request.policy` sets how much is asked of a program:
 
 | | `service` | `device` |
@@ -241,6 +243,7 @@ To ask a model for such programs, put [`three-scene-guide.md`](aegis-check/src/a
 | A change to the program on screen (`base`) | SEARCH/REPLACE edits; the whole program when they do not fit | The whole program |
 | A program without inputs | Asked for once more | Accepted |
 | A program that passes but breaks the screen's rules (`lintSource`, unsupported tags) | Rewritten once | Accepted |
+| A program that passes but starts with a percentage a hundred times too large (`percentProblems`) | Rewritten once | Rewritten once, unless it was already repaired |
 | Problems sent for the repair | The first 12 diagnostics | The first 5 errors |
 
 `generation/aegis-check/scripts/live-step.mjs` runs one step as a process: JSON on stdin (`{"request": ...}`, then `{"state": ..., "answer": "..."}`), one JSON object a line on stdout, the last with `"type": "next"`. In a web view, `littlepressAegisLiveStep(input)` of the browser bundle takes the same input. `generation/aegis-check/test/fixtures/live-writer-service.json` holds 28 conversations with every prompt and check they lead to; a change to a prompt changes the file.

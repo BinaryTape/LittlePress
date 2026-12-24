@@ -29,9 +29,9 @@ export interface LiveInput {
  * How much is asked of a program.
  *
  * - `service`: a change is written as edits first; a program without inputs is asked for again; one
- *   that passes the check but breaks the screen's rules (`lintSource`, unsupported tags) is
- *   rewritten once.
- * - `device`: one request and at most one repair. The front desk of the demo apps does not say
+ *   that passes the check but breaks the screen's rules (`lintSource`, unsupported tags,
+ *   `percentProblems`) is rewritten once.
+ * - `device`: one request and at most one more, for a repair or for `percentProblems`. The front desk of the demo apps does not say
  *   whether a request changes the program on screen, so the model decides, and writes it whole.
  */
 export type LivePolicy = "service" | "device";
@@ -397,6 +397,27 @@ export function lintSource(source: string, inputs: readonly LiveInput[], checks:
   return problems;
 }
 
+/** A percentage as the page shows it: `4500%`, `4,500 %`. No lookbehind: a web view before iOS 16.4 cannot read one. */
+const PERCENTAGE = /(?:^|[^\d.,])(\d[\d,]*(?:\.\d+)?)\s*[%％]/g;
+const SAYS_PERCENT = /percent|pct|[%％]|百分/i;
+/** Below this, a hundred times the value can be meant: a size of 2 shown as 200%. */
+const LEAST_PERCENT = 10;
+
+/**
+ * The page starts with an input a hundred times too large: the program took 45, which is 45%, for a
+ * fraction. Such a program runs without an error, and may be right again once a control is moved.
+ */
+export function percentProblems(inputs: readonly LiveInput[], check: Pick<UiCheckResult, "smoke">): string[] {
+  const shown = [...(check.smoke?.text ?? "").matchAll(PERCENTAGE)].map(([, digits = ""]) => Number(digits.replaceAll(",", "")));
+  return inputs.flatMap(({ name, type, value, max, description }) => {
+    if (type !== "number" || typeof value !== "number" || value < LEAST_PERCENT) return [];
+    if (max !== 100 && !SAYS_PERCENT.test(`${name} ${description}`)) return [];
+    const wrong = shown.find((number) => Math.abs(number - value * 100) <= 0.5);
+    if (wrong === undefined) return [];
+    return [`The screen starts with ${wrong}% although the input \`${name}\` is ${value}, which is already a percentage. The program uses it as a fraction somewhere: divide it by 100 everywhere a fraction is needed, the starting values of \`useState\` and \`useRef\` included, and check every number, colour and warning worked out from it.`];
+  });
+}
+
 type Unsupported = Pick<UiCheckResult, "unsupported">;
 
 /** Tags the display does not have hold code, not content: their text would be shown as text. */
@@ -507,7 +528,12 @@ export async function advanceLive(state: LiveState, answer: string, host: LiveHo
       mark("edits_failed", { reason: first(error.message, 160) });
       return call({ ...state, step: "rewrite_whole" }, host);
     }
-    if (error instanceof LiveAnswerError) return { kind: "failed", about: "answer", reason: error.message };
+    if (error instanceof LiveAnswerError) {
+      if (step !== "polish") return { kind: "failed", about: "answer", reason: error.message };
+      // The program before the rewrite works.
+      mark("polish_failed", { reason: first(error.message, 160), answer: true });
+      return ready(state, state.passed!);
+    }
     throw error;
   }
 
@@ -539,12 +565,10 @@ export async function advanceLive(state: LiveState, answer: string, host: LiveHo
     compiled: check.compiled, runtimeVersion: check.target.runtimeVersion,
     sceneScripts: check.sceneScripts === true, unsupported: check.unsupported,
   };
-  if (service) {
-    const problems = screenProblems(request, draft, next.inputs, check);
-    mark("lint", { problems: problems.length });
-    // One rewrite for rules; a second only when the program would show code as text.
-    if (problems.length && (showsCode(check) || step !== "fix")) return call({ ...next, step: "polish", passed }, host, problems);
-  }
+  const problems = screenProblems(request, draft, next.inputs, check);
+  if (service) mark("lint", { problems: problems.length });
+  // One rewrite for rules; a second only when the program would show code as text.
+  if (problems.length && ((service && showsCode(check)) || step !== "fix")) return call({ ...next, step: "polish", passed }, host, problems);
   return ready(next, passed);
 }
 
@@ -573,8 +597,10 @@ async function run(draft: Draft, inputs: readonly LiveInput[], request: LiveRequ
   }
 }
 
-function screenProblems(request: LiveRequest, draft: Draft, inputs: readonly LiveInput[], check: Unsupported): string[] {
-  return [...lintSource(draft.source, inputs, request.checks), ...unsupportedProblems(check)];
+function screenProblems(request: LiveRequest, draft: Draft, inputs: readonly LiveInput[], check: UiCheckResult): string[] {
+  const wrong = percentProblems(inputs, check);
+  // Each rewrite costs the person of a phone a call with their own key: only for wrong numbers.
+  return request.policy === "device" ? wrong : [...lintSource(draft.source, inputs, request.checks), ...unsupportedProblems(check), ...wrong];
 }
 
 function describe(item: Partial<UiDiagnostic>, policy: LivePolicy): string {

@@ -10,7 +10,7 @@ import org.json.JSONObject
  *
  * What the model is asked, how its answer is read and when a program is repaired is decided by
  * the loop the LittlePress server runs too (`generation/aegis-check/src/aegis-ui/live-writer.ts`),
- * here with its `device` policy: one request and at most one repair, and the model decides whether
+ * here with its `device` policy: one request and at most one more to put it right, and the model decides whether
  * a request changes the program on screen, which it then writes whole. The loop runs in [checker]'s
  * WebView. Nothing is kept there while the model writes, so a WebView reclaimed meanwhile is
  * loaded again for the next step.

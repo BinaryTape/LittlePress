@@ -21,6 +21,8 @@ export interface UiTrialOptions {
   frameMs?: number;
   /** Record the 3D scene tree and every change to it into `result.scene`. Default false. */
   sceneTrace?: boolean;
+  /** Put what the page says after the frames, before the click, into `result.text`. Default false. */
+  text?: boolean;
   /** Activate the first clickable control once. Default true. */
   interact?: boolean;
   /** What `lp.invoke` resolves with. Default `{ status: "cancelled" }`. */
@@ -73,6 +75,11 @@ export interface UiTrialResult {
   imageKeys: string[];
   /** Present when `sceneTrace` is on. */
   scene?: UiTrialSceneTrace;
+  /**
+   * Present when `text` is on and the frames ran: the text in reading order, elements a space apart, at
+   * most 20,000 characters. Text drawn on a canvas is not in it.
+   */
+  text?: string;
   /** `sceneAttributes` counts the 2.3.0 scene attributes set, by `"<tag> <attribute>"` (`lp-scene3d reflections`, `lp-mesh emissive-intensity`). */
   stats: { elements: number; texts: number; textLength: number; canvasCommands: number; listeners: number; tags: Record<string, number>; sceneAttributes: Record<string, number> };
 }

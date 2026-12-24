@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { advanceLive, applyEdits, cleanInputs, keepValues, lintSource, parseAnswer, parseEdits, startLive, unsupportedProblems } from '@littlepress/generation-aegis-check/live';
+import { advanceLive, applyEdits, cleanInputs, keepValues, lintSource, parseAnswer, parseEdits, percentProblems, startLive, unsupportedProblems } from '@littlepress/generation-aegis-check/live';
 import { authoringGuide, withSection } from '../scripts/guide.mjs';
 
 const texts = async (scenes) => ({ guide: scenes ? 'SCENE GUIDE' : 'GUIDE', rules: 'RULES\n', sceneRule: 'SCENE RULE\n' });
@@ -149,6 +149,44 @@ test('the rules of a screen read sizes, pictures and steps', () => {
   assert.deepEqual(unsupportedProblems({ unsupported: [{ what: 'style:float', count: 1 }] }), []);
 });
 
+const LEVEL = { title: 'Tank', inputs: { level: { type: 'number', value: 45, min: 0, max: 100 } } };
+const shows = (text) => verdict('ok', { smoke: { text } });
+
+test('a percentage shown a hundred times too large is a problem, a size of 200% is not', () => {
+  const found = (text, input) => percentProblems([{ name: 'level', type: 'number', value: 45, description: '', max: 100, ...input }], { smoke: { text } }).length;
+  for (const text of ['Level 4500%', '4,500 %', '水位：4500％', 'at 4500.0%']) assert.equal(found(text), 1, text);
+  for (const text of ['Level 45%', '14500%', '4500 L', '3.4500%', '']) assert.equal(found(text), 0, text);
+  assert.equal(found('Size 200%', { value: 2 }), 0);
+  assert.equal(found('4500%', { max: 60 }), 0);
+  assert.equal(found('4500%', { max: undefined, description: '水位百分比' }), 1);
+  assert.equal(found('4500%', { max: undefined, name: 'fill_percent' }), 1);
+  assert.deepEqual(percentProblems([{ name: 'level', type: 'number', value: 45, description: '', max: 100 }], {}), []);
+});
+
+test('a percentage a hundred times too large is rewritten once, under both policies', async () => {
+  for (const policy of ['service', 'device']) {
+    const { calls, next } = await play({ request: { policy, request: 'a tank' }, answers: [answer(LEVEL), answer(LEVEL, `${SOURCE} // fixed`)], verdicts: [shows('Level 4500%'), shows('Level 45%')] });
+    assert.deepEqual(calls.map((call) => call.step), ['write', 'polish'], policy);
+    assert.ok(calls[1].prompt.includes('- The screen starts with 4500% although the input `level` is 45, which is already a percentage.'), policy);
+    assert.equal(next.program.source, `${SOURCE} // fixed`, policy);
+  }
+});
+
+test('device: a repaired program is not rewritten again', async () => {
+  const { calls, next } = await play({ request: device(), answers: [answer(LEVEL), answer(LEVEL)], verdicts: [verdict('invalid', { diagnostics: [{ severity: 'error', message: 'm' }] }), { ...shows('4500%'), unsupported: [{ what: 'tag:style', count: 1 }] }] });
+  assert.deepEqual([calls.length, next.kind], [2, 'ready']);
+});
+
+test('a rewrite that cannot be read or does not pass leaves the program before it', async () => {
+  for (const policy of ['service', 'device']) {
+    const unread = await play({ request: { policy, request: 'a tank' }, answers: [answer(LEVEL), 'Sorry.'], verdicts: [shows('4500%')] });
+    assert.equal(unread.next.program?.source, SOURCE, policy);
+    assert.equal(unread.events.at(-1).mark, 'polish_failed');
+    const broken = await play({ request: { policy, request: 'a tank' }, answers: [answer(LEVEL), answer(LEVEL, 'broken')], verdicts: [shows('4500%'), verdict('invalid')] });
+    assert.equal(broken.next.program.source, SOURCE, policy);
+  }
+});
+
 test('the three.js guide takes the place of the 3D section', async () => {
   assert.equal(withSection('# G\n\n## 3D\nold\n\n## Next\nn\n', '## 3D\nnew\n'), '# G\n\n## 3D\nnew\n\n## Next\nn\n');
   assert.throws(() => withSection('# G\n', '## 3D\nnew\n'), /no section/);
@@ -179,4 +217,24 @@ test('scripts/live-step.mjs asks, has a broken program repaired by the real chec
   assert.equal(program.runtime.version, program.runtimeVersion);
   assert.match(program.runtime.manifest_sha256, /^[0-9a-f]{64}$/);
   assert.deepEqual(program.hostMeta.state, { revision: 0, inputs: { count: 2 } });
+});
+
+test('the real checker finds the percentage a live model got wrong, and passes it once it is right', async () => {
+  // Shortened from a program deepseek-chat wrote for "a 3D water tank with an adjustable level".
+  const tank = (start) => `export default function App() {
+    const { level } = useHostState();
+    const target = useRef(level / 100), current = useRef(level / 100);
+    const [shown, setShown] = useState(${start});
+    useFrame((delta) => {
+      const next = current.current + (target.current - current.current) * Math.min(1, delta * 3);
+      if (next !== current.current) { current.current = next; setShown(next); }
+    }, true);
+    return <div><h2>Tank</h2><p>{Math.round(shown * 100)}%</p><p>{shown > 0.8 ? 'Too high' : 'Normal'}</p></div>;
+  }`;
+  const [asked] = await step({ request: { policy: 'device', request: 'a tank', language: 'en' } });
+  const wrong = (await step({ state: asked.next.state, answer: answer(LEVEL, tank('level')) })).at(-1).next;
+  assert.deepEqual([wrong.kind, wrong.step], ['model', 'polish']);
+  assert.match(wrong.prompt, /starts with 4500% although the input `level` is 45/);
+  const right = (await step({ state: wrong.state, answer: answer(LEVEL, tank('level / 100')) })).at(-1).next;
+  assert.equal(right.kind, 'ready');
 });
