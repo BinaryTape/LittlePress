@@ -1,5 +1,11 @@
 """Stable in-process API for LittlePress commercial generation."""
 
+from .aegis.program_writer import (
+    AegisProgram,
+    AegisProgramError,
+    AegisProgramRequest,
+    AegisProgramWriter,
+)
 from .answer.artifact import AnswerRequestRejected, compile_answer_artifact
 from .answer.guide import authoring_guide, authoring_guide_sha256
 from .core.capabilities import (
@@ -56,6 +62,10 @@ from .report.generator import (
 )
 
 __all__ = [
+    "AegisProgram",
+    "AegisProgramError",
+    "AegisProgramRequest",
+    "AegisProgramWriter",
     "AnswerRequestRejected",
     "compile_answer_artifact",
     "authoring_guide",

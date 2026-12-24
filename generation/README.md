@@ -245,6 +245,8 @@ To ask a model for such programs, put [`three-scene-guide.md`](aegis-check/src/a
 
 `generation/aegis-check/scripts/live-step.mjs` runs one step as a process: JSON on stdin (`{"request": ...}`, then `{"state": ..., "answer": "..."}`), one JSON object a line on stdout, the last with `"type": "next"`. In a web view, `littlepressAegisLiveStep(input)` of the browser bundle takes the same input. `generation/aegis-check/test/fixtures/live-writer-service.json` holds 28 conversations with every prompt and check they lead to; a change to a prompt changes the file.
 
+`AegisProgramWriter` (`generation/src/littlepress_generation/aegis/program_writer.py`) runs the `service` policy with the configured endpoint: each step is a `live-step.mjs` process with only `PATH` in its environment and 60 s, and each prompt goes out through `providers/chat_completions.py` with `maxTokens` and a 90 s timeout. In a checkout it asks `generation/aegis-check/scripts/build-state.mjs` (`--probe`) whether the checker is built before it pays for a model call. The server offers it as [`POST /internal/aegis-programs`](../server/README.md#aegis-programs).
+
 Calls stream to capture time-to-first-token, growth curves, token counts, and cost, while scanning for disallowed idioms (`import three`, network calls, `eval`, URLs).
 
 Build the checker before running:

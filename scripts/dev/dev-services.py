@@ -892,6 +892,8 @@ def serve(session: Path, artifact_python: str, native: bool, website: bool) -> i
         # The generation service lists and saves provider keys for the Playground's Settings,
         # and follows `.env` without a restart (server/README.md, "Local key management").
         "LITTLEPRESS_LOCAL_KEY_MANAGEMENT": "true",
+        # It also writes the programs of the Playground's Aegis Live (`/internal/aegis-programs`).
+        "LITTLEPRESS_AEGIS_PROGRAMS_ENABLED": "true",
     }
     studio_models = studio_model_environment(os.environ)
     roles = ["cloud", "api", "atlas", "web"] + (["site"] if website else [])

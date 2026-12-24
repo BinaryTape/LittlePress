@@ -65,8 +65,8 @@ generation:
   - "generation/**/!(*.md|*.mdx)"
   # test_widget_documentation.py compiles the examples in this document.
   - "generation/src/littlepress_generation/widget/README.md"
-  # scripts/ui-guide.mjs and aegis-ui.test.mjs read this guide.
-  - "generation/aegis-check/src/aegis-ui/three-scene-guide.md"
+  # scripts/guide.mjs and the checker's tests read these guides and rules.
+  - "generation/aegis-check/src/aegis-ui/*.md"
 
 harness:
   - "integrations/**/!(*.md|*.mdx)"
@@ -78,11 +78,12 @@ cloud:
 # The self-hosted image (the `image` job). server/api/Dockerfile copies exactly these four
 # Python trees into the build (generation/ includes the Node typesetter in generation/typeset), and
 # its Dockerfile.dockerignore sits in the last one; nothing else in the repository reaches the
-# image. No Markdown inside them is read at run time.
+# image. The only Markdown read at run time is what the model is told about Aegis programs.
 image:
   - "ui-foundation/surface/python/**/!(*.md|*.mdx)"
   - "atlas/retrieval/**/!(*.md|*.mdx)"
   - "generation/**/!(*.md|*.mdx)"
+  - "generation/aegis-check/src/aegis-ui/*.md"
   - "server/api/**/!(*.md|*.mdx)"
   # The image builds the checker and typesetter from generation/, along with these
   # Aegis runtime and contract dependencies.
