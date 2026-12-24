@@ -23,6 +23,7 @@ struct AegisLiveScreen: View {
     let isActive: Bool
     @EnvironmentObject private var navigator: DemoNavigator
     @Environment(\.programAppearance) private var programAppearance
+    @Environment(\.verticalSizeClass) private var heightClass
     @FocusState private var inputFocused: Bool
     /// The conversation stays at its end while things arrive, until the person scrolls it.
     @State private var following = true
@@ -106,7 +107,9 @@ struct AegisLiveScreen: View {
             if state.local {
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(LiveStarter.local) { starter in
+                        // A third of a landscape phone's width leaves too little height for the names.
                         PictureTile(id: starter.picture, title: starter.name) { ask(starter.words) }
+                            .frame(maxWidth: heightClass == .compact ? 140 : .infinity)
                     }
                 }
                 .padding(.top, 12)

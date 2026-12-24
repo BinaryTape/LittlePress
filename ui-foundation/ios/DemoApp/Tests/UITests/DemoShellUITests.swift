@@ -63,6 +63,20 @@ final class DemoShellUITests: XCTestCase {
         XCTAssertTrue(app.buttons["example-quick-feedback"].waitForExistence(timeout: 5), "The open group closed")
     }
 
+    func testTheStartPicturesKeepTheirNamesInSightInLandscape() {
+        let app = launch(english + withAModel)
+        show("aegis", in: app)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        let picture = app.buttons["example-projectile"].firstMatch
+        XCTAssertTrue(picture.waitForExistence(timeout: 5))
+        let page = app.scrollViews.containing(.button, identifier: "example-projectile").firstMatch
+        let turned = NSPredicate { _, _ in app.frame.width > app.frame.height }
+        wait(for: [expectation(for: turned, evaluatedWith: nil)], timeout: 10)
+        keep(app, "shell-aegis-landscape")
+        XCTAssertLessThanOrEqual(picture.frame.maxY, page.frame.maxY, "The names are cut off above the composer")
+    }
+
     func testEveryKindOfExampleHasItsList() {
         let app = launch(english)
         app.showExamples()
