@@ -51,7 +51,7 @@ export LITTLEPRESS_EXAMPLES_DIR="$BUNDLE_DIR/examples"
 export LITTLEPRESS_SAVED_DIR="./saved-results"
 export LITTLEPRESS_GENERATION_ENGINE="offline"
 
-uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000
+uv run --no-sync uvicorn app:create_app --factory --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 2
 ```
 
 `uv sync --frozen --no-dev --no-install-package ...` installs the locked third-party Python dependencies from `uv.lock` without the registry LittlePress packages, and `uv pip install` installs the two bundled LittlePress wheels into the same `.venv`. Pass `--no-sync` to `uv run` so `uv` does not re-sync `.venv` against `uv.lock` and replace the wheels. On the frontend, the bundle's `frontend/pnpm-workspace.yaml` maps `@littlepress/web` to `../../../client/files/littlepress-web-1.2.0.tgz`. A clone of the source repository installs the same example from PyPI and npm instead; see its README.
@@ -163,7 +163,7 @@ const actionHandler: A2uiActionHandler = {
 
 The BFF response supplies an explicit `outcome` from its saved business receipt. A missing outcome or failed response stays `unknown`. This excerpt shows execution; the delivered example also implements `canQuery` and `query` to read the original receipt without repeating the POST.
 
-## Verify five behaviors in the browser [#verify]
+## Verify six behaviors in the browser [#verify]
 
 Open `http://127.0.0.1:5173` and verify each behavior in order:
 
@@ -172,5 +172,6 @@ Open `http://127.0.0.1:5173` and verify each behavior in order:
 3. **Formal failure preserves the previous result**: Click **Show formal failure** (which sends a Report request with both `answer` and `data` omitted). The banner shows the `422` validation message while keeping the previously opened successful result intact.
 4. **Stream cancellation**: Click **Cancel current stream** (or close the browser tab) while a run is `waiting` or `partial`. The frontend aborts the request and the BFF cancels the upstream run.
 5. **Widget button action callback**: Open a saved Widget and click its action button. The header displays `The customer BFF accepted the action.`, confirming the action was validated by `HostBridge` and handled by your backend.
+6. **Live data updates**: Click **Generate live monitor**. The card for a simulated filling line refreshes every two seconds: its four readings change, the status chip turns to **Warning** above 80 °C, and new events appear in the list. Each refresh goes through `POST /v1/widget-generations/{run_id}/data-updates`, so no model is called. **Stop live updates** ends the stream.
 
 To switch from offline verification to live model generation after completing [Step 1](./self-hosted-setup.mdx#configure-models), set `export LITTLEPRESS_GENERATION_ENGINE="live"` and restart the BFF.

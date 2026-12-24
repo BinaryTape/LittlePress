@@ -28,6 +28,23 @@ type SavedRecord = SavedSummary & {
 
 type RunState = "idle" | "waiting" | "partial" | "failed" | "cancel-requested" | "completed";
 
+type RunKind = "widget" | "report" | "monitor";
+
+const runLabels: Record<RunKind, string> = { widget: "Widget", report: "Report", monitor: "Live monitor" };
+
+// A saved Widget can stream live data when the Host knows the device its data names.
+function hasLiveSource(record: SavedRecord | null): boolean {
+  const data = record?.kind === "widget" ? record.request.data : undefined;
+  return typeof (data as { device_id?: unknown } | undefined)?.device_id === "string";
+}
+
+function liveFailure(error: { message?: string; details?: { code?: string }[] } | undefined): string {
+  if (error?.details?.some((detail) => detail.code === "regenerate_required")) {
+    return "This card cannot take the new data in place. Generate a new live monitor.";
+  }
+  return `Live updates stopped: ${error?.message ?? "the refresh failed."}`;
+}
+
 const renderer: RendererDeclaration = {
   id: rendererCatalogId,
   version: rendererCatalogVersion,
@@ -71,6 +88,12 @@ export function App() {
   const [shown, setShown] = useState<SavedRecord | null>(null);
   const [simulateResponseLoss, setSimulateResponseLoss] = useState(false);
   const controller = useRef<AbortController | null>(null);
+  const liveController = useRef<AbortController | null>(null);
+  const opening = useRef(0);
+  const [liveMessage, setLiveMessage] = useState("");
+  const [liveFor, setLiveFor] = useState<string | null>(null);
+
+  useEffect(() => () => liveController.current?.abort(), []);
 
   const surface = useMemo(() => {
     if (!shown) return null;
@@ -80,14 +103,18 @@ export function App() {
     return readA2uiSurfaceState(candidate);
   }, [shown]);
 
-  async function refreshSaved(preferred?: string) {
+  /** Opens a saved result; false when another one was chosen while it loaded. */
+  async function refreshSaved(preferred?: string): Promise<boolean> {
+    const turn = ++opening.current;
     const summaries = await fetch("/api/saved").then((response) => response.json()) as SavedSummary[];
     setSaved(summaries);
     const nextId = preferred ?? summaries[0]?.saved_id;
     if (nextId) {
       const record = await fetch(`/api/saved/${nextId}`).then((response) => response.json()) as SavedRecord;
+      if (turn !== opening.current) return false;
       setShown(record);
     }
+    return turn === opening.current;
   }
 
   useEffect(() => {
@@ -102,7 +129,65 @@ export function App() {
     }).catch((error: unknown) => setMessage(error instanceof Error ? error.message : String(error)));
   }, []);
 
-  async function run(kind: "widget" | "report", scenario = "success") {
+  function stopLive(note = "") {
+    liveController.current?.abort();
+    liveController.current = null;
+    setLiveFor(null);
+    setLiveMessage(note);
+  }
+
+  async function startLive(savedId: string) {
+    stopLive();
+    const active = new AbortController();
+    liveController.current = active;
+    setLiveFor(savedId);
+    setLiveMessage("Starting live updates…");
+    let finished = false;
+    let overdue: ReturnType<typeof setTimeout> | undefined;
+    let limitMs = 30_000;
+    // A proxy can hold a dead stream open, so silence also ends it.
+    const expectReading = () => {
+      clearTimeout(overdue);
+      overdue = setTimeout(() => {
+        if (liveController.current === active) stopLive("Live updates stopped: no new reading arrived.");
+      }, limitMs);
+    };
+    expectReading();
+    try {
+      const response = await fetch(`/api/saved/${savedId}/live`, { signal: active.signal });
+      await readEvents(response, (event) => {
+        if (liveController.current !== active) return;
+        if (event.event === "live") limitMs = Number(event.interval_seconds) * 3000 + 10_000;
+        expectReading();
+        if (event.event === "failed" || event.event === "ended") finished = true;
+        if (event.event === "live") setLiveMessage(`Live: a new reading every ${String(event.interval_seconds)} s.`);
+        if (event.event === "data") {
+          const revision = Number(event.revision);
+          const artifact = event.artifact as Record<string, unknown>;
+          // Apply revisions in order; an older or repeated one is ignored.
+          setShown((current) => current?.saved_id === savedId && revision > Number(current.result.revision ?? -1)
+            ? { ...current, result: artifact }
+            : current);
+          setLiveMessage(`Live: revision ${revision}.`);
+        }
+        if (event.event === "failed") setLiveMessage(liveFailure(event.error as Parameters<typeof liveFailure>[0]));
+        if (event.event === "ended") setLiveMessage(`Live updates paused after ${String(event.updates)} readings.`);
+      });
+      if (!finished && liveController.current === active) setLiveMessage("Live updates stopped: the connection closed.");
+    } catch (error) {
+      if (liveController.current === active && !active.signal.aborted) {
+        setLiveMessage(`Live updates stopped: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    } finally {
+      clearTimeout(overdue);
+      if (liveController.current === active) {
+        liveController.current = null;
+        setLiveFor(null);
+      }
+    }
+  }
+
+  async function run(kind: RunKind, scenario = "success") {
     controller.current?.abort();
     const active = new AbortController();
     controller.current = active;
@@ -112,7 +197,7 @@ export function App() {
       const response = await fetch(`/api/${kind}-runs`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(kind === "widget" ? renderer : { renderer, scenario }),
+        body: JSON.stringify(kind === "report" ? { renderer, scenario } : renderer),
         signal: active.signal,
       });
       await readEvents(response, async (event) => {
@@ -129,9 +214,11 @@ export function App() {
         }
         if (eventName === "completed") {
           setStatus("completed");
-          setMessage(`${kind === "widget" ? "Widget" : "Report"} completed and was saved.`);
+          setMessage(`${runLabels[kind]} completed and was saved.`);
           const savedId = typeof event.saved_id === "string" ? event.saved_id : undefined;
-          await refreshSaved(savedId);
+          stopLive();
+          const opened = await refreshSaved(savedId);
+          if (opened && kind === "monitor" && savedId) void startLive(savedId);
         }
       });
     } catch (error) {
@@ -199,6 +286,7 @@ export function App() {
       </header>
       <nav aria-label="Generation controls">
         <button onClick={() => void run("widget")}>Generate Widget</button>
+        <button onClick={() => void run("monitor")}>Generate live monitor</button>
         <button onClick={() => void run("report")}>Generate Report</button>
         <button onClick={() => void run("report", "missing_material")}>Show formal failure</button>
         <button
@@ -213,13 +301,21 @@ export function App() {
           {saved.length === 0 ? <p>No completed runs yet.</p> : (
             <ul>{saved.map((entry) => (
               <li key={entry.saved_id}>
-                <button onClick={() => void refreshSaved(entry.saved_id)}>{entry.kind} · {entry.run_id}</button>
+                <button onClick={() => { stopLive(); void refreshSaved(entry.saved_id); }}>{entry.kind} · {entry.run_id}</button>
               </li>
             ))}</ul>
           )}
         </aside>
         <article>
           <h2>{shown ? `Saved ${shown.kind}` : "Result"}</h2>
+          {hasLiveSource(shown) && shown ? (
+            <div className="live">
+              {liveFor === shown.saved_id
+                ? <button onClick={() => stopLive("Live updates stopped.")}>Stop live updates</button>
+                : <button onClick={() => void startLive(shown.saved_id)}>Start live updates</button>}
+              {liveMessage ? <p>{liveMessage}</p> : null}
+            </div>
+          ) : null}
           {surface ? (
             <A2uiSurface
               state={surface}
