@@ -31,41 +31,16 @@ import org.junit.Test
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** Aegis on the phone: the front desk, writing and checking a screen, and speech, with stub models. */
+/**
+ * Aegis on the phone: the front desk, the screens of a conversation, and speech, with stub models.
+ * How a program is asked for, checked and repaired is tested in `generation/aegis-check` and, on a
+ * device, in `generation/answer-core/android/aegis-check`.
+ */
 class LocalLiveBackendTest {
     private val servers = mutableListOf<LiveClientTest.Server>()
 
     @After
     fun stop() = servers.forEach { it.close() }
-
-    private val answer = """
-        Here it is.
-        ```json
-        {"title": "Pendulum", "usage": "Drag the slider.", "inputs": {"length_m": {"type": "number", "value": 1, "min": 0.1, "max": 5, "description": "Length"}, "bad name": {"type": "number", "value": 1}, "mode": {"type": "string", "value": "slow", "options": ["slow", "fast"]}, "on": {"type": "boolean", "value": "yes"}}}
-        ```
-        ```jsx
-        export default function App() { return null }
-        ```
-    """.trimIndent()
-
-    @Test
-    fun anAnswerIsReadAsTheServiceReadsIt() {
-        val (spec, source) = LocalProgramWriter.parse(answer)
-        assertEquals("export default function App() { return null }", source)
-        val inputs = LocalProgramWriter.cleanInputs(spec)
-        // Sorted, a bad name and a value of the wrong type dropped, options make an enum.
-        assertEquals(listOf("length_m", "mode"), inputs.map { it["name"]!!.jsonPrimitive.content })
-        assertEquals("enum", inputs[1]["type"]!!.jsonPrimitive.content)
-        assertEquals("5", inputs[0]["max"]!!.jsonPrimitive.content)
-        val meta = LocalProgramWriter.hostMeta(inputs)
-        assertEquals("string", meta["inputs"]!!.jsonObject["mode"]!!.jsonObject["type"]!!.jsonPrimitive.content)
-        assertEquals("slow", meta["state"]!!.jsonObject["inputs"]!!.jsonObject["mode"]!!.jsonPrimitive.content)
-        try {
-            LocalProgramWriter.parse("no program here")
-            fail("an answer without a program is refused")
-        } catch (_: LocalBuildError) {
-        }
-    }
 
     @Test
     fun theDeskCallsAToolAndSpeaksAfterItsResult() = runBlocking {
@@ -97,16 +72,13 @@ class LocalLiveBackendTest {
     }
 
     @Test
-    fun aTurnBuildsACheckedScreenAfterOneRepair() = runBlocking {
-        val model = StubModel(texts = mutableListOf("```jsx\nbroken(\n```", answer))
-        val checks = mutableListOf<String>()
-        val checker = LocalProgramChecker { source, state, _ ->
-            checks += source
-            assertEquals(0, state["revision"]!!.jsonPrimitive.content.toInt())
-            if (source.startsWith("broken")) LocalProgramCheck("invalid", "PARSE", listOf("line 1: unexpected end"))
-            else LocalProgramCheck("ok", "", compiled = "compiled program")
-        }
-        val backend = backend(model, checker)
+    fun aTurnBuildsAScreenAndAnnouncesIt() = runBlocking {
+        val asked = mutableListOf<List<Any?>>()
+        val pin = AegisRuntimeReference("aegis-quickjs-ui", "2.0.0", "a".repeat(64))
+        val backend = backend(StubModel(), { request, words, language, base, _, scenes ->
+            asked += listOf(request, words, language, base, scenes)
+            program(runtime = pin)
+        })
         val session = backend.startSession(null, false, false, "en", null).id
         val events = async(Dispatchers.IO) { withTimeout(5000) { backend.events(session).take(4).toList() } }
         Thread.sleep(100)
@@ -115,23 +87,35 @@ class LocalLiveBackendTest {
         val seen = events.await()
         assertEquals(listOf("started", "ready"), seen.filter { it.str("type") == "ui" }.map { it.str("status") })
         assertEquals("Pendulum", seen[1].str("title"))
-        assertTrue(seen.last().str("text")!!.startsWith("[UI] \"Pendulum\" is on screen."))
-        assertEquals(2, checks.size)
-        assertTrue("the repair carries the checker's problems", model.prompts[1].contains("- line 1: unexpected end"))
-        assertTrue(model.prompts[0].contains("Their own words: \"pendulum please\""))
-        assertEquals("compiled program", backend.artifact(session, jobId).program)
-        assertEquals(listOf("GUIDE\n\nRULES", "GUIDE\n\nRULES"), model.systems)
-        assertFalse(backend.artifact(session, jobId).sceneScripts)
+        assertEquals("[UI] \"Pendulum\" is on screen. How to use it: Drag the slider. Adjustable: length_m (Reply in English.)", seen.last().str("text"))
+        assertEquals(listOf(listOf("Show a pendulum", "pendulum please", "en", null, false)), asked.toList())
+        val artifact = backend.artifact(session, jobId)
+        assertEquals("compiled program", artifact.program)
+        assertEquals(pin, artifact.runtime)
+        assertFalse(artifact.sceneScripts)
     }
 
     @Test
-    fun aThreeJsScreenIsAskedForCheckedAndMountedAsOneAndStaysOne() = runBlocking {
-        val model = StubModel(texts = mutableListOf(answer, answer))
+    fun aScreenThatCannotBeMadeSaysWhy() = runBlocking {
+        val backend = backend(StubModel(), { _, _, _, _, _, _ -> throw LocalBuildError("the program did not pass the check: line 4: y") })
+        val session = backend.startSession(null, false, false, "en", null).id
+        val events = async(Dispatchers.IO) { withTimeout(5000) { backend.events(session).take(4).toList() } }
+        Thread.sleep(100)
+        backend.turn(session, "c1", "Show a pendulum", null)
+        val seen = events.await()
+        assertEquals("failed", seen[1].str("status"))
+        assertEquals("the program did not pass the check: line 4: y", seen[1].str("reason"))
+        assertTrue(seen.last().str("text")!!.startsWith("[Agent] The screen could not be built: the program did not pass the check"))
+    }
+
+    @Test
+    fun aLaterRequestStartsFromTheScreenOnDisplay() = runBlocking {
+        val bases = mutableListOf<LocalProgram?>()
         val asked = mutableListOf<Boolean>()
-        val pin = AegisRuntimeReference("aegis-quickjs-ui", "2.3.0", "a".repeat(64))
-        val backend = backend(model, LocalProgramChecker { _, _, scenes ->
+        val backend = backend(StubModel(), { _, _, _, base, _, scenes ->
+            bases += base
             asked += scenes
-            LocalProgramCheck("ok", "", compiled = "x", runtime = pin, sceneScripts = scenes)
+            program(sceneScripts = scenes || base?.sceneScripts == true)
         })
         val session = backend.startSession(null, false, false, "en", null).id
         suspend fun build(call: String, sceneScripts: Boolean): LiveArtifact {
@@ -143,22 +127,24 @@ class LocalLiveBackendTest {
             Thread.sleep(50)
             return backend.artifact(session, job)
         }
-        val first = build("c1", sceneScripts = true)
-        assertTrue(first.sceneScripts)
-        assertEquals(pin, first.runtime)
-        // Turned off since, but the screen being changed draws with three.js.
+        assertTrue(build("c1", sceneScripts = true).sceneScripts)
         assertTrue(build("c2", sceneScripts = false).sceneScripts)
-        assertEquals(listOf(true, true), asked)
-        assertEquals(listOf("SCENE GUIDE\n\nRULES", "SCENE GUIDE\n\nRULES"), model.systems)
-        // Said for a new screen only: a changed one keeps what it draws.
-        assertEquals(listOf(true, false), model.prompts.map { "\n\nSCENE RULE\n\n" in it })
+        assertEquals(listOf(true, false), asked)
+        assertEquals(null, bases[0])
+        assertEquals("function App() {}", bases[1]!!.source)
+        assertTrue(bases[1]!!.sceneScripts)
     }
 
     @Test
     fun aNewConversationDoesNotWaitForOrInheritTheLastOnesScreen() = runBlocking {
         val gate = CompletableDeferred<String>()
-        val model = StubModel(texts = mutableListOf(), slow = gate)
-        val backend = backend(model, LocalProgramChecker { _, _, _ -> LocalProgramCheck("ok", "", compiled = "x") })
+        val model = StubModel(slow = gate)
+        val bases = mutableListOf<LocalProgram?>()
+        val backend = backend(model, { request, _, _, base, asked, _ ->
+            bases += base
+            asked.text("system", request, 1)
+            program()
+        })
         val first = backend.startSession(null, false, false, "en", null).id
         backend.turn(first, "c1", "Make a timer", null)
         try {
@@ -174,13 +160,12 @@ class LocalLiveBackendTest {
         // The last conversation's screen is cancelled: this one may start its own at once.
         withTimeout(5000) { model.cancelled.await() }
         model.slow = null
-        model.texts += answer
         val events = async(Dispatchers.IO) { withTimeout(5000) { backend.events(second).take(4).toList() } }
         Thread.sleep(100)
         backend.turn(second, "c3", "Show a pendulum", null)
-        gate.complete(answer)
+        gate.complete("late")
         assertEquals("ready", events.await()[1].str("status"))
-        assertFalse("the new prompt does not carry the last screen", model.prompts.last().contains("The program on screen now"))
+        assertEquals("the new screen does not start from the last conversation's", listOf(null, null), bases.toList())
     }
 
     @Test
@@ -273,15 +258,22 @@ class LocalLiveBackendTest {
 
     private fun backend(
         model: StubModel,
-        checker: LocalProgramChecker = LocalProgramChecker { _, _, _ -> LocalProgramCheck("ok", "", compiled = "x") },
+        writer: LocalProgramWriter = LocalProgramWriter { _, _, _, _, _, _ -> program() },
         deepseek: DeepSeekSpeech = DeepSeekSpeech("http://127.0.0.1:1/v1"),
         key: String = "",
     ) = LocalLiveBackend(
         model = { model },
-        writer = LocalProgramWriter(checker, guide = { scenes -> if (scenes) "SCENE GUIDE" else "GUIDE" }, rules = { "RULES\n" }, sceneRule = { "SCENE RULE\n" }),
+        writer = writer,
         speech = StubSpeech(),
         deepseek = deepseek,
         deepseekKey = { key },
+    )
+
+    private fun program(runtime: AegisRuntimeReference? = null, sceneScripts: Boolean = false) = LocalProgram(
+        title = "Pendulum", usage = listOf("Drag the slider."),
+        inputs = listOf(buildJsonObject { put("name", "length_m"); put("type", "number"); put("value", 1) }),
+        compiled = "compiled program", hostMeta = JsonObject(emptyMap()), spec = JsonObject(emptyMap()),
+        source = "function App() {}", runtime = runtime, sceneScripts = sceneScripts,
     )
 
     private suspend fun reply(backend: LocalLiveBackend, token: VoiceToken, body: JsonObject): JsonObject =
@@ -301,22 +293,19 @@ class LocalLiveBackendTest {
 
     private class StubModel(
         val replies: MutableList<JsonObject> = mutableListOf(),
-        val texts: MutableList<String> = mutableListOf(),
         @Volatile var slow: CompletableDeferred<String>? = null,
     ) : LocalModel {
         /** Completed when a build waiting on [slow] is cancelled. */
         val cancelled = CompletableDeferred<Unit>()
-        val systems: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
         val prompts: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
         val messages = mutableListOf<JsonArray>()
         val tools = mutableListOf<JsonArray?>()
 
-        override suspend fun text(system: String, prompt: String): String {
-            systems += system
+        override suspend fun text(system: String, prompt: String, maxTokens: Int): String {
             // Read before the prompt is recorded: a test that saw the prompt may clear `slow` at once.
             val gate = slow
             prompts += prompt
-            if (gate == null) return synchronized(texts) { texts.removeAt(0) }
+            if (gate == null) return ""
             try {
                 return gate.await()
             } catch (error: CancellationException) {

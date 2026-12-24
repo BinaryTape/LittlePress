@@ -61,7 +61,7 @@ class WebAegisScriptChecker(context: Context, val timeoutMillis: Long = 20_000) 
     override suspend fun check(program: String): LocalScriptVerdict {
         cache[program]?.let { return it }
         if (!prepare()) return LocalScriptVerdict.unavailable("NOT_STARTED")
-        val verdict = when (val reply = call(program, "{}")) {
+        val verdict = when (val reply = call("littlepressAegisCheck(${JSONObject.quote(program)})")) {
             Reply.Timeout -> LocalScriptVerdict(status = "timeout", code = "TIMEOUT")
             Reply.Failed -> LocalScriptVerdict.unavailable("CHECKER_FAILED")
             is Reply.Answer -> verdict(reply.json)
@@ -96,7 +96,7 @@ class WebAegisScriptChecker(context: Context, val timeoutMillis: Long = 20_000) 
         if (!prepare()) return ProgramCheck("unavailable", "NOT_STARTED")
         val options = JSONObject().put("sceneScripts", sceneScripts)
         if (state != null) options.put("state", state)
-        return when (val reply = call(source, options.toString())) {
+        return when (val reply = call("littlepressAegisCheck(${JSONObject.quote(source)}, JSON.parse(${JSONObject.quote(options.toString())}))")) {
             Reply.Timeout -> ProgramCheck("timeout", "TIMEOUT")
             Reply.Failed -> ProgramCheck("unavailable", "CHECKER_FAILED")
             is Reply.Answer -> {
@@ -114,21 +114,24 @@ class WebAegisScriptChecker(context: Context, val timeoutMillis: Long = 20_000) 
         }
     }
 
-    private sealed interface Reply {
+    /** One step of writing a program ([AegisProgramWriter]); [input] is what `littlepressAegisLiveStep` takes. */
+    internal suspend fun liveStep(input: JSONObject): Reply = call("littlepressAegisLiveStep(JSON.parse(${JSONObject.quote(input.toString())}))")
+
+    internal sealed interface Reply {
         data object Timeout : Reply
         data object Failed : Reply
         data class Answer(val json: JSONObject) : Reply
     }
 
-    /** One call of `littlepressAegisCheck`, answered through [Bridge]. */
-    private suspend fun call(source: String, options: String): Reply = withContext(Dispatchers.Main.immediate) {
+    /** One call of a function of the checker's page, answered through [Bridge]. */
+    private suspend fun call(expression: String): Reply = withContext(Dispatchers.Main.immediate) {
         val view = webView ?: return@withContext Reply.Failed
         val id = nextId.incrementAndGet()
         val answer = CompletableDeferred<String?>()
         replies[id] = answer
         try {
             view.evaluateJavascript(
-                "globalThis.littlepressAegisCheck(${JSONObject.quote(source)}, JSON.parse(${JSONObject.quote(options)}))" +
+                "globalThis.$expression" +
                     ".then((r) => $BRIDGE.reply($id, JSON.stringify(r)), () => $BRIDGE.reply($id, null)); void 0;",
                 null,
             )
@@ -227,7 +230,7 @@ class WebAegisScriptChecker(context: Context, val timeoutMillis: Long = 20_000) 
     }
 
     /** The pin of the manifest shipped for [version], when it names that runtime and version. */
-    private fun runtimePin(version: String): LocalScriptVerdict.Runtime? {
+    internal fun runtimePin(version: String): LocalScriptVerdict.Runtime? {
         if (version !in VERSIONS) return null
         val bytes = runCatching { app.assets.open("$ROOT/runtime/$version/manifest.json").use { it.readBytes() } }.getOrNull() ?: return null
         val manifest = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrNull() ?: return null
