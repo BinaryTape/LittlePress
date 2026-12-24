@@ -5,8 +5,14 @@ import ai.littlepress.demo.live.AegisSession
 import ai.littlepress.sdk.aegis.AegisPrewarm
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -129,9 +135,12 @@ private fun DemoNavigator(launch: DemoLaunch, preferences: DemoPreferences, look
     // Under every screen, so the running program stays on a window whichever one is shown.
     aegis?.let { session -> AndroidView({ session.surface.parking }, Modifier.requiredSize(0.dp)) }
 
+    // Landscape puts the camera cutout, and three-button navigation, at the sides of the screen.
+    val screen = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+
     when (developerPage) {
-        DeveloperPage.STUDIO -> return StudioScreen { developerPage = null }
-        DeveloperPage.SCROLL_TEST -> return AegisUiScreen(maxOf(launch.scrollTestCards, SCROLL_TEST_CARDS)) { developerPage = null }
+        DeveloperPage.STUDIO -> return Box(screen) { StudioScreen { developerPage = null } }
+        DeveloperPage.SCROLL_TEST -> return Box(screen) { AegisUiScreen(maxOf(launch.scrollTestCards, SCROLL_TEST_CARDS)) { developerPage = null } }
         null -> Unit
     }
 
@@ -148,31 +157,33 @@ private fun DemoNavigator(launch: DemoLaunch, preferences: DemoPreferences, look
         },
     ) {
         BackHandler(enabled = section == DemoSection.EXAMPLES && !drawer.isOpen) { section = DemoSection.CHAT }
-        sections.SaveableStateProvider(section.name) {
-            val programs = examples.getOrNull()?.index?.programs.orEmpty()
-            val connect = { settingsOpen = true }
-            val allExamples = { openExample = null; section = DemoSection.EXAMPLES }
-            when (section) {
-                DemoSection.CHAT -> ChatScreen(conversation, chatModel, programs, showDetails, openMenu, connect, ::openProgram, allExamples)
-                DemoSection.AEGIS -> aegis?.let { session ->
-                    val live by session.controller.ui.collectAsState()
-                    AegisLiveScreen(session, connected = !live.local || hasModel, programs, drawer.isOpen, openMenu, connect, ::openProgram, allExamples) { section = DemoSection.CHAT }
-                }
-                DemoSection.EXAMPLES -> examples.fold(
-                    onSuccess = { loaded ->
-                        val ref = ExampleRef.parse(openExample)
-                        if (ref == null) {
-                            ExamplesScreen(loaded, TopBarButton.Menu(openMenu)) { openExample = it.toString() }
-                        } else {
-                            ExampleScreen(loaded, ref, showDetails, onOpen = { openExample = it.toString() }) {
-                                openExample = null
-                                exampleFrom?.let { section = it }
-                                exampleFrom = null
+        Box(screen) {
+            sections.SaveableStateProvider(section.name) {
+                val programs = examples.getOrNull()?.index?.programs.orEmpty()
+                val connect = { settingsOpen = true }
+                val allExamples = { openExample = null; section = DemoSection.EXAMPLES }
+                when (section) {
+                    DemoSection.CHAT -> ChatScreen(conversation, chatModel, programs, showDetails, openMenu, connect, ::openProgram, allExamples)
+                    DemoSection.AEGIS -> aegis?.let { session ->
+                        val live by session.controller.ui.collectAsState()
+                        AegisLiveScreen(session, connected = !live.local || hasModel, programs, drawer.isOpen, openMenu, connect, ::openProgram, allExamples) { section = DemoSection.CHAT }
+                    }
+                    DemoSection.EXAMPLES -> examples.fold(
+                        onSuccess = { loaded ->
+                            val ref = ExampleRef.parse(openExample)
+                            if (ref == null) {
+                                ExamplesScreen(loaded, TopBarButton.Menu(openMenu)) { openExample = it.toString() }
+                            } else {
+                                ExampleScreen(loaded, ref, showDetails, onOpen = { openExample = it.toString() }) {
+                                    openExample = null
+                                    exampleFrom?.let { section = it }
+                                    exampleFrom = null
+                                }
                             }
-                        }
-                    },
-                    onFailure = { ExamplePage { ProblemCard(it.message ?: t("The examples could not be read.", "无法读取案例。")) } },
-                )
+                        },
+                        onFailure = { ExamplePage { ProblemCard(it.message ?: t("The examples could not be read.", "无法读取案例。")) } },
+                    )
+                }
             }
         }
         BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
