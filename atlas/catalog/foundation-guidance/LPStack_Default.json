@@ -97,6 +97,10 @@
       {
         "zh": "它只负责排布，没有背景、边框或点按；需要外框用 LPCard。",
         "en": "It only arranges children and has no background, border or tap; use LPCard for a frame."
+      },
+      {
+        "zh": "横排里如果只有按钮（`LPButton`、`LPDownload`），在内容宽度不超过 340 的 Widget 里会改成一列、每个按钮占满宽度，这时 `justify` 和 `wrap` 不起作用。横排里还有别的内容、嵌在另一个横排里、或在重复的列表行里时，排布不变。",
+        "en": "A horizontal stack that holds only buttons (`LPButton`, `LPDownload`) becomes one column of full-width buttons in a widget whose content is at most 340 wide; `justify` and `wrap` have no effect there. A row that holds anything else, sits inside another horizontal stack, or belongs to a repeated list row keeps its layout."
       }
     ]
   },

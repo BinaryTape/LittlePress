@@ -172,13 +172,16 @@ fun StaticA2uiSurface(
                     val frame = surface.rendererHints.string("frame")
                     val shape = RoundedCornerShape(8.dp)
                     val colors = LocalLittlePressColors.current
+                    val inset = when (frame) { "card" -> if (maxWidth <= 340.dp) 16.dp else 24.dp; "none" -> 0.dp; else -> 16.dp }
+                    val narrow = StaticButtonRows.isNarrow(maxWidth - inset * 2, surface.rendererHints)
                     val chrome = if (frame == "card") Modifier.clip(shape).background(colors.surface).border(1.dp, colors.border, shape)
-                        .padding(horizontal = if (maxWidth <= 340.dp) 16.dp else 24.dp, vertical = if (maxWidth <= 340.dp) 17.dp else 22.dp)
-                        else Modifier.padding(if (frame == "none") 0.dp else 16.dp)
+                        .padding(horizontal = inset, vertical = if (maxWidth <= 340.dp) 17.dp else 22.dp)
+                        else Modifier.padding(inset)
                     Column(Modifier.fillMaxWidth().then(chrome)) {
                         CompositionLocalProvider(LocalSurfaceEntrance provides
                             if (context.interactive) surfaceEntranceDelays(surface.root) else emptyMap(),
-                            LocalAnswerMathGlyphs provides surface.mathGlyphs) {
+                            LocalAnswerMathGlyphs provides surface.mathGlyphs,
+                            LocalStaticNarrowWidget provides narrow) {
                             renderContext.RenderNode(surface.root, Modifier.fillMaxWidth())
                         }
                         // Failed amounts no field explains say why once, below the content (Web `data-calculation-summary`).
@@ -732,6 +735,18 @@ private fun Stack(node: StaticNode, modifier: Modifier, context: StaticRenderCon
         }
         return
     }
+    if (LocalStaticNarrowWidget.current && StaticButtonRows.isButtonRow(node)) {
+        Column(containerModifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap(p))) {
+            node.children.filterNot(::isHiddenNode).forEach { key(it.id) { context.RenderNode(it, Modifier.fillMaxWidth()) } }
+        }
+        return
+    }
+    CompositionLocalProvider(LocalStaticNarrowWidget provides false) { HorizontalStack(node, containerModifier, context, actionRow) }
+}
+
+@Composable
+private fun HorizontalStack(node: StaticNode, containerModifier: Modifier, context: StaticRenderContext, actionRow: Boolean) {
+    val p = node.props
     val justify = if (actionRow) "end" else p.string("justify")
     val arrangement = when (justify) {
         "between" -> Arrangement.SpaceBetween

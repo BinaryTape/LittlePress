@@ -227,6 +227,24 @@ function rowTap(component: A2uiComponent, context: RenderContext) {
   };
 }
 
+const buttonComponents = new Set(["lp.button", "LPButton_Default", "lp.download", "LPDownload_Default"]);
+
+/**
+ * A row of buttons: a horizontal stack whose visible children are all buttons. In a narrow widget
+ * they stack at full width (`lp-surface` container query in `renderer.css`). A composed list row
+ * keeps one layout at every width, and a button group inside another row leaves that row as it is.
+ */
+function isButtonRow(component: A2uiComponent, context: RenderContext, axis: string | null): boolean {
+  if (axis !== "horizontal" || context.composedRow === true) return false;
+  const nested = (context.ancestors ?? []).some((id) => {
+    const ancestor = context.state.components[id];
+    return id !== component.id && ancestor !== undefined && stackComponents.has(ancestor.component) && ancestor.axis === "horizontal";
+  });
+  if (nested) return false;
+  const shown = childItems(component, context).filter((item) => !isHiddenChild(item));
+  return shown.length > 0 && shown.every((item) => buttonComponents.has(context.state.components[item.id]?.component ?? ""));
+}
+
 const stackPaddings = new Set(["none", "sm", "md", "lg"]);
 const stackBackgrounds = new Set(["none", "surface", "muted", "accent", "info", "positive", "warning", "danger"]);
 const stackBorders = new Set(["none", "subtle", "strong"]);
@@ -265,6 +283,7 @@ export const renderStack: ComponentRenderer = (component, context) => {
       data-border={border}
       data-radius={radius}
       data-composed-row={context.composedRow ? "true" : undefined}
+      data-button-row={isButtonRow(component, context, axis) ? "true" : undefined}
       data-row-split={row.split ? "true" : undefined}
       data-row-flow={row.flow ? "true" : undefined}
       data-row-dividers={row.dividers ? "true" : undefined}

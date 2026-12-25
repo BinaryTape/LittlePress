@@ -1087,6 +1087,12 @@
 @container (max-width: 340px) {
   .a2ui-surface .lp-action-row .lp-btn { width: 100%; }
 }
+/* A row of buttons stacks at full width in a narrow widget. The query names the widget's own
+   container, so a narrow grid cell inside a wide widget keeps its row. */
+@container lp-surface (max-width: 340px) {
+  .a2ui-surface .lp-stack[data-button-row="true"] { flex-flow: column nowrap; align-items: stretch; }
+  .a2ui-surface .lp-stack[data-button-row="true"] .lp-btn { width: 100%; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .a2ui-surface *,
@@ -2997,7 +3003,7 @@
 /* ---- semantic-widget-shell.css ---- */
 /* Chat-like surfaces are host-sized tools, not paper pages. */
 .a2ui-surface[data-surface-type="chat_widget"] {
-  container-type: inline-size;
+  container: lp-surface / inline-size;
   width: 100%;
   max-width: 100%;
   padding: 0;

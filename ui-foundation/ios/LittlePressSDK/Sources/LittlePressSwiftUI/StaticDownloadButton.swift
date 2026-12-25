@@ -39,6 +39,7 @@ struct DownloadCopy {
 @MainActor struct StaticDownloadButton: View {
     let node: StaticNode
     let context: StaticRenderContext
+    @Environment(\.lpFillWidth) private var fillWidth
     @State private var saving = false
     @State private var error: String?
     /// The UIKit view under the button: where the share sheet is presented from (its popover
@@ -84,6 +85,7 @@ struct DownloadCopy {
             }
             .padding(.vertical, 11).padding(.horizontal, 17)
             .frame(minHeight: CGFloat(minTouchFor(44, context.appearance)))
+            .frame(maxWidth: fillWidth ? .infinity : nil)
             .foregroundStyle(context.colors.actionText)
             .background(context.colors.actionBackground)
             .clipShape(RoundedRectangle(cornerRadius: 7))

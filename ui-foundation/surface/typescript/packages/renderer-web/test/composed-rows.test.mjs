@@ -251,3 +251,33 @@ test("a symbol unit follows its value without a space", () => {
     assert.ok(!JSON.stringify(first.props.children).includes('" "'), `no space before ${unit}`);
   }
 });
+
+test("a horizontal stack of buttons alone is a button row; mixed, nested, composed and vertical stacks are not", () => {
+  const button = (id, extra = {}) => ({ ...view, id, accessibility: undefined, ...extra });
+  const save = { id: "save", component: "LPDownload_Default", label: "Save" };
+  const label = { id: "label", component: "LPText_Default", role: "body", text: "Total" };
+  const isRow = (component, others, options = {}) => {
+    const ctx = context([component, ...others], options);
+    return stack(component, { ...ctx, ancestors: options.ancestors ?? [] }).props["data-button-row"] === "true";
+  };
+  const buttons = [button("a"), button("b"), save];
+  assert.equal(isRow(row("r", ["a", "b", "save"]), buttons), true);
+  assert.equal(isRow(row("r", ["a"]), buttons), true);
+  assert.equal(isRow(row("r", ["label", "a"]), [label, ...buttons]), false);
+  // A hidden child is not drawn, so it does not decide.
+  assert.equal(isRow(row("r", ["label", "a"]), [{ ...label, visible: false }, ...buttons]), true);
+  assert.equal(isRow(row("r", []), []), false);
+  assert.equal(isRow(row("r", ["a", "b"], { axis: "vertical" }), buttons), false);
+  assert.equal(isRow(row("r", ["a", "b"]), buttons, { composedRow: true }), false);
+  // Inside another row the outer row keeps its layout; a vertical parent does not matter.
+  const outer = row("outer", ["label", "r"]);
+  assert.equal(isRow(row("r", ["a", "b"]), [outer, label, ...buttons], { ancestors: ["outer"] }), false);
+  assert.equal(isRow(row("r", ["a", "b"]), [{ ...outer, axis: "vertical" }, label, ...buttons], { ancestors: ["outer"] }), true);
+});
+
+test("a button row stacks by the width of the widget, not of a grid inside it", async () => {
+  const styles = await readFile(new URL("../src/styles/styles.css", import.meta.url), "utf8");
+  assert.match(styles, /\[data-surface-type="chat_widget"\] \{\s*container: lp-surface \/ inline-size;/);
+  const query = styles.slice(styles.indexOf("@container lp-surface (max-width: 340px)"));
+  assert.match(query, /^@container lp-surface \(max-width: 340px\) \{\s*\.a2ui-surface \.lp-stack\[data-button-row="true"\] \{ flex-flow: column nowrap; align-items: stretch; \}\s*\.a2ui-surface \.lp-stack\[data-button-row="true"\] \.lp-btn \{ width: 100%; \}/);
+});

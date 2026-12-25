@@ -1,6 +1,6 @@
 /* Chat-like surfaces are host-sized tools, not paper pages. */
 .a2ui-surface[data-surface-type="chat_widget"] {
-  container-type: inline-size;
+  container: lp-surface / inline-size;
   width: 100%;
   max-width: 100%;
   padding: 0;
