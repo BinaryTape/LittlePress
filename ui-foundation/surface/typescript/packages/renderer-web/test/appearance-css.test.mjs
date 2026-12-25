@@ -125,7 +125,7 @@ test("the surface draws from the Host's appearance and ignores the message's sty
   const source = await readFile(new URL("../src/core/FoundationA2uiSurface.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(source, /rendererHints\.stylePack/);
   assert.doesNotMatch(source, /rendererHints\.mode/);
-  assert.match(source, /useAppearanceResult\(/);
+  assert.match(source, /useSurfaceAppearance\(/);
 });
 
 test("the Host's variables carry the same system font stacks as the stylesheet", () => {

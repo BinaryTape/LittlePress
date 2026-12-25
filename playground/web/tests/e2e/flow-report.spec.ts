@@ -484,6 +484,35 @@ test("narrow widths keep the page from scrolling sideways; wide tables scroll on
   expect(await pageScrollWidth(page)).toBeLessThanOrEqual(320);
 });
 
+test("on paper the page is the report alone, light and with nothing after it", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto(reportPresetPath());
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(sampleTitle);
+  await openOptions(page);
+  await expect(page.locator("html")).toHaveClass(/dark/);
+
+  await page.emulateMedia({ media: "print", colorScheme: "dark" });
+  const paper = await page.evaluate(() => {
+    const article = document.querySelector("article")!;
+    const root = document.documentElement;
+    return {
+      // The report's body is in a shadow root, so this is the text of the page around it.
+      pageText: document.body.innerText.trim(),
+      reportText: article.innerText.trim(),
+      start: article.getBoundingClientRect().top + window.scrollY,
+      afterBody: article.getBoundingClientRect().bottom - article.querySelector(".report-body")!.getBoundingClientRect().bottom,
+      afterReport: root.scrollHeight - (article.getBoundingClientRect().bottom + window.scrollY),
+      scheme: getComputedStyle(root).colorScheme,
+      background: getComputedStyle(document.body).backgroundColor,
+    };
+  });
+  expect(paper.pageText).toBe(paper.reportText);
+  expect(paper.reportText).toContain(sampleTitle);
+  expect([paper.start, paper.afterBody, paper.afterReport].map(Math.round)).toEqual([0, 0, 0]);
+  expect([paper.scheme, paper.background]).toEqual(["light", "rgba(0, 0, 0, 0)"]);
+  await expect(page.locator(".report-body .a2ui-surface")).toBeVisible();
+});
+
 test("Options opens on the right, closes, and resizing keeps the report, the choice and the reading position", async ({ page }) => {
   await page.goto(reportPresetPath());
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(sampleTitle);

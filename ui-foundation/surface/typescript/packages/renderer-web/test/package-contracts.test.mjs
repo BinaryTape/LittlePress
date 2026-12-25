@@ -59,7 +59,7 @@ test("the repository-only DSH entry exposes full composition without widening Re
   assert.match(declaration, /RendererRegistry/);
 
   const publicReact = await import("../dist/react/index.js");
-  assert.deepEqual(Object.keys(publicReact).sort(), ["A2uiSurface", "LittlePressAppearance", "useLittlePressAppearance", "useSystemAppearance"]);
+  assert.deepEqual(Object.keys(publicReact).sort(), ["A2uiSurface", "LittlePressAppearance", "LittlePressReportPage", "useLittlePressAppearance", "useSystemAppearance"]);
   const readme = await readFile(resolve(root, "README.md"), "utf8");
   assert.doesNotMatch(readme, /internal\/dsh/u);
 });

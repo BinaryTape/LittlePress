@@ -43,6 +43,14 @@ try {
   assert.deepEqual(clipped, []);
   assert.match(await wide.innerText(), /9007199254741149/);
 
+  // A whole report: what the page draws around the body, and a jump from its contents.
+  const reportPage = page.locator('[data-host-surface="report-page"]');
+  const reportTitle = reportPage.getByRole("heading", { level: 1, name: "Sales are up, profit is down" });
+  await reportTitle.waitFor();
+  assert.match(await reportPage.innerText(), /How did the shops do this week\?[^]*Profit is not split by shop\.[^]*\$132,600[^]*Shop tills \(sample data\)/);
+  await reportPage.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Profit" }).click();
+  assert.deepEqual(await page.evaluate(() => [document.activeElement.textContent, document.activeElement.closest("nav") === null]), ["Profit", true]);
+
   // On paper every tab is there under its label, the table shows all its columns, and a dark
   // surface has its theme's light text colour.
   const paper = page.locator('[data-host-surface="print"]');
@@ -58,6 +66,7 @@ try {
   assert.ok(await table.evaluate((element) => element.scrollWidth <= element.clientWidth), "the table fits the paper");
   assert.notEqual(await textColor(paper.locator("h2")), darkText);
   assert.equal(await textColor(paper.locator("h2")), await textColor(page.locator('[data-host-surface="widget"] .lp-heading').first()));
+  assert.equal(await textColor(reportTitle), await textColor(paper.locator("h2")), "a dark report prints light");
   await page.emulateMedia({ media: "screen" });
 
   await page.getByRole("button", { name: "Open details" }).click();

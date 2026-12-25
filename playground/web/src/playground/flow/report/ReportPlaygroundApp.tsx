@@ -140,7 +140,7 @@ function ReportArticle({ report, t, uiLang, draft, renderer, swiftui, pack }: {
   return (
     // The room after the last section lets the contents list bring even the last heading to the
     // top of the window; without it the page ends first and the heading stays low.
-    <article className={cn(reportColumn, "transition-opacity duration-120 group-aria-busy/main:opacity-60 after:block after:h-[max(0px,calc(100dvh-120px))] motion-reduce:transition-none")} lang={language} aria-labelledby="report-title" data-draft={draft ? "true" : undefined}>
+    <article className={cn(reportColumn, "transition-opacity duration-120 group-aria-busy/main:opacity-60 after:block after:h-[max(0px,calc(100dvh-120px))] motion-reduce:transition-none print:after:hidden")} lang={language} aria-labelledby="report-title" data-draft={draft ? "true" : undefined}>
       {/* The report stays a light document on a dark page: its body is a light-only preview. */}
       <div className="light-sheet">
         <header className="report-header">
@@ -515,7 +515,7 @@ export function ReportPlaygroundApp() {
       ref={setShellElement}
       // The page scrolls, so a jump to a section leaves room at the top of the window (the
       // workspace shell sets it on a narrow window, under its top bar).
-      className={cn("grid min-h-workspace grid-cols-1 wide:[html:has(&)]:scroll-pt-6", optionsColumn
+      className={cn("grid min-h-workspace grid-cols-1 wide:[html:has(&)]:scroll-pt-6 print:block print:min-h-0", optionsColumn
         ? "wide:grid-cols-[260px_minmax(0,1fr)_344px]"
         : "wide:grid-cols-[260px_minmax(0,1fr)]")}
     >
@@ -569,7 +569,8 @@ export function ReportPlaygroundApp() {
         )}
       </WorkspaceRail>
 
-      <main className="report-main group/main @container/report-preview relative flex min-w-0 flex-col px-(--report-main-pad) pt-2 [--report-main-pad:clamp(16px,3vw,48px)] narrow:[--report-main-pad:16px]" aria-busy={loading}>
+      {/* On paper: the report alone, in normal page flow, so it can go on over several pages. */}
+      <main className="report-main group/main @container/report-preview relative flex min-w-0 flex-col px-(--report-main-pad) pt-2 [--report-main-pad:clamp(16px,3vw,48px)] narrow:[--report-main-pad:16px] print:block print:p-0 print:[&>:not(article)]:hidden" aria-busy={loading}>
         <HistoryFeedback notice={history.notice} retry={() => { void history.retry(); }} />
         <div className={cn(reportColumn, "mb-4 flex min-h-[52px] items-center gap-2")}>
           {libraryTab === "presets" && selectedScenario ? (

@@ -31,7 +31,7 @@ test("complete renderer code stays inside the Foundation package", async () => {
 
 test("the complete React entry exposes Host contracts without registry composition", async () => {
   const entry = await import("../dist/react/index.js");
-  assert.deepEqual(Object.keys(entry).sort(), ["A2uiSurface", "LittlePressAppearance", "useLittlePressAppearance", "useSystemAppearance"]);
+  assert.deepEqual(Object.keys(entry).sort(), ["A2uiSurface", "LittlePressAppearance", "LittlePressReportPage", "useLittlePressAppearance", "useSystemAppearance"]);
   const declaration = await readFile(resolve(root, "dist/react/index.d.ts"), "utf8");
   assert.match(declaration, /A2uiActionHandler/);
   assert.match(declaration, /A2uiInputChange/);

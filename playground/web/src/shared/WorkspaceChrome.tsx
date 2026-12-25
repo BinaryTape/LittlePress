@@ -31,6 +31,8 @@ import { NARROW_QUERY, useMediaQuery } from "./useMediaQuery";
  *
  * Pages give their rail content and their own actions; the shell decides where the logo, the
  * surfaces, the menu, the language and Settings go, without reading anything inside a page.
+ *
+ * On paper the shell and the rail are gone, and the page starts at the edge of the sheet.
  */
 type WorkspaceChrome = {
   current: SurfaceId | null;
@@ -141,7 +143,7 @@ export function WorkspaceShell({ current, path, children }: { current: SurfaceId
       {/* A jump to a heading stops below the narrow window's bar. */}
       <div className="narrow:[html:has(&)]:scroll-pt-[calc(var(--workspace-top)+8px)]">
         {narrow ? (
-          <nav className="workspace-host-identity fixed inset-x-0 top-0 z-80 flex h-(--workspace-top) items-center gap-2 border-b border-border bg-background px-2" aria-label={label}>
+          <nav className="workspace-host-identity fixed inset-x-0 top-0 z-80 flex h-(--workspace-top) items-center gap-2 border-b border-border bg-background px-2 print:hidden" aria-label={label}>
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <WorkspaceHomeLink className="min-h-11 min-w-0" />
               <div className="flex flex-none items-center gap-0.5"><SurfaceLinks current={current} side="bottom" /></div>
@@ -159,7 +161,7 @@ export function WorkspaceShell({ current, path, children }: { current: SurfaceId
           </nav>
         ) : (
           <>
-            <nav className="fixed inset-y-0 left-0 z-80 flex w-(--workspace-left) flex-col items-center gap-2.5 border-r border-border bg-page py-5" aria-label={label}>
+            <nav className="fixed inset-y-0 left-0 z-80 flex w-(--workspace-left) flex-col items-center gap-2.5 border-r border-border bg-page py-5 print:hidden" aria-label={label}>
               <SurfaceLinks current={current} side="right" />
               <div className="mt-auto flex flex-col items-center gap-2.5">
                 <Tooltip>
@@ -173,7 +175,7 @@ export function WorkspaceShell({ current, path, children }: { current: SurfaceId
               </div>
             </nav>
             {/* The logo at the top of the page's own rail. */}
-            {current !== null && <div className="workspace-host-identity fixed top-0 left-(--workspace-left) z-80 h-14 w-[260px] border-r border-border bg-rail">
+            {current !== null && <div className="workspace-host-identity fixed top-0 left-(--workspace-left) z-80 h-14 w-[260px] border-r border-border bg-rail print:hidden">
               <WorkspaceHomeLink className="mx-3.5 mt-3" />
             </div>}
           </>
@@ -211,7 +213,7 @@ export function WorkspaceRail({ label, menuLabel, className, railRef, initialFoc
 }) {
   const chrome = useWorkspaceChrome();
   if (!chrome.narrow) {
-    return <aside ref={railRef} className={cn("pt-14 pb-3 scrollbar-thin scrollbar-thumb-input", className)} aria-label={label}>{children}</aside>;
+    return <aside ref={railRef} className={cn("pt-14 pb-3 scrollbar-thin scrollbar-thumb-input print:hidden", className)} aria-label={label}>{children}</aside>;
   }
   if (!chrome.menuSlot) return null;
   return createPortal(

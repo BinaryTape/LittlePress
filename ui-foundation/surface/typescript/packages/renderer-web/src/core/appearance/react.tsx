@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
-import { appearanceCssVariables, systemFontStacks } from "./css.ts";
+import { appearanceCssVariables, appearanceDataAttributes, printCssVariables, systemFontStacks } from "./css.ts";
 import { resolveAppearance, type Appearance, type AppearanceResult, type ResolvedAppearance, type SystemAppearance } from "./resolve.ts";
 import type { AppearanceProblem, Theme } from "./theme.ts";
 
@@ -117,6 +117,14 @@ export function useAppearanceResult(overrides: Appearance = {}): AppearanceResul
     else console.error("LittlePress appearance_rejected", result.problems);
   }, [result.problems, onProblems]);
   return result;
+}
+
+/** The resolved appearance, and the attributes and CSS variables an `.a2ui-surface` root draws from. */
+export function useSurfaceAppearance(overrides?: Appearance) {
+  const result = useAppearanceResult(overrides);
+  const appearance = result.resolved;
+  const style = useMemo(() => ({ ...appearanceCssVariables(result.resolved), ...printCssVariables(result) }) as CSSProperties, [result]);
+  return { appearance, attributes: { ...appearanceDataAttributes(appearance), "data-pack": appearance.themeId, style } };
 }
 
 export type LittlePressAppearanceValues = ResolvedAppearance & {

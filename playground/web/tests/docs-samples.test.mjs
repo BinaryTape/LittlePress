@@ -4,13 +4,14 @@
 // - the quickstart follows a 202 to the end, and stops with the reason on a failed run or a 401;
 // - the streaming sample reports a rejected request and a cancelled run, and when the connection
 //   breaks (the stream ends early, the socket is dropped mid-stream, or no response comes back at
-//   all) it hands over where to resume, or the request to send again when no run was started.
+//   all) it hands over where to resume, or the request to send again when no run was started;
+// - the PDF script prints the whole saved report.
 // TypeScript samples run with Node's type stripping; Python samples run through uv with httpx.
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -128,6 +129,40 @@ const fastTs = "globalThis.setTimeout = ((original) => (fn, _ms, ...args) => ori
 const fastPy = "import time\ntime.sleep = lambda seconds: None\n";
 
 for (const language of ["en"]) {
+  test(`${language}: the PDF script prints the whole saved report`, async () => {
+    // Everything but the browser is what a partner installs. The stand-in browser writes the page
+    // it was given where the PDF would go.
+    const job = mkdtempSync(join(work, "pdf-"));
+    const modules = join(job, "node_modules");
+    mkdirSync(join(modules, "@littlepress"), { recursive: true });
+    mkdirSync(join(modules, "playwright"));
+    for (const name of ["react", "react-dom", "@littlepress/web"]) {
+      symlinkSync(fileURLToPath(new URL(`../node_modules/${name}`, import.meta.url)), join(modules, name));
+    }
+    writeFileSync(join(modules, "playwright", "package.json"), '{ "name": "playwright", "type": "module", "exports": "./index.js" }');
+    writeFileSync(join(modules, "playwright", "index.js"), `import { writeFile } from "node:fs/promises";
+      const newPage = async (html) => ({ setContent: async (content) => { html = content; }, pdf: ({ path }) => writeFile(path, html) });
+      export const chromium = { launch: async () => ({ newPage, close: async () => {} }) };`);
+    const presets = JSON.parse(readFileSync(new URL("../public/presets/report/catalog.json", import.meta.url), "utf8"));
+    const report = presets.entries[0].result.document;
+    writeFileSync(join(job, "report.json"), JSON.stringify(report));
+    writeFileSync(join(job, "report-to-pdf.mjs"), blockByTitle(language, "report/display.mdx", "report-to-pdf.mjs"));
+    const child = spawn(process.execPath, ["report-to-pdf.mjs", "report.json", "report.pdf"], { cwd: job });
+    let output = "";
+    child.stderr.on("data", (chunk) => (output += chunk));
+    const status = await new Promise((resolve) => child.on("close", resolve));
+    assert.equal(status, 0, output);
+    const page = readFileSync(join(job, "report.pdf"), "utf8");
+    assert.match(page, /^<!doctype html><html><head><meta charSet="utf-8"\/><title>/i);
+    assert.match(page, /@media print/);
+    const body = page.slice(page.indexOf("<body>"));
+    const text = body.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+    assert.ok(report.sections.length > 1 && report.issues.length > 0);
+    for (const line of [report.title, ...report.issues.map((issue) => issue.message)]) assert.ok(text.includes(line), line);
+    // Once in the contents and once as the heading.
+    for (const { title } of report.sections) assert.ok(text.split(title).length > 2, title);
+  });
+
   test(`${language}: the input samples keep both calls of the same tool`, async () => {
     const calls = '[{ name: "get_store_sales", arguments: { week: "W38" }, result: { sales: 1 } }, { name: "get_store_sales", arguments: { week: "W39" }, result: { sales: 2 } }]';
     const ts = await runTs(`input-${language}`, `const finishedToolCalls = ${calls};\nconst runId = "r", userQuestion = "q", agentReply = "a";\n${sample(language, "input", "TypeScript")}\nconsole.log(JSON.stringify(body.data));`);

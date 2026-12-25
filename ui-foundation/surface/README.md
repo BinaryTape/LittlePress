@@ -83,7 +83,7 @@ All packages use the release version in [VERSION](../../VERSION).
 | Package | What it gives you |
 |---|---|
 | `@littlepress/contracts` | Contract types, JSON Schema validation, `Generator` interface, base catalog manifest, and pinned protocol descriptor. `AuthoringDocument` and `SurfaceIR` remain data types; there is no LPML parser, compiler, or projection implementation. |
-| `@littlepress/web` | Complete DOM-free A2UI runtime (main entry), complete React `A2uiSurface` + primitives (`/react`), flattened five-pack CSS (`/styles.css`), base and semantic icon data. |
+| `@littlepress/web` | Complete DOM-free A2UI runtime (main entry), complete React `A2uiSurface` and `LittlePressReportPage` (`/react`), flattened five-pack CSS (`/styles.css`), base and semantic icon data. |
 | `@littlepress/aegis` (optional) | Web `mountAegis` entry and fixed runtime assets for an explicitly configured Host. It is installed separately from the ordinary renderer. |
 | `littlepress-contracts` | Python contract models, pinned A2UI schema and catalog/icon/style data; no compiler or generator |
 
