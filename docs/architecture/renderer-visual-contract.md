@@ -74,6 +74,7 @@ Danger button hover background (Web only): `#FFF0EE` in light mode, `12%` of `#F
 ### Actions, controls, and feedback
 
 - **`lp.action-row`**: Horizontal flex, gap `8`, wrappable, `justify: end`, hugging buttons. Stacks to full-width buttons when container width `<= 340`.
+- **Button rows in `lp.stack`**: A horizontal stack whose visible children are all buttons (`lp.button`, `lp.download`), one or more. In a widget (`surfaceType: chat_widget`) whose content is at most `340` wide inside its frame (padding and the card's 1 px border, so a card `390` wide is narrow), they stack in one column at full width with the stack's own `gap`; `justify`, `align` and `wrap` then place nothing. A row that also holds anything else, buttons inside another horizontal stack, and buttons in a composed list row keep their layout. The width is the widget's, not the row's, so a narrow grid cell in a wide widget keeps its row. Web uses the `lp-surface` container query; Compose and SwiftUI measure the same width.
 - **`lp.button`**: Inline hug, min-height `44`, radius `7`, padding `11`/`17` (`10`/`16` ghost), `14/500` label, `16` leading/trailing icons with `7` gap.
   - `default`/`accent`: `ink` fill, light text.
   - `ghost`: transparent fill, `hairline` border, `ink` text.
@@ -144,7 +145,7 @@ Tracked intentionally without redefining the baseline above:
 
 - **Line-height ratios**: Web applies role-specific line-height ratios (`display 1.3`, `body 1.6`, `caption/meta 1.5`). Compose (`1.34`) and SwiftUI (`lineSpacing(2)`) use uniform baselines because platform font metrics add built-in leading that differs between preview macOS fonts and device fonts.
 - **Android touch target floor**: Compose buttons, inputs, and checkboxes render at `48dp` to satisfy Android's 48 dp touch-target requirement (Web/SwiftUI use `44`).
-- **Web-only layout refinements**: 240 px minimum prose card grid width, shrinking long chips inside horizontal stacks, and `<= 340` full-width `action-row` stacking (not yet triggered on SwiftUI standard phone widths).
+- **Web-only layout refinements**: 240 px minimum prose card grid width, shrinking long chips inside horizontal stacks, and `<= 340` full-width stacking of the deprecated `lp.action-row`, which SwiftUI does not do. Button rows in `lp.stack` stack on all three.
 - **Native control conventions**: Date/time inputs format in OS locale on Web (`10/12/2026`) vs. ISO (`2026-10-12`) on native; Compose/SwiftUI sliders display min/max captions below the track; `lp.async-state` wraps in a bordered card with a ghost Retry button on Web vs. a borderless column on native.
 - **Comparison table scrollbar & screen-reader granularity**: Web spans the scrollbar across the full container and reads table cells via `<table>`; native draws the scrollbar under value columns and reads each row as one combined utterance.
 - **Icon enums on base controls**: `LPButton`, `LPChip`, `LPMetaRow`, and `LPInputField` currently allow a subset of 13 icon names, while `lp.icon` supports all 2,034 Lucide names.

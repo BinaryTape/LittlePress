@@ -534,6 +534,8 @@ struct StaticRowTapState: Equatable {
     @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 15
     /// The calculation summary below the content, the size of the fields' own reasons.
     @ScaledMetric(relativeTo: .caption) private var summarySize: CGFloat = 12
+    /// The width inside the frame's padding; 0 until the first layout.
+    @State private var contentWidth: CGFloat = 0
     // The Host's appearance and the system settings it is combined with (`.littlePressAppearance`).
     @Environment(\.lpAppearanceSettings) private var appearanceSettings
     @Environment(\.lpAcceptedTheme) private var acceptedTheme
@@ -638,6 +640,8 @@ struct StaticRowTapState: Equatable {
             }
         }
             .frame(maxWidth: .infinity, alignment: .topLeading)
+            .environment(\.lpNarrowWidget, StaticButtonRows.isNarrow(width: contentWidth, hints: surface.rendererHints))
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
             .padding(.vertical, frame == "none" ? 0 : frame == "card" ? 22 : 16)
             .padding(.horizontal, frame == "none" ? 0 : frame == "card" ? 24 : 16)
             .background(context.colors.surface)
@@ -785,6 +789,7 @@ private func mediaURL(_ props: [String: Any]) -> String? {
     @State private var passwordShown = false
     @AccessibilityFocusState private var accessibilityFocused: Bool
     @Environment(\.lpFillWidth) private var fillWidth
+    @Environment(\.lpNarrowWidget) private var narrowWidget
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.lpGridFill) private var fillGridCell
     @Environment(\.lpRowThumbnail) private var rowThumbnail
@@ -977,22 +982,32 @@ private func mediaURL(_ props: [String: Any]) -> String? {
         return isLargeText(hostScale: appearance.textScale, dynamicTypeFactor: Double(bodySize / 15))
     }
     @ViewBuilder private var stack: some View {
-        if name == "lp.action-row" || p["axis"] as? String == "horizontal" {
-            // Web wraps an action row instead of stacking it, and keeps `justify: end`
-            // on every wrapped line. The fallback column has to keep that edge too,
-            // or the same bundle puts its actions on opposite sides of the card.
-            let trailing = name == "lp.action-row" || p["justify"] as? String == "end"
-            if StaticComposedRows.keepsRow(node) || wrapsForLargeText {
-                // Every row of a composed list keeps one layout: text wraps instead.
-                rowChildren
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    rowChildren
-                    VStack(alignment: trailing ? .trailing : .leading, spacing: gap) { children }
-                        .frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
+        if narrowWidget && StaticButtonRows.isButtonRow(node) {
+            VStack(alignment: .leading, spacing: gap) {
+                ForEach(Array(node.children.enumerated()), id: \.offset) { _, child in
+                    context.render(child).environment(\.lpFillWidth, true)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else if name == "lp.action-row" || p["axis"] as? String == "horizontal" {
+            horizontalStack.environment(\.lpNarrowWidget, false)
         } else { VStack(alignment: .leading, spacing: gap) { stackedChildren }.frame(maxWidth: .infinity, alignment: .leading) }
+    }
+    @ViewBuilder private var horizontalStack: some View {
+        // Web wraps an action row instead of stacking it, and keeps `justify: end`
+        // on every wrapped line. The fallback column has to keep that edge too,
+        // or the same bundle puts its actions on opposite sides of the card.
+        let trailing = name == "lp.action-row" || p["justify"] as? String == "end"
+        if StaticComposedRows.keepsRow(node) || wrapsForLargeText {
+            // Every row of a composed list keeps one layout: text wraps instead.
+            rowChildren
+        } else {
+            ViewThatFits(in: .horizontal) {
+                rowChildren
+                VStack(alignment: trailing ? .trailing : .leading, spacing: gap) { children }
+                    .frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
+            }
+        }
     }
     /// R7: a tappable composed row ends in a muted chevron, vertically centred at its trailing
     /// edge, and the chevron turns into a small spinner while the row's action is under way.
