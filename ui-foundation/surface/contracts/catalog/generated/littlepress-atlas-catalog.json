@@ -19095,11 +19095,33 @@
           "const": "LPGrid_Default"
         },
         "children": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "componentId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "componentId",
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
         },
         "columns": {
           "type": "integer",
@@ -19328,12 +19350,34 @@
           "const": "LPPager_Default"
         },
         "children": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "maxItems": 12
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "maxItems": 12
+            },
+            {
+              "type": "object",
+              "properties": {
+                "componentId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "componentId",
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
         },
         "gap": {
           "enum": [

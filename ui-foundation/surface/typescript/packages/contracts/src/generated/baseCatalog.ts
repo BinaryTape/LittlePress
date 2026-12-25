@@ -4268,11 +4268,33 @@ const BASE_CATALOG = {
             ]
           },
           "children": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1
-            }
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "componentId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "componentId",
+                  "path"
+                ],
+                "additionalProperties": false
+              }
+            ]
           },
           "itemSpans": {
             "type": "array",
@@ -4358,12 +4380,34 @@ const BASE_CATALOG = {
             "type": "boolean"
           },
           "children": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "maxItems": 12
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "maxItems": 12
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "componentId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "componentId",
+                  "path"
+                ],
+                "additionalProperties": false
+              }
+            ]
           },
           "visible": {
             "description": "Conditional visibility for any component. Defaults to true; when false (literally or via a /data/ binding), the component renders nothing and drops out of the accessibility tree.",

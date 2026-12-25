@@ -8,6 +8,7 @@ import { RenderComponent } from "../dist/core/registry.js";
 import { gridItemSpans } from "../dist/core/baseComponents.js";
 
 const styles = await readFile(new URL("../src/styles/styles.css", import.meta.url), "utf8");
+const repeated = JSON.parse(await readFile(new URL("../../../../contracts/fixtures/renderer/repeated-items.json", import.meta.url), "utf8"));
 const fixture = JSON.parse(await readFile(new URL("../../../../contracts/fixtures/renderer/grid-flow-layout.json", import.meta.url), "utf8"));
 
 function makeState(components) {
@@ -78,8 +79,38 @@ test("a grid without spans renders as before, and spans are cut to the grid's co
   const grid = elements(tree).find((node) => node.props?.className === "lp-grid");
   assert.equal(grid.props["data-spans"], undefined);
   assert.equal(elements(grid).filter((node) => node.props?.className === "lp-grid-item").length, 0);
-  assert.deepEqual(gridItemSpans({ children: ["a", "b"], itemSpans: [{ columns: 4, rows: 9 }] }, 2),
+  assert.deepEqual(gridItemSpans({ itemSpans: [{ columns: 4, rows: 9 }] }, 2, 2),
     [{ columns: 2, rows: 4 }, { columns: 1, rows: 1 }]);
+});
+
+function renderRepeated(id) {
+  const state = applyMessages(createEmptyA2uiState(), repeated.messages);
+  const context = {
+    state, registry: rendererRegistry, binding: { dataModel: state.dataModel, itemPointer: null },
+    layout: "flow", depth: 0, ancestors: [], onAction() {},
+  };
+  return { component: state.components[id], context };
+}
+const headings = (tree) => elements(tree).filter((node) => node.props?.className === "lp-heading").map(textOf);
+
+test("a grid repeats over a bound array: span i is for row i and a hidden row takes no cell", () => {
+  const { grid: want } = repeated.expect;
+  const { component, context } = renderRepeated(want.id);
+  assert.deepEqual(gridItemSpans(component, component.columns, want.spans.length).map((span) => [span.columns, span.rows]), want.spans);
+  const tree = expand(RenderComponent({ componentId: want.id, context }));
+  const grid = elements(tree).find((node) => node.props?.className === "lp-grid");
+  assert.deepEqual(headings(grid), want.names);
+  const cells = elements(grid).filter((node) => node.props?.className === "lp-grid-item");
+  assert.deepEqual(cells.map((cell) => [textOf(headings(cell)), cell.props["data-column-span"], cell.props["data-row-span"]]),
+    [["Kyoto", 2, 1], ["Osaka", 1, 2]]);
+});
+
+test("a hidden row that spans leaves no empty cell", () => {
+  const { component, context } = renderRepeated(repeated.expect.grid.id);
+  const spanned = { ...component, itemSpans: [{}, {}, {}, { columns: 2 }] };
+  const tree = expand(rendererRegistry.LPGrid_Default(spanned, context));
+  assert.equal(elements(tree).filter((node) => node.props?.className === "lp-grid-item").length, 0);
+  assert.deepEqual(headings(tree), repeated.expect.grid.names);
 });
 
 test("the stylesheet cuts each span below the width where the grid loses a track", () => {

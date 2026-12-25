@@ -4,7 +4,7 @@
   "ref": "Grid density rule: <=2 columns with text, 3 columns for image-only grids",
   "desc": "把子组件排成网格，显示多列。屏幕太窄时会自动减少列数。含有文字的内容最多用 2 列，只有图片的内容可以用 3 列。用来展示图片九宫格或双列权益卡。",
   "descEn": "Arranges child components in a grid of multiple columns. Automatically drops to fewer columns if the screen is too narrow. Use at most 2 columns for text content, or 3 for images only. Use it for photo grids or two-column benefit cards.",
-  "bindings": "cols(1|2|3|4) · items[] · itemSpans[]?",
+  "bindings": "cols(1|2|3|4) · items[] | {componentId, path} · itemSpans[]?",
   "docs": {
     "usage": {
       "components": [
@@ -55,12 +55,12 @@
         "en": "The narrowest a cell may get: `compact` 80, `medium` 160, `wide` 240 (pixels or points). A column is dropped when cells would get narrower."
       },
       "children": {
-        "zh": "格子里的内容，按顺序从左到右、从上到下排，写子组件 id。",
-        "en": "The cell contents, filled left to right then top to bottom, as child component ids."
+        "zh": "格子里的内容，按顺序从左到右、从上到下排。可以写子组件 id，也可以写 `{componentId, path}`：对 `path` 指向的数组，每一行用 `componentId` 画一个格子，和 `LPStack` 的重复方式一样。",
+        "en": "The cell contents, filled left to right then top to bottom: child component ids, or `{componentId, path}` to draw `componentId` once per row of the array at `path`, as `LPStack` repeats."
       },
       "itemSpans": {
-        "zh": "可选，和 `children` 一一对应：第 i 项给第 i 个格子设跨列数 `columns` 与跨行数 `rows`（各 1–4，默认 1）。跨列数超过当前实际列数时按实际列数算，所以窄屏上跨列的格子会变成整行。格子按 CSS Grid 的自动排布从左到右、从上到下放，跨行格子旁边的格子依次填进它右侧的空位。",
-        "en": "Optional, one entry per child in `children` order: entry i sets how many columns (`columns`) and rows (`rows`) child i spans, each 1–4, default 1. A span wider than the columns in use is cut to them, so on a narrow screen a spanning cell becomes a full row. Cells are placed as CSS Grid auto-placement does, left to right then top to bottom; the cells after a row-spanning cell fill the space beside it."
+        "zh": "可选，和 `children` 一一对应：第 i 项给第 i 个格子设跨列数 `columns` 与跨行数 `rows`（各 1–4，默认 1）。跨列数超过当前实际列数时按实际列数算，所以窄屏上跨列的格子会变成整行。格子按 CSS Grid 的自动排布从左到右、从上到下放，跨行格子旁边的格子依次填进它右侧的空位。用 `{componentId, path}` 重复时，第 i 项对应第 i 行数据；没有对应项的行占 1×1，多出来的项不起作用。隐藏的格子不占位置，但仍然算一项。",
+        "en": "Optional, one entry per child in `children` order: entry i sets how many columns (`columns`) and rows (`rows`) child i spans, each 1–4, default 1. A span wider than the columns in use is cut to them, so on a narrow screen a spanning cell becomes a full row. Cells are placed as CSS Grid auto-placement does, left to right then top to bottom; the cells after a row-spanning cell fill the space beside it. With a repeated `{componentId, path}`, entry i is for row i of the data; a row without an entry spans 1×1, and an entry without a row does nothing. A hidden cell takes no space but still counts as an entry."
       }
     },
     "limits": [

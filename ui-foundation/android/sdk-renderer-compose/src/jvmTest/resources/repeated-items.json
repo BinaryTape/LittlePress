@@ -1,0 +1,258 @@
+{
+  "contractVersion": "1.0",
+  "description": "LPGrid_Default and LPPager_Default repeating over bound arrays with `children: {componentId, path}`. `cities` has five rows: `itemSpans` entry i is for row i, rows without an entry span 1x1, and `visible` is read per row, so Kobe takes no cell. `stops` has 14 rows, more than the 12 ids a pager may list, and every one is an item. Web, Compose and SwiftUI test the same file; `expect` lists the visible names in reading order and the [columns, rows] each row spans.",
+  "messages": [
+    {
+      "version": "v1.0",
+      "createSurface": {
+        "surfaceId": "surface.repeated-items",
+        "catalogId": "https://littlepress.ai/catalogs/atlas/1.0.0",
+        "components": [
+          {
+            "id": "root",
+            "component": "LPStack_Default",
+            "axis": "vertical",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "cities",
+              "stops"
+            ]
+          },
+          {
+            "id": "cities",
+            "component": "LPGrid_Default",
+            "columns": 2,
+            "gap": "sm",
+            "minItemWidth": "compact",
+            "itemSpans": [
+              {
+                "columns": 2
+              },
+              {
+                "rows": 2
+              }
+            ],
+            "children": {
+              "componentId": "city",
+              "path": "/data/cities"
+            }
+          },
+          {
+            "id": "city",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "city_name",
+              "city_note"
+            ],
+            "visible": {
+              "path": "show"
+            }
+          },
+          {
+            "id": "city_name",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": {
+              "path": "name"
+            }
+          },
+          {
+            "id": "city_note",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "note"
+            }
+          },
+          {
+            "id": "stops",
+            "component": "LPPager_Default",
+            "label": "Stops",
+            "visibleItems": 2,
+            "children": {
+              "componentId": "stop",
+              "path": "/data/stops"
+            }
+          },
+          {
+            "id": "stop",
+            "component": "LPCard_Default",
+            "tone": "default",
+            "padding": "standard",
+            "children": [
+              "stop_name",
+              "stop_note"
+            ]
+          },
+          {
+            "id": "stop_name",
+            "component": "LPText_Default",
+            "role": "heading",
+            "text": {
+              "path": "name"
+            }
+          },
+          {
+            "id": "stop_note",
+            "component": "LPText_Default",
+            "role": "caption",
+            "text": {
+              "path": "note"
+            }
+          }
+        ],
+        "dataModel": {
+          "data": {
+            "cities": [
+              {
+                "name": "Kyoto",
+                "note": "Temples and gardens",
+                "show": true,
+                "slug": "kyoto"
+              },
+              {
+                "name": "Osaka",
+                "note": "Food and nightlife",
+                "show": true,
+                "slug": "osaka"
+              },
+              {
+                "name": "Nara",
+                "note": "Deer park",
+                "show": true,
+                "slug": "nara"
+              },
+              {
+                "name": "Kobe",
+                "note": "Harbour",
+                "show": false,
+                "slug": "kobe"
+              },
+              {
+                "name": "Uji",
+                "note": "Tea fields",
+                "show": true,
+                "slug": "uji"
+              }
+            ],
+            "stops": [
+              {
+                "name": "Stop 1",
+                "note": "9:00"
+              },
+              {
+                "name": "Stop 2",
+                "note": "10:00"
+              },
+              {
+                "name": "Stop 3",
+                "note": "11:00"
+              },
+              {
+                "name": "Stop 4",
+                "note": "12:00"
+              },
+              {
+                "name": "Stop 5",
+                "note": "13:00"
+              },
+              {
+                "name": "Stop 6",
+                "note": "14:00"
+              },
+              {
+                "name": "Stop 7",
+                "note": "15:00"
+              },
+              {
+                "name": "Stop 8",
+                "note": "16:00"
+              },
+              {
+                "name": "Stop 9",
+                "note": "17:00"
+              },
+              {
+                "name": "Stop 10",
+                "note": "18:00"
+              },
+              {
+                "name": "Stop 11",
+                "note": "19:00"
+              },
+              {
+                "name": "Stop 12",
+                "note": "20:00"
+              },
+              {
+                "name": "Stop 13",
+                "note": "21:00"
+              },
+              {
+                "name": "Stop 14",
+                "note": "22:00"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "grid": {
+      "id": "cities",
+      "names": [
+        "Kyoto",
+        "Osaka",
+        "Nara",
+        "Uji"
+      ],
+      "spans": [
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    "pager": {
+      "id": "stops",
+      "names": [
+        "Stop 1",
+        "Stop 2",
+        "Stop 3",
+        "Stop 4",
+        "Stop 5",
+        "Stop 6",
+        "Stop 7",
+        "Stop 8",
+        "Stop 9",
+        "Stop 10",
+        "Stop 11",
+        "Stop 12",
+        "Stop 13",
+        "Stop 14"
+      ]
+    }
+  }
+}

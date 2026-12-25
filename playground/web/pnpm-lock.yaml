@@ -409,11 +409,11 @@ packages:
         optional: true
 
   '@littlepress/contracts@file:../../build/packages/littlepress-contracts-1.2.0.tgz':
-    resolution: {integrity: sha512-x1C1nXAS9mytC3MelB2f0wphSyXSn9K7CBz91avaKNiqDwEwLKPFVckB1NHDlgfFtOx3p5PwWiLZfN44D/Tb1A==, tarball: file:../../build/packages/littlepress-contracts-1.2.0.tgz}
+    resolution: {integrity: sha512-qf0t+F6VNWNRrvp9ujJXlESlAxlsjcKFPcEvgjQ4q1p+erxcZtvTR+CsDx79gBcZZZX5QevNkrJgqY4ZcBaktw==, tarball: file:../../build/packages/littlepress-contracts-1.2.0.tgz}
     version: 1.2.0
 
   '@littlepress/web@file:../../build/packages/littlepress-web-1.2.0.tgz':
-    resolution: {integrity: sha512-c0B+mm4mv+556fXCtTeXBlw6PoT4joqUXZ/XBt3Bpcfbs3e1jRHxg6DpPFIoETrlMpkhtdhiJJHG1BxmU2Yn8g==, tarball: file:../../build/packages/littlepress-web-1.2.0.tgz}
+    resolution: {integrity: sha512-eo/QxabcClA/1w2BeX1KqgC2CCCAbsbcBWeUwiY6+s9Hy7GtgDh4KAXlI5OBhPxvMtotz5ts4rYD21zB8mW3yQ==, tarball: file:../../build/packages/littlepress-web-1.2.0.tgz}
     version: 1.2.0
     peerDependencies:
       react: ^18.3.1 || ^19.0.0

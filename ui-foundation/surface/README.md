@@ -155,8 +155,8 @@ their own Pydantic version.
 
 ## Item-relative bindings
 
-A template `children: {componentId, path}` expands one component per array
-row. Read bindings in its subtree can be relative to the nearest enclosing
+A template `children: {componentId, path}` on `lp.stack`, `lp.grid` or `lp.pager`
+expands one component per array row. Read bindings in its subtree can be relative to the nearest enclosing
 row, such as `cells/0/value`. Static children inherit their row and nested
 templates switch to their own. Outside a template, or where a reused
 component can also be reached from outside, use an absolute JSON Pointer.
