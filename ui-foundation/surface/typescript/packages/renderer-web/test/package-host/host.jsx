@@ -5,12 +5,12 @@ import {
   rendererCatalogId,
   rendererCatalogVersion,
 } from "@littlepress/web";
-import { A2uiSurface } from "@littlepress/web/react";
+import { A2uiSurface, LittlePressAppearance, LittlePressReportPage } from "@littlepress/web/react";
 import "@littlepress/web/styles.css";
 
 window.hostActions = [];
 
-const create = (surfaceId, components, data = {}) => readA2uiSurfaceStateFromMessages([{
+const messages = (surfaceId, components, data = {}) => [{
   version: "v1.0",
   createSurface: {
     surfaceId,
@@ -19,7 +19,8 @@ const create = (surfaceId, components, data = {}) => readA2uiSurfaceStateFromMes
     components,
     dataModel: { data },
   },
-}]);
+}];
+const create = (...surface) => readA2uiSurfaceStateFromMessages(messages(...surface));
 
 const widget = create("surface.package-widget", [
   { id: "widget", component: "LPStack_Default", axis: "vertical", gap: "md", align: "stretch", justify: "start", wrap: false, children: ["metrics", "chart", "action"] },
@@ -101,6 +102,25 @@ const paper = create("surface.package-print", [
   ] },
 ]);
 
+// What the Report API returns, as far as the page reads it.
+const wholeReport = {
+  title: "Sales are up, profit is down",
+  question: "How did the shops do this week?",
+  issues: [{ kind: "missing_evidence", message: "Profit is not split by shop." }],
+  sections: [
+    { id: "sales", title: "Sales", target: { surface_id: "surface.package-document", component_id: "sales-title" } },
+    { id: "profit", title: "Profit", target: { surface_id: "surface.package-document", component_id: "profit-title" } },
+  ],
+  sources: [{ id: "tills", label: "Shop tills", mock: true }],
+  body: { messages: messages("surface.package-document", [
+    { id: "root", component: "LPStack_Default", axis: "vertical", gap: "md", align: "stretch", justify: "start", wrap: false, children: ["sales-title", "sales", "profit-title", "profit"] },
+    { id: "sales-title", component: "LPText_Default", role: "title", text: "Sales" },
+    { id: "sales", component: "LPText_Default", role: "body", text: "The three shops sold $132,600." },
+    { id: "profit-title", component: "LPText_Default", role: "title", text: "Profit" },
+    { id: "profit", component: "LPText_Default", role: "body", text: "Gross profit was $41,800." },
+  ]) },
+};
+
 function Host() {
   const actionHandler = {
     canHandle() { return true; },
@@ -114,6 +134,7 @@ function Host() {
     <section data-host-surface="quote"><A2uiSurface state={quote} mode="light" layout="flow" actionHandler={actionHandler} /></section>
     <section data-host-surface="report"><A2uiSurface state={report} mode="light" layout="flow" actionHandler={actionHandler} /></section>
     <section data-host-surface="print" style={{ width: 390 }}><A2uiSurface state={paper} mode="dark" layout="flow" actionHandler={actionHandler} /></section>
+    <section data-host-surface="report-page"><LittlePressAppearance colorMode="dark"><LittlePressReportPage report={wholeReport} actionHandler={actionHandler} /></LittlePressAppearance></section>
     <section data-host-surface="wide" style={{ width: 390 }}><A2uiSurface state={wide} mode="light" layout="flow" actionHandler={actionHandler} /></section>
   </>;
 }

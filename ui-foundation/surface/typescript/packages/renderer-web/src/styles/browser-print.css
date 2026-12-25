@@ -126,6 +126,12 @@
   .a2ui-surface:not(.a2ui-surface-print) .lp-carousel-item { display: inline-flex; width: calc(50% - 12px) !important; margin: 0 12px 12px 0; vertical-align: top; break-inside: avoid; }
   .a2ui-surface:not(.a2ui-surface-print) .lp-carousel-controls { display: none; }
 
+  /* The report page: its contents are read here, not pressed. */
+  .a2ui-surface:not(.a2ui-surface-print).lp-report { max-width: none; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-report-title { break-after: avoid; }
+  .a2ui-surface:not(.a2ui-surface-print) :is(.lp-report-issues, .lp-report-contents, .lp-report-sources) { break-inside: avoid; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-report-contents button { min-height: 0; padding-block: 3px; }
+
   /* Long lines of code wrap, and a source shows its whole excerpt. */
   .a2ui-surface:not(.a2ui-surface-print) .lp-code-block { overflow: visible; }
   .a2ui-surface:not(.a2ui-surface-print) .lp-code-body { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }

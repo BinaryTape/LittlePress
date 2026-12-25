@@ -47,7 +47,16 @@ Unlike Widget requests, `POST /v1/report-generations` does not accept `render_ta
 
 ## Render the Report document in React [#display]
 
-Parse `report.body` with `readA2uiSurfaceState` and render with `<A2uiSurface layout="flow" />`:
+`LittlePressReportPage` draws the whole report: the title, the question, the review notices, the table of contents, the body, and the data sources.
+
+```tsx
+import { LittlePressReportPage } from "@littlepress/web/react";
+import "@littlepress/web/styles.css";
+
+<LittlePressReportPage report={report} />;
+```
+
+`@littlepress/web` 1.2.0 and earlier on npm don't have this component. With those versions, or when your page has its own title and table of contents, parse `report.body` with `readA2uiSurfaceState` and render only the body with `<A2uiSurface layout="flow" />`:
 
 ```tsx
 import { readA2uiSurfaceState } from "@littlepress/web";
@@ -57,6 +66,12 @@ const surface = readA2uiSurfaceState(report.body);
 
 <A2uiSurface state={surface} pack="neutral" mode="light" layout="flow" />;
 ```
+
+## Print or save as PDF [#pdf]
+
+The browser's print command prints the whole report in light colors, over as many pages as it needs. Hide your own navigation in `@media print`, and keep the report in normal page flow: in a box with a fixed height that scrolls, only the visible part is printed.
+
+A scheduled job can write the PDF without a web page. `renderToStaticMarkup` from `react-dom/server` turns the report into HTML, and headless Chromium prints it. The [display guide](https://github.com/BinaryTape/LittlePress/blob/main/playground/web/content/docs/en/report/display.mdx) has the complete script.
 
 ## Numbers & provenance verification [#numbers]
 

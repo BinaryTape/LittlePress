@@ -1,6 +1,6 @@
 ---
 title: "Display reports"
-description: "The three ways to get a result, how to show a report section by section, and how to draw it on Web, iOS, and Android."
+description: "The three ways to get a result, how to show a report section by section, how to draw it on Web, iOS, and Android, and how to print it or write a PDF."
 ---
 
 <Callout title="Three execution modes & web rendering">
@@ -135,6 +135,32 @@ Live intermediate events for an active run are held in process memory (up to 128
 
 ## Display on the web [#web]
 
+`LittlePressReportPage` draws the whole report: the title, the question, the `issues`, the table of contents, the body, and the data sources.
+
+```tsx title="React"
+import { LittlePressReportPage } from "@littlepress/web/react";
+import "@littlepress/web/styles.css";
+
+export function Report({ report }) {
+  return <LittlePressReportPage report={report} />;
+}
+```
+
+- `report` is the object in the response. Drafts and finished reports use the same component. Just swap in the new `report`.
+- An entry in the table of contents scrolls to its section and moves keyboard focus there.
+- The report scrolls with your page and has no buttons. Put your own, such as Print or Share, above it.
+- Colors, text size, and light or dark come from `LittlePressAppearance`. See [Host appearance](../host-appearance.mdx).
+
+`@littlepress/web` 1.2.0 and earlier on npm don't have `LittlePressReportPage`. With those versions, compose the page yourself.
+
+Install `@littlepress/web`, React, and React DOM using the
+[client package instructions](../self-hosted-setup.mdx#client-packages). The
+renderer package includes the complete runtime, React renderer, and stylesheet.
+
+### Compose the page yourself [#compose]
+
+When your page has its own title or table of contents, draw only the body, with `A2uiSurface`:
+
 ```tsx title="React"
 import { useRef } from "react";
 import { A2uiSurface, type A2uiSurfaceHandle } from "@littlepress/web/react";
@@ -177,11 +203,96 @@ export function Report({ report }) {
 - Show `report.issues` near the title. They're part of what the reader needs to know; don't show the body without them.
 - `report.sections` is the table of contents, and `locateComponent` scrolls to that section.
 - `report.sources` is the list of data sources you passed in the request (when supplied); render it in your host chrome or footer, since `report.body` does not duplicate it automatically.
-- Drafts and finished reports use the same component. Just swap in the new `report`.
 
-Install `@littlepress/web`, React, and React DOM using the
-[client package instructions](../self-hosted-setup.mdx#client-packages). The
-renderer package includes the complete runtime, React renderer, and stylesheet.
+## Print or save as PDF [#pdf]
+
+### From the browser [#print]
+
+The browser's print command, and its "Save as PDF", print the whole report in light colors over as many pages as it needs. Your page around it needs a few print styles:
+
+```css title="CSS"
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  /* Your own navigation and buttons */
+  .app-header,
+  .app-sidebar {
+    display: none;
+  }
+
+  /* Only when your page has a dark theme */
+  :root {
+    color-scheme: light;
+  }
+  body {
+    background: none;
+  }
+}
+```
+
+Keep the report in normal page flow. If it's in a box with a fixed height that scrolls, only the visible part is printed. If it's inside a flex or grid container, Safari can cut through a chart or a line of text at the end of a page.
+
+A table that continues on the next page repeats its header in Chrome, but not in Safari.
+
+### On a server [#server-pdf]
+
+A scheduled job can write the PDF without a web page. The script below turns a saved report into HTML and prints it with headless Chromium. Besides the packages you installed [to display the report](#web), it needs Playwright:
+
+```bash title="Install"
+npm install playwright
+npx playwright install --with-deps chromium
+```
+
+```js title="report-to-pdf.mjs"
+// node report-to-pdf.mjs report.json report.pdf
+import { readFile } from "node:fs/promises";
+import { chromium } from "playwright";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LittlePressReportPage } from "@littlepress/web/react";
+
+const [input, output] = process.argv.slice(2);
+const report = JSON.parse(await readFile(input, "utf8"));
+const stylesheet = new URL(import.meta.resolve("@littlepress/web/styles.css"));
+const styles = await readFile(stylesheet, "utf8");
+const html = renderToStaticMarkup(
+  h("html", null,
+    h("head", null,
+      h("meta", { charSet: "utf-8" }),
+      h("title", null, report.title),
+      h("style", { dangerouslySetInnerHTML: { __html: styles } })),
+    h("body", null, h(LittlePressReportPage, { report }))),
+);
+
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage();
+  await page.setContent(`<!doctype html>${html}`);
+  await page.pdf({
+    path: output,
+    format: "A4",
+    margin: { top: "12mm", right: "12mm", bottom: "16mm", left: "12mm" },
+    outline: true, // the headings as the PDF's bookmarks
+    tagged: true, // for screen readers
+    displayHeaderFooter: true,
+    headerTemplate: "<span></span>",
+    footerTemplate: `<div style="width: 100%; font-size: 9px; text-align: center">
+      <span class="pageNumber"></span> / <span class="totalPages"></span>
+    </div>`,
+  });
+} finally {
+  await browser.close();
+}
+```
+
+```bash title="Run"
+node report-to-pdf.mjs report.json report.pdf
+```
+
+`report.json` holds the `report` object of the response, as you would [store it](#store). The text uses the fonts installed on the server, so install one for each language your reports are written in, for example `fonts-noto-cjk` on Debian or Ubuntu for Chinese and Japanese.
 
 ## Display on iOS and Android [#native]
 

@@ -45,9 +45,18 @@ elif isinstance(outcome, ReportFailed):
 与 Widget 不同，`POST /v1/report-generations` 不接受 `render_target` 字段（传入会返回 `422 unknown_field`）。
 </Callout>
 
-## 在 React 中渲染报告正文 [#display]
+## 在 React 中显示报告 [#display]
 
-用 `readA2uiSurfaceState` 解析 `report.body`，并以 `<A2uiSurface layout="flow" />` 渲染：
+`LittlePressReportPage` 会显示整份报告：标题、问题、核查提示、目录、正文和数据来源。
+
+```tsx
+import { LittlePressReportPage } from "@littlepress/web/react";
+import "@littlepress/web/styles.css";
+
+<LittlePressReportPage report={report} />;
+```
+
+npm 上 1.2.0 及更早版本的 `@littlepress/web` 没有这个组件。使用这些版本时，或者页面已有自己的标题和目录时，用 `readA2uiSurfaceState` 解析 `report.body`，再以 `<A2uiSurface layout="flow" />` 只渲染正文：
 
 ```tsx
 import { readA2uiSurfaceState } from "@littlepress/web";
@@ -57,6 +66,12 @@ const surface = readA2uiSurfaceState(report.body);
 
 <A2uiSurface state={surface} pack="neutral" mode="light" layout="flow" />;
 ```
+
+## 打印或存为 PDF [#pdf]
+
+用浏览器的打印功能就能打印整份报告，颜色为浅色，内容自动分页。请在 `@media print` 中隐藏页面自己的导航，并让报告处于普通的页面流中：如果放在高度固定、内部滚动的容器里，只会打印当前可见的部分。
+
+定时任务不需要网页也能生成 PDF：先用 `react-dom/server` 的 `renderToStaticMarkup` 把报告转成 HTML，再由无头 Chromium 打印。完整脚本见[展示指南（英文）](https://github.com/BinaryTape/LittlePress/blob/main/playground/web/content/docs/en/report/display.mdx)。
 
 ## 数值校验与数据溯源 [#numbers]
 

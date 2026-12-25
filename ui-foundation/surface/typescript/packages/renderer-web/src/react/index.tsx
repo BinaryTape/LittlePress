@@ -31,5 +31,6 @@ export type {
   HostComponentRenderProps,
 } from "../core/hostComponents.ts";
 export type { A2uiLocateOptions, A2uiSurfaceHandle } from "../report/locate.ts";
+export { LittlePressReportPage, type LittlePressReport, type LittlePressReportPageProps } from "../report/LittlePressReportPage.tsx";
 
 export type { ActionOutcome, ActionInvocation, A2uiActionHandler } from "../controls/actionDispatch.ts";

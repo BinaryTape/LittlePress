@@ -15,8 +15,8 @@ handler to receive supported events and map your Host's result to an outcome.
 - `@littlepress/web`: complete DOM-free runtime helpers plus the stable
   `rendererProtocolVersion`, `rendererCatalogId`, and `rendererCatalogVersion`
   a Host sends in `render_target`.
-- `@littlepress/web/react`: `A2uiSurface` and the Host action, input,
-  layout, and locate types. The package does not expose its complete registry for extension;
+- `@littlepress/web/react`: `A2uiSurface`, `LittlePressReportPage`, `LittlePressAppearance`, and the
+  Host action, input, layout, and locate types. The package does not expose its complete registry for extension;
   custom partner components are outside the v1 contract.
 - `@littlepress/web/styles.css`: self-contained, flattened styles for
   the complete renderer. It contains no CSS `@import` chain.
@@ -95,6 +95,27 @@ The schema is `ui-foundation/surface/contracts/schema/appearance.json`; the shar
 asserts are `ui-foundation/surface/contracts/fixtures/renderer/appearance.json`. Without a provider a
 surface draws with the `neutral` preset, as before.
 
+## A Whole Report
+
+`LittlePressReportPage` draws the `ReportDocument` the Report API returns: its title, the question it
+answers, what the reader must check (`issues`), the contents, the body, and the sources.
+
+```tsx
+import { LittlePressReportPage } from "@littlepress/web/react";
+
+<LittlePressReportPage report={report} />
+```
+
+- An entry of the contents moves the reader to its section, as described below.
+- The page scrolls with yours and has no buttons. Put your own controls above it, and set its look
+  with `LittlePressAppearance`.
+- A new `report` redraws in place, so a draft and the finished report can use the same element.
+- The labels it adds, such as "Needs checking" and "Sources", are in Chinese for a Chinese report and
+  in English for any other.
+- Other props, such as `actionHandler` and `images`, go to the `A2uiSurface` that draws the body.
+
+To arrange the title, contents and sources yourself, draw `report.body` with `A2uiSurface`.
+
 ## Moving the Reader to a Heading
 
 A Host table of contents can send the reader to a heading inside a surface. Pass
@@ -140,6 +161,8 @@ The page around the surface is yours:
   part in view, and Safari cuts through charts and lines of text inside a flex or grid container.
 - Hide your own navigation in `@media print`, and set the paper and its margins with
   `@page { size: A4; margin: 12mm }`.
+- A dark page also needs `:root { color-scheme: light }` and `body { background: none }` there.
+  Without them, the dark background prints around the surface when the reader prints backgrounds.
 
 Chrome repeats the header of a table on each page it continues on, and before it prints it loads the
 images the reader has not scrolled to yet. Safari does neither: scroll to the end first, or those
@@ -147,6 +170,11 @@ images are missing on paper. The surface sets `lang` from the artifact's `langua
 need to hyphenate the words in a narrow column.
 Printing is checked with Chrome and Safari's engine on macOS, not with Firefox or phone browsers.
 A Fixed Layout page (`layout="print"`) keeps its own geometry, and none of this applies to it.
+
+A server can write a report's PDF without a web page: `renderToStaticMarkup` from `react-dom/server`
+turns `LittlePressReportPage` into HTML, and headless Chrome prints it. The
+[report guide](https://github.com/BinaryTape/LittlePress/blob/main/playground/web/content/docs/en/report/display.mdx)
+has the script.
 
 ## Streaming LP-MDX
 
