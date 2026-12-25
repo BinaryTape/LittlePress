@@ -413,7 +413,7 @@ packages:
     version: 1.2.0
 
   '@littlepress/web@file:../../build/packages/littlepress-web-1.2.0.tgz':
-    resolution: {integrity: sha512-gafMT84grqvKwbsIRzJRoK5A1lR9GfaHaw31ivOqk3GhCxZEdfYC+kKHIOOcAASd2BsTVd+5jce3IiVfHLGSSw==, tarball: file:../../build/packages/littlepress-web-1.2.0.tgz}
+    resolution: {integrity: sha512-rzwJ8MPyCpTXf1p9Pyg33nKjfupSEssniICvVc0z+aVv4GHW8TaOhHq2RzEm8oGJsAE09MCjc66yAVA4+OH4mg==, tarball: file:../../build/packages/littlepress-web-1.2.0.tgz}
     version: 1.2.0
     peerDependencies:
       react: ^18.3.1 || ^19.0.0

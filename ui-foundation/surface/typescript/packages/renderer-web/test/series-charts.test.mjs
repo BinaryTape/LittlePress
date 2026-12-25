@@ -796,6 +796,14 @@ test("the radar and the quadrant map read only named fields, and fall back witho
   }
 });
 
+test("every line of a radar label sets its own baseline", async () => {
+  // Safari does not pass `dominant-baseline` from a text to its tspans: the label above the
+  // drawing moved up by 10px there and lost its top half.
+  const source = await readFile(new URL("../src/core/components/charts.tsx", import.meta.url), "utf8");
+  const plot = source.slice(source.indexOf("function RadarPlot"), source.indexOf("function RadarPlot") + 2600);
+  assert.match(plot, /<tspan [^>]*dominantBaseline="hanging">/);
+});
+
 test("the multi-series renderer and its styles name colour only through tokens", async () => {
   const sources = await Promise.all([
     readFile(new URL("../src/core/components/charts.tsx", import.meta.url), "utf8"),

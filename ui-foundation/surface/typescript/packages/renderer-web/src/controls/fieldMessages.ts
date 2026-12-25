@@ -52,9 +52,9 @@ const copy: Record<"zh" | "en", Copy> = {
  * The surface language. Compiled artifacts carry `language`; imported or fixture artifacts
  * carry `locale`, so both keys are read.
  */
-export function surfaceLanguage(hints: Record<string, unknown> | undefined): unknown {
+export function surfaceLanguage(hints: Record<string, unknown> | undefined): string | undefined {
   const value = hints?.locale ?? hints?.language;
-  return typeof value === "string" ? value : undefined;
+  return typeof value === "string" && value !== "" ? value : undefined;
 }
 
 export function isChineseLanguage(locale: unknown): boolean {

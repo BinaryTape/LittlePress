@@ -124,6 +124,30 @@ do not offer it yet.
 If your page has a fixed header, set `scroll-padding-top` on the scrolling
 element so the heading is not hidden under it.
 
+## Printing and PDF
+
+The browser's print command, its "Save as PDF" and headless Chrome print a surface in full. The
+styles are part of `styles.css`. On paper:
+
+- a page does not end inside a table row, or inside a card or chart that fits on one page, and a
+  heading stays with what follows it;
+- a table shows every column, every tab and carousel item is printed, and long lines of code wrap;
+- a dark surface uses its theme's light colours, and background colours are printed.
+
+The page around the surface is yours:
+
+- Keep the surface in normal page flow. A container with a fixed height that scrolls prints only the
+  part in view, and Safari cuts through charts and lines of text inside a flex or grid container.
+- Hide your own navigation in `@media print`, and set the paper and its margins with
+  `@page { size: A4; margin: 12mm }`.
+
+Chrome repeats the header of a table on each page it continues on, and before it prints it loads the
+images the reader has not scrolled to yet. Safari does neither: scroll to the end first, or those
+images are missing on paper. The surface sets `lang` from the artifact's `language`, which browsers
+need to hyphenate the words in a narrow column.
+Printing is checked with Chrome and Safari's engine on macOS, not with Firefox or phone browsers.
+A Fixed Layout page (`layout="print"`) keeps its own geometry, and none of this applies to it.
+
 ## Streaming LP-MDX
 
 A whole assistant answer reaches the page as one snapshot (a `SurfaceArtifact`)

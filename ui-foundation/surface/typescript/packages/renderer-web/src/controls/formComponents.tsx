@@ -894,6 +894,7 @@ function TabsControl({ component, context }: { component: A2uiComponent; context
             }}
             id={`${generatedId}-panel-${index}`}
             className="lp-tab-panel"
+            data-label={labels[index]}
             role="tabpanel"
             aria-labelledby={`${generatedId}-tab-${index}`}
             hidden={inactive}

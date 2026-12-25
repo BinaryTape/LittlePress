@@ -4,7 +4,7 @@
  * values now come from the Host's appearance instead of a `data-pack` selector.
  */
 
-import type { ResolvedAppearance } from "./resolve.ts";
+import { resolveAppearance, type AppearanceResult, type ResolvedAppearance } from "./resolve.ts";
 import { scaleTextSize } from "./textScale.ts";
 import type { ShadowLayer, ThemeFont, TypeRoleName } from "./theme.ts";
 
@@ -153,6 +153,19 @@ export function appearanceCssVariables(appearance: ResolvedAppearance): Record<s
   // Fixed pixel sizes in the stylesheet (labels, tabs, code) grow by the same ratio as body text.
   set("lp-text-zoom", String(Math.round(grow * 1000) / 1000));
   return variables;
+}
+
+/** The variables a theme's light and dark colours differ in. Shadows do too, but paper shows none. */
+const modeTokens: readonly string[] = [...Object.values(colourTokens), ...Object.values(controlColourTokens)];
+
+/**
+ * The light values of a dark surface, as `--lp-print-<name>`. Paper is white, so the print styles
+ * (`browser-print.css`) put them in place of the dark ones. A light surface needs none.
+ */
+export function printCssVariables({ resolved, theme }: AppearanceResult): Record<string, string> {
+  if (resolved.mode === "light") return {};
+  const light = appearanceCssVariables(resolveAppearance({ theme, colorMode: "light", contrast: resolved.contrast }).resolved);
+  return Object.fromEntries(modeTokens.map((name) => [`--lp-print-${name}`, light[`--${name}`]]));
 }
 
 /** Attributes the stylesheet selects on: control shapes, motion and the large-text layout. */

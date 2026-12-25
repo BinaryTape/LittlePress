@@ -79,6 +79,8 @@ test("complete CSS is flattened in the required override order", async () => {
   assert.ok(css.indexOf("---- renderer.css ----") < css.indexOf("---- pack-tokens.generated.css ----"));
   assert.ok(css.indexOf("---- pack-tokens.generated.css ----") < css.indexOf("---- semantic-foundation-tokens.css ----"));
   assert.ok(css.indexOf("---- semantic-foundation-tokens.css ----") < css.indexOf("---- semantic-print-fit.css ----"));
+  // Print rules replace screen rules of the same weight, so they come last.
+  assert.match(css.slice(css.lastIndexOf("/* ---- ")), /^\/\* ---- browser-print\.css ----/);
 });
 
 test("a static base list row stays content instead of a disabled control", async () => {

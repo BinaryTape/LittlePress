@@ -1,7 +1,7 @@
 import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { rendererStylePacks, type RendererMode } from "./theme.ts";
-import { appearanceCssVariables, appearanceDataAttributes } from "./appearance/css.ts";
+import { appearanceCssVariables, appearanceDataAttributes, printCssVariables } from "./appearance/css.ts";
 import { themePresets } from "./appearance/presets.generated.ts";
 import type { Theme } from "./appearance/theme.ts";
 import { useAppearanceResult } from "./appearance/react.tsx";
@@ -451,8 +451,12 @@ export const A2uiSurface = forwardRef<A2uiSurfaceHandle, A2uiSurfaceProps>(funct
   const presetTheme = pack !== undefined && activeStylePacks.includes(pack) && Object.hasOwn(themePresets, pack)
     ? themePresets[pack as keyof typeof themePresets] as Theme
     : undefined;
-  const { resolved: appearance } = useAppearanceResult({ theme: presetTheme, colorMode: mode });
-  const appearanceStyle = useMemo(() => appearanceCssVariables(appearance) as CSSProperties, [appearance]);
+  const appearanceResult = useAppearanceResult({ theme: presetTheme, colorMode: mode });
+  const appearance = appearanceResult.resolved;
+  const appearanceStyle = useMemo(
+    () => ({ ...appearanceCssVariables(appearanceResult.resolved), ...printCssVariables(appearanceResult) }) as CSSProperties,
+    [appearanceResult],
+  );
   const composedRegistry = useHostComponentRegistry(registry ?? foundationRendererRegistry, hostComponents, onHostComponentError);
   const shellAppearance = { ...appearanceDataAttributes(appearance), "data-pack": appearance.themeId, style: appearanceStyle };
   const hintedFrame = state?.rendererHints.frame;
@@ -553,6 +557,7 @@ export const A2uiSurface = forwardRef<A2uiSurfaceHandle, A2uiSurfaceProps>(funct
       ref={rootRef}
       className={shellClassName}
       {...shellAppearance}
+      lang={surfaceLanguage(state.rendererHints)}
       data-surface-id={state.surfaceId}
       data-surface-type={typeof state.rendererHints.surfaceType === "string" ? state.rendererHints.surfaceType : undefined}
       data-footprint={typeof state.rendererHints.footprint === "string" ? state.rendererHints.footprint : undefined}

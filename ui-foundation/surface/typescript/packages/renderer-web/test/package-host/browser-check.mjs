@@ -43,6 +43,23 @@ try {
   assert.deepEqual(clipped, []);
   assert.match(await wide.innerText(), /9007199254741149/);
 
+  // On paper every tab is there under its label, the table shows all its columns, and a dark
+  // surface has its theme's light text colour.
+  const paper = page.locator('[data-host-surface="print"]');
+  const table = paper.locator(".lp-comparison-table");
+  const textColor = (locator) => locator.evaluate((element) => getComputedStyle(element).color);
+  assert.equal(await table.isVisible(), false, "the second tab is hidden on screen");
+  const darkText = await textColor(paper.locator("h2"));
+  await page.emulateMedia({ media: "print" });
+  assert.ok(await table.isVisible(), "the second tab is printed");
+  assert.equal(await paper.getByRole("tablist").count(), 0, "the row of tabs is not");
+  assert.deepEqual(await paper.locator(".lp-tab-panel").evaluateAll((panels) =>
+    panels.map((panel) => getComputedStyle(panel, "::before").content)), ['"Monthly"', '"Yearly"']);
+  assert.ok(await table.evaluate((element) => element.scrollWidth <= element.clientWidth), "the table fits the paper");
+  assert.notEqual(await textColor(paper.locator("h2")), darkText);
+  assert.equal(await textColor(paper.locator("h2")), await textColor(page.locator('[data-host-surface="widget"] .lp-heading').first()));
+  await page.emulateMedia({ media: "screen" });
+
   await page.getByRole("button", { name: "Open details" }).click();
   // React 18 regression: a calculation surface must survive an edit instead of unmounting.
   const quote = page.locator('[data-host-surface="quote"]');

@@ -87,6 +87,20 @@ const wide = create("surface.package-wide-table", [
   ] },
 ]);
 
+// What scrolls, hides or is dark on screen, for the print check: a second tab and a wide table.
+const paper = create("surface.package-print", [
+  { id: "report", component: "LPStack_Default", axis: "vertical", gap: "md", align: "stretch", justify: "start", wrap: false, children: ["title", "tabs"] },
+  { id: "title", component: "LPText_Default", role: "title", text: "Plans" },
+  { id: "tabs", component: "LPTabs_Default", labels: ["Monthly", "Yearly"], initialIndex: 0, children: ["monthly", "yearly"] },
+  { id: "monthly", component: "LPText_Default", role: "body", text: "The monthly plan costs $20." },
+  { id: "yearly", component: "ComparisonTable_Default", label: "Yearly plans", columns: [
+    { label: "Seats" }, { label: "Storage" }, { label: "Projects" }, { label: "Support" }, { label: "Price" },
+  ], items: [
+    { label: "Team", cells: [{ value: 10 }, { value: "500 GB" }, { value: 40 }, { value: "Weekdays" }, { value: "$200" }] },
+    { label: "Company", cells: [{ value: 100 }, { value: "10 TB" }, { value: 900 }, { value: "Every day" }, { value: "$1,900" }] },
+  ] },
+]);
+
 function Host() {
   const actionHandler = {
     canHandle() { return true; },
@@ -99,6 +113,7 @@ function Host() {
     <section data-host-surface="widget"><A2uiSurface state={widget} mode="light" layout="flow" actionHandler={actionHandler} /></section>
     <section data-host-surface="quote"><A2uiSurface state={quote} mode="light" layout="flow" actionHandler={actionHandler} /></section>
     <section data-host-surface="report"><A2uiSurface state={report} mode="light" layout="flow" actionHandler={actionHandler} /></section>
+    <section data-host-surface="print" style={{ width: 390 }}><A2uiSurface state={paper} mode="dark" layout="flow" actionHandler={actionHandler} /></section>
     <section data-host-surface="wide" style={{ width: 390 }}><A2uiSurface state={wide} mode="light" layout="flow" actionHandler={actionHandler} /></section>
   </>;
 }

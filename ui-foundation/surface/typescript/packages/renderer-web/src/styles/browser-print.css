@@ -1,0 +1,135 @@
+/* ---------- printing from the browser, and saving as PDF ----------
+
+   Paper cannot scroll, so everything that scrolls, sticks or hides on screen shows in full here,
+   and a page does not end inside a chart, a table row or a card. A Fixed Layout page
+   (`.a2ui-surface-print`) places and clips its own content, so every rule leaves it out.
+
+   Chromium splits any layout across pages. WebKit does so only in block layout: at the end of a
+   page it cuts a chart in a flex or grid column in two, and it ignores `break-after: avoid`. So
+   every vertical stack becomes a block, and headings reserve room below them. */
+
+@media print {
+  /* The paper is the background, and the page margin is the padding. Browsers leave out other
+     background colours by default, and with them chart bars, legends and highlighted cells. */
+  .a2ui-surface:not(.a2ui-surface-print) {
+    padding: 0;
+    background: none;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Paper is white, so a dark surface prints in its theme's light colours. The renderer writes them
+     next to the dark ones (`printCssVariables`); `!important` is what beats an inline value. */
+  .a2ui-surface[data-mode="dark"]:not(.a2ui-surface-print) {
+    color-scheme: light;
+    --tone-info-text: var(--tone-info-fg);
+    --tone-success-text: var(--tone-success-fg);
+    --tone-warning-text: var(--tone-warning-fg);
+    --tone-danger-text: var(--tone-danger-fg);
+    --tone-danger-hover-bg: var(--tone-danger-bg);
+    --background: var(--lp-print-background) !important;
+    --surface: var(--lp-print-surface) !important;
+    --surface-variant: var(--lp-print-surface-variant) !important;
+    --surface-disabled: var(--lp-print-surface-disabled) !important;
+    --text: var(--lp-print-text) !important;
+    --text-variant: var(--lp-print-text-variant) !important;
+    --text-disabled: var(--lp-print-text-disabled) !important;
+    --text-reverse: var(--lp-print-text-reverse) !important;
+    --text-reverse-variant: var(--lp-print-text-reverse-variant) !important;
+    --hover: var(--lp-print-hover) !important;
+    --accent: var(--lp-print-accent) !important;
+    --accent-container: var(--lp-print-accent-container) !important;
+    --outline: var(--lp-print-outline) !important;
+    --pass: var(--lp-print-pass) !important;
+    --caution: var(--lp-print-caution) !important;
+    --error: var(--lp-print-error) !important;
+    --extend-blue: var(--lp-print-extend-blue) !important;
+    --extend-red: var(--lp-print-extend-red) !important;
+    --series-1: var(--lp-print-series-1) !important;
+    --series-2: var(--lp-print-series-2) !important;
+    --series-3: var(--lp-print-series-3) !important;
+    --series-4: var(--lp-print-series-4) !important;
+    --control-fill: var(--lp-print-control-fill) !important;
+    --control-stroke: var(--lp-print-control-stroke) !important;
+    --control-active: var(--lp-print-control-active) !important;
+    --control-on-active: var(--lp-print-control-on-active) !important;
+    --control-tab-surface: var(--lp-print-control-tab-surface) !important;
+    --control-tab-active-surface: var(--lp-print-control-tab-active-surface) !important;
+    --control-tab-text: var(--lp-print-control-tab-text) !important;
+    --control-tab-active-text: var(--lp-print-control-tab-active-text) !important;
+    --control-tab-indicator: var(--lp-print-control-tab-indicator) !important;
+    --control-thumb-fill: var(--lp-print-control-thumb-fill) !important;
+  }
+
+  /* A block has no `gap`: each child of a stack takes the gap as a margin, and the space above a
+     section or a data block, already a margin, counts from zero instead of from the gap. A child
+     that is a stack carries its own `--lp-stack-gap`, so its parent's comes by value. */
+  .a2ui-surface:not(.a2ui-surface-print) .lp-stack:not([data-axis="horizontal"], [data-align="start"], [data-align="center"], [data-align="end"]) { --lp-block-base: 0px !important; display: block; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-stack:not([data-axis="horizontal"], [data-align="start"], [data-align="center"], [data-align="end"]) > * + * { margin-block-start: var(--lp-stack-gap); }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-stack[data-gap="xs"]:not([data-axis="horizontal"], [data-align="start"], [data-align="center"], [data-align="end"]) > * + .lp-stack { margin-block-start: 6px; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-stack[data-gap="sm"]:not([data-axis="horizontal"], [data-align="start"], [data-align="center"], [data-align="end"]) > * + .lp-stack { margin-block-start: 10px; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-stack[data-gap="md"]:not([data-axis="horizontal"], [data-align="start"], [data-align="center"], [data-align="end"]) > * + .lp-stack { margin-block-start: 16px; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-stack[data-gap="lg"]:not([data-axis="horizontal"], [data-align="start"], [data-align="center"], [data-align="end"]) > * + .lp-stack { margin-block-start: 24px; }
+  /* Chips, buttons and icons are inline boxes: in a block they would share a line. */
+  .a2ui-surface:not(.a2ui-surface-print) :is(.lp-stack, .lp-container-card) > :is(.lp-chip, .lp-btn) { display: flex; }
+  .a2ui-surface:not(.a2ui-surface-print) :is(.lp-stack, .lp-container-card) > .lp-chip { width: fit-content; }
+  .a2ui-surface:not(.a2ui-surface-print) :is(.lp-stack, .lp-container-card) > .lp-icon { display: block; }
+
+  /* Lists, quotations, cards and forms grow with their content, and WebKit would cut through a line of it. */
+  .a2ui-surface:not(.a2ui-surface-print) :is(.lp-answer-list, .lp-answer-list-item-body, .lp-blockquote, .lp-container-card, .lp-form, .lp-form-fields) { display: block; }
+  .a2ui-surface:not(.a2ui-surface-print) :is(.lp-answer-list, .lp-answer-list-item-body) > * + * { margin-block-start: 6px; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-answer-list-item-body > * + .lp-answer-list { margin-block-start: 12px; }
+  .a2ui-surface:not(.a2ui-surface-print) :is(.lp-blockquote, .lp-container-card) > * + * { margin-block-start: 8px; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-form-fields > * + * { margin-block-start: 16px; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-card { box-shadow: none !important; }
+
+  /* Kept whole when it fits on a page. */
+  .a2ui-surface:not(.a2ui-surface-print) :is(
+    .lp-chart-frame, .lp-metric-strip, .lp-stat, .lp-progress-meter, .lp-step-flow, .lp-step-flow li, .lp-map, .lp-figure, .lp-media,
+    .lp-grid, .lp-card, .lp-row, .lp-stack[data-axis="horizontal"], .lp-answer-list-item[data-task="true"], .lp-chip, .lp-btn, .lp-field, tr
+  ) { break-inside: avoid; }
+
+  /* A heading stays with what follows it. For WebKit, a section heading and the label of a tab keep
+     about three lines of room free below them, and move to the next page when it is not there. */
+  .a2ui-surface:not(.a2ui-surface-print) :is(.lp-display, .lp-title, .lp-headline, .lp-heading, .lp-kicker, .lp-code-header) { break-after: avoid; break-inside: avoid; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-stack > h2::after { content: ""; display: block; height: 90px; margin-block-end: -90px; }
+
+  /* A table shows every column. On screen each column keeps a minimum width and the table scrolls;
+     here the columns share the page. From seven value columns on they are too narrow for a long
+     word, which then breaks with a hyphen in the surface's language. */
+  .a2ui-surface:not(.a2ui-surface-print) .lp-comparison-table { display: block; overflow: visible; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-comparison-table > * + * { margin-block-start: 8px; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-comparison-table .lp-comparison-scroll { overflow: visible; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-comparison-table table { min-width: 0; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-comparison-table :is(th[scope="row"], thead th:first-child) { position: static; }
+  .a2ui-surface:not(.a2ui-surface-print) :is(.lp-comparison-table, .lp-table):has(tr > :nth-child(8)) :is(th, td) { -webkit-hyphens: auto; hyphens: auto; }
+  /* Up to eight rows stay together. A longer table splits between rows, and Chromium repeats its
+     header on the next page; WebKit does not. */
+  .a2ui-surface:not(.a2ui-surface-print) :is(.lp-comparison-table, .lp-table-shell):not(:has(tbody tr:nth-child(9))) { break-inside: avoid; }
+  /* The renderer measures an answer's table on screen and writes the widths inline. */
+  .a2ui-surface:not(.a2ui-surface-print) .lp-table-shell { overflow: visible; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-table { width: 100% !important; table-layout: auto !important; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-table col { width: auto !important; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-table:has(tr > :nth-child(8)) :is(th, td) { padding-inline: 6px !important; font-size: 12px; }
+
+  /* Every tab, one below the other, each under its label. */
+  .a2ui-surface:not(.a2ui-surface-print) .lp-tabs { display: block; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-tab-list { display: none; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-tab-panel[hidden] { display: block; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-tab-panel + .lp-tab-panel { margin-block-start: 24px; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-tab-panel::before { content: attr(data-label); display: block; padding-block-end: 90px; margin-block-end: -80px; font: var(--heading); color: var(--ink); break-after: avoid; break-inside: avoid; }
+
+  /* Every item of a carousel, two to a row, without the controls. */
+  .a2ui-surface:not(.a2ui-surface-print) .lp-carousel { display: block; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-carousel-track { display: block; overflow: visible; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-carousel-item { display: inline-flex; width: calc(50% - 12px) !important; margin: 0 12px 12px 0; vertical-align: top; break-inside: avoid; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-carousel-controls { display: none; }
+
+  /* Long lines of code wrap, and a source shows its whole excerpt. */
+  .a2ui-surface:not(.a2ui-surface-print) .lp-code-block { overflow: visible; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-code-body { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-code-copy { display: none; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-math { overflow: visible; }
+  .a2ui-surface:not(.a2ui-surface-print) .lp-source-excerpt { display: block; overflow: visible; }
+}
