@@ -391,6 +391,8 @@ def build_definitions_export(
             "scrollability": deepcopy(definition.get("scrollability")),
             "printSize": deepcopy(definition.get("printSize")),
         }
+        if definition.get("deprecated") is True:
+            component["deprecated"] = True
         if isinstance(definition.get("contract"), dict):
             component["contract"] = deepcopy(definition["contract"])
         components.append(component)
@@ -763,6 +765,11 @@ def build_catalog_schema() -> dict[str, Any]:
             "Atlas foundation metadata has no Foundation contract: "
             + ", ".join(sorted(foundation_metadata))
         )
+
+    # The mark sits on the definition, so Foundation and Atlas components both carry it here.
+    for definition in _SOURCE_DEFINITIONS:
+        if definition.get("deprecated") is True:
+            components[_wire_identity(definition)[0]]["deprecated"] = True
 
     # Current v1 composition constraints are catalog metadata. Every component
     # may be the implicit Surface root or live under a declared container; only

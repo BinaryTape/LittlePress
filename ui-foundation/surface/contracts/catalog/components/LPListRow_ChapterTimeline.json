@@ -4,6 +4,7 @@
   "role": "recipe",
   "name": "ChapterTimeline",
   "cn": "章节时间线",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "a",
   "archetype": "card_group",

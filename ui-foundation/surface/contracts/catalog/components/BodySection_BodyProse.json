@@ -4,6 +4,7 @@
   "role": "core",
   "name": "BodyProse",
   "cn": "正文段落",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "a",
   "archetype": "text_section",

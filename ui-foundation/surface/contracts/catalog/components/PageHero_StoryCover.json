@@ -4,6 +4,7 @@
   "role": "variant",
   "name": "StoryCover",
   "cn": "故事封面",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "c",
   "archetype": "hero",

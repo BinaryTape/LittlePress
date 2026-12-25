@@ -2323,7 +2323,8 @@
         "comment_open"
       ],
       "scrollability": null,
-      "printSize": null
+      "printSize": null,
+      "deprecated": true
     },
     {
       "id": "LPAdContainer.Default",
@@ -2350,7 +2351,8 @@
         "tap"
       ],
       "scrollability": null,
-      "printSize": null
+      "printSize": null,
+      "deprecated": true
     },
     {
       "id": "LPChartElements.Default",
@@ -2373,7 +2375,8 @@
       ],
       "events": [],
       "scrollability": null,
-      "printSize": null
+      "printSize": null,
+      "deprecated": true
     },
     {
       "id": "LPAsyncState.Default",
@@ -2612,6 +2615,7 @@
         "crop": "cover",
         "note": "Fill the available header area, crop the media to cover and clamp each text field to its specified line count."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "audioLabel": {
@@ -2719,6 +2723,7 @@
         },
         "note": "Editorial lede is elastic: the layout engine allocates height from remaining page rows rather than fixed tiers. Hard constraints apply only to ornament: drop cap stays 3 baseline rows (independent of font size), small-caps lead-in stays on the first line, and overflow truncates with an overset marker."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "attribution": {
@@ -2867,6 +2872,7 @@
         },
         "note": "Calibrated on bilingual English/Chinese samples: 3 columns need 3 module rows; 4-12 columns need 2 module rows. A numbered section header sets pacing rather than carrying body prose (1-line kicker, 2-line title, up to 4-line intro); longer prose belongs in S4 BodyProse."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "attribution": {
@@ -2960,6 +2966,7 @@
         },
         "note": "Uses rows mode rather than fixed: quote count is determined at compile time from quotes[] and wall height scales linearly. Each tile measures 2 quote lines + 1 attribution line + ~1 row of padding = 4 baseline rows; headerLines 1 absorbs the outer border and trailing margin. Overflow drops tiles rather than clipping lines."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "attribution": {
@@ -3132,6 +3139,7 @@
         "crop": "cover",
         "note": "Calibrated on bilingual English/Chinese samples: gallery height scales with column span from 3x4 up to 12x6 to preserve a 4:3 peek card frame and counter line. Images cover-crop; additional items paginate horizontally without increasing height."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "alt": {
@@ -3223,6 +3231,7 @@
         },
         "note": "Calibrated on bilingual English/Chinese samples: each card's term, 2-line definition, card gap, and double padding need 6 baseline rows; headerLines 2 covers the Key Concepts group header and container border. Flipped detail renders as an overlay clamped to 6 lines without changing deck height; overflow drops cards rather than clipping lines."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "body": {
@@ -3320,6 +3329,7 @@
         },
         "note": "Row index is the most height-efficient layout: timestamp and 1-line clamped title share one line, measuring ~2 baseline rows with padding and hairline; headerLines 1 covers the group heading. The NOW pill attaches at row end without adding height; overflow drops chapters rather than clipping rows."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "body": {
@@ -3486,6 +3496,7 @@
         },
         "note": "Calibrated on bilingual English/Chinese samples: 3-4 columns need 3 module rows and 6-12 columns need 2 module rows to fit kicker, heading, and argument body. All five variants share the same skeleton tier and differ only in kicker wording and tone (heading clamps to 2 lines, body to 5 lines); the 1-row tier that cannot fit the minimum skeleton is no longer kept."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "body": {
@@ -3615,6 +3626,7 @@
         },
         "note": "Calibrated on bilingual English/Chinese samples: a full dialogue slice needs 4 module rows across 3-8 columns and 3 module rows at 12 columns. Transcript excerpts are fixed evidence blocks; overflow drops whole turns rather than clipping lines."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "attribution": {
@@ -3726,6 +3738,7 @@
         "mode": "prose",
         "note": "The only elastic component in the cluster and the only mode that allows overflow: paragraphs take no fixed tier and receive the remaining page rows after fixed components are placed. Page ends truncate with an overset marker; widow and orphan guards keep at least 2 lines at paragraph boundaries."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "caption": {
@@ -3856,6 +3869,7 @@
         },
         "note": "Calibrated on bilingual English/Chinese samples: 3 columns need 3 module rows; 4-12 columns need 2 module rows. Display quote clamps to 3 lines, attribution to 1 line, and share actions remain inside the fixed box."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "attribution": {
@@ -3998,6 +4012,7 @@
         "crop": "cover",
         "note": "Calibrated on bilingual English/Chinese samples: narrow 3x4, half-width 4/6x3, wide 8/12x2. Images cover-crop to fit the fixed box; the 2-line caption and 1-line credit are included in the tier."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "alt": {
@@ -5457,6 +5472,7 @@
         },
         "note": "Calibrated on bilingual English/Chinese samples: each status row with its badge, 2 lines of item text, and vertical padding needs 4 baseline rows; headerLines 4 covers the heading area and 2-line summary. Item text past line 2 clamps without growing height; badge and owner stay 1 line."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "caption": {
@@ -5638,6 +5654,7 @@
         "crop": "cover",
         "note": "Cover fills the template's story-entry slot band (shared by illustrated color-block and photographic backgrounds) and never grows taller; artwork cover-crops to the frame. Clamps keep issue label and start button to 1 line, title to 2 lines, and subtitle to 2 lines across mixed scripts."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "audioLabel": {
@@ -5813,6 +5830,7 @@
         "crop": "cover",
         "note": "Calibrated on bilingual English/Chinese samples: the complete closing layout uniformly needs 3 module rows across 3-12 columns (2-line closing message, 1-line summary line, 2-line subnote, 1-line action; cover-cropped media). Compact tiers that clip actions are no longer kept."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "body": {
@@ -5956,6 +5974,7 @@
         },
         "note": "Calibrated on bilingual English/Chinese samples: a full share block uniformly needs 3 module rows across 3-12 columns. Use LPActionRow for a minimal button strip; ShareCta always retains kicker, title, note, and actions."
       },
+      "deprecated": true,
       "contract": {
         "properties": {
           "body": {

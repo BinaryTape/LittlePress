@@ -4,6 +4,7 @@
   "role": "core",
   "name": "FeatureImage",
   "cn": "特写图",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "a",
   "archetype": "media",

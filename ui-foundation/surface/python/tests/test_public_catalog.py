@@ -91,6 +91,23 @@ def test_packaged_wire_catalog_matches_the_foundation_export() -> None:
     )
 
 
+def test_the_wire_catalog_marks_exactly_the_deprecated_definitions(
+    catalog_exporter: ModuleType,
+) -> None:
+    _, definitions = catalog_exporter.load_component_sources()
+    expected = {
+        catalog_exporter._wire_identity(definition)[0]
+        for definition in definitions
+        if definition.get("deprecated") is True
+    }
+    assert {"LPActionRow_Default", "PullQuote_PullQuote"} <= expected
+    assert expected == {
+        name
+        for name, schema in catalog_schema()["components"].items()
+        if schema.get("deprecated") is True
+    }
+
+
 def test_foundation_packages_runtime_icons_and_style_packs() -> None:
     assert len(catalog_icon_names()) == 1_778
     assert len(catalog_core_icon_names()) == 60

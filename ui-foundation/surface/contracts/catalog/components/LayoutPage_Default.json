@@ -1,4 +1,5 @@
 {
+  "deprecated": true,
   "baseCatalog": {
     "name": "lp.layout-page",
     "wire_name": "LayoutPage_Default",

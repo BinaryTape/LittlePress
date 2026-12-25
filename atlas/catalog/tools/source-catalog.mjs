@@ -9,7 +9,7 @@ const FOUNDATION_DEFINITIONS = fileURLToPath(new URL(
 ));
 const PUBLIC_FIELDS = new Set([
   'family', 'role', 'name', 'cn', 'type', 'cluster', 'archetype', 'platforms',
-  'events', 'scrollability', 'printSize', 'contract',
+  'deprecated', 'events', 'scrollability', 'printSize', 'contract',
 ]);
 
 function sourcePath(root, relative) {
@@ -118,6 +118,7 @@ export function loadBusinessSources(root = catalogRoot, iconRenderer = null, { e
       cluster: definition.cluster,
       archetype: definition.archetype,
       platforms: [...definition.platforms],
+      ...(definition.deprecated ? { deprecated: true } : {}),
       events: definition.events.join(' · '),
       ...(definition.scrollability ? { scrollability: definition.scrollability } : {}),
       ...(definition.printSize ? { printSize: definition.printSize } : {}),

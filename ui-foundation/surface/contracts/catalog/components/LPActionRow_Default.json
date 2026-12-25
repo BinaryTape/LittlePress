@@ -3,6 +3,7 @@
   "role": "foundation",
   "name": "LPActionRow",
   "cn": "动作行",
+  "deprecated": true,
   "type": "meta",
   "cluster": "meta",
   "archetype": "action",
