@@ -4,6 +4,7 @@
   "role": "variant",
   "name": "QuoteWall",
   "cn": "金句墙",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "a",
   "archetype": "text_section",

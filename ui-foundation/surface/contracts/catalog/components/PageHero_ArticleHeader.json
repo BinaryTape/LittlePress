@@ -4,6 +4,7 @@
   "role": "core",
   "name": "ArticleHeader",
   "cn": "文章页头",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "a",
   "archetype": "hero",

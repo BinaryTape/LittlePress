@@ -3,6 +3,7 @@
   "role": "foundation",
   "name": "LPAdContainer",
   "cn": "广告容器",
+  "deprecated": true,
   "type": "meta",
   "cluster": "meta",
   "archetype": "card_group",

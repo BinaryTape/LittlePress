@@ -186,6 +186,7 @@ function buildCatalogExtension(w, generatedAt, iconManifest) {
         // Renderers that draw this component instead of a placeholder; each renderer's
         // contract test compares its registry with this list.
         platforms: [...definition.platforms],
+        ...(definition.deprecated ? { deprecated: true } : {}),
         bindings: knowledge.bindings ?? null,
         events: [...definition.events],
         scrollability: definition.scrollability ?? null,

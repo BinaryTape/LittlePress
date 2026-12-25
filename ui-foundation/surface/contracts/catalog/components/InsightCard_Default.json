@@ -3,6 +3,7 @@
   "role": "exp",
   "name": "InsightCard",
   "cn": "观点卡",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "a",
   "archetype": "card_group",

@@ -4,6 +4,7 @@
   "role": "core",
   "name": "MediaGallery",
   "cn": "画廊",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "a",
   "archetype": "media",

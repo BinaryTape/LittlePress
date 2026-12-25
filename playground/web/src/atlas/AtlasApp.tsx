@@ -13,7 +13,7 @@ import { SearchField } from "../shared/SearchField";
 import { SegmentedControl } from "../shared/SegmentedControl";
 import { useInterfaceLanguage } from "../shared/useInterfaceLanguage";
 import { useWorkspaceChrome, WorkspaceRail } from "../shared/WorkspaceChrome";
-import { AtlasBrowse, componentLabel, visibleGroups } from "./AtlasBrowse";
+import { AtlasBrowse, componentLabel, componentNote, visibleGroups } from "./AtlasBrowse";
 import { AtlasDetail } from "./AtlasDetail";
 import { PACKS, useAtlasPreferences, type AtlasPreferences, type PackKey, type PreviewMode } from "./atlasPreferences";
 import { useAtlasPreviewSheets } from "./atlasPreviewStyles";
@@ -261,14 +261,17 @@ function ItemNavigation({ loaded, filterIds, preferences, setPreference, languag
         {groups.map((group) => (
           <div key={group.key} className="context-group">
             <h4 className="mx-3 mt-5 mb-1.5 text-[10px] font-semibold text-ink-label [.context-group:first-child_&]:mt-0">{navigationLabel(group.label, language)}</h4>
-            {group.records.map((record) => (
-              <a key={record.id} href={`#/c/${record.id}`} className={item} aria-current={record.id === currentId ? "page" : undefined}>
-                <span className="min-w-0">
-                  {componentLabel(record, language)}
-                  {record.used === false ? <span className="unused-note block text-[10.5px] leading-[1.5] text-ink-muted">{t("unusedComponent")}</span> : null}
-                </span>
-              </a>
-            ))}
+            {group.records.map((record) => {
+              const note = componentNote(record, language);
+              return (
+                <a key={record.id} href={`#/c/${record.id}`} className={item} aria-current={record.id === currentId ? "page" : undefined}>
+                  <span className="min-w-0">
+                    {componentLabel(record, language)}
+                    {note ? <span className="unused-note block text-[10.5px] leading-[1.5] text-ink-muted">{note}</span> : null}
+                  </span>
+                </a>
+              );
+            })}
           </div>
         ))}
         {groups.length ? null : <p className="p-3 text-xs text-ink-label">{t("noMatches")}</p>}

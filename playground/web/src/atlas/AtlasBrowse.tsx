@@ -53,12 +53,21 @@ export function ComponentTags({ record, navigation, language, className }: { rec
   );
 }
 
-/** "Not used by generation" on a component generation never produces. */
+/**
+ * The one note a component carries: "Deprecated" when nothing new should use it, otherwise
+ * "Not used by generation" when generation never produces it.
+ */
+export function componentNote(record: ComponentRecord, language: Language): string | null {
+  if (record.deprecated) return translate(language, "deprecatedComponent");
+  return record.used === false ? translate(language, "unusedComponent") : null;
+}
+
 export function UnusedNote({ record, language, className }: { record: ComponentRecord; language: Language; className?: string }) {
-  if (record.used !== false) return null;
+  const note = componentNote(record, language);
+  if (!note) return null;
   return (
     <p className={cn("unused-note w-fit rounded-full border border-dashed border-ink-muted px-2 py-1 text-[11px] leading-none font-medium text-ink-label", className)}>
-      {translate(language, "unusedComponent")}
+      {note}
     </p>
   );
 }

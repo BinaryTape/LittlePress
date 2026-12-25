@@ -4,6 +4,7 @@
   "role": "variant",
   "name": "StoryEndCard",
   "cn": "收束卡",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "c",
   "archetype": "action",
