@@ -141,8 +141,10 @@ The page around the surface is yours:
 - Hide your own navigation in `@media print`, and set the paper and its margins with
   `@page { size: A4; margin: 12mm }`.
 
-Chrome repeats the header of a table on each page it continues on; Safari does not. The surface sets
-`lang` from the artifact's `language`, which browsers need to hyphenate the words in a narrow column.
+Chrome repeats the header of a table on each page it continues on, and before it prints it loads the
+images the reader has not scrolled to yet. Safari does neither: scroll to the end first, or those
+images are missing on paper. The surface sets `lang` from the artifact's `language`, which browsers
+need to hyphenate the words in a narrow column.
 Printing is checked with Chrome and Safari's engine on macOS, not with Firefox or phone browsers.
 A Fixed Layout page (`layout="print"`) keeps its own geometry, and none of this applies to it.
 
