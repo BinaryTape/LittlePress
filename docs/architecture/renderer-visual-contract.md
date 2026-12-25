@@ -151,6 +151,8 @@ Tracked intentionally without redefining the baseline above:
   Web places it vertically along the axis.
 - **Data-block spacing**. Web adds `block-gap` above data blocks after the
   first child of a default-rhythm stack. Compose and SwiftUI use the stack gap.
+- **Printing**. Web has styles for the browser's print command and for PDF
+  (`browser-print.css`). Compose and SwiftUI have none.
 - **SwiftUI chart diagnostics**. Line and radial charts reject `variant`.
   Radar requires `seriesFields` and rejects `axes` and `values`. Missing or
   empty `seriesFields` emits `missing_content`. A nonnumeric bound chart

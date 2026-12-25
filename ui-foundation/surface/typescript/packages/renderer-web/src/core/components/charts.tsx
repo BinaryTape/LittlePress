@@ -810,10 +810,10 @@ function RadarPlot({ layout, count, children }: { layout: RadarLayout; count: nu
             x={label.x.toFixed(2)}
             y={label.top.toFixed(2)}
             textAnchor={RADAR_TEXT_ANCHOR[label.anchor]}
-            dominantBaseline="hanging"
           >
+            {/* The baseline is set on each line: a tspan does not inherit it in Safari. */}
             {label.lines.map((line, index) => (
-              <tspan key={`line-${index}`} x={label.x.toFixed(2)} dy={index === 0 ? 1 : RADAR_LABEL_LINE}>
+              <tspan key={`line-${index}`} x={label.x.toFixed(2)} dy={index === 0 ? 1 : RADAR_LABEL_LINE} dominantBaseline="hanging">
                 {line}
               </tspan>
             ))}

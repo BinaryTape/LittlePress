@@ -43,6 +43,7 @@ const styleSourcePaths = [
   "semantic-page-frame.css",
   "semantic-materialization.css",
   "semantic-print-fit.css",
+  "browser-print.css",
 ].map((name) => resolve(packageRoot, "src/styles", name));
 
 const generatorName = "ui-foundation/surface/typescript/packages/renderer-web/scripts/generate-renderer-assets.mjs";
