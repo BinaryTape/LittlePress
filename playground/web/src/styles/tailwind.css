@@ -40,6 +40,12 @@
     --workspace-left: 0px;
   }
 }
+@media print {
+  :root {
+    --workspace-top: 0px;
+    --workspace-left: 0px;
+  }
+}
 @utility h-workspace {
   height: calc(100dvh - var(--workspace-top, 0px));
 }
@@ -151,6 +157,12 @@
 }
 @media (max-width: 900px) {
   :root.dark .light-sheet { border-radius: 0; }
+}
+/* Paper is light: a dark page prints no sheet and no dark background, also with backgrounds on. */
+@media print {
+  :root.dark { color-scheme: light; }
+  :root.dark body { background: none; }
+  :root.dark .light-sheet { margin-inline: 0; padding: 0; }
 }
 
 @theme inline {

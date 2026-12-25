@@ -173,7 +173,7 @@ export function OptionsPanel<T extends string>({ options, container, tabs, tab, 
   }
   if (!options.open) return null;
   return (
-    <aside ref={options.panelRef} id={panelId} className={cn(panelLayout, "border-l border-border", className)} aria-label={label}>
+    <aside ref={options.panelRef} id={panelId} className={cn(panelLayout, "border-l border-border print:hidden", className)} aria-label={label}>
       {body}
     </aside>
   );
