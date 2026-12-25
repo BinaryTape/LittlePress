@@ -150,3 +150,27 @@ for (const preset of PRESETS) {
     }
   });
 }
+
+test("Channel comparison prints each value level with its own bar", async ({ page }) => {
+  await useCatalog(page);
+  await openPreset(page, "Channel comparison");
+  const rows = page.locator(".chat-widget-host .lp-series-chart-bar .lp-series-row");
+  await expect(rows).toHaveCount(5);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    // The bars of one row are 15px apart, so a value a few pixels low reads as the next bar's.
+    // The text is measured, not its element: that box is as tall as the bar even when the text hangs below it.
+    const offsets = await rows.evaluateAll((elements) => elements.flatMap((row) => {
+      const bars = [...row.querySelectorAll(".lp-signal-track")];
+      return [...row.querySelectorAll(".lp-series-values b")].map((value, index) => {
+        const range = document.createRange();
+        range.selectNodeContents(value);
+        const text = range.getBoundingClientRect();
+        const bar = bars[index].getBoundingClientRect();
+        return Math.abs((text.top + text.bottom) / 2 - (bar.top + bar.bottom) / 2);
+      });
+    }));
+    expect(offsets, `@${width}`).toHaveLength(10);
+    expect(Math.max(...offsets), `@${width}`).toBeLessThanOrEqual(2);
+  }
+});

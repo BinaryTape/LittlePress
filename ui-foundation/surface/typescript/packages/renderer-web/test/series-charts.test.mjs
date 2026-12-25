@@ -1109,6 +1109,13 @@ test("grouped bars move apart when their value labels are wider than the gap", a
   assert.match(css, /\.lp-series-plot\.labelled \.lp-series-band \{ font: var\(--meta\); gap: max\(16px, calc\(var\(--lp-value-chars, 0\) \* 1ch - 12px\)\); \}/);
 });
 
+test("a value beside a horizontal bar is centred on its lane, however tall its line is", async () => {
+  const css = await readFile(new URL("../src/styles/semantic-page-frame.css", import.meta.url), "utf8");
+  // A chat widget gives small text a 1.5 line, taller than the 8px lane. Aligned to the lane's
+  // top, each value sat 5px below its bar and the last one hung out of the chart.
+  assert.match(css, /\.a2ui-surface \.lp-series-values \{ align-items: center; justify-items: end; \}/);
+});
+
 test("a comparison cell prints a number the way a chart does and text as written", () => {
   // A JSON number is grouped with commas and takes a true minus sign (2026-09-25).
   assert.equal(cellText(12400), "12,400");
