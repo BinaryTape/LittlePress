@@ -185,3 +185,21 @@ test("an image with a Host event sends it when tapped, and not while the answer 
   assert.deepEqual(sent[0].payload, payload);
   assert.equal(find(render(streaming, id), ImageAction).props.locked, true);
 });
+
+test("a pager repeats over a bound array: every row is an item, also past 12, and a hidden row is not", async () => {
+  const repeated = JSON.parse(await readFile(
+    new URL("../../../../contracts/fixtures/renderer/repeated-items.json", import.meta.url), "utf8"));
+  const { pager } = repeated.expect;
+  const messages = structuredClone(repeated.messages);
+  const items = (from) => find(render(applyMessages(createEmptyA2uiState(), from), pager.id), Carousel).props.items;
+  const drawn = items(messages);
+  assert.equal(drawn.length, pager.names.length);
+  assert.ok(drawn.length > 12);
+  assert.equal(new Set(drawn.map((item) => item.key)).size, drawn.length);
+  assert.deepEqual(drawn.map((item) => item.node.props.context.binding.itemPointer), pager.names.map((_name, index) => `/data/stops/${index}`));
+  // `visible` is read against each row, so only the row that says so is left out.
+  messages[0].createSurface.components.find((component) => component.id === "stop").visible = { path: "show" };
+  messages[0].createSurface.dataModel.data.stops.forEach((stop, index) => { stop.show = index !== 2; });
+  assert.deepEqual(items(messages).map((item) => item.node.props.context.binding.itemPointer.split("/").at(-1)),
+    pager.names.map((_name, index) => String(index)).filter((index) => index !== "2"));
+});

@@ -697,6 +697,202 @@
       "valid": true
     },
     {
+      "id": "template-grid",
+      "note": "lp.grid repeats over rows, as lp.stack does.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.grid",
+            "columns": 2,
+            "gap": "sm",
+            "minItemWidth": "medium",
+            "children": {
+              "componentId": "row",
+              "path": "/data/items"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "path": "label"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "items": [
+              {
+                "label": "Item 1"
+              },
+              {
+                "label": "Item 2"
+              },
+              {
+                "label": "Item 3"
+              },
+              {
+                "label": "Item 4"
+              },
+              {
+                "label": "Item 5"
+              },
+              {
+                "label": "Item 6"
+              },
+              {
+                "label": "Item 7"
+              },
+              {
+                "label": "Item 8"
+              },
+              {
+                "label": "Item 9"
+              },
+              {
+                "label": "Item 10"
+              },
+              {
+                "label": "Item 11"
+              },
+              {
+                "label": "Item 12"
+              },
+              {
+                "label": "Item 13"
+              },
+              {
+                "label": "Item 14"
+              }
+            ]
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "template-pager",
+      "note": "lp.pager repeats over 14 rows: its limit of 12 is for written ids.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.pager",
+            "visibleItems": 2,
+            "children": {
+              "componentId": "row",
+              "path": "/data/items"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "path": "label"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "items": [
+              {
+                "label": "Item 1"
+              },
+              {
+                "label": "Item 2"
+              },
+              {
+                "label": "Item 3"
+              },
+              {
+                "label": "Item 4"
+              },
+              {
+                "label": "Item 5"
+              },
+              {
+                "label": "Item 6"
+              },
+              {
+                "label": "Item 7"
+              },
+              {
+                "label": "Item 8"
+              },
+              {
+                "label": "Item 9"
+              },
+              {
+                "label": "Item 10"
+              },
+              {
+                "label": "Item 11"
+              },
+              {
+                "label": "Item 12"
+              },
+              {
+                "label": "Item 13"
+              },
+              {
+                "label": "Item 14"
+              }
+            ]
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": true
+    },
+    {
       "id": "relative-outside-template",
       "note": "The same path outside a template has no row to resolve against.",
       "surface_ir": {
@@ -767,7 +963,7 @@
       "error": {
         "code": "relative_binding_outside_template",
         "path": "/components/1/text",
-        "message": "Component 'lp.text' property 'text' uses the item-relative path 'label', but this component is not drawn inside a list template. Write an absolute pointer such as '/data/label', or move it into the item of an lp.stack whose children is {componentId, path}."
+        "message": "Component 'lp.text' property 'text' uses the item-relative path 'label', but this component is not drawn inside a list template. Write an absolute pointer such as '/data/label', or move it into the item of an lp.stack, lp.grid or lp.pager whose children is {componentId, path}."
       }
     },
     {
@@ -1353,6 +1549,108 @@
         "code": "invalid_binding_value",
         "path": "/components/3/children/path",
         "message": "Component 'lp.stack' property 'children' reads the item-relative path 'entries', but row 2 of '/data/groups' holds \"SSO\" at '/data/groups/1/entries'; a list template repeats over an array."
+      }
+    },
+    {
+      "id": "relative-missing-in-grid-row",
+      "note": "A repeated lp.grid checks every row too.",
+      "surface_ir": {
+        "contract_version": "1.0",
+        "surface_id": "surface.template-bindings",
+        "catalog": {
+          "id": "https://littlepress.ai/catalogs/base",
+          "version": "0.1"
+        },
+        "renderer_hints": {},
+        "components": [
+          {
+            "id": "root",
+            "component": "lp.stack",
+            "axis": "vertical",
+            "gap": "sm",
+            "align": "stretch",
+            "justify": "start",
+            "wrap": false,
+            "children": [
+              "list"
+            ]
+          },
+          {
+            "id": "list",
+            "component": "lp.grid",
+            "columns": 2,
+            "gap": "sm",
+            "minItemWidth": "medium",
+            "children": {
+              "componentId": "row",
+              "path": "/data/items"
+            }
+          },
+          {
+            "id": "row",
+            "component": "lp.text",
+            "role": "body",
+            "text": {
+              "path": "label"
+            }
+          }
+        ],
+        "data_model": {
+          "data": {
+            "items": [
+              {
+                "label": "Item 1"
+              },
+              {
+                "label": "Item 2"
+              },
+              {
+                "label": "Item 3"
+              },
+              {
+                "label": "Item 4"
+              },
+              {},
+              {
+                "label": "Item 6"
+              },
+              {
+                "label": "Item 7"
+              },
+              {
+                "label": "Item 8"
+              },
+              {
+                "label": "Item 9"
+              },
+              {
+                "label": "Item 10"
+              },
+              {
+                "label": "Item 11"
+              },
+              {
+                "label": "Item 12"
+              },
+              {
+                "label": "Item 13"
+              },
+              {
+                "label": "Item 14"
+              }
+            ]
+          }
+        },
+        "authoring": {
+          "id": "littlepress.widget-lpml",
+          "version": "0.1"
+        }
+      },
+      "valid": false,
+      "error": {
+        "code": "missing_binding",
+        "path": "/components/2/text",
+        "message": "Component 'lp.text' property 'text' reads the item-relative path 'label', but row 5 of '/data/items' has no value at '/data/items/4/label'. Every row of the bound array must carry it."
       }
     }
   ]

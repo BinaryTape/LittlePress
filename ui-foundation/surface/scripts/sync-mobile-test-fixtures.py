@@ -25,6 +25,8 @@ SCALAR_TEXT = FOUNDATION_ROOT / "contracts/fixtures/renderer/scalar-text.json"
 ACTION_PAYLOAD = FOUNDATION_ROOT / "contracts/fixtures/renderer/action-payload.json"
 TABLE_LAYOUT = FOUNDATION_ROOT / "contracts/fixtures/renderer/table-layout.json"
 GRID_FLOW_LAYOUT = FOUNDATION_ROOT / "contracts/fixtures/renderer/grid-flow-layout.json"
+# Grids and carousels that repeat over a bound array.
+REPEATED_ITEMS = FOUNDATION_ROOT / "contracts/fixtures/renderer/repeated-items.json"
 TONE_SURFACES = FOUNDATION_ROOT / "contracts/fixtures/renderer/tone-surfaces.json"
 ANSWER_BLOCKS = FOUNDATION_ROOT / "contracts/fixtures/renderer/answer-blocks.json"
 SCATTER_AXES = FOUNDATION_ROOT / "contracts/fixtures/renderer/scatter-axes.json"
@@ -210,6 +212,14 @@ COPIES = (
     (
         CAROUSEL,
         REPO_ROOT / "ui-foundation/ios/LittlePressSDK/Tests/LittlePressSDKTests/Fixtures/carousel.json",
+    ),
+    (
+        REPEATED_ITEMS,
+        REPO_ROOT / "ui-foundation/android/sdk-renderer-compose/src/jvmTest/resources/repeated-items.json",
+    ),
+    (
+        REPEATED_ITEMS,
+        REPO_ROOT / "ui-foundation/ios/LittlePressSDK/Tests/LittlePressSDKTests/Fixtures/repeated-items.json",
     ),
     (
         GRID_FLOW_LAYOUT,

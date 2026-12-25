@@ -6,8 +6,8 @@ field below the row a list template is currently drawing, so it can only be chec
 once the compiler knows which array that is. This module answers both questions for
 one SurfaceIR:
 
-* which components are drawn inside a list template -- an ``lp.stack`` whose
-  ``children`` is ``{componentId, path}`` -- and over which rows;
+* which components are drawn inside a list template -- an ``lp.stack``, ``lp.grid`` or
+  ``lp.pager`` whose ``children`` is ``{componentId, path}`` -- and over which rows;
 * for every item-relative path in such a component, whether the field is present in
   every one of those rows and whether its value is a type the property accepts.
 
@@ -339,7 +339,8 @@ class _Walker:
                     f"Component {_quoted(name)} property {_quoted(key)} uses the item-relative "
                     f"path {_quoted(path)}, but this component is not drawn inside a list "
                     f"template. Write an absolute pointer such as '/data/{path}', or move it "
-                    "into the item of an lp.stack whose children is {componentId, path}.",
+                    "into the item of an lp.stack, lp.grid or lp.pager whose children is "
+                    "{componentId, path}.",
                 )
                 continue
             schema = properties.get(key) if isinstance(properties, dict) else None

@@ -97,12 +97,15 @@ export function withFallback(component: A2uiComponent, hasContent: boolean, node
   return fallback?.strategy === "render_degraded" ? node : <EmptyComponent component={component} />;
 }
 
-export function renderChildren(component: A2uiComponent, context: RenderContext): ReactNode[] {
+/** One child to draw: a written id, or one row of the array a `{componentId, path}` template repeats over. */
+type ChildItem = { key: string; id: string; context: RenderContext };
+
+function childItems(component: A2uiComponent, context: RenderContext): ChildItem[] {
   const children = component.children;
   if (Array.isArray(children)) {
     return children
       .filter((id): id is string => typeof id === "string")
-      .map((id, index) => <RenderComponent key={id} componentId={id} context={childContext(context, component.id, undefined, index)} />);
+      .map((id, index) => ({ key: id, id, context: childContext(context, component.id, undefined, index) }));
   }
   if (!isChildTemplate(children)) return [];
 
@@ -125,14 +128,26 @@ export function renderChildren(component: A2uiComponent, context: RenderContext)
       ? resolveValue(template.itemId, repeatedContext.binding, repeatedContext.valueFunctions)
       : null;
     repeatedContext.itemId = typeof itemId === "string" && itemId.trim() ? itemId : undefined;
-    return (
-      <RenderComponent
-        key={`${children.componentId}-${repeatedContext.itemId ?? index}`}
-        componentId={children.componentId}
-        context={repeatedContext}
-      />
-    );
+    return {
+      key: `${children.componentId}-${repeatedContext.itemId ?? index}`,
+      id: children.componentId,
+      context: repeatedContext,
+    };
   });
+}
+
+/** Whether a child's `visible` is false, read against its own row when a template repeats it. */
+function isHiddenChild({ id, context }: ChildItem): boolean {
+  const visible = context.state.components[id]?.visible;
+  return visible !== undefined && resolveBoolean(visible, context.binding, context.valueFunctions) === false;
+}
+
+function renderChild({ key, id, context }: ChildItem): ReactNode {
+  return <RenderComponent key={key} componentId={id} context={context} />;
+}
+
+export function renderChildren(component: A2uiComponent, context: RenderContext): ReactNode[] {
+  return childItems(component, context).map(renderChild);
 }
 
 // Composed list rows (`docs/architecture/renderer-visual-contract.md`). In a horizontal stack of a
@@ -283,13 +298,16 @@ export const renderCard: ComponentRenderer = (component, context) => {
   );
 };
 
-/** The columns and rows each child of a grid spans, in `children` order: 1 to 4 each, no wider than the grid. */
-export function gridItemSpans(component: A2uiComponent, columns: number): { columns: number; rows: number }[] {
-  const children = Array.isArray(component.children) ? component.children : [];
+/**
+ * The columns and rows each of a grid's `count` cells spans: 1 to 4 each, no wider than the grid.
+ * Entry i of `itemSpans` is for cell i, whether the cells are written ids or repeated rows; a
+ * cell without an entry spans one column and one row.
+ */
+export function gridItemSpans(component: A2uiComponent, columns: number, count: number): { columns: number; rows: number }[] {
   const spans = Array.isArray(component.itemSpans) ? component.itemSpans : [];
   const read = (value: unknown, most: number) =>
     typeof value === "number" && Number.isInteger(value) ? Math.min(Math.max(value, 1), most) : 1;
-  return children.map((_child, index) => {
+  return Array.from({ length: count }, (_cell, index) => {
     const span = isRecord(spans[index]) ? spans[index] : {};
     return { columns: read(span.columns, columns), rows: read(span.rows, 4) };
   });
@@ -298,13 +316,9 @@ export function gridItemSpans(component: A2uiComponent, columns: number): { colu
 export const renderGrid: ComponentRenderer = (component, context) => {
   const columns = typeof component.columns === "number" && Number.isInteger(component.columns)
     ? Math.min(Math.max(component.columns, 1), 4) : 2;
-  const spans = gridItemSpans(component, columns);
+  const items = childItems(component, context);
+  const spans = gridItemSpans(component, columns, items.length);
   const spanned = spans.some((span) => span.columns > 1 || span.rows > 1);
-  const children = renderChildren(component, context);
-  // `renderChildren` skips entries that are not ids; keep each id with its span the same way.
-  const cells = (Array.isArray(component.children) ? component.children : [])
-    .map((id, index) => ({ id, span: spans[index] }))
-    .filter((cell): cell is { id: string; span: { columns: number; rows: number } } => typeof cell.id === "string");
   return (
     <div
       className="lp-grid"
@@ -314,20 +328,16 @@ export const renderGrid: ComponentRenderer = (component, context) => {
       data-spans={spanned ? "true" : undefined}
       aria-label={accessibilityLabel(component, context)}
     >
-      {spanned
-        ? cells.map(({ id, span }, index) => {
-          const child = context.state.components[id];
-          const hidden = child?.visible !== undefined
-            && resolveBoolean(child.visible, context.binding, context.valueFunctions) === false;
-          // A spanning cell is wrapped so the grid can place it; a hidden one takes no cell at all.
-          if (hidden || (span.columns === 1 && span.rows === 1)) return children[index];
-          return (
-            <div key={id} className="lp-grid-item" data-column-span={span.columns} data-row-span={span.rows}>
-              {children[index]}
-            </div>
-          );
-        })
-        : children}
+      {items.map((item, index) => {
+        const span = spans[index];
+        // A spanning cell is wrapped so the grid can place it; a hidden one takes no cell at all.
+        if ((span.columns === 1 && span.rows === 1) || isHiddenChild(item)) return renderChild(item);
+        return (
+          <div key={item.key} className="lp-grid-item" data-column-span={span.columns} data-row-span={span.rows}>
+            {renderChild(item)}
+          </div>
+        );
+      })}
     </div>
   );
 };
@@ -505,14 +515,10 @@ export const renderButton: ComponentRenderer = (component, context) => {
 
 /** `lp.pager` draws a carousel (`Carousel.tsx`); a hidden child is not one of its items. */
 export const renderPager: ComponentRenderer = (component, context) => {
-  const ids = Array.isArray(component.children)
-    ? component.children.filter((id): id is string => typeof id === "string")
-    : [];
-  const items = ids.flatMap((id, index) => {
-    const child = context.state.components[id];
-    if (child?.visible !== undefined && resolveBoolean(child.visible, context.binding, context.valueFunctions) === false) return [];
-    return [{ key: id, node: <RenderComponent componentId={id} context={childContext(context, component.id, undefined, index)} /> }];
-  });
+  // Every row of a bound list is an item: the limit of 12 is for written ids only.
+  const items = childItems(component, context)
+    .filter((item) => !isHiddenChild(item))
+    .map((item) => ({ key: item.key, node: renderChild(item) }));
   const label = text(component, "label", context) ?? accessibilityLabel(component, context);
   return withFallback(component, items.length > 0, (
     <Carousel items={items} label={label ?? undefined} gap={component.gap} visibleItems={component.visibleItems}
