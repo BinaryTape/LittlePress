@@ -1,0 +1,76 @@
+{
+  "entry": "compile_partial",
+  "expected": {
+    "ok": {
+      "components": {
+        "b1": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "Before."
+            }
+          ],
+          "id": "b1",
+          "role": "body"
+        },
+        "b2": {
+          "component": "LPRichText_Default",
+          "content": [
+            {
+              "text": "<T"
+            }
+          ],
+          "id": "b2",
+          "role": "body"
+        }
+      },
+      "data": {},
+      "diagnostics": [],
+      "math_overflow": [],
+      "open_last": true,
+      "scripts": {},
+      "top": [
+        "b1",
+        "b2"
+      ]
+    }
+  },
+  "input": {
+    "actions": [
+      {
+        "invokes_model": false,
+        "loading_behavior": "component",
+        "name": "confirm_order",
+        "payload_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "qty": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "risk": "medium"
+      }
+    ],
+    "data": {
+      "insecure": "http://example.com/a.png",
+      "plans": [
+        {
+          "chart": "https://example.com/chart.png",
+          "name": "A"
+        }
+      ]
+    },
+    "final": true,
+    "format": "lp-mdx",
+    "text": "Before.\n\n<T"
+  }
+}

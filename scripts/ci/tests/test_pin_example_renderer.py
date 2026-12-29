@@ -76,6 +76,43 @@ def test_pins_only_the_renderer_entries(tmp_path: Path) -> None:
     )
     assert kinds == ["key", "key", "resolution", "specifier", "version"]
 
+
+def _split_documents(lock: str) -> tuple[str, str]:
+    """Split a pnpm 12 lockfile into pnpm's own leading document and the project document."""
+    assert lock.startswith("---\n"), "the example lockfile is expected to come from pnpm 12"
+    boundary = lock.index("\n---\n", len("---\n")) + len("\n---\n")
+    return lock[:boundary], lock[boundary:]
+
+
+def test_keeps_the_document_in_which_pnpm_locks_itself(tmp_path: Path) -> None:
+    # pnpm 12 locks its own version in a first document with its own `packages:` and
+    # `snapshots:`; pinning the renderer must only touch the project document after it.
+    frontend, tarball = _bundle(tmp_path, _renderer_manifest())
+    pnpm_document, _ = _split_documents((frontend / "pnpm-lock.yaml").read_text(encoding="utf-8"))
+    assert "packageManagerDependencies:" in pnpm_document
+
+    tool.pin(frontend, tarball)
+
+    after_pnpm, after_project = _split_documents(
+        (frontend / "pnpm-lock.yaml").read_text(encoding="utf-8")
+    )
+    assert after_pnpm == pnpm_document
+    assert "overrides:\n  '@littlepress/web': file:" in after_project
+
+
+def test_pins_a_single_document_lockfile(tmp_path: Path) -> None:
+    frontend, tarball = _bundle(tmp_path, _renderer_manifest())
+    lock_path = frontend / "pnpm-lock.yaml"
+    _, project = _split_documents(lock_path.read_text(encoding="utf-8"))
+    lock_path.write_text(project, encoding="utf-8")
+
+    tool.pin(frontend, tarball)
+
+    lock = lock_path.read_text(encoding="utf-8")
+    assert lock.startswith("lockfileVersion:")
+    assert "overrides:\n  '@littlepress/web': file:" in lock
+
+
 @pytest.mark.parametrize(
     ("manifest", "message"),
     [
