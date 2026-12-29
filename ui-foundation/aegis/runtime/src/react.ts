@@ -12,7 +12,7 @@ export interface AnswerAegisBlockProps {
 
 export interface AnswerAegisHostOptions extends Pick<
   MountAegisOptions,
-  "readSource" | "readRuntimeAsset" | "environment" | "readImage" | "allowedImageKeys" | "saveImage"
+  "readSource" | "readRuntimeAsset" | "environment" | "readImage" | "allowedImageKeys" | "saveImage" | "sceneScripts"
 > {
   /** Installed runtime identities, including their manifest hashes. */
   runtimes: AegisPolicy["runtimes"];
@@ -51,6 +51,7 @@ function AnswerAegisProgram({ block, options }: { block: AnswerAegisBlockProps; 
         readImage: options.readImage,
         allowedImageKeys: options.allowedImageKeys,
         saveImage: options.saveImage,
+        sceneScripts: options.sceneScripts,
         environment: options.environment,
         stateBinding: {
           getSnapshot: () => ({ revision: 0, inputs: {} }),

@@ -234,10 +234,11 @@ test("readBundledRuntimeAsset serves allowlisted 2.0.0, 2.1.0, 2.2.0 and 2.3.0 a
   }
   assert.throws(() => readBundledRuntimeAsset("2.2.0", "scene3d.map"), /Invalid runtime asset key/);
   assert.throws(() => readBundledRuntimeAsset("2.2.0", "NOTICE"), /Invalid runtime asset key/);
-  // 2.3.0 declares the same module.
+  // 2.3.0 declares the same module, and `three-stage.js`, which only a Host with `sceneScripts` asks for. This one is not.
   const parsed230 = JSON.parse(Buffer.from(readBundledRuntimeAsset("2.3.0", "manifest.json").base64, "base64").toString("utf8"));
   assert.equal(parsed230.runtime_version, "2.3.0");
-  assert.deepEqual(parsed230.modules.map((m: { asset_key: string }) => m.asset_key), ["scene3d.js"]);
+  assert.deepEqual(parsed230.modules.map((m: { asset_key: string }) => m.asset_key), ["scene3d.js", "three-stage.js"]);
+  assert.throws(() => readBundledRuntimeAsset("2.3.0", "three-stage.js"), /Invalid runtime asset key/);
 });
 
 test("HOST_ANSWER_INSTRUCTIONS hints inline <script-block> for unspecified mini apps without blocking explicit platform/file asks", () => {

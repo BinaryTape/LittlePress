@@ -4,7 +4,7 @@ Copyright 2026 The LittlePress Authors
 Licensed under the Apache License, Version 2.0.
 Its fixed code bundles quickjs-emscripten 0.32.0 and QuickJS through
 @jitl/quickjs-singlefile-browser-release-sync 0.32.0, and Preact 11.2.0.
-Its on-demand scene module (scene3d.js) bundles three.js 0.187.0.
+Its on-demand scene modules (scene3d.js and three-stage.js) bundle three.js 0.187.0.
 Their MIT notices are reproduced below.
 
 quickjs-emscripten:

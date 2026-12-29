@@ -114,3 +114,8 @@ lp-canvas-export[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 ${a?.boldText ? 'html,body{font-weight:700}\n' : ''}`;
 }
+
+/** `ThreeScene`. It follows the rules every program had before it. */
+export const STAGE_STYLES = `lp-three-scene{display:block;position:relative;width:100%;height:360px;border-radius:var(--lp-radius-card);overflow:hidden;background:#0a0f17}
+.lp-stage-canvas{position:absolute;inset:0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+`;

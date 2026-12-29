@@ -1,8 +1,9 @@
 import { parseAegisUiEnvelope as parseEnvelope, parseAegisState, AEGIS_UI_HOST_LIMITS as hostLimits } from '@littlepress/contracts/aegis-ui-runtime';
-import { UI_LIMITS as limits, HTML_NS, SVG_NS, SCENE_MODULE, HOST_IMAGE_TAG, CANVAS_EXPORT_TAG } from './catalog.js';
+import { UI_LIMITS as limits, HTML_NS, SVG_NS, SCENE_MODULE, HOST_IMAGE_TAG, CANVAS_EXPORT_TAG, STAGE_TAG, STAGE_EVENT } from './catalog.js';
 import { createProtocol, ProtocolError } from './protocol.js';
-import { stylesheet } from './styles.js';
+import { STAGE_STYLES, stylesheet } from './styles.js';
 import { checkedAppearance } from './appearance.js';
+import { createStages } from './stages.js';
 
 // The fixed display. It owns the page: a program never touches it. Every change arrives
 // as an operation from the QuickJS Worker, is checked by `protocol.js`, and only then
@@ -25,7 +26,7 @@ function start(launch, transport) {
   /** Applies the Host's theme, language and appearance to the page. The program hears of it separately. */
   function applyEnvironment(environment) {
     const look = checkedAppearance(environment);
-    style.textContent = stylesheet(environment.theme === 'dark', look.appearance);
+    style.textContent = stylesheet(environment.theme === 'dark', look.appearance) + STAGE_STYLES;
     document.documentElement.lang = environment.locale.startsWith('zh') ? 'zh-Hans' : environment.locale;
     // The bootstrap may have painted the Host's background before this stylesheet existed.
     document.documentElement.style.removeProperty('background-color');
@@ -154,6 +155,16 @@ function start(launch, transport) {
       else if (!elements.has(id)) { scene.controller?.dispose(); scenes.delete(id); }
     }
   }
+  // ---- A program's own three.js scenes (`<ThreeScene>`), each in a Worker of its own ---------
+  const stages = createStages({
+    launch, limits, signal: events.signal, unavailable, waiting: () => queue.length,
+    deliver(id, name, data) {
+      if (!mounted || !listening.get(id)?.has(STAGE_EVENT)) return;
+      enqueue({ type: 'event', event: STAGE_EVENT, path: [id], data: { name, data }, nodes: {}, viewport: viewport() });
+    },
+  });
+  // For tools and tests: what went wrong in a scene.
+  globalThis.__lpStages = { log: stages.log, get settled() { return stages.settled; } };
   // ---- Host-authorized raster images (`2.1.0+`): bytes and Blob URLs stay in display ----
   function imageFallbackText(entry) {
     return entry.alt || (chinese ? '图片暂不可用' : 'Image unavailable');
@@ -429,6 +440,7 @@ function start(launch, transport) {
       elements.set(id, element);
       ids.set(element, id);
       if (tag === 'lp-scene3d') scenes.set(id, { element, controller: null, requested: false, note: null });
+      if (tag === STAGE_TAG) stages.add(id, element);
       if (tag === HOST_IMAGE_TAG) {
         const entry = { element, key: null, heldKey: undefined, alt: '', fit: 'contain', img: null, fallback: null };
         hostImages.set(id, entry);
@@ -467,6 +479,7 @@ function start(launch, transport) {
           const image = hostImages.get(key);
           if (image) { releaseImageKey(image.heldKey); image.heldKey = null; hostImages.delete(key); }
           canvasExports.delete(key);
+          stages.remove(key);
         }
         for (const child of current.childNodes) forget(child);
       };
@@ -481,6 +494,7 @@ function start(launch, transport) {
         if (name === 'alt') { image.alt = value ?? ''; return; }
         if (name === 'fit') { image.fit = value ?? 'contain'; return; }
       }
+      if (stages.has(id) && (name === 'source' || name === 'values' || name === 'label')) { stages.attribute(id, name, value); return; }
       const exporter = canvasExports.get(id);
       if (exporter) {
         if (name === 'target') { exporter.target = value; return; }
@@ -516,6 +530,7 @@ function start(launch, transport) {
       let set = listening.get(id);
       if (!set) listening.set(id, set = new Set());
       if (on) set.add(type); else set.delete(type);
+      if (stages.has(id)) return;
       const element = elements.get(id);
       // Both attributes are for tools that drive a program: which events an element handles,
       // and the id `__lpInspect()` reports for it.
@@ -650,6 +665,7 @@ function start(launch, transport) {
     sizeObserver.disconnect();
     for (const scene of scenes.values()) scene.controller?.dispose();
     scenes.clear();
+    stages.stop();
     for (const asset of imageAssets.values()) if (asset.url) URL.revokeObjectURL(asset.url);
     imageAssets.clear();
     hostImages.clear();
@@ -720,6 +736,7 @@ function start(launch, transport) {
     clearTimeout(timerTask); timerTask = null;
     rootElement.inert = paused;
     for (const scene of scenes.values()) scene.controller?.setPaused(paused);
+    stages.setPaused(paused);
     if (paused) {
       exportGeneration++;
       pausedAt = performance.now();
@@ -792,6 +809,7 @@ function start(launch, transport) {
         const painting = performance.now();
         protocol.applyAll(message.ops);
         if (scenes.size && message.ops.length) syncScenes();
+        if (message.ops.length) stages.sync();
         if (hostImages.size && message.ops.length) syncImages();
         if (canvasExports.size && message.ops.length) syncCanvasExports();
         if (kind === 'boot') mounted = true;
