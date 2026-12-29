@@ -216,6 +216,14 @@ Each run follows four steps:
 3. Programs marked `invalid` receive one repair pass with checker diagnostics.
 4. The first repeat of each scenario runs an additional single-change edit round.
 
+#### Scene scripts
+
+`ui-check.mjs --scene-scripts` (`checkUiProgram({ sceneScripts: true })`) accepts `<ThreeScene>`, whose `draw` function draws with three.js. Use it only for a Host that mounts programs with [`sceneScripts: true`](../ui-foundation/aegis/runtime/README.md#scene-scripts); without it such a program is `invalid`. A result with `"sceneScripts": true` has such a scene.
+
+The trial run never runs `draw`. Because its text moves to a Worker, the checker resolves its names from the source (`generation/aegis-check/src/aegis-ui/scene-script.ts`) and reports `SCENE_SCRIPT_NAMES` for constants and helpers declared outside it, page names (`useState`, `lp`, components), JSX, and names that do not exist there. Other mistakes in `draw`, such as a method that does not exist, show only in a browser. A `draw` that cannot be told from the text (a prop of a wrapper component, a lookup) is not checked.
+
+To ask a model for such programs, put [`three-scene-guide.md`](aegis-check/src/aegis-ui/three-scene-guide.md) in place of the authoring guide's `## 3D` section, as Aegis Live does (`with_section` in `playground/service/src/littlepress_playground/aegis_live/generation.py`).
+
 Calls stream to capture time-to-first-token, growth curves, token counts, and cost, while scanning for disallowed idioms (`import three`, network calls, `eval`, URLs).
 
 Build the checker before running:

@@ -274,11 +274,79 @@ test('the authoring guide is generated from the runtime catalog and its examples
   }
 });
 
-test('a scene script is refused: the checker does not offer three.js to programs', async () => {
-  const [, example] = /```jsx\n([\s\S]*?)```/.exec(fs.readFileSync(new URL('src/aegis-ui/three-scene-guide.md', root), 'utf8'));
-  const result = await checkUiProgram({ source: example });
-  assert.equal(result.status, 'invalid');
-  assert.deepEqual([...new Set(result.diagnostics.map(item => item.code))], ['API_UNAVAILABLE']);
+const sceneGuideExample = () => /```jsx\n([\s\S]*?)```/.exec(fs.readFileSync(new URL('src/aegis-ui/three-scene-guide.md', root), 'utf8'))[1];
+
+test('a scene script is refused unless the Host runs them, and the guide\'s example passes when it does', async () => {
+  const refused = await checkUiProgram({ source: sceneGuideExample() });
+  assert.equal(refused.status, 'invalid');
+  assert.deepEqual([...new Set(refused.diagnostics.map(item => item.code))], ['API_UNAVAILABLE']);
+  assert.match(refused.diagnostics.find(item => /ThreeScene/.test(item.message)).hint, /Scene3D/);
+  const accepted = await checkUiProgram({ source: sceneGuideExample(), sceneScripts: true });
+  assert.equal(accepted.status, 'ok', JSON.stringify(accepted.diagnostics));
+  assert.deepEqual([accepted.diagnostics, accepted.unsupported], [[], []]);
+  assert.equal(accepted.sceneScripts, true);
+  assert.equal(accepted.target.runtimeVersion, '2.3.0');
+  // A program without a scene is told nothing about them.
+  assert.equal((await checkUiProgram({ source: 'function App() { return <p>x</p>; }', sceneScripts: true })).sceneScripts, undefined);
+});
+
+const withScene = (body, before = '', draw = 'scene') => `${before}
+function scene({ values }) { ${body} }
+function App() { const [picked, setPicked] = useState(null); return <ThreeScene draw={${draw}} values={{ picked }} />; }`;
+const sceneErrors = source => compileUiProgram(source, { sceneScripts: true }).diagnostics.filter(item => item.severity === 'error').map(({ code, line, message }) => ({ code, line, message }));
+
+test('names a scene cannot see are reported together, helpers with what they use themselves', () => {
+  const [outside, ...rest] = sceneErrors(withScene('const stage = createStage({});\nstage.add(pump(1)); stage.start();',
+    'const COLORS = { shell: "#fff" }, SIZE = 2;\nconst unused = 1;\nfunction pump(x) { return new THREE.Mesh(shape.box(SIZE, 1, x), material("metal", { color: COLORS.shell })); }'));
+  assert.equal(outside.code, 'SCENE_SCRIPT_NAMES');
+  assert.equal(outside.line, 5);
+  assert.match(outside.message, /`scene` uses names declared outside it.*: pump, SIZE, COLORS\.$/);
+  assert.deepEqual(rest, []);
+  const page = sceneErrors(withScene('const [a] = useState(0); lp.report("x", a); setPicked(1); stage.label(<Card />, building());'));
+  assert.deepEqual(page.map(item => item.message.replace(/^.*: /, '')), ['useState, lp, Card.', 'setPicked, stage, building.', 'JSX does not work inside `scene`.']);
+  assert.match(sceneErrors(withScene('fetch("/x");'))[0].message, /network/);
+});
+
+test('a scene may use everything that exists where it runs', () => {
+  const fine = [
+    'const { a, b: [c = 1], ...d } = values; for (const e of [a, c, d]) { late(e); } function late(x) { return x; }',
+    'outer: for (let i = 0; i < 2; i++) { if (i) continue outer; } const o = { missing: 1, other() {} }; o.missing2 = 2; class Pump extends THREE.Group { size = 1; grow() { return this.size; } } new Pump();',
+    'if (values.on) { function inBlock() {} } inBlock(); total = 1; total += 2; if (typeof extra === "function") extra(); var x = y2(); function y2() { return arguments.length; }',
+    'try { send("a", Math.max(1, clamp(2))); } catch (error) { console.log(error, performance.now(), new Float32Array(2)); } onValues(() => {}); lerp(0, 1, 0.5);',
+  ];
+  for (const body of fine) assert.deepEqual(sceneErrors(withScene(body, 'const lerp = (a, b, t) => a + (b - a) * t;')), [], body);
+  // What another function of the program calls `i`, `send` or `values` is not visible to the scene in the first place.
+  assert.deepEqual(sceneErrors(withScene('for (i = 0; i < 3; i++) send("a", values.on);', 'function Row({ values, send }) { return values.map((v, i) => <p key={i} onClick={send}>{v}</p>); }')), []);
+  // The program's own `random` is not the kit's.
+  assert.match(sceneErrors(withScene('random(1, 2);', 'function random(a, b) { return a + Math.random() * (b - a); }'))[0].message, /random\.$/);
+});
+
+test('the function of a scene is found where programs write it', () => {
+  const lost = 'const stage = createStage({}); stage.add(new THREE.Mesh(shape.box(1, 1, COLORS.size)));', before = 'const COLORS = { size: 1 };';
+  for (const draw of [`({ values }) => { ${lost} }`, `useCallback(() => { ${lost} }, [])`, `picked ? scene : null`]) assert.deepEqual(sceneErrors(withScene(lost, before, draw)).map(item => item.code), ['SCENE_SCRIPT_NAMES'], draw);
+  // It cannot be told which function a wrapper is handed: nothing is claimed, the trial run decides.
+  assert.deepEqual(sceneErrors(`function Board({ draw }) { return <ThreeScene draw={draw} />; }\nfunction scene() { createStage({}).add(new THREE.Group()); }\nfunction App() { return <Board draw={scene} />; }`), []);
+});
+
+test('three.js outside a scene stops the trial run', async () => {
+  const result = await checkUiProgram({ source: 'function App() { return <p>{new THREE.Vector3(1, 2, 3).x}</p>; }', sceneScripts: true });
+  assert.deepEqual(result.diagnostics.map(item => [item.code, /THREE/.test(item.message)]), [['RUNTIME_ERROR', true]]);
+});
+
+test('three is never imported: a habit import is dropped, named imports are explained', () => {
+  const body = 'const stage = createStage({}); stage.add(new THREE.Group()); stage.start();';
+  const habit = compileUiProgram(withScene(body, 'import * as THREE from "three";'), { sceneScripts: true });
+  assert.equal(habit.ok, true, JSON.stringify(habit.diagnostics));
+  assert.deepEqual(habit.diagnostics.map(item => [item.severity, item.code]), [['warning', 'IMPORT_IGNORED']]);
+  const named = compileUiProgram(withScene(`${body} new Vector3();`, 'import { Vector3 } from "three";'), { sceneScripts: true });
+  assert.match(named.diagnostics.find(item => item.code === 'MODULE_UNAVAILABLE').hint, /THREE\.Name/);
+});
+
+test('the board components pin 2.3.0, a program\'s own Gauge does not', async () => {
+  const check = async source => (await checkUiProgram({ source })).target.runtimeVersion;
+  assert.equal(await check('function App() { return <Gauge value={3} max={5} />; }'), '2.3.0');
+  assert.equal(await check('import { Gauge as Dial } from "littlepress";\nfunction App() { return <Dial value={3} max={5} />; }'), '2.3.0');
+  assert.equal(await check('function Gauge({ value }) { return <p>{value}</p>; }\nfunction App() { return <Gauge value={3} />; }'), '2.0.0');
 });
 
 test('the command line prints the result, writes the compiled program and sets the exit code', () => {
@@ -292,6 +360,12 @@ test('the command line prints the result, writes the compiled program and sets t
     assert.equal(printed.status, 'ok');
     assert.equal(printed.compiled, undefined);
     assert.match(fs.readFileSync(path.join(directory, 'good.js'), 'utf8'), /__lpMount\(App\)/);
+    fs.writeFileSync(path.join(directory, 'scene.jsx'), sceneGuideExample());
+    const scene = flags => spawnSync(process.execPath, ['scripts/ui-check.mjs', path.join(directory, 'scene.jsx'), ...flags], { cwd: root, encoding: 'utf8' });
+    assert.equal(scene([]).status, 1);
+    const allowed = scene(['--scene-scripts']);
+    assert.equal(allowed.status, 0, allowed.stdout);
+    assert.deepEqual([JSON.parse(allowed.stdout).sceneScripts, JSON.parse(allowed.stdout).runtime.version], [true, '2.3.0']);
     // The runtime it was checked against, pinned as an AegisArtifact names it.
     const manifest = fs.readFileSync(new URL(import.meta.resolve('@littlepress/aegis/assets/aegis-quickjs-ui/manifest.json')));
     assert.deepEqual(printed.runtime, {
@@ -394,7 +468,7 @@ registerHooks({ resolve(specifier, context, next) {
     assert.equal(fs.existsSync(path.join(directory, 'crash.js')), false);
 
     const noTrial = run([path.join(directory, 'good.jsx'), '--out', path.join(directory, 'no-trial.js')],
-      stub('@littlepress/aegis/trial', 'export async function trialRun() { throw new Error("engine missing"); } export const largeTextEnvironment = environment => environment;'));
+      stub('@littlepress/aegis/trial', 'export async function trialRun() { throw new Error("engine missing"); } export const largeTextEnvironment = environment => environment; export const UI_CATALOG = { components: [], sceneComponents: [], sceneScriptNames: [] };'));
     assert.equal(noTrial.status, 2, noTrial.stderr);
     const trialResult = JSON.parse(noTrial.stdout);
     assert.equal(trialResult.status, 'incomplete');

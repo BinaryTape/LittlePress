@@ -121,6 +121,8 @@ class TurnBody(BaseModel):
     call_id: str = Field(default="", max_length=64)
     request: str = Field(min_length=1, max_length=2000)
     transcript: str = Field(default="", max_length=2000)
+    # The page can run a program's three.js scenes and the person wants them.
+    scene_scripts: bool = False
 
 
 class ToolResult(BaseModel):
@@ -516,6 +518,7 @@ def create_aegis_live_router(
                     session.remember("user", body.request)
                     session.language = detect_language(body.transcript or body.request)
                     session.last_words = body.transcript or body.request
+                    session.scene_scripts = body.scene_scripts
                     try:
                         await brain.turn(context(session), body.request, transcript=body.transcript)
                     except Exception as error:  # noqa: BLE001 - the voice model must hear something
@@ -587,7 +590,7 @@ def create_aegis_live_router(
         found = current.artifacts.get(job_id)
         if found is None:
             raise HTTPException(status_code=404, detail="unknown job")
-        return JSONResponse({"program": found.program, "sha256": found.sha256, "host_meta": found.host_meta, "runtime": found.runtime})
+        return JSONResponse({"program": found.program, "sha256": found.sha256, "host_meta": found.host_meta, "runtime": found.runtime, "scene_scripts": found.scene_scripts})
 
     return app
 

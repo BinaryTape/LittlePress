@@ -11,8 +11,11 @@ export interface HostMeta {
   state?: { revision: number; inputs: Record<string, unknown> };
 }
 export interface RuntimePin { id: string; version: string; manifest_sha256: string }
-/** `runtime` is the runtime the checker ran the program on; without one the page's default runs it. */
-export interface ArtifactFile { program: string; sha256: string; host_meta: HostMeta | null; runtime?: RuntimePin | null }
+/**
+ * `runtime` is the runtime the checker ran the program on; without one the page's default runs it.
+ * `scene_scripts`: the program draws a scene with three.js itself, which this page asked for.
+ */
+export interface ArtifactFile { program: string; sha256: string; host_meta: HostMeta | null; runtime?: RuntimePin | null; scene_scripts?: boolean }
 export type SurfaceEvent = { kind: 'report' | 'output' | 'action'; name: string; data: unknown };
 export type SurfaceStatus = { status: string; code?: string };
 
@@ -172,6 +175,7 @@ export function createSurface(
         } as never,
         actions: registrations as never,
         environment: options.environment,
+        sceneScripts: file.scene_scripts === true,
         onStatus: status => options.onStatus(jobId, status as SurfaceStatus),
         onReport: report => options.onEvent(jobId, { kind: 'report', name: report.name, data: report.data }),
       });

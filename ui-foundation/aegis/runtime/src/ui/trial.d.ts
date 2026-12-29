@@ -86,4 +86,6 @@ export const UI_CATALOG: Readonly<{
   htmlTags: string[]; svgTags: string[]; inertTags: string[]; inputTypes: string[]; styleProperties: string[];
   events: string[]; globalEvents: string[]; canvasMethods: string[]; canvasProperties: string[];
   components: string[]; hooks: string[]; sceneComponents: string[];
+  /** Names the `draw` function of a `<ThreeScene>` finds ready, besides plain JavaScript: `THREE`, the kit, `values`, `onValues`, `send`. */
+  sceneScriptNames: string[];
 }>;

@@ -1,10 +1,14 @@
-import { parseSync, visitorKeys, type Node } from "oxc-parser";
+import { parseSync } from "oxc-parser";
 import { transformSync } from "oxc-transform";
+import { walk, type AnyNode } from "./ast.js";
 import { findNestingProblem, UI_CHAIN_LIMIT, UI_NESTING_LIMIT } from "./nesting.js";
+import { sceneFunctions, sceneScriptProblems } from "./scene-script.js";
 import type { UiDiagnostic } from "./types.js";
 
 /** Names only the 2.3.0 runtime gives a program. */
 const SCENE_V3_NAMES = new Set(["InstancedMesh3D", "planRoute", "routeAt"]);
+/** Components only the 2.3.0 runtime has. Programs also write a `Gauge` of their own, so these count only as the runtime's. */
+const V3_COMPONENTS = new Set(["ThreeScene", "SceneBoard", "Gauge", "Sparkline", "EventList"]);
 
 const encoder = new TextEncoder();
 /** UTF-8 length of `text`, without Node's `Buffer`, so the checker also runs in a browser. */
@@ -66,15 +70,16 @@ export interface UiCompileResult {
    * never count.
    */
   scene3dProps?: string[];
-  /** Whether the program names a 2.3.0 scene piece: `InstancedMesh3D`, `planRoute`, `routeAt` or an `emissiveIntensity` prop. */
+  /** Whether the program names a 2.3.0 scene piece (`InstancedMesh3D`, `planRoute`, `routeAt`, an `emissiveIntensity` prop) or a component 2.3.0 added. */
   usesSceneV3?: boolean;
+  /** Whether the program has a `<ThreeScene>`, which draws only where the Host allows scene scripts. */
+  usesSceneScripts?: boolean;
   diagnostics: UiDiagnostic[];
   /** Maps a one-based line and column of `compiled` to the authored source. */
   locate(line: number, column: number): { line: number; column: number };
 }
 
 type Loc = { line: number; column: number };
-type AnyNode = Node & { start: number; end: number; [key: string]: unknown };
 
 function positions(text: string): (offset: number) => Loc {
   const starts = [0];
@@ -113,21 +118,6 @@ function decodeMappings(mappings: string): number[][][] {
   return lines;
 }
 
-/** Visits every node in source order. Iterative: a deeply nested program must not overflow the stack. */
-function walk(root: unknown, visit: (node: AnyNode, parent: AnyNode | null) => void): void {
-  const pending: [unknown, AnyNode | null][] = [[root, null]];
-  while (pending.length) {
-    const [node, parent] = pending.pop()!;
-    if (!node || typeof node !== "object") continue;
-    if (Array.isArray(node)) { for (let index = node.length - 1; index >= 0; index--) pending.push([node[index], parent]); continue; }
-    const current = node as AnyNode;
-    if (typeof current.type !== "string") continue;
-    visit(current, parent);
-    const keys = (visitorKeys as Record<string, readonly string[]>)[current.type] ?? [];
-    for (let index = keys.length - 1; index >= 0; index--) pending.push([current[keys[index]], current]);
-  }
-}
-
 /** Whether a use of an unavailable member name is the use that fails at run time. */
 function failingMember(node: AnyNode, parent: AnyNode | null): string | undefined {
   if (node.type === "Property" && !node.computed) {
@@ -153,9 +143,10 @@ function failingMember(node: AnyNode, parent: AnyNode | null): string | undefine
 /**
  * Turns one authored file (JSX, optionally with TypeScript annotations and `import`/`export`
  * statements) into the plain script the runtime evaluates. Line numbers are preserved from the
- * transformed code, and `locate` maps them back to the authored source.
+ * transformed code, and `locate` maps them back to the authored source. With `sceneScripts`, a
+ * `<ThreeScene>` may draw with three.js and its `draw` function is checked for names it cannot see.
  */
-export function compileUiProgram(source: string): UiCompileResult {
+export function compileUiProgram(source: string, options: { sceneScripts?: boolean } = {}): UiCompileResult {
   const diagnostics: UiDiagnostic[] = [];
   const sourceAt = positions(source);
   const identity = (line: number, column: number) => ({ line, column });
@@ -177,7 +168,7 @@ export function compileUiProgram(source: string): UiCompileResult {
     return fail();
   }
   try {
-    return compileChecked(source, diagnostics, sourceAt, fail);
+    return compileChecked(source, options.sceneScripts === true, diagnostics, sourceAt, fail);
   } catch (error) {
     // The JavaScript side of the parser and this file's own passes can still run out of stack.
     if (!(error instanceof RangeError)) throw error;
@@ -186,7 +177,7 @@ export function compileUiProgram(source: string): UiCompileResult {
   }
 }
 
-function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (offset: number) => Loc, fail: () => UiCompileResult): UiCompileResult {
+function compileChecked(source: string, sceneScripts: boolean, diagnostics: UiDiagnostic[], sourceAt: (offset: number) => Loc, fail: () => UiCompileResult): UiCompileResult {
   const transformed = transformSync("program.tsx", source, {
     lang: "tsx", sourceType: "module", sourcemap: true,
     // Spelled out in full: a program is free to name its own variables `h`, `Fragment` or `React`.
@@ -229,6 +220,8 @@ function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (
   const declared = new Set<string>();
   const importedHostImageNames = new Set<string>();
   const importedCanvasExportNames = new Set<string>();
+  // What each imported name is called in the runtime.
+  const imported = new Map<string, string>();
   for (const statement of (parsed.program.body as unknown as AnyNode[])) {
     if (statement.type === "ImportDeclaration") {
       const name = String((statement.source as { value: unknown }).value);
@@ -240,11 +233,16 @@ function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (
       }
       // Own entries only: `import x from "toString"` is an unknown package, not a prototype member.
       const base = Object.hasOwn(MODULES, name) ? MODULES[name] : undefined;
+      if (sceneScripts && name === "three" && specifiers.every(item => item.type !== "ImportSpecifier" && (item.local as { name: string }).name === "THREE")) {
+        diagnostics.push({ severity: "warning", phase: "policy", code: "IMPORT_IGNORED", ...original(statement.start), message: "The import of three was ignored. THREE is ready inside the scene's `draw` function." });
+        replace(statement.start, statement.end, "");
+        continue;
+      }
       if (!base) {
         // One report per import: uses of its names are not reported again as missing globals.
         for (const specifier of specifiers) declared.add((specifier.local as { name: string }).name);
         const scene = /^(three|@react-three\/)/.test(name);
-        diagnostics.push({ severity: "error", phase: "policy", code: "MODULE_UNAVAILABLE", ...original(statement.start), message: `Cannot import "${name}". Programs cannot load packages.`, hint: scene ? "For 3D, use <Scene3D> with <Mesh>, <Sphere>, <Box>, <Line3D>, <Label3D> and <Surface3D>. They need no import." : "Use React hooks, the built-in components, <svg> and <canvas>. They need no import." });
+        diagnostics.push({ severity: "error", phase: "policy", code: "MODULE_UNAVAILABLE", ...original(statement.start), message: `Cannot import "${name}". Programs cannot load packages.`, hint: scene && sceneScripts ? "THREE and the kit are ready inside the `draw` function of a <ThreeScene>. Remove the import and write THREE.Name." : scene ? "For 3D, use <Scene3D> with <Mesh>, <Sphere>, <Box>, <Line3D>, <Label3D> and <Surface3D>. They need no import." : "Use React hooks, the built-in components, <svg> and <canvas>. They need no import." });
         replace(statement.start, statement.end, "");
         continue;
       }
@@ -253,8 +251,9 @@ function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (
         const local = (specifier.local as { name: string }).name;
         declared.add(local);
         if (specifier.type === "ImportSpecifier") {
-          const imported = specifier.imported as { name?: string; value?: string };
-          const key = imported.name ?? imported.value ?? local;
+          const named = specifier.imported as { name?: string; value?: string };
+          const key = named.name ?? named.value ?? local;
+          imported.set(local, key);
           if (key === "HostImage") importedHostImageNames.add(local);
           if (key === "CanvasExport") importedCanvasExportNames.add(local);
           // A hook or component imported by name is read from the module object, or from the
@@ -298,7 +297,8 @@ function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (
     }
     return false;
   };
-  const references: AnyNode[] = [];
+  const references: AnyNode[] = [], componentReferences: AnyNode[] = [];
+  const draws: { kind: AnyNode; value: AnyNode }[] = [];
   let hostImageReferenced = false;
   let hostImageImportedUsed = false;
   let hostImageTagUsed = false;
@@ -313,20 +313,20 @@ function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (
     if (!property.computed && key.type === "Identifier") return key.name as string;
     return key.type === "Literal" && typeof key.value === "string" ? key.value : undefined;
   };
-  // The names an element's props argument sets: its own keys, and those of object literals it
-  // spreads or merges (`{...{a: 1}}`, `{...(on ? {a: 1} : {})}`, `Object.assign({}, {a: 1})`).
-  const propNames = (props: unknown, names: Set<string>): void => {
+  // The names an element's props argument sets, with their values: its own keys, and those of object
+  // literals it spreads or merges (`{...{a: 1}}`, `{...(on ? {a: 1} : {})}`, `Object.assign({}, {a: 1})`).
+  const eachProp = (props: unknown, visit: (name: string, value: AnyNode) => void): void => {
     const node = props as AnyNode | null | undefined;
     if (!node || typeof node !== "object") return;
     if (node.type === "ObjectExpression") {
       for (const item of node.properties as AnyNode[]) {
-        if (item.type === "Property") { const name = keyName(item); if (name) names.add(name); }
-        else if (item.type === "SpreadElement") propNames(item.argument, names);
+        if (item.type === "Property") { const name = keyName(item); if (name) visit(name, item.value as AnyNode); }
+        else if (item.type === "SpreadElement") eachProp(item.argument, visit);
       }
-    } else if (node.type === "ConditionalExpression") { propNames(node.consequent, names); propNames(node.alternate, names); }
-    else if (node.type === "LogicalExpression") { propNames(node.left, names); propNames(node.right, names); }
-    else if (node.type === "ParenthesizedExpression") propNames(node.expression, names);
-    else if (node.type === "CallExpression") for (const argument of node.arguments as unknown[]) propNames(argument, names);
+    } else if (node.type === "ConditionalExpression") { eachProp(node.consequent, visit); eachProp(node.alternate, visit); }
+    else if (node.type === "LogicalExpression") { eachProp(node.left, visit); eachProp(node.right, visit); }
+    else if (node.type === "ParenthesizedExpression") eachProp(node.expression, visit);
+    else if (node.type === "CallExpression") for (const argument of node.arguments as unknown[]) eachProp(argument, visit);
   };
   walk(parsed.program, (node, parent) => {
     if (node.type === "ImportExpression") diagnostics.push({ severity: "error", phase: "policy", code: "MODULE_UNAVAILABLE", ...original(node.start), message: "import() is not available. Programs cannot load packages." });
@@ -360,11 +360,14 @@ function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (
     }
     if (node.type === "CallExpression" && Array.isArray(node.arguments)) {
       const [kind, props] = node.arguments as AnyNode[];
-      if ((kind?.type === "Identifier" && kind.name === "Scene3D") || (kind?.type === "Literal" && kind.value === "lp-scene3d")) propNames(props, scene3dProps);
+      if ((kind?.type === "Identifier" && kind.name === "Scene3D") || (kind?.type === "Literal" && kind.value === "lp-scene3d")) eachProp(props, name => scene3dProps.add(name));
+      if (kind?.type === "Identifier") eachProp(props, (name, value) => { if (name === "draw") draws.push({ kind, value }); });
       if (kind?.type === "Literal" && kind.value === "lp-instanced-mesh" && isElementFactoryCall(node)) usesSceneV3 = true;
     }
     if (node.type === "Identifier" && SCENE_V3_NAMES.has(node.name as string) && !(parent?.type === "MemberExpression" && parent.property === node && !parent.computed)
       && !(parent?.type === "Property" && parent.key === node && !parent.computed && !parent.shorthand)) usesSceneV3 = true;
+    if (node.type === "Identifier" && V3_COMPONENTS.has(imported.get(node.name as string) ?? (node.name as string)) && parent?.type !== "ImportSpecifier"
+      && !(parent?.type === "MemberExpression" && parent.property === node && !parent.computed) && !(parent?.type === "Property" && parent.key === node && !parent.computed)) componentReferences.push(node);
     if (node.type === "Property" && (keyName(node) === "emissiveIntensity" || keyName(node) === "emissive-intensity")) usesSceneV3 = true;
     if (node.type === "Identifier" && Object.hasOwn(UNAVAILABLE, node.name as string)) {
       const key = parent?.type === "MemberExpression" && parent.property === node && !parent.computed;
@@ -374,8 +377,19 @@ function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (
     const member = failingMember(node, parent);
     if (member) diagnostics.push({ severity: "error", phase: "policy", code: "API_UNAVAILABLE", ...original(node.start), message: UNAVAILABLE_MEMBERS[member].message });
   });
+  // The runtime's component a name stands for, unless the program has something of its own by that name.
+  const component = (node: AnyNode): string | undefined => imported.get(node.name as string) ?? (declared.has(node.name as string) ? undefined : (node.name as string));
+  const used = componentReferences.map(node => ({ node, name: component(node) })).filter(({ name }) => name !== undefined && V3_COMPONENTS.has(name));
+  if (used.length) usesSceneV3 = true;
+  const threeScene = used.find(({ name }) => name === "ThreeScene")?.node;
+  const scenes = sceneFunctions(parsed.program, sceneScripts ? draws.filter(({ kind }) => component(kind) === "ThreeScene").map(({ value }) => value) : []);
+  if (threeScene && !sceneScripts) diagnostics.push({ severity: "error", phase: "policy", code: "API_UNAVAILABLE", ...original(threeScene.start), message: "ThreeScene is not available: this app does not run scene scripts.", hint: "Draw 3D with <Scene3D> and <Mesh>, <Sphere>, <Box>, <Line3D>, <Label3D> and the other 3D components." });
+  for (const draw of scenes) for (const problem of sceneScriptProblems(parsed.program, draw, name => name !== "THREE" && Object.hasOwn(UNAVAILABLE, name)))
+    diagnostics.push({ severity: "error", phase: "policy", code: "SCENE_SCRIPT_NAMES", ...original(problem.offset), message: problem.message, hint: problem.hint });
   for (const node of references) {
     const name = node.name as string;
+    // Fine in a scene. Anywhere else the trial run stops at it.
+    if (sceneScripts && name === "THREE") continue;
     if (!declared.has(name)) diagnostics.push({ severity: "error", phase: "policy", code: "API_UNAVAILABLE", ...original(node.start), message: `${name} is not available. ${UNAVAILABLE[name]}` });
   }
   if (diagnostics.some(item => item.severity === "error")) return { ok: false, diagnostics, locate };
@@ -390,5 +404,5 @@ function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (
   const prefix = '(function () { "use strict"; '.length;
   const usesHostImage = (hostImageReferenced && !declared.has("HostImage")) || hostImageImportedUsed || hostImageTagUsed;
   const usesCanvasExport = (canvasExportReferenced && !declared.has("CanvasExport")) || canvasExportImportedUsed || canvasExportTagUsed;
-  return { ok: true, compiled, usesHostImage, usesCanvasExport, scene3dProps: [...scene3dProps].sort(), usesSceneV3, diagnostics, locate: (line, column) => locate(line, line === 1 ? Math.max(1, column - prefix) : column) };
+  return { ok: true, compiled, usesHostImage, usesCanvasExport, scene3dProps: [...scene3dProps].sort(), usesSceneV3, usesSceneScripts: threeScene !== undefined, diagnostics, locate: (line, column) => locate(line, line === 1 ? Math.max(1, column - prefix) : column) };
 }

@@ -93,6 +93,7 @@ COPY --chown=littlepress:littlepress playground/service/aegis-live-profiles /app
 COPY --from=node-builder --chown=littlepress:littlepress \
     /build/generation/aegis-check/src/aegis-ui/authoring-guide.md \
     /build/generation/aegis-check/src/aegis-ui/live-program-rules.md \
+    /build/generation/aegis-check/src/aegis-ui/three-scene-guide.md \
     /app/aegis-check/
 COPY --from=node-builder --chown=littlepress:littlepress \
     /build/ui-foundation/surface/typescript/node_modules /app/aegis-check/ui-foundation/surface/typescript/node_modules
@@ -123,6 +124,7 @@ ENV LITTLEPRESS_PLAYGROUND_SAMPLE_IMAGES=/app/sample-images \
     VOICE_UI_PROFILES=/app/aegis-live-profiles \
     VOICE_UI_GUIDE=/app/aegis-check/authoring-guide.md \
     VOICE_UI_RULES=/app/aegis-check/live-program-rules.md \
+    VOICE_UI_SCENE_GUIDE=/app/aegis-check/three-scene-guide.md \
     VOICE_UI_CHECKER=/app/aegis-check/generation/aegis-check/scripts/ui-check.mjs
 
 USER littlepress

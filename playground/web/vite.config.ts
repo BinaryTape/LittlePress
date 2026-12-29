@@ -74,12 +74,12 @@ function programAssets(): Plugin {
   const names = ["example/neon-breaker.js", "example/neon-breaker-artifact.json", "example/neon-breaker-state.json", "example/snake.js", "example/snake-artifact.json", "example/snake-state.json", "manifest.json", "bootstrap.html", "bootstrap.js", "display.js", "worker.js", "example/artifact.json", "example/relationships.js", "example/state.json", "example/city-walk-artifact.json", "example/city-walk.js", "example/city-walk-state.json", "example/media/coffee.png", "example/media/garden.png", "example/media/museum.png",
     // The `aegis-quickjs-ui` runtime, which runs the programs the assistant writes during a
     // conversation. Install 2.0.0 (frozen default), 2.1.0 (Host-authorized raster images) and
-    // 2.2.0 (cinematic 3D scenes) and 2.3.0 (instanced meshes, reflections) side by side; `scene3d.js` is fetched only when a program draws in 3D.
+    // 2.2.0 (cinematic 3D scenes) and 2.3.0 (instanced meshes, reflections) side by side; `scene3d.js` is fetched only when a program draws in 3D, `three-stage.js` only when one draws with three.js itself.
     "aegis-quickjs-ui/manifest.json", "aegis-quickjs-ui/bootstrap.html", "aegis-quickjs-ui/bootstrap.js", "aegis-quickjs-ui/display.js", "aegis-quickjs-ui/worker.js", "aegis-quickjs-ui/scene3d.js",
     "aegis-quickjs-ui/2.0.0/manifest.json", "aegis-quickjs-ui/2.0.0/bootstrap.html", "aegis-quickjs-ui/2.0.0/bootstrap.js", "aegis-quickjs-ui/2.0.0/display.js", "aegis-quickjs-ui/2.0.0/worker.js", "aegis-quickjs-ui/2.0.0/scene3d.js",
     "aegis-quickjs-ui/2.1.0/manifest.json", "aegis-quickjs-ui/2.1.0/bootstrap.html", "aegis-quickjs-ui/2.1.0/bootstrap.js", "aegis-quickjs-ui/2.1.0/display.js", "aegis-quickjs-ui/2.1.0/worker.js", "aegis-quickjs-ui/2.1.0/scene3d.js",
     "aegis-quickjs-ui/2.2.0/manifest.json", "aegis-quickjs-ui/2.2.0/bootstrap.html", "aegis-quickjs-ui/2.2.0/bootstrap.js", "aegis-quickjs-ui/2.2.0/display.js", "aegis-quickjs-ui/2.2.0/worker.js", "aegis-quickjs-ui/2.2.0/scene3d.js",
-    "aegis-quickjs-ui/2.3.0/manifest.json", "aegis-quickjs-ui/2.3.0/bootstrap.html", "aegis-quickjs-ui/2.3.0/bootstrap.js", "aegis-quickjs-ui/2.3.0/display.js", "aegis-quickjs-ui/2.3.0/worker.js", "aegis-quickjs-ui/2.3.0/scene3d.js"];
+    "aegis-quickjs-ui/2.3.0/manifest.json", "aegis-quickjs-ui/2.3.0/bootstrap.html", "aegis-quickjs-ui/2.3.0/bootstrap.js", "aegis-quickjs-ui/2.3.0/display.js", "aegis-quickjs-ui/2.3.0/worker.js", "aegis-quickjs-ui/2.3.0/scene3d.js", "aegis-quickjs-ui/2.3.0/three-stage.js"];
   const files = new Map(names.map(name => [name, require.resolve(`@littlepress/aegis/assets/${name}`)]));
   const serve = (server: { middlewares: { use: (handler: (request: { url?: string }, response: { setHeader: (name: string, value: string) => void; statusCode: number; end: (body?: Buffer) => void }, next: () => void) => void) => void } }) => {
     server.middlewares.use((request, response, next) => {
