@@ -3,8 +3,13 @@ import { performance } from "node:perf_hooks";
 import { parseAegisUiRuntimeManifest, type AegisUiImageLimits } from "@littlepress/contracts/aegis-ui-runtime";
 import { largeTextEnvironment, trialRun } from "@littlepress/aegis/trial";
 import { compileUiProgram, utf8Bytes } from "./compile.js";
+import { sceneReport } from "./scene-report.js";
 import { AEGIS_UI_CINEMATIC_TARGET, AEGIS_UI_IMAGE_TARGET, AEGIS_UI_SCENE_TARGET, AEGIS_UI_TARGET, type UiCheckRequest, type UiCheckResult, type UiDiagnostic } from "./types.js";
 
+// The scene review watches 12 seconds of the program at 20 frames a second, long enough for things
+// that travel to cross the space a few times.
+const SCENE_FRAMES = 240;
+const SCENE_FRAME_MS = 50;
 const SCENE_TAGS = ["lp-points3d", "lp-ocean3d", "lp-flock3d", "lp-shaft3d"];
 const SCENE_SOURCE = /<(Points3D|Ocean3D|Flock3D|Shaft3D)\b|\b(sky|bloom|mirror|pulse|transition|easing)=\{/;
 // What 2.3.0 adds to the 2.2.0 scene: instanced meshes, procedural reflections, a mesh's
@@ -151,8 +156,23 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
     const name = entry.what.slice(entry.what.indexOf(":") + 1);
     diagnostics.push({ severity: "warning", phase: "run", code: "UNSUPPORTED", line: 1, column: 1, message: `Unsupported ${kind}: ${name}${kind === "scene" ? ` (${entry.count} left out)` : entry.count > 1 ? ` (${entry.count} times)` : ""}.`, hint: UNSUPPORTED_HINTS[kind] });
   }
-  // Only a program that passed both trials is handed out for delivery.
-  if (trial.status === "ok" && largeText?.status === "ok") { result.status = "ok"; result.compiled = compilation.compiled; return result; }
+  // Only a program that passed both trials is handed out for delivery. One with a 3D scene is run
+  // once more while its scene is recorded, and what the camera shows, things moving through each
+  // other and names covering each other come back as warnings (see scene-report.ts).
+  if (trial.status === "ok" && largeText?.status === "ok") {
+    if ((trial.stats.tags["lp-scene3d"] ?? 0) > 0) {
+      const sceneStarted = performance.now();
+      try {
+        const traced = await trialRun(compilation.compiled, { state: request.state, environment: request.environment, frames: SCENE_FRAMES, frameMs: SCENE_FRAME_MS, imageLimits, sceneTrace: true });
+        if (traced.scene) diagnostics.push(...sceneReport(traced.scene).diagnostics);
+      } catch {
+        // The scene review only advises; a program that passed both trials is still delivered.
+      }
+      result.timings.trialMs = (result.timings.trialMs ?? 0) + performance.now() - sceneStarted;
+      result.timings.totalMs = performance.now() - started;
+    }
+    result.status = "ok"; result.compiled = compilation.compiled; return result;
+  }
   const failed = trial.status === "ok" ? largeText! : trial;
   // A failure seen only with large text says so, and how to avoid it.
   const largeTextOnly = failed !== trial;
