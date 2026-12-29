@@ -1,6 +1,6 @@
 # LittlePress Answer Core
 
-Rust workspace hosting the single-source deterministic LP-MDX and Markdown Answer compiler and its two thin host bindings:
+Rust workspace hosting the single-source deterministic LP-MDX and Markdown Answer compiler and its thin host bindings:
 
 - `crates/core` (`littlepress-answer-core`): pure Rust compiler kernel with zero Python/WASM/FFI dependencies.
 - `crates/py` (`littlepress-answer-py`): PyO3 + `maturin` Python extension module (`_littlepress_answer_core`), consumed by `generation/src/littlepress_generation/answer/`.

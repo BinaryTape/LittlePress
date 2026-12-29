@@ -12,6 +12,9 @@
   "license": "Apache-2.0",
   "homepage": "https://littlepress.ai",
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "files": [
     "dist",
     "licenses",
