@@ -196,6 +196,14 @@ data class AegisViewOptions(
      * file path or save outcome back to the program.
      */
     val saveImage: AegisImageSaver? = null,
+    /**
+     * `aegis-quickjs-ui` 2.3.0+ only, off by default. Lets a program's `<ThreeScene>` run its `draw`
+     * function, which draws with three.js. Unlike the rest of a program, which QuickJS interprets,
+     * that function is a browser script: it runs in a Worker of the program's own WebView page, with
+     * no network, page or Host access, and is ended when it stops answering. Its memory cannot be
+     * limited. Without this option the scene shows a short note and the rest of the program works.
+     */
+    val sceneScripts: Boolean = false,
 ) {
     init { require(maxContentHeightDp >= 1) { "maxContentHeightDp must be 1 or more" } }
 }
@@ -962,6 +970,7 @@ class AegisController internal constructor(private val holder: FrameLayout, priv
                 put("environment", environmentJson(environment))
                 runtime?.imageLimits?.let { limits -> put("imageLimits", Json.encodeToJsonElement(limits)) }
                 put("canSaveImage", runtime?.imageLimits != null && options.saveImage != null)
+                put("canRunSceneScripts", options.sceneScripts)
             }
             // The runtime sources were escaped once when verified; append them as the last members.
             // A runtime whose page serves its display and Worker launches without them.

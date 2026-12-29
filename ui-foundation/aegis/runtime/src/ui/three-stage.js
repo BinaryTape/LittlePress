@@ -1,9 +1,9 @@
 // What runs in the Worker of a `<ThreeScene>`: three.js, the kit and the program's own `draw` function.
 //
 // The function is a browser script, not QuickJS code. What holds it is the page around it: a sandboxed
-// frame with an origin of its own and a policy that allows no network, and a display that checks every
-// message sent from here and ends the Worker when it stops answering. The names taken away below are a
-// second barrier only.
+// frame (a web view of its own on Android and iOS) with a policy that allows no network, and a display
+// that checks every message sent from here and ends the Worker when it stops answering. The names taken
+// away below are a second barrier; for storage on Android and iOS, whose page has a real origin, the first.
 import * as THREE from 'three';
 import * as kit from './three-kit/index.js';
 import { view } from './three-kit/view.js';
@@ -15,6 +15,11 @@ const NAMES = ['fetch', 'fetchLater', 'XMLHttpRequest', 'WebSocket', 'WebSocketS
 for (const name of NAMES) for (let at = self; at; at = Object.getPrototypeOf(at)) try { delete at[name]; } catch (_) { /* stays, and the page's policy still holds */ }
 // The policy lets a script come from a blob, which is how this Worker and `draw` got here. Nothing else does.
 delete URL.createObjectURL;
+// Of what the browser offers here (files, locks, devices, the GPU), a scene keeps what describes the device.
+const DEVICE = new Set(['constructor', 'userAgent', 'platform', 'language', 'languages', 'hardwareConcurrency']);
+for (let at = Object.getPrototypeOf(self.navigator); at && at !== Object.prototype; at = Object.getPrototypeOf(at)) {
+  for (const name of Object.getOwnPropertyNames(at)) if (!DEVICE.has(name)) try { delete at[name]; } catch (_) { /* stays */ }
+}
 
 // ---- What the scene says leaves once a frame, the last of each kind -----------------------
 // A scene that says something in a loop would otherwise bury the page's thread in messages.

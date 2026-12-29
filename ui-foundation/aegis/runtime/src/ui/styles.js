@@ -4,7 +4,7 @@
 // Every colour, text size, corner, gap and control height is a CSS variable. Without a Host
 // appearance the variables hold the built-in values, which are exactly the values these rules
 // used to spell out; a checked Host appearance replaces them with its own CSS px.
-import { PALETTES } from './appearance.js';
+import { accentOn, PALETTES } from './appearance.js';
 
 const px = value => `${Math.round(value * 100) / 100}px`;
 // Weights the stylesheet sets, and what bold text turns them into: 300 more, at most 800.
@@ -120,10 +120,15 @@ export const STAGE_STYLES = `lp-three-scene{display:block;position:relative;widt
 .lp-stage-canvas{position:absolute;inset:0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 `;
 
+/** A board's accent: its own, or the Host's, which was chosen for the Host's background and may need another shade on the board's. */
+function boardAccent(appearance, ground, own) {
+  const { accent, accentText } = appearance ? accentOn(ground, appearance.color) : own;
+  return appearance && accent === appearance.color.accent ? '' : `--lp-accent:${accent};--lp-accent-text:${accentText};`;
+}
 /** `SceneBoard` and what goes on a board. They follow the rules above. */
-export const boardStylesheet = a => `.lp-board{--lp-bg:#0b121d;--lp-surface:rgba(12,19,31,.66);--lp-border:rgba(160,190,225,.17);--lp-text:#e9f1fa;--lp-muted:#9aaec4;${a ? '' : '--lp-accent:#35c4ff;--lp-accent-text:#04121c;'}--lp-positive:#3ddc97;--lp-danger:#ff5c61;--lp-warning:#ffb627;--lp-track:rgba(150,180,215,.2);--lp-edge:rgba(190,220,255,.34);--lp-sheen:120,170,230;--lp-halo:rgba(0,0,0,.7);color-scheme:dark;position:relative;display:grid;grid-template:auto minmax(0,1fr) auto / minmax(208px,22%) minmax(0,1fr) minmax(208px,22%);gap:.9em;padding:1.1em;aspect-ratio:16/9;min-height:640px;border-radius:var(--lp-radius-card);overflow:hidden;background:#070b12;color:var(--lp-text);font-size:clamp(13px,.42vw + 7.7px,20px)}
+export const boardStylesheet = a => `.lp-board{--lp-bg:#0b121d;--lp-surface:rgba(12,19,31,.66);--lp-border:rgba(160,190,225,.17);--lp-text:#e9f1fa;--lp-muted:#9aaec4;${boardAccent(a, '#0b121d', { accent: '#35c4ff', accentText: '#04121c' })}--lp-positive:#3ddc97;--lp-danger:#ff5c61;--lp-warning:#ffb627;--lp-track:rgba(150,180,215,.2);--lp-edge:rgba(190,220,255,.34);--lp-sheen:120,170,230;--lp-halo:rgba(0,0,0,.7);color-scheme:dark;position:relative;display:grid;grid-template:auto minmax(0,1fr) auto / minmax(208px,22%) minmax(0,1fr) minmax(208px,22%);gap:.9em;padding:1.1em;aspect-ratio:16/9;min-height:640px;border-radius:var(--lp-radius-card);overflow:hidden;background:#070b12;color:var(--lp-text);font-size:clamp(13px,.42vw + 7.7px,20px)}
 .lp-board-tall{aspect-ratio:auto;min-height:var(--lp-board-height,640px)}
-.lp-board-light,.lp-board[data-light]:not(.lp-board-dark){--lp-bg:#eef2f7;--lp-surface:rgba(255,255,255,.74);--lp-border:rgba(40,70,110,.14);--lp-text:#142235;--lp-muted:#54677e;${a ? '' : '--lp-accent:#0a6fd6;--lp-accent-text:#fff;'}--lp-positive:#0b8a55;--lp-danger:#cf2f36;--lp-warning:#a86200;--lp-track:rgba(40,70,110,.15);--lp-edge:#fff;--lp-sheen:255,255,255;--lp-halo:rgba(255,255,255,.9);color-scheme:light;background:#dfe5ec}
+.lp-board-light,.lp-board[data-light]:not(.lp-board-dark){--lp-bg:#eef2f7;--lp-surface:rgba(255,255,255,.74);--lp-border:rgba(40,70,110,.14);--lp-text:#142235;--lp-muted:#54677e;${boardAccent(a, '#eef2f7', { accent: '#0a6fd6', accentText: '#fff' })}--lp-positive:#0b8a55;--lp-danger:#cf2f36;--lp-warning:#a86200;--lp-track:rgba(40,70,110,.15);--lp-edge:#fff;--lp-sheen:255,255,255;--lp-halo:rgba(255,255,255,.9);color-scheme:light;background:#dfe5ec}
 .lp-board-scene{position:absolute;inset:0}
 .lp-board-scene>lp-three-scene,.lp-board-scene>lp-scene3d{height:100%!important;border-radius:0}
 .lp-board-top,.lp-board-left,.lp-board-right,.lp-board-bottom{position:relative;display:flex;gap:.8em;min-width:0;pointer-events:none}
@@ -167,7 +172,7 @@ export const boardStylesheet = a => `.lp-board{--lp-bg:#0b121d;--lp-surface:rgba
 .lp-events>li::before{content:'';width:.5em;height:.5em;border-radius:50%;background:currentColor}
 .lp-events>li>small{color:var(--lp-muted);font-variant-numeric:tabular-nums;font-size:.92em}
 .lp-events>li>span{color:var(--lp-text)}
-@media (max-width:719px){.lp-board{display:flex;flex-direction:column;aspect-ratio:auto;min-height:0;padding:var(--lp-space-card-padding)}.lp-board-scene{position:relative;inset:auto;height:380px;margin:0 calc(-1*var(--lp-space-card-padding));order:-1}.lp-board-top{order:-2}.lp-board-figures{order:3;flex:1 1 100%;flex-wrap:wrap}.lp-figure{flex:1 1 30%;min-width:0;padding:.5em}.lp-figure+.lp-figure{border-left:0}.lp-board-bottom{order:-1;justify-content:stretch}.lp-board-bottom>*{flex:1 1 auto}}
+@media (max-width:719px){.lp-board{display:flex;flex-direction:column;aspect-ratio:auto;min-height:0;padding:var(--lp-space-card-padding)}.lp-board-scene{position:relative;inset:auto;height:380px;margin:0 calc(-1*var(--lp-space-card-padding));order:-1}.lp-board-top{order:-2}.lp-board .lp-card,.lp-board-figures{-webkit-backdrop-filter:none;backdrop-filter:none}.lp-board-figures{order:3;flex:1 1 100%;flex-wrap:wrap}.lp-figure{flex:1 1 30%;min-width:0;padding:.5em}.lp-figure+.lp-figure{border-left:0}.lp-board-bottom{order:-1;justify-content:stretch}.lp-board-bottom>*{flex:1 1 auto}.lp-board-bottom .lp-card-title{flex:1 1 100%}}
 .lp-gauge{display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
 .lp-gauge>svg{display:block;width:100%;overflow:visible}
 .lp-gauge circle{transition:stroke-dasharray .35s}

@@ -104,15 +104,18 @@ iframe and enable interactions after the current epoch's valid first frame.
 
 ### Scene scripts
 
-A Web Host can let programs draw with three.js by mounting with
-`sceneScripts: true`. This widens the boundary above: the `draw` function of a
-`ThreeScene` runs in the browser's own JavaScript engine instead of QuickJS.
-What still holds it is the sandboxed frame with its opaque origin, a CSP
-without network access or `unsafe-eval`, and a Worker of its own that has no
-DOM, no bridge port and only an `OffscreenCanvas`. Data crosses as plain values
-with fixed size limits, and a scene that stops answering is ended. Memory and
-GPU time have no cap. Leave it off when model-authored programs must stay
-inside QuickJS. Android and iOS do not support it. See the
+A Host can let programs draw with three.js by mounting with
+`sceneScripts: true` on Web, Android or iOS. This widens the boundary above:
+the `draw` function of a `ThreeScene` runs in the browser's own JavaScript
+engine instead of QuickJS. What still holds it is the program's own page (the
+sandboxed frame on Web, a web view on Android and iOS), a CSP without network
+access or `unsafe-eval`, and a Worker of its own that has no DOM, no bridge
+port and only an `OffscreenCanvas`. The frame's origin is opaque, so the
+browser gives it no storage. A web view's page has a real, single-use origin;
+there the Worker removes the storage names, and the rest of `navigator` with
+them, before `draw` runs. Data crosses as plain values with fixed size limits,
+and a scene that stops answering is ended. Memory and GPU time have no cap.
+Leave it off when model-authored programs must stay inside QuickJS. See the
 [runtime README](../../ui-foundation/aegis/runtime/README.md#scene-scripts).
 
 Android uses a per-instance virtual origin and intercepts reads of verified

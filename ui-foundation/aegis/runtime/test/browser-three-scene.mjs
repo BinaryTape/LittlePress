@@ -46,6 +46,9 @@ const programs = {
       await attempt('font', () => new FontFace('x', 'url(' + origin + '/leak-font.woff)').load());
       await attempt('parent', () => { if (typeof parent === 'undefined') throw new Error('none'); });
       await attempt('dom', () => document.createElement('iframe'));
+      await attempt('files', () => navigator.storage.getDirectory());
+      await attempt('locks', () => navigator.locks.request('x', () => 1));
+      tried.device = []; for (let at = Object.getPrototypeOf(navigator); at !== Object.prototype; at = Object.getPrototypeOf(at)) tried.device.push(...Object.getOwnPropertyNames(at)); tried.device.sort();
       send('tried', tried); }
     function App() { return <ThreeScene draw={scene} onEvent={(name, data) => lp.report(name, data)} />; }`,
   // Stops answering after its first frames. The rest of the program must not notice.
@@ -78,7 +81,7 @@ const programs = {
       stage.frame(box, { from: [0.6, 0.4, 1] }); stage.start(); }
     function App() { const [color, setColor] = useState('#d02020'), [picked, setPicked] = useState('nothing');
       return <SceneBoard title="Board" height={420} scene={<ThreeScene draw={scene} label="A box" values={{ color }} onEvent={(name, data) => { if (name === 'pick') { setPicked(data ? data.name : 'nothing'); lp.report('picked', data); } else lp.report(name, data); }} />}
-        left={<Card title="Picked"><p>{picked}</p></Card>} bottom={<Card><Button onClick={() => setColor('#2040d0')}>Blue</Button></Card>} />; }`,
+        left={<Card title="Picked"><p>{picked}</p></Card>} bottom={<Card title="Paint"><Button onClick={() => setColor('#2040d0')}>Blue</Button></Card>} />; }`,
   // A stage that is never started, because the function fails first.
   'unfinished.js': `
     function scene() {
@@ -94,6 +97,12 @@ const programs = {
       for (const z of [-5, 5]) part(hall, shape.box(12, 4, 0.1), wall, [0, 2, z]); part(hall, shape.box(12, 0.1, 10), wall, [0, 4, 0]);
       stage.add(hall); stage.frame(hall, { from: [0, 0.6, 1] }); stage.start(); }
     function App() { return <ThreeScene draw={scene} height={420} />; }`,
+  // Ten frames a second at best, as on a device that cannot keep up.
+  'slow.js': `
+    function scene({ send, canvas, view }) { ${KIT_BOX} let frames = 0; const sharp = () => stage.film.picture.width;
+      stage.tick(() => { const end = performance.now() + 100; while (performance.now() < end); frames++; if (frames > 0 && sharp() < canvas.width) { send('fewer', { frames, scene: sharp(), canvas: canvas.width, screen: Math.round(view.width * view.ratio) }); frames = -Infinity; } });
+      stage.frame(box); stage.start(); }
+    function App() { return <ThreeScene draw={scene} onEvent={(name, data) => lp.report(name, data)} />; }`,
   // A blue ball inside a red block, and two blocks that come apart. A tap chooses without the program marking anything.
   'tools.js': `
     function scene({ onValues, send }) { const stage = createStage({ mood: 'studio', drift: false }), all = new THREE.Group(), block = new THREE.Group(), pair = new THREE.Group(), red = material('paint', { color: '#d02020' }); all.add(block, pair);
@@ -165,7 +174,8 @@ const checks = {
   async 'a scene reaches no network, page or new code'() {
     const { page, reported } = await open('escape.js'), { data } = await reported('tried');
     for (const name of ['fetch', 'XMLHttpRequest', 'WebSocket', 'WebTransport', 'EventSource', 'importScripts', 'Worker', 'indexedDB', 'caches', 'BroadcastChannel', 'postMessage']) assert.equal(data[name], 'undefined', name);
-    for (const name of ['import', 'blob', 'eval', 'Function', 'font', 'parent', 'dom']) assert.equal(data[name], 'refused', name);
+    for (const name of ['import', 'blob', 'eval', 'Function', 'font', 'parent', 'dom', 'files', 'locks']) assert.equal(data[name], 'refused', name);
+    assert.deepEqual(data.device, ['constructor', 'hardwareConcurrency', 'language', 'languages', 'platform', 'userAgent']);
     assert.deepEqual(asked.filter(key => key.includes('leak')), []);
     await page.close();
   },
@@ -219,12 +229,22 @@ const checks = {
     const x = (panel.x + panel.width + canvas.x + canvas.width) / 2; assert.ok(x > canvas.x + canvas.width / 2 + 40);
     await until('the tap', async () => { await page.mouse.click(x, canvas.y + canvas.height * 0.45); await page.waitForTimeout(200); return /box/.test(await frame.locator('.lp-board-left').innerText()); });
     assert.deepEqual((await reported('picked')).data, { name: 'box' }); assert.deepEqual(await log(), []);
+    // Glass costs a phone more than the scene does, and only shows where a panel lies on the scene.
+    const glass = () => frame.locator('.lp-board-left .lp-card').evaluate(card => getComputedStyle(card).backdropFilter);
+    assert.match(await glass(), /blur/); await page.setViewportSize({ width: 390, height: 800 }); await until('panels under the scene', async () => await glass() === 'none');
+    // Beside its controls the title is one more thing in the row; on a phone the row is too short for that.
+    const title = await frame.locator('.lp-board-bottom .lp-card-title').boundingBox(), blue = await frame.getByText('Blue').boundingBox();
+    assert.ok(blue.y >= title.y + title.height, JSON.stringify({ title, blue }));
     await page.close();
   },
   async 'what a failed function put on its stage is still drawn'() {
     const { page, frame, drawn, log } = await open('unfinished.js'); await drawn(); const [error] = await log();
     assert.equal(error.code, 'program_error'); assert.match(error.message, /missingName is not defined/); assert.equal(error.line, 4);
     await frame.getByText('still here').waitFor(); await page.close();
+  },
+  async 'a slow device draws a less sharp scene on a canvas that stays sharp'() {
+    const { page, reported } = await open('slow.js'), { data } = await reported('fewer');
+    assert.ok(data.frames > 5 && data.frames < 40, `${data.frames} frames of 100 ms`); assert.equal(data.canvas, data.screen); assert.ok(data.scene < data.canvas * 0.9, JSON.stringify(data)); await page.close();
   },
   async 'walls between the camera and the hall give way'() {
     const { page, frame, drawn } = await open('hall.js'); await drawn();
