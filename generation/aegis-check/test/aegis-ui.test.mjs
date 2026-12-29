@@ -263,7 +263,7 @@ test('the authoring guide is generated from the runtime catalog and its examples
   execFileSync(process.execPath, ['scripts/ui-guide.mjs', '--check'], { cwd: root });
   const guide = fs.readFileSync(new URL('src/aegis-ui/authoring-guide.md', root), 'utf8');
   const blocks = [...guide.matchAll(/```jsx\n([\s\S]*?)```/g)].map(match => match[1]);
-  assert.equal(blocks.length, 6);
+  assert.equal(blocks.length, 7);
   for (const block of blocks) {
     const source = /function App\b/.test(block) ? block
       : /function Game\b/.test(block) ? `${block}\nfunction App() { return <Game />; }`
@@ -272,6 +272,82 @@ test('the authoring guide is generated from the runtime catalog and its examples
     assert.equal(result.status, 'ok', `${block}\n${JSON.stringify(result.diagnostics)}`);
     assert.deepEqual(result.unsupported, []);
   }
+});
+
+const sceneGuideExample = () => /```jsx\n([\s\S]*?)```/.exec(fs.readFileSync(new URL('src/aegis-ui/three-scene-guide.md', root), 'utf8'))[1];
+
+test('a scene script is refused unless the Host runs them, and the guide\'s example passes when it does', async () => {
+  const refused = await checkUiProgram({ source: sceneGuideExample() });
+  assert.equal(refused.status, 'invalid');
+  assert.deepEqual([...new Set(refused.diagnostics.map(item => item.code))], ['API_UNAVAILABLE']);
+  assert.match(refused.diagnostics.find(item => /ThreeScene/.test(item.message)).hint, /Scene3D/);
+  const accepted = await checkUiProgram({ source: sceneGuideExample(), sceneScripts: true });
+  assert.equal(accepted.status, 'ok', JSON.stringify(accepted.diagnostics));
+  assert.deepEqual([accepted.diagnostics, accepted.unsupported], [[], []]);
+  assert.equal(accepted.sceneScripts, true);
+  assert.equal(accepted.target.runtimeVersion, '2.3.0');
+  // A program without a scene is told nothing about them.
+  assert.equal((await checkUiProgram({ source: 'function App() { return <p>x</p>; }', sceneScripts: true })).sceneScripts, undefined);
+});
+
+const withScene = (body, before = '', draw = 'scene') => `${before}
+function scene({ values }) { ${body} }
+function App() { const [picked, setPicked] = useState(null); return <ThreeScene draw={${draw}} values={{ picked }} />; }`;
+const sceneErrors = source => compileUiProgram(source, { sceneScripts: true }).diagnostics.filter(item => item.severity === 'error').map(({ code, line, message }) => ({ code, line, message }));
+
+test('names a scene cannot see are reported together, helpers with what they use themselves', () => {
+  const [outside, ...rest] = sceneErrors(withScene('const stage = createStage({});\nstage.add(pump(1)); stage.start();',
+    'const COLORS = { shell: "#fff" }, SIZE = 2;\nconst unused = 1;\nfunction pump(x) { return new THREE.Mesh(shape.box(SIZE, 1, x), material("metal", { color: COLORS.shell })); }'));
+  assert.equal(outside.code, 'SCENE_SCRIPT_NAMES');
+  assert.equal(outside.line, 5);
+  assert.match(outside.message, /`scene` uses names declared outside it.*: pump, SIZE, COLORS\.$/);
+  assert.deepEqual(rest, []);
+  const page = sceneErrors(withScene('const [a] = useState(0); lp.report("x", a); setPicked(1); stage.label(<Card />, building());'));
+  assert.deepEqual(page.map(item => item.message.replace(/^.*: /, '')), ['useState, lp, Card.', 'setPicked, stage, building.', 'JSX does not work inside `scene`.']);
+  assert.match(sceneErrors(withScene('fetch("/x");'))[0].message, /network/);
+});
+
+test('a scene may use everything that exists where it runs', () => {
+  const fine = [
+    'const { a, b: [c = 1], ...d } = values; for (const e of [a, c, d]) { late(e); } function late(x) { return x; }',
+    'outer: for (let i = 0; i < 2; i++) { if (i) continue outer; } const o = { missing: 1, other() {} }; o.missing2 = 2; class Pump extends THREE.Group { size = 1; grow() { return this.size; } } new Pump();',
+    'if (values.on) { function inBlock() {} } inBlock(); total = 1; total += 2; if (typeof extra === "function") extra(); var x = y2(); function y2() { return arguments.length; }',
+    'try { send("a", Math.max(1, clamp(2))); } catch (error) { console.log(error, performance.now(), new Float32Array(2)); } onValues(() => {}); lerp(0, 1, 0.5);',
+  ];
+  for (const body of fine) assert.deepEqual(sceneErrors(withScene(body, 'const lerp = (a, b, t) => a + (b - a) * t;')), [], body);
+  // What another function of the program calls `i`, `send` or `values` is not visible to the scene in the first place.
+  assert.deepEqual(sceneErrors(withScene('for (i = 0; i < 3; i++) send("a", values.on);', 'function Row({ values, send }) { return values.map((v, i) => <p key={i} onClick={send}>{v}</p>); }')), []);
+  // The program's own `random` is not the kit's.
+  assert.match(sceneErrors(withScene('random(1, 2);', 'function random(a, b) { return a + Math.random() * (b - a); }'))[0].message, /random\.$/);
+});
+
+test('the function of a scene is found where programs write it', () => {
+  const lost = 'const stage = createStage({}); stage.add(new THREE.Mesh(shape.box(1, 1, COLORS.size)));', before = 'const COLORS = { size: 1 };';
+  for (const draw of [`({ values }) => { ${lost} }`, `useCallback(() => { ${lost} }, [])`, `picked ? scene : null`]) assert.deepEqual(sceneErrors(withScene(lost, before, draw)).map(item => item.code), ['SCENE_SCRIPT_NAMES'], draw);
+  // It cannot be told which function a wrapper is handed: nothing is claimed, the trial run decides.
+  assert.deepEqual(sceneErrors(`function Board({ draw }) { return <ThreeScene draw={draw} />; }\nfunction scene() { createStage({}).add(new THREE.Group()); }\nfunction App() { return <Board draw={scene} />; }`), []);
+});
+
+test('three.js without a ThreeScene is refused before the trial run', async () => {
+  const result = await checkUiProgram({ source: 'function App() { return <p>{new THREE.Vector3(1, 2, 3).x}</p>; }', sceneScripts: true });
+  assert.equal(result.status, 'invalid');
+  assert.deepEqual(result.diagnostics.map(item => [item.code, /THREE/.test(item.message)]), [['API_UNAVAILABLE', true]]);
+});
+
+test('three is never imported: a habit import is dropped, named imports are explained', () => {
+  const body = 'const stage = createStage({}); stage.add(new THREE.Group()); stage.start();';
+  const habit = compileUiProgram(withScene(body, 'import * as THREE from "three";'), { sceneScripts: true });
+  assert.equal(habit.ok, true, JSON.stringify(habit.diagnostics));
+  assert.deepEqual(habit.diagnostics.map(item => [item.severity, item.code]), [['warning', 'IMPORT_IGNORED']]);
+  const named = compileUiProgram(withScene(`${body} new Vector3();`, 'import { Vector3 } from "three";'), { sceneScripts: true });
+  assert.match(named.diagnostics.find(item => item.code === 'MODULE_UNAVAILABLE').hint, /THREE\.Name/);
+});
+
+test('the board components pin 2.3.0, a program\'s own Gauge does not', async () => {
+  const check = async source => (await checkUiProgram({ source })).target.runtimeVersion;
+  assert.equal(await check('function App() { return <Gauge value={3} max={5} />; }'), '2.3.0');
+  assert.equal(await check('import { Gauge as Dial } from "littlepress";\nfunction App() { return <Dial value={3} max={5} />; }'), '2.3.0');
+  assert.equal(await check('function Gauge({ value }) { return <p>{value}</p>; }\nfunction App() { return <Gauge value={3} />; }'), '2.0.0');
 });
 
 test('the command line prints the result, writes the compiled program and sets the exit code', () => {
@@ -285,6 +361,12 @@ test('the command line prints the result, writes the compiled program and sets t
     assert.equal(printed.status, 'ok');
     assert.equal(printed.compiled, undefined);
     assert.match(fs.readFileSync(path.join(directory, 'good.js'), 'utf8'), /__lpMount\(App\)/);
+    fs.writeFileSync(path.join(directory, 'scene.jsx'), sceneGuideExample());
+    const scene = flags => spawnSync(process.execPath, ['scripts/ui-check.mjs', path.join(directory, 'scene.jsx'), ...flags], { cwd: root, encoding: 'utf8' });
+    assert.equal(scene([]).status, 1);
+    const allowed = scene(['--scene-scripts']);
+    assert.equal(allowed.status, 0, allowed.stdout);
+    assert.deepEqual([JSON.parse(allowed.stdout).sceneScripts, JSON.parse(allowed.stdout).runtime.version], [true, '2.3.0']);
     // The runtime it was checked against, pinned as an AegisArtifact names it.
     const manifest = fs.readFileSync(new URL(import.meta.resolve('@littlepress/aegis/assets/aegis-quickjs-ui/manifest.json')));
     assert.deepEqual(printed.runtime, {
@@ -387,7 +469,7 @@ registerHooks({ resolve(specifier, context, next) {
     assert.equal(fs.existsSync(path.join(directory, 'crash.js')), false);
 
     const noTrial = run([path.join(directory, 'good.jsx'), '--out', path.join(directory, 'no-trial.js')],
-      stub('@littlepress/aegis/trial', 'export async function trialRun() { throw new Error("engine missing"); } export const largeTextEnvironment = environment => environment;'));
+      stub('@littlepress/aegis/trial', 'export async function trialRun() { throw new Error("engine missing"); } export const largeTextEnvironment = environment => environment; export const UI_CATALOG = { components: [], sceneComponents: [], sceneScriptNames: [] };'));
     assert.equal(noTrial.status, 2, noTrial.stderr);
     const trialResult = JSON.parse(noTrial.stdout);
     assert.equal(trialResult.status, 'incomplete');
@@ -470,7 +552,7 @@ test('an InstancedMesh3D is charged its shape once per instance against the vert
   assert.equal(boxes.status, 'ok', JSON.stringify(boxes.diagnostics));
 });
 
-test('InstancedMesh3D, procedural scene reflections, and emissiveIntensity pin to 2.3.0', async () => {
+test('InstancedMesh3D, procedural scene reflections, edges, emissiveIntensity, planRoute and moving shapes pin to 2.3.0', async () => {
   const instanced = await checkUiProgram({
     source: `function App() {
       const bars = [[0, 0.5, 0, 0.5, 1, 0.5, 0.1, 0.8, 1], [1, 1, 0, 0.5, 2, 0.5, 1.4, 0.6, 0.2]];
@@ -487,6 +569,64 @@ test('InstancedMesh3D, procedural scene reflections, and emissiveIntensity pin t
   });
   assert.equal(envOnly.status, 'ok', JSON.stringify(envOnly.diagnostics));
   assert.deepEqual(envOnly.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
+
+  const edges = await checkUiProgram({
+    source: `function App() {
+      return <Scene3D height={240} edges={0.5}><Box color="#94a3b8" /></Scene3D>;
+    }`,
+  });
+  assert.equal(edges.status, 'ok', JSON.stringify(edges.diagnostics));
+  assert.deepEqual(edges.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
+
+  const routes = await checkUiProgram({
+    source: `function App() {
+      const route = planRoute([-3, 0, 0], [3, 0, 0], { around: [{ position: [0, 1, 0], size: [1, 2, 4] }] });
+      const at = routeAt(route, 2);
+      return <Scene3D height={240}><Box position={[0, 1, 0]} size={[1, 2, 4]} /><Box position={at.position} size={[0.3, 0.3, 0.3]} /></Scene3D>;
+    }`,
+  });
+  assert.equal(routes.status, 'ok', JSON.stringify(routes.diagnostics));
+  assert.deepEqual(routes.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
+
+  // A shape moved straight through a still one: 2.3.0 steers it round, with no warning left to give.
+  const moving = await checkUiProgram({
+    source: `function App() {
+      const [x, setX] = useState(-4);
+      useFrame(delta => setX(value => Math.min(4, value + delta * 2)));
+      return <Scene3D height={240}><Box position={[0, 1, 0]} size={[1, 2, 4]} /><Box position={[x, 0.2, 0]} size={[0.6, 0.4, 0.6]} /></Scene3D>;
+    }`,
+  });
+  assert.equal(moving.status, 'ok', JSON.stringify(moving.diagnostics));
+  assert.deepEqual(moving.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
+  assert.ok(!moving.diagnostics.some(item => item.code === 'SCENE_PASS_THROUGH'), JSON.stringify(moving.diagnostics));
+
+  const through = await checkUiProgram({
+    source: `function App() {
+      const [x, setX] = useState(-4);
+      useFrame(delta => setX(value => Math.min(4, value + delta * 2)));
+      return <Scene3D height={240} collide={false}><Box position={[0, 1, 0]} size={[1, 2, 4]} /><Box position={[x, 0.2, 0]} size={[0.6, 0.4, 0.6]} /></Scene3D>;
+    }`,
+  });
+  assert.deepEqual(through.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.3.0' });
+  assert.match(through.diagnostics.find(item => item.code === 'SCENE_PASS_THROUGH')?.message ?? '', /Leave `collide` on/);
+
+  // A wireframe or a faint shape is seen through: the runtime lets movers pass it, and so does the report.
+  for (const look of ['wireframe', 'opacity={0.2}']) {
+    const ghost = await checkUiProgram({
+      source: `function App() {
+        const [x, setX] = useState(-4);
+        useFrame(delta => setX(value => Math.min(4, value + delta * 2)));
+        return <Scene3D height={240} collide={false}><Box position={[0, 1, 0]} size={[1, 2, 4]} ${look} /><Box position={[x, 0.2, 0]} size={[0.6, 0.4, 0.6]} /></Scene3D>;
+      }`,
+    });
+    assert.ok(!ghost.diagnostics.some(item => item.code === 'SCENE_PASS_THROUGH'), `${look}: ${JSON.stringify(ghost.diagnostics)}`);
+  }
+});
+
+test('a scene whose shapes stay still keeps the 2.2.0 target', async () => {
+  const still = await checkUiProgram({ source: 'function App() { return <Scene3D height={240} shadows><Box position={[0, 1, 0]} /></Scene3D>; }' });
+  assert.equal(still.status, 'ok', JSON.stringify(still.diagnostics));
+  assert.deepEqual(still.target, { runtimeId: 'aegis-quickjs-ui', runtimeVersion: '2.2.0' });
 });
 
 test('an environment prop outside Scene3D does not pin a program to 2.3.0', async () => {

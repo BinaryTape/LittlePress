@@ -29,7 +29,7 @@ export default defineConfig({
     ? undefined
     : [
         {
-          command: `corepack pnpm@11.22.0 exec vite --host 127.0.0.1 --port ${testPort} --strictPort`,
+          command: `corepack pnpm@12.29.0 exec vite --host 127.0.0.1 --port ${testPort} --strictPort`,
           url: testBaseUrl,
           reuseExistingServer: false,
           timeout: 30_000,

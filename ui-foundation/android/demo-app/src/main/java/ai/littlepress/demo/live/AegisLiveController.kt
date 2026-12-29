@@ -79,6 +79,8 @@ data class AegisLiveUiState(
     val sources: LiveSources = LiveSources(),
     /** How much the model thinks before writing a screen: `none`, `low`, `high`, or null for the endpoint's own setting. */
     val thinking: String? = null,
+    /** Screens asked for from now on may draw their 3D with three.js. */
+    val sceneScripts: Boolean = false,
     val knowledge: String = "",
     val knowledgeNote: String = "",
     val renewing: Boolean = false,
@@ -142,6 +144,9 @@ class AegisLiveController(
     /** The thinking chosen on an earlier visit, and where a new choice is kept. */
     private val savedThinking: () -> String? = { null },
     private val onThinkingSaved: (String?) -> Unit = {},
+    /** Whether an earlier visit let screens draw with three.js, and where a new choice is kept. */
+    private val savedSceneScripts: () -> Boolean = { false },
+    private val onSceneScriptsSaved: (Boolean) -> Unit = {},
     private val micKeepAlive: MicKeepAlive = NoOpMicKeepAlive,
     /** Where the reason a program failed goes, for whoever is debugging (logcat in the app). */
     private val logWarning: (String) -> Unit = {},
@@ -160,6 +165,7 @@ class AegisLiveController(
             origin = service.origin,
             token = service.token,
             thinking = savedThinking()?.takeIf { it in THINKING_LEVELS },
+            sceneScripts = savedSceneScripts(),
             local = client !== service,
             canRunLocally = localBackend != null,
         )
@@ -171,6 +177,8 @@ class AegisLiveController(
     }
 
     private var conversation = 0L
+    /** The last conversation in which this app asked for three.js. A service cannot bring it in by itself. */
+    private var scenesAskedIn = -1L
     private var nextLineId = 1L
     private var currentSession = ""
     private var currentInputs: List<UiInput> = emptyList()
@@ -298,6 +306,13 @@ class AegisLiveController(
         keepThinking(next)
         val activeSession = currentSession
         if (activeSession.isNotBlank()) sendThinking(activeSession, next, before)
+    }
+
+    /** Goes with every request, so it applies to screens asked for from now on. */
+    fun chooseSceneScripts(on: Boolean) {
+        if (on == _ui.value.sceneScripts) return
+        _ui.update { it.copy(sceneScripts = on) }
+        onSceneScriptsSaved(on)
     }
 
     private fun keepThinking(level: String?) {
@@ -552,18 +567,22 @@ class AegisLiveController(
 
     fun onSurfaceStatus(jobId: String, status: String) {
         when {
-            status == "ready" -> drawn[jobId]?.complete(Mounted.MOUNTED)
+            status == "ready" -> {
+                drawn[jobId]?.complete(Mounted.MOUNTED)
+                // The program's own Retry button may start what had failed.
+                _ui.update { if (it.banner == couldNotStart()) it.copy(banner = null) else it }
+            }
             status == "failed" || status.startsWith("failed:") || status == "fallback" -> {
                 // The banner stays short; the reason goes to the log for whoever is debugging.
                 logWarning("program $jobId: $status")
                 drawn[jobId]?.complete(Mounted.FAILED)
-                _ui.update {
-                    it.copy(banner = LiveBanner(t("This interface could not start.", "这个界面没能跑起来。"), bad = true))
-                }
+                _ui.update { it.copy(banner = couldNotStart()) }
             }
             status == "disposed" -> drawn[jobId]?.complete(Mounted.REPLACED)
         }
     }
+
+    private fun couldNotStart() = LiveBanner(t("This interface could not start.", "这个界面没能跑起来。"), bad = true)
 
     // ---- Internals --------------------------------------------------------------------------
 
@@ -847,7 +866,9 @@ class AegisLiveController(
                 throw LiveError(0, "the event stream is down", "offline")
             }
             lastEventAtMs = System.currentTimeMillis()
-            return client.turn(sessionId, callId, words, heard)
+            val scenes = _ui.value.sceneScripts
+            if (scenes) scenesAskedIn = conversation
+            return client.turn(sessionId, callId, words, heard, scenes)
         }
 
         incrementWaiting()
@@ -978,7 +999,7 @@ class AegisLiveController(
                                     mounted.complete(Mounted.REPLACED)
                                     return@launch
                                 }
-                                surface?.show(artifact)
+                                surface?.show(artifact.copy(sceneScripts = artifact.sceneScripts && scenesAskedIn == mine))
                                 currentInputs = nextInputs
                                 _ui.update { it.copy(hasProgram = true, banner = null) }
                             } catch (error: Throwable) {

@@ -65,16 +65,22 @@ ATLAS_FOUNDATION_SOURCE_MARKERS = (
 )
 
 
-def is_ignored(path: Path) -> bool:
-    """Whether a path sits in a folder no module owns. Only the part inside the checkout counts:
-    a checkout that itself lives under /tmp or a build folder (a git worktree, a Linux CI temp
-    directory) is still checked in full, instead of every file being skipped and the check
-    passing on nothing."""
-    try:
-        parts = path.relative_to(REPO_ROOT).parts
-    except ValueError:
-        parts = path.parts
-    return any(part in IGNORED_PARTS for part in parts)
+def repository_files(root: Path) -> list[Path]:
+    """The files under `root` a module could own, sorted.
+
+    Folders no module owns are never entered, and neither is another checkout inside this one: a
+    git worktree or clone holds its own copy of every module, and has a `.git` of its own. Only
+    folders below `root` are judged, so a checkout that itself lives under /tmp or a build folder
+    is still checked in full, instead of the check passing on nothing."""
+    files: list[Path] = []
+    for folder, subfolders, names in os.walk(root):
+        subfolders[:] = [
+            name
+            for name in subfolders
+            if name not in IGNORED_PARTS and not Path(folder, name, ".git").exists()
+        ]
+        files.extend(path for name in names if (path := Path(folder, name)).is_file())
+    return sorted(files)
 
 
 def is_under(path: Path, parent: Path) -> bool:
@@ -444,15 +450,13 @@ def collect_failures() -> list[str]:
                     f"Application {name!r} has unknown code dependency {dependency!r}."
                 )
 
+    files = repository_files(REPO_ROOT)
+
     # Atlas is private. It reaches a product through a composition root that declares it, and
     # never through a Foundation SDK module, so every mobile source and build file that names
     # it is attributed to an owner that declared the dependency.
-    for source_file in sorted(REPO_ROOT.rglob("*")):
-        if (
-            is_ignored(source_file)
-            or not source_file.is_file()
-            or source_file.suffix not in ATLAS_SCAN_SUFFIXES
-        ):
+    for source_file in files:
+        if source_file.suffix not in ATLAS_SCAN_SUFFIXES:
             continue
         content = source_file.read_text(encoding="utf-8", errors="ignore")
         named = next((value for value in ATLAS_COORDINATES if value in content), None)
@@ -480,12 +484,8 @@ def collect_failures() -> list[str]:
         )
 
     if FOUNDATION_ROOT.is_dir():
-        for source_file in sorted(FOUNDATION_ROOT.rglob("*")):
-            if (
-                is_ignored(source_file)
-                or not source_file.is_file()
-                or source_file.suffix not in FOUNDATION_SCAN_SUFFIXES
-            ):
+        for source_file in repository_files(FOUNDATION_ROOT):
+            if source_file.suffix not in FOUNDATION_SCAN_SUFFIXES:
                 continue
             content = source_file.read_text(encoding="utf-8")
             forbidden = next(
@@ -506,12 +506,8 @@ def collect_failures() -> list[str]:
     # authoring sources or build scripts. This keeps the dependency at an output boundary.
     atlas_root = REPO_ROOT / "atlas"
     if atlas_root.is_dir():
-        for source_file in sorted(atlas_root.rglob("*")):
-            if (
-                is_ignored(source_file)
-                or not source_file.is_file()
-                or source_file.suffix not in RUNTIME_SCAN_SUFFIXES
-            ):
+        for source_file in repository_files(atlas_root):
+            if source_file.suffix not in RUNTIME_SCAN_SUFFIXES:
                 continue
             content = source_file.read_text(encoding="utf-8")
             forbidden = next(
@@ -524,8 +520,8 @@ def collect_failures() -> list[str]:
                     "Atlas must read a generated Foundation artifact."
                 )
 
-    for package_file in sorted(REPO_ROOT.rglob("*")):
-        if is_ignored(package_file) or package_file.name not in PACKAGE_FILENAMES:
+    for package_file in files:
+        if package_file.name not in PACKAGE_FILENAMES:
             continue
         if not any(
             is_under(package_file, root) for root in (*typescript_roots, *typescript_member_roots)
@@ -564,8 +560,8 @@ def collect_failures() -> list[str]:
                     "workspaces lists it in pnpm-workspace.yaml."
                 )
 
-    for package_file in sorted(REPO_ROOT.rglob("package.json")):
-        if is_ignored(package_file):
+    for package_file in files:
+        if package_file.name != "package.json":
             continue
         consumer = owner_for(package_file, modules)
         if consumer is None:
@@ -589,8 +585,8 @@ def collect_failures() -> list[str]:
                         f"{consumer} cannot depend on {provider}: {relative(package_file)} declares {package_name!r}."
                     )
 
-    for pyproject_file in sorted(REPO_ROOT.rglob("pyproject.toml")):
-        if is_ignored(pyproject_file):
+    for pyproject_file in files:
+        if pyproject_file.name != "pyproject.toml":
             continue
         if not any(is_under(pyproject_file, root) for root in python_roots):
             failures.append(
@@ -616,8 +612,8 @@ def collect_failures() -> list[str]:
                     f"{consumer} cannot depend on {provider}: {relative(pyproject_file)} declares {package_name!r}."
                 )
 
-    for source_file in sorted(REPO_ROOT.rglob("*")):
-        if is_ignored(source_file) or not source_file.is_file() or source_file.suffix not in JS_SUFFIXES:
+    for source_file in files:
+        if source_file.suffix not in JS_SUFFIXES:
             continue
         if any(
             is_under(source_file, root)
@@ -637,15 +633,13 @@ def collect_failures() -> list[str]:
         name: tuple(root.relative_to(REPO_ROOT).as_posix() for root in module_roots(config))
         for name, config in modules.items()
     }
-    runtime_candidates = set(REPO_ROOT.rglob("src/**/*"))
+    runtime_candidates = {
+        file for file in files if "src" in file.relative_to(REPO_ROOT).parent.parts
+    }
     for root in typescript_roots:
         runtime_candidates.update(root.glob("vite.config.*"))
     for source_file in sorted(runtime_candidates):
-        if (
-            is_ignored(source_file)
-            or not source_file.is_file()
-            or source_file.suffix not in RUNTIME_SCAN_SUFFIXES
-        ):
+        if source_file.suffix not in RUNTIME_SCAN_SUFFIXES:
             continue
         consumer = owner_for(source_file, modules)
         if consumer is None:

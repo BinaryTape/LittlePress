@@ -84,9 +84,9 @@ if [[ -z "$client_manifest" ]]; then
     --input "$REPO_ROOT/playground/web/pnpm-lock.yaml"
     --input "$REPO_ROOT/playground/web/pnpm-workspace.yaml"
     --input "$REPO_ROOT/playground/web/packages/playground-contracts/package.json"
-    --input "$REPO_ROOT/build/packages/littlepress-web-1.2.0.tgz"
-    --input "$REPO_ROOT/build/packages/littlepress-contracts-1.2.0.tgz"
-    --input "$REPO_ROOT/build/packages/littlepress-aegis-1.2.0.tgz"
+    --input "$REPO_ROOT/build/packages/littlepress-web-1.3.0.tgz"
+    --input "$REPO_ROOT/build/packages/littlepress-contracts-1.3.0.tgz"
+    --input "$REPO_ROOT/build/packages/littlepress-aegis-1.3.0.tgz"
     --extra-key "$node_key"
     --output "$REPO_ROOT/playground/web/node_modules/.modules.yaml"
     --output "$REPO_ROOT/playground/web/node_modules/.pnpm/lock.yaml"
@@ -152,8 +152,8 @@ else
     mv "$temporary" "$target"
   }
 
-  contracts_tgz="$package_stage/littlepress-contracts-1.2.0.tgz"
-  renderer_tgz="$package_stage/littlepress-web-1.2.0.tgz"
+  contracts_tgz="$package_stage/littlepress-contracts-1.3.0.tgz"
+  renderer_tgz="$package_stage/littlepress-web-1.3.0.tgz"
   foundation_file=$(printf '%s\n' "$validation_json" | jq -er '.artifacts["foundation-wheel"].file')
   sdk_file=$(printf '%s\n' "$validation_json" | jq -er '.artifacts["python-sdk-wheel"].file')
   foundation_wheel="$wheel_stage/$(basename -- "$foundation_file")"
@@ -208,7 +208,7 @@ else
     --input "$REPO_ROOT/website/package.json"
     --input "$REPO_ROOT/website/pnpm-lock.yaml"
     --input "$REPO_ROOT/website/pnpm-workspace.yaml"
-    --input "$REPO_ROOT/build/packages/littlepress-web-1.2.0.tgz"
+    --input "$REPO_ROOT/build/packages/littlepress-web-1.3.0.tgz"
     --extra-key "$node_key"
     --output "$REPO_ROOT/website/node_modules/.modules.yaml"
     --output "$REPO_ROOT/website/node_modules/.pnpm/lock.yaml"

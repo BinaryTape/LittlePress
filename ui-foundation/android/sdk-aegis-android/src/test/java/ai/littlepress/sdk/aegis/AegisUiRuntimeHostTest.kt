@@ -53,6 +53,7 @@ class AegisUiRuntimeHostTest {
             actions = emptyMap(),
         )
         assertEquals(4000, defaults.maxContentHeightDp)
+        assertFalse("a Host has to turn three.js scene scripts on", defaults.sceneScripts)
     }
 
     /**

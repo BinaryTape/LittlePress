@@ -1,5 +1,6 @@
 package ai.littlepress.demo.live
 
+import ai.littlepress.sdk.export.aegis.AegisRuntimeReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -99,7 +100,7 @@ class LocalLiveBackendTest {
     fun aTurnBuildsACheckedScreenAfterOneRepair() = runBlocking {
         val model = StubModel(texts = mutableListOf("```jsx\nbroken(\n```", answer))
         val checks = mutableListOf<String>()
-        val checker = LocalProgramChecker { source, state ->
+        val checker = LocalProgramChecker { source, state, _ ->
             checks += source
             assertEquals(0, state["revision"]!!.jsonPrimitive.content.toInt())
             if (source.startsWith("broken")) LocalProgramCheck("invalid", "PARSE", listOf("line 1: unexpected end"))
@@ -119,13 +120,45 @@ class LocalLiveBackendTest {
         assertTrue("the repair carries the checker's problems", model.prompts[1].contains("- line 1: unexpected end"))
         assertTrue(model.prompts[0].contains("Their own words: \"pendulum please\""))
         assertEquals("compiled program", backend.artifact(session, jobId).program)
+        assertEquals(listOf("GUIDE\n\nRULES", "GUIDE\n\nRULES"), model.systems)
+        assertFalse(backend.artifact(session, jobId).sceneScripts)
+    }
+
+    @Test
+    fun aThreeJsScreenIsAskedForCheckedAndMountedAsOneAndStaysOne() = runBlocking {
+        val model = StubModel(texts = mutableListOf(answer, answer))
+        val asked = mutableListOf<Boolean>()
+        val pin = AegisRuntimeReference("aegis-quickjs-ui", "2.3.0", "a".repeat(64))
+        val backend = backend(model, LocalProgramChecker { _, _, scenes ->
+            asked += scenes
+            LocalProgramCheck("ok", "", compiled = "x", runtime = pin, sceneScripts = scenes)
+        })
+        val session = backend.startSession(null, false, false, "en", null).id
+        suspend fun build(call: String, sceneScripts: Boolean): LiveArtifact {
+            val events = CoroutineScope(Dispatchers.IO).async { withTimeout(5000) { backend.events(session).take(4).toList() } }
+            Thread.sleep(100)
+            val job = backend.turn(session, call, "Show a pump station", null, sceneScripts)
+            events.await()
+            // The builder is free again a moment after its last event.
+            Thread.sleep(50)
+            return backend.artifact(session, job)
+        }
+        val first = build("c1", sceneScripts = true)
+        assertTrue(first.sceneScripts)
+        assertEquals(pin, first.runtime)
+        // Turned off since, but the screen being changed draws with three.js.
+        assertTrue(build("c2", sceneScripts = false).sceneScripts)
+        assertEquals(listOf(true, true), asked)
+        assertEquals(listOf("SCENE GUIDE\n\nRULES", "SCENE GUIDE\n\nRULES"), model.systems)
+        // Said for a new screen only: a changed one keeps what it draws.
+        assertEquals(listOf(true, false), model.prompts.map { "\n\nSCENE RULE\n\n" in it })
     }
 
     @Test
     fun aNewConversationDoesNotWaitForOrInheritTheLastOnesScreen() = runBlocking {
         val gate = CompletableDeferred<String>()
         val model = StubModel(texts = mutableListOf(), slow = gate)
-        val backend = backend(model, LocalProgramChecker { _, _ -> LocalProgramCheck("ok", "", compiled = "x") })
+        val backend = backend(model, LocalProgramChecker { _, _, _ -> LocalProgramCheck("ok", "", compiled = "x") })
         val first = backend.startSession(null, false, false, "en", null).id
         backend.turn(first, "c1", "Make a timer", null)
         try {
@@ -240,12 +273,12 @@ class LocalLiveBackendTest {
 
     private fun backend(
         model: StubModel,
-        checker: LocalProgramChecker = LocalProgramChecker { _, _ -> LocalProgramCheck("ok", "", compiled = "x") },
+        checker: LocalProgramChecker = LocalProgramChecker { _, _, _ -> LocalProgramCheck("ok", "", compiled = "x") },
         deepseek: DeepSeekSpeech = DeepSeekSpeech("http://127.0.0.1:1/v1"),
         key: String = "",
     ) = LocalLiveBackend(
         model = { model },
-        writer = LocalProgramWriter(checker, guide = { "GUIDE" }, rules = { "RULES\n" }),
+        writer = LocalProgramWriter(checker, guide = { scenes -> if (scenes) "SCENE GUIDE" else "GUIDE" }, rules = { "RULES\n" }, sceneRule = { "SCENE RULE\n" }),
         speech = StubSpeech(),
         deepseek = deepseek,
         deepseekKey = { key },
@@ -273,12 +306,13 @@ class LocalLiveBackendTest {
     ) : LocalModel {
         /** Completed when a build waiting on [slow] is cancelled. */
         val cancelled = CompletableDeferred<Unit>()
+        val systems: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
         val prompts: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
         val messages = mutableListOf<JsonArray>()
         val tools = mutableListOf<JsonArray?>()
 
         override suspend fun text(system: String, prompt: String): String {
-            assertEquals("GUIDE\n\nRULES", system)
+            systems += system
             // Read before the prompt is recorded: a test that saw the prompt may clear `slow` at once.
             val gate = slow
             prompts += prompt

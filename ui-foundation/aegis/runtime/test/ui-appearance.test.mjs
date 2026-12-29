@@ -6,7 +6,7 @@ import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten';
 import { bundleGuest } from '../scripts/ui-bundle.mjs';
 import { compileExample } from '../scripts/build-ui.mjs';
 import { createUiSession } from '../src/ui/session.js';
-import { stylesheet } from '../src/ui/styles.js';
+import { boardStylesheet, stylesheet } from '../src/ui/styles.js';
 import { appearanceProblem, checkedAppearance, largeTextEnvironment, PALETTES } from '../src/ui/appearance.js';
 import { trialRun } from '../dist/trial.js';
 
@@ -48,6 +48,18 @@ test('a Host appearance sets every variable, and bold text makes the stylesheet\
   const regular = stylesheet(false, { ...appearance, boldText: false, controlHeight: 52 });
   assert.ok(regular.includes('--lp-control-min-height:52px') && regular.includes('--lp-weight-semibold:600') && regular.includes('--lp-weight-bold:650'));
   assert.ok(!regular.includes('html,body{font-weight:700}'));
+});
+
+test('a board keeps the Host\'s accent, sizes and corners, and has its own colours for lying over a scene', () => {
+  assert.ok(boardStylesheet(null).includes('--lp-accent:#35c4ff')); assert.doesNotMatch(boardStylesheet(appearance).split('.lp-board-light')[0], /--lp-accent:/);
+  assert.doesNotMatch(boardStylesheet(null), /border-radius:(8|12)px|padding:1[24]px|font-weight:6[05]0/);
+});
+
+test('a Host accent too close to the board\'s ground gets a shade that can be read there', () => {
+  const green = { ...appearance, color: { ...appearance.color, accent: '#3d5f49', accentText: '#ffffff' } }, css = boardStylesheet(green);
+  const [dark, light] = css.split('.lp-board-light'), [, r, g, b] = /--lp-accent:#(..)(..)(..);/.exec(dark).map(part => parseInt(part, 16));
+  assert.ok(g > r && g > b && g > 0x80, `${r} ${g} ${b}`); assert.doesNotMatch(light, /--lp-accent:/);
+  assert.match(dark, /--lp-accent-text:#0b121d;/);
 });
 
 test('the built-in palettes pass the checks; a hard-to-read or malformed appearance falls back as a whole', () => {

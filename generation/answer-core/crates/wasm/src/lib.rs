@@ -63,6 +63,10 @@ fn guarded<T>(
 }
 
 impl HostCallbacks for JsHostCallbacks {
+    fn has_error(&self) -> bool {
+        self.error.borrow().is_some()
+    }
+
     fn typeset_formula(&self, tex: &str, display: bool) -> Option<TypesetOutput> {
         let cb = self.typeset_callback.as_ref()?;
         let value = cb
@@ -494,6 +498,78 @@ impl WasmAnswerStream {
         let map = mdx::interactive::script_assets_to_base64(&self.inner.scripts);
         serde_json::to_string(&map)
             .map_err(|err| JsValue::from_str(&format!("failed to serialize scripts: {err}")))
+    }
+
+    #[wasm_bindgen(js_name = "feedUnlessMath")]
+    pub fn feed_unless_math(
+        &mut self,
+        delta: &str,
+        now_seconds: f64,
+        highlight_callback: Option<Function>,
+        script_check_callback: Option<Function>,
+        validate_payload_callback: Option<Function>,
+    ) -> Result<Option<String>, JsValue> {
+        let callbacks = JsHostCallbacks {
+            typeset_callback: None,
+            highlight_callback,
+            script_check_callback,
+            validate_payload_callback,
+            error: RefCell::new(None),
+        };
+        guarded(&callbacks, || {
+            let Some(messages) = self
+                .inner
+                .feed_unless_math(delta, now_seconds, &callbacks)
+            else {
+                return Ok(None);
+            };
+            serde_json::to_string(&messages)
+                .map(Some)
+                .map_err(|err| JsValue::from_str(&format!("failed to serialize messages: {err}")))
+        })
+    }
+
+    #[wasm_bindgen(js_name = "finishUnlessMath")]
+    pub fn finish_unless_math(
+        &mut self,
+        highlight_callback: Option<Function>,
+        script_check_callback: Option<Function>,
+        validate_payload_callback: Option<Function>,
+    ) -> Result<Option<String>, JsValue> {
+        let callbacks = JsHostCallbacks {
+            typeset_callback: None,
+            highlight_callback,
+            script_check_callback,
+            validate_payload_callback,
+            error: RefCell::new(None),
+        };
+        guarded(&callbacks, || {
+            let Some(messages) = self.inner.finish_unless_math(&callbacks) else {
+                return Ok(None);
+            };
+            serde_json::to_string(&messages)
+                .map(Some)
+                .map_err(|err| JsValue::from_str(&format!("failed to serialize messages: {err}")))
+        })
+    }
+
+    #[wasm_bindgen(js_name = "setOptionsJson")]
+    pub fn set_options_json(&mut self, options_json: &str) -> Result<(), JsValue> {
+        let opts: mdx::LpMdxOptions = serde_json::from_str(options_json)
+            .map_err(|err| JsValue::from_str(&format!("invalid options: {err}")))?;
+        self.inner.set_options(opts);
+        Ok(())
+    }
+
+    #[wasm_bindgen(js_name = "sentSnapshotJson")]
+    pub fn sent_snapshot_json(&self) -> Result<String, JsValue> {
+        serde_json::to_string(&self.inner.sent_snapshot())
+            .map_err(|err| JsValue::from_str(&format!("failed to serialize snapshot: {err}")))
+    }
+
+    #[wasm_bindgen(js_name = "popTrailingReplacement")]
+    pub fn pop_trailing_replacement(&mut self) {
+        self.inner.pop_trailing_replacement();
     }
 }
 

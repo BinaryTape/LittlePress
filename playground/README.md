@@ -45,6 +45,60 @@ token, never browser headers, and answers `Cache-Control: no-store`. `404`,
 endpoint, key included, from it. See
 [local key management](../server/README.md#local-key-management).
 
+## Aegis assistant: runtime versions
+
+The generator checks every program with
+`generation/aegis-check/scripts/ui-check.mjs`, which names the runtime it ran
+the program on (`runtime` in its JSON: `id`, `version`, `manifest_sha256`), for
+example `2.3.0` for a 3D scene with `InstancedMesh3D`.
+`GET /api/aegis/live/artifacts/{job_id}` returns it with the program, and the
+Web page (`web/src/playground/aegis/live/surface.ts`) loads that version from
+`/program-assets/aegis-quickjs-ui/<version>/` and refuses files whose manifest
+digest differs; a program without one runs on the default `2.0.0`. The Android
+and iOS demo apps do the same with the runtimes they package (`2.0.0` to `2.3.0`),
+so an app built from other runtime files than the service has refuses the program.
+
+## Aegis assistant: checks and repairs
+
+The generator (`service/src/littlepress_playground/aegis_live/generation.py`)
+checks every program with `generation/aegis-check/scripts/ui-check.mjs`. A
+program that fails the check gets one repair. A working program that needed no
+repair gets one polish rewrite when it breaks a rule of the screen, with the
+problems listed: the profile's source rules, tags the display does not have, the
+checker's 3D scene warnings (`phase: "scene"`), and a request that names 3D
+(`3D`, `三维`, `立体`, `three-dimensional`) answered without a `Scene3D`. When
+that rewrite brings scene warnings the first program did not have (a flat
+canvas drawing made into a `Scene3D`), they go back in one more polish. A
+polish that gets no answer, fails the check, drops the program's `Scene3D` or
+starts to write `<style>` or `<script>` is discarded and the program before it
+is kept. `AEGIS_LIVE_SCENE_FEEDBACK=0` leaves the scene
+warnings and the 3D request check out.
+
+## Aegis assistant: 3D scenes with three.js
+
+Options → "Draw 3D with three.js" lets the model write the code of a screen's 3D
+scene itself (`<ThreeScene>`) instead of describing it with the 3D components. It
+is off by default. The page keeps the choice in `localStorage` and sends it with
+every `POST /api/aegis/live/turn` as `scene_scripts`; the generator then
+
+1. puts `generation/aegis-check/src/aegis-ui/three-scene-guide.md` in place of
+   the authoring guide's 3D section,
+2. checks the program with `ui-check.mjs --scene-scripts`, and
+3. marks the artifact `scene_scripts: true` when the program has such a scene.
+
+The page mounts exactly the marked programs with `sceneScripts: true`, on runtime
+`2.3.0`; the scene runs in a Worker of the sandboxed frame without network access
+([limits](../ui-foundation/aegis/runtime/README.md#scene-scripts)). A change to
+a screen keeps the kind of 3D it has, whatever the option says now. The Android and
+iOS demo apps have the same option in Settings, also for screens written on the
+phone, and mount marked programs with the SDKs' `sceneScripts`. A service that
+cannot read the guide (`VOICE_UI_SCENE_GUIDE` names another path) refuses these
+requests and still writes other screens.
+
+The check finds names a scene cannot see, not every mistake: an error while the
+scene runs leaves the panels working and what was drawn so far, and does not come
+back to the generator.
+
 ## Aegis assistant: changing a screen
 
 When a program is on screen and the request changes it ("add a 6-hour
@@ -74,7 +128,7 @@ may use `MAX_TOKENS` (32000) tokens, thinking included, and `MAX_TOKENS_REVISION
 (32000) for a new version; an answer cut off at that limit fails with that
 reason instead of being checked.
 
-The Thinking chip beside the composer (model default, off, low, high) sets how
+The Thinking chip beside the composer (default, off, low, high) sets how
 much the model thinks before writing a screen. The page keeps the choice in
 `localStorage` and sends it with `POST /api/aegis/live/session` and
 `POST /api/aegis/live/session/thinking`; the generator sends it as

@@ -42,6 +42,18 @@ export function appearanceProblem(appearance, dark) {
   return null;
 }
 
+/**
+ * A Host's accent for a panel on `ground`, which is not the Host's own background: as it is when it
+ * reaches 4.5:1 there, otherwise mixed with white (or black, on a light ground) until it does.
+ */
+export function accentOn(ground, { accent, accentText }) {
+  const under = over(ground, [0, 0, 0]), toward = luminance(under) < 0.18 ? 1 : 0, from = over(accent, under); let to = from;
+  for (let share = 0; ratio(to, under) < MIN_CONTRAST && share < 1;) { share += 0.05; to = from.map(channel => channel + (toward - channel) * share); }
+  if (to === from) return { accent, accentText };
+  const hex = `#${to.map(channel => Math.round(channel * 255).toString(16).padStart(2, '0')).join('')}`;
+  return { accent: hex, accentText: ratio(over(accentText, to), to) >= MIN_CONTRAST ? accentText : ground };
+}
+
 /** The appearance to draw with: the Host's when it passes the checks, otherwise none, with the reason. */
 export function checkedAppearance(environment) {
   const appearance = environment?.appearance;
