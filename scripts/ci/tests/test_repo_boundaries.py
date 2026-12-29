@@ -115,6 +115,25 @@ def test_harness_source_is_allowed_only_inside_its_declared_root(boundaries: Mod
     assert any("outside the TypeScript roots" in failure for failure in boundaries.collect_failures())
 
 
+def test_another_checkout_inside_this_one_is_not_checked(boundaries: ModuleType) -> None:
+    worktree = boundaries.REPO_ROOT / ".worktrees/other"
+    for name in ("package.json", "pyproject.toml", "services/adapter.ts", "generation/src/leak.py"):
+        (worktree / name).parent.mkdir(parents=True, exist_ok=True)
+        (worktree / name).write_text("{}\n", encoding="utf-8")
+    # Git marks a worktree with a `.git` file. Without one, this is a stray folder like any other.
+    assert any(".worktrees/other/" in failure for failure in boundaries.collect_failures())
+    (worktree / ".git").write_text("gitdir: ../../.git/worktrees/other\n", encoding="utf-8")
+    assert boundaries.collect_failures() == []
+
+
+def test_dependencies_and_builds_are_not_checked(boundaries: ModuleType) -> None:
+    for folder in ("node_modules", "build", ".venv"):
+        installed = boundaries.REPO_ROOT / "services" / folder / "library/index.js"
+        installed.parent.mkdir(parents=True)
+        installed.write_text("export {};\n", encoding="utf-8")
+    assert boundaries.collect_failures() == []
+
+
 def test_a_workspace_member_outside_its_workspace_is_allowed_when_listed(
     boundaries: ModuleType,
 ) -> None:
