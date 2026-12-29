@@ -47,7 +47,7 @@ runtime files to a directory for static hosting.
 `@littlepress/aegis/trial` exports `trialRun(source, options)` for
 running a compiled program in QuickJS without a browser. The
 `largeTextEnvironment(environment)` helper doubles text sizes for a second
-trial. See the [service-side checker](../../../generation/README.md#aegis-program-checker) for how it uses these
+trial. `options.sceneTrace` adds `result.scene` (the 3D scene tree before and after the frames, and every change between) and `options.frameMs` sets the clock step per frame (default 16, 1..100). See the [service-side checker](../../../generation/README.md#aegis-program-checker) for how it uses these
 exports and what each check verifies.
 
 ## Check browser compatibility

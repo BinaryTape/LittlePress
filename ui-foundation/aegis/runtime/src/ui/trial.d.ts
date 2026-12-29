@@ -17,6 +17,10 @@ export interface UiTrialOptions {
   frames?: number;
   /** Time everything after the first render may take together, in milliseconds. Default 5000; past it the trial fails with `trial_time`. */
   budgetMs?: number;
+  /** Milliseconds the clock advances per simulated frame. Default 16, clamped to 1..100. */
+  frameMs?: number;
+  /** Record the 3D scene tree and every change to it into `result.scene`. Default false. */
+  sceneTrace?: boolean;
   /** Activate the first clickable control once. Default true. */
   interact?: boolean;
   /** What `lp.invoke` resolves with. Default `{ status: "cancelled" }`. */
@@ -31,6 +35,24 @@ export interface UiTrialOptions {
     max_nodes: number;
     media_types: readonly ("image/png" | "image/jpeg" | "image/webp")[];
   } | null;
+}
+export interface UiTrialSceneNode { id: number; tag: string; parent: number | null; attributes: Record<string, string> }
+/** `nodes` holds every tracked descendant of this `lp-scene3d`, in insertion order. */
+export interface UiTrialScene { id: number; attributes: Record<string, string>; nodes: UiTrialSceneNode[] }
+export type UiTrialSceneChange =
+  | { frame: number; id: number; name: string; value: string | null }
+  | { frame: number; id: number; added: { tag: string; parent: number | null; attributes: Record<string, string> } }
+  | { frame: number; id: number; removed: true };
+export interface UiTrialSceneTrace {
+  frameMs: number;
+  /** After the first render and its drained Host replies, before any simulated frame. */
+  first: UiTrialScene[];
+  /** When the trial finishes, also when it ends early. */
+  last: UiTrialScene[];
+  /** Every tracked change after `first`; `frame` is `result.frames` at the time. */
+  changes: UiTrialSceneChange[];
+  /** True when more than 20000 changes happened; recording stops at 20000. */
+  truncated: boolean;
 }
 export interface UiTrialResult {
   status: "ok" | "invalid";
@@ -49,6 +71,8 @@ export interface UiTrialResult {
   unsupported: { what: string; count: number }[];
   /** Distinct opaque `imageKey` values rendered by `<HostImage>` during the trial (sorted). */
   imageKeys: string[];
+  /** Present when `sceneTrace` is on. */
+  scene?: UiTrialSceneTrace;
   /** `sceneAttributes` counts the 2.3.0 scene attributes set, by `"<tag> <attribute>"` (`lp-scene3d reflections`, `lp-mesh emissive-intensity`). */
   stats: { elements: number; texts: number; textLength: number; canvasCommands: number; listeners: number; tags: Record<string, number>; sceneAttributes: Record<string, number> };
 }

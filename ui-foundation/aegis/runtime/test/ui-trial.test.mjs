@@ -281,3 +281,52 @@ test('a trial counts the 2.3.0 scene attributes a program sets', async () => {
   assert.equal(plain.status, 'ok', JSON.stringify(plain.failure));
   assert.deepEqual(plain.stats.sceneAttributes, {});
 });
+
+const sceneProgram = `
+  function App() {
+    const [x, setX] = useState(0);
+    const [t, setT] = useState(0);
+    useFrame((delta, time) => { setX(value => value + 1); setT(time ?? 0); });
+    return <Scene3D>
+      <Box position={[x, 0, 0]} />
+      {x > 3 && x < 7 && <Label3D text="B2" position={[0, 1, 0]} />}
+      <Label3D text="A1" position={[0, 2, 0]} />
+    </Scene3D>;
+  }
+`;
+
+test('sceneTrace records scenes, attribute changes, additions and removals', async () => {
+  const result = await run(sceneProgram, { sceneTrace: true, frames: 10, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const { first, last, changes, truncated, frameMs } = result.scene;
+  assert.equal(frameMs, 16);
+  assert.equal(truncated, false);
+  assert.equal(first.length, 1);
+  const scene = first[0];
+  const mesh = scene.nodes.find(node => node.tag === 'lp-mesh');
+  const label = scene.nodes.find(node => node.tag === 'lp-label3d');
+  assert.ok(mesh && label);
+  assert.ok(scene.nodes.every(node => node.parent === scene.id || scene.nodes.some(other => other.id === node.parent)));
+  assert.equal(mesh.attributes.position, '0 0 0');
+  const moves = changes.filter(change => change.id === mesh.id && change.name === 'position');
+  assert.ok(moves.length >= 5);
+  assert.deepEqual(moves.map(change => change.frame), [...moves.map(change => change.frame)].sort((a, b) => a - b));
+  assert.ok(moves[1].frame > moves[0].frame);
+  assert.ok(changes.some(change => change.added?.tag === 'lp-label3d'));
+  assert.ok(changes.some(change => change.removed === true));
+  assert.equal(first[0].nodes.find(node => node.id === mesh.id).attributes.position, '0 0 0');
+  assert.equal(last[0].nodes.find(node => node.id === mesh.id).attributes.position, moves.at(-1).value);
+  assert.equal(last[0].nodes.length, 2);
+});
+
+test('frameMs sets the clock step and the trace is off by default', async () => {
+  const program = `function App() { const [t, setT] = useState(0); useFrame((d, time) => setT(Math.round(time * 1000))); return <p>{t}</p>; }`;
+  const texts = async frameMs => {
+    const result = await run(program, { frames: 3, interact: false, frameMs });
+    assert.equal(Object.hasOwn(result, 'scene'), false);
+    return result.stats.textLength;
+  };
+  assert.ok(await texts(100) >= await texts(1));
+  const traced = await run(sceneProgram, { sceneTrace: true, frames: 2, interact: false, frameMs: 500 });
+  assert.equal(traced.scene.frameMs, 100);
+});
