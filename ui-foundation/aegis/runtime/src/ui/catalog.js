@@ -132,9 +132,10 @@ export const SCENE_NODES = Object.freeze({
     tone: ['filmic', 'neutral'],
     // Cast shadows from the first directional light; a depth of field that keeps the camera's
     // target sharp; ink lines where one thing ends against another; procedural PMREM reflections and
-    // `edges`, lines along the hard edges of every shape (2.3.0).
+    // `edges`, lines along the hard edges of every shape; `collide: 'off'` lets moving shapes pass
+    // through still ones (2.3.0).
     shadows: 'bool', dof: 'n', ink: 'n', 'ink-color': 'color',
-    reflections: ['none', 'studio', 'cyber'], edges: 'n',
+    reflections: ['none', 'studio', 'cyber'], edges: 'n', collide: ['on', 'off'],
   },
   'lp-group3d': { ...SCENE_NODE },
   'lp-mesh': { ...SCENE_NODE, geometry: ['box', 'sphere', 'cylinder', 'cone', 'torus', 'plane', 'circle', 'ring', 'tetrahedron', 'octahedron', 'icosahedron', 'grid'], args: 'nums', color: 'color', opacity: 'n', wireframe: 'bool', material: ['standard', 'basic', 'flat', 'toon'], metalness: 'n', roughness: 'n', emissive: 'color', 'emissive-intensity': 'n', 'double-sided': 'bool', outline: 'n', 'outline-color': 'color', brush: 'n', 'brush-size': 'n' },

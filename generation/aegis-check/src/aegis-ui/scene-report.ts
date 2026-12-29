@@ -31,7 +31,7 @@ export interface SceneMetrics {
 type Vec = [number, number, number];
 interface Mat { r: number[]; t: Vec }
 interface Box { lo: Vec; hi: Vec }
-interface Item extends Box { key: string; nodeId: number; geometry: string; name: string; color: string; flat: boolean; solid: boolean; loose: boolean }
+interface Item extends Box { key: string; nodeId: number; geometry: string; name: string; color: string; flat: boolean; solid: boolean; loose: boolean; faint: boolean }
 type State = Map<number, SceneTraceNode>;
 
 const FLAT = new Set(["plane", "grid", "circle", "ring"]);
@@ -167,7 +167,7 @@ class Evaluator {
       parts.push(`${a.hidden ?? ""}|${a.position ?? ""}|${a.rotation ?? ""}|${a.scale ?? ""}`);
     }
     const a = this.state.get(id)!.attributes;
-    return `${parts.join("/")}#${a.geometry ?? ""}|${a.args ?? ""}|${a.instances ?? ""}|${a.name ?? ""}|${a.color ?? ""}`;
+    return `${parts.join("/")}#${a.geometry ?? ""}|${a.args ?? ""}|${a.instances ?? ""}|${a.opacity ?? ""}|${a.wireframe ?? ""}|${a.name ?? ""}|${a.color ?? ""}`;
   }
 
   /** Visible meshes and mesh instances as world boxes. */
@@ -183,11 +183,13 @@ class Evaluator {
         const half: Vec = [size[0] / 2, size[1] / 2, size[2] / 2];
         const [a, b, c, d, e, f, g, h, i] = world.m.r as [number, number, number, number, number, number, number, number, number];
         const scaled = Math.abs(a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g));
+        // A wireframe or a shape fainter than 0.3 is seen through; the runtime lets movers pass it too.
+        const wire = node.attributes.wireframe, faint = (wire !== undefined && wire !== "false") || Number(node.attributes.opacity ?? 1) < 0.3;
         const make = (key: string, box: Box, own: Vec): Item => {
           const flat = FLAT.has(geometry), ext = extent(box);
           const solid = !flat && Math.max(ext[0], ext[1], ext[2]) > 0 && ext[1] >= 0.05 * Math.max(ext[0], ext[2]);
           const volume = scaled * 8 * own[0] * own[1] * own[2], loose = volume > 0 && ext[0] * ext[1] * ext[2] > LOOSE * volume;
-          return { ...box, key, nodeId: node.id, geometry, name: node.attributes.name ?? "", color: node.attributes.color ?? "", flat, solid, loose };
+          return { ...box, key, nodeId: node.id, geometry, name: node.attributes.name ?? "", color: node.attributes.color ?? "", flat, solid, loose, faint };
         };
         if (node.tag === "lp-mesh") items.push(make(String(node.id), transformBox(world.m, [0, 0, 0], half), half));
         else {
@@ -340,7 +342,7 @@ function passThroughs(sceneId: number, first: State, changes: SceneTraceChange[]
   }
   if (snapshots.length < 2) return { count: 0, examples: [] };
 
-  // Movers change their box during the replay; obstacles are solid and never change.
+  // Movers change their box during the replay; obstacles are solid, not see-through, and never change.
   const initial = snapshots[0]!.items, keys = new Set<string>();
   for (const s of snapshots) for (const key of s.items.keys()) keys.add(key);
   const movers = new Set<string>(), obstacles: Item[] = [];
@@ -349,7 +351,7 @@ function passThroughs(sceneId: number, first: State, changes: SceneTraceChange[]
     const present = boxes.filter((b): b is Item => b !== undefined);
     const moves = present.some(b => !sameBox(b, present[0]!));
     if (moves) movers.add(key);
-    else if (present.length === snapshots.length && present[0]!.solid && !present[0]!.loose) obstacles.push(present[0]!);
+    else if (present.length === snapshots.length && present[0]!.solid && !present[0]!.loose && !present[0]!.faint) obstacles.push(present[0]!);
   }
   if (!movers.size || !obstacles.length) return { count: 0, examples: [] };
 
@@ -435,6 +437,18 @@ function placeLabels(evaluator: Evaluator, camera: Camera, widthPx: number, heig
 const withNodes = (scenes: SceneTraceScene[]): number[] => scenes.flatMap((scene, index) => (scene.nodes.length ? [index] : []));
 
 /** Turns a recorded scene trace into at most one warning per concern, plus numbers for evaluation. */
+const SHAPE_TAGS = new Set(["lp-mesh", "lp-instanced-mesh", "lp-group3d"]);
+/** Whether a shape or group changes position during the trace: 2.3.0 keeps such movers out of still shapes. */
+export function movesShapes(trace: SceneTrace): boolean {
+  const shapes = new Set<number>();
+  for (const scene of trace.first) for (const node of scene.nodes) if (SHAPE_TAGS.has(node.tag)) shapes.add(node.id);
+  for (const change of trace.changes) {
+    if ("added" in change) { if (SHAPE_TAGS.has(change.added.tag)) shapes.add(change.id); }
+    else if ("name" in change && change.name === "position" && shapes.has(change.id)) return true;
+  }
+  return false;
+}
+
 export function sceneReport(trace: SceneTrace, options: SceneReportOptions = {}): { diagnostics: UiDiagnostic[]; metrics: SceneMetrics } {
   const metrics: SceneMetrics = { scenes: 0, fill: null, cutOff: null, passThroughs: 0, labels: 0, labelOverlaps: 0, smallLabels: 0 };
   const diagnostics: UiDiagnostic[] = [];
@@ -469,7 +483,8 @@ export function sceneReport(trace: SceneTrace, options: SceneReportOptions = {})
   metrics.passThroughs = moves.count;
   if (moves.count) {
     const more = moves.count > moves.examples.length ? ` (${moves.count} pairs in total)` : "";
-    diagnostics.push(warning("SCENE_PASS_THROUGH", `Moving shapes pass through still shapes${more}: ${moves.examples.join("; ")}. Keep moving things in the free space between still things, for example by moving them along waypoints.`));
+    // The advice goes before the examples, so the length cap cuts examples, not advice.
+    diagnostics.push(warning("SCENE_PASS_THROUGH", `Moving shapes pass through still shapes${more}. Leave \`collide\` on, so the scene steers movers around still shapes, and move them along the ground; for your own way, plan it with \`planRoute(from, to, { around: [{ position, size }, ...] })\` and place the mover at \`routeAt(route, distance).position\`. Seen: ${moves.examples.join("; ")}.`));
   }
 
   // Labels, at the last frame.

@@ -192,6 +192,37 @@ function App() {
 - Animate by changing props from state, as above. For a surface `z = f(x, y)`, compute `values` with `useMemo` so it is rebuilt only when its inputs change.
 - There are no textures, models or custom shaders. For shadows, give the scene `shadows` (see Drawn 3D).
 - For machines, buildings, shelves, roads and other things built from boxes and cylinders, give the scene `edges` about 0.5: every part shows its outline, so parts of one colour stay apart, on a dark `background` above all. Leave it off for soft shapes, particles and skies.
+- A `Scene3D` keeps moving shapes out of still ones. When a change of `position` (each frame, or once with `transition`) would carry a shape into a still shape at its height, the scene shows it going around, faster, until it is back where the program put it; a place inside a still shape (a slot on a shelf) is waited for beside it. A `Label3D` or load that moves with it goes along, and the program still reads back its own values. So move things along the ground, as they really go, and keep `collide={false}` for scenes whose things should pass through or slide into each other (a ghost, an x-ray view, a piston). A door into its wall or a drawer needs nothing: one change of `position` with a `transition`, no farther than about its own length, is left alone. To choose the way yourself, or to know it (a heading, an arrival time), plan it when a mover gets a new target (a robot to a shelf slot, a car to a parking bay, a person to a desk) with `planRoute`, and each frame put it where `routeAt` says. `planRoute(from, to, { around, clearance })` takes the still boxes as `{ position, size, rotation }` (`size` is `[width, height, depth]`, `rotation` the y angle or `[x, y, z]`) and `clearance` (default 0.3), how far the mover's middle keeps from them: about half its width plus a little. A box no higher than `from` and `to` is floor and does not block. It returns `{ points, length, reached }`, a path along the ground with its height going evenly from `from` to `to`; a target inside a box (a slot on a shelf) ends beside that box, and one walled in ends as near as it gets, both with `reached: false`. `routeAt(route, distance)` returns `{ position, heading, done }`. Plan once per target, not every frame:
+
+```jsx
+const shelves = [-3, 0, 3].map(x => ({ position: [x, 1, 0], size: [1, 2, 6] }));
+function App() {
+  const robots = useRef([{ id: "R1", position: [-5, 0.2, -4], heading: 0, route: null, walked: 0 }]);
+  const [, redraw] = useState(0);
+  useFrame(delta => {
+    for (const robot of robots.current) {
+      if (!robot.route) {
+        // A new target: a slot on a shelf. The route ends beside the shelf.
+        const shelf = shelves[Math.floor(Math.random() * shelves.length)];
+        robot.route = planRoute(robot.position, [shelf.position[0], 0.2, Math.random() * 5 - 2.5], { around: shelves, clearance: 0.4 });
+        robot.walked = 0;
+      }
+      robot.walked += delta * 1.5;
+      const at = routeAt(robot.route, robot.walked);
+      robot.position = at.position;
+      robot.heading = at.heading;
+      if (at.done) robot.route = null;
+    }
+    redraw(frame => frame + 1);
+  });
+  return (
+    <Scene3D height={320} edges={0.5}>
+      {shelves.map((shelf, index) => <Box key={index} position={shelf.position} size={shelf.size} color="#64748b" />)}
+      {robots.current.map(robot => <Box key={robot.id} position={robot.position} rotation={[0, robot.heading, 0]} size={[0.5, 0.4, 0.7]} color="#f97316" />)}
+    </Scene3D>
+  );
+}
+```
 
 ### Cinematic 3D
 

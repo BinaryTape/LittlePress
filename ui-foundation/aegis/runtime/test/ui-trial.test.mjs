@@ -282,6 +282,430 @@ test('a trial counts the 2.3.0 scene attributes a program sets', async () => {
   assert.deepEqual(plain.stats.sceneAttributes, {});
 });
 
+test('a program moves around still boxes with planRoute and routeAt', async () => {
+  const result = await run(`function App() {
+    const shelves = [{ position: [0, 1, 0], size: [2, 2, 6] }];
+    const route = useMemo(() => planRoute([-4, 0.2, 0], [4, 0.2, 0], { around: shelves, clearance: 0.4 }), []);
+    const [walked, setWalked] = useState(0);
+    useFrame(delta => setWalked(value => value + delta * 30));
+    const at = routeAt(route, walked);
+    return <Scene3D>
+      {shelves.map((shelf, index) => <Box key={index} position={shelf.position} size={shelf.size} />)}
+      <Box position={at.position} rotation={[0, at.heading, 0]} size={[0.3, 0.4, 0.3]} color="#f97316" />
+    </Scene3D>;
+  }`, { sceneTrace: true, frames: 40, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const mover = result.scene.first[0].nodes.filter(node => node.tag === 'lp-mesh')[1];
+  const spots = result.scene.changes.filter(change => change.id === mover.id && change.name === 'position').map(change => change.value.split(' ').map(Number));
+  assert.ok(spots.length > 10, `${spots.length}`);
+  assert.deepEqual(spots.at(-1), [4, 0.2, 0]);
+  for (const [x, , z] of spots) assert.ok(Math.abs(x) > 1 + 0.3 || Math.abs(z) > 3 + 0.3, `${x} ${z} is in or by the shelf`);
+});
+
+test('planRoute plans across a floor of 300 boxes well inside the trial time', async () => {
+  const result = await run(`function App() {
+    const boxes = [];
+    for (let row = 0; row < 20; row++) for (let bay = 0; bay < 15; bay++) boxes.push({ position: [bay * 2.4 - 18, 1, row * 3 - 30], size: [2, 2, 1.2] });
+    const routes = [[-20, -32, 15, 1.5], [20, 30, -15, -1.5], [-20, 30, 0, -25.5], [20, -32, 7, 16.5]]
+      .map(([x, z, gx, gz]) => planRoute([x, 0, z], [gx, 0, gz], { around: boxes, clearance: 0.45 }));
+    return <Scene3D>{routes.map((route, index) => route.reached && <Box key={index} position={route.points.at(-1)} />)}</Scene3D>;
+  }`, { frames: 1, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.equal(result.stats.tags['lp-mesh'], 4);
+});
+
+/** The positions (and other values) the display was sent for one node, in order, starting from the first snapshot. */
+function sent(scene, id, name = 'position') {
+  const first = scene.first[0].nodes.find(node => node.id === id)?.attributes[name];
+  return [first, ...scene.changes.filter(change => change.id === id && change.name === name).map(change => change.value)].filter(value => value !== undefined);
+}
+const xyz = value => String(value).split(' ').map(Number);
+/** The last position each node was sent in every frame. */
+function framesOf(scene, ids) {
+  const now = Object.fromEntries(ids.map(id => [id, xyz(scene.first[0].nodes.find(node => node.id === id).attributes.position)]));
+  const out = [];
+  let frame = null;
+  for (const change of scene.changes) {
+    if (frame !== null && change.frame !== frame) out.push({ ...now });
+    frame = change.frame;
+    if (ids.includes(change.id) && change.name === 'position') now[change.id] = xyz(change.value);
+  }
+  out.push({ ...now });
+  return out;
+}
+/** Where one node was shown in every frame, as `[x, z, turn]`, its turn about y from `rotation`. */
+function footprints(scene, id) {
+  const node = scene.first[0].nodes.find(item => item.id === id), out = [];
+  let [x, , z] = xyz(node.attributes.position), turn = node.attributes.rotation ? xyz(node.attributes.rotation)[1] : 0, frame = null;
+  for (const change of scene.changes) {
+    if (change.id !== id || (change.name !== 'position' && change.name !== 'rotation')) continue;
+    if (frame !== null && change.frame !== frame) out.push([x, z, turn]);
+    frame = change.frame;
+    if (change.name === 'position') [x, , z] = xyz(change.value); else turn = change.value == null ? 0 : xyz(change.value)[1];
+  }
+  out.push([x, z, turn]);
+  return out;
+}
+/** Whether two rectangles on the ground, each `[x, z, width, depth, turn]` (turned as three.js turns about y), overlap. */
+function overlaps(a, b) {
+  const corners = ([x, z, w, d, turn]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, k]) => {
+    const u = i * w / 2, v = k * d / 2;
+    return [x + Math.cos(turn) * u + Math.sin(turn) * v, z - Math.sin(turn) * u + Math.cos(turn) * v];
+  });
+  const ca = corners(a), cb = corners(b);
+  for (const turn of [a[4], b[4]]) {
+    for (const [ux, uz] of [[Math.cos(turn), -Math.sin(turn)], [Math.sin(turn), Math.cos(turn)]]) {
+      const pa = ca.map(([x, z]) => x * ux + z * uz), pb = cb.map(([x, z]) => x * ux + z * uz);
+      if (Math.max(...pa) <= Math.min(...pb) + 1e-6 || Math.max(...pb) <= Math.min(...pa) + 1e-6) return false;
+    }
+  }
+  return true;
+}
+const inShelf = ([x, , z], margin) => Math.abs(x) < 0.5 + margin && Math.abs(z) < 2 + margin;
+const shelfProgram = (scene, move) => `function App() {
+  const [x, setX] = useState(-4);
+  ${move ?? 'useFrame(delta => setX(value => Math.min(4, value + delta * 2)));'}
+  return ${scene}
+    <Box position={[0, 1, 0]} size={[1, 2, 4]} />
+    <Box position={[x, 0.2, 0]} size={[0.6, 0.4, 0.6]} color="#f97316" />
+    <Label3D text="R1" position={[x, 0.8, 0]} />
+  </Scene3D>;
+}`;
+const meshes = (result, tag = 'lp-mesh') => result.scene.first[0].nodes.filter(node => node.tag === tag);
+
+test('a shape moved straight through a still one is shown going around it, its label with it', async () => {
+  const result = await run(shelfProgram('<Scene3D>'), { sceneTrace: true, frames: 160, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const [, mover] = meshes(result), label = meshes(result, 'lp-label3d')[0];
+  const spots = sent(result.scene, mover.id).map(xyz);
+  // Its middle keeps more than half its width (0.3) from the shelf, so its sides do not touch it.
+  for (const spot of spots) assert.ok(!inShelf(spot, 0.3), `${spot} touches the shelf`);
+  // Turned the way it goes, no corner of it touches the shelf either.
+  for (const [x, z, turn] of footprints(result.scene, mover.id)) assert.ok(!overlaps([x, z, 0.6, 0.6, turn], [0, 0, 1, 4, 0]), `at ${x} ${z} turned ${turn} it touches the shelf`);
+  assert.ok(spots.some(([, , z]) => Math.abs(z) > 2), 'it went around the shelf');
+  assert.deepEqual(spots.at(-1), [4, 0.2, 0]);
+  for (const frame of framesOf(result.scene, [mover.id, label.id])) {
+    const [mx, , mz] = frame[mover.id], [lx, , lz] = frame[label.id];
+    assert.ok(Math.abs(mx - lx) < 1e-3 && Math.abs(mz - lz) < 1e-3, `label at ${lx} ${lz}, mover at ${mx} ${mz}`);
+  }
+});
+
+test('collide={false} lets a moving shape pass through still ones', async () => {
+  const result = await run(shelfProgram('<Scene3D collide={false}>'), { sceneTrace: true, frames: 100, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  assert.ok(sent(result.scene, meshes(result)[1].id).map(xyz).some(spot => inShelf(spot, 0)));
+  assert.deepEqual(result.stats.sceneAttributes, { 'lp-scene3d collide': 1 });
+});
+
+test('a wireframe or faint still shape is seen through, not gone around', async () => {
+  for (const look of ['wireframe', 'opacity={0.2}']) {
+    const result = await run(shelfProgram('<Scene3D>').replace('size={[1, 2, 4]} />', `size={[1, 2, 4]} ${look} />`), { sceneTrace: true, frames: 100, frameMs: 50, interact: false });
+    assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+    assert.ok(sent(result.scene, meshes(result)[1].id).map(xyz).some(spot => inShelf(spot, 0)), look);
+  }
+});
+
+test('a move made with a transition is shown going around a still shape and ends with the transition back', async () => {
+  const result = await run(shelfProgram('<Scene3D>', 'useEffect(() => { setTimeout(() => setX(4), 100); }, []);').replace('color="#f97316"', 'transition={2} color="#f97316"'),
+    { sceneTrace: true, frames: 120, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const mover = meshes(result)[1], spots = sent(result.scene, mover.id).map(xyz);
+  assert.ok(spots.length > 10, `${spots.length}`);
+  for (const spot of spots) assert.ok(!inShelf(spot, 0.2), `${spot} is in or by the shelf`);
+  assert.deepEqual(spots.at(-1), [4, 0.2, 0]);
+  assert.equal(Number(sent(result.scene, mover.id, 'transition').at(-1)), 2);
+});
+
+test('a door that slides about its own length into its wall is not steered, and one that goes on past it is', async () => {
+  // The panel overlaps the wall beside its opening a little, as generated doors do.
+  const door = to => `function App() {
+    const [x, setX] = useState(0);
+    useEffect(() => { setTimeout(() => setX(${to}), 100); setTimeout(() => setX(0), 3000); }, []);
+    return <Scene3D>
+      <Box position={[1.7, 1.5, 0]} size={[2, 3, 0.12]} />
+      <Box position={[x, 1.05, -0.09]} size={[1.4, 2.1, 0.07]} color="#f97316" transition={1} />
+      <Box position={[x - 0.5, 1.05, -0.14]} size={[0.06, 0.5, 0.06]} transition={1} />
+    </Scene3D>;
+  }`;
+  const play = async to => {
+    const result = await run(door(to), { sceneTrace: true, frames: 120, frameMs: 50, interact: false });
+    assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+    const panel = result.scene.first[0].nodes.find(node => node.attributes.color === '#f97316');
+    return sent(result.scene, panel.id, 'position').map(value => Number(value.split(' ')[0]));
+  };
+  assert.deepEqual(await play(1.4), [0, 1.4, 0]);
+  assert.notDeepEqual(await play(2), [0, 2, 0]);
+});
+
+test('a mover that starts beside a still shape and moves a little each frame is steered, with a short transition too', async () => {
+  const move = 'useFrame(delta => setX(value => Math.min(4, value + delta * 2)));';
+  const result = await run(shelfProgram('<Scene3D>', move).replace('useState(-4)', 'useState(-1)').replace('color="#f97316"', 'transition={0.12} color="#f97316"'),
+    { sceneTrace: true, frames: 160, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  for (const spot of sent(result.scene, meshes(result)[1].id).map(xyz)) assert.ok(!inShelf(spot, 0.2), `${spot} is in or by the shelf`);
+});
+
+test('a place inside a still shape is waited for beside it', async () => {
+  const result = await run(shelfProgram('<Scene3D>', 'useFrame(delta => setX(value => Math.min(0.1, value + delta * 2)));'), { sceneTrace: true, frames: 100, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const spots = sent(result.scene, meshes(result)[1].id).map(xyz);
+  for (const spot of spots) assert.ok(!inShelf(spot, 0.2), `${spot} is in or by the shelf`);
+  const [x, , z] = spots.at(-1);
+  assert.ok(Math.hypot(x - 0.1, z) < 1.5, `waits at ${x} ${z}`);
+});
+
+test('a flat ring around a moving group does not make it big enough to drive through a parked twin, nor do its corners touch it', async () => {
+  // The ring (radius 0.75, laid flat) makes the group's box about 1.6 by 1.6; the parked box is the
+  // body's size, so it must not be taken for a load the group may drive over. Going around it, the
+  // group turns the way it goes, and no corner of its body may touch the parked box.
+  const result = await run(`function App() {
+    const [x, setX] = useState(-4);
+    useFrame(delta => setX(value => Math.min(4, value + delta * 2)));
+    return <Scene3D>
+      <Box position={[0, 0.17, 0]} size={[0.85, 0.34, 1.15]} />
+      <Group3D position={[x, 0, 0]}>
+        <Box position={[0, 0.17, 0]} size={[0.85, 0.34, 1.15]} color="#f97316" />
+        <Torus radius={0.75} tube={0.04} position={[0, 0.05, 0]} rotation={[Math.PI / 2, 0, 0]} color="#22d3ee" />
+      </Group3D>
+    </Scene3D>;
+  }`, { sceneTrace: true, frames: 160, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const spots = sent(result.scene, meshes(result, 'lp-group3d')[0].id).map(xyz);
+  assert.ok(spots.length > 20, `${spots.length}`);
+  const group = meshes(result, 'lp-group3d')[0].id;
+  for (const [x, z, turn] of footprints(result.scene, group)) assert.ok(!overlaps([x, z, 0.85, 1.15, turn], [0, 0, 0.85, 1.15, 0]), `the group at ${x} ${z} turned ${turn} touches the parked box`);
+  assert.ok(spots.some(([, , z]) => Math.abs(z) > 1), 'it went around the parked box');
+  assert.deepEqual(spots.at(-1), [4, 0, 0]);
+});
+
+const steering = { sceneTrace: true, frames: 240, frameMs: 50, interact: false };
+
+test('a long mover that passes close to still shapes without touching them is left alone', async () => {
+  // A train 0.05 from a platform and a car backed into a bay with 0.5 on each side: their own moves
+  // touch nothing, however near, so the display is sent exactly the program's places.
+  const train = await run(`function App() {
+    const [t, setT] = useState(0);
+    useFrame(delta => setT(v => v + delta));
+    return <Scene3D>
+      <Box position={[1.05, 0.5, 0]} size={[1, 1, 20]} />
+      <Cylinder position={[-0.7, 1.5, 3]} radius={0.1} height={3} />
+      <Box position={[0, 0.7, -24 + t * 4]} size={[1, 1.2, 5]} color="#2563eb" />
+    </Scene3D>;
+  }`, steering);
+  assert.equal(train.status, 'ok', JSON.stringify(train.failure));
+  const car = meshes(train)[2].id;
+  for (const [x] of sent(train.scene, car).map(xyz)) assert.equal(x, 0);
+  assert.equal(sent(train.scene, car, 'rotation').length, 0);
+  const bay = await run(`function App() {
+    const [t, setT] = useState(0);
+    useFrame(delta => setT(v => v + delta));
+    const x = t < 4 ? -8 + t * 2 : 0, z = t < 4 ? 5 : Math.max(0, 5 - (t - 4) * 1.5);
+    return <Scene3D>
+      <Box position={[-2.3, 0.5, 0]} size={[1.8, 1, 4.2]} />
+      <Box position={[2.3, 0.5, 0]} size={[1.8, 1, 4.2]} />
+      <Box position={[x, 0.5, z]} size={[1.8, 1, 4.2]} color="#dc2626" />
+    </Scene3D>;
+  }`, steering);
+  assert.equal(bay.status, 'ok', JSON.stringify(bay.failure));
+  const parked = meshes(bay)[2].id, spots = sent(bay.scene, parked).map(xyz);
+  for (const [x, , z] of spots) assert.ok(z === 5 || x === 0, `${x} ${z} is off the program's way`);
+  assert.deepEqual(spots.at(-1), [0, 0.5, 0]);
+  assert.equal(sent(bay.scene, parked, 'rotation').length, 0);
+});
+
+test('a long box driven into a wall goes around it without a corner touching it, and back to its place', async () => {
+  const result = await run(`function App() {
+    const [t, setT] = useState(0);
+    useFrame(delta => setT(v => v + delta));
+    return <Scene3D>
+      <Box position={[0, 1, 0]} size={[0.4, 2, 3]} />
+      <Box position={[-5 + Math.min(10, t * 2), 0.3, 0.4]} size={[1.4, 0.6, 0.6]} color="#f43f5e" />
+    </Scene3D>;
+  }`, steering);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const mover = meshes(result)[1].id;
+  for (const [x, z, turn] of footprints(result.scene, mover)) assert.ok(!overlaps([x, z, 1.4, 0.6, turn], [0, 0, 0.4, 3, 0]), `at ${x} ${z} turned ${turn} it touches the wall`);
+  assert.ok(sent(result.scene, mover).map(xyz).some(([, , z]) => Math.abs(z) > 1.5), 'it went around the wall');
+  assert.deepEqual(sent(result.scene, mover).map(xyz).at(-1), [5, 0.3, 0.4]);
+});
+
+/** A node's shown position in every frame it changed, from the trace. */
+function places(scene, id) {
+  const node = scene.first[0].nodes.find(item => item.id === id), out = [];
+  let at = xyz(node.attributes.position), frame = null;
+  for (const change of scene.changes) {
+    if (change.id !== id || change.name !== 'position') continue;
+    if (frame !== null && change.frame !== frame) out.push(at);
+    frame = change.frame;
+    at = xyz(change.value);
+  }
+  out.push(at);
+  return out;
+}
+
+test('a mover the program lowers through the top of a tower it is above stops on top and comes down once past it', async () => {
+  // A drone leaves a pad on a tower (top 8, pad top 8.5) on a straight slanting line down to the ground beside it.
+  const program = off => `function App() {
+    const [t, setT] = useState(0);
+    useFrame(delta => setT(v => v + delta));
+    const k = Math.min(1, t / 4);
+    return <Scene3D${off ? ' collide={false}' : ''}>
+      <Box position={[0, 4, 0]} size={[4, 8, 4]} />
+      <Box position={[0, 8.25, 0]} size={[1.4, 0.5, 1.4]} />
+      <Box position={[8 * k, 9 - 8.5 * k, 0]} size={[1, 1, 1]} color="#f43f5e" />
+    </Scene3D>;
+  }`;
+  const lowest = (result, id) => Math.min(...places(result.scene, id).filter(([x]) => x - 0.5 < 2).map(([, y]) => y - 0.5));
+  const off = await run(program(true), steering);
+  assert.ok(lowest(off, meshes(off)[2].id) < 7, 'the program itself takes it into the tower');
+  const result = await run(program(false), steering);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const drone = meshes(result)[2].id, shown = places(result.scene, drone);
+  for (const [x, y] of shown) {
+    if (x - 0.5 < 0.7) assert.ok(y - 0.5 >= 8.5 - 1e-3, `over the pad at x ${x} its bottom is at ${y - 0.5}`);
+    else if (x - 0.5 < 2) assert.ok(y - 0.5 >= 8 - 1e-3, `over the tower at x ${x} its bottom is at ${y - 0.5}`);
+  }
+  assert.deepEqual(shown.at(-1), [8, 0.5, 0]);
+});
+
+test('a mover sent down off a tower with a transition is shown going there over time, on top until past the tower', async () => {
+  const result = await run(`function App() {
+    const [down, setDown] = useState(false);
+    useEffect(() => { const id = setTimeout(() => setDown(true), 500); return () => clearTimeout(id); }, []);
+    return <Scene3D>
+      <Box position={[0, 4, 0]} size={[4, 8, 4]} />
+      <Box position={down ? [8, 0.5, 0] : [0, 8.5, 0]} size={[1, 1, 1]} transition={3} color="#f43f5e" />
+    </Scene3D>;
+  }`, steering);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const drone = meshes(result)[1].id, shown = places(result.scene, drone);
+  for (const [x, y] of shown) if (x - 0.5 < 2) assert.ok(y - 0.5 >= 8 - 1e-3, `over the tower at x ${x} its bottom is at ${y - 0.5}`);
+  const steps = shown.slice(1).map(([x], i) => x - shown[i][0]);
+  assert.ok(steps.length > 10 && Math.max(...steps) < 1, `it moves a little each frame, not at once: ${steps.slice(0, 5)}`);
+  assert.deepEqual(shown.at(-1), [8, 0.5, 0]);
+  assert.equal(Number(sent(result.scene, drone, 'transition').at(-1)), 3);
+});
+
+test('a mover lowered while it stands sunk deeper than a floor in a slab, or beside a shape, keeps the program\'s height', async () => {
+  const result = await run(`function App() {
+    const [t, setT] = useState(0);
+    useFrame(delta => setT(v => v + delta));
+    const k = Math.min(1, t / 4);
+    return <Scene3D>
+      <Box position={[0, -0.5, 0]} size={[20, 1, 20]} />
+      <Box position={[0, 1, 2]} size={[2, 2, 2]} />
+      <Box position={[-4 + 8 * k, 0.2 - 0.2 * k, 0]} size={[1, 1, 1]} color="#f43f5e" />
+    </Scene3D>;
+  }`, steering);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const mover = meshes(result)[2].id;
+  assert.ok(sent(result.scene, mover).map(xyz).every(([x, y]) => Math.abs(y - (0.2 - 0.2 * Math.min(1, (x + 4) / 8))) < 1e-3), 'shown at the program\'s height');
+  assert.deepEqual(places(result.scene, mover).at(-1), [4, 0, 0]);
+});
+
+test('thin parts that stick out, such as arms, count: a figure does not put them through a doorway too narrow for them', async () => {
+  // The doorway is 0.8 wide; the body fits, the arms (1.1 across, 0.12 high) do not.
+  const result = await run(`function App() {
+    const [t, setT] = useState(0);
+    useFrame(delta => setT(v => v + delta));
+    return <Scene3D>
+      <Box position={[-2.9, 1.25, 0]} size={[5, 2.5, 0.2]} />
+      <Box position={[2.9, 1.25, 0]} size={[5, 2.5, 0.2]} />
+      <Group3D position={[0, 0, -5 + t * 1.2]}>
+        <Cylinder position={[0, 0.8, 0]} radius={0.25} height={1.6} color="#3b82f6" />
+        <Box position={[0, 1.2, 0]} size={[1.1, 0.12, 0.15]} color="#3b82f6" />
+      </Group3D>
+    </Scene3D>;
+  }`, steering);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const figure = meshes(result, 'lp-group3d')[0].id;
+  for (const [x, z, turn] of footprints(result.scene, figure))
+    for (const wall of [[-2.9, 0, 5, 0.2, 0], [2.9, 0, 5, 0.2, 0]]) assert.ok(!overlaps([x, z, 1.1, 0.15, turn], wall), `arms at ${x} ${z} turned ${turn} touch a wall`);
+});
+
+test('a small low box is let through only by the place the program drives to; on a way around it is in the way', async () => {
+  // The wall reaches far to one side, so the way around passes a small low box; it must not touch it. Then it drives
+  // onto a box like it at its own place, as if to pick it up, and gets there.
+  const result = await run(`function App() {
+    const [t, setT] = useState(0);
+    useFrame(delta => setT(v => v + delta));
+    return <Scene3D>
+      <Box position={[0, 1, -1]} size={[0.4, 2, 5]} />
+      <Box position={[0, 0.15, 2.05]} size={[0.3, 0.3, 0.3]} />
+      <Box position={[3, 0.15, 0]} size={[0.3, 0.3, 0.3]} />
+      <Box position={[-5 + Math.min(8, t * 2), 0.3, 0]} size={[0.8, 0.6, 0.8]} color="#f97316" />
+    </Scene3D>;
+  }`, steering);
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const mover = meshes(result)[3].id;
+  for (const [x, z, turn] of footprints(result.scene, mover)) {
+    assert.ok(!overlaps([x, z, 0.8, 0.8, turn], [0, -1, 0.4, 5, 0]), `at ${x} ${z} it touches the wall`);
+    assert.ok(!overlaps([x, z, 0.8, 0.8, turn], [0, 2.05, 0.3, 0.3, 0]), `at ${x} ${z} turned ${turn} it touches the box on its way around`);
+  }
+  assert.deepEqual(sent(result.scene, mover).map(xyz).at(-1), [3, 0.3, 0]);
+});
+
+test('six movers driven straight through rows of 300 still boxes take the checker trace inside the trial time', async () => {
+  // Each row is a wall to the movers (the gaps are narrower than they are), so each one goes round it.
+  const result = await run(`function App() {
+    const [t, setT] = useState(0);
+    useFrame(delta => setT(value => value + delta));
+    const floor = useMemo(() => {
+      const boxes = [];
+      for (let row = 0; row < 20; row++) for (let bay = 0; bay < 15; bay++) boxes.push([bay * 2.4 - 18, 1, row * 3 - 30]);
+      return boxes.map((position, index) => <Box key={index} position={position} size={[2, 2, 1.2]} />);
+    }, []);
+    return <Scene3D>
+      {floor}
+      {[0, 1, 2, 3, 4, 5].map(index => <Box key={'m' + index} position={[index * 4 - 10, 0.2, -32 + t * 3]} size={[0.6, 0.4, 0.6]} />)}
+    </Scene3D>;
+  }`, { sceneTrace: true, frames: 240, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const movers = meshes(result).slice(300);
+  assert.equal(movers.length, 6);
+  for (const mover of movers) assert.ok(sent(result.scene, mover.id).length > 20);
+});
+
+test('a shape waiting outside a closed place goes in once the way opens', async () => {
+  // Four walls around the place it is sent to; the east one goes after four seconds.
+  const result = await run(`function App() {
+    const [x, setX] = useState(-2), [open, setOpen] = useState(false);
+    useFrame(delta => setX(value => Math.min(3, value + delta * 2)));
+    useEffect(() => { setTimeout(() => setOpen(true), 4000); }, []);
+    return <Scene3D>
+      <Box position={[x, 0.2, 0]} size={[0.4, 0.4, 0.4]} />
+      <Box position={[2, 0.5, 0]} size={[0.2, 1, 2.2]} />
+      <Box position={[3, 0.5, -1]} size={[2, 1, 0.2]} />
+      <Box position={[3, 0.5, 1]} size={[2, 1, 0.2]} />
+      {!open && <Box position={[4, 0.5, 0]} size={[0.2, 1, 2.2]} />}
+    </Scene3D>;
+  }`, { sceneTrace: true, frames: 240, frameMs: 50, interact: false });
+  assert.equal(result.status, 'ok', JSON.stringify(result.failure));
+  const [mover] = meshes(result), inside = ([x, , z]) => x > 2 && x < 4 && Math.abs(z) < 1;
+  const steps = result.scene.changes.filter(change => change.id === mover.id && change.name === 'position').map(change => ({ frame: change.frame, spot: xyz(change.value) }));
+  assert.ok(steps.filter(step => step.frame < 80).every(step => !inside(step.spot)), 'it waits outside while the walls are closed');
+  assert.deepEqual(steps.at(-1).spot, [3, 0.2, 0]);
+});
+
+test('a crowd of instances is not steered, and thousands of still ones do not slow a mover', async () => {
+  const grid = (count, x) => `Array.from({ length: ${count} }, (_, i) => ({ position: [${x} + (i % 40), 0.5, Math.floor(i / 40) * 1.5 - 30], scale: 0.4 }))`;
+  const scene = (body, collide) => `const still = ${grid(2000, 4)}, crowd = ${grid(300, -45)};
+    function App() {
+      const [x, setX] = useState(0);
+      useFrame(delta => setX(value => value + delta * 2));
+      return <Scene3D${collide ? '' : ' collide={false}'}><InstancedMesh3D instances={still} />${body}</Scene3D>;
+    }`;
+  const options = { sceneTrace: true, frames: 100, frameMs: 50, interact: false };
+  const crowd = await run(scene('<Group3D position={[x, 0, 0]}><InstancedMesh3D instances={crowd} /></Group3D>', true), options);
+  assert.equal(crowd.status, 'ok', JSON.stringify(crowd.failure));
+  const free = await run(scene('<Group3D position={[x, 0, 0]}><InstancedMesh3D instances={crowd} /></Group3D>', false), options);
+  const places = result => sent(result.scene, meshes(result, 'lp-group3d')[0].id);
+  assert.ok(places(crowd).length > 90);
+  assert.deepEqual(places(crowd), places(free));
+  const one = await run(scene('<Box position={[x - 3, 0.2, -31.5]} size={[0.4, 0.4, 0.4]} />', true), options);
+  assert.equal(one.status, 'ok', JSON.stringify(one.failure));
+});
+
 const sceneProgram = `
   function App() {
     const [x, setX] = useState(0);

@@ -3,7 +3,7 @@ import { performance } from "node:perf_hooks";
 import { parseAegisUiRuntimeManifest, type AegisUiImageLimits } from "@littlepress/contracts/aegis-ui-runtime";
 import { largeTextEnvironment, trialRun } from "@littlepress/aegis/trial";
 import { compileUiProgram, utf8Bytes } from "./compile.js";
-import { sceneReport } from "./scene-report.js";
+import { movesShapes, sceneReport } from "./scene-report.js";
 import { AEGIS_UI_CINEMATIC_TARGET, AEGIS_UI_IMAGE_TARGET, AEGIS_UI_SCENE_TARGET, AEGIS_UI_TARGET, type UiCheckRequest, type UiCheckResult, type UiDiagnostic } from "./types.js";
 
 // The scene review watches 12 seconds of the program at 20 frames a second, long enough for things
@@ -144,7 +144,7 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
   // 2.3.0 (instanced meshes, procedural reflections, edge lines) contains everything 2.2.0 draws.
   const usesSceneV3 = SCENE_V3_TAGS.some(tag => (trial.stats.tags[tag] ?? 0) > 0 || (largeText?.stats.tags[tag] ?? 0) > 0)
     || Object.keys(trial.stats.sceneAttributes ?? {}).length > 0 || Object.keys(largeText?.stats.sceneAttributes ?? {}).length > 0
-    || compilation.usesSceneV3 === true || (compilation.scene3dProps ?? []).some(prop => prop === "reflections" || prop === "edges");
+    || compilation.usesSceneV3 === true || (compilation.scene3dProps ?? []).some(prop => prop === "reflections" || prop === "edges" || prop === "collide");
   if (usesSceneV3) result.target = AEGIS_UI_SCENE_TARGET;
   result.smoke = {
     bootMs: trial.bootMs, firstRenderMs: trial.firstRenderMs, maxTurnMs: trial.maxTurnMs, nodes: trial.nodes, frames: trial.frames,
@@ -164,7 +164,11 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
       const sceneStarted = performance.now();
       try {
         const traced = await trialRun(compilation.compiled, { state: request.state, environment: request.environment, frames: SCENE_FRAMES, frameMs: SCENE_FRAME_MS, imageLimits, sceneTrace: true });
-        if (traced.scene) diagnostics.push(...sceneReport(traced.scene).diagnostics);
+        if (traced.scene) {
+          diagnostics.push(...sceneReport(traced.scene).diagnostics);
+          // 2.3.0 steers moving shapes around still ones (the trace shows them steered), so a scene with movers needs it.
+          if (movesShapes(traced.scene)) result.target = AEGIS_UI_SCENE_TARGET;
+        }
       } catch {
         // The scene review only advises; a program that passed both trials is still delivered.
       }

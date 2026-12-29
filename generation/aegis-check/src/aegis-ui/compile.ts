@@ -3,6 +3,9 @@ import { transformSync } from "oxc-transform";
 import { findNestingProblem, UI_CHAIN_LIMIT, UI_NESTING_LIMIT } from "./nesting.js";
 import type { UiDiagnostic } from "./types.js";
 
+/** Names only the 2.3.0 runtime gives a program. */
+const SCENE_V3_NAMES = new Set(["InstancedMesh3D", "planRoute", "routeAt"]);
+
 const encoder = new TextEncoder();
 /** UTF-8 length of `text`, without Node's `Buffer`, so the checker also runs in a browser. */
 export const utf8Bytes = (text: string): number => encoder.encode(text).length;
@@ -63,7 +66,7 @@ export interface UiCompileResult {
    * never count.
    */
   scene3dProps?: string[];
-  /** Whether the program names a 2.3.0 scene piece: `InstancedMesh3D` or an `emissiveIntensity` prop. */
+  /** Whether the program names a 2.3.0 scene piece: `InstancedMesh3D`, `planRoute`, `routeAt` or an `emissiveIntensity` prop. */
   usesSceneV3?: boolean;
   diagnostics: UiDiagnostic[];
   /** Maps a one-based line and column of `compiled` to the authored source. */
@@ -360,7 +363,7 @@ function compileChecked(source: string, diagnostics: UiDiagnostic[], sourceAt: (
       if ((kind?.type === "Identifier" && kind.name === "Scene3D") || (kind?.type === "Literal" && kind.value === "lp-scene3d")) propNames(props, scene3dProps);
       if (kind?.type === "Literal" && kind.value === "lp-instanced-mesh" && isElementFactoryCall(node)) usesSceneV3 = true;
     }
-    if (node.type === "Identifier" && node.name === "InstancedMesh3D" && !(parent?.type === "MemberExpression" && parent.property === node && !parent.computed)
+    if (node.type === "Identifier" && SCENE_V3_NAMES.has(node.name as string) && !(parent?.type === "MemberExpression" && parent.property === node && !parent.computed)
       && !(parent?.type === "Property" && parent.key === node && !parent.computed && !parent.shorthand)) usesSceneV3 = true;
     if (node.type === "Property" && (keyName(node) === "emissiveIntensity" || keyName(node) === "emissive-intensity")) usesSceneV3 = true;
     if (node.type === "Identifier" && Object.hasOwn(UNAVAILABLE, node.name as string)) {
