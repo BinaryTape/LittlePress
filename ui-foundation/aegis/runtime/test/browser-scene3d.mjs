@@ -89,6 +89,17 @@ const programs = {
       React.createElement(Points3D, { count: 60, layout: 'box', extent: [8, 3, 4], pointSize: 2, colors: ['#ff5a4d', '#59d98c', '#5aa8ff', '#ffd24d'], motion: 'spin', speed: 1.5 }),
       React.createElement(Box, { position: [0, 3, 40], color: step % 2 ? '#aa3344' : '#3344aa' })));
 }`),
+  // Six names on one spot, each a little nearer the camera than the one before, and one name alone.
+  // The button turns their depths around.
+  'labels.js': mount(`function App() {
+  const [back, setBack] = useState(false);
+  const names = ['North', 'South', 'East', 'West', 'Up', 'Down'];
+  return React.createElement('div', null, React.createElement('button', { onClick: () => setBack(true) }, back ? 'Turned' : 'Turn'),
+    React.createElement(Scene3D, { height: 240, orbit: false, camera: { position: [0, 0, 10], target: [0, 0, 0] } },
+      React.createElement(Box, {}),
+      names.map((text, index) => React.createElement(Label3D, { key: text, text, size: 16, position: [index * 0.05, 0, (back ? 5 - index : index) * 0.5] })),
+      React.createElement(Label3D, { text: 'Alone', size: 16, position: [3, -1.5, 0] })));
+}`),
   // Flat ground seen from 10 units away, which says where it was clicked.
   'ground.js': mount(`function App() {
   const [point, setPoint] = useState(null);
@@ -466,6 +477,35 @@ try {
     return { held, moved };
   });
 
+  await check('names that would cover each other move apart or fade, the nearest first', async () => {
+    const { frame, errors } = await open(withWebgl, 'intact', 'labels.js');
+    await until(() => sceneState(frame), value => value.canvases === 1);
+    await turns(frame);
+    const read = () => frame.evaluate(() => [...document.querySelectorAll('.lp-scene-label')].map(node => {
+      const box = node.getBoundingClientRect();
+      return { text: node.textContent, shown: node.style.display !== 'none' && node.style.opacity !== '0', left: box.left, top: box.top, right: box.right, bottom: box.bottom };
+    }));
+    const labels = await until(read, list => list.length === 7 && list.some(label => label.shown));
+    const shown = labels.filter(label => label.shown);
+    for (const [index, one] of shown.entries()) for (const two of shown.slice(index + 1)) {
+      assert.ok(one.right <= two.left || two.right <= one.left || one.bottom <= two.top || two.bottom <= one.top, `${one.text} and ${two.text} do not overlap`);
+    }
+    // The nearest name keeps its point; the next two move above and below it; the rest fade but stay in the page.
+    assert.deepEqual(shown.map(label => label.text).sort(), ['Alone', 'Down', 'Up', 'West']);
+    const at = text => shown.find(label => label.text === text);
+    assert.ok(at('Up').bottom <= at('Down').top && at('West').top >= at('Down').bottom, 'Up is above Down and West below it');
+    assert.equal(labels.length, 7);
+    // Names whose depths cross stay where they are: the nearest is now North, which was faded.
+    await frame.getByRole('button', { name: 'Turn' }).click();
+    await frame.getByRole('button', { name: 'Turned' }).waitFor();
+    await turns(frame);
+    const turned = (await read()).filter(label => label.shown), after = text => turned.find(label => label.text === text);
+    assert.deepEqual(turned.map(label => label.text).sort(), ['Alone', 'Down', 'Up', 'West']);
+    assert.ok(after('Up').bottom <= after('Down').top && after('West').top >= after('Down').bottom, 'Up, Down and West keep their places');
+    assert.deepEqual(errors, []);
+    return { labels, turned };
+  });
+
   await check('a click on a mesh tells the program where in the scene it landed', async () => {
     const { frame, errors } = await open(withWebgl, 'intact', 'ground.js');
     await until(() => sceneState(frame), value => value.canvases === 1);
@@ -538,7 +578,7 @@ try {
   server.close();
 }
 
-result.valid = result.checks.length === 15 && result.checks.every(entry => entry.pass);
+result.valid = result.checks.length === 16 && result.checks.every(entry => entry.pass);
 fs.writeFileSync(path.join(out, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
 for (const entry of result.checks) console.log(`${entry.pass ? 'pass' : 'FAIL'}  ${entry.name}${entry.pass ? '' : `\n${entry.error}`}`);
 console.log(`${result.checks.filter(entry => entry.pass).length}/${result.checks.length} checks passed; evidence in ${out}`);
