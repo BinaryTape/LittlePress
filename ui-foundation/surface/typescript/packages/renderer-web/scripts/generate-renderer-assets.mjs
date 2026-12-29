@@ -73,7 +73,6 @@ export async function readRendererExports() {
     iconRuntimeManifest,
     icons: {
       names,
-      markup,
       coreNames: manifestIcons.filter((icon) => icon.core).map((icon) => icon.name),
       catalogVersion: iconRuntimeManifest.iconCatalogVersion,
       manifestHash: iconRuntimeManifest.manifestHash,
@@ -195,23 +194,18 @@ ${entries}
 
 export function buildIconsTs(icons) {
   const names = Array.isArray(icons?.names) ? icons.names : [];
-  const entries = names
-    .map((name) => `  ${quote(name)}: ${JSON.stringify(String(icons.markup?.[name] ?? ""))},`)
-    .join("\n");
   return `// GENERATED FILE - do not edit by hand.
 // Source: ui-foundation/surface/contracts/catalog/generated/icon-assets.json
 // Generator: ${generatorName}
 // Regenerate: corepack pnpm --filter @littlepress/web generate:assets
+// Names only: AtlasIcon draws each icon from the pinned Lucide geometry in ../iconNodes.generated.ts,
+// which test/atlas-icon.test.mjs pins to every asset's markup.
 
 export const rendererIconNames = ${JSON.stringify(names)} as const;
 export type RendererIconName = (typeof rendererIconNames)[number];
 export const rendererCoreIconNames = ${JSON.stringify(icons.coreNames ?? [])} as const;
 export const rendererIconCatalogVersion = ${quote(icons.catalogVersion ?? "")};
 export const rendererIconManifestHash = ${quote(icons.manifestHash ?? "")};
-
-export const rendererIconMarkup: Readonly<Record<RendererIconName, string>> = {
-${entries}
-};
 `;
 }
 

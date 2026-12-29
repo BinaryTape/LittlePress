@@ -66,8 +66,11 @@ cd "$CORE_ROOT"
 cargo build --target wasm32-unknown-unknown --profile wasm -p littlepress-answer-wasm
 
 mkdir -p "$OUT_DIR"
+# The debug names only label stack frames, which `coreCrash` (generation/answer/src/_core.ts) drops:
+# it reports the panic message, and that comes from the data section.
 wasm-bindgen \
   --target web \
+  --remove-name-section \
   --out-dir "$OUT_DIR" \
   "${CARGO_TARGET_DIR:-$CORE_ROOT/target}/wasm32-unknown-unknown/wasm/littlepress_answer_wasm.wasm"
 
