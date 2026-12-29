@@ -4,7 +4,7 @@ Three workloads, each compiled with ``compile_answer`` the way the Cloud API doe
 
 - ``markdown``: 80 sections of plain Markdown (about 96 KB).
 - ``lpmdx``: the three authoring-guide examples repeated 30 times (about 46 KB of LP-MDX).
-- ``parity``: the ``compile_answer`` corpus under ``answer/test/parity`` (135 short answers).
+- ``parity``: the ``compile_answer`` corpus under ``answer/test/parity`` (short answers).
 
 For each, the best and median wall time over ``--rounds`` runs; for the two documents, the
 time of each stage (the core call, parsing its JSON, the Python ``compile_partial`` face, the

@@ -1,5 +1,5 @@
 // Small RFC 6901 reader backed by the shared Rust WASM core.
-import { sanitizeJson, wasmCore } from './_core.js';
+import { dumpCoreJson, sanitizeJson, wasmCore } from './_core.js';
 
 /** Returned by `resolvePointer` when the pointer dangles. */
 export const MISSING: unique symbol = Symbol('MISSING');
@@ -8,7 +8,7 @@ export const MISSING: unique symbol = Symbol('MISSING');
 export function resolvePointer(document: unknown, pointer: string): unknown {
   if (pointer === '') return document;
   if (!pointer.startsWith('/')) return MISSING;
-  const raw = wasmCore().resolvePointer(JSON.stringify(sanitizeJson(document)), pointer);
+  const raw = wasmCore().resolvePointer(dumpCoreJson(sanitizeJson(document)), pointer);
   const parsed = JSON.parse(raw) as { found: boolean; value?: unknown };
   return parsed.found ? parsed.value : MISSING;
 }

@@ -2,7 +2,7 @@
 
 Define and render a validated UI card as one JSON artifact that Web, Compose, and
 SwiftUI renderers read through the same data contract. Layout and native controls
-can differ by platform, while all three renderers support the 68 public Atlas
+can differ by platform, while all three renderers support the 69 public Atlas
 components and follow the same visual contract.
 
 Foundation is the shared contract and renderer layer:
@@ -10,13 +10,13 @@ Foundation is the shared contract and renderer layer:
 - a **typed contract** between your agent harness and the renderer
   (`GenerateRequest` in, a pinned [A2UI](https://github.com/google/A2UI) v1.0
   `SurfaceArtifact` out), with JSON Schema and shared fixtures;
-- the **LittlePress component catalog**: 68 public component definitions
-  (71 source entries including 3 layout containers), the 42-primitive base view,
+- the **LittlePress component catalog**: 69 public component definitions
+  (72 source entries including 3 layout containers), the 43-primitive base view,
   the pinned runtime icon set, and five style packs;
 - **contract types and validation** for requests, events, artifacts,
   `AuthoringDocument`, and `SurfaceIR`; this package validates those wire types
   but does not parse or compile LPML;
-- a **complete Web renderer** (`@littlepress/web`, React) for all 68
+- a **complete Web renderer** (`@littlepress/web`, React) for all 69
   public components, Host appearance and style packs, and Host action callbacks.
   A Host can also register native renderers for components it declares itself
   (`host:<org>.<name>`); see [Host components](../../docs/architecture/host-components.md).
@@ -95,9 +95,9 @@ The shared JSON schema is `contracts/schema/foundation-contracts.json`
 (generated from the Python models, embedded in the TypeScript validator).
 `contracts/fixtures/` contains shared wire and renderer cases. These fixed
 artifacts exercise client validation and rendering without generation.
-The catalog source is the 71 files listed by `contracts/catalog/catalog.json`
-(68 public component definitions plus 3 layout containers).
-`scripts/export-catalog.py` generates the full A2UI wire catalog, the 42-component
+The catalog source is the 72 files listed by `contracts/catalog/catalog.json`
+(69 public component definitions plus 3 layout containers).
+`scripts/export-catalog.py` generates the full A2UI wire catalog, the 43-component
 base view, and package copies. Installed language packages reject stale copies and
 do not read Atlas source files.
 

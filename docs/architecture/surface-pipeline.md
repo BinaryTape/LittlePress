@@ -203,7 +203,8 @@ at 250 ms.
 
 ### UI runtime and budgets
 
-`aegis-quickjs-ui@2.0.0` compiles complete JSX to JavaScript before admission.
+`aegis-quickjs-ui` ships as `2.0.0`, `2.1.0`, `2.2.0`, and `2.3.0`, each pinned
+separately. Complete JSX is compiled to JavaScript before admission.
 Its guest libraries share a QuickJS realm with the program. The fixed display
 therefore validates every operation received from the Worker before writing
 to real HTML, SVG, Canvas, or the 3D scene. It creates allowlisted nodes and
@@ -227,9 +228,9 @@ owns the allowed vocabulary and budgets. Key limits are:
 | Canvas | 16 canvases, 20,000 commands per canvas per turn, 4,000,000 backing pixels before density reduction |
 | Events and reports | 2,000 listeners, 256 timers, 20 reports per 10 seconds at 2 KiB each. Excess reports are dropped |
 | Host | 10-second first-frame deadline, 2-second Worker watchdog. Size reports are bounded and the Host clamps container height |
-| 3D display | 4 scenes, 1,500 scene nodes, 500 objects per scene, 4,096 points per line, 128 × 128 surface, 192 KiB per attribute, 2× pixel density, 300,000 total vertices and 100,000 built per turn |
+| 3D display | 4 scenes, 1,500 scene nodes, 500 objects per scene, 4,096 points per line, 128 × 128 surface, 192 KiB per attribute, 2× pixel density, 300,000 total vertices and 100,000 built per turn. From `2.2.0`: 131,072 particles and 4,096 flock birds in total. From `2.3.0`: 2,048 instances per instanced mesh |
 
-3D uses only typed geometry, lights, and labels. The display loads the
+3D uses only typed geometry, lights, labels, and built-in effects. The display loads the
 manifest-listed module on demand after length and hash verification. Programs
 cannot supply textures, external models, or shaders. WebGL or module failures
 leave the rest of the program running, with a visible scene status. Display
