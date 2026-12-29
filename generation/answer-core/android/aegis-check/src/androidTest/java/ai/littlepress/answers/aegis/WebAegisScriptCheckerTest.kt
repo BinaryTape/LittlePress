@@ -71,8 +71,22 @@ class WebAegisScriptCheckerTest {
     }
 
     @Test
+    fun aThreeJsSceneNeedsTheHostsPermissionAndItsRuntime() = runBlocking {
+        val source = "function scene() {\n  const stage = createStage();\n  stage.add(new THREE.Mesh(shape.box(1, 1, 1), material('metal')));\n  stage.start();\n}\nfunction App() { return <ThreeScene draw={scene} label=\"A box\" />; }"
+        assertEquals("invalid", checker.checkProgram(source).status)
+        val ok = checker.checkProgram(source, sceneScripts = true)
+        assertEquals(ok.problems.joinToString("\n"), "ok", ok.status)
+        assertTrue(ok.sceneScripts)
+        assertEquals("2.3.0", ok.runtime?.version)
+    }
+
+    @Test
     fun theGuideAndRulesShipWithTheChecker() {
+        val scenes = WebAegisScriptChecker.authoringGuide(context, sceneScripts = true)
+        assertTrue(scenes?.contains("useHostState") == true && scenes.contains("createStage"))
+        assertFalse(WebAegisScriptChecker.authoringGuide(context)?.contains("createStage") == true)
         assertTrue(WebAegisScriptChecker.authoringGuide(context)?.contains("useHostState") == true)
         assertTrue(WebAegisScriptChecker.liveProgramRules(context)?.startsWith("## In this conversation") == true)
+        assertTrue(WebAegisScriptChecker.liveSceneRule(context)?.contains("<ThreeScene>") == true)
     }
 }

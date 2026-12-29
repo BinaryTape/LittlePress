@@ -89,8 +89,8 @@ class Session:
     # How much the model thinks before writing a screen (`reasoning_effort`: "none", "low" or
     # "high"); None leaves it to the chat endpoint's own setting.
     thinking: str | None = None
-    # Whether the page that sent the latest request runs scene scripts, so a screen may draw its 3D
-    # with three.js. Off for a page that does not say (the Android and iOS demo apps have none).
+    # Whether the page or app that sent the latest request runs scene scripts, so a screen may draw
+    # its 3D with three.js. Off for one that does not say.
     scene_scripts: bool = False
     # Whether the agent may look things up on the web; off means it answers from its own knowledge.
     search: bool = True

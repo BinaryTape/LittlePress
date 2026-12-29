@@ -47,7 +47,7 @@ swift test --package-path generation/answer-core/swift
 - `LocalAnswerCompiler.authoringGuide` is the guide for the model's system prompt.
 - `LocalAnswerSession(checker:)` compiles the whole text so far into the next revision of one surface (`artifact(for:done:)`) and returns `SurfaceArtifact` JSON for `LittlePressSurfaceStream.snapshot(_:)`. With a checker, each program is checked once its block closes; `finalArtifact(for:)` waits for every check, and the finished artifact's `scripts` carry the programs that passed.
 - The C ABI (`crates/ffi/include/littlepress_answer_ffi.h`) returns `{"ok": SurfaceArtifact}` or `{"error": {code, path, message}}`; `lp_answer_extract_script_programs` lists the programs to check, and the compile request takes their verdicts in `script_verdicts`. Panics are caught at the boundary.
-- `WebAegisScriptChecker` pins a passed program to the `aegis-quickjs-ui` `manifest.json` (2.0.0, 2.1.0 or 2.2.0) shipped beside the checker; the Host's renderer must install the same runtime bytes.
+- `WebAegisScriptChecker` pins a passed program to the `aegis-quickjs-ui` `manifest.json` (2.0.0, 2.1.0, 2.2.0 or 2.3.0) shipped beside the checker; the Host's renderer must install the same runtime bytes.
 
 Limits:
 
@@ -75,5 +75,5 @@ cd ui-foundation/android && ./gradlew :answer-local:connectedAndroidTest :answer
 ```
 
 - The Android demo build includes both projects from `ui-foundation/android/settings.gradle.kts`, which also supplies the Android Gradle plugin version; the libraries have no Gradle build of their own.
-- The Kotlin API mirrors the Swift one: `LocalAnswerSession(checker, scope)` runs each check in the given coroutine scope, and `WebAegisScriptChecker.checkProgram(source, state)` returns `problems` for one repair. `authoringGuide(context)` and `liveProgramRules(context)` read the guides shipped with the checker.
+- The Kotlin API mirrors the Swift one: `LocalAnswerSession(checker, scope)` runs each check in the given coroutine scope, and `WebAegisScriptChecker.checkProgram(source, state, sceneScripts)` returns `problems` for one repair, the runtime to mount the program on, and `sceneScripts` when it draws with three.js. `authoringGuide(context)` (`authoringGuide(context, sceneScripts = true)` and Swift's `sceneAuthoringGuide` for such programs) and `liveProgramRules(context)` read the guides shipped with the checker.
 - Only `arm64-v8a` (devices and Apple-silicon emulators) and `x86_64` (Intel emulators) are built.

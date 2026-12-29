@@ -5,7 +5,8 @@
 // The verdict mirrors `aegisRunner` in generation/answer/src/scripts.ts, except that the Host
 // pins the runtime: it hashes the `manifest.json` of `runtimeVersion` it ships beside this bundle.
 // A Host that writes programs itself (the iOS demo's on-device Aegis) passes the starting values
-// of the program's inputs as `state`, and reads `problems` to ask the model for one repair.
+// of the program's inputs as `state`, and reads `problems` to ask the model for one repair. With
+// `sceneScripts` such a program may draw with three.js, when the Host will mount it that way.
 import { checkUiProgram } from "./check.js";
 import type { UiCheckRequest, UiDiagnostic } from "./types.js";
 
@@ -19,6 +20,8 @@ export interface BrowserVerdict {
   compiled?: string;
   /** The `aegis-quickjs-ui` version the program was checked against; only for `ok`. */
   runtimeVersion?: string;
+  /** `true` for a program with a `<ThreeScene>`: mount it with `sceneScripts` on. */
+  sceneScripts?: boolean;
   /** Up to five errors as a model reads them ("line 3: message (hint)"); only for `invalid`. */
   problems?: string[];
 }
@@ -26,6 +29,8 @@ export interface BrowserVerdict {
 export interface BrowserCheckOptions {
   /** Host state the trial run starts from. */
   state?: UiCheckRequest["state"];
+  /** The Host mounts the program with `sceneScripts` on; without it a `<ThreeScene>` is `invalid`. */
+  sceneScripts?: boolean;
 }
 
 const MAX_PROBLEMS = 5;
@@ -39,7 +44,7 @@ function describe(item: UiDiagnostic): string {
 export async function checkForHost(source: string, options: BrowserCheckOptions = {}): Promise<BrowserVerdict> {
   let result;
   try {
-    result = await checkUiProgram({ source, ...(options.state === undefined ? {} : { state: options.state }) });
+    result = await checkUiProgram({ source, ...(options.state === undefined ? {} : { state: options.state }), sceneScripts: options.sceneScripts === true });
   } catch {
     return { status: "unavailable", code: "CHECKER_FAILED" };
   }
@@ -54,7 +59,7 @@ export async function checkForHost(source: string, options: BrowserCheckOptions 
   }
   if (result.status !== "ok") return { status: "unavailable", code: "CHECKER_FAILED" };
   if (!result.compiled) return { status: "unavailable", code: "NO_OUTPUT" };
-  return { status: "ok", code: "", compiled: result.compiled, runtimeVersion: result.target.runtimeVersion };
+  return { status: "ok", code: "", compiled: result.compiled, runtimeVersion: result.target.runtimeVersion, ...(result.sceneScripts ? { sceneScripts: true } : {}) };
 }
 
 (globalThis as { littlepressAegisCheck?: typeof checkForHost }).littlepressAegisCheck = checkForHost;

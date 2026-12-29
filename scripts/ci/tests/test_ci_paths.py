@@ -57,7 +57,7 @@ def test_native_checks_run_for_shared_answer_compiler_and_checker_changes() -> N
         assert {
             "generation/answer-core/**/!(*.md|*.mdx)",
             "generation/aegis-check/**/!(*.md|*.mdx)",
-            "generation/aegis-check/src/aegis-ui/{authoring-guide,live-program-rules}.md",
+            "generation/aegis-check/src/aegis-ui/{authoring-guide,live-program-rules,live-scene-rule}.md",
             "ui-foundation/aegis/runtime/**/!(*.md|*.mdx)",
         } <= set(paths[platform])
 

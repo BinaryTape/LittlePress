@@ -46,6 +46,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -68,6 +69,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -110,6 +112,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -202,6 +205,8 @@ internal fun AegisLiveScreen(
             onThinkingSaved = { level ->
                 appContext.getSharedPreferences("aegis_live_settings", android.content.Context.MODE_PRIVATE).edit().putString("thinking", level).apply()
             },
+            savedSceneScripts = { settings.getBoolean("sceneScripts", false) },
+            onSceneScriptsSaved = { settings.edit().putBoolean("sceneScripts", it).apply() },
             isChinese = { context.resources.configuration.locales[0].language == "zh" },
             micKeepAlive = micKeepAlive,
             logWarning = { message -> android.util.Log.w("AegisLive", message) },
@@ -505,6 +510,7 @@ internal fun AegisLiveScreen(
                         onSwitchLocal = { controller.switchSource(local = it) },
                         onSwitchWeb = { controller.switchSource(web = it) },
                         onSelectThinking = controller::chooseThinking,
+                        onSwitchSceneScripts = controller::chooseSceneScripts,
                         onUpdateKnowledge = controller::updateKnowledge,
                         onSaveKnowledge = controller::saveKnowledge,
                         onSelectProvider = controller::selectProvider,
@@ -1205,6 +1211,7 @@ private fun AegisLiveSettingsSheet(
     onSwitchLocal: (Boolean) -> Unit,
     onSwitchWeb: (Boolean) -> Unit,
     onSelectThinking: (String?) -> Unit,
+    onSwitchSceneScripts: (Boolean) -> Unit,
     onUpdateKnowledge: (String) -> Unit,
     onSaveKnowledge: () -> Unit,
     onSelectProvider: (VoiceProvider) -> Unit,
@@ -1221,6 +1228,7 @@ private fun AegisLiveSettingsSheet(
     var draftOrigin by remember { mutableStateOf(if (state.origin == LiveClient.EMULATOR_DEV_ORIGIN) "" else state.origin) }
     var draftToken by remember { mutableStateOf(state.token) }
     var draftThinking by remember { mutableStateOf(state.thinking) }
+    var draftSceneScripts by remember { mutableStateOf(state.sceneScripts) }
     var draftVoice by remember { mutableStateOf(state.provider) }
     // A blank address is this computer's development service, as the emulator reaches it.
     val origin = draftOrigin.trim().ifEmpty { LiveClient.EMULATOR_DEV_ORIGIN }
@@ -1237,6 +1245,7 @@ private fun AegisLiveSettingsSheet(
             onUseService(origin, draftToken)
             if (draftThinking != state.thinking) onSelectThinking(draftThinking)
         }
+        onSwitchSceneScripts(draftSceneScripts)
         onSelectProvider(draftVoice)
         onClose()
     }
@@ -1339,6 +1348,22 @@ private fun AegisLiveSettingsSheet(
                     onSelect = { draftThinking = it },
                 )
             }
+        }
+
+        Column {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("aegis-scene-scripts")
+                    .toggleable(value = draftSceneScripts, role = Role.Switch, onValueChange = { draftSceneScripts = it }),
+            ) {
+                Text(t("Draw 3D with three.js", "用 three.js 画三维"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Switch(checked = draftSceneScripts, onCheckedChange = null)
+            }
+            Text(
+                text = t("The model writes the code of the 3D scene itself. It runs in a sandbox without network access.", "三维场景的代码由模型自己写，在没有网络的沙箱里运行。"),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

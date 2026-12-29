@@ -858,7 +858,7 @@ def _session_with_a_scene_generator(monkeypatch, *, scene_guide: "Path | None" =
 
     async def call(chat: object, prompt: str, system: str, *_: object) -> generation.Draft:
         seen["scenes"].append("createStage" in system)
-        seen["rules"].append(generation.SCENE_RULE in prompt)
+        seen["rules"].append("drawn with three.js" in generator.scene_rule and generator.scene_rule in prompt)
         spec = {"title": "T", "changes": ["x"], "inputs": {"n": {"type": "number", "value": 1}}}
         return generation.Draft(spec=spec, source="function App(){}", model="m", model_ms=1, output_tokens=1)
 
