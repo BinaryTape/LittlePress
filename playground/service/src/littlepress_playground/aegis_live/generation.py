@@ -336,6 +336,15 @@ def keep_values(inputs: list[dict[str, Any]], earlier: list[dict[str, Any]]) -> 
     return inputs
 
 
+def runtime_pin(check: dict[str, Any]) -> dict[str, str] | None:
+    """The runtime ``ui-check.mjs`` ran the program on (``runtime``: id, version, manifest digest), if it names one."""
+    pin = check.get("runtime")
+    keys = ("id", "version", "manifest_sha256")
+    if isinstance(pin, dict) and all(isinstance(pin.get(key), str) for key in keys):
+        return {key: pin[key] for key in keys}
+    return None
+
+
 def host_meta(inputs: list[dict[str, Any]]) -> dict[str, Any]:
     """The run page's meta file: declared ports and starting state (enum travels as string)."""
     return {
@@ -654,7 +663,8 @@ class Generator:
             raise GenerationError(f"the program did not pass the check: {describe_diagnostic(first) or check.get('error') or check['status']}")
         program = check["compiled"]
         artifact = Artifact(job_id=job_id, program=program, sha256=hashlib.sha256(program.encode("utf-8")).hexdigest(), host_meta=host_meta(inputs) if inputs else None,
-                            spec=draft.spec, source=draft.source, base=base.job_id if base else None, version=base.version + 1 if base else 1)
+                            spec=draft.spec, source=draft.source, base=base.job_id if base else None, version=base.version + 1 if base else 1,
+                            runtime=runtime_pin(check))
         return artifact, draft.spec, inputs
 
     async def _write(self, prompt: str, profile: Profile | None = None, max_tokens: int = MAX_TOKENS, parse: Parse | None = None, effort: str | None = None) -> Draft:
