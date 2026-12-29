@@ -16,7 +16,7 @@ for name in ("littlepress-contracts", "littlepress-integrations"):
     if distribution(name).read_text("direct_url.json") is not None:
         raise SystemExit(f"{name} was not installed from the package registry.")
 PY
-uv run --directory "$EXAMPLE_ROOT" --no-sync mypy app.py store.py tests
+uv run --directory "$EXAMPLE_ROOT" --no-sync mypy app.py store.py telemetry.py tests
 uv run --directory "$EXAMPLE_ROOT" --no-sync pytest -q
 
 CI=true corepack pnpm --dir "$EXAMPLE_ROOT/frontend" install --frozen-lockfile

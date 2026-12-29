@@ -270,6 +270,54 @@ def test_idempotent_replay_reuses_a_terminal_record_held_by_refresh(repository_u
     asyncio.run(scenario())
 
 
+def test_a_data_update_refreshes_the_artifact_and_leaves_earlier_artifacts_unchanged(
+    repository_under_test: InMemoryGenerationRepository,
+) -> None:
+    async def scenario() -> None:
+        store = GenerationStore(repository=repository_under_test)
+        principal = Principal("tenant.refresh-copy", uuid4().hex, "test", frozenset())
+        body = deepcopy(_request())
+        body["data"] = {"title": "Ready"}
+        request = GenerateRequest.model_validate(body)
+        record, _ = await store.create_or_get(run_id=f"run.{uuid4().hex}", principal=principal, idempotency_key="copy", request=request, engine="offline")
+        await store.append_event(record.run_id, GenerationEvent.model_validate({"contract_version": "1.0", "event": "completed", "request_id": request.request_id, "run_id": record.run_id, "sequence": 0, "stage": "completed", "artifact": _fake_artifact(request, record.run_id).model_dump(mode="json")}))
+        original = record.artifact
+        assert original is not None
+        artifact_before = json.dumps(original.model_dump(mode="json"), sort_keys=True)
+        events_before = json.dumps([event.model_dump(mode="json") for event in record.events], sort_keys=True)
+
+        assert await store.commit_data_update(record.run_id, expected=0, update=_refresh_for_record(record)) == 1
+
+        refreshed = record.artifact
+        assert refreshed is not None and refreshed is not original
+        assert refreshed.revision == original.revision + 1
+        creates = [message["createSurface"] for message in refreshed.messages if "createSurface" in message]
+        assert creates and all(create["dataModel"]["data"] == {"title": "Refreshed"} for create in creates)
+        assert json.dumps(original.model_dump(mode="json"), sort_keys=True) == artifact_before
+        assert json.dumps([event.model_dump(mode="json") for event in record.events], sort_keys=True) == events_before
+    asyncio.run(scenario())
+
+
+def test_surface_data_refresh_copies_only_the_path_to_the_data() -> None:
+    from littlepress_api.runs.store import _with_surface_data
+
+    components = [{"id": "root", "component": "LPText_Default", "text": "Ready"}]
+    messages: list[dict[str, Any]] = [
+        {"version": "1.0", "createSurface": {"surfaceId": "s", "components": components, "dataModel": {"data": {"title": "Old"}, "kept": 1}}},
+        {"version": "1.0", "createSurface": {"surfaceId": "t"}},
+        {"version": "1.0", "updateComponents": {"surfaceId": "s", "components": components}},
+    ]
+    snapshot = deepcopy(messages)
+
+    refreshed = _with_surface_data(messages, {"title": "New"})
+
+    assert messages == snapshot
+    assert refreshed[0]["createSurface"]["dataModel"] == {"data": {"title": "New"}, "kept": 1}
+    assert refreshed[0]["createSurface"]["components"] is components
+    assert refreshed[1]["createSurface"]["dataModel"] == {"data": {"title": "New"}}
+    assert refreshed[2] is messages[2]
+
+
 @pytest.mark.parametrize("number", [1e16, 2.5e20, -0.0, 1.5, 12])
 def test_report_replay_compares_the_submitted_persistent_fingerprint(number: float, repository_under_test: InMemoryGenerationRepository) -> None:
     settings = _settings(_request())
