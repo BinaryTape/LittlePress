@@ -33,8 +33,8 @@
     {
       "asset_key": "scene3d.js",
       "media_type": "text/javascript",
-      "size_bytes": 658206,
-      "sha256": "761f635a4a22cdb10b9fe7590284800c1999378bf8ba1e96badde85b0e7e2265"
+      "size_bytes": 658212,
+      "sha256": "030717f1cef782316ea37bd88ecc0ccd897119e3a3b6a68022895e78522b9955"
     },
     {
       "asset_key": "three-stage.js",
