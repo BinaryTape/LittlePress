@@ -25,6 +25,15 @@ services = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = services
 SPEC.loader.exec_module(services)
 
+# Put before the code of a child process whose file a test waits for and then reads. `write_text`
+# creates the file before it fills it, so the test could read it empty; a renamed file is complete.
+PUBLISH = """import os, pathlib
+def publish(path, text):
+    part = pathlib.Path(path + ".part")
+    part.write_text(text)
+    os.replace(part, path)
+"""
+
 
 @pytest.fixture
 def repository(tmp_path: Path) -> tuple[Path, Path]:
@@ -316,7 +325,7 @@ def test_stopping_one_process_group_keeps_other_environment_running():
 @pytest.mark.parametrize("exit_before_stop", [False, True])
 def test_stop_waits_for_descendants_even_when_outer_wrapper_exits(tmp_path, exit_before_stop):
     marker = tmp_path / "grandchild.pid"
-    grandchild_code = "import os,signal,sys,time,pathlib; signal.signal(signal.SIGTERM,signal.SIG_IGN); pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); time.sleep(60)"
+    grandchild_code = PUBLISH + "import signal,sys,time; signal.signal(signal.SIGTERM,signal.SIG_IGN); publish(sys.argv[1],str(os.getpid())); time.sleep(60)"
     parent_code = "import subprocess,sys,time,pathlib; subprocess.Popen([sys.executable,'-c',sys.argv[1],sys.argv[2]]);\nwhile not pathlib.Path(sys.argv[2]).exists(): time.sleep(.01)\nif sys.argv[3]=='wait': time.sleep(60)"
     parent = subprocess.Popen(
         [sys.executable, "-c", parent_code, grandchild_code, str(marker), "exit" if exit_before_stop else "wait"],
@@ -347,7 +356,7 @@ def test_stop_waits_for_descendants_even_when_outer_wrapper_exits(tmp_path, exit
 @pytest.mark.parametrize("group_field", ["pgid", "worker_pid"])
 def test_stop_instance_cleans_recorded_group_after_leader_exit(tmp_path, group_field):
     marker = tmp_path / "listener.json"
-    server = "import json,os,pathlib,socket,sys,time; s=socket.socket(); s.bind(('127.0.0.1',0)); s.listen(); pathlib.Path(sys.argv[1]).write_text(json.dumps([os.getpid(),s.getsockname()[1]])); time.sleep(60)"
+    server = PUBLISH + "import json,socket,sys,time; s=socket.socket(); s.bind(('127.0.0.1',0)); s.listen(); publish(sys.argv[1],json.dumps([os.getpid(),s.getsockname()[1]])); time.sleep(60)"
     wrapper = "import pathlib,subprocess,sys,time; subprocess.Popen([sys.executable,'-c',sys.argv[1],sys.argv[2]]);\nwhile not pathlib.Path(sys.argv[2]).exists(): time.sleep(.01)"
     child = subprocess.Popen(
         [sys.executable, "-c", wrapper, server, str(marker)], start_new_session=True
@@ -384,7 +393,7 @@ def test_optional_worker_exit_cleans_descendants_before_503(
     services.write_json(session / "instance.json", {"id": "wt-orphan", "token": "current"})
     marker = tmp_path / "listener.pid"
     release = tmp_path / "exit-worker"
-    server = "import os,pathlib,sys; from http.server import HTTPServer,BaseHTTPRequestHandler; s=HTTPServer(('127.0.0.1',int(os.environ['PORT'])),BaseHTTPRequestHandler); pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); s.serve_forever()"
+    server = PUBLISH + "import sys; from http.server import HTTPServer,BaseHTTPRequestHandler; s=HTTPServer(('127.0.0.1',int(os.environ['PORT'])),BaseHTTPRequestHandler); publish(sys.argv[1],str(os.getpid())); s.serve_forever()"
     wrapper = "import pathlib,subprocess,sys,time; subprocess.Popen([sys.executable,'-c',sys.argv[1],sys.argv[2]]);\nwhile not pathlib.Path(sys.argv[3]).exists(): time.sleep(.01)"
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
