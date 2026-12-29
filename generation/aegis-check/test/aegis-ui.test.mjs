@@ -328,9 +328,10 @@ test('the function of a scene is found where programs write it', () => {
   assert.deepEqual(sceneErrors(`function Board({ draw }) { return <ThreeScene draw={draw} />; }\nfunction scene() { createStage({}).add(new THREE.Group()); }\nfunction App() { return <Board draw={scene} />; }`), []);
 });
 
-test('three.js outside a scene stops the trial run', async () => {
+test('three.js without a ThreeScene is refused before the trial run', async () => {
   const result = await checkUiProgram({ source: 'function App() { return <p>{new THREE.Vector3(1, 2, 3).x}</p>; }', sceneScripts: true });
-  assert.deepEqual(result.diagnostics.map(item => [item.code, /THREE/.test(item.message)]), [['RUNTIME_ERROR', true]]);
+  assert.equal(result.status, 'invalid');
+  assert.deepEqual(result.diagnostics.map(item => [item.code, /THREE/.test(item.message)]), [['API_UNAVAILABLE', true]]);
 });
 
 test('three is never imported: a habit import is dropped, named imports are explained', () => {

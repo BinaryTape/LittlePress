@@ -388,8 +388,8 @@ function compileChecked(source: string, sceneScripts: boolean, diagnostics: UiDi
     diagnostics.push({ severity: "error", phase: "policy", code: "SCENE_SCRIPT_NAMES", ...original(problem.offset), message: problem.message, hint: problem.hint });
   for (const node of references) {
     const name = node.name as string;
-    // Fine in a scene. Anywhere else the trial run stops at it.
-    if (sceneScripts && name === "THREE") continue;
+    // Fine inside a program that has a <ThreeScene>; without one it is unavailable as before.
+    if (sceneScripts && threeScene && name === "THREE") continue;
     if (!declared.has(name)) diagnostics.push({ severity: "error", phase: "policy", code: "API_UNAVAILABLE", ...original(node.start), message: `${name} is not available. ${UNAVAILABLE[name]}` });
   }
   if (diagnostics.some(item => item.severity === "error")) return { ok: false, diagnostics, locate };

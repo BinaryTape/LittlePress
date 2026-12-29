@@ -62,6 +62,12 @@ def test_native_checks_run_for_shared_answer_compiler_and_checker_changes() -> N
         } <= set(paths[platform])
 
 
+def test_integration_branch_pull_requests_run_checks() -> None:
+    workflow = yaml.safe_load(WORKFLOW_FILE.read_text(encoding="utf-8"))
+    triggers = workflow.get("on") or workflow.get(True)
+    assert triggers["pull_request"]["branches"] == ["main", "integration/**"]
+
+
 def test_cloud_light_branch_executes_module_check_script_without_docker(tmp_path: Path) -> None:
     (tmp_path / "scripts/ci").mkdir(parents=True)
     (tmp_path / "server/scripts").mkdir(parents=True)

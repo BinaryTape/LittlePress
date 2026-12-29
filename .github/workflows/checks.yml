@@ -15,7 +15,7 @@ name: Checks
 # Linux namespaces and real x64 hardware, so both of its jobs use GitHub's ubuntu-24.04 image.
 on:
   pull_request:
-    branches: [main] # stacked PRs whose base isn't main run nothing here.
+    branches: [main, 'integration/**'] # PRs into main or an integration branch run checks; other stacked branches run nothing here.
   push:
     branches: [main]
   workflow_dispatch:

@@ -64,7 +64,7 @@ function scene({ canvas, view, values, onValues, send, THREE }) {
 
 `canvas` is the `OffscreenCanvas` to draw on. `view` stands in for the page's element: `width`, `height` and `ratio` as they change, pointer and wheel events, `style.cursor`, and `wheel`, which is `false` to let the wheel scroll the page. `values` always holds the last values and `onValues` runs a function now and after every change. `requestAnimationFrame` stops while the program is paused; timers go on.
 
-It is off by default. The Host turns it on for a mount with `sceneScripts: true` (Web `mountAegis`, Android `AegisViewOptions`, iOS `AegisConfiguration`); without it `ThreeScene` shows a fixed note, `three-stage.js` is never read and the rest of the program runs as before.
+It is off by default. The Host turns it on for a mount with `sceneScripts: true` (Web `mountAegis`, Android `AegisViewOptions`, iOS `AegisConfiguration`); without it `ThreeScene` shows a fixed note, `three-stage.js` is never read and the rest of the program runs as before. Memory and GPU time of a scene script have no cap, and the isolation below depends on the Host keeping the runtime's sandboxed page and network-free CSP, so enable it only for programs the Host trusts, or when its own policy limits what untrusted model output may run.
 
 | | QuickJS program | Scene script |
 | --- | --- | --- |

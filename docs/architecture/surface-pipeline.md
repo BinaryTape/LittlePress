@@ -115,7 +115,10 @@ browser gives it no storage. A web view's page has a real, single-use origin;
 there the Worker removes the storage names, and the rest of `navigator` with
 them, before `draw` runs. Data crosses as plain values with fixed size limits,
 and a scene that stops answering is ended. Memory and GPU time have no cap.
-Leave it off when model-authored programs must stay inside QuickJS. See the
+Enabling `sceneScripts` is the Host's decision: the isolation above holds only
+while the Host keeps the sandboxed frame/WebView origin, the network-free CSP
+and the bridge restrictions. Leave it off when model-authored programs must
+stay inside QuickJS. See the
 [runtime README](../../ui-foundation/aegis/runtime/README.md#scene-scripts).
 
 Android uses a per-instance virtual origin and intercepts reads of verified

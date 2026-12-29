@@ -595,7 +595,7 @@ function mount(element, options = {}) {
       let side = null;
       for (const candidate of before(item) === 1 ? [0, 1, -1] : [0, -1, 1]) {
         const left = item.x - w / 2, top = item.y + candidate * step - h / 2;
-        if (taken.some(other => left < other.right + LABEL_GAP && left + w + LABEL_GAP > other.left && top < other.bottom && top + h > other.top)) continue;
+        if (taken.some(other => left < other.right + LABEL_GAP && left + w + LABEL_GAP > other.left && top < other.bottom + LABEL_GAP && top + h + LABEL_GAP > other.top)) continue;
         taken.push({ left, top, right: left + w, bottom: top + h });
         side = candidate;
         break;
