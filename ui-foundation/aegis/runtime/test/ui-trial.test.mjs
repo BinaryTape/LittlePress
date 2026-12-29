@@ -268,7 +268,7 @@ test('CSS written in a style element is not shown as text', async () => {
 
 test('a trial counts the 2.3.0 scene attributes a program sets', async () => {
   const result = await run(`function App() {
-    const look = { reflections: 'studio' };
+    const look = { reflections: 'studio', edges: 0.5 };
     return <Scene3D {...look}>
       <Box emissive="#0ea5e9" emissiveIntensity={2} />
       <InstancedMesh3D instances={[[0, 0, 0]]} {...{ emissiveIntensity: 1.5 }} />
@@ -276,7 +276,7 @@ test('a trial counts the 2.3.0 scene attributes a program sets', async () => {
     </Scene3D>;
   }`);
   assert.equal(result.status, 'ok', JSON.stringify(result.failure));
-  assert.deepEqual(result.stats.sceneAttributes, { 'lp-scene3d reflections': 1, 'lp-mesh emissive-intensity': 1, 'lp-instanced-mesh emissive-intensity': 1 });
+  assert.deepEqual(result.stats.sceneAttributes, { 'lp-scene3d reflections': 1, 'lp-scene3d edges': 1, 'lp-mesh emissive-intensity': 1, 'lp-instanced-mesh emissive-intensity': 1 });
   const plain = await run(`function App() { return <Scene3D mirror><Box emissive="#0ea5e9" /></Scene3D>; }`);
   assert.equal(plain.status, 'ok', JSON.stringify(plain.failure));
   assert.deepEqual(plain.stats.sceneAttributes, {});

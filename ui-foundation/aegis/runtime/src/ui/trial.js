@@ -15,7 +15,7 @@ const guestSource = __LP_UI_GUEST_SOURCE__;
 let modulePromise;
 // Scene attributes a runtime before 2.3.0 drops, by the tags that take them.
 const SCENE_TRACE_LIMIT = 20000;
-const SCENE_V3_ATTRIBUTES = { 'lp-scene3d': ['reflections'], 'lp-mesh': ['emissive-intensity'], 'lp-instanced-mesh': ['emissive-intensity'] };
+const SCENE_V3_ATTRIBUTES = { 'lp-scene3d': ['reflections', 'edges'], 'lp-mesh': ['emissive-intensity'], 'lp-instanced-mesh': ['emissive-intensity'] };
 
 // Follows the 3D scene elements the protocol attaches: snapshots of every scene and the ordered
 // changes between them. Only the elements that are attached under the root are reported.

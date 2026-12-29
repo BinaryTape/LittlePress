@@ -29,7 +29,7 @@ const palette = colors => (Array.isArray(colors) ? colors.join(' ') : colors);
  * drag to look around and pinch or scroll to zoom. `autoRotate` turns the view by that many
  * radians per second.
  */
-export function Scene3D({ height = 300, background, camera = {}, orbit = true, autoRotate, label, style, sky, mirror, bloom, exposure, quality, pulse, fog, tone, shadows, dof, ink, inkColor, reflections, children, ...rest }) {
+export function Scene3D({ height = 300, background, camera = {}, orbit = true, autoRotate, label, style, sky, mirror, bloom, exposure, quality, pulse, fog, tone, shadows, dof, ink, inkColor, reflections, edges, children, ...rest }) {
   return h('lp-scene3d', defined({
     ...passthrough(rest), height, background, 'camera-position': list(camera.position ?? [4, 3, 6]), 'camera-target': list(camera.target ?? [0, 0, 0]),
     fov: camera.fov ?? 50, orbit: orbit ? true : undefined, 'auto-rotate': autoRotate || undefined, label, style,
@@ -43,7 +43,8 @@ export function Scene3D({ height = 300, background, camera = {}, orbit = true, a
     // `shadows`: shapes cast shadows from the first DirectionalLight. `dof` (0 to 1) blurs what is
     // nearer or farther than the camera's target. `ink` (0 to 1) draws lines where one thing ends
     // against another, in `inkColor`. `reflections`: 'none', 'studio' (neutral white room) or 'cyber' (dark room, cyan and magenta lights) procedural IBL.
-    shadows: shadows ? true : undefined, dof, ink, 'ink-color': inkColor, reflections,
+    // `edges` (0 to 1) draws a thin line along every hard edge of each shape.
+    shadows: shadows ? true : undefined, dof, ink, 'ink-color': inkColor, reflections, edges,
   }), children);
 }
 export const Group3D = ({ children, ...props }) => h('lp-group3d', defined({ ...passthrough(props), ...placed(props) }), children);
