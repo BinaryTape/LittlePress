@@ -1,0 +1,59 @@
+{
+  "contract_version": "1.0",
+  "request_id": "req_01JA0M0N1T0R2L1V",
+  "actions": {
+    "allowed": [],
+    "required": []
+  },
+  "render_target": {
+    "protocol": "a2ui",
+    "protocol_version": "1.0",
+    "catalog": {
+      "id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json",
+      "version": "1.0.0"
+    },
+    "capabilities": []
+  },
+  "footprint": "medium",
+  "locale": "en-US",
+  "state": "success",
+  "chrome": {
+    "frame": "card",
+    "section_dividers": "subtle",
+    "item_dividers": "inset"
+  },
+  "question": "How is filling line 2 running right now?",
+  "instructions": "show the line status, its live readings, and the latest events",
+  "data": {
+    "device_id": "line-2",
+    "title": "Filling line 2",
+    "status": "Running",
+    "status_tone": "positive",
+    "summary": "Last reading at 08:00:00 UTC.",
+    "metrics": [
+      {
+        "label": "Temperature (°C)",
+        "value": "71.4"
+      },
+      {
+        "label": "Pressure (bar)",
+        "value": "3.20"
+      },
+      {
+        "label": "Throughput (per min)",
+        "value": "118"
+      },
+      {
+        "label": "OEE (%)",
+        "value": "86.5"
+      }
+    ],
+    "items": [
+      {
+        "id": "evt_0001",
+        "title": "Shift B started",
+        "meta": "08:00:00 · Info"
+      }
+    ]
+  }
+}

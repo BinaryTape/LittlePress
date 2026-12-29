@@ -58,6 +58,22 @@ digest differs; a program without one runs on the default `2.0.0`. The Android
 and iOS demo apps do not read `runtime` yet and pick one of their bundled
 runtimes themselves (none of them `2.3.0`).
 
+## Aegis assistant: checks and repairs
+
+The generator (`service/src/littlepress_playground/aegis_live/generation.py`)
+checks every program with `generation/aegis-check/scripts/ui-check.mjs`. A
+program that fails the check gets one repair. A working program that needed no
+repair gets one polish rewrite when it breaks a rule of the screen, with the
+problems listed: the profile's source rules, tags the display does not have, the
+checker's 3D scene warnings (`phase: "scene"`), and a request that names 3D
+(`3D`, `三维`, `立体`, `three-dimensional`) answered without a `Scene3D`. When
+that rewrite brings scene warnings the first program did not have (a flat
+canvas drawing made into a `Scene3D`), they go back in one more polish. A
+polish that gets no answer, fails the check, drops the program's `Scene3D` or
+starts to write `<style>` or `<script>` is discarded and the program before it
+is kept. `AEGIS_LIVE_SCENE_FEEDBACK=0` leaves the scene
+warnings and the 3D request check out.
+
 ## Aegis assistant: 3D scenes with three.js
 
 Options → "Draw 3D with three.js" lets the model write the code of a screen's 3D
@@ -111,7 +127,7 @@ may use `MAX_TOKENS` (32000) tokens, thinking included, and `MAX_TOKENS_REVISION
 (32000) for a new version; an answer cut off at that limit fails with that
 reason instead of being checked.
 
-The Thinking chip beside the composer (model default, off, low, high) sets how
+The Thinking chip beside the composer (default, off, low, high) sets how
 much the model thinks before writing a screen. The page keeps the choice in
 `localStorage` and sends it with `POST /api/aegis/live/session` and
 `POST /api/aegis/live/session/thinking`; the generator sends it as

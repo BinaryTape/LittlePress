@@ -4,7 +4,7 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "packageManager": "pnpm@11.22.0",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "dev": "node scripts/stage-real-presets.mjs && vite",
     "build": "node scripts/stage-real-presets.mjs && vite build && vite build --ssr site/server.tsx --outDir dist-server && node scripts/prerender.mjs",

@@ -3753,7 +3753,9 @@
 .a2ui-surface .lp-series-row { align-items: center; }
 .a2ui-surface .lp-series-lanes,
 .a2ui-surface .lp-series-values { display: grid; grid-auto-rows: var(--lp-series-lane); gap: 7px; min-width: 0; }
-.a2ui-surface .lp-series-values { justify-items: end; }
+/* Centred on its lane, because a chat widget gives small text a taller line than
+   the lane and a value would otherwise hang below its bar. */
+.a2ui-surface .lp-series-values { align-items: center; justify-items: end; }
 .a2ui-surface .lp-series-values b { line-height: var(--lp-series-lane); font-variant-numeric: tabular-nums; }
 .a2ui-surface .lp-series-lanes .lp-signal-track { position: relative; }
 .a2ui-surface .lp-series-lanes i { position: absolute; top: 0; bottom: 0; left: var(--lp-bar-start); width: var(--lp-bar-size); height: auto; background: var(--lp-series-color); }
