@@ -35,8 +35,9 @@ const current = fs.readFileSync(file, 'utf8');
 const pattern = /<!-- catalog:start -->[\s\S]*<!-- catalog:end -->/;
 if (!pattern.test(current)) throw new Error('The guide has no catalog block.');
 const next = current.replace(pattern, () => block);
-// `ThreeScene` runs only where a Host turns scene scripts on, and no generator writes it, so models are not told of it.
-const missing = [...UI_CATALOG.components, ...UI_CATALOG.sceneComponents].filter(name => name !== 'ThreeScene' && !new RegExp(`\`${name}\``).test(next));
+// What only a Host with scene scripts offers is described in a guide of its own, which takes the place of the 3D section.
+const described = next + fs.readFileSync(new URL('../src/aegis-ui/three-scene-guide.md', import.meta.url), 'utf8');
+const missing = [...UI_CATALOG.components, ...UI_CATALOG.sceneComponents].filter(name => !new RegExp(`\`${name}\``).test(described));
 if (missing.length) throw new Error(`The guide does not describe these components: ${missing.join(', ')}`);
 if (process.argv.includes('--check')) {
   if (next !== current) { console.error('The authoring guide is stale. Run: node scripts/ui-guide.mjs'); process.exit(1); }

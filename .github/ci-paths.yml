@@ -65,6 +65,8 @@ generation:
   - "generation/**/!(*.md|*.mdx)"
   # test_widget_documentation.py compiles the examples in this document.
   - "generation/src/littlepress_generation/widget/README.md"
+  # scripts/ui-guide.mjs and aegis-ui.test.mjs read this guide.
+  - "generation/aegis-check/src/aegis-ui/three-scene-guide.md"
 
 harness:
   - "integrations/**/!(*.md|*.mdx)"

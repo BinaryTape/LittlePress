@@ -1,10 +1,11 @@
-// What runs in the Worker of a `<ThreeScene>`: three.js and the program's own `draw` function.
+// What runs in the Worker of a `<ThreeScene>`: three.js, the kit and the program's own `draw` function.
 //
 // The function is a browser script, not QuickJS code. What holds it is the page around it: a sandboxed
 // frame with an origin of its own and a policy that allows no network, and a display that checks every
 // message sent from here and ends the Worker when it stops answering. The names taken away below are a
 // second barrier only.
 import * as THREE from 'three';
+import * as kit from './three-kit/index.js';
 import { view } from './three-kit/view.js';
 
 const post = self.postMessage.bind(self), later = self.setTimeout.bind(self), load = self.importScripts.bind(self), { createObjectURL, revokeObjectURL } = URL;
@@ -50,9 +51,9 @@ function pause(value) {
 // ---- Names a three.js author expects from a page -----------------------------------------
 self.window = self;
 for (const [name, of] of [['innerWidth', () => view.width], ['innerHeight', () => view.height], ['devicePixelRatio', () => view.ratio]]) Object.defineProperty(self, name, { get: of, configurable: true });
-const element = tag => { if (String(tag).toLowerCase() === 'canvas') return new OffscreenCanvas(300, 150); throw new Error(`A scene has no page, so it cannot make <${tag}>. Put text and panels beside the <ThreeScene>.`); };
+const element = tag => { if (String(tag).toLowerCase() === 'canvas') return new OffscreenCanvas(300, 150); throw new Error(`A scene has no page, so it cannot make <${tag}>. Draw text with stage.label() or createPicture(), and put panels beside the <ThreeScene>.`); };
 self.document = { createElement: element, createElementNS: (_, tag) => element(tag), addEventListener() {}, removeEventListener() {} };
-self.THREE = THREE;
+Object.assign(self, kit, { THREE });
 
 // ---- What the program and its scene tell each other --------------------------------------
 const values = {}, watching = new Set(); let most = 0;
@@ -72,6 +73,7 @@ const send = (name, data) => {
   leave(`event ${name}`, { type: 'event', name: String(name), data: text });
 };
 
+view.onframe = () => post({ type: 'ready', light: view.light });
 view.onlook = look => leave('look', { type: 'look', cursor: look.cursor, wheel: look.wheel });
 
 async function start(message) {
@@ -87,11 +89,13 @@ async function start(message) {
   // Also by name, for a function that forgot to list one of them.
   Object.assign(self, { values, onValues, send });
   if (typeof draw !== 'function') { tell(new Error('`draw` is not a function.')); return; }
-  // Comes after the function, or after its first `await`.
-  nextFrame(() => post({ type: 'ready' }));
-  try { await draw({ canvas: view.canvas, view, values, onValues, send, THREE }); } catch (error) { tell(error); }
+  // A function that takes the canvas draws by itself; otherwise the first stage does.
+  let own = false; const given = { view, values, onValues, send, THREE, ...kit, get canvas() { if (!own) { own = true; nextFrame(() => post({ type: 'ready', light: false })); } return view.canvas; } };
+  try { await draw(given); } catch (error) { tell(error); }
+  // A stage that was made but not started still shows what was added to it.
+  if (view.stage) try { view.stage.start(); } catch (error) { tell(error); } else if (!own) tell(new Error('The scene never called createStage().'));
 }
-function resize({ width, height, ratio }) { view.width = width; view.height = height; view.ratio = ratio; }
+function resize({ width, height, ratio, free }) { view.width = width; view.height = height; view.ratio = ratio; view.free = free ?? null; }
 
 self.onmessage = ({ data }) => {
   if (data.type === 'ping') post({ type: 'pong' });
@@ -100,4 +104,5 @@ self.onmessage = ({ data }) => {
   else if (data.type === 'input') { if (!paused) try { view.input(data.event); } catch (error) { tell(error); } }
   else if (data.type === 'values') { take(data.values); for (const callback of watching) run(callback); }
   else if (data.type === 'paused') pause(data.value);
+  else if (data.type === 'report') { let report = null; try { report = view.stage?.report() ?? null; } catch (error) { report = { notes: [String(error)] }; } post({ type: 'report', report: JSON.stringify(report) }); }
 };

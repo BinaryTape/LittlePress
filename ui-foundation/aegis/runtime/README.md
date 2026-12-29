@@ -77,6 +77,22 @@ It is off by default. The Host turns it on for a mount with `sceneScripts: true`
 
 The function's text travels to the frame (at most 192 KiB), so it sees nothing outside itself. At most 2 scenes run at a time. `values` hold at most 64 KiB and one event 8 KiB; of events with one name, the last in a frame is delivered. An error in the function is reported with its line and leaves the panels running.
 
+### The kit
+
+Beside `THREE`, the function gets the kit in `ui-foundation/aegis/runtime/src/ui/three-kit/`. It brings the renderer, light, ground, film look, framing and camera, so a function that uses it needs neither `canvas` nor `view`:
+
+```jsx
+function scene({ values, onValues, send }) {
+  const stage = createStage({ mood: 'night', floor: 'grid' }), tank = new THREE.Group();
+  part(tank, shape.cylinder(1, 2.4, { bevel: 0.1 }), 'metal', [0, 1.2, 0]);
+  const name = stage.label(tank, 'T-101'); onValues(({ level }) => { name.value = `${level} %`; });
+  stage.add(tank); stage.onTap(tank, () => send('pick', 'T-101')); stage.frame(tank); stage.start();
+}
+<ThreeScene draw={scene} values={{ level: 62 }} onEvent={(name, data) => {}} label="Tank T-101" />
+```
+
+The kit holds tools, not finished objects: `createStage` (light, film look, ground, framing, labels, taps, `select`, `explode`), `material`, `shape`, `part`, `repeat`, `scatter`, `createPath`, `createFlow`, `createParticles`, `createLight`, `createPicture`, `ghost`, `section`, `heat` and `trim`. `SceneBoard`, `Gauge`, `Sparkline` and `EventList` are ordinary components that lay readings over a scene; `SceneBoard` takes a `Scene3D` too. [`three-scene-guide.md`](../../../generation/aegis-check/src/aegis-ui/three-scene-guide.md) is the reference written for models.
+
 Open a program with scene scripts on, then run the browser checks:
 
 ```sh

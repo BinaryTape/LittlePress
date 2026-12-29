@@ -24,6 +24,8 @@ execFileSync(process.execPath, [path.join(root, 'scripts/serve-ui.mjs'), '--stat
 // A red box in the middle, drawn with nothing but three.js. `each` runs before every frame.
 const BOX = `const renderer = new THREE.WebGLRenderer({ canvas }), world = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50), box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#d02020' })); let each = null;
       world.add(box); camera.position.z = 3; const frame = () => { each?.(); renderer.setPixelRatio(view.ratio); renderer.setSize(view.width, view.height, false); camera.aspect = view.width / view.height; camera.updateProjectionMatrix(); renderer.render(world, camera); requestAnimationFrame(frame); }; frame();`;
+// The same box from the kit.
+const KIT_BOX = `const stage = createStage({ mood: 'studio' }); const box = new THREE.Mesh(shape.box(1, 1, 1), material('paint', { color: '#d02020' })); box.position.y = 0.5; stage.add(box);`;
 const programs = {
   // Values go in, taps come out, and the panel under it is an ordinary component.
   'values.js': `
@@ -68,6 +70,41 @@ const programs = {
       missingName.position.set(0, 0, 0);
     }
     function App() { return <Column><ThreeScene draw={scene} /><p>still here</p></Column>; }`,
+  // A board: the scene fills it, and the box is framed in what the panels leave free.
+  'board.js': `
+    function scene({ values, onValues, send }) { ${KIT_BOX}
+      onValues(v => { box.material.color.set(v.color); send('took', v.color); });
+      stage.onTap(box, () => send('pick', { name: 'box' })); stage.onTap(null, () => send('pick', null));
+      stage.frame(box, { from: [0.6, 0.4, 1] }); stage.start(); }
+    function App() { const [color, setColor] = useState('#d02020'), [picked, setPicked] = useState('nothing');
+      return <SceneBoard title="Board" height={420} scene={<ThreeScene draw={scene} label="A box" values={{ color }} onEvent={(name, data) => { if (name === 'pick') { setPicked(data ? data.name : 'nothing'); lp.report('picked', data); } else lp.report(name, data); }} />}
+        left={<Card title="Picked"><p>{picked}</p></Card>} bottom={<Card><Button onClick={() => setColor('#2040d0')}>Blue</Button></Card>} />; }`,
+  // A stage that is never started, because the function fails first.
+  'unfinished.js': `
+    function scene() {
+      const stage = createStage();
+      stage.add(new THREE.Mesh(shape.box(1, 1, 1), material('metal')));
+      missingName.position.set(0, 0, 0);
+    }
+    function App() { return <Column><ThreeScene draw={scene} /><p>still here</p></Column>; }`,
+  // Two walls and a roof as wide as the scene: the ones before the camera give way, those behind stay.
+  'hall.js': `
+    function scene() { const stage = createStage({ mood: 'studio' }), hall = new THREE.Group(), red = material('paint', { color: '#d02020' }), wall = material('matte', { color: '#ffffff' });
+      for (let i = 0; i < 30; i++) part(hall, shape.box(0.6, 1.6, 0.6), red, [(i % 6 - 2.5) * 1.1, 0.8, (Math.floor(i / 6) - 2) * 0.9]);
+      for (const z of [-5, 5]) part(hall, shape.box(12, 4, 0.1), wall, [0, 2, z]); part(hall, shape.box(12, 0.1, 10), wall, [0, 4, 0]);
+      stage.add(hall); stage.frame(hall, { from: [0, 0.6, 1] }); stage.start(); }
+    function App() { return <ThreeScene draw={scene} height={420} />; }`,
+  // A blue ball inside a red block, and two blocks that come apart. A tap chooses without the program marking anything.
+  'tools.js': `
+    function scene({ onValues, send }) { const stage = createStage({ mood: 'studio', drift: false }), all = new THREE.Group(), block = new THREE.Group(), pair = new THREE.Group(), red = material('paint', { color: '#d02020' }); all.add(block, pair);
+      part(block, shape.box(3, 3, 3), red, [0, 1.5, 0]); const ball = part(all, new THREE.SphereGeometry(1, 32, 16), material('matte', { color: '#1030e0' }), [0, 1.5, 0]);
+      const left = part(pair, shape.box(0.5, 0.5, 0.5), 'metal', [-0.3, 0.25, 4]), right = part(pair, shape.box(0.5, 0.5, 0.5), 'metal', [0.3, 0.25, 4]);
+      stage.add(all); stage.label(ball, 'Ball'); stage.onTap(ball, () => send('tap', 'ball')); stage.onTap(null, () => send('tap', null));
+      onValues(v => { section(block, v.cut ? [0, 0, 1] : null); stage.explode(pair, v.apart ? 1 : 0); });
+      let last = 0; stage.tick(() => { const gap = Math.round((right.position.x - left.position.x) * 100) / 100; if (gap !== last) send('gap', last = gap); });
+      stage.frame(all, { from: [0, 0.25, 1] }); stage.start(); }
+    function App() { const [cut, setCut] = useState(false), [apart, setApart] = useState(false), [gap, setGap] = useState(0), [tap, setTap] = useState('none');
+      return <Column><ThreeScene draw={scene} height={480} values={{ cut, apart }} onEvent={(name, data) => (name === 'gap' ? setGap(data) : setTap(String(data)))} /><Row><Button onClick={() => setCut(!cut)}>Cut</Button><Button onClick={() => setApart(!apart)}>Apart</Button><p id="state">{gap} {tap}</p></Row></Column>; }`,
 };
 
 const asked = [], types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
@@ -157,6 +194,41 @@ const checks = {
     assert.equal(error.code, 'program_error'); assert.match(error.message, /missingName is not defined/); assert.equal(error.line, 5);
     assert.ok(await share(page, frame, 'r > 90 && r > g * 2 && r > b * 2', 'broken') > 0.9);
     await frame.getByText('still here').waitFor(); await page.close();
+  },
+  async 'a section opens a body, taps choose, and parts come apart and back'() {
+    const { page, frame, drawn, log } = await open('tools.js'); await drawn(); const blue = 'b > 60 && b > r * 1.8 && b > g * 1.6', ring = 'b > 180 && g > 115 && r < 100', state = () => frame.locator('#u-state').innerText();
+    await page.waitForTimeout(2600); assert.ok(await share(page, frame, blue, 'tools-closed') < 0.002);
+    // A name on something nobody can see is reported, so an author can open it.
+    await frame.getByText('Cut').click(); await until('the ball inside', async () => await share(page, frame, blue, 'tools-cut') > 0.02);
+    const canvas = await frame.locator('.lp-stage-canvas').boundingBox(); let at = null;
+    for (const y of [0.35, 0.4, 0.45, 0.5]) { await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height * y); await page.waitForTimeout(250); if (/ball/.test(await state())) { at = y; break; } }
+    assert.ok(at, 'the ball takes the tap through the part that was cut away'); await until('its ring', async () => await share(page, frame, ring, 'tools-chosen') > 0.0004);
+    await page.mouse.click(canvas.x + 12, canvas.y + 12); await until('no ring', async () => /null/.test(await state()) && await share(page, frame, ring, 'tools-free') < 0.0001);
+    assert.match(await state(), /^0.6 /); await frame.getByText('Apart').click(); await until('parts apart', async () => parseFloat(await state()) > 0.85);
+    await frame.getByText('Apart').click(); await until('parts together', async () => parseFloat(await state()) === 0.6);
+    await frame.getByText('Cut').click(); await until('the block closed', async () => await share(page, frame, blue, 'tools-closed-again') < 0.002);
+    assert.deepEqual(await log(), []); await page.close();
+  },
+  async 'a board frames its scene beside the panels'() {
+    const { page, frame, drawn, reported, log } = await open('board.js'); await drawn();
+    await until('a red box', async () => await share(page, frame, 'r > 90 && r > g * 2 && r > b * 2', 'board-red') > 0.03);
+    await frame.getByText('Blue').click();
+    await until('a blue box', async () => await share(page, frame, 'b > 90 && b > r * 1.8 && b > g * 1.4', 'board-blue') > 0.03);
+    // The box is framed in what the panel on the left leaves free, so it is right of the middle.
+    const canvas = await frame.locator('.lp-stage-canvas').boundingBox(), panel = await frame.locator('.lp-board-left .lp-card').boundingBox();
+    const x = (panel.x + panel.width + canvas.x + canvas.width) / 2; assert.ok(x > canvas.x + canvas.width / 2 + 40);
+    await until('the tap', async () => { await page.mouse.click(x, canvas.y + canvas.height * 0.45); await page.waitForTimeout(200); return /box/.test(await frame.locator('.lp-board-left').innerText()); });
+    assert.deepEqual((await reported('picked')).data, { name: 'box' }); assert.deepEqual(await log(), []);
+    await page.close();
+  },
+  async 'what a failed function put on its stage is still drawn'() {
+    const { page, frame, drawn, log } = await open('unfinished.js'); await drawn(); const [error] = await log();
+    assert.equal(error.code, 'program_error'); assert.match(error.message, /missingName is not defined/); assert.equal(error.line, 4);
+    await frame.getByText('still here').waitFor(); await page.close();
+  },
+  async 'walls between the camera and the hall give way'() {
+    const { page, frame, drawn } = await open('hall.js'); await drawn();
+    await until('what is inside', async () => await share(page, frame, 'r > 90 && r > g * 2 && r > b * 2', 'hall') > 0.05); await page.close();
   },
 };
 let failed = 0;
