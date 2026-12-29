@@ -74,7 +74,7 @@ may use `MAX_TOKENS` (32000) tokens, thinking included, and `MAX_TOKENS_REVISION
 (32000) for a new version; an answer cut off at that limit fails with that
 reason instead of being checked.
 
-The Thinking chip beside the composer (model default, off, low, high) sets how
+The Thinking chip beside the composer (default, off, low, high) sets how
 much the model thinks before writing a screen. The page keeps the choice in
 `localStorage` and sends it with `POST /api/aegis/live/session` and
 `POST /api/aegis/live/session/thinking`; the generator sends it as
