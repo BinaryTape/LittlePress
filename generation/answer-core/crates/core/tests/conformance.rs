@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use littlepress_answer_core::{
-    HostCallbacks, NoopCallbacks, TypesetOutput,
+    CodeToken, HostCallbacks, NoopCallbacks, TypesetOutput,
     compiler::{CompileAnswerRequest, compile_answer_request, compile_markdown_answer},
     download::{TableShape, exported, leading_bom, safe_filename, table_shape, unicode_clash},
     guide::{authoring_guide, authoring_guide_sha256},
@@ -852,4 +852,477 @@ fn inline_math_before_a_comparison_is_typeset() {
         let first = &compiled.components[id]["content"][0];
         assert_eq!(first["math"]["tex"], tex, "{text}: {first}");
     }
+}
+
+fn fold_stream_messages(
+    messages: &[Value],
+    components: &mut indexmap::IndexMap<String, Value>,
+    data: &mut serde_json::Map<String, Value>,
+) {
+    for msg in messages {
+        if let Some(cs) = msg.get("createSurface") {
+            components.clear();
+            if let Some(arr) = cs.get("components").and_then(Value::as_array) {
+                for comp in arr {
+                    if let Some(id) = comp.get("id").and_then(Value::as_str) {
+                        components.insert(id.to_string(), comp.clone());
+                    }
+                }
+            }
+            if let Some(dm) = cs.get("dataModel").and_then(Value::as_object) {
+                *data = dm.clone();
+            }
+        } else if let Some(uc) = msg.get("updateComponents") {
+            if let Some(arr) = uc.get("components").and_then(Value::as_array) {
+                for comp in arr {
+                    if let Some(id) = comp.get("id").and_then(Value::as_str) {
+                        components.insert(id.to_string(), comp.clone());
+                    }
+                }
+            }
+        } else if let Some(ud) = msg.get("updateDataModel") {
+            let path = ud.get("path").and_then(Value::as_str).unwrap_or("");
+            let value = ud.get("value").cloned().unwrap_or(Value::Null);
+            let mut doc = Value::Object(std::mem::take(data));
+            doc = littlepress_answer_core::compiler::set_pointer(doc, path, value)
+                .expect("set_pointer");
+            if let Value::Object(m) = doc {
+                *data = m;
+            }
+        }
+    }
+}
+
+/// The open leaf skips its highlight; the frame that closes it must not.
+///
+/// ``NoopCallbacks`` returns no tokens, so the suppression only shows up with a highlighter
+/// that answers. The final frame has to carry the same tokens a one-shot compile does.
+#[test]
+fn a_streamed_code_block_ends_highlighted_and_agrees_with_one_shot() {
+    struct Highlighter;
+    impl HostCallbacks for Highlighter {
+        fn highlight_code(&self, code: &str, language: &str) -> Option<Vec<CodeToken>> {
+            Some(vec![CodeToken {
+                text: format!("{language}:{code}"),
+                kind: "text".to_string(),
+            }])
+        }
+    }
+
+    for (name, format, doc) in [
+        ("markdown-fence-last", "markdown", "First.\n\n```python\nx = 1\ny = 2\n```\n"),
+        ("markdown-list-with-fence", "markdown", "- a\n\n- b\n\n```js\nlet a = 1\n```\n"),
+        ("lpmdx-fence-last", "lp-mdx", "Intro.\n\n```python\nx = 1\ny = 2\n```\n"),
+        (
+            "markdown-open-fence-then-closed",
+            "markdown",
+            "A.\n\n```py\nx = 1\n```\n\nB.\n\n```py\nz = 3\n```\n",
+        ),
+    ] {
+        for step in [1usize, 7, 40] {
+            let mut stream = AnswerStream::new("ans.code", "cat.1")
+                .with_format(format)
+                .with_min_interval(0.0);
+            let mut components = indexmap::IndexMap::new();
+            let mut data = serde_json::Map::new();
+            let chars: Vec<char> = doc.chars().collect();
+            let mut tick = 0.0;
+            for chunk in chars.chunks(step) {
+                let delta: String = chunk.iter().collect();
+                tick += 1.0;
+                let messages = stream.feed(&delta, tick, &Highlighter);
+                fold_stream_messages(&messages, &mut components, &mut data);
+            }
+            fold_stream_messages(&stream.finish(&Highlighter), &mut components, &mut data);
+
+            let expected = compile_partial(
+                doc,
+                format,
+                &LpMdxOptions {
+                    final_frame: true,
+                    ..LpMdxOptions::default()
+                },
+                &Highlighter,
+            );
+            let mut expected_components = indexmap::IndexMap::new();
+            expected_components.insert(
+                "root".to_string(),
+                littlepress_answer_core::streaming::root_component(&expected.top),
+            );
+            for (id, value) in expected.components {
+                expected_components.insert(id, value);
+            }
+            assert_eq!(
+                reachable_components(&components),
+                reachable_components(&expected_components),
+                "{name} (step={step})"
+            );
+            assert!(
+                components.values().any(|c| c.get("tokens").is_some()),
+                "{name} (step={step}): the closed code block lost its tokens"
+            );
+        }
+    }
+}
+
+fn reachable_components(components: &indexmap::IndexMap<String, Value>) -> indexmap::IndexMap<String, Value> {
+    let mut out = indexmap::IndexMap::new();
+    let mut stack = vec!["root".to_string()];
+    while let Some(id) = stack.pop() {
+        if out.contains_key(&id) {
+            continue;
+        }
+        if let Some(comp) = components.get(&id) {
+            if let Some(children) = comp.get("children").and_then(Value::as_array) {
+                for c in children {
+                    if let Some(cid) = c.as_str() {
+                        stack.push(cid.to_string());
+                    }
+                }
+            }
+            out.insert(id, comp.clone());
+        }
+    }
+    out
+}
+
+#[test]
+fn incremental_answer_stream_matches_one_shot_on_every_frame_and_edge_case() {
+    let docs: Vec<(&str, &str, &str, bool)> = vec![
+        (
+            "markdown-rich-blocks",
+            "markdown",
+            "## Overview\n\nRevenue reached **$42.1M** across *core* regions.\n\n| Region | Rev |\n| --- | ---: |\n| NA | $42.1M |\n| EU | $28.7M |\n\n- item one\n\n- item two\n\n```python\ndef f(x):\n    return x + 1\n```\n\n> Quoted insight\n\nFinal paragraph.\n",
+            true,
+        ),
+        (
+            "markdown-loose-list-and-indented-code",
+            "markdown",
+            "    code_line_1()\n\n    code_line_2()\n\n- loose 1\n\n- loose 2\n\nHeading\n---\n\nDone.\n\nTail.\n",
+            true,
+        ),
+        (
+            "markdown-late-ref-link-definition",
+            "markdown",
+            "Read the [guide][doc] carefully.\n\nMiddle paragraph one.\n\nMiddle paragraph two.\n\n[doc]: https://example.com/guide\n",
+            false,
+        ),
+        (
+            "lpmdx-markdown-prefix-then-tags",
+            "lp-mdx",
+            "## Summary\n\nSales hit **$42.1M** in Q4.\n\n| Region | Rev |\n| --- | ---: |\n| NA | $42.1M |\n\n```python\nx = 1\n```\n\n<callout tone=\"info\" title=\"Note\">All numbers audited.</callout>\n\n<follow-up>Show Q1 forecast</follow-up>\n",
+            true,
+        ),
+        (
+            "lpmdx-unclosed-card-after-prefix",
+            "lp-mdx",
+            "Paragraph 1.\n\nParagraph 2.\n\nParagraph 3.\n\n<card><text>Inside card</text></card>\n",
+            true,
+        ),
+        (
+            "lpmdx-block-math-spans-blank-lines",
+            "lp-mdx",
+            "P1.\n\n$$\na\n\nb\n\nc\n\n$$\n",
+            false,
+        ),
+        (
+            "lpmdx-block-math-then-markdown",
+            "lp-mdx",
+            "Intro.\n\n$$\nx = 1\n$$\n\nAfter.\n\nMore text.\n\nStill more.\n",
+            false,
+        ),
+        (
+            "lpmdx-double-dollar-inline",
+            "lp-mdx",
+            "First.\n\nSecond.\n\nCosts $$5 per unit.\n\nThird.\n",
+            true,
+        ),
+        (
+            "markdown-block-math-spans-blank-lines",
+            "markdown",
+            "$$\na\n\nb\n\nc\n\n$$\n\n- a\n\n- b\n\n# Heading\n",
+            false,
+        ),
+        (
+            "markdown-list-then-block-math-then-list",
+            "markdown",
+            "- a\n\n- b\n\n$$\na\n\nb\n\nc\n\n$$\n\n- a\n\n- b\n",
+            false,
+        ),
+    ];
+
+    for (name, format, doc, expect_prefix_commit) in docs {
+        for step in [1usize, 3, 11, 37] {
+            let mut stream = AnswerStream::new("ans.inc", "cat.1")
+                .with_format(format)
+                .with_min_interval(0.0);
+            let mut folded_components = indexmap::IndexMap::new();
+            let mut folded_data = serde_json::Map::new();
+            let mut max_committed = 0usize;
+
+            let chars: Vec<char> = doc.chars().collect();
+            let mut prefix_so_far = String::new();
+            let mut tick = 0.0;
+            for chunk in chars.chunks(step) {
+                let delta: String = chunk.iter().collect();
+                prefix_so_far.push_str(&delta);
+                tick += 1.0;
+                let msgs = stream.feed(&delta, tick, &NoopCallbacks);
+                fold_stream_messages(&msgs, &mut folded_components, &mut folded_data);
+                max_committed = max_committed.max(stream.committed_prefix_bytes());
+
+                // Compare every intermediate streaming frame's reachable tree to one-shot compile_partial!
+                let expected = compile_partial(
+                    &prefix_so_far,
+                    format,
+                    &LpMdxOptions {
+                        final_frame: false,
+                        ..LpMdxOptions::default()
+                    },
+                    &NoopCallbacks,
+                );
+                let mut exp_map = indexmap::IndexMap::new();
+                exp_map.insert(
+                    "root".to_string(),
+                    littlepress_answer_core::streaming::root_component(&expected.top),
+                );
+                for (k, v) in expected.components {
+                    exp_map.insert(k, v);
+                }
+                assert_eq!(
+                    reachable_components(&folded_components),
+                    reachable_components(&exp_map),
+                    "intermediate frame mismatch for {name} (step={step}, len={})",
+                    prefix_so_far.len()
+                );
+            }
+
+            let end_msgs = stream.finish(&NoopCallbacks);
+            fold_stream_messages(&end_msgs, &mut folded_components, &mut folded_data);
+            let expected_final = compile_partial(
+                doc,
+                format,
+                &LpMdxOptions {
+                    final_frame: true,
+                    ..LpMdxOptions::default()
+                },
+                &NoopCallbacks,
+            );
+            let mut exp_final_map = indexmap::IndexMap::new();
+            exp_final_map.insert(
+                "root".to_string(),
+                littlepress_answer_core::streaming::root_component(&expected_final.top),
+            );
+            for (k, v) in expected_final.components {
+                exp_final_map.insert(k, v);
+            }
+            assert_eq!(
+                reachable_components(&folded_components),
+                reachable_components(&exp_final_map),
+                "final frame mismatch for {name} (step={step})"
+            );
+            if expect_prefix_commit && step <= 11 {
+                assert!(
+                    max_committed > 0,
+                    "expected incremental prefix commits for {name} (step={step}), got 0"
+                );
+            }
+        }
+    }
+
+    // Verify `feed_unless_math` succeeds on currency `$42.1M` and bails cleanly on real math `$x^2$`.
+    let mut math_stream = AnswerStream::new("ans.m", "cat.1")
+        .with_format("lp-mdx")
+        .with_options(LpMdxOptions {
+            defer_typeset: true,
+            ..LpMdxOptions::default()
+        })
+        .with_min_interval(0.0);
+    let ok = math_stream.feed_unless_math(
+        "Revenue is $42.1M.\n\nSecond paragraph.\n\nThird paragraph.\n\n",
+        1.0,
+        &NoopCallbacks,
+    );
+    assert!(ok.is_some(), "currency $ should not bail as math");
+    assert!(math_stream.committed_prefix_bytes() > 0);
+    let bailed = math_stream.feed_unless_math("Formula: $x^2 + 1$.", 2.0, &NoopCallbacks);
+    assert!(bailed.is_none(), "real LaTeX math must bail for async typeset");
+}
+
+#[test]
+fn lpmdx_never_seals_a_prefix_inside_an_unclosed_fence() {
+    for (name, first, second) in [
+        (
+            "list-indented-fence",
+            "- item 1\n  ```\n\nPara 2\n\nPara 3\n\nPara 4",
+            "\n\n<badge>boom</badge>",
+        ),
+        (
+            "four-space-indented-fence",
+            "Para 1\n    ```\n\nPara 2\n\nPara 3",
+            "\n\n<badge>boom</badge>",
+        ),
+        (
+            "tilde-fence",
+            "- item 1\n  ~~~\n\nPara 2\n\nPara 3\n\nPara 4",
+            "\n\n<badge>boom</badge>",
+        ),
+    ] {
+        let mut stream = AnswerStream::new("ans.fence", "cat.1")
+            .with_format("lp-mdx")
+            .with_min_interval(0.0);
+        let mut components = indexmap::IndexMap::new();
+        let mut data = serde_json::Map::new();
+        fold_stream_messages(&stream.feed(first, 1.0, &NoopCallbacks), &mut components, &mut data);
+        assert_eq!(
+            stream.committed_prefix_bytes(),
+            0,
+            "{name} must not seal while mdx::scan has an open fence"
+        );
+        fold_stream_messages(&stream.feed(second, 2.0, &NoopCallbacks), &mut components, &mut data);
+        fold_stream_messages(&stream.finish(&NoopCallbacks), &mut components, &mut data);
+
+        let full = format!("{first}{second}");
+        let expected = compile_partial(
+            &full,
+            "lp-mdx",
+            &LpMdxOptions {
+                final_frame: true,
+                ..LpMdxOptions::default()
+            },
+            &NoopCallbacks,
+        );
+        let mut exp_map = indexmap::IndexMap::new();
+        exp_map.insert(
+            "root".to_string(),
+            littlepress_answer_core::streaming::root_component(&expected.top),
+        );
+        for (k, v) in expected.components {
+            exp_map.insert(k, v);
+        }
+        assert_eq!(
+            reachable_components(&components),
+            reachable_components(&exp_map),
+            "unclosed fence mismatch for {name}"
+        );
+    }
+}
+
+#[test]
+fn set_options_preserves_prefix_disqualification() {
+    // 1. Reference link definition `]:` survives mid-stream set_options.
+    let mut link_stream = AnswerStream::new("ans.ref", "cat.1")
+        .with_format("lp-mdx")
+        .with_min_interval(0.0);
+    let mut components = indexmap::IndexMap::new();
+    let mut data = serde_json::Map::new();
+    let part1 = "[ref]: https://example.com\n\nPara 1\n\nPara 2\n\nPara 3\n\n";
+    fold_stream_messages(&link_stream.feed(part1, 1.0, &NoopCallbacks), &mut components, &mut data);
+    link_stream.set_options(LpMdxOptions::default());
+    let part2 = "See [click][ref].\n";
+    fold_stream_messages(&link_stream.feed(part2, 2.0, &NoopCallbacks), &mut components, &mut data);
+    fold_stream_messages(&link_stream.finish(&NoopCallbacks), &mut components, &mut data);
+    let full = format!("{part1}{part2}");
+    let expected = compile_partial(
+        &full,
+        "lp-mdx",
+        &LpMdxOptions {
+            final_frame: true,
+            ..LpMdxOptions::default()
+        },
+        &NoopCallbacks,
+    );
+    let mut exp_map = indexmap::IndexMap::new();
+    exp_map.insert(
+        "root".to_string(),
+        littlepress_answer_core::streaming::root_component(&expected.top),
+    );
+    for (k, v) in expected.components {
+        exp_map.insert(k, v);
+    }
+    assert_eq!(reachable_components(&components), reachable_components(&exp_map));
+
+    // 2. LP-MDX sentinel character U+E000 still turns into U+FFFD after mid-stream set_options.
+    let mut sentinel_stream = AnswerStream::new("ans.sent", "cat.1")
+        .with_format("lp-mdx")
+        .with_min_interval(0.0);
+    let mut s_components = indexmap::IndexMap::new();
+    let mut s_data = serde_json::Map::new();
+    let sp1 = "Before \u{E000} marker\n\nPara 2\n\nPara 3\n\n";
+    fold_stream_messages(
+        &sentinel_stream.feed(sp1, 1.0, &NoopCallbacks),
+        &mut s_components,
+        &mut s_data,
+    );
+    sentinel_stream.set_options(LpMdxOptions::default());
+    let sp2 = "Para 4\n\nPara 5\n";
+    fold_stream_messages(
+        &sentinel_stream.feed(sp2, 2.0, &NoopCallbacks),
+        &mut s_components,
+        &mut s_data,
+    );
+    fold_stream_messages(&sentinel_stream.finish(&NoopCallbacks), &mut s_components, &mut s_data);
+    let rendered = serde_json::to_string(&reachable_components(&s_components)).unwrap();
+    assert!(!rendered.contains('\u{E000}'), "sentinel leaked: {rendered}");
+    assert!(rendered.contains('\u{FFFD}'), "sentinel not replaced: {rendered}");
+}
+
+#[test]
+fn callback_error_does_not_mark_unsent_components_as_sent() {
+    use std::cell::Cell;
+
+    struct FlakyHighlighter {
+        fail: Cell<bool>,
+    }
+    impl HostCallbacks for FlakyHighlighter {
+        fn has_error(&self) -> bool {
+            self.fail.get()
+        }
+        fn highlight_code(&self, code: &str, language: &str) -> Option<Vec<CodeToken>> {
+            if self.fail.get() {
+                return None;
+            }
+            Some(vec![CodeToken {
+                text: format!("{language}:{code}"),
+                kind: "text".to_string(),
+            }])
+        }
+    }
+
+    let cb = FlakyHighlighter {
+        fail: Cell::new(false),
+    };
+    let mut stream = AnswerStream::new("ans.err", "cat.1")
+        .with_format("markdown")
+        .with_min_interval(0.0);
+    let mut components = indexmap::IndexMap::new();
+    let mut data = serde_json::Map::new();
+
+    fold_stream_messages(&stream.feed("Intro.\n\n", 1.0, &cb), &mut components, &mut data);
+    // Simulate a callback raising during frame 2: messages are discarded by the FFI guard.
+    cb.fail.set(true);
+    let _discarded = stream.feed("```python\nx = 1\n```\n\nAfter.\n", 2.0, &cb);
+    // Frame 3 / finish succeeds: components from frame 2 must NOT have been recorded as sent.
+    cb.fail.set(false);
+    fold_stream_messages(&stream.finish(&cb), &mut components, &mut data);
+
+    let full = "Intro.\n\n```python\nx = 1\n```\n\nAfter.\n";
+    let expected = compile_partial(
+        full,
+        "markdown",
+        &LpMdxOptions {
+            final_frame: true,
+            ..LpMdxOptions::default()
+        },
+        &cb,
+    );
+    let mut exp_map = indexmap::IndexMap::new();
+    exp_map.insert(
+        "root".to_string(),
+        littlepress_answer_core::streaming::root_component(&expected.top),
+    );
+    for (k, v) in expected.components {
+        exp_map.insert(k, v);
+    }
+    assert_eq!(reachable_components(&components), reachable_components(&exp_map));
 }

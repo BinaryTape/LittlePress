@@ -304,6 +304,15 @@ the Google ADK adapter (`littlepress_integrations.adk`).
   `@littlepress/generation-answer` in process, so it needs no service. It lives in the
   DSH plugin, not the SDK package, which never imports the compiler. A rejected request
   raises the same `CloudHttpError` (status 422, `error.code` `validation`).
+  It also implements `IncrementalAnswerCompiler.open()`: the TypeScript `AnswerStream`
+  compiles the first snapshot and the finished answer with `compile()`, and between them
+  feeds the session only the new text, so each step costs the delta instead of the whole
+  answer. Two exceptions: once an LP-MDX answer contains a formula, each feed recompiles the
+  session's whole text (still without a whole artifact compile, diff or contract check); once it
+  contains a `<script-block>` or `<svg>`, the session gives up (`feed()` resolves `null`) and
+  the stream sends whole compiles from then on.
+  `CloudAnswerCompiler` has no `open()`, and the Python `AnswerStream` always compiles
+  the whole text.
 - `CloudAnswerCompiler` compiles an answer as it grows (`AnswerStream` drives
   it) and reads the LP-MDX authoring guide (`getAuthoringGuide()` /
   `get_authoring_guide()`). `answerSystemPrompt` / `answer_system_prompt` put

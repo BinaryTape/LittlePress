@@ -45,7 +45,7 @@ function guardModule(mod: typeof wasm): typeof wasm {
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(mod)) {
     const value = (mod as unknown as Record<string, unknown>)[key];
-    if (typeof value !== 'function' || key === 'initSync' || key === 'default') {
+    if (typeof value !== 'function' || key === 'initSync' || key === 'default' || key === 'AnswerStream') {
       out[key] = value;
       continue;
     }
