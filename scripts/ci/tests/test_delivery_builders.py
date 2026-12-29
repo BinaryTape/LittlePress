@@ -176,8 +176,9 @@ def test_renderer_pack_builds_workspace_dependencies_from_a_clean_checkout(tmp_p
     for name in ("pack-renderer-web.sh", "normalize-npm-archive.py"):
         shutil.copy2(REPO_ROOT / "scripts/release" / name, scripts / name)
     shutil.copy2(REPO_ROOT / ".python-version", repo / ".python-version")
+    pin = json.loads((REPO_ROOT / "ui-foundation/surface/typescript/package.json").read_text("utf-8"))
     (workspace / "package.json").write_text(
-        json.dumps({"private": True, "packageManager": "pnpm@11.22.0"}), encoding="utf-8"
+        json.dumps({"private": True, "packageManager": pin["packageManager"]}), encoding="utf-8"
     )
     (workspace / "pnpm-workspace.yaml").write_text("packages:\n  - packages/*\n", encoding="utf-8")
     for name, package in (

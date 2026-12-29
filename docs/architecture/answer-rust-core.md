@@ -11,6 +11,8 @@ Both implementations are now consolidated into a single Rust core crate owned by
 
 1. **Python native extension** (`PyO3` + `maturin`) consumed internally by `littlepress_generation.answer`, preserving the existing top-level Python API (`compile_answer_artifact`, `authoring_guide`, `authoring_guide_sha256`, `AnswerRequestRejected`).
 2. **WebAssembly package** (`wasm-bindgen --target web`, `wasm32-unknown-unknown`) consumed by `@littlepress/generation-answer` (`generation/answer/`) and bundled into `@littlepress/dsh` (`assets/answer-core/littlepress_answer_wasm_bg.wasm`) with zero platform-specific `.node` binaries—matching how the DSH plugin already bundles WASI `oxc` and `ratex-wasm`.
+3. **C ABI static library** (`crates/ffi`) packed into the `LittlePressLocalAnswers` Swift package, so an iOS app can compile answers on the device.
+4. **JNI shared library** (`crates/android`, over the same C ABI) packed into the `local-answers` Android library.
 
 ## 2. Module Ownership and Boundaries
 
@@ -18,7 +20,8 @@ Both implementations are now consolidated into a single Rust core crate owned by
 
 - **Public Python boundary unchanged**: `server/api` and `playground/scripts/export-demo-samples.py` continue importing only from top-level `littlepress_generation` (`python_api_top_level_only = true`).
 - **Public TypeScript boundary unchanged**: `integrations/typescript/plugins/dsh` continues importing only `@littlepress/generation-answer` (`generation/answer/`). Internally, `generation/answer/` is a thin TypeScript facade over the generated `littlepress-answer-wasm` artifact plus host adapters (`MathTypesetter`, `AegisScriptChecker`, `highlight.js`, and `@littlepress/contracts` Ajv validation).
-- **No new cross-module edges**: `ui-foundation`, `atlas`, `server`, `playground`, and `website` gain zero direct Rust dependencies.
+- **No Rust in other modules**: `atlas`, `server`, `playground`, `website`, and the renderer SDKs in `ui-foundation` have no direct Rust dependency.
+- **On-device libraries**: only the Android and iOS demo apps link them. The registry lists those two edges as `applications.android-widget-sample` and `applications.ios-widget-sample`.
 
 ## 3. Workspace Layout
 
@@ -49,18 +52,30 @@ generation/answer-core/
 │   ├── py/                        # Thin PyO3 cdylib (`_littlepress_answer_core`)
 │   │   ├── Cargo.toml
 │   │   └── src/lib.rs             # JSON boundary + Python host callback bridges
-│   └── wasm/                      # Thin wasm-bindgen cdylib (`littlepress_answer_wasm`)
+│   ├── wasm/                      # Thin wasm-bindgen cdylib (`littlepress_answer_wasm`)
+│   │   ├── Cargo.toml
+│   │   └── src/lib.rs             # JS/TS exports + JS host callback bridges
+│   ├── ffi/                       # C ABI static library for native apps (`littlepress-answer-ffi`)
+│   │   ├── Cargo.toml
+│   │   ├── include/               # C header and module map
+│   │   └── src/lib.rs             # JSON request in, `ok` or `error` JSON out
+│   └── android/                   # JNI cdylib over crates/ffi (`littlepress-answer-android`)
 │       ├── Cargo.toml
-│       └── src/lib.rs             # JS/TS exports + JS host callback bridges
+│       └── src/lib.rs             # Entry points of `ai.littlepress.answers.NativeAnswers`
+├── swift/                         # Swift package: LittlePressLocalAnswers, LittlePressAegisCheck
+├── android/                       # Android libraries: local-answers, aegis-check
 └── scripts/
     ├── build-wasm.sh              # Builds release WASM + ESM glue into generation/answer/wasm/
-    └── verify-core.sh              # Cross-runtime Rust / Python / Node round-trip verification
+    ├── build-ios.sh               # Builds the XCFramework and checker bundle for swift/
+    ├── build-android.sh           # Builds the JNI libraries and checker assets for android/
+    ├── build-native-checker.sh    # Browser build of the Aegis checker, used by both
+    └── verify-core.sh             # Cross-runtime Rust / Python / Node round-trip verification
 ```
 
-### Why a 3-crate split?
+### Why separate binding crates?
 
 - `littlepress-answer-core` compiles and runs unit and conformance tests directly via `cargo test` in under a second with no Python or Node harness required.
-- `littlepress-answer-py` and `littlepress-answer-wasm` contain only thin JSON/callback marshaling glue, preventing platform divergence.
+- `littlepress-answer-py`, `littlepress-answer-wasm`, `littlepress-answer-ffi`, and `littlepress-answer-android` contain only thin marshaling glue, preventing platform divergence.
 
 ## 4. Boundary Between Rust Core and Host Callbacks
 
@@ -81,7 +96,7 @@ External runtimes remain behind explicit callback hooks so `littlepress-answer-c
 
 - **JSON boundary**: Structured request/response payloads cross FFI as UTF-8 JSON strings with `serde_json`'s `preserve_order` and `arbitrary_precision` features enabled to preserve deterministic key ordering and large integer parsing (`10**401`). Non-finite floats (`NaN`, `Infinity`) are tagged by the thin Python/TS wrappers before JSON serialization so validators reject them identically.
 - **GIL**: `littlepress-answer-py` releases the GIL for the whole of every compile entry point (`guarded` wraps the core call in `allow_threads`) and takes it back only inside a host callback, for that callback's duration. The callbacks are held as `Py<PyAny>` handles, and the first exception one raises is parked behind a `Mutex` and re-raised after the core returns. Several compiles therefore run in parallel across Python threads, and a Python thread keeps running while another compiles; `generation/tests/test_answer_core_gil.py` checks both. The raw `AnswerStream` binding keeps its state behind a `Mutex` that is only locked with the GIL released (`feed`, `finish` and `scripts_base64`), so a second thread waits for the stream without blocking the first one's callbacks; a callback that calls back into the stream that is calling it gets a `RuntimeError` instead of waiting on its own lock.
-- **WASM build profile**: `build-wasm.sh` builds with `[profile.wasm]` (`inherits = "release"`, `panic = "abort"`, `lto = "fat"`), which is 7% smaller than the release profile with the parity suite running at the same speed. The profile is for the module only: `littlepress-answer-py` stays on `release`, because it relies on unwinding to turn a panic into a Python exception.
+- **WASM build profile**: `build-wasm.sh` builds with `[profile.wasm]` (`inherits = "release"`, `panic = "abort"`, `lto = "fat"`), which is 7% smaller than the release profile with the parity suite running at the same speed. `wasm-bindgen --remove-name-section` then drops the debug names, 0.36 MB of a 3.77 MB module, and changes nothing else in it. The profile is for the module only: `littlepress-answer-py` stays on `release`, because it relies on unwinding to turn a panic into a Python exception.
 - **Synchronous WASM init**: `build-wasm.sh` emits pure ESM (`wasm-bindgen --target web`) into the ignored `wasm` build directory inside `generation/answer/`. The `@littlepress/generation-answer` loader (`_core.ts`) loads `littlepress_answer_wasm_bg.wasm` synchronously with `initSync`, checking `LITTLEPRESS_ANSWER_WASM_PATH`, the local generated `wasm` directory, and the DSH bundle's `assets/answer-core` directory. The loader is Node-only: it reads the file with `node:fs` and there is no browser build, because the only consumer of `@littlepress/generation-answer` is the DSH plugin, a Node host.
 - **No fallback compiler**: the earlier pure-Python and pure-TypeScript compilers are gone. A missing or ABI-mismatched extension fails `import littlepress_generation.answer` at import time, and a missing WASM file fails the first `@littlepress/generation-answer` call with `AnswerCoreError`; neither falls back to a slower path, so a broken artifact is loud rather than silently different.
 
@@ -96,9 +111,24 @@ Model output is untrusted, so the core bounds every recursive walk and never rel
 - **Host callback exceptions**: a Python exception or JS throw inside a highlight, typeset, script-check or payload-validation callback is parked by the binding crate and re-raised to the caller after the core call returns; the core itself only sees "no result".
 - **Panics**: `littlepress-answer-py` catches panics from compile entry points and raises `RuntimeError("answer core panicked: ...")`, an ordinary `Exception` that API error middleware handles as a 500. On `wasm32-unknown-unknown` a panic traps and the instance cannot be re-initialised, so the `@littlepress/generation-answer` loader (`_core.ts`) records the panic message from the `takeLastPanic` export, throws `AnswerCoreError`, and fails every later call fast instead of running on a corrupted instance. The regression suite for these cases is `crates/core/tests/hardening.rs`, which runs each case on a 1 MiB thread.
 
-### Native mobile binding
+### Native mobile bindings
 
-`crates/ffi` (`littlepress-answer-ffi`) exposes the compiler as a C ABI static library, so it needs no runtime beyond the app. On iOS it ships as the separate `LittlePressLocalAnswers` Swift package (`generation/answer-core/swift`), which returns `SurfaceArtifact` JSON and does not depend on the renderer SDK. Script blocks keep the server's rule that only a checked program runs: the Host lists the programs (`lp_answer_extract_script_programs`), checks them with the optional `LittlePressAegisCheck` product (the browser build of `generation/aegis-check` in a `WKWebView`), and passes the verdicts to the compile. See the [answer-core README](../../generation/answer-core/README.md#on-device-answers-on-ios) for the build and its limits.
+`crates/ffi` (`littlepress-answer-ffi`) exposes the compiler as a C ABI static library, so it needs no runtime beyond the app. `crates/android` (`littlepress-answer-android`) adds JNI entry points over that C ABI, so both platforms share one code path.
+
+| Platform | Compiler | Optional script checker |
+| --- | --- | --- |
+| iOS | `LittlePressLocalAnswers`, a Swift package in `generation/answer-core/swift` | `LittlePressAegisCheck`, a product of the same package that runs in a hidden `WKWebView` |
+| Android | `local-answers`, a library in `generation/answer-core/android` for `arm64-v8a` and `x86_64` | `aegis-check`, a library beside it that runs in a hidden `WebView` |
+
+Both compilers return `SurfaceArtifact` JSON and do not depend on the renderer SDKs. Script blocks keep the server's rule that only a checked program runs: the Host lists the programs (`lp_answer_extract_script_programs`), checks them with the browser build of `generation/aegis-check`, and passes the verdicts to the compile.
+
+Limits on the device:
+
+- Formulas keep their TeX source, and code blocks are not highlighted.
+- Without a script checker, every program shows its fallback text. The checkers accept Aegis UI runtimes `2.0.0`, `2.1.0`, and `2.2.0`, so a program that needs `2.3.0` shows its fallback too.
+- Apps build the libraries from source. They are not among the published client packages ([`package-names.json`](../../scripts/release/package-names.json)).
+
+The answer-core README covers the builds and tests for [iOS](../../generation/answer-core/README.md#on-device-answers-on-ios) and [Android](../../generation/answer-core/README.md#on-device-answers-on-android).
 
 ## 5. Verification Commands
 

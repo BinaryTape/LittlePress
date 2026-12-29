@@ -152,7 +152,7 @@ A synchronous call that finishes returns `200`; an async call or a synchronous c
 | `revision` | integer | Revision number (`0` on initial generation; incremented on each [`data-updates`](#data-updates) refresh). |
 | `protocol` | object | `{"version": "v1.0", "schema": "agent_to_renderer", "schema_commit": string, "media_type": "application/a2ui+json"}`. |
 | `catalog` | object | `{"id": "https://littlepress.ai/a2ui/v1_0/atlas-catalog.json", "version": "1.0.0"}`. |
-| `messages` | array | A2UI v1.0 message envelope (`createSurface`, plus `updateDataModel` messages appended by `data-updates`). Initial projected data lives in `createSurface.dataModel`, and card chrome/state metadata lives in `createSurface.metadata.extensions.littlepress`. |
+| `messages` | array | A2UI v1.0 message envelope (`createSurface`). Projected data lives in `createSurface.dataModel.data`; each [`data-updates`](#data-updates) refresh rewrites it in the stored artifact instead of appending messages, and card chrome/state metadata lives in `createSurface.metadata.extensions.littlepress`. |
 | `source` | object | `{"id": string, "version": string}` (e.g. `"littlepress.generation-core"`). |
 | `authoring` | object or null | `{"id": string, "version": string}` (e.g. `"littlepress.widget-lpml"`) or `null`. |
 

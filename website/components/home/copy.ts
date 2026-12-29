@@ -283,7 +283,7 @@ const en: HomeCopy = {
     lead: "Explore 46 saved Widget presets, streaming LP-MDX answers, Reports, and Aegis mini-apps locally—no API key or database required.",
     copyBtn: "Copy commands",
     copiedBtn: "Copied",
-    note: "Requires Node.js 24, pnpm 11.22, uv, and Python 3.13. Add your OpenAI-compatible key in .env whenever you want live generation.",
+    note: "Requires Node.js 24, pnpm 12.29, uv, and Python 3.13. Add your OpenAI-compatible key in .env whenever you want live generation.",
     integrationsHeading: "Try & integrate with your agent stack",
     integrations: [
       {
@@ -485,7 +485,7 @@ const zh: HomeCopy = {
     lead: "无需配置模型 API Key 或数据库，即可在本地浏览器直接体验 46 个真实 Widget 样本、LP-MDX 流式编译、Report 报告与 Aegis 沙箱。",
     copyBtn: "复制命令",
     copiedBtn: "已复制",
-    note: "环境要求：Node.js 24、pnpm 11.22、uv 与 Python 3.13。需要实时调用模型生成时，在 .env 填入任意 OpenAI 兼容接口即可。",
+    note: "环境要求：Node.js 24、pnpm 12.29、uv 与 Python 3.13。需要实时调用模型生成时，在 .env 填入任意 OpenAI 兼容接口即可。",
     integrationsHeading: "与现有 Agent 框架及工具集成",
     integrations: [
       {
