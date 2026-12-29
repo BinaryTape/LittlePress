@@ -4,7 +4,9 @@ import test from 'node:test';
 
 import { AnswerCompileError, checkMessages } from '../dist/checks.js';
 import { appendWidget, compileAnswer, foldMessages, setPointer } from '../dist/compiler.js';
-import { compileMarkdown } from '../dist/markdown.js';
+import { leadingBom, tableShape, unicodeClash } from '../dist/download.js';
+import { resolvePointer } from '../dist/json-pointer.js';
+import { compileMarkdown, plainText } from '../dist/markdown.js';
 import { rootComponent } from '../dist/streaming.js';
 import { ACTIONS, CATALOG, DATA, MIXED, byId, noMath, noScripts, readJson } from './helpers.mjs';
 
@@ -148,6 +150,39 @@ test('widget data updates follow the renderers pointer rules', () => {
   assert.deepEqual(setPointer({ x: 1 }, '', { y: 2 }), { y: 2 });
   assert.deepEqual(setPointer({ x: 1 }, '/__proto__', 2).__proto__, 2);
   assert.throws(() => setPointer({}, 'items', 1), /'items' is not a JSON Pointer/);
+});
+
+test('a lone surrogate in Host data or a widget becomes U+FFFD, as in the Python face', async () => {
+  const files = { files: [{ id: 'f-1', name: 'a\ud83db.txt' }], 'k\ude00': 'an emoji \ud83d\ude00 and a typed \\ud83d' };
+  const answer = await compileAnswer('<file-list data="/data/files"/>', {
+    surfaceId: 's', catalogId: CATALOG, format: 'lp-mdx', data: files, ...fakes,
+  });
+  assert.deepEqual(answer.diagnostics, []);
+  assert.match(JSON.stringify(answer.messages), /a\ufffdb\.txt/);
+
+  const widgetMessages = [{
+    version: 'v1.0',
+    createSurface: {
+      surfaceId: 'w', catalogId: CATALOG, dataModel: { data: { note: 'n\ude00m' } },
+      components: [{ id: 'root', component: 'LPText_Default', role: 'body', text: 'hello \ud83d world' }],
+    },
+  }];
+  const withWidget = await compileAnswer('Intro', { surfaceId: 's', catalogId: CATALOG, widgetMessages, ...fakes });
+  assert.match(JSON.stringify(withWidget.messages), /hello \ufffd world/);
+  const [components, folded] = foldMessages(widgetMessages);
+  assert.equal(components[0].text, 'hello \ufffd world');
+  assert.equal(folded.data.note, 'n\ufffdm');
+
+  assert.deepEqual(setPointer(files, '/p\ude00', 'v\ud83d'), {
+    files: [{ id: 'f-1', name: 'a\ufffdb.txt' }],
+    'k\ufffd': 'an emoji \ud83d\ude00 and a typed \\ud83d',
+    'p\ufffd': 'v\ufffd',
+  });
+  assert.equal(plainText({ content: [{ text: 'plain \ud83d text' }] }), 'plain \ufffd text');
+  assert.equal(resolvePointer(files, '/files/0/name'), 'a\ufffdb.txt');
+  assert.equal(unicodeClash([{ 'c\ud83d': 1 }], ['c\ud83d']), null);
+  assert.equal(leadingBom([{ 'c\ud83d': 'ok' }], ['c\ud83d']), false);
+  assert.equal(tableShape([{ 'c\ud83d': 'ok' }]), 'objects');
 });
 
 test('long content is split, never cut', async () => {
