@@ -15,9 +15,11 @@ from littlepress_generation.authoring.component_guide import (
 )
 from .compiler import WIDGET_MAX_BAR_ROWS, WIDGET_MAX_COMPARISON_ROWS
 from .answer_tables import prepare_answer_tables
+from .binding_paths import binding_paths_section
 from littlepress_generation.lpml import LIST_ROW_TAP_CAPABILITY
 
 from .models import LIST_ROW_THUMBNAIL_CAPABILITY, WidgetSurfaceRequest
+from .repair_hints import repair_hints
 
 
 # Only for a request that declares Host components; the declarations themselves go in the
@@ -180,8 +182,8 @@ Emit Elemental-style nested markup. The markup is authoring input, never runtime
 It compiles to a pinned A2UI catalog; it cannot contain HTML, CSS, JavaScript, arbitrary functions, coordinates, colors,
 or executable logic. Optimize for a production tool-result card: one clear conclusion, restrained density, aligned
 groups, and no card nested directly inside another card. Use 5-18 meaningful nodes for simple cards.
-The hard limit is {AuthoringLimits().max_nodes} nodes, including the root and layout containers. Keep source order equal to reading
-order. The host-owned surface root already controls the outer frame: do not wrap the entire Widget in a default
+The hard limit is {AuthoringLimits().max_nodes} nodes, including the root and layout containers, nested at most
+{AuthoringLimits().max_depth} levels deep, counting ui-surface. Keep source order equal to reading order. The host-owned surface root already controls the outer frame: do not wrap the entire Widget in a default
 ui-card. Use ui-card only for a real content group. {COMPONENT_CHOICE_RULES} Do not insert a standalone action between the summary and a list, timeline, chart,
 metric group, comparison, form, or disclosure. A high-risk action must remain an explicit host action and must come only
 after all price, scope, impact, reversibility, expiry, and bound disclosure content. It must not look pre-confirmed. Risk
@@ -259,6 +261,7 @@ def widget_user_prompt(
         # Compact, like the Report prompt: indenting a nested tool result doubles its size, and a
         # repair sends this prompt again.
         + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        + binding_paths_section(materials.request.data, leave_out=materials.key)
         + host_components_section(request)
     )
 
@@ -298,12 +301,29 @@ def widget_repair_prompt(
     icon_match: IconMatchResult,
     raw_text: str,
     error: str,
+    widget_lpml: str | None = None,
 ) -> str:
+    """The user prompt again, with what was refused.
+
+    ``error`` is the compiler's own message. ``widget_lpml`` is the markup it refused, when the
+    response held one: every problem it shows is listed too, since there is only one repair.
+    """
+    hints = (
+        repair_hints(
+            widget_lpml,
+            prepare_answer_tables(request).request.data,
+            actions=request.allowed_actions,
+            icon_names=icon_match.allowed_names,
+        )
+        if widget_lpml is not None
+        else []
+    )
     return (
         widget_user_prompt(request, icon_match)
         + "\n\nThe previous response failed deterministic parsing or compilation. Fix only the contract errors below and return "
         "the complete replacement <ui-surface> element and nothing else.\nERROR:\n"
         + error[:2_000]
+        + ("\nIn the previous response, fix each of these:\n- " + "\n- ".join(hints) if hints else "")
         + "\nPREVIOUS RESPONSE:\n"
         + raw_text[:12_000]
     )

@@ -1563,6 +1563,8 @@ def compile_widget(
         if component.get("component") == "LPText_Default" and component.get("role") == "title":
             value = component.get("text")
             if isinstance(value, dict) and isinstance(value.get("path"), str):
+                if not value["path"].startswith("/"):
+                    continue  # A title in a ui-list row names its item, not the widget.
                 value = resolve_json_pointer({"data": runtime_data}, value["path"])
             if isinstance(value, str) and value.strip():
                 visible_title = value.strip()[:160]

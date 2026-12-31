@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from typing import Any
 
 from littlepress_contracts.contracts import has_text
@@ -132,4 +133,48 @@ def read_source(data: Any, pointer: str, *, strict_tools: bool = True) -> Any:
     return resolve_json_pointer(data, canonical)
 
 
-__all__ = ["MISSING", "resolve_json_pointer", "canonical_pointer", "is_tool_array", "read_source"]
+def pointer_token(name: str) -> str:
+    """An object key as one level of a pointer."""
+    return name.replace("~", "~0").replace("/", "~1")
+
+
+def named_tools(data: Any) -> Any:
+    """Tool calls the way a source pointer addresses them: each call under its unique tool name.
+
+    Any other data comes back as it is. A tool called more than once has no name to go by.
+    """
+    if not is_tool_array(data):
+        return data
+    names = [item["tool"] for item in data]
+    return {item["tool"]: item for item in data if names.count(item["tool"]) == 1}
+
+
+def source_values(data: Any, *, lists: bool = False) -> Iterator[tuple[str, Any]]:
+    """The pointer and value of everything below ``data`` that is not an object, in source order.
+
+    A list is one value, unless ``lists`` asks for what it holds.
+    """
+    stack: list[tuple[str, Any]] = [("", data)]
+    while stack:
+        pointer, value = stack.pop()
+        if isinstance(value, dict):
+            children = [(pointer_token(str(key)), child) for key, child in value.items()]
+        elif lists and isinstance(value, list):
+            children = [(str(index), child) for index, child in enumerate(value)]
+        else:
+            if pointer or isinstance(value, list):
+                yield pointer, value
+            continue
+        stack.extend((f"{pointer}/{token}", child) for token, child in reversed(children))
+
+
+__all__ = [
+    "MISSING",
+    "canonical_pointer",
+    "is_tool_array",
+    "named_tools",
+    "pointer_token",
+    "read_source",
+    "resolve_json_pointer",
+    "source_values",
+]

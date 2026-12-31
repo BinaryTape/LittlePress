@@ -22,6 +22,16 @@ API server / Playground service
   -> SurfaceArtifact / ReportDocument / incremental messages + run trace
 ```
 
+A Widget is one model call and at most one repair. Two parts of the prompt come from the
+request itself, so that one repair is enough:
+
+- `widget/binding_paths.py` lists the paths the data offers, after the request JSON: values,
+  the fields a `ui-list` row can read, and what does not fit a list or a metric group.
+- `widget/repair_hints.py` reads the refused markup again and lists every problem it finds,
+  each with the markup to write. The compiler stops at its first refusal, and its messages
+  name only the rule because a Host reads them too. The hints may repeat values of the data,
+  so they go to the model only, never into an error or a diagnostic.
+
 ## Public Python API
 
 Other modules import only from the top-level `littlepress_generation` package. Internal modules are organized by workflow (`widget/`, `report/`, `answer/`) over shared building blocks (`core/`, `lpml/`, `providers/`, `ui-foundation/surface/`, `a2ui/`, `authoring/`, `pricing.py`).

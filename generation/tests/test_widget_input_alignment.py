@@ -35,7 +35,7 @@ def test_all_materials_reach_one_authoring_call(monkeypatch: pytest.MonkeyPatch,
     calls: list[dict[str, Any]] = []
     class Client:
         def generate_text(self, developer: str, user: str) -> ProviderTextResult:
-            calls.append(json.loads(user.split("\n\n", 1)[1]))
+            calls.append(json.loads(user.split("\n\n", 2)[1]))
             assert "normalized_data" in developer
             return ProviderTextResult(text='<ui-surface><ui-text value="Evidence is incomplete." /><ui-stat label="Revenue" value="{$/sales/result/revenue}" /></ui-surface>',
                 run=ProviderRunResult(usage=UsageRecord(provider="stub", model="stub")))

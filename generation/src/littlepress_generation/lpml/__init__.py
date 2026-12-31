@@ -18,19 +18,38 @@ from .authoring import (
     compile_widget_components,
     windowed_chart_rows,
 )
-from .pointers import MISSING, resolve_json_pointer, canonical_pointer, is_tool_array, read_source
+from .pointers import (
+    MISSING,
+    canonical_pointer,
+    is_tool_array,
+    named_tools,
+    pointer_token,
+    read_source,
+    resolve_json_pointer,
+    source_values,
+)
 from .projection import WidgetDataProjection, project_widget_data, refresh_widget_data
-from .slips import read_bare_pointers, read_lpml_slips
+from .slips import (
+    BINDING_ATTRIBUTES,
+    BINDING_ONLY_ATTRIBUTES,
+    read_bare_pointers,
+    read_lpml_slips,
+)
 from .normalize import LayoutAdjustment, normalize_authoring_document
 from .surface import FoundationCompileError, compile_surface_ir
 
 __all__ = [
+    "BINDING_ATTRIBUTES",
+    "BINDING_ONLY_ATTRIBUTES",
     "LIST_ROW_TAP_CAPABILITY",
     "WINDOWED_CHART_KINDS",
     "WIDGET_LPML_FORMAT",
     "MISSING",
     "canonical_pointer",
     "is_tool_array",
+    "named_tools",
+    "pointer_token",
+    "source_values",
     "WidgetDataProjection",
     "project_widget_data",
     "read_source",
