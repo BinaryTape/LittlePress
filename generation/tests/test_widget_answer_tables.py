@@ -243,7 +243,7 @@ def test_real_compiler_stream_and_refresh_keep_answer_tables_separate_from_busin
 
     class Client:
         def generate_text(self, developer: str, user: str) -> ProviderTextResult:
-            payload = json.loads(user.split("\n\n", 1)[1])
+            payload = json.loads(user.split("\n\n", 2)[1])
             assert payload["answer"] == ANSWER.strip()
             assert payload["data"]["revenue"] == 100
             assert "format check" in developer

@@ -27,6 +27,7 @@ from littlepress_generation.lpml import (
     compile_surface_ir,
     compile_widget_components,
     read_bare_pointers,
+    read_misspelt_paths,
 )
 from littlepress_contracts.contracts import (
     CONTRACT_VERSION,
@@ -54,6 +55,7 @@ from littlepress_generation.surface.text_utils import iso_now, slugify
 from .answer_tables import inline_answer_tables, prepare_answer_tables
 from littlepress_generation.lpml.host_components import is_host_component
 
+from .filled_text import fill_text, read_filled_text
 from .models import WidgetActionCapability, WidgetSurfaceRequest
 
 
@@ -1186,19 +1188,32 @@ def _compile_components(
     actions: HostActions | None = None,
     action_data: Any = MISSING,
     chart_windows: dict[str, int] | None = None,
+    filled_text: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """``actions`` are ``widget_host_actions(request)``, passed in when the caller has them.
 
     ``chart_windows`` receives, for each chart component with ``window="last:N"``, its ID
     and N, for ``project_widget_data`` to copy only those rows into the runtime data.
+
+    ``filled_text`` reads misspelt paths and texts with paths inside them (``filled_text.py``),
+    and receives the recipe of those texts, for the caller to fill the data it projects. Without
+    it every path is read as written and fills its attribute: a Report has no such texts, and a
+    refresh compiles a tree in which both are already read.
     """
     # A bare `$/path` that exists in the data is read as the binding it names before any
     # rule here looks at the tree, so `source="$/rows"` still meets the chart and table
     # limits below. Foundation reads it the same way when it compiles the tree.
     root = read_bare_pointers(root, request.data, strict_tools=not request._report_projection)
+    if filled_text is not None:
+        root = read_misspelt_paths(root, request.data)
     # Then "do not draw what is empty": a component with nothing to show is gone before
     # any other rule looks at the tree, so no later check reports it as a defect.
     root = _skip_empty_blocks(root, request.data, frozenset(request.required_actions), notes, omitted_blocks)
+    if filled_text is not None:
+        root, recipe = read_filled_text(root, request.data, request.allowed_actions, request.locale)
+        if recipe is not None:
+            filled_text.update(recipe)
+            request = request.model_copy(update={"data": fill_text(request.data, recipe)})
     root = _fill_series_paths(root, request.data)
     _validate_charts(
         root, request.data, notes, limits.max_bar_rows, windows=not request._report_projection
@@ -1518,6 +1533,7 @@ def compile_widget(
     omitted_blocks: list[dict[str, Any]] = []
     actions = widget_host_actions(request)
     chart_windows: dict[str, int] = {}
+    filled_text: dict[str, Any] = {}
     components = _compile_components(
         root,
         request,
@@ -1530,7 +1546,10 @@ def compile_widget(
         actions=actions,
         action_data=business_data,
         chart_windows=chart_windows,
+        # Report owns its projection, so only a Widget has text to fill.
+        filled_text=filled_text if project_data else None,
     )
+    business_data = fill_text(business_data, filled_text)
     projection_plan: dict[str, Any] = {}
     runtime_data = request.data
     # Report owns its projection; only Widget runtime data is projected here.
@@ -1549,6 +1568,8 @@ def compile_widget(
             "root": prepared_roots[0].model_dump(mode="json"),
             "allowed_icon_names": sorted(candidate_set) if candidate_set is not None else None,
         }
+        if filled_text:
+            projection_plan["validation"]["filled_text"] = filled_text
         if request.host_components:
             # A refresh checks Host props against the declarations this card was compiled
             # with, not whatever the refreshing request declares.
@@ -1563,6 +1584,8 @@ def compile_widget(
         if component.get("component") == "LPText_Default" and component.get("role") == "title":
             value = component.get("text")
             if isinstance(value, dict) and isinstance(value.get("path"), str):
+                if not value["path"].startswith("/"):
+                    continue  # A title in a ui-list row names its item, not the widget.
                 value = resolve_json_pointer({"data": runtime_data}, value["path"])
             if isinstance(value, str) and value.strip():
                 visible_title = value.strip()[:160]

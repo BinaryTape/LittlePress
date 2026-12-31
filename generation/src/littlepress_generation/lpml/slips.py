@@ -8,7 +8,7 @@ only one reading is possible the document is read that way, so the slip costs no
 - A whole-value binding with a space after ``$`` or without the leading slash reads as the
   pointer it names: ``{$ /title}`` and ``{$fields/0/label}`` read as ``{$/title}`` and
   ``{$/fields/0/label}``. A binding that starts with a dot is left as written: ``{$./name}``
-  reads a field of the row in a ``ui-list``, and the compiler explains any other dotted form.
+  reads a field of the row in a ``ui-list``, and only the last rule here reads another form.
 - A whole attribute value written ``$/path``, without braces, reads as ``{$/path}`` in an
   attribute that takes only a binding (a list's ``source``, a table's ``rows``). In an
   attribute that takes text or a binding (``value``, ``label``, ``unit``), and in a chip's or
@@ -17,6 +17,10 @@ only one reading is possible the document is read that way, so the slip costs no
   data, so it happens at compile time.
 - A written-out ``tone`` of ``neutral`` or ``plain``, in any case, reads as ``default``, the
   plain colour. A value from the data is never read this way.
+- In a Widget, a path that reads nothing as written and can mean only one that does is read as
+  that one (``read_misspelt_paths``): ``{$/data/date}``, because the prompt shows the data under
+  ``data``, ``{$/order.date}``, ``{$/items[0]}``, ``{/date}`` without its ``$``, and
+  ``{$/player}``, ``{$.player}`` or ``{$/goals/player}`` in the row of a ui-list over ``goals``.
 
 Only XML whitespace (space, tab, carriage return, line feed) is collapsed or trimmed, so the
 Python and TypeScript implementations read every character the same way. The TypeScript
@@ -31,7 +35,7 @@ from typing import Any
 
 from littlepress_contracts.contracts import AuthoringNode
 
-from .pointers import MISSING, read_source
+from .pointers import MISSING, PRIVATE_PREFIX, read_source
 from .surface import FoundationCompileError
 
 XML_SPACE = " \t\r\n"
@@ -105,6 +109,11 @@ TONE_ALIASES: dict[str, str] = {"neutral": "default", "plain": "default"}
 _SPACED_BINDING = re.compile(r"\{\$[ \t\r\n]+(/[^}]*)\}")
 _UNROOTED_BINDING = re.compile(r"\{\$([^ \t\r\n/}.][^}]*)\}")
 _BARE_POINTER = re.compile(r"\$(/[^ \t\r\n]*)")
+_BINDING = re.compile(r"\{\$([^{}]*)\}")
+_IN_BRACES = re.compile(r"\{(\\?\$)?([^{}]*)\}")
+
+#: The source pointer of the ui-list a row belongs to, and that list's items.
+Row = tuple[str, list[dict[str, Any]]]
 _FORBIDDEN_XML = re.compile(r"<\s*!\s*(?:doctype|entity)|<\s*\?", re.IGNORECASE)
 
 
@@ -187,8 +196,76 @@ def read_bare_pointers(
     return AuthoringNode(tag=root.tag, attributes=attributes, children=children)
 
 
+def list_row(source: str, data: Any) -> Row | None:
+    """What a row reads in a ui-list with this ``source`` attribute, when its items are objects."""
+    match = _BINDING.fullmatch(source.strip(XML_SPACE))
+    if match is None:
+        return None
+    pointer = "" if match.group(1) == "/" else match.group(1)
+    items = _source_value(data, pointer)
+    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+        return None
+    return pointer, items
+
+
+def read_misspelt_path(value: str, data: Any, row: Row | None) -> str:
+    """An attribute value with each path in it that reads nothing spelled as the one it means."""
+
+    def spelled(match: re.Match[str]) -> str:
+        sign, pointer = match.group(1), match.group(2).strip(XML_SPACE)
+        if sign == "$":
+            if pointer.startswith("./") or _source_value(data, pointer) is not MISSING:
+                return match.group()
+        elif not pointer.startswith(("/", ".")):
+            return match.group()  # Words in braces, not a path.
+        unwrapped = re.sub(r"^/?(?:data|json)(?=[/.\[])", "", pointer)
+        levels = re.sub(r"\[(\d+)\]", r"/\1", unwrapped).replace(".", "/")
+        paths = ["/" + path.lstrip("/") for path in (pointer, unwrapped, levels)]
+        top = [
+            "{$" + path + "}"
+            for path in paths
+            if not path.startswith("/" + PRIVATE_PREFIX) and _source_value(data, path) is not MISSING
+        ]
+        source, items = row or ("", [])
+        fields = [path.removeprefix(source) if path.startswith(source + "/") else path for path in paths]
+        own = [
+            "{$." + field + "}"
+            for field in fields
+            if any(_source_value(item, field) not in (MISSING, None) for item in items)
+        ]
+        # A leading dot names the row before the whole data, any other spelling the other way round.
+        meant = own + top if pointer.startswith(".") else top + own
+        return meant[0] if meant else match.group()
+
+    return _IN_BRACES.sub(spelled, value) if "{" in value else value
+
+
+def read_misspelt_paths(root: AuthoringNode, data: Any, row: Row | None = None) -> AuthoringNode:
+    """This tree with every misspelt path read as the one it means; no other path changes."""
+    attributes = {
+        name: read_misspelt_path(value, data, row) for name, value in root.attributes.items()
+    }
+    if root.tag == "ui-list":
+        row = list_row(attributes.get("source", ""), data)
+    children = [read_misspelt_paths(child, data, row) for child in root.children]
+    if attributes == root.attributes and all(
+        new is old for new, old in zip(children, root.children, strict=True)
+    ):
+        return root
+    return AuthoringNode(tag=root.tag, attributes=attributes, children=children)
+
+
+def _source_value(data: Any, pointer: str) -> Any:
+    try:
+        return read_source(data, pointer)
+    except ValueError:
+        return MISSING
+
+
 def read_lpml_slips(source: str, data: Any) -> str:
-    """The markup with every slip above read, for a caller that checks the markup itself.
+    """The markup with its slips read, for a caller that checks the markup itself.
+
+    That is every slip above but the last, a misspelt path, which only a Widget reads.
 
     An adapter that inspects the raw markup before compiling it, such as a report with its
     own content rules, calls this first, so its checks see what the compiler will compile.
@@ -230,10 +307,14 @@ __all__ = [
     "TEXT_CONTENT_ATTRIBUTE",
     "TONE_ALIASES",
     "XML_SPACE",
+    "Row",
+    "list_row",
     "read_bare_pointer",
     "read_bare_pointers",
     "read_binding_slip",
     "read_lpml_slips",
+    "read_misspelt_path",
+    "read_misspelt_paths",
     "read_text_content",
     "read_tone_alias",
 ]

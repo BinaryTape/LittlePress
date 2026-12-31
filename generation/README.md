@@ -22,6 +22,29 @@ API server / Playground service
   -> SurfaceArtifact / ReportDocument / incremental messages + run trace
 ```
 
+A Widget is one model call and at most one repair. The compiler reads two things a model often
+writes where only one meaning is possible, so they need no repair:
+
+- A text with paths inside it, such as `value="Due {$/date} · {$/count} items"`
+  (`widget/filled_text.py`). The compiler fills the text and keeps it beside the data under a
+  private name, and the component binds to it, so messages and renderers stay as they are. A raw
+  time is written as `2026-05-02 09:30 UTC` and a list of plain values as one line,
+  `new · paid`. In a `ui-list` row a value that only some items have is a dash. True or false
+  becomes yes or no only after a colon, `Paid: {$/paid}`, and only in English and Chinese. A
+  `ui-stat` value takes one path without words. Sources, tones, `ui-host` props and all of a
+  Report take a path only on its own, as written.
+- A path that finds nothing as written and can only mean one that does, such as `{$/data/date}`,
+  `{/date}`, or `{$/player}` in a row over `goals` (`read_misspelt_paths` in `lpml/slips.py`).
+
+Two parts of the prompt come from the request itself, so that one repair is enough for the rest:
+
+- `widget/binding_paths.py` lists the paths the data offers, after the request JSON: values,
+  the fields a `ui-list` row can read, and what does not fit a list or a metric group.
+- `widget/repair_hints.py` reads the refused markup again and lists every problem it finds,
+  each with the markup to write. The compiler stops at its first refusal, and its messages
+  name only the rule because a Host reads them too. The hints may repeat values of the data,
+  so they go to the model only, never into an error or a diagnostic.
+
 ## Public Python API
 
 Other modules import only from the top-level `littlepress_generation` package. Internal modules are organized by workflow (`widget/`, `report/`, `answer/`) over shared building blocks (`core/`, `lpml/`, `providers/`, `ui-foundation/surface/`, `a2ui/`, `authoring/`, `pricing.py`).
@@ -31,7 +54,7 @@ Key top-level entry points:
 - `CommercialSurfaceGenerator` and `ReportGenerator`: run live or offline generation, yield Foundation `GenerationEvent` / `ReportGenerationEvent` streams, and report model usage via a separate callback.
 - `installed_catalogs()` and `installed_themes()`: return installed renderable catalog and style pack descriptors without calling a model.
 - `offline_surface_generator()` and `offline_report_generator()`: run deterministic offline compilation from real inputs.
-- `compile_data_update(..., projection_plan=..., surface_messages=...)`: refreshes a Widget from new raw JSON using the server-side `projection_plan` frozen at generation time. Tool arrays are re-indexed by tool name, then revalidated for types, stable IDs, action payloads, and component capacities.
+- `compile_data_update(..., projection_plan=..., surface_messages=...)`: refreshes a Widget from new raw JSON using the server-side `projection_plan` frozen at generation time. Tool arrays are re-indexed by tool name, then revalidated for types, stable IDs, action payloads, and component capacities. A text with paths inside it is filled again from the new data. Which texts are filled is frozen with the layout: a time that was plain text when the card was made shows as the data writes it.
 - `compile_answer_artifact()` compiles an `AnswerCompileRequest` into a complete `SurfaceArtifact` without calling a model or holding state. See the [Answer guide](../playground/web/content/docs/en/answer/index.mdx).
 
 ### Answer compiler

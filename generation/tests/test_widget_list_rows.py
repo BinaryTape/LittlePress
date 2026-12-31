@@ -136,7 +136,7 @@ def test_a_composed_row_compiles_to_one_template_repeated_over_the_items() -> No
     [
         ('<ui-text value="{$./name}" />', "relative_binding_outside_list", "not inside a ui-list row"),
         (
-            '<ui-list source="{$/stays}"><ui-text value="{$.name}" /></ui-list>',
+            '<ui-list source="{$/stays}"><ui-text value="{$.nmae}" /></ui-list>',
             "invalid_binding",
             "{$./field}",
         ),
@@ -186,6 +186,14 @@ def test_a_row_is_refused_only_for_what_it_cannot_draw(body: str, code: str, wor
     assert words in str(refusal)
 
 
+def test_a_title_in_a_row_does_not_name_the_widget() -> None:
+    """The first title-role title gives the surface its name, and a row's title reads from its item."""
+    row = '<ui-list source="{$/stays}"><ui-title role="title" value="{$./name}" /></ui-list>'
+    assert _compile(f'<ui-column><ui-title role="heading" value="Stays" />{row}</ui-column>')
+    named = _compile(f'<ui-column>{row}<ui-title role="title" value="Two stays in Kyoto" /></ui-column>')
+    assert "Two stays in Kyoto" in str(named["release_manifest"])
+
+
 def test_a_field_no_item_carries_names_the_fields_they_do() -> None:
     refusal = _refusal('<ui-list source="{$/stays}"><ui-text value="{$./nmae}" /></ui-list>')
     assert (refusal.code, refusal.path) == ("missing_binding", "/stays/0/nmae")
@@ -195,7 +203,7 @@ def test_a_field_no_item_carries_names_the_fields_they_do() -> None:
 def test_a_component_that_needs_a_field_needs_it_in_every_item() -> None:
     refusal = _refusal(
         '<ui-list source="{$/stays}"><ui-row><ui-text value="{$./name}" />'
-        '<ui-chip label="{$./note}" /></ui-row></ui-list>'
+        '<ui-image source="{$./image}" alt="{$./note}" /></ui-row></ui-list>'
     )
     assert (refusal.code, refusal.path) == ("missing_binding", "/stays/1/note")
     assert "item 2" in str(refusal)
