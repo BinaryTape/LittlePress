@@ -207,6 +207,8 @@ class TextReader:
                 return value
             if figure:
                 parts[0]["figure"] = True
+            if in_row and (tag, name) not in _DASHED:
+                parts[0]["required"] = True  # A dash would be a button's name.
         if in_row:
             assert row is not None
             if self._is_copied(row[0]):
@@ -304,8 +306,8 @@ def is_recipe(value: Any) -> bool:
         return (
             len(pointers) == 1
             and isinstance(pointers[0], str)
-            and value.keys() <= {"path", "field", "figure"}
-            and value.get("figure", True) is True
+            and value.keys() <= {"path", "field", "figure", "required"}
+            and all(value.get(mark, True) is True for mark in ("figure", "required"))
         )
 
     def texts(value: Any) -> bool:
@@ -356,7 +358,7 @@ def _line(
             pointer = place + field
             value = _read(item, field)
             if value is MISSING or value is None:
-                if all(_read(other, field) in (MISSING, None) for other in items):
+                if part.get("required") or all(_read(other, field) in (MISSING, None) for other in items):
                     raise _gone(pointer, "A repeated row is missing this required field.")
                 line += _NOTHING
                 continue

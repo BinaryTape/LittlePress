@@ -173,6 +173,10 @@ HAND: list[tuple[str, Any, str, list[dict[str, Any]]]] = [
      '<ui-list source="{$/goals}"><ui-column><ui-text value="{$./player} for {$/team}" /><ui-caption value="Note: {$./note}" /></ui-column></ui-list>', []),
     ("filled-row-gaps", {"runs": [{"km": 5, "note": "Hot"}, {"km": None}, {"km": 12.5, "note": None}]},
      '<ui-list source="{$/runs}"><ui-row><ui-stat label="km" value="{$./km}" /><ui-caption value="{$./note}" /></ui-row></ui-list>', []),
+    ("filled-row-names", {"slots": [{"id": "a", "n": 2, "at": "2026-05-02T09:30:00Z", "tags": ["x", "y"], "pic": "https://example.test/a.png"},
+                                    {"id": "b", "n": 5, "at": "2026-05-02T10:44:00Z", "tags": ["z"], "pic": "https://example.test/b.png"}]},
+     '<ui-list source="{$/slots}"><ui-column><ui-caption value="{$./at}" /><ui-image source="{$./pic}" alt="{$./tags}" />'
+     '<ui-stat label="{$./at}" value="{$./n}" /><ui-button label="{$./at}" action="ch.open" /></ui-column></ui-list>', [_ITEM_ACTION]),
     ("filled-tool-array", [{"tool": "geo", "result": {"region": "EU", "at": "2026-05-02T00:00:00Z"}},
                            {"tool": "kpi", "result": {"n": 3, "rows": [{"label": "A", "v": 1}, {"label": "B", "v": 2}]}}],
      '<ui-title value="Region {$/geo/result/region}" role="title" /><ui-caption value="{$/kpi/result/n} orders since {$/geo/result/at}" />'
