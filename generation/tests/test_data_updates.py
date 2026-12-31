@@ -751,6 +751,25 @@ def test_a_blank_list_item_id_is_refused_at_its_place_like_an_empty_one(authored
         assert (caught.value.code, caught.value.path) == ("invalid_item_id", "/items/0/id")
 
 
+@pytest.mark.parametrize("row", [
+    '<ui-text value="{$./name}" /><ui-button label="Open" action="order.open" />',
+    '<ui-text value="{$./code}" /><ui-button label="Open" action="order.open" />',
+    '<ui-text value="{$./name}" /><ui-button label="{$./code}" action="order.open" />',
+], ids=["sent only", "sent and shown", "sent and on the button"])
+def test_a_refresh_names_the_row_that_lost_what_its_button_sends(authored_result: Any, row: str) -> None:
+    """A row may be drawn without a text it shows, but its button cannot be sent without the field."""
+    action = {"name": "order.open", "label": "Open", "risk": "low", "loading_behavior": "component", "invokes_model": False,
+              "payload_schema": {"type": "object", "properties": {"code": {"type": "string"}}, "additionalProperties": False},
+              "payload_bindings": {"code": {"source": "item", "path": "/code"}}}
+    first = {"id": "a", "name": "A", "code": "x"}
+    req, result = authored_result({"orders": [first, {"id": "b", "name": "B", "code": "y"}]},
+        f'<ui-list source="{{$/orders}}"><ui-column>{row}</ui-column></ui-list>',
+        actions={"allowed": [action], "required": ["order.open"]})
+    with pytest.raises(DataUpdateRejected) as caught:
+        update(req, result, {"orders": [first, {"id": "b", "name": "B"}]})
+    assert (caught.value.code, caught.value.path) == ("missing_binding", "/orders/1/code")
+
+
 @pytest.mark.parametrize("fault", ["missing_tag", "icon_names_not_names"])
 def test_a_declaration_that_does_not_parse_asks_for_a_new_generation(authored_result: Any, fault: str) -> None:
     """Even from this same compiler code, a declaration this version cannot read is not the data's fault."""

@@ -98,6 +98,8 @@ def _plant_unused(data: Any) -> Any:
 
 _ITEM_ACTION = {"name": "ch.open", "label": "Open", "payload_schema": {"type": "object", "properties": {"id": {"type": "string"}},
                 "required": ["id"], "additionalProperties": False}, "payload_bindings": {"id": {"source": "item", "path": "/id"}}}
+_SHOWN_FIELD_ACTION = {"name": "ch.track", "label": "Track", "payload_schema": {"type": "object", "properties": {"code": {"type": "string"}},
+                       "required": ["code"], "additionalProperties": False}, "payload_bindings": {"code": {"source": "item", "path": "/code"}}}
 _FORM_ACTION = {"name": "f.save", "label": "Save", "payload_schema": {"type": "object", "properties": {
     "plan": {"type": "string"}, "seats": {"type": "number"}, "tags": {"type": "array", "items": {"type": "string"}},
     "ok": {"type": "boolean"}, "note": {"type": "string"}}, "required": ["plan"], "additionalProperties": False},
@@ -125,6 +127,8 @@ HAND: list[tuple[str, Any, str, list[dict[str, Any]]]] = [
      '<ui-comparison columns="{$/columns}" rows="{$/rows}" />', []),
     ("result-list-with-icons", {"items": [{"id": "a", "name": "A", "meta": "m", "icon": "search"}, {"id": "b", "name": "B", "meta": "n", "icon": "search"}]},
      '<ui-result-list source="{$/items}" id-path="id" title-path="name" meta-path="meta" icon-path="icon" action="ch.open" />', [_ITEM_ACTION]),
+    ("result-list-sends-what-it-shows", {"items": [{"id": "a", "name": "A", "code": "m"}, {"id": "b", "name": "B", "code": "n"}]},
+     '<ui-result-list source="{$/items}" id-path="id" title-path="name" meta-path="code" action="ch.track" />', [_SHOWN_FIELD_ACTION]),
     ("form", {"form": {"plan": "a", "seats": 4, "tags": ["x"], "ok": True, "note": "hi",
                        "opts": [{"value": "a", "label": "A"}, {"value": "b", "label": "B", "disabled": True}],
                        "topts": [{"value": "x", "label": "X"}, {"value": "y", "label": "Y"}]}},
