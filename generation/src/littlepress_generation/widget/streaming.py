@@ -46,6 +46,7 @@ from .compiler import (
     widget_surface_id,
     widget_host_actions,
 )
+from .filled_text import fill_text
 from .models import WidgetSurfaceOutput, WidgetSurfaceRequest
 from .prompts import widget_developer_prompt, widget_user_prompt
 from .workflow import (
@@ -107,6 +108,7 @@ def compile_partial_widget(
     # A partial document cannot carry every required action yet; the final compile enforces them.
     relaxed = request.model_copy(update={"required_actions": []})
     chart_windows: dict[str, int] = {}
+    filled_text: dict[str, Any] = {}
     # A button for an action a declared Host component lists is held back until the stream
     # ends: a ui-host carrying it may still come, even after a header button, and the final
     # compile then drops the button. So a partial never shows a button that later disappears;
@@ -120,7 +122,9 @@ def compile_partial_widget(
         allowed_icon_names,
         action_data=business_data,
         chart_windows=chart_windows,
+        filled_text=filled_text,
     )
+    business_data = fill_text(business_data, filled_text)
     _validate_widget_kpi_bindings(document.root, request.data, answer_tables_key=materials.key)
     components = inline_answer_tables(components, request.data, materials.key)
     projection = project_widget_data(

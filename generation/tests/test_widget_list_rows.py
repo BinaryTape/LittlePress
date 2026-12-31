@@ -136,7 +136,7 @@ def test_a_composed_row_compiles_to_one_template_repeated_over_the_items() -> No
     [
         ('<ui-text value="{$./name}" />', "relative_binding_outside_list", "not inside a ui-list row"),
         (
-            '<ui-list source="{$/stays}"><ui-text value="{$.name}" /></ui-list>',
+            '<ui-list source="{$/stays}"><ui-text value="{$.nmae}" /></ui-list>',
             "invalid_binding",
             "{$./field}",
         ),
@@ -203,7 +203,7 @@ def test_a_field_no_item_carries_names_the_fields_they_do() -> None:
 def test_a_component_that_needs_a_field_needs_it_in_every_item() -> None:
     refusal = _refusal(
         '<ui-list source="{$/stays}"><ui-row><ui-text value="{$./name}" />'
-        '<ui-chip label="{$./note}" /></ui-row></ui-list>'
+        '<ui-image source="{$./image}" alt="{$./note}" /></ui-row></ui-list>'
     )
     assert (refusal.code, refusal.path) == ("missing_binding", "/stays/1/note")
     assert "item 2" in str(refusal)

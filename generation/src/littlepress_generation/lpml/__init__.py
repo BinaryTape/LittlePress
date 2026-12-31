@@ -20,6 +20,7 @@ from .authoring import (
 )
 from .pointers import (
     MISSING,
+    PRIVATE_PREFIX,
     canonical_pointer,
     is_tool_array,
     named_tools,
@@ -32,8 +33,12 @@ from .projection import WidgetDataProjection, project_widget_data, refresh_widge
 from .slips import (
     BINDING_ATTRIBUTES,
     BINDING_ONLY_ATTRIBUTES,
+    Row,
+    list_row,
     read_bare_pointers,
     read_lpml_slips,
+    read_misspelt_path,
+    read_misspelt_paths,
 )
 from .normalize import LayoutAdjustment, normalize_authoring_document
 from .surface import FoundationCompileError, compile_surface_ir
@@ -45,6 +50,7 @@ __all__ = [
     "WINDOWED_CHART_KINDS",
     "WIDGET_LPML_FORMAT",
     "MISSING",
+    "PRIVATE_PREFIX",
     "canonical_pointer",
     "is_tool_array",
     "named_tools",
@@ -72,8 +78,12 @@ __all__ = [
     "compile_surface_ir",
     "evaluate_calculation_call",
     "normalize_authoring_document",
+    "Row",
+    "list_row",
     "read_bare_pointers",
     "read_lpml_slips",
+    "read_misspelt_path",
+    "read_misspelt_paths",
     "widget_lpml_spec",
     "windowed_chart_rows",
 ]

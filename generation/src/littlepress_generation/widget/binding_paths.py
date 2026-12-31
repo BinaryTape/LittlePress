@@ -12,14 +12,17 @@ from typing import Any
 
 from littlepress_generation.lpml import named_tools, pointer_token, source_values
 
+from .filled_text import in_words, readable_time, yes_and_no
+
 _MAX_VALUES = 120
 _MAX_LISTS = 20
 _MAX_FIELDS = 40
 # A row by row layout is only worth suggesting for a few items.
 _MAX_ONE_BY_ONE = 8
+# A list of plain values reads well in one line only while the line is short.
+_MAX_LINE = 80
 _MAX_METRICS = 12
 _LONG_TEXT = 300
-_RAW_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}")
 _IDENTIFIER = re.compile(r"(?:^|[/_-])id$|I[dD]$")
 # An icon is written by name or read through icon-path, so a path to one fits nowhere.
 _ICON = re.compile(r"(?:^|[/_-])icon$|Icon$")
@@ -34,18 +37,19 @@ def shown_binding(pointer: str) -> str:
     return "{$" + (pointer or "/") + "}"
 
 
-def binding_paths_section(data: Any, *, leave_out: str | None = None) -> str:
+def binding_paths_section(data: Any, *, locale: str, leave_out: str | None = None) -> str:
     """The prompt section, or an empty string when the data has nothing to bind.
 
     ``leave_out`` is a top-level key the prompt already describes with its own paths.
     """
     named = named_tools(data)
+    flags = _flag_rule(locale)
     values: dict[str, list[str]] = {}
     lists: list[str] = []
     complete = True
     fits_metrics = False
     example = ""
-    raw_time = ""
+    time = ""
     sample: tuple[str, str] | None = None
     for pointer, value in source_values(named):
         top = pointer[1:].split("/", 1)[0]
@@ -62,7 +66,7 @@ def binding_paths_section(data: Any, *, leave_out: str | None = None) -> str:
             if len(lists) == _MAX_LISTS:
                 complete = False
                 continue
-            lists.append(_list_line(pointer, value))
+            lists.append(_list_line(pointer, value, flags))
             fits_metrics = fits_metrics or fits_metric_group(value)
         elif sum(map(len, values.values())) == _MAX_VALUES:
             complete = False
@@ -70,12 +74,12 @@ def binding_paths_section(data: Any, *, leave_out: str | None = None) -> str:
             kind = _kind(value)
             values.setdefault(kind, []).append(shown_binding(pointer))
             if kind == _TIME:
-                raw_time = raw_time or str(value)
+                time = time or str(readable_time(value))
             if kind == _TEXT and _SAMPLE.fullmatch(str(value)) and not _IDENTIFIER.search(pointer):
                 if sample is None or _SAMPLE_NAME.search(pointer) and not _SAMPLE_NAME.search(sample[0]):
                     sample = (pointer, str(value))
     lines = [
-        f"- {kind}{f', {readable_time(raw_time)} and never {raw_time}' if kind == _TIME else ''}: {', '.join(values[kind])}"
+        f"- {flags if kind == _FLAG else kind}{f' {time}' if kind == _TIME else ''}: {', '.join(values[kind])}"
         for kind in _KINDS
         if kind in values
     ] + lists
@@ -98,36 +102,32 @@ def binding_paths_section(data: Any, *, leave_out: str | None = None) -> str:
         )
         + "\n".join(lines)
         + "\n"
-        + _no_mixing_rule(sample)
+        + _filling_rule(sample)
     )
 
 
-def _no_mixing_rule(sample: tuple[str, str] | None) -> str:
-    """The rule models break most, shown with a value of this request."""
+def _filling_rule(sample: tuple[str, str] | None) -> str:
+    """How a value gets into a sentence, shown with a value of this request."""
     pointer, value = sample or ("/date", "14 June")
     return (
-        "Words and a path never share an attribute. A kicker, a caption, a label or a sentence that holds more "
-        f'than one bare value is words, so type the values into it: write value="... {value} ...", because '
-        f'value="... {shown_binding(pointer)} ..." is refused, and so are two paths in one attribute. A path '
-        "stands alone in its attribute, and a ui-stat value is always bound, never typed."
+        f'Inside words, write the path where the value goes: value="... {shown_binding(pointer)} ..." shows '
+        f"... {value} .... A ui-stat value is one path and nothing else, never typed and never with words."
     )
 
 
 _TEXT = "Text and numbers"
 _FLAG = "True or false"
-_TIME = "Raw times, to be said in words the way a reader would"
+_TIME = "Times, shown like"
 _LONG = "Long text, better summed up in words than bound"
 _NOTHING = "No value in this data, so leave it out"
 _KINDS = (_TEXT, _FLAG, _TIME, _LONG, _NOTHING)
 
 
-def is_raw_time(value: Any) -> bool:
-    return isinstance(value, str) and _RAW_TIME.match(value) is not None
-
-
-def readable_time(raw: str) -> str:
-    """A raw time the way a reader would say it: ``2026-05-02T09:30:00Z`` is ``2026-05-02 09:30 UTC``."""
-    return raw[:16].replace("T", " ") + (" UTC" if raw.endswith("Z") else "")
+def _flag_rule(locale: str) -> str:
+    said = yes_and_no(locale)
+    return f"{_FLAG}, " + (
+        f"shown as {said[0]} or {said[1]} in a text after a colon" if said else "to be said in words"
+    )
 
 
 def _kind(value: Any) -> str:
@@ -135,54 +135,58 @@ def _kind(value: Any) -> str:
         return _NOTHING
     if isinstance(value, bool):
         return _FLAG
-    if is_raw_time(value):
+    if readable_time(value):
         return _TIME
     if isinstance(value, str) and len(value) > _LONG_TEXT:
         return _LONG
     return _TEXT
 
 
-def _list_line(pointer: str, items: list[Any]) -> str:
+def _list_line(pointer: str, items: list[Any], flags: str) -> str:
     source = shown_binding(pointer)
     if not items:
         return f"- {source} is an empty list."
     if all(isinstance(item, dict) for item in items):
-        return _object_list_line(pointer, items)
+        return _object_list_line(pointer, items, flags)
     if any(isinstance(item, (dict, list)) for item in items):
         return f"- {source} is a list of {len(items)} mixed items: read one by its number, {shown_binding(f'{pointer}/0')}."
+    said = f"- {source} is a list of {len(items)} plain values, not objects, so no ui-list: "
+    line = in_words(items)
+    if line is not None and len(line) <= _MAX_LINE:
+        return said + f"a text shows it whole in one line, {line}."
     last = len(items) - 1
     alone = shown_binding(f"{pointer}/0") + (f" to {shown_binding(f'{pointer}/{last}')}" if last else "")
-    return (
-        f"- {source} is a list of {len(items)} plain values, not objects, so no ui-list: write them out as {alone}. "
-        "Whole, it fits only a chart's series-labels."
-    )
+    return said + f"write them out as {alone}."
 
 
-def _object_list_line(pointer: str, items: list[Any]) -> str:
+def _object_list_line(pointer: str, items: list[Any], flags: str) -> str:
     rows = [dict(source_values(item)) for item in items]
     fields = [
         field
         for field in dict.fromkeys(field for row in rows for field in row)
         if _WRITABLE.fullmatch(field) and not _ICON.search(field)
     ]
-    nested = [field for field in fields if any(isinstance(row.get(field), list) for row in rows)]
-    # A row shows no true or false, and a null counts as missing.
-    single = [
-        field for field in fields if field not in nested and not any(isinstance(row.get(field), bool) for row in rows)
+    nested = [
+        field
+        for field in fields
+        if any(isinstance(row.get(field), list) and in_words(row[field]) is None for row in rows)
     ]
-    times = [field for field in single if any(is_raw_time(row.get(field)) for row in rows)]
-    every = [field for field in single if field not in times and all(row.get(field) is not None for row in rows)]
-    some = [field for field in single if field not in every + times and any(row.get(field) is not None for row in rows)]
+    flagged = [field for field in fields if any(isinstance(row.get(field), bool) for row in rows)]
+    single = [field for field in fields if field not in nested + flagged]
+    # A null counts as missing.
+    every = [field for field in single if all(row.get(field) is not None for row in rows)]
+    some = [field for field in single if field not in every and any(row.get(field) is not None for row in rows)]
     noun = "object" if len(items) == 1 else "objects"
     line = f"- {shown_binding(pointer)} is a list of {len(items)} {noun}."
     if every:
         line += f" In the row of a ui-list over it: {_row_fields(every)}. One item alone: {shown_binding(f'{pointer}/0{every[0]}')}."
     if some:
-        line += f" Not in every item, so not for a row: {_row_fields(some)}."
-    if times:
-        line += f" A row draws these raw times as they stand: {_row_fields(times)}."
-        if len(items) <= _MAX_ONE_BY_ONE:
-            line += " To say them in words, write the items one by one without ui-list."
+        line += (
+            " Not in every item, so a text in a row shows a dash where one is missing, and nothing else in a row "
+            f"can read it: {_row_fields(some)}."
+        )
+    if flagged:
+        line += f" {flags}: {_row_fields(flagged)}."
     if nested and len(items) <= _MAX_ONE_BY_ONE:
         line += (
             f" A row cannot show the list inside an item ({_names(nested)}): to show it, write the items one by one "
@@ -224,4 +228,4 @@ def fits_metric_group(items: list[Any]) -> bool:
     )
 
 
-__all__ = ["binding_paths_section", "fits_metric_group", "is_raw_time", "readable_time", "shown_binding"]
+__all__ = ["binding_paths_section", "fits_metric_group", "shown_binding"]

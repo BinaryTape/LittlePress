@@ -147,12 +147,28 @@ open or choose the item, keep the ui-button in the row instead.
 """.strip()
 
 
+# Widget-only: the compiler fills a text from the data, and a refresh fills it again
+# (filled_text.py). A Report's texts are not filled, so the shared guide keeps its own rule.
+_WHOLE_VALUE_START = BINDING_RULES.index("A binding must be the entire attribute value")
+_WHOLE_VALUE_END = BINDING_RULES.index("are both needed.") + len("are both needed.")
+WIDGET_BINDING_RULES = (
+    BINDING_RULES[:_WHOLE_VALUE_START]
+    + """A text may hold words and bindings together: `value="Due {$/due_at} · {$/count} items"` is filled from the data,
+and again after every data refresh, so bind a value inside a sentence rather than type it. This covers every attribute
+shown as words, such as a value of ui-text, ui-caption or ui-meta, a label, a title, a caption and a unit; in a ui-list
+row the bindings may be `{$./name}`. A raw time is written as `2026-05-02 09:30 UTC` and a list of plain values as one
+line. Everything that is not words is one binding and nothing else: ui-stat value, ui-progress value and total, source,
+rows, columns, options, the value of a form field, tone, and every ui-host prop."""
+    + BINDING_RULES[_WHOLE_VALUE_END:]
+)
+
+
 # The block both Widget developer prompts end with: the shared component guide with the
 # Widget action rules in the place they have always had.
 TAG_REFERENCE = "\n\n".join(
     (
         component_tag_reference(WIDGET_MAX_COMPARISON_ROWS, WIDGET_MAX_BAR_ROWS, list_rows=True),
-        BINDING_RULES,
+        WIDGET_BINDING_RULES,
         LIST_ROW_RULES,
         STATUS_TONE_RULES,
         INPUT_RULES,
@@ -261,7 +277,7 @@ def widget_user_prompt(
         # Compact, like the Report prompt: indenting a nested tool result doubles its size, and a
         # repair sends this prompt again.
         + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-        + binding_paths_section(materials.request.data, leave_out=materials.key)
+        + binding_paths_section(materials.request.data, locale=request.locale, leave_out=materials.key)
         + host_components_section(request)
     )
 
@@ -314,6 +330,7 @@ def widget_repair_prompt(
             prepare_answer_tables(request).request.data,
             actions=request.allowed_actions,
             icon_names=icon_match.allowed_names,
+            locale=request.locale,
         )
         if widget_lpml is not None
         else []

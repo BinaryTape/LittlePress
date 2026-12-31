@@ -28,7 +28,7 @@ from .calculation import (
     count_calculation_calls,
     parse_integer_source,
 )
-from .pointers import MISSING, read_source, resolve_json_pointer
+from .pointers import MISSING, PRIVATE_PREFIX, read_source, resolve_json_pointer
 from .catalog_controls import normalize_input_bound, valid_input_bound
 from .slips import read_bare_pointers
 from .surface import FoundationCompileError
@@ -1189,7 +1189,15 @@ class _AuthoringCompiler:
                 "leave this component out of the row.",
             )
         if rows and not values:
-            carried = sorted({key for row in rows if isinstance(row, dict) for key in row})
+            carried = sorted(
+                {
+                    key
+                    for row in rows
+                    if isinstance(row, dict)
+                    for key in row
+                    if not key.startswith(PRIVATE_PREFIX)
+                }
+            )
             raise AuthoringCompileError(
                 "missing_binding",
                 _child_pointer(source, 0) + "/" + field,

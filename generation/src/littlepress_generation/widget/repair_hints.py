@@ -16,7 +16,6 @@ import re
 import xml.etree.ElementTree as ET
 from collections.abc import Collection
 from difflib import get_close_matches
-from html import escape
 from typing import Any
 
 from littlepress_contracts.contracts import UnusablePayloadSchema, validate_payload_instance
@@ -25,25 +24,25 @@ from littlepress_generation.lpml import (
     BINDING_ATTRIBUTES,
     BINDING_ONLY_ATTRIBUTES,
     MISSING,
+    Row,
+    list_row,
     named_tools,
     read_lpml_slips,
+    read_misspelt_path,
     resolve_json_pointer,
     source_values,
 )
 
-from .binding_paths import fits_metric_group, is_raw_time, readable_time, shown_binding
+from .binding_paths import fits_metric_group, shown_binding
+from .filled_text import TEXT_ATTRIBUTES, TextReader, in_words
 from .models import WidgetActionCapability
 
 MAX_REPAIR_HINTS = 10
 _MAX_LEVELS = AuthoringLimits().max_depth
 
-#: The source pointer of the ui-list a row belongs to, and that list's items.
-_Row = tuple[str, list[Any]]
-
 _BINDING = re.compile(r"\{\$[^{}]*\}")
 _FIGURE = re.compile(r"[-+]?\d[\d,]*(?:\.\d+)?")
 _MAX_NAMES = 20
-_MAX_TYPED = 240
 
 _ACTION_TAGS = frozenset({"ui-button", "ui-result-list", "ui-list", "ui-form"})
 _ICON_ATTRIBUTES = ("icon", "leading-icon", "trailing-icon")
@@ -57,13 +56,20 @@ _ARRAYS = {
     "ui-comparison": ("rows", "columns"),
 }
 #: Besides every ``value``: what each item of a ui-list must carry for its row to be drawn.
-_ROW_REQUIRED = frozenset({("ui-chip", "label"), ("ui-stat", "label"), ("ui-image", "source")})
+_ROW_REQUIRED = frozenset(
+    {("ui-chip", "label"), ("ui-stat", "label"), ("ui-button", "label"), ("ui-image", "source"), ("ui-image", "alt")}
+)
 #: Values that must stay bound, so the words around them go somewhere else.
 _FIGURES = frozenset({("ui-stat", "value"), ("ui-progress", "value"), ("ui-progress", "total")})
 
 
 def repair_hints(
-    markup: str, data: Any, *, actions: Collection[WidgetActionCapability], icon_names: Collection[str]
+    markup: str,
+    data: Any,
+    *,
+    actions: Collection[WidgetActionCapability],
+    icon_names: Collection[str],
+    locale: str,
 ) -> list[str]:
     # The parser refuses declarations and entities before it reads any markup; so does this.
     if "<!" in markup or "<?" in markup:
@@ -73,7 +79,7 @@ def repair_hints(
     except ET.ParseError as error:
         hint = _malformed_hint(markup.strip(), error.position)
         return [hint] if hint else []
-    reader = _MarkupReader(named_tools(data), actions, sorted(icon_names))
+    reader = _MarkupReader(root, data, actions, sorted(icon_names), locale)
     reader.levels([root])
     reader.numbers = {
         node.get("value", "").strip(): node.get("name", "").strip()
@@ -85,8 +91,19 @@ def repair_hints(
 
 
 class _MarkupReader:
-    def __init__(self, data: Any, actions: Collection[WidgetActionCapability], icon_names: list[str]) -> None:
-        self.data = data
+    def __init__(
+        self,
+        root: ET.Element,
+        data: Any,
+        actions: Collection[WidgetActionCapability],
+        icon_names: list[str],
+        locale: str,
+    ) -> None:
+        self.request_data = data
+        self.data = named_tools(data)
+        # What the compiler reads as meant is no problem to repair, so both read the markup alike.
+        written = ((str(node.tag), value) for node in root.iter() for value in node.attrib.values())
+        self.texts = TextReader(data, actions, written, locale)
         self.actions = {action.name: action for action in sorted(actions, key=lambda action: action.name)}
         self.icon_names = icon_names
         #: The calculations that already read a text as a whole number, by the path they read.
@@ -103,10 +120,11 @@ class _MarkupReader:
             return True
         return any(self.levels([*path, child]) for child in path[-1])
 
-    def visit(self, element: ET.Element, row: _Row | None, level: int = 1, parent: str = "") -> None:
+    def visit(self, element: ET.Element, row: Row | None) -> None:
         tag = str(element.tag)
         for name, raw in element.attrib.items():
-            value = raw.strip()
+            value = read_misspelt_path(raw, self.request_data, row).strip()
+            element.set(name, value)
             if not value:
                 continue
             if tag != "ui-host" and (name in _ICON_ATTRIBUTES or (tag, name) == ("ui-icon", "name")):
@@ -116,36 +134,36 @@ class _MarkupReader:
             elif tag == "ui-compute" and self.text_operand(element, name, value):
                 continue
             elif tag in {"ui-host", "ui-compute"} or name in BINDING_ATTRIBUTES.get(tag, ()):
-                # The parts of a mixed row value need a ui-row of their own, unless they stand in one.
-                self.binding(tag, name, value, row, beside=parent == "ui-row", wrap=level < _MAX_LEVELS)
+                self.binding(tag, name, value, row)
         if tag in _ARRAYS and tag != "ui-list" and len(element):
             self.hints.append(self.children_hint(tag))
         for name in _ARRAYS.get(tag, ()):
             self.array(tag, name, element.get(name, "").strip())
         if tag == "ui-list":
-            source = element.get("source", "").strip()
-            items = self.read(source[2:-1]) if _BINDING.fullmatch(source) else MISSING
-            if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+            row = list_row(element.get("source", ""), self.request_data)
+            if row is None:
                 return  # Without its items, a list says nothing about the row it repeats.
-            row = ("" if source == "{$/}" else source[2:-1], items)
         for child in element:
-            self.visit(child, row, level + 1, tag)
+            self.visit(child, row)
 
     # ------------------------------------------------------------------ bindings
 
-    def binding(self, tag: str, name: str, value: str, row: _Row | None, *, beside: bool, wrap: bool) -> None:
+    def binding(self, tag: str, name: str, value: str, row: Row | None) -> None:
         bindings = _BINDING.findall(value)
         if not bindings:
             self.literal(tag, name, value)
             return
-        if value != bindings[0]:
-            self.hints.append(self.mixed_hint(tag, name, value, bindings, beside=beside, wrap=wrap))
+        read = self.texts.read(tag, name, value, row)
+        if read not in (value, *bindings):
+            return  # The compiler fills it.
+        if value != bindings[0] and read == value:
+            self.hints.append(self.mixed_hint(tag, name, value, bindings, row))
         for binding in dict.fromkeys(bindings):
             pointer = binding[2:-1].strip()
             if pointer.startswith("./"):
-                hint = self.row_hint(tag, name, pointer[2:], row)
+                hint = self.row_hint(tag, name, pointer[2:], row, alone=value == binding)
             elif self.read(pointer) is MISSING:
-                hint = f"<{tag}> {name} reads {binding}, which is not in the data. {self.instead(pointer, row)}"
+                hint = f"<{tag}> {name} reads {binding}, which is not in the data. {self.instead(pointer)}"
             else:
                 continue
             if hint:
@@ -198,34 +216,26 @@ class _MarkupReader:
         self.hints.append(said + f'{name}="{{@{number}}}".')
         return True
 
-    def mixed_hint(
-        self, tag: str, name: str, value: str, bindings: list[str], *, beside: bool, wrap: bool
-    ) -> str:
-        said = f'<{tag}> {name}="{value}" puts a path among other text, which is never filled in. '
-        if name in BINDING_ONLY_ATTRIBUTES.get(tag, ()) or name == "tone":
-            return said + f'Write one path alone: {name}="{bindings[0]}".'
+    def mixed_hint(self, tag: str, name: str, value: str, bindings: list[str], row: Row | None) -> str:
+        said = f'<{tag}> {name}="{value}" '
         if (tag, name) in _FIGURES:
-            return said + f'Write {name}="{bindings[0]}" and put the words in unit or label.'
-        if any(binding.startswith("{$.") for binding in bindings):
-            if name != "value":
-                return said + f'Write one path alone: {name}="{bindings[0]}".'
-            if not beside and not wrap:
-                return said + f'Write value="{bindings[0]}" and leave the rest out: there is no level left to nest in.'
-            # A row has one value per item, so the words and the paths stand next to each other.
-            parts = [part.strip(" \t\r\n·|,;:") for part in re.split(r"(\{\$[^{}]*\})", value)]
-            apart = "".join(f'<{tag} value="{escape(part)}" />' for part in parts if part)
-            return said + "Write " + (apart if beside else f'<ui-row gap="xs">{apart}</ui-row>')
-        typed = value
-        for binding in bindings:
-            held = self.read(binding[2:-1].strip())
-            if isinstance(held, bool) or not isinstance(held, (str, int, float)) or held == "":
-                return said + "Type the value into the words, or give the path an element of its own."
-            typed = typed.replace(binding, readable_time(str(held)) if is_raw_time(held) else str(held))
-        if len(typed) > _MAX_TYPED:
-            return said + "Type the value into the words, or give the path an element of its own."
-        return said + f'Write {name}="{escape(typed)}".'
+            return said + f'has words in it. Write {name}="{bindings[0]}" and put the words in unit or label.'
+        if name in TEXT_ATTRIBUTES.get(tag, ()):
+            for binding in bindings:
+                pointer = binding[2:-1].strip()
+                items = [_field(item, pointer[2:]) for item in row[1]] if row and pointer.startswith("./") else []
+                for held in items or [self.read(pointer)]:
+                    if isinstance(held, bool):
+                        return said + f"cannot be filled: {binding} is {str(held).lower()}. " + (
+                            "Put a label and a colon right before it, or say what that means instead."
+                            if self.texts.flags
+                            else "Say what that means instead."
+                        )
+                    if held is not MISSING and in_words(held) is None:
+                        return said + f"cannot be filled: {binding} holds more than one value. Write the path of each one."
+        return said + f'puts a path among other text, where it is not filled in. Write one path alone: {name}="{bindings[0]}".'
 
-    def row_hint(self, tag: str, name: str, field: str, row: _Row | None) -> str:
+    def row_hint(self, tag: str, name: str, field: str, row: Row | None, *, alone: bool) -> str:
         if row is None:
             return (
                 f"<{tag}> {name} reads {{$./{field}}}, a field of a list item, but stands outside the row of a "
@@ -240,28 +250,15 @@ class _MarkupReader:
                 f"<{tag}> {name} reads {{$./{field}}}, but no item of {shown_binding(source)} has it. "
                 f"The items carry: {', '.join(carried[:_MAX_NAMES])}."
             )
-        if absent and (name == "value" or (tag, name) in _ROW_REQUIRED):
+        if absent and alone and (name == "value" or (tag, name) in _ROW_REQUIRED):
             return (
                 f"<{tag}> {name} reads {{$./{field}}}, but item {absent[0]} of {shown_binding(source)} does not have "
                 "it, and a row draws every item the same way. Read a field every item has, or leave this out."
             )
         return ""
 
-    def instead(self, pointer: str, row: _Row | None) -> str:
+    def instead(self, pointer: str) -> str:
         """What to write for a path that reads nothing, or an empty string without a clue."""
-        unwrapped = re.sub(r"^/(?:data|json)(?=[/.\[])", "", pointer)
-        slashed = re.sub(r"/{2,}", "/", re.sub(r"\[(\d+)\]", r"/\1", unwrapped).replace(".", "/"))
-        for candidate, reason in (
-            (unwrapped, "a path starts inside data"),
-            (slashed, "one slash separates each level"),
-        ):
-            candidate = candidate if candidate.startswith("/") else "/" + candidate
-            if candidate != pointer and self.read(candidate) is not MISSING:
-                return f"Write {shown_binding(candidate)}: {reason}."
-        if row is not None:
-            field = _row_field(pointer, row)
-            if field is not None:
-                return f"In a row of {shown_binding(row[0])} write {{$./{field}}}."
         parent, value, below = self.deepest(pointer)
         if isinstance(value, list):
             return _list_advice(parent, value, below)
@@ -288,10 +285,9 @@ class _MarkupReader:
         elif tag == "ui-metric-group" and items and not all(_is_metric(item) for item in items):
             said = f"<{tag}> {name} reads {value}, whose items do not all carry label and value."
         elif tag in {"ui-list", "ui-result-list"} and not all(isinstance(item, dict) for item in items):
-            first = shown_binding(f"{value[2:-1].rstrip('/')}/0")
             self.hints.append(
                 f"<{tag}> {name} reads {value}, whose items are plain values, and a row needs objects. "
-                f"Write them out without a list instead, starting with {first}."
+                f'Write <ui-text value="{value}" /> instead, which shows them in one line.'
             )
             return
         else:
@@ -419,16 +415,6 @@ def _field(item: Any, field: str) -> Any:
         return resolve_json_pointer(item, "/" + field)
     except ValueError:
         return MISSING
-
-
-def _row_field(pointer: str, row: _Row) -> str | None:
-    """The row field an absolute pointer meant, when an item of the list has it."""
-    source, items = row
-    below = re.sub(r"^(?:\d+/)?", "", pointer[len(source) :].lstrip("/")) if pointer.startswith(source + "/") else ""
-    for field in (below, pointer.lstrip("/").removeprefix("./")):
-        if field and any(_field(item, field) is not MISSING for item in items):
-            return field
-    return None
 
 
 def _list_advice(parent: str, items: list[Any], below: str) -> str:

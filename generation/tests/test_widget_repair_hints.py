@@ -19,7 +19,10 @@ from widget_scenarios import list_widget_scenarios
 
 DATA = {
     "order": {"total": 12.5, "date": "2 May", "note": "Leave at the door", "sent": "2026-05-02T09:30:00Z"},
-    "goals": [{"player": "Ada", "minute": 12, "assist": "Lin"}, {"player": "Grace", "minute": 80}],
+    "goals": [
+        {"player": "Ada", "minute": 12, "won": True, "assist": "Lin"},
+        {"player": "Grace", "minute": 80, "won": True},
+    ],
     "tags": ["new", "paid"],
     "average": {"high": 3},
     "form": {"quantity": "10", "agreed": False},
@@ -46,7 +49,7 @@ QUANTITY = '<ui-compute name="quantity" function="parseInteger" value="{$/form/q
 
 
 def _hints(body: str, data: Any = DATA, actions: tuple[WidgetActionCapability, ...] = ACTIONS) -> list[str]:
-    return repair_hints(f"<ui-surface>{body}</ui-surface>", data, actions=actions, icon_names=ICONS)
+    return repair_hints(f"<ui-surface>{body}</ui-surface>", data, actions=actions, icon_names=ICONS, locale="en")
 
 
 def _compile(body: str) -> None:
@@ -72,35 +75,24 @@ def _deep(body: str, levels: int) -> str:
     ("body", "advice"),
     [
         # A path that reads nothing: the path that was meant, or what is there.
-        ('<ui-text value="{$/data/order/date}" />', "Write {$/order/date}: a path starts inside data."),
-        ('<ui-text value="{$/order.date}" />', "Write {$/order/date}: one slash separates each level."),
-        ('<ui-text value="{$/tags[1]}" />', "Write {$/tags/1}: one slash separates each level."),
         ('<ui-text value="{$/date}" />', "Did you mean {$/order/date}?"),
         ('<ui-text value="{$/order/colour}" />', "{$/order} has: total, date, note, sent."),
         ('<ui-text value="{$/order/note/first}" />', "{$/order/note} is a single value, so nothing can be read below it."),
         ('<ui-text value="{$/goals/7/player}" />', "{$/goals} has 2 items, counted from 0."),
         ('<ui-text value="{$/goals/player}" />', "write {$./player} in the row of a ui-list over it, or read one item, such as {$/goals/0/player}."),
+        ('<ui-text value="Due {$/date}, paid" />', "<ui-text> value reads {$/date}, which is not in the data. Did you mean {$/order/date}?"),
         # The fields of a row.
-        (_row('<ui-text value="{$/player}" />'), "In a row of {$/goals} write {$./player}."),
-        (_row('<ui-text value="{$./club}" />'), "The items carry: assist, minute, player."),
-        (_row('<ui-text value="{$./assist}" />'), "item 1 of {$/goals} does not have it"),
+        (_row('<ui-text value="{$./club}" />'), "The items carry: assist, minute, player, won."),
+        (_row('<ui-text value="By {$./club}" />'), "The items carry: assist, minute, player, won."),
+        (_row('<ui-image source="{$./assist}" alt="a" />'), "item 1 of {$/goals} does not have it"),
+        (_row('<ui-stat label="{$./assist}" value="{$./minute}" />'), "Read a field every item has, or leave this out."),
         ('<ui-text value="{$./player}" />', "stands outside the row of a ui-list"),
-        # Words and a path in one attribute: the whole text, or the parts next to each other.
-        ('<ui-text value="Due {$/order/date} &amp; paid" />', 'Write value="Due 2 May &amp; paid".'),
-        ('<ui-text value="Sent {$/order/sent}" />', 'Write value="Sent 2026-05-02 09:30 UTC".'),
-        (
-            _row('<ui-text value="{$./player} · {$./minute}" />'),
-            'Write <ui-row gap="xs"><ui-text value="{$./player}" /><ui-text value="{$./minute}" /></ui-row>',
-        ),
-        (
-            _row('<ui-text value="{$./player} · {$./minute}" />', "ui-row"),
-            'Write <ui-text value="{$./player}" /><ui-text value="{$./minute}" />',
-        ),
-        (
-            _deep(_row('<ui-text value="Goal by {$./player}" />'), 4),
-            'Write value="{$./player}" and leave the rest out: there is no level left to nest in.',
-        ),
+        # A value words cannot hold, and words where only a path fits.
+        ('<ui-text value="Agreed {$/form/agreed}" />', "{$/form/agreed} is false. Put a label and a colon right before it"),
+        (_row('<ui-text value="{$./player} {$./won}" />'), "{$./won} is true. Put a label and a colon right before it"),
+        ('<ui-text value="Order {$/order}" />', "{$/order} holds more than one value. Write the path of each one."),
         ('<ui-stat label="Total" value="{$/order/total} EUR" />', 'Write value="{$/order/total}" and put the words in unit or label.'),
+        ('<ui-chip label="New" tone="{$/tags/0} tone" />', 'Write one path alone: tone="{$/tags/0}".'),
         # A figure typed out.
         ('<ui-stat label="Total" value="12.5" />', 'Write value="{$/order/total}".'),
         ('<ui-stat label="Total" value="99" />', "The data does not hold it, so say it in a ui-text instead, or leave it out."),
@@ -109,7 +101,7 @@ def _deep(body: str, levels: int) -> str:
         ('<ui-metric-group source="{$/average}" />', "which is not a list. No list here has a label and a value"),
         ('<ui-chart source="{$/average}" kind="bar" />', "which is not a list. Lists here: {$/goals}."),
         ('<ui-chart source="goals" kind="bar" />', 'takes one whole path. Write source="{$/goals}".'),
-        ('<ui-list source="{$/tags}"><ui-text value="{$./name}" /></ui-list>', "starting with {$/tags/0}."),
+        ('<ui-list source="{$/tags}"><ui-text value="{$./name}" /></ui-list>', 'Write <ui-text value="{$/tags}" /> instead, which shows them in one line.'),
         ('<ui-comparison rows="{$/goals}"><ui-text value="a" /></ui-comparison>', "write a ui-list in its place, over {$/goals}."),
         ('<ui-chart source="{$/goals}" kind="bar"><ui-text value="a" /></ui-chart>', "holds no elements"),
         # Whole numbers a form holds as text.
@@ -143,7 +135,11 @@ def test_a_problem_comes_with_what_to_write(body: str, advice: str) -> None:
 @pytest.mark.parametrize(
     "body",
     [
-        _row('<ui-row gap="xs"><ui-text value="{$./player}" /><ui-text value="{$./minute}" /></ui-row>'),
+        # What the compiler reads as meant is no problem to repair.
+        '<ui-text value="{$/data/order/date}" /><ui-text value="{$/order.date}" /><ui-text value="{$/tags[1]}" />',
+        '<ui-text value="Due {$/order/date} &amp; paid" /><ui-caption value="Sent {$/order/sent}" />',
+        '<ui-text value="{$/tags}" /><ui-stat label="Sent" value="{$/order/sent}" /><ui-chip label="Agreed: {$/form/agreed}" />',
+        _row('<ui-text value="{$/player}" /><ui-caption value="{$./minute} min" /><ui-meta value="{$./assist}" />'),
         QUANTITY + MULTIPLY.format("{@quantity}") + '<ui-text value="{@total}" />',
         '<ui-form action="order.confirm" submit-label="Send">'
         '<ui-checkbox field-id="agreed" value="{$/form/agreed}" label="I agree" /></ui-form>',
@@ -163,7 +159,7 @@ def test_a_request_without_actions_says_what_to_write_without_one() -> None:
 
 
 def test_every_problem_is_listed_not_only_the_first() -> None:
-    hints = _hints('<ui-title value="{$/data/order/date}" /><ui-text value="{$/nope}" /><ui-icon name="clocks" />')
+    hints = _hints('<ui-title value="Open {$/form/agreed}" /><ui-text value="{$/nope}" /><ui-icon name="clocks" />')
     assert [hint.split(" ", 1)[0] for hint in hints] == ["<ui-title>", "<ui-text>", "<ui-icon>"]
     many = "".join(f'<ui-text value="{{$/missing{index}}}" />' for index in range(40))
     assert len(_hints(many)) == MAX_REPAIR_HINTS
@@ -175,12 +171,12 @@ def test_markup_that_compiles_gets_no_hint(scenario: Any) -> None:
     icons = workflow._safe_icon_match(workflow._icon_request_for_surface(scenario.request))[0].allowed_names
     compile_widget(scenario.request, markup, "test", icons)
     actions = scenario.request.allowed_actions
-    assert repair_hints(markup, scenario.request.data, actions=actions, icon_names=icons) == []
+    assert repair_hints(markup, scenario.request.data, actions=actions, icon_names=icons, locale="en") == []
 
 
 def test_markup_with_declarations_is_not_read() -> None:
     bomb = '<!DOCTYPE x [<!ENTITY a "aaaa">]><ui-surface><ui-text value="{$/nope}" /></ui-surface>'
-    assert repair_hints(bomb, DATA, actions=(), icon_names=ICONS) == []
+    assert repair_hints(bomb, DATA, actions=(), icon_names=ICONS, locale="en") == []
 
 
 def test_the_repair_hears_the_hints_and_the_host_does_not(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -190,7 +186,7 @@ def test_the_repair_hears_the_hints_and_the_host_does_not(monkeypatch: pytest.Mo
         def generate_text(self, developer: str, user: str) -> ProviderTextResult:
             prompts.append(user)
             return ProviderTextResult(
-                text='<ui-surface><ui-text value="Due {$/order/date}" /><ui-text value="{$/data/tags/0}" /></ui-surface>',
+                text='<ui-surface><ui-text value="Agreed {$/form/agreed}" /><ui-text value="{$/date}" /></ui-surface>',
                 run=ProviderRunResult(usage=UsageRecord(provider="stub", model="stub")),
             )
 
@@ -203,5 +199,5 @@ def test_the_repair_hears_the_hints_and_the_host_does_not(monkeypatch: pytest.Mo
     assert "## Paths you can bind" in first and "{$/order/date}" in first
     told = repair.split("ERROR:\n", 1)[1].split("\nPREVIOUS RESPONSE:", 1)[0]
     assert told.splitlines()[0] == "Bindings must occupy the entire attribute value."
-    assert 'Write value="Due 2 May".' in told and "Write {$/tags/0}" in told
-    assert "2 May" not in str(failure.value) and "{$" not in str(failure.value)
+    assert "{$/form/agreed} is false" in told and "Did you mean {$/order/date}?" in told
+    assert "false" not in str(failure.value) and "{$" not in str(failure.value)

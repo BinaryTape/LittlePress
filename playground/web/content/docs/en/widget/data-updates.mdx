@@ -97,7 +97,7 @@ A successful response (`200 OK`) returns `DataUpdateResponse`:
 }
 ```
 
-- `value` is the card's projected runtime data, not your raw `data`. It replaces everything under `/data` and holds only the values the card reads, in slots the compiler names (`v0`, `v1`, …) when it generates the card. In this example the card reads `customer`, `waiting_minutes`, `priority`, `summary`, and `id` (bound to the `escalate_case` payload). Slot names belong to this card's frozen projection plan and can differ between generations, so apply the message as returned instead of reading slots by name.
+- `value` is the card's projected runtime data, not your raw `data`. It replaces everything under `/data` and holds only the values the card reads, in slots the compiler names (`v0`, `v1`, …) when it generates the card. In this example the card reads `customer`, `waiting_minutes`, `priority`, `summary`, and `id` (bound to the `escalate_case` payload). Slot names belong to this card's frozen projection plan and can differ between generations, so apply the message as returned instead of reading slots by name. A slot can also hold a finished text, such as `Waiting 24 min · P1`, which the compiler fills from several values and fills again on every refresh.
 - Each successful update atomically increments the stored `revision` by `1` and updates the persisted `SurfaceArtifact` snapshot on the server. Subsequent `GET /v1/widget-generations/{run_id}` calls return the latest refreshed `artifact`.
 - Calling `data-updates` while the run is still `accepted` or `running` returns `409` (`details[].code: "run_not_finished"`); calling it on a failed, cancelled, or missing run returns `404`.
 

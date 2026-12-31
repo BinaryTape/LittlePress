@@ -676,14 +676,14 @@ def test_widget_compiler_rejects_a_binding_that_does_not_exist_in_typed_data() -
             request,
             """
             <ui-surface recipe="result.summary">
-              <ui-title value="{$/json/title}" />
+              <ui-title value="{$/json/headline}" />
             </ui-surface>
             """,
             "test",
         )
 
 
-def test_widget_compiler_rejects_literal_text_mixed_with_a_binding() -> None:
+def test_widget_compiler_rejects_words_mixed_with_a_binding_where_no_text_is_shown() -> None:
     request = _scenario_request().model_copy(update={"required_actions": []})
 
     with pytest.raises(ValueError, match="must occupy the entire attribute value"):
@@ -691,7 +691,7 @@ def test_widget_compiler_rejects_literal_text_mixed_with_a_binding() -> None:
             request,
             """
             <ui-surface recipe="result.summary">
-              <ui-caption value="Updated {$/title}" />
+              <ui-chip label="{$/title}" tone="tone {$/title}" />
             </ui-surface>
             """,
             "test",

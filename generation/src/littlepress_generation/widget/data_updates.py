@@ -53,6 +53,7 @@ from littlepress_generation.widget.compiler import (
     WIDGET_MAX_BAR_ROWS,
     WIDGET_MAX_COMPARISON_ROWS,
 )
+from littlepress_generation.widget.filled_text import fill_text, is_recipe
 
 
 _PROTOCOL = pinned_protocol_descriptor()
@@ -130,6 +131,17 @@ def _with_answer_tables(request: GenerateRequest, data: Any, plan: dict[str, Any
     return restore_answer_tables(widget_request_from_generate_request(request), data, key)
 
 
+def _with_filled_text(data: Any, plan: dict[str, Any]) -> Any:
+    """Fill the card's texts from the new data; a source one of them reads must still be there."""
+    validation = plan.get("validation", {})
+    recipe = validation.get("filled_text") if isinstance(validation, dict) else None
+    if recipe is None:
+        return data
+    if not is_recipe(recipe):
+        raise _regenerate(_REGENERATE_DECLARATIONS)
+    return fill_text(data, recipe)
+
+
 def validate_data_update(request: GenerateRequest, data: Any, *, projection_plan: dict[str, Any]) -> dict[str, Any]:
     """Re-read the frozen sources and reject the entire update on any invalid read."""
     try:
@@ -141,7 +153,9 @@ def validate_data_update(request: GenerateRequest, data: Any, *, projection_plan
         if not isinstance(inline, bool):
             raise _regenerate(_REGENERATE_DECLARATIONS)
         projection_data = data if inline else answer_data
-        return refresh_widget_data(projection_data, projection_plan)
+        return refresh_widget_data(
+            _with_filled_text(projection_data, projection_plan), projection_plan
+        )
     except ValueError as exc:
         # ValidationError may contain submitted data. Keep only the rule and its location.
         from pydantic import ValidationError
@@ -173,7 +187,7 @@ def _validate_frozen_authoring(request: GenerateRequest, data: Any, plan: dict[s
     """Re-use generation's initial-value rules without projecting or replacing the layout."""
     from littlepress_generation.widget.foundation_adapter import widget_request_from_generate_request
     try:
-        answer_data = _with_answer_tables(request, data, plan)
+        answer_data = _with_filled_text(_with_answer_tables(request, data, plan), plan)
         refreshed = widget_request_from_generate_request(request).model_copy(update={"data": answer_data})
     except ValueError as exc:
         raise _regenerate("The stored surface uses an unsupported catalog or render target; generate it again.") from exc

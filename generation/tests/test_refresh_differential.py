@@ -13,9 +13,13 @@ The checks:
    cases: every drawn block emptied (`empty_surface`; the card keeps its layout and draws the
    renderer's empty state), and a chart whose series were settled from the first rows
    (regeneration reads the new rows again and may no longer settle them).
-2. Refresh refuses nothing regeneration accepts, apart from the one documented stricter
-   case: a chart that settled its series from the first rows keeps them, so a row that
-   loses one of those numbers is refused, while regeneration settles the series again.
+2. Refresh refuses nothing regeneration accepts, apart from two documented stricter cases.
+   A chart that settled its series from the first rows keeps them, so a row that loses one
+   of those numbers is refused, while regeneration settles the series again. A text in a
+   list row that every item could fill keeps needing its field, so an item that loses it is
+   refused, while regeneration draws a dash there. No mutation here writes a list or a raw time
+   where the card read a plain text: refresh still reads it as it is, so it refuses the list and
+   shows the time as written, while regeneration fills both into the text.
 3. When both accept, the card shows the same thing: every component, value and Action
    parameter the regenerated card shows, the refreshed card shows identically, and refresh
    delivers no value regeneration leaves out. The documented differences are those of the
@@ -105,6 +109,8 @@ _FORM_ACTION = {"name": "f.save", "label": "Save", "payload_schema": {"type": "o
 _TOOL_FORM_ACTION = {"name": "prefs.save", "label": "Save", "payload_schema": {"type": "object", "properties": {"choice": {"type": "string"}},
                      "required": ["choice"], "additionalProperties": False},
                      "payload_bindings": {"choice": {"source": "data", "path": "/prefs/result/choice"}}}
+_ORDER_ACTION = {"name": "order.open", "label": "Open order", "payload_schema": {"type": "object", "properties": {"id": {"type": "string"}},
+                 "required": ["id"], "additionalProperties": False}, "payload_bindings": {"id": {"source": "data", "path": "/order/id"}}}
 _REGION_ACTION = {"name": "region.open", "label": "Open region", "payload_schema": {"type": "object", "properties": {"region": {"type": "string"}},
                   "required": ["region"], "additionalProperties": False},
                   "payload_bindings": {"region": {"source": "data", "path": "/geo/result/region"}}}
@@ -153,6 +159,27 @@ HAND: list[tuple[str, Any, str, list[dict[str, Any]]]] = [
     ("list-rows", {"team": {"players": [{"name": "Kim", "role": "Keeper", "goals": 0}, {"name": "Lee", "role": "Wing", "goals": 4}]}},
      '<ui-list source="{$/team/players}"><ui-row><ui-text value="{$./name}" /><ui-stat label="Goals" value="{$./goals}" />'
      '<ui-chip label="{$./role}" /></ui-row></ui-list>', []),
+    ("filled-words", {"order": {"id": "A-7", "date": "2026-05-02T09:30:00Z", "count": 3, "place": "Oslo", "paid": True}},
+     '<ui-title value="Order {$/order/id}" role="title" /><ui-meta value="{$/order/date}" />'
+     '<ui-caption value="Due {$/order/date} · {$/order/count} items · {$/order/place} · Paid: {$/order/paid}" />'
+     '<ui-button label="Open order" action="order.open" />', [_ORDER_ACTION]),
+    ("filled-time-and-list", {"at": "2026-05-02T09:30:00Z", "tags": ["new", "paid"], "n": 2},
+     '<ui-text value="{$/at}" /><ui-text value="{$/tags}" /><ui-stat label="Next" value="{$/at}" /><ui-stat label="N" value="{$/n}" />', []),
+    ("filled-rows", {"goals": [{"player": "Kim", "minute": 12, "at": "2026-05-02T09:30:00Z"},
+                               {"player": "Lee", "minute": 80, "at": "2026-05-02T10:44:00Z"}]},
+     '<ui-list source="{$/goals}"><ui-row><ui-text value="{$./player}" /><ui-meta value="{$./minute} min · {$./at}" />'
+     '<ui-caption value="{$./at}" /></ui-row></ui-list>', []),
+    ("filled-rows-optional", {"goals": [{"player": "Kim", "note": "Header"}, {"player": "Lee"}], "team": "Red"},
+     '<ui-list source="{$/goals}"><ui-column><ui-text value="{$./player} for {$/team}" /><ui-caption value="Note: {$./note}" /></ui-column></ui-list>', []),
+    ("filled-row-gaps", {"runs": [{"km": 5, "note": "Hot"}, {"km": None}, {"km": 12.5, "note": None}]},
+     '<ui-list source="{$/runs}"><ui-row><ui-stat label="km" value="{$./km}" /><ui-caption value="{$./note}" /></ui-row></ui-list>', []),
+    ("filled-tool-array", [{"tool": "geo", "result": {"region": "EU", "at": "2026-05-02T00:00:00Z"}},
+                           {"tool": "kpi", "result": {"n": 3, "rows": [{"label": "A", "v": 1}, {"label": "B", "v": 2}]}}],
+     '<ui-title value="Region {$/geo/result/region}" role="title" /><ui-caption value="{$/kpi/result/n} orders since {$/geo/result/at}" />'
+     '<ui-list source="{$/kpi/result/rows}"><ui-row><ui-text value="{$./label}: {$./v}" /></ui-row></ui-list>', []),
+    ("filled-slips", {"order": {"date": "2026-05-02", "items": [{"name": "Tea"}]}},
+     '<ui-text value="{$/data/order/date}" /><ui-caption value="On {$/order.date}, {$/order.items[0].name}" />'
+     '<ui-list source="{$/order/items}"><ui-row><ui-text value="{$/name}" /></ui-row></ui-list>', []),
 ]
 
 
@@ -449,7 +476,8 @@ def findings() -> Findings:
                 message = str(refreshed)
                 # A chart that settled its series from the first rows keeps them, so a row that
                 # loses one of those numbers is refused; regeneration settles them again.
-                if isinstance(regenerated, list) and not (
+                lost_by_one_item = refreshed.code == "missing_binding" and label == f"null-field {refreshed.path}"
+                if isinstance(regenerated, list) and not lost_by_one_item and not (
                         settles and refreshed.code in {"missing_binding", "invalid_binding_type"}):
                     found.stricter.append(f"{where}: refresh refuses with {refreshed.code} {refreshed.path}")
                 if not refreshed.path and not (refreshed.code == "invalid_tool_source"

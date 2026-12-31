@@ -133,6 +133,11 @@ def read_source(data: Any, pointer: str, *, strict_tools: bool = True) -> Any:
     return resolve_json_pointer(data, canonical)
 
 
+#: Names the Widget compiler adds to a request's data start with this, so a message that lists
+#: what the data holds can leave them out.
+PRIVATE_PREFIX = "__littlepress_"
+
+
 def pointer_token(name: str) -> str:
     """An object key as one level of a pointer."""
     return name.replace("~", "~0").replace("/", "~1")
@@ -170,6 +175,7 @@ def source_values(data: Any, *, lists: bool = False) -> Iterator[tuple[str, Any]
 
 __all__ = [
     "MISSING",
+    "PRIVATE_PREFIX",
     "canonical_pointer",
     "is_tool_array",
     "named_tools",
