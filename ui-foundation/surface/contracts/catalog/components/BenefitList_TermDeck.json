@@ -4,6 +4,7 @@
   "role": "variant",
   "name": "TermDeck",
   "cn": "术语卡组",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "a",
   "archetype": "card_group",

@@ -35,6 +35,10 @@
     },
     "name": { "type": "string", "minLength": 1 },
     "cn": { "type": "string", "minLength": 1, "description": "Chinese display name." },
+    "deprecated": {
+      "const": true,
+      "description": "Nothing new should use this component, and no compiler emits it. The wire catalog publishes JSON Schema's `deprecated` for it. Renderers still draw it, so a saved surface that holds one keeps working."
+    },
     "type": { "enum": ["meta", "semantic"], "description": "Published as `layer`." },
     "cluster": { "type": "string", "minLength": 1 },
     "archetype": { "type": "string", "minLength": 1, "description": "Layout intent bucket the layout engine matches slots by." },

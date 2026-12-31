@@ -1,4 +1,5 @@
 {
+  "deprecated": true,
   "baseCatalog": {
     "name": "lp.layout-grid",
     "wire_name": "LayoutGrid_Default",

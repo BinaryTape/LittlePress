@@ -3,6 +3,7 @@
   "role": "foundation",
   "name": "LPChartElements",
   "cn": "图表基础元素",
+  "deprecated": true,
   "type": "meta",
   "cluster": "meta",
   "archetype": "data_viz",

@@ -1,4 +1,5 @@
 {
+  "deprecated": true,
   "baseCatalog": {
     "name": "lp.layout-slot",
     "wire_name": "LayoutSlot_Default",

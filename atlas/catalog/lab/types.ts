@@ -89,6 +89,8 @@ export type ComponentRecord = {
   docs?: ComponentDocs;
   /** `false` on a component generation never produces; every reader is sent all components. */
   used?: false;
+  /** Set on a component nothing new should use. No compiler emits it; renderers still draw it. */
+  deprecated?: true;
 };
 
 export type Bootstrap = {

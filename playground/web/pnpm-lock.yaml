@@ -586,7 +586,7 @@ packages:
         optional: true
 
   '@littlepress/contracts@file:../../build/packages/littlepress-contracts-1.3.0.tgz':
-    resolution: {integrity: sha512-cSKt36sMUBDqyjHSrOyCJoo7DXH6qL6h5B0NWzaqGI+tNFS5qBUcwokwnKImuNpZG0SohdSM3ZDovVYkZ8hCyw==, tarball: file:../../build/packages/littlepress-contracts-1.3.0.tgz}
+    resolution: {integrity: sha512-TjzEbrGpv+On+Ud315ZbdgReqRFy1jqlhlR9Nj8ou1NOeKTqzgQz+OOhCXLZGNJCScoh+5h4Rl63L9xAEfir8w==, tarball: file:../../build/packages/littlepress-contracts-1.3.0.tgz}
     version: 1.3.0
 
   '@littlepress/web@file:../../build/packages/littlepress-web-1.3.0.tgz':

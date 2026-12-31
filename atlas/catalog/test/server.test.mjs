@@ -292,8 +292,10 @@ test('every component is listed, the ones generation never produces marked used:
   const list = await (await get('/api/lab/components')).json();
   assert.equal(list.length, ALL);
   assert.equal(list.find(item => item.id === 'S33').used, false);
+  assert.equal(list.find(item => item.id === 'S33').deprecated, true);
   const pager = await (await get('/api/lab/components/M11')).json();
   assert.equal(pager.used, false);
+  assert.ok(!('deprecated' in pager));
   assert.ok(pager.foundationSchema);
   assert.ok(!('used' in await (await get('/api/lab/components/M1')).json()));
 });

@@ -4,6 +4,7 @@
   "role": "variant",
   "name": "ChecklistCard",
   "cn": "状态清单卡",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "b",
   "archetype": "data_viz",

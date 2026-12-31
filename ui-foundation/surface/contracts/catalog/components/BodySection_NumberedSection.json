@@ -4,6 +4,7 @@
   "role": "variant",
   "name": "NumberedSection",
   "cn": "编号章节",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "a",
   "archetype": "text_section",

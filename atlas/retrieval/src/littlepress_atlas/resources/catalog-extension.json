@@ -3666,6 +3666,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "actions[](enum) · counts",
       "events": [
         "reaction(kind)",
@@ -3696,6 +3697,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "label · brand · disclosure (all required)",
       "events": [
         "impression",
@@ -3725,6 +3727,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "series[] · axisLabels? · valueLabels? · highlight? · summary · source/asOf",
       "events": [],
       "scrollability": null,
@@ -4290,6 +4293,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "kicker · title · dek · byline · audio? ← /data/hero",
       "events": [
         "impression",
@@ -4402,6 +4406,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "text(rich) ← /data/lede",
       "events": [
         "visible_50",
@@ -4494,6 +4499,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "index · heading · body ← /data/sections/n",
       "events": [
         "visible_50",
@@ -4644,6 +4650,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "quotes[]{text · source · timestamp?} ← /data/quotes",
       "events": [
         "visible_50",
@@ -4764,6 +4771,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "images[]{src · alt · caption?} · peek ← /data/gallery",
       "events": [
         "swipe(index)",
@@ -4910,6 +4918,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "terms[]{index · term · brief · detail} ← /data/terms",
       "events": [
         "tap(term)",
@@ -5011,6 +5020,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "chapters[]{timestamp · title} · current? ← /data/chapters",
       "events": [
         "tap(chapter)"
@@ -5124,6 +5134,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "variant(enum) · heading · body <- /data/insights/n",
       "events": [
         "visible_50"
@@ -5254,6 +5265,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "turns[]{timestamp · speaker · text} ← /data/transcript",
       "events": [
         "tap",
@@ -5429,6 +5441,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "paragraphs[](rich) ← /data/body",
       "events": [
         "dwell",
@@ -5505,6 +5518,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "quote · source · timestamp? ← /data/quotes/n",
       "events": [
         "visible_50",
@@ -5649,6 +5663,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "src · alt · ratio · caption · credit ← /data/images/n",
       "events": [
         "impression"
@@ -7180,6 +7195,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "items[label·status(ok|warn|pending)·owner?] ← /data/checklist",
       "events": [
         "visible_50"
@@ -7366,6 +7382,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "kicker · title · art(preset|src) · cta ← /data/story",
       "events": [
         "impression",
@@ -7481,6 +7498,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "headline · result? · share_payload ← /data/end",
       "events": [
         "page_complete",
@@ -7633,6 +7651,7 @@
         "compose",
         "swiftui"
       ],
+      "deprecated": true,
       "bindings": "title · note? · gift_quota?",
       "events": [
         "share(channel)",

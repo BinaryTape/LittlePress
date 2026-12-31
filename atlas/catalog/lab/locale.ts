@@ -10,7 +10,7 @@ const MESSAGES: Record<Language, Record<string, string>> = {
   zh: {
     workspaceNavigation: '工作区导航', previewSettings: '预览设置', previewLight: '浅色', previewDark: '深色',
     availableIn: '能在哪里用', usageTags: '可用业务', usageMissing: '：不可用',
-    unusedComponent: '生成时不使用',
+    unusedComponent: '生成时不使用', deprecatedComponent: '已过时',
     listSeparator: '、', listAnd: '和', availableInBoth: '{list}都能用', availableInAll: '{list}都能用',
     groupBy: '分组方式', groupByType: '按类型', groupByScenario: '按场景',
     noFilterMatches: '没有同时满足这些条件的组件。', clearFilters: '清除筛选',
@@ -47,7 +47,7 @@ const MESSAGES: Record<Language, Record<string, string>> = {
   en: {
     workspaceNavigation: 'Workspace navigation', previewSettings: 'Preview settings', previewLight: 'Light', previewDark: 'Dark',
     availableIn: 'Available in', usageTags: 'Available in', usageMissing: ': not available',
-    unusedComponent: 'Not used by generation',
+    unusedComponent: 'Not used by generation', deprecatedComponent: 'Deprecated',
     listSeparator: ', ', listAnd: ' and ', availableInBoth: 'In both {list}', availableInAll: 'In all of {list}',
     groupBy: 'Group by', groupByType: 'By type', groupByScenario: 'By scenario',
     noFilterMatches: 'No components match all the selected filters.', clearFilters: 'Clear filters',

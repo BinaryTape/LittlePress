@@ -4,6 +4,7 @@
   "role": "core",
   "name": "PullQuote",
   "cn": "抽取引文",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "a",
   "archetype": "text_section",

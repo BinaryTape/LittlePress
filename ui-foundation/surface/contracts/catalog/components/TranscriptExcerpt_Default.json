@@ -3,6 +3,7 @@
   "role": "exp",
   "name": "TranscriptExcerpt",
   "cn": "逐字稿摘录",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "a",
   "archetype": "text_section",

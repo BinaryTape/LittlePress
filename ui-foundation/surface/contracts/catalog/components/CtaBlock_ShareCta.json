@@ -4,6 +4,7 @@
   "role": "variant",
   "name": "ShareCta",
   "cn": "分享召唤",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "d",
   "archetype": "action",

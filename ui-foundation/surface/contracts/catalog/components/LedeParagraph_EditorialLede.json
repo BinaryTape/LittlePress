@@ -4,6 +4,7 @@
   "role": "core",
   "name": "EditorialLede",
   "cn": "编辑导语",
+  "deprecated": true,
   "type": "semantic",
   "cluster": "a",
   "archetype": "text_section",

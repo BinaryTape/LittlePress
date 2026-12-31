@@ -442,19 +442,23 @@ test("the item search narrows the navigation and the cards together", async ({ p
   await expect(cards(page)).toHaveCount(ALL);
 });
 
-test("components generation never uses carry a note on their card, in the rail and on their page", async ({ page }) => {
-  // The service sends every component to every reader, marking the ones generation never uses.
+test("deprecated components and ones generation never uses carry a note on their card, in the rail and on their page", async ({ page }) => {
+  // The service sends every component to every reader, marking both kinds. Deprecated is the note
+  // a component carries when it is both.
   await english(page);
   await page.goto("/atlas/");
   await expect(cards(page)).toHaveCount(ALL);
-  const note = "Not used by generation";
+  const unused = "Not used by generation";
+  const deprecated = "Deprecated";
   const card = (id: string) => cards(page).filter({ has: page.locator(`.widget-primitive-link[href="#/c/${id}"]`) });
   await expect(cards(page).locator(".unused-note")).toHaveCount(ALL - USED);
-  await expect(card("S33").locator(".unused-note")).toHaveText(note);
+  await expect(card("S33").locator(".unused-note")).toHaveText(deprecated);
+  await expect(card("M11").locator(".unused-note")).toHaveText(unused);
   await expect(card("M1").locator(".unused-note")).toHaveCount(0);
   const rail = page.locator("#atlas-context-nav");
   await expect(rail.locator(".unused-note")).toHaveCount(ALL - USED);
-  await expect(rail.locator('a[href="#/c/M11"] .unused-note')).toHaveText(note);
+  await expect(rail.locator('a[href="#/c/S33"] .unused-note')).toHaveText(deprecated);
+  await expect(rail.locator('a[href="#/c/M11"] .unused-note')).toHaveText(unused);
   await expect(rail.locator('a[href="#/c/M1"] .unused-note')).toHaveCount(0);
   // The Chat Widget list is what generation uses: no notes there.
   await page.goto("/atlas/#/browse/chat-widget/components");
@@ -462,17 +466,20 @@ test("components generation never uses carry a note on their card, in the rail a
   await expect(page.locator(".unused-note")).toHaveCount(0);
   await page.goto("/atlas/#/c/S33");
   await expect(heading(page)).toContainText("ShareCta");
-  await expect(page.locator(".d-head .unused-note")).toHaveText(note);
+  await expect(page.locator(".d-head .unused-note")).toHaveText(deprecated);
   await page.goto("/atlas/#/c/M1");
   await expect(heading(page)).toContainText("LPText");
   await expect(page.locator(".d-head .unused-note")).toHaveCount(0);
 });
 
-test("the unused-component note follows the interface language", async ({ page }) => {
+test("the component note follows the interface language", async ({ page }) => {
   await chinese(page);
   await page.goto("/atlas/#/c/M11");
   await expect(heading(page)).toContainText("LPPager");
   await expect(page.locator(".d-head .unused-note")).toHaveText("生成时不使用");
+  await page.goto("/atlas/#/c/S33");
+  await expect(heading(page)).toContainText("ShareCta");
+  await expect(page.locator(".d-head .unused-note")).toHaveText("已过时");
 });
 
 test("removed and malformed Atlas links land on a component list", async ({ page }) => {

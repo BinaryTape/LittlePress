@@ -23,6 +23,11 @@ compilers. Public contract changes belong in the
 [Foundation catalog](../../ui-foundation/surface/contracts/catalog/), while descriptions,
 examples and usage guidance belong here.
 
+To retire a component, set `"deprecated": true` in its Foundation definition and
+export again. The wire catalog then carries JSON Schema's `deprecated`, and Atlas
+labels the component Deprecated. Renderers keep drawing it, so saved surfaces still
+open. A generation test fails when a compiler can emit a deprecated component.
+
 Reference examples should use real A2UI messages and their bound data.
 Keep usage limits that schema cannot express, such as platform differences
 and overflow behavior. Name a prop default only when the renderer actually

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from littlepress_atlas import catalog_component_names
+from littlepress_atlas import catalog_component_names, catalog_schema
 from littlepress_generation import (
     A2UI_PROTOCOL_VERSION,
     DEFAULT_THEME_ID,
@@ -10,6 +10,7 @@ from littlepress_generation import (
     installed_themes,
 )
 from littlepress_generation.answer.markdown import ANSWER_COMPONENTS
+from littlepress_generation.answer.mdx import LPMDX_COMPONENTS
 from littlepress_generation.widget.compiler import GENERATED_COMPONENTS
 
 
@@ -35,6 +36,18 @@ def test_the_catalog_lists_exactly_what_generation_can_emit() -> None:
     assert set(catalog.components) == GENERATED_COMPONENTS | ANSWER_COMPONENTS
     assert catalog.component_count == 39
     assert GENERATED_COMPONENTS < set(catalog_component_names())
+
+
+def test_no_compiler_emits_a_deprecated_component() -> None:
+    # LP-MDX counts too: it emits components that `/v1/catalogs` does not list.
+    deprecated = {
+        name
+        for name, schema in catalog_schema()["components"].items()
+        if schema.get("deprecated") is True
+    }
+    assert deprecated
+    emitted = GENERATED_COMPONENTS | ANSWER_COMPONENTS | LPMDX_COMPONENTS
+    assert not deprecated & emitted
 
 
 def test_installed_themes_put_the_default_first() -> None:
