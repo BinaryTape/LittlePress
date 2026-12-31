@@ -150,6 +150,9 @@ HAND: list[tuple[str, Any, str, list[dict[str, Any]]]] = [
      [_TOOL_FORM_ACTION]),
     ("tool-array-omitted", [{"tool": "kpi", "result": {"n": 1}}, {"tool": "trend", "result": {"rows": []}}],
      '<ui-stat label="N" value="{$/kpi/result/n}" /><ui-chart source="{$/trend/result/rows}" kind="bar" label-path="label" series-paths="v" />', []),
+    ("list-rows", {"team": {"players": [{"name": "Kim", "role": "Keeper", "goals": 0}, {"name": "Lee", "role": "Wing", "goals": 4}]}},
+     '<ui-list source="{$/team/players}"><ui-row><ui-text value="{$./name}" /><ui-stat label="Goals" value="{$./goals}" />'
+     '<ui-chip label="{$./role}" /></ui-row></ui-list>', []),
 ]
 
 

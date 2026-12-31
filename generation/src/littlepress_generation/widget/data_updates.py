@@ -206,7 +206,10 @@ def _validate_frozen_authoring(request: GenerateRequest, data: Any, plan: dict[s
         node_paths = {"/root"} | {f"/root/{node.tag}" for node in _walk(root)}
         if path in node_paths and path not in {entry["source"] for entry in plan["entries"]}:
             path = ""
-        raise DataUpdateRejected(str(exc), path=path, code=code) from exc
+        # The compiler writes to the model that wrote the markup. A Host never saw a binding,
+        # so it reads the plain pointer inside.
+        message = re.sub(r"\{\$([^{}]*)\}", r"\1", str(exc))
+        raise DataUpdateRejected(message, path=path, code=code) from exc
 
 
 def _under_a_shorter_list(pointer: str, data: Any) -> bool:
