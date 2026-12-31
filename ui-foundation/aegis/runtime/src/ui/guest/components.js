@@ -1,7 +1,7 @@
 // Ready-made components a program can use by name. They are ordinary components made of
 // the same checked tags a program could write itself; the display styles the `lp-` classes.
 import { h } from 'preact';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { frameCallbacks } from './clock.js';
 
 const px = value => (typeof value === 'number' ? `${value}px` : value);
@@ -244,4 +244,68 @@ export function CanvasExport({ target, filename = 'canvas.png', label, variant =
     }
   }
   return h('lp-canvas-export', attrs);
+}
+
+/**
+ * A 3D scene the program draws itself with three.js (2.3.0), where the Host allows it. `draw` runs in a
+ * Worker of its own, so everything it uses is written inside it; `values` reach it as they change, and
+ * what it passes to `send(name, data)` arrives at `onEvent(name, data)`.
+ */
+export function ThreeScene({ draw, values, onEvent, label, height = 360, grow, style, className, hidden, id }) {
+  return h('lp-three-scene', {
+    id, label, class: className, hidden: !!hidden, style: { height: px(height), ...grown(grow), ...style },
+    source: typeof draw === 'function' ? Function.prototype.toString.call(draw) : undefined,
+    values: values === undefined ? undefined : JSON.stringify(values),
+    onScenemessage: typeof onEvent === 'function' ? event => onEvent(event.name, event.data) : undefined,
+  });
+}
+/**
+ * A monitoring board: the 3D scene fills it and the panels lie over its edges. `figures` are the headline readings,
+ * `alert` ('danger' or 'warning') lights the whole edge, the panels
+ * are light over a light scene unless `theme` says otherwise, `clock` shows the time. Without `height` it is 16:9.
+ */
+export function SceneBoard({ scene, title, subtitle, figures, clock, top, left, right, bottom, height, accent, alert, theme, children }) {
+  const side = (name, content) => (content == null || content === false ? null : h('div', { class: `lp-board-${name}` }, content));
+  const list = Array.isArray(figures) ? figures.filter(Boolean).slice(0, 6) : [];
+  return h('section', { class: cls('lp-board', height != null && 'lp-board-tall', (theme === 'light' || theme === 'dark') && `lp-board-${theme}`, alert && `lp-board-alert lp-tone-${alert === 'warning' ? 'warning' : 'danger'}`), style: { '--lp-board-height': px(height), '--lp-accent': accent } }, [
+    h('div', { class: 'lp-board-scene' }, scene),
+    (title != null || top != null || clock || list.length > 0) && h('div', { class: 'lp-board-top' }, [
+      h('div', { class: 'lp-board-title' }, [title != null && h('strong', null, title), subtitle != null && h('span', null, subtitle)]),
+      list.length > 0 && h('div', { class: 'lp-board-figures' }, list.map((item, i) => h('div', { key: i, class: 'lp-figure' }, [
+        h('span', { class: 'lp-figure-label' }, item.label),
+        h('span', { class: cls('lp-figure-value', tones.has(item.tone) && `lp-tone-${item.tone}`) }, [item.value, item.unit != null && h('small', null, item.unit)])]))),
+      h('div', { class: 'lp-board-status' }, [top, clock && h(Clock)])]),
+    side('left', left), side('right', right), side('bottom', bottom), children,
+  ]);
+}
+function Clock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const timer = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(timer); }, []);
+  return h('span', { class: 'lp-board-clock' }, [now.getHours(), now.getMinutes(), now.getSeconds()].map(part => String(part).padStart(2, '0')).join(':'));
+}
+/** What happened, newest first: `items` are `{ time, text, tone }`. */
+export function EventList({ items = [], max = 6, empty = '–' }) {
+  const list = items.filter(Boolean).slice(0, max);
+  return h('ol', { class: 'lp-events' }, list.length ? list.map((item, i) => h('li', { key: item.id ?? `${item.time}-${item.text}-${i}`, class: tones.has(item.tone) ? `lp-tone-${item.tone}` : 'lp-tone-muted' }, [
+    h('small', null, item.time ?? ''), h('span', null, item.text)])) : h('li', { class: 'lp-tone-muted' }, h('span', null, empty)));
+}
+const toneColour = tone => (tones.has(tone) ? `var(--lp-${tone})` : 'var(--lp-accent)');
+/** One reading on a dial. */
+export function Gauge({ value = 0, min = 0, max = 100, label, unit = '', tone, digits = 0, size = 96 }) {
+  const share = Math.min(1, Math.max(0, (Number(value) - min) / (max - min || 1))) || 0, long = 2 * Math.PI * 40 * 0.75, shown = Number(value);
+  return h('div', { class: 'lp-gauge', style: { width: px(size) } }, [
+    h('svg', { viewBox: '0 0 100 84', role: 'img', 'aria-label': `${label ?? ''} ${shown.toFixed(digits)} ${unit}`.trim() }, [
+      ...[['var(--lp-track)', 1], [toneColour(tone), share]].map(([stroke, part]) => h('circle', { cx: 50, cy: 48, r: 40, fill: 'none', stroke, 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-dasharray': `${(long * part).toFixed(2)} 400`, transform: 'rotate(135 50 48)', opacity: part > 0.002 ? 1 : 0 })),
+      h('text', { x: 50, y: 52, 'text-anchor': 'middle', class: 'lp-gauge-value' }, Number.isFinite(shown) ? shown.toFixed(digits) : '–'),
+      h('text', { x: 50, y: 67, 'text-anchor': 'middle', class: 'lp-gauge-unit' }, unit),
+    ]),
+    label != null && h('div', { class: 'lp-stat-label' }, label),
+  ]);
+}
+/** A small line without axes, for how one reading has moved. */
+export function Sparkline({ data = [], color, tone, height = 36, min, max }) {
+  const list = data.map(point => pointOf(point, 0).y).filter(Number.isFinite), low = min ?? Math.min(...list), high = max ?? Math.max(...list), wide = 200;
+  const at = (y, i) => `${((i / Math.max(1, list.length - 1)) * wide).toFixed(1)} ${(height - 3 - ((y - low) / (high - low || 1)) * (height - 6)).toFixed(1)}`, line = list.map((y, i) => `${i ? 'L' : 'M'}${at(y, i)}`).join(' '), stroke = color ?? toneColour(tone);
+  return h('svg', { class: 'lp-spark', viewBox: `0 0 ${wide} ${height}`, preserveAspectRatio: 'none', style: { height: px(height) }, 'aria-hidden': 'true' }, list.length > 1 && [
+    h('path', { d: `${line} L${wide} ${height} L0 ${height} Z`, fill: stroke, 'fill-opacity': 0.14 }), h('path', { d: line, fill: 'none', stroke, 'stroke-width': 1.6, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' })]);
 }

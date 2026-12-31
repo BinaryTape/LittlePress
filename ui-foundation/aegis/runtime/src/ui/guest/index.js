@@ -9,6 +9,8 @@ import { Path2D, flushCanvases } from './canvas.js';
 import { clock, advance, wants } from './clock.js';
 import * as components from './components.js';
 import * as scene from './scene.js';
+import * as route from './route.js';
+import { keepApart } from './solid.js';
 
 const { h, Fragment, render, options } = preact;
 const emit = globalThis.__lpEmit;
@@ -143,7 +145,7 @@ const React = {
 };
 const page = {
   React, ReactDOM: { createRoot, render: vnode => mount(vnode) },
-  h, Fragment, createElement: h, render: vnode => mount(vnode), ...React, ...components, ...scene, useAnimationFrame: components.useFrame,
+  h, Fragment, createElement: h, render: vnode => mount(vnode), ...React, ...components, ...scene, planRoute: route.planRoute, routeAt: route.routeAt, useAnimationFrame: components.useFrame,
   useHostState, useHostInput, useEnvironment, lp, Path2D, Intl,
   document: fakeDocument, HTMLElement: FakeElement, HTMLCanvasElement: FakeElement, Element: FakeElement,
   setTimeout: clock.setTimeout, setInterval: clock.setInterval, clearTimeout: clock.clearTimeout,
@@ -246,6 +248,7 @@ function flush() {
     for (const callback of effects.splice(0)) callback();
   }
   flushCanvases();
+  keepApart(ops, clock.now());
   const out = { ops: ops.splice(0), wants: wants(), mounted };
   if (logs.length) out.logs = logs.splice(0);
   return stringify(out);

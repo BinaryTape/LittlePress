@@ -157,7 +157,7 @@ Run the deterministic end-to-end integration check from the repository root with
 
 ### Answer Compiler Benchmark
 
-Offline, no model, no keys. Three workloads: 94 KB of plain Markdown (80 sections), 46 KB of LP-MDX (the three authoring-guide examples 30 times), and the 135-case `compile_answer` parity corpus in `answer/test/parity/`. Both scripts check the corpus against its recorded outputs before timing it and stop on unexpected compilation errors. Both scripts report the best and median of `--rounds` runs and write `--json` for comparison across checkouts.
+Offline, no model, no keys. Three workloads: 94 KB of plain Markdown (80 sections), 46 KB of LP-MDX (the three authoring-guide examples 30 times), and the `compile_answer` parity corpus in `answer/test/parity/`. Both scripts check the corpus against its recorded outputs before timing it and stop on unexpected compilation errors. Both scripts report the best and median of `--rounds` runs and write `--json` for comparison across checkouts.
 
 ```bash
 uv run --directory generation python scripts/run-answer-benchmark.py --json build/answer-bench.json
@@ -212,9 +212,17 @@ Live runs require explicit authorization and `--yes-spend`. A cross-run ledger e
 
 Each run follows four steps:
 1. The model writes a program using the authoring guide (`generation/aegis-check/src/aegis-ui/authoring-guide.md`).
-2. `generation/aegis-check/scripts/ui-check.mjs` compiles the program and trial-runs it in QuickJS, emitting JSON with `status` matching its exit code (`0` `ok`, `1` `invalid`, `2` `incomplete`). Checker crashes without a JSON result are recorded as `error` in `*.check.json` and do not trigger model repair.
+2. `generation/aegis-check/scripts/ui-check.mjs` compiles the program and trial-runs it in QuickJS, emitting JSON with `status` matching its exit code (`0` `ok`, `1` `invalid`, `2` `incomplete`). A passing program with a `Scene3D` is run a third time with its scene recorded for 240 frames of 50 ms, and `generation/aegis-check/src/aegis-ui/scene-report.ts` (`sceneReport`) returns warnings with `phase: "scene"`: `SCENE_FRAMING` (the content fills under 35% of the starting view, more than 10% of it is outside, or the camera does not look at its centre; with a suggested camera), `SCENE_PASS_THROUGH` (a moving shape enters a still one that is not a wireframe or under 0.3 `opacity`) and `SCENE_LABELS` (`Label3D` names smaller than 13; names that overlap on screen are only counted in `metrics.labelOverlaps`, because the `2.3.0` scene keeps them apart). The warnings do not change `status`; the Playground's Aegis Live sends them to its one polish rewrite. With Node 24 on an Apple-silicon Mac, the three trials together took 0.7 to 2.1 s for five generated 3D programs. Checker crashes without a JSON result are recorded as `error` in `*.check.json` and do not trigger model repair.
 3. Programs marked `invalid` receive one repair pass with checker diagnostics.
 4. The first repeat of each scenario runs an additional single-change edit round.
+
+#### Scene scripts
+
+`ui-check.mjs --scene-scripts` (`checkUiProgram({ sceneScripts: true })`) accepts `<ThreeScene>`, whose `draw` function draws with three.js. Use it only for a Host that mounts programs with [`sceneScripts: true`](../ui-foundation/aegis/runtime/README.md#scene-scripts); without it such a program is `invalid`. A result with `"sceneScripts": true` has such a scene.
+
+The trial run never runs `draw`. Because its text moves to a Worker, the checker resolves its names from the source (`generation/aegis-check/src/aegis-ui/scene-script.ts`) and reports `SCENE_SCRIPT_NAMES` for constants and helpers declared outside it, page names (`useState`, `lp`, components), JSX, and names that do not exist there. Other mistakes in `draw`, such as a method that does not exist, show only in a browser. A `draw` that cannot be told from the text (a prop of a wrapper component, a lookup) is not checked.
+
+To ask a model for such programs, put [`three-scene-guide.md`](aegis-check/src/aegis-ui/three-scene-guide.md) in place of the authoring guide's `## 3D` section, as Aegis Live does (`with_section` in `playground/service/src/littlepress_playground/aegis_live/generation.py`).
 
 Calls stream to capture time-to-first-token, growth curves, token counts, and cost, while scanning for disallowed idioms (`import three`, network calls, `eval`, URLs).
 
@@ -224,7 +232,7 @@ Build the checker before running:
 cd generation/aegis-check && corepack pnpm install --frozen-lockfile && corepack pnpm run build
 ```
 
-`corepack pnpm run build:browser -- <dir>` bundles the same UI checker for a web view (`generation/aegis-check/src/aegis-ui/browser.ts`, oxc over its `wasm32-wasip1` builds, `node:fs` and `node:perf_hooks` stubbed). It writes `check.js`, the two oxc `.wasm` files, `index.html`, the `aegis-quickjs-ui` runtime manifests it pins to, and `guide/` with `authoring-guide.md` and `live-program-rules.md` (how a program is asked for in a conversation: a ```json description of title, usage and inputs, and a ```jsx program reading them with `useHostState()`; the Playground's Aegis Live reads the same file). `littlepressAegisCheck(source, { state })` runs the trial from the program's starting values and returns up to five `problems` for an invalid program; the iOS `LittlePressAegisCheck` package runs it on the device (see [answer-core](answer-core/README.md#on-device-answers-on-ios)).
+`corepack pnpm run build:browser -- <dir>` bundles the same UI checker for a web view (`generation/aegis-check/src/aegis-ui/browser.ts`, oxc over its `wasm32-wasip1` builds, `node:fs` and `node:perf_hooks` stubbed). It writes `check.js`, the two oxc `.wasm` files, `index.html`, the `aegis-quickjs-ui` runtime manifests it pins to, and `guide/` with `authoring-guide.md`, `scene-authoring-guide.md` (the same guide with `three-scene-guide.md` in place of its 3D section) and `live-program-rules.md` (how a program is asked for in a conversation: a ```json description of title, usage and inputs, and a ```jsx program reading them with `useHostState()`; the Playground's Aegis Live reads the same file), and `live-scene-rule.md` (said with a request while three.js is on: when 3D is wanted). `littlepressAegisCheck(source, { state, sceneScripts })` runs the trial from the program's starting values, accepts a `<ThreeScene>` only with `sceneScripts: true`, and returns up to five `problems` for an invalid program; the iOS `LittlePressAegisCheck` package runs it on the device (see [answer-core](answer-core/README.md#on-device-answers-on-ios)).
 
 Every invocation (including `--dry-run` and `--recheck`) runs a fixed smoke program through the checker first and exits immediately if the checker does not return a verdict.
 

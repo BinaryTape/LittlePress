@@ -113,7 +113,7 @@ function point(event, svg, viewWidth, viewHeight) {
 // </svg>
 ```
 
-- **Many moving objects, particles or a game: one `canvas`.** Keep the objects in a `useRef`, not in state, and redraw every frame:
+- **Many moving objects, particles or a game in 2D: one `canvas`.** (Anything with depth, perspective or a view the user turns is a `Scene3D`, however much moves in it; see 3D.) Keep the objects in a `useRef`, not in state, and redraw every frame:
 
 ```jsx
 function Game() {
@@ -153,7 +153,7 @@ Canvas coordinates are CSS pixels of the `width` and `height` you set; do not mu
 
 ## 3D
 
-Describe a scene with these components; do not import three.js. Vectors are `[x, y, z]`, `y` points up, and rotations are in radians. The user can drag to look around and pinch or scroll to zoom unless you pass `orbit={false}`.
+Build every 3D view with these components, however many things move in it; do not import three.js or draw your own projection on a canvas: the scene gives light, depth, orbit and zoom. Vectors are `[x, y, z]`, `y` points up, and rotations are in radians. The user can drag to look around and pinch or scroll to zoom unless you pass `orbit={false}`.
 
 ```jsx
 function App() {
@@ -191,6 +191,38 @@ function App() {
 - `position` is the centre of a shape. A `Cylinder` and a `Cone` stand along y, the cone's tip up; a `Plane`, a `circle` and a `ring` face +z, so lay one on the ground with `rotation={[-Math.PI / 2, 0, 0]}`. `fov` is the vertical angle, in degrees.
 - Animate by changing props from state, as above. For a surface `z = f(x, y)`, compute `values` with `useMemo` so it is rebuilt only when its inputs change.
 - There are no textures, models or custom shaders. For shadows, give the scene `shadows` (see Drawn 3D).
+- For machines, buildings, shelves, roads and other things built from boxes and cylinders, give the scene `edges` about 0.5: every part shows its outline, so parts of one colour stay apart, on a dark `background` above all. Leave it off for soft shapes, particles and skies.
+- A `Scene3D` keeps moving shapes out of still ones. When a change of `position` (each frame, or once with `transition`) would carry a shape into a still shape at its height, the scene shows it going around, faster, until it is back where the program put it; a place inside a still shape (a slot on a shelf) is waited for beside it. A `Label3D` or load that moves with it goes along, and the program still reads back its own values. So move things along the ground, as they really go, and keep `collide={false}` for scenes whose things should pass through or slide into each other (a ghost, an x-ray view, a piston). A door into its wall or a drawer needs nothing: one change of `position` with a `transition`, no farther than about its own length, is left alone. To choose the way yourself, or to know it (a heading, an arrival time), plan it when a mover gets a new target (a robot to a shelf slot, a car to a parking bay, a person to a desk) with `planRoute`, and each frame put it where `routeAt` says. `planRoute(from, to, { around, clearance })` takes the still boxes as `{ position, size, rotation }` (`size` is `[width, height, depth]`, `rotation` the y angle or `[x, y, z]`) and `clearance` (default 0.3), how far the mover's middle keeps from them: about half its width plus a little. A box no higher than `from` and `to` is floor and does not block. It returns `{ points, length, reached }`, a path along the ground with its height going evenly from `from` to `to`; a target inside a box (a slot on a shelf) ends beside that box, and one walled in ends as near as it gets, both with `reached: false`. `routeAt(route, distance)` returns `{ position, heading, done }`. Plan once per target, not every frame:
+
+```jsx
+const shelves = [-3, 0, 3].map(x => ({ position: [x, 1, 0], size: [1, 2, 6] }));
+function App() {
+  const robots = useRef([{ id: "R1", position: [-5, 0.2, -4], heading: 0, route: null, walked: 0 }]);
+  const [, redraw] = useState(0);
+  useFrame(delta => {
+    for (const robot of robots.current) {
+      if (!robot.route) {
+        // A new target: a slot on a shelf. The route ends beside the shelf.
+        const shelf = shelves[Math.floor(Math.random() * shelves.length)];
+        robot.route = planRoute(robot.position, [shelf.position[0], 0.2, Math.random() * 5 - 2.5], { around: shelves, clearance: 0.4 });
+        robot.walked = 0;
+      }
+      robot.walked += delta * 1.5;
+      const at = routeAt(robot.route, robot.walked);
+      robot.position = at.position;
+      robot.heading = at.heading;
+      if (at.done) robot.route = null;
+    }
+    redraw(frame => frame + 1);
+  });
+  return (
+    <Scene3D height={320} edges={0.5}>
+      {shelves.map((shelf, index) => <Box key={index} position={shelf.position} size={shelf.size} color="#64748b" />)}
+      {robots.current.map(robot => <Box key={robot.id} position={robot.position} rotation={[0, robot.heading, 0]} size={[0.5, 0.4, 0.7]} color="#f97316" />)}
+    </Scene3D>
+  );
+}
+```
 
 ### Cinematic 3D
 
@@ -221,7 +253,7 @@ function App() {
 
 | Component | Props |
 | --- | --- |
-| `Scene3D` (more) | `sky` (`{ top, horizon, sun, sunDirection, stars }`, colours `#rrggbb`; replaces `background`), `bloom` (0–3, glow of bright parts), `mirror` (reflects the scene in the plane y = 0), `exposure`, `reflections` (`"none"`; `"studio"`, a neutral white room; or `"cyber"`, a dark room with cyan and magenta lights: procedural reflections on metallic surfaces, no external textures), `pulse` (any value: each change gives one impact, a shake and a flash), `quality` (`low`, `medium`, `high`: an upper limit), `camera.transition` (seconds to fly to a new `camera`), `camera.follow` (the `name` of a `Flock3D`, or of any 3D node, to keep in view) |
+| `Scene3D` (more) | `sky` (`{ top, horizon, sun, sunDirection, stars }`, colours `#rrggbb`; replaces `background`), `bloom` (0–3, glow of bright parts), `mirror` (reflects the scene in the plane y = 0), `exposure`, `reflections` (`"none"`; `"studio"`, a neutral white room; or `"cyber"`, a dark room with cyan and magenta lights: procedural reflections on metallic surfaces, no external textures), `pulse` (any value: each change gives one impact, a shake and a flash), `quality` (`low`, `medium`, `high`: an upper limit), `camera.transition` (seconds to fly to a new `camera`), `camera.follow` (the `name` of a `Flock3D`, or of any 3D node, to keep in view), `edges` (0–1: a thin line along every hard edge of each shape, lighter than the shape on a dark `background` and darker on a light one) |
 | `InstancedMesh3D` | GPU-instanced solid shapes (up to 2,048 in a single draw call): `geometry` (`box`, `sphere`, `cylinder`, `cone`, `octahedron`, `icosahedron`), `args`, `instances` (array of `[x, y, z, sx, sy, sz, r, g, b]` where `r, g, b` are 0–4; values above 1 glow under `bloom`), plus standard PBR props (`material`, `metalness`, `roughness`, `emissive`, `emissiveIntensity`, `opacity`, `wireframe`). Ideal for dense 3D bar matrices, skylines, and server racks. Every instance costs its shape's vertices against the 300,000-vertex budget (a box is 24, so 2,048 boxes are 49,152; a default sphere is 561), so use boxes or low-segment `args` for large counts |
 | `Points3D` | `layout`: `sphere`, `box`, `spiral` (a galaxy), `plane`, `point`, `arcade` (a nave of arches and stained glass), `bars` (`values[row][col]`: a night city or a 3D bar chart; the tallest bar is `extent[1]` high), `scatter` (`positions`, `[[x, y, z], …]`: only for a shape no layout makes, such as a heart or a letter; up to 6000 are used and the rest of `count` gathers around them). Also `count` (up to 131,072 for all `Points3D` together), `extent` (`[x, y, z]` or one number), `colors` (up to 8 `#rrggbb`), `pointSize` (a multiple of the default size, 1; 1.5 is bigger), `motion` (`none`, `wave`, `glimmer`, `rise`, `spin`), `speed` (for `spin`), `wind` (for `wave`), `gravity` (for `rise`; positive floats up), `seed`, `transition` (seconds, default 2.4), `opacity`, `interactive` (the pointer pushes points aside; a tap sends a ring through them) |
 | `Ocean3D` | `wind` (0–60), `color` (the deep water), `opacity` (lower it to see `mirror` reflections). It lies at y = 0 and reflects the `sky` |
@@ -231,7 +263,10 @@ function App() {
 
 - A spectacular scene has a `sky` with a bright `horizon`, `bloom` near 1, one big `Points3D` or `Flock3D` as its subject, `Ocean3D` or `mirror` for depth, and `pulse` plus a `camera` change with `transition` on every user action.
 - Light the scene for its story: `sun` only for a sunset or daylight (it puts a bright disc in the sky at `sunDirection`); space and night scenes use `sun: 0` with `stars`.
-- Frame the subject: put the camera about 2 to 3 times the subject's size away from it, so it fills most of the view. Keep a moving `Flock3D` in view with `camera.follow`.
+- Frame the subject: aim `camera.target` at its centre and put the camera about 1.3 times its largest size away (at the default `fov` of 50), so it fills most of the view without being cut off; look at a layout on the ground from 30 to 45 degrees above it. Keep a moving `Flock3D` in view with `camera.follow`.
+- Things that travel among other things keep to the free space: describe the free space as a grid or a graph of lanes, find a route through it (a breadth-first search is enough), and move along the route one leg at a time. A new `position` with `transition` moves in a straight line, so every leg must be clear; never put two travellers in the same place.
+- Name things with `Label3D` (`size` 13 or more) only where a name helps, and put each one just above its own object. Names never cover each other: where they would, the nearest stays at its point, the next move just above or below it, and the rest fade until the view changes, so label the few that matter.
+- A 3D view beside panels: give the view most of the width and a `height` of at least 360, and put details and numbers beside it or under it.
 - Use a built-in layout for spheres, cubes, galaxies, seas and cities: it costs nothing to send. Compute `positions` only for a custom shape, with a few thousand points.
 - Morph, do not swap: keep one `Points3D` (same place in the tree, same `key`) and change its `layout`, `values`, `positions` or `colors`. A new element appears without the animation.
 - Solid bars for `layout="bars"`: a bar fills 62% of its cell, so put a `Box` with `size={[cellX * 0.6, h, cellZ * 0.6]}` at the cell centre, where `cellX = extent[0] / cols`, `cellZ = extent[2] / rows` and `h = value / largest * extent[1]`. Give the boxes `transition` so they grow with the windows.

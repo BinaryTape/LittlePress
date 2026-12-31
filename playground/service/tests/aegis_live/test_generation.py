@@ -5,9 +5,11 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from littlepress_playground.aegis_live.config import Settings
 
-from littlepress_playground.aegis_live.generation import GenerationError, clean_inputs, describe_inputs, host_meta, parse_answer
+from littlepress_playground.aegis_live.generation import GenerationError, clean_inputs, describe_inputs, host_meta, parse_answer, runtime_pin
 
 ANSWER = """```json
 {"title": "Pendulum", "usage": ["Drag slider"], "inputs": {"angle": {"type": "number", "value": 30, "min": 5, "max": 80, "description": "Angle"},
@@ -23,6 +25,14 @@ def test_parse_answer_reads_both_blocks() -> None:
     spec, source = parse_answer(ANSWER)
     assert spec["title"] == "Pendulum"
     assert source.startswith("function App()")
+
+
+def test_runtime_pin_takes_only_a_whole_pin() -> None:
+    pin = {"id": "aegis-quickjs-ui", "version": "2.3.0", "manifest_sha256": "a" * 64}
+    assert runtime_pin({"runtime": {**pin, "other": True}}) == pin
+    assert runtime_pin({}) is None
+    assert runtime_pin({"runtime": {"id": "aegis-quickjs-ui", "version": "2.3.0"}}) is None
+    assert runtime_pin({"runtime": "2.3.0"}) is None
 
 
 def test_parse_answer_without_program_fails() -> None:
@@ -280,12 +290,12 @@ def _generator_with(checks: list[dict], monkeypatch) -> tuple[object, list[str]]
     generator = generation.Generator(settings, guide="g")
     prompts: list[str] = []
 
-    async def write(prompt: str, profile: object = None, max_tokens: int = 0, parse: object = None, effort: object = None) -> generation.Draft:
+    async def write(prompt: str, profile: object = None, max_tokens: int = 0, parse: object = None, effort: object = None, scene_scripts: object = False) -> generation.Draft:
         prompts.append(prompt)
         return generation.Draft(spec={"inputs": {"step": {"type": "number", "value": 1}}}, source=f"function App(){{return {len(prompts)}}}",
                                 model="m", model_ms=1, output_tokens=1)
 
-    async def check(source: str, inputs: list) -> dict:  # type: ignore[type-arg]
+    async def check(source: str, inputs: list, scene_scripts: bool = False) -> dict:  # type: ignore[type-arg]
         return {**checks.pop(0), "compiled": source}
 
     monkeypatch.setattr(generator, "_write", write)
@@ -372,7 +382,7 @@ def test_the_full_prompt_puts_the_persons_language_first_but_keeps_their_explici
 
     checks: Iterator[dict[str, object]] = iter([])
 
-    async def check(source: str, inputs: object) -> dict[str, object]:
+    async def check(source: str, inputs: object, scene_scripts: bool = False) -> dict[str, object]:
         return next(checks)
 
     monkeypatch.setattr(generator, "_call", call)
@@ -451,7 +461,7 @@ def test_a_new_version_changes_the_program_on_screen_and_reports_its_steps(tmp_p
 
     checked: list[str] = []
 
-    async def write(prompt: str, profile: object = None, max_tokens: int = 0, parse: Any = None, effort: object = None) -> object:
+    async def write(prompt: str, profile: object = None, max_tokens: int = 0, parse: Any = None, effort: object = None, scene_scripts: object = False) -> object:
         assert max_tokens == generation.MAX_TOKENS_REVISION and parse is not None  # edits, not a whole program
         prompts.append(prompt)
         answer = ('```json\n{"title": "Weather", "usage": ["Tap °C/°F."], "changes": ["Added a 6-hour line", "", 3]}\n```\n'
@@ -459,7 +469,7 @@ def test_a_new_version_changes_the_program_on_screen_and_reports_its_steps(tmp_p
         spec, source = parse(answer)
         return generation.Draft(spec=spec, source=source, model="m", model_ms=5, output_tokens=1200)
 
-    async def check(source: str, inputs: object) -> dict:  # type: ignore[type-arg]
+    async def check(source: str, inputs: object, scene_scripts: bool = False) -> dict:  # type: ignore[type-arg]
         checked.append(source)
         return {"status": "ok", "compiled": "compiled v2", "diagnostics": []}
 
@@ -566,7 +576,7 @@ def test_edits_that_do_not_fit_get_the_program_written_whole(tmp_path, monkeypat
     generator = generation.Generator(settings, guide="g")
     asked: list[str] = []
 
-    async def write(prompt: str, profile: object = None, max_tokens: int = 0, parse: Any = None, effort: object = None) -> object:
+    async def write(prompt: str, profile: object = None, max_tokens: int = 0, parse: Any = None, effort: object = None, scene_scripts: object = False) -> object:
         if parse is not None:
             asked.append("edits")
             return parse("```json\n{}\n```\n<<<<<<< SEARCH\nnot in the program\n=======\nx\n>>>>>>> REPLACE")
@@ -575,8 +585,10 @@ def test_edits_that_do_not_fit_get_the_program_written_whole(tmp_path, monkeypat
         spec = {"title": "T", "changes": ["Made it blue"], "inputs": {"n": {"type": "number", "value": 1}}}
         return generation.Draft(spec=spec, source="function App(){return <p>blue</p>}", model="m", model_ms=5, output_tokens=900)
 
-    async def check(source: str, inputs: object) -> dict:  # type: ignore[type-arg]
-        return {"status": "ok", "compiled": "c", "diagnostics": []}
+    pin = {"id": "aegis-quickjs-ui", "version": "2.3.0", "manifest_sha256": "f" * 64}
+
+    async def check(source: str, inputs: object, scene_scripts: bool = False) -> dict:  # type: ignore[type-arg]
+        return {"status": "ok", "compiled": "c", "diagnostics": [], "runtime": {**pin, "extra": 1}}
 
     async def ready() -> None:
         return None
@@ -597,6 +609,8 @@ def test_edits_that_do_not_fit_get_the_program_written_whole(tmp_path, monkeypat
     assert [event.get("step") for event in ui if event["status"] == "progress"] == ["revise", "rewrite_whole", "check"]
     assert ui[-1]["status"] == "ready" and ui[-1]["changes"] == ["Made it blue"]
     assert any(step["step"] == "edits_failed" and "matches no place" in step["reason"] for step in ui[-1]["timing"])
+    # The page is told which runtime the checker ran the new version on.
+    assert session.artifacts[ui[-1]["job_id"]].runtime == pin
 
 
 def _settings() -> "Settings":
@@ -809,3 +823,271 @@ def test_the_thinking_chosen_for_a_session_is_sent_as_reasoning_effort(monkeypat
     asyncio.run(generator._call(model, "p", "s", 100, None, "none"))
     asyncio.run(generator._call(model, "p", "s", 100))
     assert [body["reasoning_effort"] for body in bodies] == ["none", "high"]  # the endpoint's own setting without a choice
+
+
+def test_the_scene_guide_takes_the_place_of_the_3d_section() -> None:
+    from littlepress_playground.aegis_live import generation
+
+    guide = "# Guide\n\n## Drawing\n\nd\n\n## 3D\n\nold\n\n### Shapes\n\nold\n\n## Limits\n\nl\n"
+    assert generation.with_section(guide, "## 3D\n\nnew\n\n### Kit\n\nk\n") == "# Guide\n\n## Drawing\n\nd\n\n## 3D\n\nnew\n\n### Kit\n\nk\n\n## Limits\n\nl\n"
+    assert generation.with_section("a\n\n## 3D\n\nold\n", "## 3D\n\nnew\n") == "a\n\n## 3D\n\nnew\n"
+    for section in ("## Sound\n\ns\n", "3D\n\nnew\n"):
+        with pytest.raises(ValueError):
+            generation.with_section(guide, section)
+    # The real guides fit each other: everything but the 3D components stays.
+    generator = generation.Generator(_settings())
+    assert generator.system is not None and generator.scene_system is not None
+    assert "<Scene3D" in generator.system and "createStage" not in generator.system
+    assert "createStage" in generator.scene_system and "<Scene3D" not in generator.scene_system
+    assert "\n## Talking to the app\n" in generator.scene_system and "\n## In this conversation\n" in generator.scene_system
+
+
+def _session_with_a_scene_generator(monkeypatch, *, scene_guide: "Path | None" = None):  # type: ignore[no-untyped-def]
+    """A generator whose model and checker are recorded, and a session with room for its events."""
+    from dataclasses import replace
+
+    from littlepress_playground.aegis_live import generation
+    from littlepress_playground.aegis_live.config import ChatModel
+    from littlepress_playground.aegis_live.session import Session
+
+    if scene_guide is not None:
+        monkeypatch.setattr(generation, "SCENE_GUIDE_PATH", scene_guide)
+    settings = replace(_settings(), primary=ChatModel(base_url="http://model.invalid", api_key="", model="m"))
+    generator = generation.Generator(settings, guide="G\n\n## 3D\n\ncomponents\n")
+    seen: dict[str, list[object]] = {"scenes": [], "rules": [], "checks": []}
+
+    async def call(chat: object, prompt: str, system: str, *_: object) -> generation.Draft:
+        seen["scenes"].append("createStage" in system)
+        seen["rules"].append("drawn with three.js" in generator.scene_rule and generator.scene_rule in prompt)
+        spec = {"title": "T", "changes": ["x"], "inputs": {"n": {"type": "number", "value": 1}}}
+        return generation.Draft(spec=spec, source="function App(){}", model="m", model_ms=1, output_tokens=1)
+
+    async def check(source: str, inputs: object, scene_scripts: bool = False) -> dict[str, object]:
+        seen["checks"].append(scene_scripts)
+        return {"status": "ok", "compiled": "c", "diagnostics": [], **({"sceneScripts": True} if scene_scripts else {})}
+
+    monkeypatch.setattr(generator, "_call", call)
+    monkeypatch.setattr(generator, "_check", check)
+    return generator, Session(id="s"), seen
+
+
+def test_a_screen_draws_with_threejs_only_when_the_page_asks_and_keeps_doing_so(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    from littlepress_playground.aegis_live.session import TurnContext
+
+    generator, session, seen = _session_with_a_scene_generator(monkeypatch)
+    ctx = TurnContext(session=session, _start_ui=generator.start)
+
+    async def build(base: str | None = None) -> str:
+        job: str = await generator.start(ctx, "a pump station", "", base=base)
+        await asyncio.gather(*list(generator._tasks))
+        return job
+
+    async def go() -> list[str]:
+        plain = await build()
+        session.scene_scripts = True
+        scene = await build()
+        session.scene_scripts = False  # turned off again: a change to the scene still knows three.js
+        return [plain, scene, await build(base=scene)]
+
+    jobs = asyncio.run(go())
+    assert [session.artifacts[job].scene_scripts for job in jobs] == [False, True, True]
+    # A change starts from a program that already shows how it draws.
+    assert seen == {"scenes": [False, True, True], "rules": [False, True, False], "checks": [False, True, True]}
+
+
+def test_a_change_to_a_screen_with_3d_components_keeps_their_guide(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+    from dataclasses import replace
+
+    from littlepress_playground.aegis_live.session import TurnContext
+
+    generator, session, seen = _session_with_a_scene_generator(monkeypatch)
+    ctx = TurnContext(session=session, _start_ui=generator.start)
+
+    async def go(source: str) -> None:
+        session.scene_scripts = False
+        job = await generator.start(ctx, "a warehouse", "")
+        await asyncio.gather(*list(generator._tasks))
+        session.artifacts[job] = replace(session.artifacts[job], source=source)
+        session.scene_scripts = True
+        await generator.start(ctx, "make it blue", "", base=job)
+        await asyncio.gather(*list(generator._tasks))
+
+    asyncio.run(go("function App(){ return <Scene3D />; }"))
+    assert seen["scenes"] == [False, False]
+    asyncio.run(go("function App(){ return <Card />; }"))  # a flat screen may get a three.js scene
+    assert seen["scenes"] == [False, False, False, True]
+
+
+def test_a_server_without_the_scene_guide_says_so_instead_of_writing_another_kind_of_screen(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    from littlepress_playground.aegis_live.session import TurnContext
+
+    generator, session, seen = _session_with_a_scene_generator(monkeypatch, scene_guide=tmp_path / "missing.md")
+    assert generator.system is not None  # other screens still work
+    session.scene_scripts = True
+    with pytest.raises(GenerationError, match="three.js scenes are not available"):
+        asyncio.run(generator.start(TurnContext(session=session, _start_ui=generator.start), "a pump station", ""))
+    assert seen["scenes"] == [] and generator._jobs == {}
+
+
+def test_the_checker_is_told_when_scene_scripts_are_allowed(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    from littlepress_playground.aegis_live import generation
+
+    commands: list[tuple[str, ...]] = []
+
+    async def spawn(*argv: str, **_: object) -> object:
+        commands.append(argv)
+        raise PermissionError
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", spawn)
+    generator = generation.Generator(_settings(), guide="g")
+    asyncio.run(generator._check("x", []))
+    asyncio.run(generator._check("x", [], scene_scripts=True))
+    assert ["--scene-scripts" in argv for argv in commands] == [False, True]
+
+
+def test_edits_that_do_not_apply_are_told_apart_from_a_model_that_failed(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """`_generate` writes the program whole after an EditError, so `_write` must hand it on as one."""
+    import asyncio
+
+    from littlepress_playground.aegis_live import generation
+
+    generator, _, _ = _session_with_a_scene_generator(monkeypatch)
+    calls: list[str] = []
+
+    def answers(error: Exception):  # type: ignore[no-untyped-def]
+        async def call(model: object, *_: object) -> generation.Draft:
+            calls.append("call")
+            raise error
+        return call
+
+    monkeypatch.setattr(generator, "_call", answers(generation.EditError("edit 1 matches no place in the program")))
+    with pytest.raises(generation.EditError, match="matches no place"):
+        asyncio.run(generator._write("p"))
+    monkeypatch.setattr(generator, "_call", answers(GenerationError("the model service answered HTTP 500")))
+    with pytest.raises(GenerationError, match="m: the model service answered HTTP 500"):
+        asyncio.run(generator._write("p"))
+    assert len(calls) == 2
+
+
+SCENE_WARNING = {"severity": "warning", "phase": "scene", "code": "SCENE_PASS_THROUGH", "message": "Moving shapes pass through still shapes."}
+
+
+def test_scene_problems_reads_only_scene_warnings(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from littlepress_playground.aegis_live import generation
+
+    check = {"diagnostics": [SCENE_WARNING, {"severity": "warning", "phase": "run", "code": "UNSUPPORTED", "message": "Unsupported tag: x."}, "noise"]}
+    assert generation.scene_problems(check) == ["Moving shapes pass through still shapes."]
+    monkeypatch.setattr(generation, "SCENE_FEEDBACK", False)
+    assert generation.scene_problems(check) == []
+
+
+def test_a_3d_request_drawn_without_scene3d_is_sent_back(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from littlepress_playground.aegis_live import generation
+
+    flat = "function App() { const ref = useRef(null); return <canvas ref={ref} width={720} height={560} />; }"
+    scene = "function App() { return <Scene3D height={360}><Box /></Scene3D>; }"
+    for request in ("做一个仓库的 3D 数字孪生", "A 3d model of the solar system", "画一个三维地形", "a three-dimensional chart"):
+        assert len(generation.flat_scene_problems(request, flat)) == 1, request
+        assert generation.flat_scene_problems(request, scene) == []
+    for request in ("A 2D platform game", "Show 30d of sales", "A list of 3DS games", "3D 打印机的进度面板", "A 3D printing cost calculator",
+                    "不要3D了，改成平面图", "Show the plan without a 3D view", "a non-3D chart"):
+        assert generation.flat_scene_problems(request, flat) == [], request
+    assert len(generation.flat_scene_problems("A 3D model of a 3D printer, no 2D plan", flat)) == 1
+    monkeypatch.setattr(generation, "SCENE_FEEDBACK", False)
+    assert generation.flat_scene_problems("做一个 3D 场景", flat) == []
+
+
+NO_ANSWER = "(the model does not answer)"
+
+
+def _polish(monkeypatch, *rewrites: str, draft: str = "", request: str = "a yard") -> tuple[Any, list[str], list[dict[str, Any]]]:  # type: ignore[no-untyped-def]
+    """Generate once: a working `draft` (by default a 3D scene the checker warns about), then each of
+    `rewrites` as a polish."""
+    import asyncio
+
+    from littlepress_playground.aegis_live import generation
+    from littlepress_playground.aegis_live.config import Settings
+    from littlepress_playground.aegis_live.profiles import DEFAULT_ID, load_profiles
+
+    settings = Settings(primary=None, fallback=None, openai_api_key=None, gemini_api_key=None,
+                        openai_realtime_model="m", gemini_live_model="m", voice_name_openai="v", voice_name_gemini="v")
+    generator = generation.Generator(settings, guide="g")
+    spec = {"title": "Yard", "usage": ["Watch"], "inputs": {"speed": {"type": "number", "value": 1, "min": 0, "max": 3, "description": "Speed"}}}
+    answers = [draft or "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Box /></Scene3D>; }", *rewrites]
+    prompts: list[str] = []
+
+    async def write(prompt: str, *args: object, **kwargs: object) -> Any:
+        prompts.append(prompt)
+        source = answers.pop(0)
+        if source == NO_ANSWER:
+            raise generation.GenerationError("m: timed out")
+        return generation.Draft(spec=dict(spec), source=source, model="m", model_ms=1, output_tokens=1)
+
+    async def check(source: str, inputs: object, scene_scripts: bool = False) -> dict[str, Any]:
+        warned = "<Scene3D" in source and "clear" not in source
+        return {"status": "ok", "compiled": f"compiled:{source}", "diagnostics": [SCENE_WARNING] if warned else [],
+                "unsupported": [{"what": "tag:style", "count": 1}] if "<style>" in source else []}
+
+    monkeypatch.setattr(generator, "_write", write)
+    monkeypatch.setattr(generator, "_check", check)
+    timing = generation.Timing()
+    artifact, _spec, _inputs = asyncio.run(generator._generate(load_profiles()[DEFAULT_ID], "job", request, "", timing))
+    return artifact, prompts, timing.steps
+
+
+def test_scene_warnings_reach_the_polish_rewrite(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    mended = "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Box name=\"clear\" /></Scene3D>; }"
+    artifact, prompts, steps = _polish(monkeypatch, mended)
+    assert len(prompts) == 2 and "Moving shapes pass through still shapes." in prompts[1]
+    assert "change nothing else" in prompts[1]
+    assert artifact.source == mended
+
+
+def test_a_polish_that_drops_the_3d_scene_is_discarded(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    flat = "function App() { const { speed } = useHostState(); return <div>clear</div>; }"
+    artifact, prompts, steps = _polish(monkeypatch, flat)
+    assert len(prompts) == 2
+    assert "<Scene3D" in artifact.source  # the draft is kept
+    assert any(step["step"] == "polish_dropped" for step in steps)
+
+
+def test_a_polish_that_does_not_arrive_keeps_the_working_program(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    artifact, prompts, steps = _polish(monkeypatch, NO_ANSWER)
+    assert len(prompts) == 2 and "<Box />" in artifact.source
+    assert next(step for step in steps if step["step"] == "polish_failed")["reason"] == "m: timed out"
+    # The same when the second round, for a scene the first rewrite built, gets no answer.
+    flat = "function App() { const { speed } = useHostState(); return <canvas width={360} height={360} />; }"
+    built = "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Box /></Scene3D>; }"
+    artifact, prompts, _ = _polish(monkeypatch, built, NO_ANSWER, draft=flat, request="a 3D yard")
+    assert len(prompts) == 3 and artifact.source == built
+
+
+def test_a_polish_that_would_show_code_as_text_is_discarded(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    styled = "function App() { const { speed } = useHostState(); return <div><style>p{}</style><Scene3D name=\"clear\" /></div>; }"
+    artifact, prompts, _ = _polish(monkeypatch, styled)
+    assert len(prompts) == 2 and "<style>" not in artifact.source
+
+
+def test_a_flat_drawing_made_3d_gets_its_new_scene_warnings_once(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    flat = "function App() { const { speed } = useHostState(); return <canvas width={360} height={360} />; }"
+    warned = "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Box /></Scene3D>; }"
+    mended = "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Box name=\"clear\" /></Scene3D>; }"
+    artifact, prompts, steps = _polish(monkeypatch, warned, mended, draft=flat, request="a 3D yard")
+    assert len(prompts) == 3
+    assert "draws no `Scene3D`" in prompts[1] and "Moving shapes pass through still shapes." in prompts[2]
+    assert artifact.source == mended
+    assert [step["step"] for step in steps].count("scene_again") == 1
+
+
+def test_scene_warnings_the_first_program_had_get_one_round(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    still = "function App() { const { speed } = useHostState(); return <Scene3D height={360}><Sphere /></Scene3D>; }"
+    artifact, prompts, steps = _polish(monkeypatch, still)
+    assert len(prompts) == 2 and artifact.source == still
+    assert not any(step["step"] == "scene_again" for step in steps)

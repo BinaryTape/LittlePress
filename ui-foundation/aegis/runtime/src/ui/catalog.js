@@ -6,8 +6,12 @@ export const UI_LIMITS = Object.freeze({
   stack_bytes: 512 * 1024,
   // Wall-clock budgets for one step inside the Worker. The page stays responsive while a
   // step runs, so these are sized for slow phones and busy machines, not for frame rate.
+  // A pause longer than `stall_ms` between two checks counts as the device's, not the program's,
+  // up to `stalls_ms` in one step: as long as the page waits for a Worker's answer.
   initialization_ms: 3000,
   turn_ms: 500,
+  stall_ms: 50,
+  stalls_ms: 2000,
   promise_jobs: 4096,
   flush_rounds: 8,
   turn_bytes: 512 * 1024,
@@ -56,6 +60,13 @@ export const UI_LIMITS = Object.freeze({
   scene_birds: 4096,
   // GPU-instanced meshes per `lp-instanced-mesh` node (1 WebGL2 draw call).
   scene_instances: 2048,
+  // `<ThreeScene>`: scenes in one program, the text of a `draw` function, its `values` and one event.
+  stages: 2,
+  stage_source_bytes: 196608,
+  stage_values_bytes: 65536,
+  stage_event_bytes: 8192,
+  // Pixels a scene draws at most; it goes lower by itself where the device is slow.
+  stage_pixels: 5000000,
 });
 
 export const HTML_NS = 'http://www.w3.org/1999/xhtml';
@@ -131,9 +142,11 @@ export const SCENE_NODES = Object.freeze({
     // `filmic` is the cinematic default.
     tone: ['filmic', 'neutral'],
     // Cast shadows from the first directional light; a depth of field that keeps the camera's
-    // target sharp; ink lines where one thing ends against another; procedural PMREM reflections (2.3.0).
+    // target sharp; ink lines where one thing ends against another; procedural PMREM reflections and
+    // `edges`, lines along the hard edges of every shape; `collide: 'off'` lets moving shapes pass
+    // through still ones (2.3.0).
     shadows: 'bool', dof: 'n', ink: 'n', 'ink-color': 'color',
-    reflections: ['none', 'studio', 'cyber'],
+    reflections: ['none', 'studio', 'cyber'], edges: 'n', collide: ['on', 'off'],
   },
   'lp-group3d': { ...SCENE_NODE },
   'lp-mesh': { ...SCENE_NODE, geometry: ['box', 'sphere', 'cylinder', 'cone', 'torus', 'plane', 'circle', 'ring', 'tetrahedron', 'octahedron', 'icosahedron', 'grid'], args: 'nums', color: 'color', opacity: 'n', wireframe: 'bool', material: ['standard', 'basic', 'flat', 'toon'], metalness: 'n', roughness: 'n', emissive: 'color', 'emissive-intensity': 'n', 'double-sided': 'bool', outline: 'n', 'outline-color': 'color', brush: 'n', 'brush-size': 'n' },
@@ -207,6 +220,13 @@ export function sceneParticles(tag, shape, limits = UI_LIMITS) {
 export const SCENE_EVENTS = new Set(['click', 'dblclick', 'pointerdown', 'pointermove', 'pointerup', 'pointerenter', 'pointerleave', 'mousedown', 'mousemove', 'mouseup', 'mouseenter', 'mouseleave']);
 /** The on-demand module that draws scenes; listed in the runtime manifest. */
 export const SCENE_MODULE = 'scene3d.js';
+/** `<ThreeScene>` (2.3.0): the program's own three.js function, in a Worker of its own, where the Host allows it. */
+export const STAGE_TAG = 'lp-three-scene';
+/** The on-demand module that Worker starts with: three.js and the kit. */
+export const STAGE_MODULE = 'three-stage.js';
+/** The only event the scene's element has: what the function passed to `send`. */
+export const STAGE_EVENT = 'scenemessage';
+export const STAGE_ATTRIBUTE_SET = new Set(['source', 'values', 'label', 'class', 'id', 'hidden']);
 /** Controlled custom element for Host-authorized raster images (2.1.0+). */
 export const HOST_IMAGE_TAG = 'lp-image';
 export const HOST_IMAGE_KEY = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;

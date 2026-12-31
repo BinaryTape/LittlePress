@@ -137,6 +137,8 @@ function receive(message) {
       canSaveImage = message.canSaveImage === true && imageLimits !== null;
       message.imageLimits = imageLimits;
       message.canSaveImage = canSaveImage;
+      // The program's own scene code runs as a browser script, so only a Host that said so gets it.
+      message.canRunSceneScripts = message.canRunSceneScripts === true;
       message.loadImage = loadImage;
       message.saveImage = saveImage;
       const script = document.createElement('script');

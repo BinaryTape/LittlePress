@@ -1,6 +1,6 @@
 {
   "name": "littlepress-web-python-service-example-frontend",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -21,5 +21,5 @@
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1"
   },
-  "packageManager": "pnpm@11.22.0"
+  "packageManager": "pnpm@12.29.0"
 }

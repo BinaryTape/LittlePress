@@ -3,12 +3,17 @@ import { performance } from "node:perf_hooks";
 import { parseAegisUiRuntimeManifest, type AegisUiImageLimits } from "@littlepress/contracts/aegis-ui-runtime";
 import { largeTextEnvironment, trialRun } from "@littlepress/aegis/trial";
 import { compileUiProgram, utf8Bytes } from "./compile.js";
+import { movesShapes, sceneReport } from "./scene-report.js";
 import { AEGIS_UI_CINEMATIC_TARGET, AEGIS_UI_IMAGE_TARGET, AEGIS_UI_SCENE_TARGET, AEGIS_UI_TARGET, type UiCheckRequest, type UiCheckResult, type UiDiagnostic } from "./types.js";
 
+// The scene review watches 12 seconds of the program at 20 frames a second, long enough for things
+// that travel to cross the space a few times.
+const SCENE_FRAMES = 240;
+const SCENE_FRAME_MS = 50;
 const SCENE_TAGS = ["lp-points3d", "lp-ocean3d", "lp-flock3d", "lp-shaft3d"];
 const SCENE_SOURCE = /<(Points3D|Ocean3D|Flock3D|Shaft3D)\b|\b(sky|bloom|mirror|pulse|transition|easing)=\{/;
-// What 2.3.0 adds to the 2.2.0 scene: instanced meshes, procedural reflections, a mesh's
-// `emissiveIntensity`. A runtime before it drops them, so the trial run reports each one it sees
+// What 2.3.0 adds to the 2.2.0 scene: instanced meshes, procedural reflections, a scene's `edges`,
+// a mesh's `emissiveIntensity`. A runtime before it drops them, so the trial run reports each one it sees
 // set (`stats.sceneAttributes`), and the parsed source catches those set only after an event.
 const SCENE_V3_TAGS = ["lp-instanced-mesh"];
 // The drawn look is drawn by 2.2.0 as well: toon shading, ink lines, brushwork, fog, a neutral
@@ -78,7 +83,7 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
   };
   let compilation: ReturnType<typeof compileUiProgram>;
   try {
-    compilation = compileUiProgram(source);
+    compilation = compileUiProgram(source, { sceneScripts: request?.sceneScripts === true });
   } catch (error) {
     // A fault in the compiler is not a verdict on the program: no conclusion, nothing to deliver.
     diagnostics.push({ severity: "error", phase: "source", code: "COMPILE_FAILED", line: 1, column: 1, message: `The program could not be compiled: ${String((error as Error)?.message ?? error).slice(0, 200)}` });
@@ -90,6 +95,7 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
   diagnostics.push(...compilation.diagnostics);
   if (!compilation.ok || compilation.compiled === undefined) return result;
   result.compiledBytes = utf8Bytes(compilation.compiled);
+  if (compilation.usesSceneScripts) result.sceneScripts = true;
   const imageLimits = manifestImageLimits();
   const trialStarted = performance.now();
   let trial: Awaited<ReturnType<typeof trialRun>>;
@@ -136,10 +142,10 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
   const usesScene = SCENE_TAGS.some(tag => (trial.stats.tags[tag] ?? 0) > 0 || (largeText?.stats.tags[tag] ?? 0) > 0) || SCENE_SOURCE.test(source) || (compilation.scene3dProps ?? []).includes("mirror")
     || (/<Scene3D\b/.test(source) && DRAWN_SOURCE.test(source));
   if (usesScene) result.target = AEGIS_UI_CINEMATIC_TARGET;
-  // 2.3.0 (instanced meshes, procedural reflections) contains everything 2.2.0 draws.
+  // 2.3.0 (instanced meshes, procedural reflections, edge lines) contains everything 2.2.0 draws.
   const usesSceneV3 = SCENE_V3_TAGS.some(tag => (trial.stats.tags[tag] ?? 0) > 0 || (largeText?.stats.tags[tag] ?? 0) > 0)
     || Object.keys(trial.stats.sceneAttributes ?? {}).length > 0 || Object.keys(largeText?.stats.sceneAttributes ?? {}).length > 0
-    || compilation.usesSceneV3 === true || (compilation.scene3dProps ?? []).includes("reflections");
+    || compilation.usesSceneV3 === true || (compilation.scene3dProps ?? []).some(prop => prop === "reflections" || prop === "edges" || prop === "collide");
   if (usesSceneV3) result.target = AEGIS_UI_SCENE_TARGET;
   result.smoke = {
     bootMs: trial.bootMs, firstRenderMs: trial.firstRenderMs, maxTurnMs: trial.maxTurnMs, nodes: trial.nodes, frames: trial.frames,
@@ -151,8 +157,27 @@ export async function checkUiProgram(request: UiCheckRequest): Promise<UiCheckRe
     const name = entry.what.slice(entry.what.indexOf(":") + 1);
     diagnostics.push({ severity: "warning", phase: "run", code: "UNSUPPORTED", line: 1, column: 1, message: `Unsupported ${kind}: ${name}${kind === "scene" ? ` (${entry.count} left out)` : entry.count > 1 ? ` (${entry.count} times)` : ""}.`, hint: UNSUPPORTED_HINTS[kind] });
   }
-  // Only a program that passed both trials is handed out for delivery.
-  if (trial.status === "ok" && largeText?.status === "ok") { result.status = "ok"; result.compiled = compilation.compiled; return result; }
+  // Only a program that passed both trials is handed out for delivery. One with a 3D scene is run
+  // once more while its scene is recorded, and what the camera shows, things moving through each
+  // other and names covering each other come back as warnings (see scene-report.ts).
+  if (trial.status === "ok" && largeText?.status === "ok") {
+    if ((trial.stats.tags["lp-scene3d"] ?? 0) > 0) {
+      const sceneStarted = performance.now();
+      try {
+        const traced = await trialRun(compilation.compiled, { state: request.state, environment: request.environment, frames: SCENE_FRAMES, frameMs: SCENE_FRAME_MS, imageLimits, sceneTrace: true });
+        if (traced.scene) {
+          diagnostics.push(...sceneReport(traced.scene).diagnostics);
+          // 2.3.0 steers moving shapes around still ones (the trace shows them steered), so a scene with movers needs it.
+          if (movesShapes(traced.scene)) result.target = AEGIS_UI_SCENE_TARGET;
+        }
+      } catch {
+        // The scene review only advises; a program that passed both trials is still delivered.
+      }
+      result.timings.trialMs = (result.timings.trialMs ?? 0) + performance.now() - sceneStarted;
+      result.timings.totalMs = performance.now() - started;
+    }
+    result.status = "ok"; result.compiled = compilation.compiled; return result;
+  }
   const failed = trial.status === "ok" ? largeText! : trial;
   // A failure seen only with large text says so, and how to avoid it.
   const largeTextOnly = failed !== trial;

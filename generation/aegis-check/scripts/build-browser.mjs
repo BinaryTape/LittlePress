@@ -9,7 +9,7 @@
 // Limit: `node:fs` is not available, so the 2.1.0 manifest's image limits are not read and the
 // trial runs without them (`manifestImageLimits` returns null); the runtime still enforces them.
 import { build } from "esbuild";
-import { copyFile, mkdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +20,7 @@ const require = createRequire(resolve(root, "package.json"));
 const packageDir = (name) => dirname(require.resolve(`${name}/package.json`));
 const parserWasi = packageDir("@oxc-parser/binding-wasm32-wasip1");
 const transformWasi = packageDir("@oxc-transform/binding-wasm32-wasip1");
-const RUNTIME_VERSIONS = ["2.0.0", "2.1.0", "2.2.0"];
+const RUNTIME_VERSIONS = ["2.0.0", "2.1.0", "2.2.0", "2.3.0"];
 
 const nodeShims = {
   name: "node-shims",
@@ -58,11 +58,22 @@ await build({
 await copyFile(resolve(parserWasi, "parser.wasm32-wasip1.wasm"), resolve(out, "parser.wasm32-wasip1.wasm"));
 await copyFile(resolve(transformWasi, "transform.wasm32-wasip1.wasm"), resolve(out, "transform.wasm32-wasip1.wasm"));
 // What a Host that writes programs itself asks the model with: the guide, then the rules for a
-// program written into a conversation (the Playground's Aegis Live reads the same two files).
+// program written into a conversation, and what is said with a request while three.js is on (the
+// Playground's Aegis Live reads the same files).
 await mkdir(resolve(out, "guide"), { recursive: true });
-for (const name of ["authoring-guide.md", "live-program-rules.md"]) {
+for (const name of ["authoring-guide.md", "live-program-rules.md", "live-scene-rule.md"]) {
   await copyFile(resolve(root, "src/aegis-ui", name), resolve(out, "guide", name));
 }
+// The guide for programs that may draw with three.js: the scene guide in place of the guide's own
+// section under the same heading, as the Playground service puts it together.
+const guide = await readFile(resolve(root, "src/aegis-ui/authoring-guide.md"), "utf8");
+const scene = await readFile(resolve(root, "src/aegis-ui/three-scene-guide.md"), "utf8");
+const heading = scene.split("\n", 1)[0];
+const start = guide.indexOf(`\n${heading}\n`) + 1;
+if (!heading.startsWith("## ") || start === 0) throw new Error(`the authoring guide has no section ${JSON.stringify(heading)}`);
+const end = guide.indexOf("\n## ", start);
+await writeFile(resolve(out, "guide", "scene-authoring-guide.md"),
+  guide.slice(0, start) + scene.replace(/\n+$/, "") + (end >= 0 ? `\n${guide.slice(end)}` : "\n"));
 for (const version of RUNTIME_VERSIONS) {
   await mkdir(resolve(out, "runtime", version), { recursive: true });
   const manifest = require.resolve(`@littlepress/aegis/assets/aegis-quickjs-ui/${version}/manifest.json`);

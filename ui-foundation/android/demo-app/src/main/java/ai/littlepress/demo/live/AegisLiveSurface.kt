@@ -67,18 +67,19 @@ class AegisLiveSurfaceHost(
 
     val jobId: String? get() = currentJobId
 
-    private val packagedRuntime by lazy { loadPackagedRuntime(appContext) }
+    private val runtimes = HashMap<String, PackagedRuntime>()
 
     /**
      * Verifies [artifact]'s SHA-256 digest and mounts it into [container] on the main thread.
-     * Throws if the digest does not match or the packaged runtime manifest is missing.
+     * It runs on the packaged runtime it was checked on. Throws if the digest does not match, or if
+     * this app does not have those very runtime files.
      */
     fun show(artifact: LiveArtifact) {
         val sourceBytes = artifact.program.toByteArray(Charsets.UTF_8)
         if (artifact.sha256.isNotBlank() && sha256Hex(sourceBytes) != artifact.sha256) {
             throw IllegalStateException("The program does not match its digest.")
         }
-        val runtime = packagedRuntime
+        val runtime = runtimeFor(artifact.runtime)
         val meta = artifact.hostMeta ?: JsonObject(emptyMap())
         val inputsSchema = meta["inputs"] as? JsonObject ?: JsonObject(emptyMap())
         val outputsSchema = meta["outputs"] as? JsonObject ?: JsonObject(emptyMap())
@@ -157,7 +158,7 @@ class AegisLiveSurfaceHost(
             runtimeReader = AegisRuntimeReader { key, maximum, _ ->
                 CompletableFuture.supplyAsync {
                     require(key in UI_RUNTIME_KEYS || key in runtime.moduleKeys)
-                    readAssetBytes(appContext, "$UI_RUNTIME_DIR/$key", maximum)
+                    readAssetBytes(appContext, "${runtime.pin.version}/$key", maximum)
                 }
             },
             state = binding,
@@ -166,6 +167,7 @@ class AegisLiveSurfaceHost(
             onStatus = { status -> main.post { onStatus(artifact.jobId, status) } },
             onReport = { report -> onEvent(artifact.jobId, SurfaceEvent("report", report.name, report.data)) },
             autoHeight = true,
+            sceneScripts = artifact.sceneScripts,
         )
 
         disposeCurrent()
@@ -206,14 +208,25 @@ class AegisLiveSurfaceHost(
         old?.controller?.dispose()
     }
 
+    private fun runtimeFor(pin: AegisRuntimeReference?): PackagedRuntime {
+        val version = pin?.version ?: DEFAULT_RUNTIME
+        val runtime = if (version !in RUNTIMES) null else runtimes.getOrPut(version) { loadPackagedRuntime(appContext, version) }
+        if (runtime == null || (pin != null && pin != runtime.pin)) {
+            throw IllegalStateException("The program was checked on other runtime files than this app has ($version).")
+        }
+        return runtime
+    }
+
     private class PackagedRuntime(val pin: AegisRuntimeReference, val moduleKeys: Set<String>)
 
     companion object {
-        private const val UI_RUNTIME_DIR = "2.0.0"
+        /** The packaged runtimes, one asset folder each, and the one for a program that names none. */
+        private val RUNTIMES = setOf("2.0.0", "2.1.0", "2.2.0", "2.3.0")
+        private const val DEFAULT_RUNTIME = "2.0.0"
         private val UI_RUNTIME_KEYS = setOf("manifest.json", "bootstrap.html", "bootstrap.js", "display.js", "worker.js")
 
-        private fun loadPackagedRuntime(context: Context): PackagedRuntime {
-            val manifestBytes = readAssetBytes(context, "$UI_RUNTIME_DIR/manifest.json", AegisUiRuntimeLimits.manifestBytes)
+        private fun loadPackagedRuntime(context: Context, version: String): PackagedRuntime {
+            val manifestBytes = readAssetBytes(context, "$version/manifest.json", AegisUiRuntimeLimits.manifestBytes)
             val manifest = AegisUiRuntimeDecoder.decodeManifest(manifestBytes)
             val pin = AegisRuntimeReference(manifest.runtimeId, manifest.runtimeVersion, sha256Hex(manifestBytes))
             val moduleKeys = manifest.modules.map { it.assetKey }.toSet()

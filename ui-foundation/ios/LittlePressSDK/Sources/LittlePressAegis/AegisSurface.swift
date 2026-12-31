@@ -143,6 +143,13 @@ public struct AegisConfiguration {
     /// `<CanvasExport>` PNG exports. Nil hides export buttons. Changing `imageSaveAccess` (its scope
     /// or nil/non-nil state) invalidates a cached controller in `AegisViewStore`.
     public let imageSaveAccess: AegisImageSaveAccess?
+    /// `aegis-quickjs-ui` 2.3.0+ only, off by default. Lets a program's `<ThreeScene>` run its `draw`
+    /// function, which draws with three.js. Unlike the rest of a program, which QuickJS interprets,
+    /// that function is a browser script: it runs in a Worker of the program's own web view page, with
+    /// no network, page or Host access, and is ended when it stops answering. Its memory cannot be
+    /// limited. Without it the scene shows a short note and the rest of the program works. Changing it
+    /// invalidates a cached controller in `AegisViewStore`.
+    public let sceneScripts: Bool
 
     public init(artifactBytes: Data, policy: AegisHostPolicy,
                 readSource: @escaping AegisAdmission.SourceReader,
@@ -160,7 +167,8 @@ public struct AegisConfiguration {
                 maxContentHeight: CGFloat = AegisConfiguration.defaultMaxContentHeight,
                 appearance: AegisAppearance? = nil,
                 imageAccess: AegisImageAccess? = nil,
-                imageSaveAccess: AegisImageSaveAccess? = nil) {
+                imageSaveAccess: AegisImageSaveAccess? = nil,
+                sceneScripts: Bool = false) {
         self.artifactBytes = artifactBytes
         self.policy = policy
         self.readSource = readSource
@@ -179,6 +187,7 @@ public struct AegisConfiguration {
         self.appearance = appearance
         self.imageAccess = imageAccess
         self.imageSaveAccess = imageSaveAccess
+        self.sceneScripts = sceneScripts
     }
 }
 
@@ -1725,6 +1734,7 @@ extension AegisController: AegisProgramPageOwner {
                 ]
             }
             launch["canSaveImage"] = (assets.imageLimits != nil && configuration.imageSaveAccess != nil)
+            launch["canRunSceneScripts"] = configuration.sceneScripts
             self.launched = true
             self.lastSentEnvironment = env
             replyHandler(launch, nil)

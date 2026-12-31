@@ -106,7 +106,7 @@ test('the package exports its public API and nothing internal', () => {
   assert.deepEqual(Object.keys(api).sort(), [
     'ANSWER_AUTHORING', 'ANSWER_SOURCE', 'ANSWER_STATE_PATH', 'AegisScriptChecker', 'AnswerCompileError', 'AnswerRequestRejected',
     'AnswerStream', 'Compiled', 'LITTLEPRESS_CATALOG_ID', 'LITTLEPRESS_CATALOG_VERSION', 'LPMDX_AUTHORING', 'MathTypesetter',
-    'aegisRunner', 'authoringGuide', 'authoringGuideSha256', 'compileAnswerArtifact', 'compilePartial', 'defaultScriptChecker', 'defaultTypesetter',
+    'aegisRunner', 'authoringGuide', 'authoringGuideSha256', 'compileAnswerArtifact', 'compilePartial', 'defaultScriptChecker', 'defaultTypesetter', 'mayHaveScript',
   ]);
 });
 

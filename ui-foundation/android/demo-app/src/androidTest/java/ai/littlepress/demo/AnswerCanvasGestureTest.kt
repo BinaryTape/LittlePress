@@ -66,6 +66,7 @@ class AnswerCanvasGestureTest {
     @Test fun aDiagonalStrokeStaysWithTheCanvas() {
         val chinese = instrumentation.targetContext.resources.configuration.locales[0].language == "zh"
         val entry = hasContentDescription("Open LP-MDX")
+        compose.openExamples()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(entry)
         compose.onNode(entry).performClick()
         compose.onNodeWithTag("answer-sample-picker").performScrollTo().performClick()
@@ -103,6 +104,7 @@ class AnswerCanvasGestureTest {
     @Test fun physicsCanvasTapSpawnsParticlesAndVerticalSwipeScrollsAnswer() {
         val chinese = instrumentation.targetContext.resources.configuration.locales[0].language == "zh"
         val entry = hasContentDescription("Open LP-MDX")
+        compose.openExamples()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(entry)
         compose.onNode(entry).performClick()
         compose.onNodeWithTag("answer-sample-picker").performScrollTo().performClick()
@@ -173,6 +175,7 @@ class AnswerCanvasGestureTest {
     @Test fun diagonalDragsOnScene3dAndSvgGraphDoNotScrollAnswer() {
         val chinese = instrumentation.targetContext.resources.configuration.locales[0].language == "zh"
         val entry = hasContentDescription("Open LP-MDX")
+        compose.openExamples()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(entry)
         compose.onNode(entry).performClick()
         compose.onNodeWithTag("answer-sample-picker").performScrollTo().performClick()

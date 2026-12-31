@@ -36,6 +36,9 @@ fs.writeFileSync(altered, bytes);
 fs.rmSync(path.join(site, 'missing/runtime/scene3d.js'));
 
 const mount = body => `${body}\n;globalThis.__lpMount(typeof App === "undefined" ? undefined : App);\n`;
+const edgesScene = (edges, shape) => mount(`function App() {
+  return React.createElement(Scene3D, { height: 240, orbit: false, background: '#000000', edges: ${edges}, camera: { position: [2.5, 2, 4], target: [0, 0.3, 0] } }, ${shape});
+}`);
 const programs = {
   'orbits.js': fs.readFileSync(path.join(root, 'assets/aegis-quickjs-ui/2.3.0/example/orbits.js'), 'utf8'),
   // Points at the origin under a sky with bloom: the case where an undefined GLSL operation
@@ -89,6 +92,23 @@ const programs = {
       React.createElement(Points3D, { count: 60, layout: 'box', extent: [8, 3, 4], pointSize: 2, colors: ['#ff5a4d', '#59d98c', '#5aa8ff', '#ffd24d'], motion: 'spin', speed: 1.5 }),
       React.createElement(Box, { position: [0, 3, 40], color: step % 2 ? '#aa3344' : '#3344aa' })));
 }`),
+  // Six names on one spot, each a little nearer the camera than the one before, and one name alone.
+  // The button turns their depths around.
+  'labels.js': mount(`function App() {
+  const [back, setBack] = useState(false);
+  const names = ['North', 'South', 'East', 'West', 'Up', 'Down'];
+  return React.createElement('div', null, React.createElement('button', { onClick: () => setBack(true) }, back ? 'Turned' : 'Turn'),
+    React.createElement(Scene3D, { height: 240, orbit: false, camera: { position: [0, 0, 10], target: [0, 0, 0] } },
+      React.createElement(Box, {}),
+      names.map((text, index) => React.createElement(Label3D, { key: text, text, size: 16, position: [index * 0.05, 0, (back ? 5 - index : index) * 0.5] })),
+      React.createElement(Label3D, { text: 'Alone', size: 16, position: [3, -1.5, 0] })));
+}`),
+  // Black shapes on black, so only the lines `edges` draws can show: a box, two instanced
+  // boxes, the same without edges, and a sphere, whose faces meet too gently for a line.
+  'edges-box.js': edgesScene(0.8, `React.createElement(Box, { color: '#000000', material: 'basic' })`),
+  'edges-instanced.js': edgesScene(0.8, `React.createElement(InstancedMesh3D, { material: 'basic', instances: [[-1, 0, 0, 1, 1, 1, 0, 0, 0], [1, 0.5, 0, 1, 2, 1, 0, 0, 0]] })`),
+  'edges-off.js': edgesScene(0, `React.createElement(Box, { color: '#000000', material: 'basic' })`),
+  'edges-sphere.js': edgesScene(0.8, `React.createElement(Sphere, { radius: 1.2, color: '#000000', material: 'basic' })`),
   // Flat ground seen from 10 units away, which says where it was clicked.
   'ground.js': mount(`function App() {
   const [point, setPoint] = useState(null);
@@ -466,6 +486,35 @@ try {
     return { held, moved };
   });
 
+  await check('names that would cover each other move apart or fade, the nearest first', async () => {
+    const { frame, errors } = await open(withWebgl, 'intact', 'labels.js');
+    await until(() => sceneState(frame), value => value.canvases === 1);
+    await turns(frame);
+    const read = () => frame.evaluate(() => [...document.querySelectorAll('.lp-scene-label')].map(node => {
+      const box = node.getBoundingClientRect();
+      return { text: node.textContent, shown: node.style.display !== 'none' && node.style.opacity !== '0', left: box.left, top: box.top, right: box.right, bottom: box.bottom };
+    }));
+    const labels = await until(read, list => list.length === 7 && list.some(label => label.shown));
+    const shown = labels.filter(label => label.shown);
+    for (const [index, one] of shown.entries()) for (const two of shown.slice(index + 1)) {
+      assert.ok(one.right <= two.left || two.right <= one.left || one.bottom <= two.top || two.bottom <= one.top, `${one.text} and ${two.text} do not overlap`);
+    }
+    // The nearest name keeps its point; the next two move above and below it; the rest fade but stay in the page.
+    assert.deepEqual(shown.map(label => label.text).sort(), ['Alone', 'Down', 'Up', 'West']);
+    const at = text => shown.find(label => label.text === text);
+    assert.ok(at('Up').bottom <= at('Down').top && at('West').top >= at('Down').bottom, 'Up is above Down and West below it');
+    assert.equal(labels.length, 7);
+    // Names whose depths cross stay where they are: the nearest is now North, which was faded.
+    await frame.getByRole('button', { name: 'Turn' }).click();
+    await frame.getByRole('button', { name: 'Turned' }).waitFor();
+    await turns(frame);
+    const turned = (await read()).filter(label => label.shown), after = text => turned.find(label => label.text === text);
+    assert.deepEqual(turned.map(label => label.text).sort(), ['Alone', 'Down', 'Up', 'West']);
+    assert.ok(after('Up').bottom <= after('Down').top && after('West').top >= after('Down').bottom, 'Up, Down and West keep their places');
+    assert.deepEqual(errors, []);
+    return { labels, turned };
+  });
+
   await check('a click on a mesh tells the program where in the scene it landed', async () => {
     const { frame, errors } = await open(withWebgl, 'intact', 'ground.js');
     await until(() => sceneState(frame), value => value.canvases === 1);
@@ -516,6 +565,24 @@ try {
     return { mean, attributes };
   });
 
+  await check('edges draw lines along the hard edges of shapes and instanced copies, none on a sphere or when off', async () => {
+    const pictures = {};
+    for (const name of ['edges-box', 'edges-instanced', 'edges-off', 'edges-sphere']) {
+      const { page, frame, errors } = await open(withWebgl, 'intact', `${name}.js`);
+      await until(() => sceneState(frame), value => value.canvases === 1);
+      await turns(frame);
+      pictures[name] = { page, picture: await screenshot(frame) };
+      assert.deepEqual(errors, [], `${name} draws without errors`);
+      if (name !== 'edges-off') await shot(page, name);
+    }
+    const lit = {};
+    for (const name of ['edges-box', 'edges-instanced', 'edges-sphere']) lit[name] = await differing(pictures[name].page, pictures[name].picture, pictures['edges-off'].picture);
+    assert.ok(lit['edges-box'] > 300, `a box shows its edges (${lit['edges-box']} pixels)`);
+    assert.ok(lit['edges-instanced'] > 300, `instanced copies show their edges (${lit['edges-instanced']} pixels)`);
+    assert.ok(lit['edges-sphere'] < 30, `a sphere shows no edge lines (${lit['edges-sphere']} pixels)`);
+    return lit;
+  });
+
   await check('an instanced scene with procedural reflections draws without errors', async () => {
     const { page, frame, errors, logged } = await open(withWebgl, 'intact', 'instanced.js');
     await until(() => sceneState(frame), value => value.canvases === 1);
@@ -538,7 +605,7 @@ try {
   server.close();
 }
 
-result.valid = result.checks.length === 15 && result.checks.every(entry => entry.pass);
+result.valid = result.checks.length === 17 && result.checks.every(entry => entry.pass);
 fs.writeFileSync(path.join(out, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
 for (const entry of result.checks) console.log(`${entry.pass ? 'pass' : 'FAIL'}  ${entry.name}${entry.pass ? '' : `\n${entry.error}`}`);
 console.log(`${result.checks.filter(entry => entry.pass).length}/${result.checks.length} checks passed; evidence in ${out}`);

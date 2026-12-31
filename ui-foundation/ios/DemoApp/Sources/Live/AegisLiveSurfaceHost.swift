@@ -24,12 +24,14 @@ protocol LiveProgramSurface: AnyObject {
 enum LiveSurfaceHostError: LocalizedError {
     case digestMismatch
     case missingRuntime
+    case otherRuntime(String)
     case assetNotAllowed
 
     var errorDescription: String? {
         switch self {
         case .digestMismatch: return "The program does not match its digest."
         case .missingRuntime: return "The packaged Aegis UI runtime is missing."
+        case .otherRuntime(let version): return "The program was checked on other runtime files than this app has (\(version))."
         case .assetNotAllowed: return "The requested runtime asset is not permitted."
         }
     }
@@ -42,11 +44,11 @@ final class AegisLiveSurfaceHost: ObservableObject, LiveProgramSurface {
     @Published private(set) var controller: AegisController?
     @Published private(set) var jobId: String?
 
-    private let runtimeRootProvider: () -> URL?
+    private let runtimeRootProvider: (_ version: String) -> URL?
     private let onEvent: @MainActor (String, LiveSurfaceEvent) -> Void
     private let onStatus: @MainActor (String, String) -> Void
 
-    private var cachedRuntime: PackagedRuntime?
+    private var runtimes: [String: PackagedRuntime] = [:]
     private var declaredInputs: Set<String> = []
     private var revision: Int = 0
     private var inputs: [String: Any] = [:]
@@ -58,8 +60,8 @@ final class AegisLiveSurfaceHost: ObservableObject, LiveProgramSurface {
     }
 
     init(
-        runtimeRootProvider: @escaping () -> URL? = {
-            Bundle.main.resourceURL?.appendingPathComponent("2.0.0", isDirectory: true)
+        runtimeRootProvider: @escaping (_ version: String) -> URL? = {
+            Bundle.main.resourceURL?.appendingPathComponent($0, isDirectory: true)
         },
         onEvent: @escaping @MainActor (String, LiveSurfaceEvent) -> Void,
         onStatus: @escaping @MainActor (String, String) -> Void
@@ -69,7 +71,8 @@ final class AegisLiveSurfaceHost: ObservableObject, LiveProgramSurface {
         self.onStatus = onStatus
     }
 
-    /// Verifies `artifact`'s SHA-256 digest and creates a new `AegisController` for the stage.
+    /// Verifies `artifact`'s SHA-256 digest and creates a new `AegisController` for the stage. The
+    /// program runs on the packaged runtime it was checked on, and only on those very files.
     func show(_ artifact: LiveArtifact) throws {
         let sourceData = Data(artifact.program.utf8)
         let actualSha = sha256Hex(sourceData)
@@ -78,7 +81,7 @@ final class AegisLiveSurfaceHost: ObservableObject, LiveProgramSurface {
             throw LiveSurfaceHostError.digestMismatch
         }
 
-        let runtime = try loadPackagedRuntime()
+        let runtime = try packagedRuntime(for: artifact.runtime)
         let meta = artifact.hostMeta ?? [:]
         let inputsSchema = meta.obj("inputs") ?? [:]
         let outputsSchema = meta.obj("outputs") ?? [:]
@@ -210,7 +213,8 @@ final class AegisLiveSurfaceHost: ObservableObject, LiveProgramSurface {
             },
             onStatus: { [weak self] status in
                 self?.onStatus(jobId, status)
-            }
+            },
+            sceneScripts: artifact.sceneScripts
         )
 
         disposeCurrent()
@@ -249,9 +253,21 @@ final class AegisLiveSurfaceHost: ObservableObject, LiveProgramSurface {
         old?.dispose()
     }
 
-    private func loadPackagedRuntime() throws -> PackagedRuntime {
-        if let cachedRuntime { return cachedRuntime }
-        guard let root = runtimeRootProvider() else { throw LiveSurfaceHostError.missingRuntime }
+    /// The packaged runtimes, one resource folder each, and the one for a program that names none.
+    private static let versions: Set = ["2.0.0", "2.1.0", "2.2.0", "2.3.0"]
+    private static let defaultVersion = "2.0.0"
+
+    private func packagedRuntime(for pin: AegisRuntimeReference?) throws -> PackagedRuntime {
+        let version = pin?.version ?? Self.defaultVersion
+        guard Self.versions.contains(version) else { throw LiveSurfaceHostError.otherRuntime(version) }
+        let runtime = try runtimes[version] ?? loadPackagedRuntime(version)
+        runtimes[version] = runtime
+        if let pin, pin != runtime.pin { throw LiveSurfaceHostError.otherRuntime(version) }
+        return runtime
+    }
+
+    private func loadPackagedRuntime(_ version: String) throws -> PackagedRuntime {
+        guard let root = runtimeRootProvider(version) else { throw LiveSurfaceHostError.missingRuntime }
         let manifestData = try Data(contentsOf: root.appendingPathComponent("manifest.json"))
         let manifest = try AegisUiRuntimeDecoder.manifest(manifestData)
         let pin = AegisRuntimeReference(
@@ -260,9 +276,7 @@ final class AegisLiveSurfaceHost: ObservableObject, LiveProgramSurface {
             manifestSha256: sha256Hex(manifestData)
         )
         let allowed = Set(["manifest.json", "bootstrap.html", "bootstrap.js", "display.js", "worker.js"] + manifest.modules.map(\.assetKey))
-        let runtime = PackagedRuntime(root: root, pin: pin, allowedKeys: allowed)
-        cachedRuntime = runtime
-        return runtime
+        return PackagedRuntime(root: root, pin: pin, allowedKeys: allowed)
     }
 }
 

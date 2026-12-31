@@ -7,6 +7,7 @@ import {
   CANVAS_PROPERTIES, SCENE_NODES, SCENE_EVENTS, SCENE_PLACEMENT, sceneVertices, sceneParticles, safeCss,
   HOST_IMAGE_TAG, HOST_IMAGE_KEY, HOST_IMAGE_FIT_SET, HOST_IMAGE_ATTRIBUTE_SET,
   CANVAS_EXPORT_TAG, CANVAS_EXPORT_VARIANT_SET, CANVAS_EXPORT_ATTRIBUTE_SET, CANVAS_EXPORT_MAX_NODES,
+  STAGE_TAG, STAGE_EVENT, STAGE_ATTRIBUTE_SET,
 } from './catalog.js';
 
 export class ProtocolError extends Error {
@@ -92,7 +93,7 @@ function checkCommand(command) {
 export function createProtocol(sink, limits = UI_LIMITS, imageLimits = null) {
   const model = new Map([[1, { element: true, tag: 'div', svg: false, parent: null, children: new Set(), depth: 0 }]]);
   const unsupported = new Map();
-  let listeners = 0, canvases = 0, scenes = 0, sceneNodes = 0, sceneMoved = false, hostImages = 0, canvasExports = 0;
+  let listeners = 0, canvases = 0, stages = 0, scenes = 0, sceneNodes = 0, sceneMoved = false, hostImages = 0, canvasExports = 0;
   // Totals the page's own thread and memory pay for: see `tree_steps`, `content_chars` and
   // `scene_vertices` in the limits.
   let steps = 0, content = 0, vertices = 0, points = 0, birds = 0;
@@ -122,6 +123,7 @@ export function createProtocol(sink, limits = UI_LIMITS, imageLimits = null) {
       if (node.tag === 'canvas') canvases--;
       if (node.hostImage) hostImages--;
       if (node.canvasExport) canvasExports--;
+      if (node.stage) stages--;
       if (node.scene) { sceneNodes--; vertices -= node.vertices ?? 0; points -= node.points ?? 0; birds -= node.birds ?? 0; if (node.tag === 'lp-scene3d') { scenes--; sceneIds.delete(current); } }
       if (node.sizes) for (const size of node.sizes.values()) content -= size;
       if (node.listeners) listeners -= node.listeners.size;
@@ -251,6 +253,25 @@ export function createProtocol(sink, limits = UI_LIMITS, imageLimits = null) {
       put(value);
       return;
     }
+    if (node.stage) {
+      if (!STAGE_ATTRIBUTE_SET.has(name)) { note('attribute', `${STAGE_TAG} ${name}`); return; }
+      if (name === 'hidden') { put(value === true || value === '' || value === 'hidden' || value === 'true' ? '' : null); return; }
+      if (value === null || value === undefined || value === false) { put(null); return; }
+      if (typeof value !== 'string') { note('attribute', `${STAGE_TAG} ${name} value`); return; }
+      if (name === 'source' || name === 'values') {
+        // Checked for size and, for the values, for being JSON. What the function does is for its Worker to hold.
+        const most = name === 'source' ? limits.stage_source_bytes : limits.stage_values_bytes;
+        if (value.length > most || bytes(value) > most) { note('scene', `${name === 'source' ? 'draw' : 'values'} is over ${most} bytes`); put(null); return; }
+        if (name === 'values') try { JSON.parse(value); } catch (_) { bad('invalid_operation'); }
+        put(value); return;
+      }
+      if (name === 'label') { put(value.slice(0, 200)); return; }
+      if (value.length > limits.attribute_bytes) bad('attribute_too_large');
+      if (name === 'class') value = value.split(/\s+/).filter(token => /^lp-[a-z0-9-]{1,40}$/.test(token)).join(' ');
+      else if (!NAME.test(value)) { note('attribute', name); return; }
+      else value = `u-${value}`;
+      put(value); return;
+    }
     const fixed = (node.svg ? SVG_ATTRIBUTE_SET : HTML_ATTRIBUTE_SET).has(name);
     if (!(fixed || DATA_ATTRIBUTE.test(name)) || name === 'draggable') { note('attribute', name); return; }
     const off = value === null || value === undefined || value === false || (typeof value === 'number' && !Number.isFinite(value));
@@ -342,6 +363,12 @@ export function createProtocol(sink, limits = UI_LIMITS, imageLimits = null) {
         sink.element(id, tag, false);
         return;
       }
+      if (tag === STAGE_TAG) {
+        if (++stages > limits.stages) bad('scene_limit');
+        model.set(id, { element: true, tag, svg: false, stage: true, parent: null, children: new Set(), depth: 0 });
+        sink.element(id, tag, false);
+        return;
+      }
       if (!svg && !htmlTags.has(tag)) {
         note('tag', tag.slice(0, 40));
         silent = SILENT_TAGS.has(tag);
@@ -369,7 +396,7 @@ export function createProtocol(sink, limits = UI_LIMITS, imageLimits = null) {
       sink.data(id, value);
     } else if (kind === 'i') {
       const parent = element(id), child = get(op[2]);
-      if (op[2] === 1 || parent.hostImage || parent.canvasExport) bad('invalid_operation');
+      if (op[2] === 1 || parent.hostImage || parent.canvasExport || parent.stage) bad('invalid_operation');
       for (let node = parent, at = id; node; at = node.parent, node = at === null ? null : model.get(at)) if (at === op[2]) bad('invalid_operation');
       const before = op[3] === 0 ? null : (isId(op[3]) && parent.children.has(op[3]) && op[3] !== op[2] ? op[3] : null);
       if (child.parent !== null) model.get(child.parent)?.children.delete(op[2]);
@@ -399,8 +426,9 @@ export function createProtocol(sink, limits = UI_LIMITS, imageLimits = null) {
       const type = op[2], on = op[3] === 1;
       if (typeof type !== 'string') bad('invalid_operation');
       const node = id === 0 ? (model.get(0) ?? model.set(0, { element: false, global: true, parent: null }).get(0)) : element(id);
+      if (node.stage ? type !== STAGE_EVENT : type === STAGE_EVENT) { note('event', type.slice(0, 30)); return; }
       if (node.canvasExport) { note('event', `${CANVAS_EXPORT_TAG} ${type}`.slice(0, 40)); return; }
-      if (!(id === 0 ? GLOBAL_EVENTS : node.scene && node.tag !== 'lp-scene3d' ? SCENE_EVENTS : EVENTS).has(type)) { note('event', type.slice(0, 30)); return; }
+      if (!node.stage && !(id === 0 ? GLOBAL_EVENTS : node.scene && node.tag !== 'lp-scene3d' ? SCENE_EVENTS : EVENTS).has(type)) { note('event', type.slice(0, 30)); return; }
       node.listeners ??= new Set();
       if (on === node.listeners.has(type)) return;
       if (on) { if (++listeners > limits.listeners) bad('listener_limit'); node.listeners.add(type); } else { listeners--; node.listeners.delete(type); }

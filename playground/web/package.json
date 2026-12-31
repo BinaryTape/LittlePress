@@ -1,13 +1,13 @@
 {
   "name": "@littlepress/playground",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "packageManager": "pnpm@11.22.0",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=22.12 <25",
-    "pnpm": "11.22.0"
+    "pnpm": "12.29.0"
   },
   "littlepress": {
     "verifyGroups": [
@@ -27,11 +27,11 @@
   },
   "dependencies": {
     "@base-ui/react": "1.8.0",
-    "@littlepress/atlas-lab": "1.2.0",
-    "@littlepress/web": "1.2.0",
-    "@littlepress/aegis": "1.2.0",
-    "@littlepress/playground-contracts": "workspace:1.2.0",
-    "@littlepress/contracts": "1.2.0",
+    "@littlepress/atlas-lab": "1.3.0",
+    "@littlepress/web": "1.3.0",
+    "@littlepress/aegis": "1.3.0",
+    "@littlepress/playground-contracts": "workspace:1.3.0",
+    "@littlepress/contracts": "1.3.0",
     "class-variance-authority": "0.7.1",
     "cn": "0.4.0",
     "fumadocs-core": "16.15.15",

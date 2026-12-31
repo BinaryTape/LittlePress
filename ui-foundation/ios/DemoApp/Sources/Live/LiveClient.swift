@@ -1,4 +1,5 @@
 import Foundation
+import LittlePressContracts
 
 /// What `AegisLiveController` talks to: the Playground service (`LiveClient`) or the phone itself
 /// (`LocalLiveBackend`). The calls and events are the service's; see `playground/README.md`.
@@ -11,7 +12,7 @@ protocol LiveBackend: AnyObject, LiveDeskTransport {
     func setSources(session: String, local: Bool, web: Bool) async throws
     func readKnowledge(session: String) async throws -> String
     func saveKnowledge(session: String, text: String) async throws
-    func turn(session: String, callId: String, request: String, transcript: String?) async throws -> String
+    func turn(session: String, callId: String, request: String, transcript: String?, sceneScripts: Bool) async throws -> String
     func uiEvent(session: String, jobId: String, kind: String, name: String, data: LiveJSON?) async throws
     func voiceToken(session: String, provider: LiveVoiceProvider, resume: String?) async throws -> LiveVoiceToken
     func webSocketRequest(token voiceToken: LiveVoiceToken) throws -> URLRequest
@@ -142,11 +143,13 @@ final class LiveClient: @unchecked Sendable {
         ])
     }
 
-    func turn(session: String, callId: String, request: String, transcript: String? = nil) async throws -> String {
+    /// `sceneScripts`: the program may draw its 3D with three.js; `LiveArtifact.sceneScripts` says if it does.
+    func turn(session: String, callId: String, request: String, transcript: String? = nil, sceneScripts: Bool = false) async throws -> String {
         var payload: [String: LiveJSON] = [
             "session": .string(session),
             "call_id": .string(callId),
             "request": .string(request),
+            "scene_scripts": .bool(sceneScripts),
         ]
         if let transcript, !transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             payload["transcript"] = .string(transcript)
@@ -273,7 +276,11 @@ final class LiveClient: @unchecked Sendable {
             jobId: jobId,
             program: program,
             sha256: body.str("sha256") ?? "",
-            hostMeta: body.obj("host_meta")
+            hostMeta: body.obj("host_meta"),
+            runtime: body.obj("runtime").map {
+                AegisRuntimeReference(id: $0.str("id") ?? "", version: $0.str("version") ?? "", manifestSha256: $0.str("manifest_sha256") ?? "")
+            },
+            sceneScripts: body["scene_scripts"] == .bool(true)
         )
     }
 

@@ -10,7 +10,7 @@ import {
   describeCoverage,
   uncoveredComponents,
 } from "../src/core/coverage.ts";
-import { rendererIconMarkup, rendererIconNames } from "../src/core/catalog/icons.generated.ts";
+import { rendererIconNames } from "../src/core/catalog/icons.generated.ts";
 
 test("renderer catalog and semantic coverage stay complete", () => {
   const report = describeCoverage();
@@ -85,15 +85,15 @@ test("renderer and style entry points compose cohesive source groups", async () 
   }
 });
 
-test("full icon assets stay private, controlled, and free of executable markup", () => {
+test("full icon assets stay private and controlled, and no icon markup ships", async () => {
   assert.equal(rendererIconNames.length, 1778);
   assert.equal(new Set(rendererIconNames).size, rendererIconNames.length);
   for (const name of ["calendar", "clock", "mail", "phone", "plane", "utensils"]) {
     assert.ok(rendererIconNames.includes(name));
   }
-  for (const markup of Object.values(rendererIconMarkup)) {
-    assert.doesNotMatch(markup, /<script|\son[a-z]+=|\shref=/i);
-  }
+  // AtlasIcon draws Lucide geometry with createElement; the generated module holds names only.
+  const icons = await readFile(new URL("../src/core/catalog/icons.generated.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(icons, /<svg|<path/);
 });
 
 test("all five private style packs include explicit and system dark modes", async () => {

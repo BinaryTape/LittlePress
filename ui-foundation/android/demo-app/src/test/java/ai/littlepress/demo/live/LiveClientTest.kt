@@ -1,5 +1,6 @@
 package ai.littlepress.demo.live
 
+import ai.littlepress.sdk.export.aegis.AegisRuntimeReference
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,6 +49,24 @@ class LiveClientTest {
         client.startSession("elder-iphone", local = true, web = false)
         assertTrue(sessionService.requests[0][":body"].orEmpty().contains(""""language":"zh""""))
         assertFalse(sessionService.requests[1][":body"].orEmpty().contains(""""language":"""))
+    }
+
+    @Test
+    fun aRequestSaysWhetherThreeJsMayDrawAndTheProgramSaysWhatItNeeds() = runBlocking {
+        val turns = server(200, """{"job_id": "j1"}""")
+        LiveClient(turns.origin).turn("s1", "c1", "Show a pump station", sceneScripts = true)
+        LiveClient(turns.origin).turn("s1", "c2", "Show a pump station")
+        assertTrue(turns.requests[0][":body"].orEmpty().contains(""""scene_scripts":true"""))
+        assertTrue(turns.requests[1][":body"].orEmpty().contains(""""scene_scripts":false"""))
+
+        val scene = server(200, """{"program": "x", "sha256": "", "scene_scripts": true,
+            "runtime": {"id": "aegis-quickjs-ui", "version": "2.3.0", "manifest_sha256": "abc"}}""")
+        val artifact = LiveClient(scene.origin).artifact("s1", "j1")
+        assertTrue(artifact.sceneScripts)
+        assertEquals(AegisRuntimeReference("aegis-quickjs-ui", "2.3.0", "abc"), artifact.runtime)
+        val older = LiveClient(server(200, """{"program": "x", "sha256": "", "runtime": null}""").origin).artifact("s1", "j1")
+        assertFalse(older.sceneScripts)
+        assertNull(older.runtime)
     }
 
     @Test

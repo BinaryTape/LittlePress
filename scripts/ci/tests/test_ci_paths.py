@@ -57,9 +57,15 @@ def test_native_checks_run_for_shared_answer_compiler_and_checker_changes() -> N
         assert {
             "generation/answer-core/**/!(*.md|*.mdx)",
             "generation/aegis-check/**/!(*.md|*.mdx)",
-            "generation/aegis-check/src/aegis-ui/{authoring-guide,live-program-rules}.md",
+            "generation/aegis-check/src/aegis-ui/{authoring-guide,live-program-rules,live-scene-rule}.md",
             "ui-foundation/aegis/runtime/**/!(*.md|*.mdx)",
         } <= set(paths[platform])
+
+
+def test_integration_branch_pull_requests_run_checks() -> None:
+    workflow = yaml.safe_load(WORKFLOW_FILE.read_text(encoding="utf-8"))
+    triggers = workflow.get("on") or workflow.get(True)
+    assert triggers["pull_request"]["branches"] == ["main", "integration/**"]
 
 
 def test_cloud_light_branch_executes_module_check_script_without_docker(tmp_path: Path) -> None:
