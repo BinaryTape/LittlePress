@@ -1012,7 +1012,7 @@ def _author_widget_surface(
                     raise RunCancelled("The run was cancelled before the repair model call.")
                 repaired = client_.generate_text(
                     widget_developer_prompt(request),
-                    widget_repair_prompt(request, icon_match, raw_text, str(first_error)),
+                    widget_repair_prompt(request, icon_match, raw_text, str(first_error), first_lpml),
                 )
             except RunCancelled:
                 if diagnostic_emit is not None:
