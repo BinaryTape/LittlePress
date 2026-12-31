@@ -1238,7 +1238,8 @@ def _refresh(data: Any, plan: dict[str, Any]) -> dict[str, Any]:
                 field_path = source + "/" + str(row_index) + rule["path"]
                 field = resolve_json_pointer(row, rule["path"])
                 if field is MISSING:
-                    if rule["required"]:
+                    # What an action sends must be there, even where showing it is optional.
+                    if rule["required"] or rule.get("selection") == "json":
                         raise _error(
                             "missing_binding",
                             field_path,
